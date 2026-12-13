@@ -149,12 +149,70 @@ function cleanFollowup(raw){
  return String(raw||'').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,!.:\s]+/iu,'')
  .replace(/[.!?]+$/u,'').trim();
 }
+// Explicit multi-turn creation. Nothing is written before the final confirmation.
+function beginCreation(raw){
+ const q=cleanFollowup(raw).toLocaleLowerCase('ru-RU').replace(/^пожалуйста[,\s]+/u,'');
+ const m=q.match(/^(?:создай|добавь|запиши|запланируй|назначь|поставь) (?:мне )?(?:новое |новую )?(дело|задачу|встречу|событие)$/u);
+ if(!m)return null;
+ if(window.SEYVEO_DISCREET_MODE===true)return {status:'unavailable',message:'Открой личные планы в разделе «Мои дела».'};
+ rememberReminder(null);
+ window.SEYVEO_COMMAND?.clearConversation?.();
+ const kind=/^(дело|задачу)$/u.test(m[1])?'task':'calendar';
+ pendingLocal={kind,creation:true,title:'',date:'',time:'',stage:'title',route:window.location?.hash||'',at:Date.now()};
+ return {kind,status:'clarify',message:kind==='task'?'Что нужно сделать?':'Как назвать встречу или событие?'};
+}
+function followCreation(p,text){
+ const reply=message=>({kind:p.kind,status:'clarify',message});
+ const keep=(patch,message)=>{pendingLocal={...p,...patch,at:Date.now()};return reply(message)};
+ const ready=(patch={})=>{
+  const d={...p,...patch};
+  const label=d.date?d.date.split('-').reverse().join('.'):'без срока';
+  return keep({...patch,stage:'confirm'},'Записать «'+d.title+'» '+label+(d.time?' в '+d.time:'')+(d.date&&!d.time?' без указанного времени':'')+'? Скажи «да» или уточни дату и время.');
+ };
+ if(window.SEYVEO_DISCREET_MODE===true){clearPendingLocal();return {kind:p.kind,status:'unavailable',message:'Открой личные планы.'};}
+ if(/^(?:отмена|отмени|не надо|забудь|стоп|нет|передумал(?:а)?)$/iu.test(text)){clearPendingLocal();return {kind:p.kind,status:'cancelled',message:'Хорошо, ничего не записываю.'};}
+ const yes=/^(?:да|подтверждаю|сохрани|сохраняй|записывай|все верно|всё верно)$/iu.test(text);
+ if(yes&&p.stage==='confirm'){
+  if(p.date){const local=new Date(p.date+'T'+(p.time||'23:59')+':00');if(!Number.isFinite(local.getTime())||local.getTime()<=Date.now()){return keep({date:'',time:'',stage:'date'},'Эта дата или время уже прошли. На какой день записать?')}}
+  clearPendingLocal();
+  return executePlan({kind:p.kind,draft:{status:'ready',title:p.title,date:p.date,time:p.time,remindAtStart:false}});
+ }
+ if(yes)return reply(p.stage==='title'?'Сначала назови поручение.':p.stage==='date'?'Сначала назови дату.':'Укажи время или скажи «без времени».');
+ // An explicit new command or question abandons this draft.
+ if(window.SEYVEO_COMMAND?.understand?.(text)||/^(?:включи|выключи|открой|покажи|создай|добавь|запиши|напомни|перенеси|расскажи|объясни|почему|зачем|как|сколько|где|когда|привет|спасибо)(?:\s|$)/iu.test(text)){clearPendingLocal();return null;}
+ if(p.stage==='title'){
+  // Accept a bounded title, not a generic yes, date or command.
+  const title=text.replace(/^(?:название|дело|встреча)\s*:\s*/iu,'').trim();
+  const parts=window.SEYVEO_REMINDER_NL?.parseParts?.(title,new Date(),true);
+  if(!title||title.length>140||parts?.recognized&&!parts.rest)return reply('Назови само поручение, пожалуйста.');
+  if(parts?.error)return reply(parts.error);
+  const name=parts?.rest||title;
+  if(parts?.date&&parts?.time)return ready({title:name,date:parts.date,time:parts.time});
+  if(parts?.date)return keep({title:name,date:parts.date,stage:'time'},'Во сколько? Можно сказать «без времени».');
+  return keep({title:name,time:parts?.time||'',stage:'date'},p.kind==='task'?'На какой день? Можно сказать «без срока».':'На какой день назначить встречу?');
+ }
+ const value=text.replace(/^(?:(?:нет[,\s]+|лучше\s+|тогда\s+)){1,3}/iu,'');
+ if(p.kind==='task'&&/^(?:без срока|без даты)$/iu.test(value))return ready({date:'',time:''});
+ if(p.date&&/^(?:без времени|весь день)$/iu.test(value))return ready({time:''});
+ const parts=window.SEYVEO_REMINDER_NL?.parseParts?.(value,new Date(),true);
+ if(parts?.error)return reply(parts.error);
+ if(!parts?.recognized||parts.rest){clearPendingLocal();return null;}
+ const date=parts.date||p.date,time=parts.time||p.time;
+ if(!date)return keep({time,stage:'date'},'На какой день записать?');
+ const local=new Date(date+'T'+(time||'23:59')+':00');
+ const pad=n=>String(n).padStart(2,'0');
+ if(!Number.isFinite(local.getTime())||[local.getFullYear(),pad(local.getMonth()+1),pad(local.getDate())].join('-')!==date||(time&&pad(local.getHours())+':'+pad(local.getMinutes())!==time)||local.getTime()<=Date.now())return keep({date:'',time:'',stage:'date'},'Уточни будущую дату и время.');
+ if(!time&&p.stage!=='confirm')return keep({date,time:'',stage:'time'},'Во сколько? Можно сказать «без времени».');
+ return ready({date,time});
+}
+
 function followPendingLocal(raw){
  const reminder=followReminder(raw);if(reminder)return reminder;
  const previous=pendingLocal;
  if(!previous)return null;
- if(Date.now()-previous.at>120000){clearPendingLocal();return null;}
+ if(Date.now()-previous.at>120000||(previous.creation&&previous.route!==(window.location?.hash||''))){clearPendingLocal();return null;}
  const text=cleanFollowup(raw);
+ if(previous.creation)return followCreation(previous,text);
  if(/^(?:отмена|отмени|не надо|забудь|стоп|нет)$/iu.test(text)){
   clearPendingLocal();return {kind:previous.kind,status:'cancelled',message:'Хорошо, ничего не записываю.'};
  }
@@ -196,6 +254,7 @@ function rememberLocalClarification(kind,phrase,plan){
 }
 function handle(raw){
  const continuation=followPendingLocal(raw);if(continuation)return continuation;
+ const creation=beginCreation(raw);if(creation)return creation;
  const water=careWater(raw);if(water)return water;
  const sleep=careSleep(raw);if(sleep)return sleep;
  const phrase=typeof raw==='string'?raw.trim():'';
@@ -228,7 +287,7 @@ function previewAction(raw){
  if(event?.status==='ready')return{kind:'calendar',source:'event',draft:{title:event.title.trim().replace(/\s+/g,' '),date:event.date,time:event.time||'',remindAtStart:false}};
  return null;
 }
-window.SEYVEO_LOCAL_ACTIONS=Object.freeze({handle,executePlan,previewAction,clearPendingReminder:()=>{rememberReminder(null);clearPendingLocal()},followPendingLocal,clearPendingLocal});
+window.SEYVEO_LOCAL_ACTIONS=Object.freeze({handle,executePlan,previewAction,clearPendingReminder:()=>{rememberReminder(null);clearPendingLocal()},followPendingLocal,clearPendingLocal,beginCreation});
 
 if(typeof module!=='undefined'&&module.exports)module.exports={handle,execute,executePlan};
 })();
