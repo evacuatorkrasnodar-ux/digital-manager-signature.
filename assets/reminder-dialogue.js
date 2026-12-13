@@ -87,7 +87,7 @@ function followup(input,pending,now=new Date()){
  if(/^(?:отмена|отмени|не надо|забудь|стоп|нет|передумал(?:а)?)[.!?]?$/i.test(value))
   return {status:'cancelled',kind:'reminder',message:'Хорошо, напоминание не создаю.'};
  if(/^(?:добавь|запиши|создай|поставь|открой|покажи|привет|спасибо)(?=\s|$)/i.test(value))return null;
- const cleaned=value.replace(/^(?:нет[,\s]+|лучше\s+|тогда\s+)/iu,'');
+ const cleaned=value.replace(/^(?:(?:нет[,\s]+|лучше\s+|тогда\s+)){1,3}/iu,'');
  const parts=parseParts(cleaned,now,true);
  if(parts.error)return {status:'clarify',kind:'reminder',title:pending.title,date:pending.date||'',time:pending.time||'',message:parts.error};
  let title=pending.title;
