@@ -5,7 +5,7 @@
 import {createServer, get as radioHttpGet} from 'node:http';
 import {createHash,randomUUID} from 'node:crypto';
 import {Transform} from 'node:stream';
-import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,unlinkSync,existsSync} from 'node:fs';
 import {lookupMusicReleases} from './music-discovery.mjs';
 import {readPublicPodcastFeed,lookupPodcastEpisodes} from './podcast-public-feed.mjs';
 import {MAX_LYRIC_BYTES,lyricFormat,transcribeLyrics,vocalModelConfigured} from './music-lyrics.mjs';
@@ -169,7 +169,7 @@ function signaturePageHeaders(req){
  return {...HEADERS,'x-frame-options':embedded?'SAMEORIGIN':'DENY','content-security-policy':policy};
 }
 const ANCHOR="const answer=getDemoAnswer(q);\n// Keep one focused composer. Blur/close/reopen/refocus made Safari bounce\n// the keyboard and shifted both the conversation and floating input.\nquestion.value='';syncComposer();\nshowWrittenReply(q,answer);";
-const LOCAL_VOICE_UI="// Voice requests stay in the voice surface; no hidden composer submission or sticky flag.\nwindow.SEYVEO_LOCAL_VOICE_BRIDGE=(phrase,surface=null)=>{\n if(window.SEYVEO_LOCAL_PENDING){(surface?.hint||setHint)('Сэйви ещё отвечает.');return true}\n const onHome=!$('homePage').hidden&&(!location.hash||location.hash==='#home')&&!document.documentElement.classList.contains('seyveo-conversation');\n const chat=window.SEYVEO_LOCAL_DIALOGUE||(window.SEYVEO_LOCAL_DIALOGUE={turns:[]});\n const tell=surface?.reply||speakAssistantReply;\n window.SEYVEO_LOCAL_PENDING=true;\n document.dispatchEvent(new CustomEvent('seyveo:assistant-presence',{detail:{phase:'thinking'}}));\n (async()=>{\n  const response=await fetch('/api/seyveo-stream',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:phrase,history:chat.turns.slice(-3).flatMap(t=>[{role:'user',content:t.q.slice(-250)},{role:'assistant',content:t.a.slice(-450)}])})});\n  if(!response.ok)throw Error('Не удалось получить ответ.');\n  const raw=await response.text();\n  let answer='',done=false;\n  for(const line of raw.split('\\n')){\n   if(!line.trim())continue;\n   const part=JSON.parse(line);\n   if(part.type==='delta'&&typeof part.text==='string')answer+=part.text;\n   else if(part.type==='done')done=true;\n   else if(part.type==='error')throw Error('Не удалось завершить ответ.');\n  }\n  answer=answer.trim();\n  if(!done||!answer)throw Error('Не удалось получить полный ответ.');\n  if(surface||onHome)window.SEYVEO_CHAT_HISTORY?.add({question:phrase,answer,kind:'voice-mini'});\n  else showWrittenReply(phrase,answer);\n  chat.turns.push({q:phrase,a:answer});\n  if(chat.turns.length>12)chat.turns.splice(0,chat.turns.length-12);\n  return answer;\n })().then(answer=>{\n  window.SEYVEO_LOCAL_PENDING=false;\n  tell(answer);\n }).catch(error=>{\n  window.SEYVEO_LOCAL_PENDING=false;\n  document.dispatchEvent(new CustomEvent('seyveo:assistant-presence',{detail:{phase:'stop'}}));\n  (surface?.hint||setHint)(String(error?.message||'Не удалось получить ответ.'));\n });\n return true;\n};";
+const LOCAL_VOICE_UI="// Voice requests stay in the voice surface; no hidden composer submission or sticky flag.\nwindow.SEYVEO_LOCAL_VOICE_BRIDGE=(phrase,surface=null)=>{\n if(window.SEYVEO_LOCAL_PENDING){(surface?.hint||setHint)('Сэйви ещё отвечает.');return true}\n const onHome=!$('homePage').hidden&&(!location.hash||location.hash==='#home')&&!document.documentElement.classList.contains('seyveo-conversation');\n const chat=window.SEYVEO_LOCAL_DIALOGUE||(window.SEYVEO_LOCAL_DIALOGUE={turns:[]});\n const tell=surface?.reply||speakAssistantReply;\n window.SEYVEO_LOCAL_PENDING=true;\n document.dispatchEvent(new CustomEvent('seyveo:assistant-presence',{detail:{phase:'thinking'}}));\n (async()=>{\n  const response=await fetch('/api/seyveo-stream',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:phrase,history:chat.turns.slice(-3).flatMap(t=>[{role:'user',content:t.q.slice(-250)},{role:'assistant',content:t.a.slice(-450)}])})});\n  if(!response.ok)throw Error('Не удалось получить ответ.');\n  const raw=await response.text();\n  let answer='',done=false,answerRoute='server-unknown';\n  for(const line of raw.split('\\n')){\n   if(!line.trim())continue;\n   const part=JSON.parse(line);\n   if(part.type==='delta'&&typeof part.text==='string')answer+=part.text;\n   else if(part.type==='done'){done=true;answerRoute=part.source||part.model||'server-unknown';}\n   else if(part.type==='error')throw Error('Не удалось завершить ответ.');\n  }\n  answer=answer.trim();\n  if(!done||!answer)throw Error('Не удалось получить полный ответ.');\n  if(surface||onHome)window.SEYVEO_CHAT_HISTORY?.add({question:phrase,answer,kind:'voice-mini'});\n  else showWrittenReply(phrase,answer);\n  chat.turns.push({q:phrase,a:answer});\n  if(chat.turns.length>12)chat.turns.splice(0,chat.turns.length-12);\n  return {answer,answerRoute};\n })().then(({answer,answerRoute})=>{\n  window.SEYVEO_LOCAL_PENDING=false;\n  window.SEYVEO_PRIVATE_VOICE?.setTrace?.({question:phrase,route:answerRoute});\n  tell(answer);\n }).catch(error=>{\n  window.SEYVEO_LOCAL_PENDING=false;\n  document.dispatchEvent(new CustomEvent('seyveo:assistant-presence',{detail:{phase:'stop'}}));\n  (surface?.hint||setHint)(String(error?.message||'Не удалось получить ответ.'));\n });\n return true;\n};";
 const INTELLIGENCE_UI="// Local Home only: reveal all planned skills, with honest connection status.\nconst catalogRequest=/^(?:сэй[\\s,]*|сэйви[\\s,]*)?(?:покажи|расскажи|какие у тебя)\\s+(?:возможности|навыки|способности)\\??$/iu.test(q.trim());\nif(composerMode==='ask'&&catalogRequest){\n if(window.SEYVEO_LOCAL_PENDING){composerMessage('SEYVEO ещё отвечает.');return}\n window.SEYVEO_LOCAL_PENDING=true;\n window.SEYVEO_LOCAL_CHAT_ACTIVE=true;clearTimeout(composerIdle);\n question.value='';syncComposer();\n const panel=$('orbInlineReplyText');\n $('orbInlineReply').hidden=false;$('stage').classList.add('has-inline-reply');\n panel.textContent='Показываю устройство интеллекта SEYVEO…';\n fetch('/api/seyveo-intelligence-catalog',{credentials:'same-origin'})\n  .then(async response=>{\n   if(!response.ok)throw Error('Не удалось загрузить возможности.');\n   const catalog=await response.json();\n   const state={'blueprint':'запланировано','prototype':'прототип','server-adapter':'серверная основа'};\n   const lines=catalog.capabilities.map(item=>'• '+item.title+' — '+(state[item.readiness]||'план')+'. '+item.description);\n   const answer='SEYVEO · возможности SEYVEO\\n\\n'+lines.join('\\n')+\n     '\\n\\nВажно: этот список — устройство будущего управляющего, а не уже доступные функции. Ничего не подключается и не выполняется автоматически.';\n   panel.textContent=answer;panel.scrollTop=0;\n   window.SEYVEO_CHAT_HISTORY?.add({question:q,answer});\n  }).catch(error=>{panel.textContent=String(error?.message||'Ошибка просмотра.')})\n  .finally(()=>{window.SEYVEO_LOCAL_PENDING=false});\n return;\n}";
 const CODE_REVIEW_UI="// Owner-only local code inspector. This intentionally does not run the LLM,\n// commit changes, execute shell commands, or echo source files into the UI.\nconst codeReviewMatch=q.trim().match(/^(?:сэй[\\s,]+)?проверь\\s+код(?:\\s+(?:seyveo|приложения))?(?:\\s*:\\s*([a-z0-9._/-]+))?\\s*$/iu);\nif(composerMode==='ask'&&codeReviewMatch){\n if(window.SEYVEO_LOCAL_PENDING){composerMessage('SEYVEO ещё отвечает.');return}\n const target=codeReviewMatch[1]||'server/agent/planner.mjs';\n window.SEYVEO_LOCAL_PENDING=true;\n window.SEYVEO_LOCAL_CHAT_ACTIVE=true;clearTimeout(composerIdle);\n question.value='';syncComposer();\n const panel=$('orbInlineReplyText');\n $('orbInlineReply').hidden=false;$('stage').classList.add('has-inline-reply');\n panel.textContent='Проверяю разрешённый файл без изменения кода…';\n fetch('/api/seyveo-agent-review',{\n  method:'POST',credentials:'same-origin',\n  headers:{'content-type':'application/json'},\n  body:JSON.stringify({file:target})\n }).then(async res=>{\n  const report=await res.json();\n  if(!res.ok)throw Error(report.error||'Не удалось проверить файл.');\n  const findings=report.findings.map(f=>'Строка '+f.line+': '+f.detail);\n  const answer='Проверен: '+report.file+'\\nСтрок: '+report.lines+\n   '\\nЗамечаний для проверки: '+report.findings.length+\n   (findings.length?'\\n\\n'+findings.join('\\n'):'\\nНичего не найдено по ограниченным правилам проверки.')+\n   '\\n\\nЭто подсказки, не доказательство ошибок. Тесты не запускались. Изменений нет.';\n  panel.textContent=answer;panel.scrollTop=0;\n  window.SEYVEO_CHAT_HISTORY?.add({question:q,answer});\n }).catch(error=>{panel.textContent=String(error?.message||'Не удалось проверить файл.')})\n .finally(()=>{window.SEYVEO_LOCAL_PENDING=false});\n return;\n}";
 const MEMORY_UI="// Local-only commands. Nothing is saved without a specific confirmation.\n// Session conversation is separate from persistent memory and notes.\nconst newDialogue=/^(?:новый диалог|новая беседа|начать новый диалог|очисти беседу)$/iu.test(q.trim());\nif(composerMode!=='notes'&&newDialogue){\n if(window.SEYVEO_LOCAL_PENDING){composerMessage('SEYVEO ещё отвечает.');return}\n if(!window.confirm('Начать новую беседу? Текущий разговор будет очищен, но заметки «Запомни» останутся.'))return;\n window.SEYVEO_LOCAL_DIALOGUE={turns:[]};\n window.SEYVEO_LOCAL_CHAT_ACTIVE=true;clearTimeout(composerIdle);question.value='';syncComposer();\n $('orbInlineReply').hidden=false;\n $('stage').classList.add('has-inline-reply');\n $('orbInlineReplyText').textContent='Начали новый разговор. Я слушаю, о чём хочешь поговорить.';\n return;\n}\nconst memoryText=q.trim().replace(/^(?:сэйви|сэй)[,!:\\s]+/iu,'');\nconst memo=memoryText.match(/^(?:запомни|сохрани в память)\\s*[:：]\\s*(.+)$/isu);\nconst edit=memoryText.match(/^(?:измени|исправь)\\s+(?:запись\\s+)?(?:в памяти\\s+)?(?:№|#)?\\s*(\\d{1,2})\\s*[:：]\\s*(.+)$/isu);\nconst list=/^(?:память|покажи память|что ты помнишь)\\??$/iu.test(memoryText);\nconst forget=memoryText.match(/^забудь\\s*(?:№|#)?\\s*(\\d{1,2})$/iu);\nconst erase=/^(?:очисти память|забудь всё|забудь все)$/iu.test(memoryText);\nif(composerMode!=='notes'&&(memo||list||edit||forget||erase)){\n if(window.SEYVEO_DISCREET_MODE===true){composerMessage('Открой личную память.');return}\n if(window.SEYVEO_LOCAL_PENDING){composerMessage('SEYVEO ещё отвечает.');return}\n const note=memo?.[1]?.trim()||edit?.[2]?.trim()||'';\n if(edit&&(!note||note.length>180)){composerMessage('Для памяти нужна короткая заметка до 180 символов.');return}\n if(memo){\n  if(note.length>180){composerMessage('Для памяти нужна короткая заметка до 180 символов.');return}\n  if(!window.confirm('SEYVEO сохранит эту заметку на данном компьютере:\\n\\n'+note+'\\n\\nПодтверждаешь?'))return;\n }\n if(erase&&!window.confirm('Удалить ВСЕ заметки памяти SEYVEO на этом компьютере? Восстановить их будет нельзя.'))return;\n window.SEYVEO_LOCAL_PENDING=true;\n window.SEYVEO_LOCAL_CHAT_ACTIVE=true;clearTimeout(composerIdle);question.value='';syncComposer();\n window.SEYVEO_BUSINESS_DIALOG?.reset?.();\n const panel=$('orbInlineReplyText');\n $('orbInlineReply').hidden=false;$('stage').classList.add('has-inline-reply');\n panel.textContent='Открываю локальную память…';\n const api=async(action,payload)=>{\n  const res=await fetch('/api/seyveo-memory',{\n   method:'POST',credentials:'same-origin',\n   headers:{'content-type':'application/json'},\n   body:JSON.stringify({action,...payload})\n  });\n  const value=await res.json();\n  if(!res.ok)throw Error(value.error||'Не удалось обновить память.');\n  return value.items;\n };\n const fetchList=async()=>{\n  const res=await fetch('/api/seyveo-memory',{credentials:'same-origin'});\n  const data=await res.json();\n  if(!res.ok)throw Error(data.error||'Не удалось прочитать память.');\n  return data.items;\n };\n (async()=>{\n  let items,notice='';\n  if(memo){\n   items=await api('add',{text:note});\n   notice='Запомнила! Сохранено только на этом компьютере.\\n\\n';\n  }else if(edit){\n   items=await fetchList();\n   const idx=Number(edit[1])-1;\n   if(idx<0||idx>=items.length){panel.textContent='Такого номера нет. Сначала напиши «Память».';return}\n   const previous=items[idx];\n   if(!window.confirm('Изменить заметку в личной памяти:\\n\\n'+previous.text+'\\n\\nНа:\\n\\n'+note+'?')){\n    panel.textContent='Изменение отменено.';return;\n   }\n   items=await api('update',{id:previous.id,text:note,expectedText:previous.text});\n   notice='Заметка изменена.\\n\\n';\n  }else if(forget){\n   items=await fetchList();\n   const idx=Number(forget[1])-1;\n   if(idx<0||idx>=items.length){panel.textContent='Такого номера нет. Сначала напиши «Память».';return}\n   if(!window.confirm('Удалить из памяти:\\n\\n'+items[idx].text+'?')){\n    panel.textContent='Удаление отменено.';return;\n   }\n   items=await api('remove',{id:items[idx].id});\n   notice='Заметка удалена.\\n\\n';\n  }else if(erase){\n   items=await api('clear',{});\n   notice='Память очищена.\\n\\n';\n  }else{\n   items=await fetchList();\n  }\n  panel.textContent=notice+(items.length\n   ?'Память SEYVEO:\\n\\n'+items.map((x,i)=>(i+1)+'. '+x.text).join('\\n\\n')+\n     '\\n\\nЧтобы исправить запись: «Измени 1: новый текст».\\nЧтобы удалить запись: «Забудь 1».\\nЧтобы очистить всё: «Очисти память».'\n   :'Память пока пуста. Чтобы сохранить факт, напиши «Запомни: ...».');\n  panel.scrollTop=0;\n })().catch(error=>{panel.textContent='Не удалось завершить операцию с памятью. '+String(error?.message||'Проверь локальный сервер.')+' Открой память, чтобы сверить записи.'})\n .finally(()=>{window.SEYVEO_LOCAL_PENDING=false});\n return;\n}";
@@ -207,6 +207,10 @@ export function adaptOriginalHome(html){
  const voiceTag=/<script src="assets\/seyveo-private-voice\.js\?[^"]+" data-sv-explicit-voice><\/script>/g;
  if([...adapted.matchAll(voiceTag)].length!==1)throw Error('local-ai-single-voice-hook-missing');
  adapted=adapted.replace(voiceTag,tag=>tag.replace(' data-sv-explicit-voice',''));
+ // Capture the exact recognized question before the local handler speaks.
+ const localSay='const sayReply=surface?surface.reply:speakAssistantReply;';
+ if(!adapted.includes(localSay))throw Error('local-ai-voice-journal-hook-missing');
+ adapted=adapted.replace(localSay,"const sayReply=(message,options)=>{window.SEYVEO_PRIVATE_VOICE?.setTrace?.({question:phrase,route:'local-handler'});return (surface?surface.reply:speakAssistantReply)(message,options);};");
  // The Home status and history are the short spoken-reply surface even if
  // the decorative mini text is temporarily unavailable on Safari.
  const compactAnchor='window.SEYVEO_HOME_PRESENCE?.canDisplayReply?.()===true&&';
@@ -349,6 +353,66 @@ function createLocalSmallTalk(personality){
  };
 }
 
+// Owner-requested local voice QA history. Never uploads or alters voice assets.
+// Keep only recent output clips, not microphone audio or arbitrary chat history.
+function createVoiceJournal(root=join(dirname(memoryFileLocation()),'voice-journal')){
+ const LIMIT=100,MAX_BYTES=100*1024*1024;
+ const validId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/u.test(id);
+ const clean=(x,max)=>typeof x==='string'?x.slice(0,max):'';
+ const file=(id,ext)=>join(root,id+'.'+ext);
+ function list(){
+  return readdirSync(root).filter(n=>/^[a-f0-9]{32}\.json$/u.test(n)).map(n=>{
+   try{return JSON.parse(readFileSync(join(root,n),'utf8'))}catch{return null}
+  }).filter(r=>r&&validId(r.id)&&typeof r.at==='string').sort((a,b)=>a.at.localeCompare(b.at));
+ }
+ function refresh(){
+  const rows=list();
+  let total=rows.reduce((sum,r)=>sum+(Number(r.bytes)||0),0);
+  while(rows.length>LIMIT||total>MAX_BYTES){
+   const old=rows.shift();total-=Number(old.bytes)||0;
+   for(const ext of ['wav','json'])try{unlinkSync(file(old.id,ext))}catch(e){if(e.code!=='ENOENT')throw e}
+  }
+  const lines=rows.slice().reverse().map(r=>[
+   r.at+' | '+r.status+' | '+r.device+' | '+r.audioSource,
+   'Вопрос: '+(r.question||'[не передан]'),
+   'Ответ: '+r.answer,
+   'Текст TTS: '+r.ttsText,
+   'Маршрут: '+r.route,
+   'Аудио: '+(r.bytes?r.id+'.wav':'нет'),
+   ''
+  ].join('\r\n'));
+  writeFileSync(join(root,'history.txt'),'\uFEFF'+lines.join('\r\n'),{encoding:'utf8',mode:0o600});
+ }
+ function record({id,question,answer,ttsText,route,device,audioSource,wav,status='sent'}){
+  try{
+   mkdirSync(root,{recursive:true,mode:0o700});
+   const key=validId(id)?id:randomUUID().replace(/-/g,'');
+   // A client retry must not overwrite previously retained audio.
+   if(existsSync(file(key,'json')))return key;
+   const bytes=wav?.length||0;
+   const row={id:key,at:new Date().toISOString(),question:clean(question,400),answer:clean(answer,450),ttsText:clean(ttsText,450),route:clean(route,100)||'unknown',device:clean(device,30)||'unknown',audioSource:clean(audioSource,40)||'none',bytes,status};
+   if(bytes)writeFileSync(file(key,'wav'),wav,{mode:0o600});
+   writeFileSync(file(key,'json'),JSON.stringify(row,null,2),{encoding:'utf8',mode:0o600});
+   refresh();
+   console.log('[SEYVEO Voice Journal]',key,row.audioSource,row.status);
+   return key;
+  }catch(error){console.warn('[SEYVEO Voice Journal] Save failed:',error?.code||'unknown');return null}
+ }
+ function mark(id,status){
+  if(!validId(id)||!['played','stopped','error'].includes(status))return false;
+  try{
+   const row=JSON.parse(readFileSync(file(id,'json'),'utf8'));
+   if(row.id!==id)return false;
+   // Ignore repeated/late updates after a terminal playback event.
+   if(row.status!=='sent')return false;
+   row.status=status;
+   writeFileSync(file(id,'json'),JSON.stringify(row,null,2),{encoding:'utf8',mode:0o600});
+   refresh();return true;
+  }catch{return false}
+ }
+ return {root,record,mark};
+}
+
 export function createRealLocalServer({memoryStore,learningQueue,searchProvider,noteTranscriber=transcribeNoteAudio,radioArchiveMonitor=false}={}){
  // Force offline AI, even if a paid API key exists in the environment.
  process.env.SEYVEO_ENABLE_LOCAL='1';
@@ -382,6 +446,8 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
  const memories=memoryStore||createMemoryStore();
  const proposals=learningQueue||createLearningQueue({approveExample:addApprovedExample});
  const voiceRunner=createVoiceWorker();
+ const voiceJournal=createVoiceJournal();
+ console.log('[SEYVEO Voice Journal] Local folder:',voiceJournal.root);
  const coreBuild=coreBuildFingerprint(ROOT),instanceId=randomUUID();
  console.log('[SEYVEO Core] Build:',coreBuild.id,'Instance:',instanceId,'Files:',coreBuild.complete?'ok':'missing');
  console.log('[SEYVEO Core] Project:',ROOT);
@@ -854,6 +920,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){
     send(res,415,{error:'Ожидается JSON.'});return;
    }
+   let journal=null;
    try{
     let bytes=0,parts=[];
     for await(const part of req){
@@ -862,17 +929,25 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
      parts.push(part);
     }
     const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
+    if(data?.journalEvent){
+     const event=data.journalEvent;
+     if(!event||typeof event!=='object'||!['played','stopped','error'].includes(event.status)||!(/^[a-f0-9]{32}$/u.test(String(event.id||'')))){send(res,400,{error:'invalid-voice-journal-event'});return;}
+     send(res,200,{recorded:voiceJournal.mark(event.id,event.status)});return;
+    }
     const rawPhrase=typeof data?.text==='string'?data.text.trim():'';
     const phrase=normalizeClockPhrase(prepareRussianSpeech(rawPhrase,{repairOnly:true}));
     if(phrase.length<2||phrase.length>450)throw Error('Допустимая длина текста — от 2 до 450 символов.');
+    if(data?.journal!==false)journal={id:data?.trace?.id,question:data?.trace?.question,answer:rawPhrase,ttsText:phrase,route:data?.trace?.route,device:data?.trace?.device};
     // Request order is preserved: never run two CPU syntheses concurrently.
     // A cancelled browser may leave an in-flight synthesis; a retry can reuse it.
     const fixed=isFixedVoicePhrase(phrase);
     // Every reply, cached or newly synthesized, must use the approved voice.
     if(!await fixedVoiceCache.approved()){
+     if(journal)voiceJournal.record({...journal,status:'error',audioSource:'approved-reference-missing'});
      send(res,503,{error:'Утверждённый голос Сэйви не активирован.'});return;
     }
     let wav=fixed?await fixedVoiceCache.read(phrase):voiceCache.get(phrase);
+    const audioSource=wav?(fixed?'fixed-library':'memory-cache'):'generated-approved';
     if(wav){
      if(!fixed){voiceCache.delete(phrase);voiceCache.set(phrase,wav);}
      console.log('[SEYVEO Voice] Использую готовое локальное аудио.');
@@ -880,6 +955,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
      let promise=voiceJobs.get(phrase);
      if(!promise){
       if(voicePending>=3){
+       if(journal)voiceJournal.record({...journal,status:'error',audioSource:'queue-busy'});
        send(res,429,{error:'Очередь озвучивания занята. Повтори чуть позже.'});return;
       }
       voicePending++;
@@ -914,10 +990,12 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
      wav=await promise;
     }
     if(!res.destroyed&&!res.headersSent){
+     if(journal)voiceJournal.record({...journal,audioSource,wav,status:'sent'});
      res.writeHead(200,{...HEADERS,'content-type':'audio/wav','content-length':String(wav.length)});
      res.end(wav);
     }
    }catch(error){
+    if(journal)voiceJournal.record({...journal,status:'error',audioSource:'tts-error'});
     const details=String(error?.message||error||'Неизвестная ошибка');
     console.error('[SEYVEO Voice] Причина ошибки:',details);
     if(error?.stack)console.error('[SEYVEO Voice] Технические подробности:',error.stack);
