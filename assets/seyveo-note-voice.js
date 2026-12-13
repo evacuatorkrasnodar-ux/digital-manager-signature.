@@ -86,7 +86,7 @@
  }
  async function start(){
   if(!dialog.open||current||pending||transcriptAbort)return;
-  if(pendingDownload){URL.revokeObjectURL(pendingDownload.url);pendingDownload=null;}
+  if(pendingDownload){capture.hidden=false;return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
    capture.hidden=false;state.textContent='Микрофон недоступен';
    hint.textContent='Нужен современный браузер и защищённая страница (HTTPS или localhost).';
@@ -102,36 +102,41 @@
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
   catch{
-   pending=false;
    if(id!==serial)return;
+   pending=false;
    state.textContent='Нет доступа к микрофону';
    hint.textContent='Разреши микрофон в настройках браузера и попробуй снова.';
    cancelBtn.textContent='Закрыть';return;
   }
-  pending=false;
   if(id!==serial||!dialog.open){stream.getTracks().forEach(track=>track.stop());return;}
+  pending=false;
   try{
    const types=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
    const type=types.find(value=>MediaRecorder.isTypeSupported?.(value));
    const recorder=new MediaRecorder(stream,type?{mimeType:type}:undefined);
-   const record={recorder,stream,chunks:[],elapsed:0,activeSince:Date.now(),interval:null,stopping:false,
+   const noteId=dialog.dataset.noteId||window.SEYVEO_NOTES_EDITOR?.ensureRecord?.();
+   if(!noteId)throw Error('Не удалось создать заметку.');
+   const record={recorder,stream,noteId,chunks:[],elapsed:0,activeSince:Date.now(),interval:null,stopping:false,
     canceled:false,phrases:[],wantSpeech:false,speech:null};
    current=record;
    recorder.ondataavailable=event=>{if(event.data?.size)record.chunks.push(event.data);};
-   recorder.onerror=()=>{hint.textContent='Ошибка записи. Попробуй сохранить доступный фрагмент.';};
+   recorder.onerror=()=>{if(current!==record)return;hint.textContent='Ошибка записи. Попробую сохранить доступный фрагмент.';if(!record.stopping)void finish(true);};
    recorder.onstop=async()=>{
-    release(record);
+    record.stopping=true;
+    if(record.activeSince){record.elapsed+=Date.now()-record.activeSince;record.activeSince=0;}
+    stopRecognition(record);release(record);
     // A final speech recognition result can arrive just after the recorder stops.
     await new Promise(resolve=>setTimeout(resolve,250));
-    if(record.canceled||id!==serial){if(current===record)current=null;capture.hidden=true;return;}
+    if(record.canceled||id!==serial){if(current===record){current=null;capture.hidden=true;}return;}
     const blob=new Blob(record.chunks,{type:recorder.mimeType||record.chunks[0]?.type||'audio/webm'});
     try{
-     await window.SEYVEO_NOTE_ATTACHMENTS.saveRecordedAudio(blob,record.elapsed,record.phrases.join(' '));
+     await window.SEYVEO_NOTE_ATTACHMENTS.saveRecordedAudio(blob,record.elapsed,record.phrases.join(' '),record.noteId);
      if(current===record){capture.hidden=true;current=null;}
     }catch(error){
+     if(current!==record||id!==serial)return;
      state.textContent='Не удалось сохранить аудио';
      hint.textContent=error?.message||'Проверь свободное место на устройстве.';
-     pendingDownload={url:URL.createObjectURL(blob),name:'Голосовая запись.'+(blob.type.includes('mp4')?'m4a':'webm')};
+     pendingDownload={url:URL.createObjectURL(blob),name:'Голосовая запись.'+(blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm')};
      stopBtn.disabled=false;stopBtn.textContent='Скачать аудио';
      pauseBtn.disabled=true;cancelBtn.textContent='Закрыть';current=null;
     }
@@ -141,7 +146,7 @@
    pauseBtn.disabled=false;stopBtn.disabled=false;recognize.disabled=false;
    render(record);
   }catch{
-   stream.getTracks().forEach(track=>track.stop());
+   if(current?.stream===stream){release(current);current=null;}else stream.getTracks().forEach(track=>track.stop());
    state.textContent='Не удалось начать запись';hint.textContent='Формат аудио не поддерживается. Попробуй другой браузер.';
    cancelBtn.textContent='Закрыть';
   }
@@ -161,10 +166,11 @@
   const record=current;if(!record||record.stopping)return;
   try{
    if(record.recorder.state==='recording'){
+    record.recorder.pause();
     record.elapsed+=Date.now()-record.activeSince;record.activeSince=0;
-    record.recorder.pause();if(record.speech)try{record.speech.stop()}catch{}
+    stopRecognition(record);
    }else if(record.recorder.state==='paused'){
-    record.activeSince=Date.now();record.recorder.resume();
+    record.recorder.resume();record.activeSince=Date.now();
     if(recognize.checked)beginRecognition(record);
    }
    render(record);
