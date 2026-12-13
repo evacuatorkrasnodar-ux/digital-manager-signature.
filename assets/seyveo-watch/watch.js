@@ -409,7 +409,7 @@ function paintQueue(force=false){
  panel.querySelector(".sw-queue-label").textContent=at>=0?"Далее":"Моя музыка";list.replaceChildren();list.classList.toggle("is-empty",!files.length);
  if(!files.length){const empty=document.createElement("p");empty.className="sw-queue-empty";empty.textContent=at>=0?"Очередь закончилась":"Нет доступных треков";list.append(empty);return;}
  const fragment=document.createDocumentFragment();
- files.slice(0,queueCount).forEach(file=>{const row=metadata.get(file),button=document.createElement("button"),copy=document.createElement("span"),title=document.createElement("strong"),artist=document.createElement("small");button.type="button";button.className="sw-queue-row";title.textContent=row?.title||file.name||"Без названия";artist.textContent=row?.artist||"Моя музыка";copy.append(title,artist);button.append(copy);const icon=document.createElement("span");icon.className="sw-queue-icon";icon.innerHTML=remoteIcon("play");button.append(icon);bindWatchTouchTap(button,()=>dialog.open&&queueOpen());button.addEventListener("click",()=>{const ok=at>=0?music.queueSelect?.(file,true):music.studioSelect?.(file,true);if(ok!==false){setRemote(false);paintRemote();}});fragment.append(button);});
+ files.slice(0,queueCount).forEach(file=>{const row=metadata.get(file),button=document.createElement("button"),copy=document.createElement("span"),title=document.createElement("strong"),artist=document.createElement("small");button.type="button";button.className="sw-queue-row";title.textContent=row?.title||file.name||"Без названия";artist.textContent=row?.artist||"Моя музыка";copy.append(title,artist);button.append(copy);const icon=document.createElement("span");icon.className="sw-queue-icon";icon.innerHTML=remoteIcon("play");button.append(icon);bindWatchTouchTap(button,()=>dialog.open&&queueOpen());button.addEventListener("click",()=>{const ok=at>=0?music.queueSelect?.(file,true):music.studioSelect?.(file,true);if(ok===true){setRemote(false);paintRemote();}});fragment.append(button);});
  if(files.length>queueCount){const more=document.createElement("button");more.type="button";more.className="sw-queue-more";more.textContent="Ещё треки";bindWatchTouchTap(more,()=>dialog.open&&queueOpen());more.addEventListener("click",()=>{queueCount+=60;paintQueue(true);});fragment.append(more);}
  list.append(fragment);list.scrollTop=scroll;resetQueueListPresentation();
 }
@@ -464,15 +464,20 @@ function paintRemote(targetStage=stage){
  const play=panel.querySelector('[data-sw-action="play"]'),playing=!!state.playing;
  if(play.dataset.playing!==String(playing)){play.dataset.playing=String(playing);play.innerHTML=remoteIcon(playing?'pause':'play');play.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');}
  play.disabled=!loaded;
- for(const [action,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext']])panel.querySelector('[data-sw-action="'+action+'"]').disabled=!loaded||!!document.getElementById(id)?.disabled;
+ for(const [action,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext']]){
+  const button=panel.querySelector('[data-sw-action="'+action+'"]'),source=document.getElementById(id);
+  button.disabled=!loaded||!source||source.disabled;
+  const label=state.source==='radio'?(action==='previous'?'Предыдущая станция':'Следующая станция'):(action==='previous'?'Предыдущий трек':'Следующий трек');
+  button.setAttribute('aria-label',label);button.title=label;
+ }
  const seek=panel.querySelector('[data-sw-range="seek"]'),duration=audio.duration,current=audio.currentTime,seekable=loaded&&state.source!=='radio'&&Number.isFinite(duration)&&duration>0;
  seek.disabled=!seekable;
- if(!seek.dataset.dragging)seek.value=seekable?String(Math.round(Math.min(1,Math.max(0,current/duration))*1000)):'0';
+ if(!seekable){delete seek.dataset.dragging;seek.value='0';}else if(!seek.dataset.dragging)seek.value=String(Math.round(Math.min(1,Math.max(0,(Number.isFinite(current)?current:0)/duration))*1000));
  const displayedTime=seek.dataset.dragging&&seekable?duration*Number(seek.value)/1000:current;
  set('[data-sw-elapsed]',seekable?remoteTime(displayedTime):state.source==='radio'&&loaded?'Эфир':'0:00');
  set('[data-sw-duration]',seekable?remoteTime(duration):'—');
  const volume=panel.querySelector('[data-sw-range="volume"]'),engine=window.SEYVEO_ADAPTIVE_SOUND;
- volume.disabled=typeof engine?.setBaseVolume!=='function';
+ volume.disabled=typeof engine?.setBaseVolume!=='function'||engine?.state?.().gainAvailable===false;
  const base=engine?.baseVolume?.();if(!volume.dataset.dragging&&Number.isFinite(base))volume.value=String(Math.round(base*100));
  paintRemoteRange(seek);paintRemoteRange(volume);
 }
@@ -530,7 +535,7 @@ function bindRemote(){
  stage.querySelectorAll('[data-sw-action]').forEach(b=>b.addEventListener('click',()=>{
   const action=b.dataset.swAction,music=window.SEYVEO_MUSIC;
   if(action==='back'){if(queueOpen())setRemote(false);else setQueue(true);return}
-  if(!music||!(music.state().loaded>0))return;
+  if(b.disabled||!music||!(music.state().loaded>0))return;
   if(action==='play')music.studioToggle();else if(action==='previous'||action==='next')music.studioNavigate(action==='previous'?-1:1);
   paintRemote();
  }));
