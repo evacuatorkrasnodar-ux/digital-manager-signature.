@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 function parseNoteInstruction(input){
- const phrase=String(input||'').trim().replace(/\s+/g,' ').slice(0,2800);
+ const phrase=String(input||'').trim();
  if(!phrase)return null;
  let body=phrase.replace(/^(?:сэйви|сейви|сэй|сей|seyveo|сейвео|севео|сейво)\s*[,!:.]?\s*/i,'')
   .replace(/^пожалуйста[,\s]*/i,'').trim();
@@ -21,7 +21,8 @@ function parseNoteInstruction(input){
  if(!matched)return null;
  body=body.replace(/^(?:что|о\s+том,\s*что)\s+/i,'').replace(/^[,:.!?\s—–-]+/,'').trim();
  if(!body)return{status:'clarify',message:'Какую мысль сохранить? Скажи, например: «Запомни мысль: открыть новую студию». Ничего пока не записано.'};
- return{status:'ready',text:body.slice(0,2500)};
+ if(body.length>2500)return {status:'clarify',message:'Запись длиннее 2500 символов. Открой блокнот, чтобы сохранить её полностью.'};
+ return{status:'ready',text:body};
 }
 /* Date suggestion from explicit wording only. This does NOT create an event. */
 function dateHintFromNote(input,now=new Date()){
@@ -30,6 +31,7 @@ function dateHintFromNote(input,now=new Date()){
  const rel=phrase.match(/(?:^|[\s,;:.!?])(?:на\s+)?(завтра|послезавтра)(?=\s|[,.!?:;]|$)/i);
  const week=phrase.match(/(?:^|[\s,;:.!?])(?:в|во|на)\s+(понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)(?=\s|[,.!?:;]|$)/i);
  if(!rel&&!week)return null;
+ if(ambiguousSchedule(phrase))return null;
  const offset=rel?(rel[1]==='завтра'?1:2):(weekdays[week[1]]-now.getDay()+7)%7||7;
  const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset);
  const pad=n=>String(n).padStart(2,'0');
@@ -50,15 +52,32 @@ function actionClauses(input){
   .map(value=>value.replace(/^\s*[-•\d.)]+\s*/,'').trim())
   .filter(Boolean).slice(0,30);
 }
+// Do not extract plans from negated, hypothetical or conflicting instructions.
+function ambiguousSchedule(phrase){
+ const text=String(phrase||'').toLowerCase();
+ const dates=[...text.matchAll(/(?:^|[\s,;])(?:на\s+|в\s+|во\s+)?(сегодня|завтра|послезавтра|понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье|\d{1,2}[./-]\d{1,2}(?:[./-]\d{4})?)(?=$|[\s,.!?;:])/giu)];
+ return dates.length>1||/(?:^|[\s,;])(?:следующ[а-яё]*|прошл[а-яё]*|через|кажд[а-яё]*)(?=$|[\s,.!?;:])/iu.test(text);
+}
+function blockedAction(text){
+ return /(?:^|[\s,(])(?:не|нельзя|никогда|если|возможно|может быть|отменить|отменил[аи]?|передумал[аи]?)(?=$|[\s,.!?;:])/iu.test(text);
+}
+function clockHint(phrase){
+ const matches=[...phrase.matchAll(/(?:^|\s)в\s+(\d{1,2}):(\d{2})(?=$|[\s,.!?;])/giu)];
+ if(matches.length>1)return null;
+ if(!matches.length)return '';
+ const [,h,m]=matches[0];
+ return Number(h)>23||Number(m)>59?null:String(Number(h)).padStart(2,'0')+':'+m;
+}
 function actionHintFromNote(input,now=new Date()){
  const candidates=actionClauses(input).filter(text=>ACTION.test(text));
  if(candidates.length!==1)return null;
- const phrase=candidates[0].slice(0,280);
+ const phrase=candidates[0];
+ if(phrase.length>140||blockedAction(phrase)||ambiguousSchedule(phrase))return null;
  const event=MEETING.test(phrase);
  const hint=dateHintFromNote(phrase,now);
  // For precise clock times use the existing Calendar's editable review form.
- const timeMatch=phrase.match(/(?:^|\s)в\s+([01]?\d|2[0-3]):([0-5]\d)(?=\s|[,!?.]|$)/);
- const time=timeMatch?String(Number(timeMatch[1])).padStart(2,'0')+':'+timeMatch[2]:'';
+ const time=clockHint(phrase);
+ if(time===null||time&&!hint)return null;
  return{
   type:event?'event':'task',
   title:phrase.slice(0,140),
@@ -70,16 +89,17 @@ function actionHintFromNote(input,now=new Date()){
    individual review; never quietly convert a meeting into a to-do. */
 function taskPlanFromNote(input,now=new Date()){
  const candidates=actionClauses(input).filter(text=>ACTION.test(text));
- if(candidates.length<2||candidates.length>5||candidates.some(text=>MEETING.test(text)))return null;
+ if(candidates.length<2||candidates.length>5||candidates.some(text=>MEETING.test(text)||blockedAction(text)||ambiguousSchedule(text)||text.length>140))return null;
  const seen=new Set(),items=[];
  for(const phrase of candidates){
   const hint=dateHintFromNote(phrase,now);
   const title=phrase.slice(0,140).trim();
-  const due=hint?.date||'';
-  const key=title.toLocaleLowerCase('ru-RU').replace(/\s+/g,' ')+'|'+due;
+  const due=hint?.date||'',time=clockHint(phrase);
+  if(time===null||time&&!due)return null;
+  const key=title.toLocaleLowerCase('ru-RU').replace(/\s+/g,' ')+'|'+due+'|'+time;
   if(seen.has(key))continue;
   seen.add(key);
-  items.push({title,due});
+  items.push({title,due,...(time?{time}:{})});
  }
  return items.length>=2?{items}:null;
 }
