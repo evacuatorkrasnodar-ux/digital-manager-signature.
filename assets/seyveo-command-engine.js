@@ -215,6 +215,7 @@ const grammar=[
 
  ['tasks.today',/^(?:что у меня сегодня по плану|что у меня сегодня|какие (?:у меня )?дела на сегодня|какие планы на сегодня|что запланировано на сегодня)$/u],
  ['tasks.tomorrow',/^(?:что у меня завтра|какие (?:у меня )?дела на завтра|какие планы на завтра|что запланировано на завтра)$/u],
+ ['plans.find',/^(?:(?:найди|поищи|отыщи|покажи) (?:мне )?(?:дело|задачу|встречу|событие|запись в календаре) .+|(?:когда|во сколько) (?:у меня )?(?:встреча|событие|дело|задача) .+|(?:есть ли|есть у меня) (?:у меня )?(?:дело|задача|встреча|событие) .+)$/u],
  ['tasks.overdue',/^(?:какие дела я не успел(?:а)? выполнить|какие (?:у меня )?просроченные дела|что я просрочил(?:а)?|покажи просроченные дела)$/u],
  ['tasks.complete',/^(?:отметь (?:дело|задачу) (.+?) выполненн(?:ым|ой)|(?:заверши|выполни) (?:дело|задачу) (.+)|отметь дело выполненным)$/u],
  ['tasks.restore',/^(?:восстанови|верни в список) (?:дело|задачу) (.+)$/u],
@@ -806,6 +807,27 @@ function execute(intent,q,step){
   return music.state?.().playing?reply('Останавливаю радио.','requested'):reply('Радио на паузе.','changed');
  }
 
+ case 'plans.find':{
+  if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы в разделе «Мои дела».','unavailable');
+  const match=q.match(/^(?:(?:найди|поищи|отыщи|покажи) (?:мне )?|(?:когда|во сколько) (?:у меня )?|(?:есть ли|есть у меня) (?:у меня )?)(дело|задачу|задача|встречу|встреча|событие|запись в календаре) (.+)$/u);
+  if(!match)return reply('Назови дело или встречу, которую нужно найти.','clarify');
+  const key=s=>String(s||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const term=key(match[2]);if(!term||term.length>140)return reply('Уточни название записи.','clarify');
+  const isTask=/^(?:дело|задачу|задача)$/u.test(match[1]);
+  const rows=isTask?w.SEYVEO_PERSONAL_TASK_TOOLS?.voiceList?.():w.SEYVEO_CALENDAR_PICKER_DATA?.voiceList?.();
+  if(!Array.isArray(rows))return reply(isTask?'Список дел сейчас недоступен.':'Личный календарь сейчас недоступен.','unavailable');
+  const tokens=term.split(' '), words=s=>key(s).split(' ');
+  // Whole words only; don't guess a record from an unrelated partial word.
+  const found=rows.filter(x=>x&&typeof x.title==='string'&&tokens.every(t=>words(x.title).includes(t)))
+   .sort((a,b)=>Number(!!a.done)-Number(!!b.done)||String(a.date||a.due||'9999').localeCompare(String(b.date||b.due||'9999'))||String(a.time||'99:00').localeCompare(String(b.time||'99:00')));
+  if(!found.length)return reply('Не нашла '+(isTask?'дело':'событие')+' с таким названием. Попробуй другое слово.');
+  const desc=x=>{
+   const date=x.date||x.due||'';
+   return '«'+x.title+'» — '+(date?date.split('-').reverse().join('.')+(x.time?' в '+x.time:''):'без срока')+(isTask&&x.done?', выполнено':'');
+  };
+  if(found.length===1)return reply('Нашла: '+desc(found[0])+'.');
+  return reply('Нашла несколько записей: '+found.slice(0,5).map(desc).join('; ')+(found.length>5?'. Всего '+found.length+'. Уточни название.':'.'));
+ }
  case 'tasks.today':case 'tasks.tomorrow':case 'tasks.overdue':
  case 'tasks.complete':case 'tasks.restore':case 'tasks.move':case 'tasks.priority':{
   if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы в разделе «Мои дела».','unavailable');
