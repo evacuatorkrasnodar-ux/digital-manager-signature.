@@ -39,6 +39,7 @@ import {addApprovedExample,learningStats,findApprovedExamples} from './approved-
 import {createLearningQueue} from './learning-queue.mjs';
 import {createVoiceWorker} from './voice-worker.mjs';
 import {createFixedVoiceCache,isFixedVoicePhrase,normalizeClockPhrase} from './voice-cache.mjs';
+import {prepareRussianSpeech} from './russian-speech-normalizer.mjs';
 import {createVoiceInventory} from './voice-inventory.mjs';
 import {transcribeNoteAudio,noteAudioFormat,MAX_NOTE_AUDIO_BYTES} from './note-audio-transcriber.mjs';
 import {readApprovedWelcome,prepareWelcomeForPlayback} from './sayvi-approved-welcome.mjs';
@@ -797,7 +798,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     }
     const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
     const rawPhrase=typeof data?.text==='string'?data.text.trim():'';
-    const phrase=normalizeClockPhrase(rawPhrase);
+    const phrase=normalizeClockPhrase(prepareRussianSpeech(rawPhrase,{repairOnly:true}));
     if(phrase.length<2||phrase.length>450)throw Error('Допустимая длина текста — от 2 до 450 символов.');
     // Request order is preserved: never run two CPU syntheses concurrently.
     // A cancelled browser may leave an in-flight synthesis; a retry can reuse it.
@@ -825,7 +826,9 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
          await voiceRunner.warmup();
          if(voiceRunner.voiceIdentity()!=='approved'||!await fixedVoiceCache.approved())throw Error('Для этой фразы нужен утверждённый голос Сэйви. Перезапусти сервер после активации.');
         }
-        await voiceRunner.generate(spokenCalendarDate(phrase),output);
+        const spoken=prepareRussianSpeech(spokenCalendarDate(phrase));
+        // Preserve the approved cache; normalize only newly synthesized speech.
+        await voiceRunner.generate(spoken.length<=450?spoken:phrase,output);
         const bytes=await readFile(output);
         if(bytes.length<44||bytes.length>15000000)throw Error('Неподдерживаемый размер аудио.');
         if(fixed){
