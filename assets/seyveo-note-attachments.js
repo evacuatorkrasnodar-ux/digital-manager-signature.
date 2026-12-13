@@ -451,6 +451,34 @@
   refreshEditor,
   refreshReader,
   updateTranscript,
+  // Read only existing voice metadata for known local note IDs. No recognition,
+  // playback, network request, or storage mutation occurs during search.
+  async searchVoiceTexts(noteIds){
+   const wanted=new Set((Array.isArray(noteIds)?noteIds:[]).filter(id=>typeof id==='string').slice(0,100));
+   const found=new Map();
+   if(!wanted.size)return found;
+   const db=await openDatabase();
+   return new Promise((resolve,reject)=>{
+    const tx=db.transaction(STORE,'readonly');
+    const req=tx.objectStore(STORE).openCursor();
+    req.onsuccess=()=>{
+     const cursor=req.result;
+     if(!cursor)return;
+     const item=cursor.value;
+     if(wanted.has(item.noteId)&&(item.kind==='voice'||audioTypeFor(item))){
+      const list=found.get(item.noteId)||[];
+      if(list.length<MAX_PER_NOTE){
+       list.push({name:String(item.name||'').slice(0,180),transcript:String(item.transcript||'').slice(0,16000)});
+       found.set(item.noteId,list);
+      }
+     }
+     cursor.continue();
+    };
+    tx.oncomplete=()=>resolve(found);
+    tx.onerror=()=>reject(tx.error||new Error('Voice search read failed'));
+    tx.onabort=()=>reject(tx.error||new Error('Voice search aborted'));
+   });
+  },
   async saveRecordedAudio(blob,durationMs,transcript='',expectedNoteId=''){
    if(!editor.open)throw new Error('Заметка закрыта.');
    if(!blob?.size)throw new Error('Получилась пустая запись. Повтори ещё раз.');
