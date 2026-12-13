@@ -84,14 +84,21 @@ function fromPhrase(input,now=new Date()){
 function followup(input,pending,now=new Date()){
  if(!pending||typeof pending.title!=='string'||typeof input!=='string'||input.length>130)return null;
  const value=input.trim().replace(/^(?:сэйви|сейви|сэй|сей)[,!.:\s]+/i,'').trim();
- if(/^(?:отмена|отмени|не надо|забудь|стоп)[.!?]?$/i.test(value))
+ if(/^(?:отмена|отмени|не надо|забудь|стоп|нет|передумал(?:а)?)[.!?]?$/i.test(value))
   return {status:'cancelled',kind:'reminder',message:'Хорошо, напоминание не создаю.'};
  if(/^(?:добавь|запиши|создай|поставь|открой|покажи|привет|спасибо)(?=\s|$)/i.test(value))return null;
- const parts=parseParts(value,now,true);
+ const cleaned=value.replace(/^(?:нет[,\s]+|лучше\s+|тогда\s+)/iu,'');
+ const parts=parseParts(cleaned,now,true);
  if(parts.error)return {status:'clarify',kind:'reminder',title:pending.title,date:pending.date||'',time:pending.time||'',message:parts.error};
- if(!parts.recognized||parts.rest)return null;
- const title=pending.title,date=parts.date||pending.date||'',time=parts.time||pending.time||'';
- return build(title,date,time,now);
+ let title=pending.title;
+ if(!title&&parts.rest){
+  // A bounded infinitive or explicit "про ..." answer, not an arbitrary command.
+  const explicit=/^(?:про|о том что|о том, что)\s+(.+)$/iu.exec(parts.rest);
+  const action=/^(?:позвонить|купить|забрать|отправить|проверить|оплатить|встретить|встретиться|сделать|записаться|заполнить|забронировать|посетить|сходить|принять|выпить|подготовить|поговорить|прочитать|завершить|покормить|вынести|помыть)(?:\s+.+)?$/iu.test(parts.rest);
+  if(!explicit&&!action)return null;
+  title=explicit?explicit[1]:parts.rest;
+ }else if(parts.rest||!parts.recognized)return null;
+ return build(title,parts.date||pending.date||'',parts.time||pending.time||'',now);
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={parseParts,fromPhrase,followup};
 if(typeof window!=='undefined')window.SEYVEO_REMINDER_NL=Object.freeze({parseParts,fromPhrase,followup});
