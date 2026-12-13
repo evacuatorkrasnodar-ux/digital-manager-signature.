@@ -95,7 +95,7 @@ function deliver(text){
  const cmd=window.SEYVEO_COMMAND;
  // Explicit name or armed turn may start music, but ambiguous phrases need music context.
  const awaiting=cmd?.hasPendingConversation?.('voice');
- const pending=window.SEYVEO_LOCAL_ACTIONS?.followPendingLocal?.(phrase);
+ const pending=window.SEYVEO_LOCAL_ACTIONS?.followPendingLocal?.(phrase)||window.SEYVEO_LOCAL_ACTIONS?.beginCreation?.(phrase);
  if(pending){cmd?.clearConversation?.();finishAction(pending);return;}
  action=(!awaiting&&(musicContext()||(!dialogue&&window.SEYVEO_MUSIC?.state?.()?.playing))?cmd?.handleQuick?.(phrase):null)||cmd?.handle?.(phrase,{scope:'voice'})||window.SEYVEO_MUSIC_ACTIONS?.handle?.(phrase);
  }catch{}
