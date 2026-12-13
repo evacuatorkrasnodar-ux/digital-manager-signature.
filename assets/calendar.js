@@ -1123,7 +1123,12 @@ window.SEYVEO_CALENDAR_PICKER_DATA=Object.freeze({
     a.some(x=>!x||typeof x.id!=='string'||typeof x.title!=='string'||!at(x.date)||(x.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time)))||
     b.some(x=>!x||typeof x.id!=='string'||typeof x.title!=='string'||(x.due&&!at(x.due))||(x.time&&(!x.due||!/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time)))))return null;
    const appointments=events().map(x=>({id:'event:'+x.id,title:x.kind==='business'?'Занято':x.title,date:x.date,time:x.time,duration:x.duration,travel:x.travel,source:'event',privateBusy:x.kind==='business'}));
-   const todo=tasks().filter(x=>!x.done).map(x=>({id:'task:'+x.id,title:x.title,date:x.date,time:x.time,duration:x.duration,travel:0,source:'task'}));
+   const rawTasks=new Map(b.map(x=>[x.id,x]));
+   const todo=tasks().filter(x=>!x.done).map(x=>{
+    const original=rawTasks.get(x.id)||{};
+    const priority=['high','medium','low'].includes(original.priority)?original.priority:'none';
+    return {id:'task:'+x.id,title:x.title,date:x.date,time:x.time,duration:x.duration,travel:0,priority,source:'task'};
+   });
    return [...appointments,...todo];
   }catch{return null}
  },
