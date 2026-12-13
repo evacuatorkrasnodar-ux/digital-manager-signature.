@@ -59,6 +59,7 @@ function events(){
   note:typeof x.note==='string'?x.note.slice(0,600):'',
   createdAt:typeof x.createdAt==='string'?x.createdAt:'',
   createdBy:x.createdBy==='sayvi'?'sayvi':x.createdBy==='user'?'user':'',
+  ...(typeof x.sourceNoteId==='string'&&x.sourceNoteId.length<=128?{sourceNoteId:x.sourceNoteId}:{}),
   updatedAt:typeof x.updatedAt==='string'?x.updatedAt:''
  })).filter(x=>x.title);
 }
@@ -73,7 +74,7 @@ function saveEvents(list){
  try{localStorage.setItem(STORE,JSON.stringify(list.slice(-MAX)));return true}
  catch{return false}
 }
-let focus=new Date(),mode='month',editing=null,scope='all';
+let focus=new Date(),mode='month',editing=null,scope='all',pendingNoteSource='';
 /* Month presentation changes only the view; events and tasks stay in their own stores. */
 const MONTH_LAYOUT_STORE='seyveo-calendar-month-layout-v1';
 const MONTH_LAYOUTS=['compact','stacked','details','list'];
@@ -814,7 +815,7 @@ function getEventKind(){
  return form.querySelector('input[name="calendarEventKind"]:checked')?.value==='business'?'business':'personal';
 }
 function openEvent(id=null){
- const item=id?events().find(x=>x.id===id):null;editing=item?.id||null;
+ const item=id?events().find(x=>x.id===id):null;editing=item?.id||null;pendingNoteSource=item?.sourceNoteId||'';
  form.reset();
  $('calendarEventTitleHeading').textContent=item?'Изменить событие':'Новое событие';
  $('calendarEventName').value=item?.title||'';
@@ -863,6 +864,9 @@ function onSubmit(e){
  if(!at(date)){status.textContent='Выберите правильную дату.';return}
  if(clock&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock)){status.textContent='Проверьте время.';return}
  const all=events(),old=all.find(x=>x.id===editing);
+ if(!old&&pendingNoteSource&&all.some(x=>x.sourceNoteId===pendingNoteSource&&x.kind===kind&&x.title.toLocaleLowerCase('ru-RU')===name.toLocaleLowerCase('ru-RU')&&x.date===date&&x.time===clock)){
+  status.textContent='Такое событие из этой заметки уже есть в календаре.';return;
+ }
  if(!old&&all.length>=MAX){status.textContent='Сохранено 300 событий. Для новых удалите ненужные старые.';return}
  const conflict=timeCollision(date,clock,old?.id||null);
  if(conflict&&!window.confirm('В '+clock+' уже записано «'+conflict.title+'». Сохранить ещё одно событие на то же время?'))return;
@@ -876,7 +880,7 @@ function onSubmit(e){
  const now=new Date().toISOString();
  const entry={id:old?.id||'calendar-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),
   title:name,date,time:clock,kind,duration,travel,remind,note,createdAt:old?.createdAt||now,updatedAt:now,
-  createdBy:old?old.createdBy:createdBy};
+  createdBy:old?old.createdBy:createdBy,...(pendingNoteSource?{sourceNoteId:pendingNoteSource}:{})};
  const next=old?all.map(x=>x.id===old.id?entry:x):[...all,entry];
  if(!saveEvents(next)){status.textContent='Не удалось сохранить событие. Проверьте память браузера.';return}
  $('calendarEventDialog').close();
@@ -1221,6 +1225,10 @@ window.addEventListener('seyveo:calendar-plan-note',event=>{
  const preferredDate=String(event.detail?.date||'');
  if(location.hash!=='#calendar')location.hash='#calendar';
  openEvent();
+ // Notebook belongs to the personal workspace. The user may change the kind explicitly.
+ setEventKind('personal');
+ const sourceId=event.detail?.sourceNoteId;
+ pendingNoteSource=typeof sourceId==='string'&&sourceId.length<=128?sourceId:'';
  $('calendarEventName').value=value.replace(/\s+/g,' ').slice(0,140);
  // Weekday dates from Notebook are ONLY a proposed date in the review form.
  const isRealDate=/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)&&
