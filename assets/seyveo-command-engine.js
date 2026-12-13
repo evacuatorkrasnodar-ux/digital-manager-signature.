@@ -255,6 +255,8 @@ const grammar=[
  ['radio.next',/^(?:следующая станция|следующую станцию|следующая радиостанция|переключи на следующую (?:радио)?станцию|включи следующую (?:радио)?станцию)$/],
  ['radio.previous',/^(?:предыдущая станция|предыдущую станцию|предыдущая радиостанция|верни предыдущую (?:радио)?станцию)$/],
  ['radio.stop',/^(?:выключи радио|останови радио|пауза радио)$/],
+ ['music.mood.play',/^(?:включи|поставь|проиграй) (?:мне )?(?:музыку|песни|подборку) (?:для (?:дороги|работы|отдыха|тренировки|сна|концентрации|спорта)|в дорогу|для расслабления)$/u],
+ ['music.mood.suggest',/^(?:подбери|посоветуй|предложи) (?:мне )?(?:музыку|песни|подборку) (?:для (?:дороги|работы|отдыха|тренировки|сна|концентрации|спорта)|в дорогу|для расслабления)$/u],
  ['music.recommend',/^(?:посоветуй (?:мне )?(?:музыку|песни|что послушать)|что (?:мне )?послушать|подбери (?:мне )?музыку(?: по моему вкусу)?|покажи (?:музыку |песни )?в моем вкусе)$/u],
  ['music.recommend.play',/^(?:включи|поставь|проиграй) (?:мне )?(?:музыку по моему вкусу|музыку в моем вкусе|подборку в моем вкусе|рекомендованную музыку)$/u],
  ['music.recommend.less',/^(?:рекомендуй реже (?:эту песню|этот трек)|не рекомендуй (?:эту песню|этот трек)|эту песню рекомендуй реже)$/u],
@@ -1104,6 +1106,24 @@ function execute(intent,q,step,scope='text'){
   return reply(intent==='music.queue'?'Открываю очередь воспроизведения.':'Открываю музыку.','requested');
  }
  case 'music.library.count':return Number.isInteger(st?.libraryCount)?reply('В твоей медиатеке '+st.libraryCount+' '+ruCountForm(st.libraryCount,['аудиофайл','аудиофайла','аудиофайлов'])+'.'):reply('Медиатека пока недоступна.','unavailable');
+ case 'music.mood.play':case 'music.mood.suggest':{
+  if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личную медиатеку.','unavailable');
+  if(st?.libraryLoading)return reply('Медиатека ещё загружается.','unavailable');
+  const suffix=q.match(/(?:для |в )(дороги|дорогу|работы|отдыха|тренировки|сна|концентрации|спорта|расслабления)$/u)?.[1];
+  const mood=({дороги:'road',дорогу:'road',работы:'work',концентрации:'work',отдыха:'calm',расслабления:'calm',тренировки:'workout',спорта:'workout',сна:'sleep'})[suffix];
+  if(!mood)return reply('Уточни, для чего подобрать музыку.','clarify');
+  const selection=w.SEYVEO_MUSIC_DOCK?.voiceMoodRecommendations?.(mood);
+  if(!Array.isArray(selection?.tracks))return reply('Подборки музыки пока недоступны.','unavailable');
+  const tracks=selection.tracks.filter(t=>typeof t.id==='string'&&typeof t.title==='string');
+  if(!tracks.length)return reply(mood==='sleep'?'Пока нет подходящих записей с проверенным медленным темпом и тихим характером.':'В медиатеке пока не нашла подходящих песен для этой подборки.','unavailable');
+  const label=({road:'для дороги',work:'для работы',calm:'для отдыха',workout:'для тренировки',sleep:'для сна'})[mood];
+  if(intent==='music.mood.play'){
+   const ids=[...new Set(tracks.map(t=>t.id))];
+   return music?.studioPlayCollection?.(ids,ids[0])===true?reply('Запускаю музыку '+label+'.','requested'):reply('Не удалось запустить подборку.','unavailable');
+  }
+  const names=tracks.slice(0,3).map(t=>'«'+t.title.slice(0,100)+'»'+(t.artist?' — '+String(t.artist).slice(0,80):''));
+  return reply('Могу предложить музыку '+label+': '+names.join('; ')+'.'+(tracks.some(t=>!t.measured)?' Часть записей подобрана по жанровым меткам.':'')+' Чтобы начать, скажи: включи музыку '+label+'.');
+ }
  case 'music.recommend':case 'music.recommend.play':case 'music.recommend.less':{
   if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личную медиатеку.','unavailable');
   const dock=w.SEYVEO_MUSIC_DOCK;
