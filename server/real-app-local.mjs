@@ -220,7 +220,10 @@ export function adaptOriginalHome(html){
   ["sr.onend=()=>{\n      if(recognition===sr){","sr.onend=()=>{\n      window.SEYVEO_VOICE_DEBUG?.add('Микрофон завершён: '+(speechDelivered?'результат получен':speechFailed?'ошибка':'без результата'));\n      if(recognition===sr){"]
  ];
  for(const [before,after] of debugHooks)if(adapted.includes(before))adapted=adapted.replace(before,()=>after);
- adapted=adapted.replace('</body>',()=>'<script>'+VOICE_DEBUG_UI+'</script></body>');
+ // Insert only before the real closing body, not an HTML string inside a script.
+ const bodyEnd=/<\/body>\s*<\/html>\s*$/i;
+ if(!bodyEnd.test(adapted))throw Error('local-ai-home-body-end-missing');
+ adapted=adapted.replace(bodyEnd,closing=>'<script>'+VOICE_DEBUG_UI+'</script>'+closing);
  // The Home status and history are the short spoken-reply surface even if
  // the decorative mini text is temporarily unavailable on Safari.
  const compactAnchor='window.SEYVEO_HOME_PRESENCE?.canDisplayReply?.()===true&&';
