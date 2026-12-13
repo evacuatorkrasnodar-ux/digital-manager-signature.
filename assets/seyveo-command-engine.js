@@ -224,6 +224,10 @@ const grammar=[
  ['music.repeat.all',/^(?:включи повтор (?:всех песен|очереди|плейлиста)|повторяй (?:все песни|очередь|плейлист))$/],
  ['music.repeat.off',/^(?:выключи повтор|отключи повтор|убери повтор)$/],
  ['music.volume.status',/^(?:какая (?:сейчас )?громкость|сколько процентов громкости|на сколько установлен звук)$/],
+ ['music.favorite.remove',/^(?:убери (?:эту песню |этот трек |песню |трек )?из избранного|убери звездочку|сними звездочку|удали (?:эту песню |этот трек |песню |трек )?из (?:избранного|любимых))$/],
+ ['radio.next',/^(?:следующая станция|следующую станцию|следующая радиостанция|переключи на следующую (?:радио)?станцию|включи следующую (?:радио)?станцию)$/],
+ ['radio.previous',/^(?:предыдущая станция|предыдущую станцию|предыдущая радиостанция|верни предыдущую (?:радио)?станцию)$/],
+ ['radio.stop',/^(?:выключи радио|останови радио|пауза радио)$/],
  ['music.favorites.play',/^(?:включи|поставь|проиграй) (?:мое избранное|избранное|избранные песни|любимые песни)$/],
  ['music.library.count',/^(?:сколько у меня (?:песен|треков|композиций)|сколько песен в медиатеке)$/],
  ['music.remaining',/^(?:сколько осталось (?:до конца (?:песни|трека)|играть)|сколько еще (?:играет|играть) (?:песня|трек))$/],
@@ -275,6 +279,9 @@ const spokenAliases=Object.freeze({
  "вруби музыку": "включи музыку",
  "вруби музон": "включи музыку",
  "включи музон": "включи музыку",
+ "музон включи": "включи музыку",
+ "давай музыку": "включи музыку",
+ "верни мою музыку": "включи музыку",
  "поставь музон": "включи музыку",
  "запусти музон": "включи музыку",
  "включай музыку": "включи музыку",
@@ -592,7 +599,7 @@ const quickAliases=Object.freeze({
 });
 const smallVolume=/^(?:сделай )?(?:чуть(?: чуть)?|чуток|немного|слегка) (?:по)?(тише|громче)$/u;
 const relativeVolume=/^(убавь|прибавь|уменьши|увеличь)(?: (?:звук|громкость))? на (\d{1,3}|пять|десять|пятнадцать|двадцать|двадцать пять|тридцать|сорок|пятьдесят)(?:\s*%| процентов?)?$/u;
-const quickAllowed=new Set(['music.play','music.pause','music.next','music.previous','music.quieter','music.louder','music.volume','music.mute','music.unmute','music.restart','music.favorite','music.what','music.volume.status','music.repeat.one','music.repeat.all','music.repeat.off','music.shuffle.on','music.shuffle.off','radio.play']);
+const quickAllowed=new Set(['music.play','music.pause','music.next','music.previous','music.quieter','music.louder','music.volume','music.mute','music.unmute','music.restart','music.favorite','music.favorite.remove','radio.next','radio.previous','radio.stop','music.favorites.play','music.what','music.volume.status','music.repeat.one','music.repeat.all','music.repeat.off','music.shuffle.on','music.shuffle.off','radio.play']);
 function parseQuick(raw){
  const q=normalize(raw).replace(/[,]+/g,' ').replace(/\s+/g,' ').trim();if(!q)return null;
  const bare=q.replace(/^(?:ну|давай|ой) /u,'');
@@ -641,11 +648,11 @@ function execute(intent,q,step){
  case 'music.play':{
   if(!music||!audio)return reply('Плеер пока недоступен.','unavailable');
   if(st?.playing&&st.source!=='radio')return reply('Музыка уже играет.');
+  if(st?.libraryLoading&&!st?.libraryCount)return reply('Медиатека ещё загружается. Попробуй чуть позже.','unavailable');
   if(music.resumeLocalMusic?.()===true)return reply(speakVariant('musicStart'),'requested');
   const ids=(music.browseTracks?.()||[]).map(t=>t.artKey).filter(Boolean);
   if(ids.length&&music.studioPlayCollection?.(ids,ids[0])===true)return reply(speakVariant('musicStart'),'requested');
-  if(st?.source==='radio'||!st?.loaded)return reply('Добавь песни в «Моя музыка» или выбери местную композицию.','unavailable');
-  break;
+  return reply('Не удалось запустить местную музыку. Проверь медиатеку.','unavailable');
  }
  case 'music.pause':{
   if(!st?.playing)return reply('Музыка уже на паузе.','unchanged');
@@ -656,14 +663,27 @@ function execute(intent,q,step){
   if(!st||st.trackIndex<0||typeof music?.studioNavigate!=='function')return reply('Сейчас нечего переключать.','unavailable');
   const next=intent==='music.next';return music.studioNavigate(next?1:-1)===true?reply(speakVariant(next?'musicNext':'musicPrevious'),'requested'):reply('Другой трек сейчас недоступен.','unavailable');
  }
- case 'music.favorite':{
-  if(!st?.playing||st.source==='radio'||!st.trackId||!music?.toggleCurrentFavorite)return reply('Включи местную композицию, чтобы добавить её в избранное.','unavailable');
+ case 'music.favorite':case 'music.favorite.remove':{
+  if(!st?.playing||st.source==='radio'||!st.trackId||typeof music?.setCurrentFavorite!=='function')return reply('Включи местную композицию, чтобы изменить избранное.','unavailable');
   const current=music.browseTracks?.().find(t=>t.artKey===st.trackId);
   if(!current)return reply('Не удалось определить текущую композицию.','unavailable');
-  if(current.favorite)return reply('Эта композиция уже в избранном.','unchanged');
-  music.toggleCurrentFavorite();
+  const wanted=intent==='music.favorite';
+  if(current.favorite===wanted)return reply(wanted?'Эта композиция уже в избранном.':'Этой композиции уже нет в избранном.','unchanged');
+  if(music.setCurrentFavorite(wanted)!==true)return reply('Не удалось сохранить изменение избранного.','error');
   const after=music.browseTracks?.().find(t=>t.artKey===st.trackId);
-  return after?.favorite?reply(speakVariant('favorite'),'changed'):reply('Не удалось добавить в избранное.','error');
+  return after?.favorite===wanted?reply(wanted?speakVariant('favorite'):'Убрала песню из избранного.','changed'):reply('Не удалось подтвердить изменение избранного.','error');
+ }
+ case 'radio.next':case 'radio.previous':{
+  if(st?.source!=='radio'||st.trackIndex<0||typeof music?.studioNavigate!=='function')return reply('Сначала включи радио.','unavailable');
+  const next=intent==='radio.next';
+  return music.studioNavigate(next?1:-1)===true?reply(next?'Переключаю на следующую станцию.':'Возвращаю предыдущую станцию.','requested'):reply('Другая радиостанция сейчас недоступна.','unavailable');
+ }
+ case 'radio.stop':{
+  if(st?.source!=='radio')return reply('Радио сейчас не включено.','unchanged');
+  if(!st.playing)return reply('Радио уже на паузе.','unchanged');
+  if(typeof music?.studioToggle!=='function')return reply('Управление радио недоступно.','unavailable');
+  music.studioToggle();
+  return music.state?.().playing?reply('Останавливаю радио.','requested'):reply('Радио на паузе.','changed');
  }
 
  case 'navigation.home':{
@@ -677,6 +697,7 @@ function execute(intent,q,step){
  }
  case 'music.library.count':return Number.isInteger(st?.libraryCount)?reply('В твоей медиатеке '+st.libraryCount+' аудиофайлов.'):reply('Медиатека пока недоступна.','unavailable');
  case 'music.favorites.play':{
+  if(st?.libraryLoading&&!st?.libraryCount)return reply('Медиатека ещё загружается.','unavailable');
   const ids=(music?.browseTracks?.()||[]).filter(t=>t.favorite).map(t=>t.artKey).filter(Boolean);
   if(!ids.length)return reply('В избранном пока нет песен.','unavailable');
   return music.studioPlayCollection?.(ids,ids[0])===true?reply('Запускаю избранное.','requested'):reply('Не удалось запустить избранное.','unavailable');
@@ -803,5 +824,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:9,intents:()=>grammar.map(x=>x[0])});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:10,intents:()=>grammar.map(x=>x[0])});
 })();
