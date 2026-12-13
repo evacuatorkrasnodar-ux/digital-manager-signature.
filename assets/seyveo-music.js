@@ -92,7 +92,7 @@ const providers=Object.freeze({
   copy:'Сейчас доступно настоящее прослушивание ваших собственных аудиофайлов. Они сохраняются в локальной медиатеке этого браузера и не отправляются на сервер.'
  }
 });
-let playIntentVersion=0;
+let playIntentVersion=0,trackDetailsTimer=0;
 let tracks=[],localTracks=[],index=-1,url=null,selectVersion=0,queueOpen=false,collectionMode='tracks',radioFallback=false,queueFinished=false;
 let trackContextClose=null;
 let seekPreview=null,seekTimer=0;
@@ -1907,6 +1907,7 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
  let warmUrl=mixHandoff&&mix?.file===file?mix.url:null;if(warmUrl)mix.url=null;if(nextPreload?.file===file&&nextPreload.version===selectVersion){const p=nextPreload;nextPreload=null;warmUrl=p.url;try{p.deck.pause();p.deck.removeAttribute('src');p.deck.load()}catch{}}
  if(!mixHandoff)mixCancel();preloadFailure=null;radioStopRecovery();
  const version=++selectVersion;
+ clearTimeout(trackDetailsTimer);trackDetailsTimer=0;
  if(!fromNavigation)resetShuffle(file);
  savePosition(true);resetChapters(file);positionFile=null;positionSource='';positionPending=null;
  audio.pause();mixEngine()?.resetTransportForSource?.();if(!mixHandoff&&!mixBridge()?.ios){audio.removeAttribute('src');audio.load()}safeRelease();
@@ -1951,7 +1952,7 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
    if(queueOpen)collectionRender();mediaSession();syncResume();
   }).catch(()=>{if(version===selectVersion)stage?.classList.remove('is-checking-artwork')});
   };
-  if(autoplay)setTimeout(readDetails,5000);else readDetails();
+  if(autoplay)trackDetailsTimer=setTimeout(()=>{trackDetailsTimer=0;readDetails()},5000);else readDetails();
  }
  if(autoplay){
   const playing=earlyPlay||(mixHandoff?(mixEngine()?.setMixGain?.(0),audio.play()):continuous?audio.play():smoothPlay());
