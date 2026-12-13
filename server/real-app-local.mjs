@@ -288,6 +288,29 @@ function spokenCalendarDate(phrase){
  const dayText=ord(day);
  return m[1]+' '+m[2]+'. '+dayText[0].toLocaleUpperCase('ru-RU')+dayText.slice(1)+' '+m[4]+' '+yearText+' года.';
 }
+// Read-only small talk before the model, using the existing approved phrase bank.
+function createLocalSmallTalk(personality){
+ const rotation=new Map();
+ return raw=>{
+  if(typeof raw!=='string'||raw.length>180||/[\r\n;]/u.test(raw))return null;
+  const q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!?:\s]+/u,'').replace(/[.!?…]+$/u,'').replace(/\s+/g,' ').trim();
+  let group=null;
+  if(/^(?:как дела|как ты|как у тебя дела|как дела у тебя|как твои дела|как ты себя чувствуешь|как делишки|как делы|как жизнь|как оно|че как|чо как|ну как ты|как поживаешь|как дела то|как ты там|как делишки у тебя|как настроение|как твое настроение|как у тебя настроение|как сегодня дела|как дела сегодня|у тебя все хорошо|все хорошо у тебя)$/u.test(q))group='mood';
+  else if(/^(?:привет|приветик|здравствуй|здравствуйте)$/u.test(q))group='hello';
+  else if(q==='доброе утро')group='morning';
+  else if(q==='добрый день')group='day';
+  else if(q==='добрый вечер')group='evening';
+  else if(q==='доброй ночи')group='night';
+  else if(/^(?:ты тут|ты здесь|ты на связи|ты меня слышишь|слышишь меня|ты со мной|ты рядом)$/u.test(q))group='presence';
+  else if(/^(?:спасибо(?: большое)?|благодарю(?: тебя)?)$/u.test(q))group='thanks';
+  else if(/^(?:молодец|отлично|класс|супер)$/u.test(q))group='praise';
+  const pool=group&&personality?.[group];
+  if(!Array.isArray(pool)||!pool.length)return null;
+  const i=rotation.get(group)||0;rotation.set(group,(i+1)%pool.length);
+  return pool[i%pool.length];
+ };
+}
+
 export function createRealLocalServer({memoryStore,learningQueue,searchProvider,noteTranscriber=transcribeNoteAudio,radioArchiveMonitor=false}={}){
  // Force offline AI, even if a paid API key exists in the environment.
  process.env.SEYVEO_ENABLE_LOCAL='1';
@@ -323,6 +346,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
  const voiceRunner=createVoiceWorker();
  const fixedVoiceCache=createFixedVoiceCache();
  const dialogueVoiceManifest=JSON.parse(readFileSync(new URL('./seyveo-voice-school/voice-cache-phrases.json',import.meta.url),'utf8'));
+ const localSmallTalk=createLocalSmallTalk(dialogueVoiceManifest.personality);
  const dialogueVoiceInventory=createVoiceInventory({cache:fixedVoiceCache,personality:dialogueVoiceManifest.personality,isFixedVoicePhrase});
  process.once('exit',()=>voiceRunner.close());
  let recognitionBusy=false,recognitionMinute=-1,recognitionCount=0;
@@ -1159,6 +1183,14 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     }
     return;
    }
+   const smallTalk=!images.length?localSmallTalk(message.message):null;
+   if(smallTalk){
+    count++;
+    console.log('[SEYVEO Local Reply] Ready phrase; model not called.');
+    res.writeHead(200,{...HEADERS,'content-type':'application/x-ndjson; charset=utf-8','x-accel-buffering':'no'});
+    res.end(JSON.stringify({type:'delta',text:smallTalk})+'\n'+JSON.stringify({type:'done',source:'local-phrase',model:null,cloud:false,executed:false})+'\n');
+    return;
+   }
    // Stable application identity: do not ask a language model to guess its name.
    if(!images.length&&/^(?:как тебя зовут|кто ты|представься|представь себя|как твое имя|как твоё имя)[?.!\s]*$/iu.test(message.message.trim())){
     res.writeHead(200,{...HEADERS,'content-type':'application/x-ndjson; charset=utf-8','x-accel-buffering':'no'});
@@ -1318,6 +1350,8 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    let message;
    try{message=await readQuestion(req)}
    catch{send(res,400,{error:'Нужен вопрос до 4000 символов.'});return}
+   const smallTalk=localSmallTalk(message);
+   if(smallTalk){count++;console.log('[SEYVEO Local Reply] Ready phrase; model not called.');send(res,200,{text:smallTalk,source:'local-phrase',model:null,cloud:false,executed:false});return;}
    const calendarAnswer=currentCalendarAnswer(message);
    if(calendarAnswer){count++;send(res,200,{text:calendarAnswer,source:'system-clock',model:null,cloud:false,executed:false});return;}
    const math=businessChatAnswer(message);
