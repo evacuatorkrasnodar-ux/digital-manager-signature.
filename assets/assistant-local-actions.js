@@ -157,17 +157,17 @@ function followPendingLocal(raw){
   clearPendingLocal();return {kind:previous.kind,status:'cancelled',message:'Хорошо, ничего не записываю.'};
  }
  if(/^(?:да|подтверждаю|сохрани|сохраняй|записывай|все верно|всё верно)$/iu.test(text)){
-  if(!previous.draft)return {kind:previous.kind,status:'clarify',message:'Сначала назови недостающую дату, пожалуйста.'};
+  if(!previous.draft||previous.needsCorrection)return {kind:previous.kind,status:'clarify',message:'Сначала уточни дату и время, пожалуйста.'};
   clearPendingLocal();return executePlan({kind:previous.kind,draft:previous.draft});
  }
  const value=text.replace(/^(?:нет[,\s]+|лучше\s+|давай\s+|тогда\s+)/iu,'').trim();
  const grammar=window.SEYVEO_REMINDER_NL;
  const parts=grammar?.parseParts?.(value,new Date(),true);
  if(!parts?.recognized||parts.rest){clearPendingLocal();return null;}
- if(parts.error)return {kind:previous.kind,status:'clarify',message:parts.error};
- if(!parts.date&&!previous.draft?.date)return {kind:previous.kind,status:'clarify',message:'На какой день? Например, завтра.'};
+ if(parts.error){pendingLocal={...previous,needsCorrection:true};return {kind:previous.kind,status:'clarify',message:parts.error};}
+ if(!parts.date&&!previous.draft?.date){pendingLocal={...previous,partialTime:parts.time||previous.partialTime||'',at:Date.now()};return {kind:previous.kind,status:'clarify',message:'На какой день? Например, завтра.'};}
  const date=parts.date||previous.draft.date;
- const time=parts.time||previous.draft?.time||'';
+ const time=parts.time||previous.draft?.time||previous.partialTime||'';
  const parser=previous.kind==='calendar'?window.SEYVEO_CALENDAR_NL:window.SEYVEO_TASK_NL;
  const [y,m,d]=date.split('-');
  let plan;
@@ -175,14 +175,14 @@ function followPendingLocal(raw){
   // Validate a corrected draft through the original grammar; preserve its title.
   const local=new Date(date+'T'+(time||'12:00')+':00');
   if(!Number.isFinite(local.getTime())||local.getFullYear()!==+y||local.getMonth()+1!==+m||local.getDate()!==+d||
-    (time&&(local.getHours()!==+time.slice(0,2)||local.getMinutes()!==+time.slice(3))))return {kind:previous.kind,status:'clarify',message:'Такого местного времени нет. Назови другое.'};
+    (time&&(local.getHours()!==+time.slice(0,2)||local.getMinutes()!==+time.slice(3)))){pendingLocal={...previous,needsCorrection:true};return {kind:previous.kind,status:'clarify',message:'Такого местного времени нет. Назови другое.'};}
   plan={...previous.draft,date,time};
  }else{
   const suffix=' на '+d+'.'+m+'.'+y+(time?' в '+time:'');
   plan=parser?.(previous.phrase+suffix);
  }
- if(plan?.status!=='ready')return {kind:previous.kind,status:'clarify',message:plan?.message||'Уточни дату и время.'};
- pendingLocal={...previous,draft:plan,at:Date.now()};
+ if(plan?.status!=='ready'){pendingLocal={...previous,needsCorrection:true};return {kind:previous.kind,status:'clarify',message:plan?.message||'Уточни дату и время.'};}
+ pendingLocal={...previous,draft:plan,needsCorrection:false,at:Date.now()};
  return {kind:previous.kind,status:'clarify',message:'Записать «'+plan.title+'» на '+plan.date+(plan.time?' в '+plan.time:'')+'? Скажи «да» или уточни дату и время.'};
 }
 function rememberLocalClarification(kind,phrase,plan){
