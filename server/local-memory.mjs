@@ -92,12 +92,40 @@ export function createMemoryStore(path=memoryFileLocation()){
   clear:()=>serialize(async()=>{await write([]);return []})
  });
 }
-export function memoryContext(items){
+// Conservative retrieval: only explicit stored notes, never inferred traits.
+const preferenceTopics=Object.freeze({
+ music:/музык|плейлист|исполнител|композиц|песн|трек|джаз|блюз|(?:^|\s)рок(?:\s|$|[,.])|радио|жанр/iu,
+ routine:/распоряд|расписани|планирован|план на|планир|рабочий день|работа[юе]|просыпа|встаю|ложусь|будильник|сон|сплю|отдых|перерыв|привыч|утрен|вечерн/iu,
+ response:/ответ|объясн|подробн|кратк|обращай|называй|стиль общени/iu
+});
+const preferenceNote=/^(?:я\s+)?(?:люблю|предпочитаю|обычно|мне нравится|мне нравятся|мне удобно|мне удобнее|работаю|встаю|просыпаюсь|ложусь|отдыхаю|не люблю|не нравится|хочу получать)(?=\s|$)/iu;
+const factualNote=/^(?:мой|моя|моё|мое|мои|у меня)\s/iu;
+const normalizeWords=s=>String(s||'').toLocaleLowerCase('ru').replace(/ё/g,'е').match(/[\p{L}\p{N}]+/gu)||[];
+const stopWords=new Set(['люблю','предпочитаю','обычно','нравится','удобнее','удобно','сегодня','завтра','пожалуйста','который','которые','расскажи','покажи','сэйви','помоги','какой','какие','делать','сделать','память','запомнила','запомни']);
+export function relevantMemory(items,question){
+ if(!Array.isArray(items)||typeof question!=='string'||!question.trim())return [];
+ const topics=Object.keys(preferenceTopics).filter(k=>preferenceTopics[k].test(question));
+ const terms=new Set(normalizeWords(question).filter(x=>x.length>=4&&!stopWords.has(x)));
+ const ranked=[];
+ for(const item of items.slice(-MAX_ITEMS)){
+  let note;try{note=validateNote(item?.text)}catch{continue}
+  const explicit=preferenceNote.test(note);
+  const related=topics.some(k=>preferenceTopics[k].test(note));
+  const style=explicit&&preferenceTopics.response.test(note);
+  const overlap=(explicit||factualNote.test(note))&&normalizeWords(note).some(x=>terms.has(x));
+  // An unrelated fact or instruction does not travel in every model prompt.
+  if(!(style||(explicit&&related)||overlap))continue;
+  ranked.push({item,score:(style?1:0)+(explicit&&related?3:0)+(overlap?4:0)});
+ }
+ return ranked.sort((a,b)=>a.score-b.score).slice(-8).reverse().map(x=>x.item);
+}
+export function memoryContext(items,question){
  if(!Array.isArray(items)||!items.length)return '';
  // Bound prompt size on slow CPU and keep room for user's actual question.
  const notes=[];
  let used=0;
- for(const item of items.slice(-12)){
+ const selected=typeof question==='string'?relevantMemory(items,question):items.slice(-12);
+ for(const item of selected){
   const note=validateNote(item.text);
   if(used+note.length>1200)break;
   notes.push('• '+note);
