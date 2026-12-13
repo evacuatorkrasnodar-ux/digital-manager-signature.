@@ -1154,8 +1154,17 @@ window.addEventListener('seyveo:calendar-save-from-ask',event=>{
  if(!title||!at(date)||time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){
   finish('clarify','Уточни, пожалуйста, название, день или время события.');return;
  }
- if(!time&&/\b(?:встреча|встречу|звонок|при[её]м|собеседование)\b/i.test(title)){
+ if(!time&&/(?:^|[^\p{L}])(?:встреч[а-яё]*|звонок|при[её]м[а-яё]*|собеседовани[а-яё]*)(?=$|[^\p{L}])/iu.test(title)){
   finish('clarify','Во сколько будет встреча? Назови время, и я запишу её.');return;
+ }
+ if(atTime&&!time){finish('clarify','Во сколько напомнить?');return;}
+ if(time){
+  const local=at(date),[hour,minute]=time.split(':').map(Number);
+  local.setHours(hour,minute,0,0);
+  if(format(local)!==date||local.getHours()!==hour||local.getMinutes()!==minute){
+   finish('clarify','Такого местного времени нет. Назови другое время.');return;
+  }
+  if(atTime&&local.getTime()<=Date.now()){finish('clarify','Это время уже прошло. Назови будущую дату и время.');return;}
  }
  const all=events();
  const identity=t=>t.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU');
@@ -1171,8 +1180,9 @@ window.addEventListener('seyveo:calendar-save-from-ask',event=>{
  }
  if(all.length>=MAX){finish('full','В календаре уже 300 событий. Для новых нужно освободить место.');return;}
  if(time){
-  const collides=timeCollision(date,time);
-  const near=window.SEYVEO_CALENDAR_TIME?.nearest(all,date,time,null,{duration:60,travel:0});
+  const scheduled=[...all,...tasks().filter(x=>!x.done&&x.date&&x.time)];
+  const collides=scheduled.find(x=>x.date===date&&x.time===time);
+  const near=window.SEYVEO_CALENDAR_TIME?.nearest(scheduled,date,time,null,{duration:0,travel:0});
   if(collides||near){
    const titleOf=(collides||near).title.slice(0,60);
    finish('clarify','В это время уже есть или близко другое событие — «'+titleOf+'». Назови другое время или открой календарь.');return;
@@ -1220,7 +1230,7 @@ window.addEventListener('seyveo:calendar-plan-note',event=>{
   $('calendarEventDate').dispatchEvent(new Event('change',{bubbles:true}));
  }
  const proposedTime=String(event.detail?.time||'');
- if(isRealDate&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(proposedTime)){
+ if(isRealDate&&/^([01]\d|2[0-3]):[0-5]\d$/.test(proposedTime)){
   $('calendarEventTime').value=proposedTime;
   syncTimeDisplay();
   showEventTimeHint();
