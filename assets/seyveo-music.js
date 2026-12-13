@@ -875,6 +875,7 @@ function syncQueueToggle(){
  const active=queueOpen&&collectionMode==='tracks'&&!collection.hidden&&!isRadio();
  const changed=page.classList.contains('sv-queue-inline')!==active;
  page.classList.toggle('sv-queue-inline',active);
+ page.classList.toggle('sv-queue-picking',active&&queuePicking);
  $('svNowQueue')?.setAttribute('aria-pressed',String(active));
  $('svNowQueue')?.setAttribute('aria-expanded',String(active));
  if(collection)collection.setAttribute('aria-label',collectionMode==='favorites'?'Избранные песни':'Треки SEYVEO Music');
@@ -2048,7 +2049,10 @@ function minimizeMusic(){
 }
 minimize?.addEventListener('click',()=>{
  // V645: the common top handle replaces the inline queue grabber.
- if(page.dataset.musicView==='player'&&page.classList.contains('sv-queue-inline')){hidePanels();return}
+ if(page.dataset.musicView==='player'&&page.classList.contains('sv-queue-inline')){
+  if(queuePicking){queuePicking=false;queuePicked.clear();collectionRender();return}
+  hidePanels();return;
+ }
  // The left header arrow handles nested Back; this control only collapses.
  if(!window.SEYVEO_MUSIC_DOCK?.closePlayer?.())minimizeMusic();
 });
