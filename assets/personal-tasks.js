@@ -91,6 +91,8 @@ function read(){
  remindBefore:[15,30,60].includes(item.remindBefore)?item.remindBefore:0,
  showOnHome:item.showOnHome!==false,
  repeat:['none','daily','weekly','monthly'].includes(item.repeat)?item.repeat:'none',
+ ...(Number.isInteger(item.repeatAnchor)&&item.repeatAnchor>=1&&item.repeatAnchor<=31?{repeatAnchor:item.repeatAnchor}:{}),
+ ...(typeof item.repeatNextId==='string'&&item.repeatNextId.length<=160?{repeatNextId:item.repeatNextId}:{}),
  priority:['none','low','medium','high'].includes(item.priority)?item.priority:'none'}));
 }
 /* Calendar appointments keep their own validated store. The agenda reads them
@@ -1660,7 +1662,10 @@ async function put(e){
   record.attachment=attachmentMeta;
   record.place=window.SEYVEO_TASK_PLACE_EDITOR?.placeForSave?.()||null;
   record.travel=window.SEYVEO_TASK_TRAVEL_EDITOR?.forSave?.()||null;
-  record.repeat=$('personalTaskRepeat')?.value||'none';
+  const nextRepeat=$('personalTaskRepeat')?.value||'none';
+  if(nextRepeat==='monthly'&&(record.repeat!==nextRepeat||!record.repeatAnchor))record.repeatAnchor=Number(record.due.slice(8,10))||undefined;
+  if(nextRepeat!=='monthly')delete record.repeatAnchor;
+  record.repeat=nextRepeat;
   record.priority=$('personalTaskPriority')?.value||'none';
   record.showOnHome=homeVisibilityForSave();
   record.category=form.querySelector('input[name="personalTaskCategory"]:checked')?.value==='work'?'work':'personal';
@@ -1717,7 +1722,7 @@ function exitTaskEditor(){
 }
 /* Modify existing records without reconstructing the stored task schema.
    A failed read or an ambiguous ID must never overwrite other records. */
-function svPatchTasks(ids,transform){
+function svPatchTasks(ids,transform,finalize=null){
  if(!Array.isArray(ids)||!ids.length||ids.length>MAX||ids.some(id=>typeof id!=='string'||!id||id.length>160))return false;
  const chosen=new Set(ids);
  let records;try{records=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return false}
@@ -1731,9 +1736,9 @@ function svPatchTasks(ids,transform){
   if(!patch)return false;
   revised.set(task.id,{...task,...patch});
  }
- const next=records.map(t=>t&&revised.has(t.id)?revised.get(t.id):t);
- const unchanged=targets.every(t=>JSON.stringify(t)===JSON.stringify(revised.get(t.id)));
- if(unchanged)return true;
+ let next=records.map(t=>t&&revised.has(t.id)?revised.get(t.id):t);
+ if(finalize){next=finalize(next,targets);if(!Array.isArray(next)||next.length>MAX)return false;}
+ if(JSON.stringify(records)===JSON.stringify(next))return true;
  try{
   localStorage.setItem(KEY,JSON.stringify(next));
   const check=JSON.parse(localStorage.getItem(KEY)||'[]');
@@ -1741,11 +1746,49 @@ function svPatchTasks(ids,transform){
  }catch{return false}
  return true;
 }
+/* Recurrence advances from the scheduled date, not the completion time.
+   Keep the original day of the month across shorter months. */
+function svNextRecurringDue(task,now=new Date()){
+ const rule=task.repeat;
+ if(!['daily','weekly','monthly'].includes(rule))return null;
+ const today=svTaskISO(now),base=svTaskDate(task.due)||svTaskDate(today);
+ if(!base)return null;
+ const cutoff=svTaskDate(task.due&&svTaskDate(task.due)&&task.due>today?task.due:today);
+ const anchor=Number.isInteger(task.repeatAnchor)&&task.repeatAnchor>=1&&task.repeatAnchor<=31?task.repeatAnchor:base.getDate();
+ const utc=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+ const gap=Math.max(0,Math.floor((utc(cutoff)-utc(base))/86400000));
+ let next;
+ if(rule==='monthly'){
+  let offset=Math.max(1,(cutoff.getFullYear()-base.getFullYear())*12+cutoff.getMonth()-base.getMonth());
+  const monthAt=n=>{const first=new Date(base.getFullYear(),base.getMonth()+n,1,12),last=new Date(first.getFullYear(),first.getMonth()+1,0,12).getDate();first.setDate(Math.min(anchor,last));return first};
+  next=monthAt(offset);if(svTaskISO(next)<=svTaskISO(cutoff))next=monthAt(++offset);
+ }else{
+  const step=rule==='weekly'?7:1;
+  next=new Date(base.getFullYear(),base.getMonth(),base.getDate()+(Math.floor(gap/step)+1)*step,12);
+ }
+ if(!Number.isFinite(next.getTime())||next.getFullYear()>2100)return null;
+ return {due:svTaskISO(next),anchor};
+}
+function svFinishTaskRecords(next,targets,now=new Date()){
+ const old=targets[0],at=next.findIndex(t=>t?.id===old.id);
+ if(at<0||old.done===true||next[at].done!==true||old.repeatNextId||!['daily','weekly','monthly'].includes(old.repeat))return next;
+ const schedule=svNextRecurringDue(old,now);
+ if(!schedule||next.length>=MAX)return null;
+ const id='personal-repeat-'+now.getTime()+'-'+Math.random().toString(36).slice(2,12);
+ if(next.some(t=>t?.id===id))return null;
+ // File attachments belong to their original ID; do not pretend they were copied.
+ const child={...old,id,due:schedule.due,done:false,doneAt:'',createdAt:now.toISOString(),attachment:null};
+ delete child.repeatNextId;
+ if(old.repeat==='monthly')child.repeatAnchor=schedule.anchor;
+ next[at]={...next[at],repeatNextId:id};
+ return [...next,child];
+}
 function svSetTaskCompleted(id,wanted){
  if(typeof wanted!=='boolean')return false;
  const before=read().find(t=>t.id===id);
  if(!before)return false;
- const ok=svPatchTasks([id],task=>((task.done===true)===wanted?{}:{done:wanted,doneAt:wanted?new Date().toISOString():''}));
+ const now=new Date();
+ const ok=svPatchTasks([id],task=>((task.done===true)===wanted?{}:{done:wanted,doneAt:wanted?now.toISOString():''}),wanted?(next,targets)=>svFinishTaskRecords(next,targets,now):null);
  if(!ok)return false;
  if(before.done!==wanted){
   justCompletedTaskId=wanted?id:'';
@@ -1762,7 +1805,7 @@ function svRescheduleTasks(ids,due){
    const local=new Date(due+'T'+task.time+':00');
    if(!Number.isFinite(local.getTime())||svTaskISO(local)!==due||local.getHours()!==Number(task.time.slice(0,2))||local.getMinutes()!==Number(task.time.slice(3)))return null;
   }
-  return {due};
+  return task.repeat==='monthly'?{due,repeatAnchor:Number(due.slice(8,10))}:{due};
  });
  if(ok){render();svNotifyTaskStoreChanged()}
  return ok;
