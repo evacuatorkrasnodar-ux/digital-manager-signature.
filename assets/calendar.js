@@ -1241,6 +1241,8 @@ window.addEventListener('seyveo:calendar-plan-note',event=>{
  }
 });
 window.addEventListener('seyveo:tasks-changed',()=>{if(!page.hidden)render()});
+window.addEventListener('seyveo:personal-tasks-changed',()=>{if(!page.hidden)render()});
+window.addEventListener('seyveo:future-committed',event=>{if(event.detail?.area==='tasks'&&!page.hidden)render()});
 window.addEventListener('seyveo:notes-changed',()=>{if(!page.hidden)render()});
 window.addEventListener('load',()=>{if(!page.hidden)render()});
 window.addEventListener('storage',event=>{if((event.key===STORE||event.key===TASKS||event.key==='seyveo-notes-v1')&&!page.hidden)render()});
