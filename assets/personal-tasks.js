@@ -1656,6 +1656,7 @@ async function put(e){
  if(editingTaskId){
   const all=read(),record=all.find(task=>task.id===editingTaskId&&!task.done);
   if(!record){$('personalTaskStatus').textContent='Дело изменилось или уже выполнено. Откройте список заново.';return}
+  const previousDue=record.due;
   record.title=title.slice(0,140);record.due=date.value;record.time=date.value?($('personalTaskTime')?.value||''):'';
   record.notes=$('personalTaskNotes')?.value.trim().slice(0,1000)||'';
   record.url=$('personalTaskURL')?.value.trim().slice(0,500)||'';
@@ -1663,7 +1664,7 @@ async function put(e){
   record.place=window.SEYVEO_TASK_PLACE_EDITOR?.placeForSave?.()||null;
   record.travel=window.SEYVEO_TASK_TRAVEL_EDITOR?.forSave?.()||null;
   const nextRepeat=$('personalTaskRepeat')?.value||'none';
-  if(nextRepeat==='monthly'&&(record.repeat!==nextRepeat||!record.repeatAnchor))record.repeatAnchor=Number(record.due.slice(8,10))||undefined;
+  if(nextRepeat==='monthly'&&(record.repeat!==nextRepeat||!record.repeatAnchor||previousDue!==record.due))record.repeatAnchor=Number(record.due.slice(8,10))||undefined;
   if(nextRepeat!=='monthly')delete record.repeatAnchor;
   record.repeat=nextRepeat;
   record.priority=$('personalTaskPriority')?.value||'none';
