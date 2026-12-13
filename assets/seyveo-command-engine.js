@@ -205,8 +205,23 @@ const personality=Object.freeze({
  ]
 });
 const rotation=new Map();
+// Opt-in, in-page only. No timer, background listener, notifications or audio.
+let contextualTips=false,lastCareTipDay='';
+function optionalCareTip(date,rest,st){
+ if(!contextualTips||lastCareTipDay===date||!rest||document.hidden||w.SEYVEO_DISCREET_MODE===true||st?.playing)return '';
+ try{
+  const rows=w.SEYVEO_CARE_WATCH?.snapshot?.()?.readings;
+  const eligible=new Set(['eyes','stretch','outdoors','meditation','digital','breath','reading']);
+  if(!Array.isArray(rows)||!rows.some(x=>eligible.has(x?.key)&&Number.isFinite(x.goal)&&x.goal>0&&Number.isFinite(x.value)&&x.value>=0&&x.value<x.goal))return '';
+  lastCareTipDay=date;
+  return ' Если захочешь, могу учесть твои выбранные цели «Заботы». Скажи: спланируй день с учётом заботы.';
+ }catch{return ''}
+}
 function speakVariant(key){const lines=personality[key];const i=rotation.get(key)||0;rotation.set(key,(i+1)%lines.length);return lines[i];}
 const grammar=[
+ ['tips.enable',/^(?:включи (?:полезные |ненавязчивые )?подсказки(?: сэйви)?|можешь предлагать полезные действия|предлагай полезные действия)$/u],
+ ['tips.disable',/^(?:выключи (?:полезные |ненавязчивые )?подсказки(?: сэйви)?|отключи (?:полезные |ненавязчивые )?подсказки(?: сэйви)?|не предлагай лишнего|без подсказок)$/u],
+ ['tips.status',/^(?:включены ли подсказки|какой режим подсказок)$/u],
  ['social.joke',/^(?:расскажи (?:мне )?(?:шутку|анекдот|что-нибудь смешное|что нибудь смешное)|пошути|рассмеши меня|давай шутку|еще (?:одну )?шутку)$/u],
  ['social.cheer',/^(?:подними (?:мне )?настроение|подбодри меня|вдохнови меня|мотивируй меня)$/u],
  ['social.compliment',/^(?:скажи (?:мне )?комплимент|похвали меня|сделай мне комплимент)$/u],
@@ -737,6 +752,12 @@ function execute(intent,q,step,scope='text'){
  const music=w.SEYVEO_MUSIC,st=music?.state?.(),audio=$('sayviMusicAudio');
  const reply=(message,status)=>result(intent,message,status);
  switch(intent){
+ case 'tips.enable':case 'tips.disable':case 'tips.status':{
+  if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные настройки.','unavailable');
+  if(intent==='tips.enable'){contextualTips=true;return reply('Хорошо. В этом сеансе могу предложить одну уместную подсказку к плану дня. Без уведомлений и самостоятельных действий.','changed')}
+  if(intent==='tips.disable'){contextualTips=false;return reply('Хорошо, дополнительные подсказки отключены.','changed')}
+  return reply(contextualTips?'Дополнительные подсказки включены в этом сеансе.':'Дополнительные подсказки отключены.');
+ }
  case 'music.nochange':return reply('Хорошо, ничего не меняю.','unchanged');
  case 'conversation.correction':return reply('Поняла. Скажи, что именно ты хочешь.','clarify');
  case 'music.mood.clarify':return reply('Какой жанр включить? Например, джаз или классику.','clarify');
@@ -883,7 +904,7 @@ function execute(intent,q,step,scope='text'){
   const load=allDay?'Есть событие без указанного времени; оценить свободный день целиком нельзя.':available===0?'Рабочий интервал до 19:00 уже закончился.': 'В оставшемся интервале 09:00–19:00 по записям занято около '+occupied+' из '+available+' минут.';
   if(/нагрузку/u.test(q))return reply(label+': '+load+(heavy?' День выглядит насыщенным. Не добавляй новые дела без необходимости.':'')+' '+restText+uncertainty+scopeNote);
   const main=sorted.slice(0,3).map(x=>'«'+x.title+'»'+(x.date&&x.date<date?' (просрочено)':x.priority==='high'?' (высокий приоритет)':''));
-  return reply(label+'. '+(fixed.length?'В расписании: '+fixed.join('; ')+'. ':'')+(main.length?'В первую очередь предлагаю: '+main.join('; ')+'. ':'Нет незавершённых дел с наступившим сроком или без срока. ')+(overdue.length?'Просроченных дел: '+overdue.length+'. ':'')+load+(heavy?' Лучше оставить запас и не перегружать день.':'')+' '+restText+uncertainty+scopeNote);
+  return reply(label+'. '+(fixed.length?'В расписании: '+fixed.join('; ')+'. ':'')+(main.length?'В первую очередь предлагаю: '+main.join('; ')+'. ':'Нет незавершённых дел с наступившим сроком или без срока. ')+(overdue.length?'Просроченных дел: '+overdue.length+'. ':'')+load+(heavy?' Лучше оставить запас и не перегружать день.':'')+' '+restText+uncertainty+scopeNote+(!tomorrow?optionalCareTip(date,rest,st):''));
  }
  case 'plans.week':case 'plans.free':{
   if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы.','unavailable');
