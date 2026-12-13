@@ -218,7 +218,16 @@ function optionalCareTip(date,rest,st){
  }catch{return ''}
 }
 function speakVariant(key){const lines=personality[key];const i=rotation.get(key)||0;rotation.set(key,(i+1)%lines.length);return lines[i];}
+// Narrow, explicit commands mapped to the existing Sound Lab preview, not DSP writes.
+const acousticDrafts=Object.freeze({
+ 'добавь бас':'добавь бас','усиль бас':'добавь бас','сделай бас глубже':'глубже бас','сделай бас мягче':'мягче бас','убавь бас':'убавь бас','уменьши бас':'убавь бас',
+ 'добавь высокие частоты':'добавь высокие частоты','убавь высокие частоты':'убавь высокие частоты','сделай высокие мягче':'мягче высокие',
+ 'сделай вокал чище':'чище вокал','сделай вокал выразительнее':'выразительнее вокал','сделай вокал мягче':'мягче вокал',
+ 'сделай сцену шире':'шире сцена','сделай сцену уже':'узкая сцена','верни обычное стерео':'обычное стерео'
+});
 const grammar=[
+ ['sound.lab.open',/^(?:открой|покажи) (?:sound lab(?: signature)?|саунд лаб|звуковую лабораторию|аудиолабораторию)$/u],
+ ['sound.lab.draft',/^(?:добавь бас|усиль бас|сделай бас глубже|сделай бас мягче|убавь бас|уменьши бас|добавь высокие частоты|убавь высокие частоты|сделай высокие мягче|сделай вокал чище|сделай вокал выразительнее|сделай вокал мягче|сделай сцену шире|сделай сцену уже|верни обычное стерео)$/u],
  ['tips.enable',/^(?:включи (?:полезные |ненавязчивые )?подсказки(?: сэйви)?|можешь предлагать полезные действия|предлагай полезные действия)$/u],
  ['tips.disable',/^(?:выключи (?:полезные |ненавязчивые )?подсказки(?: сэйви)?|отключи (?:полезные |ненавязчивые )?подсказки(?: сэйви)?|не предлагай лишнего|без подсказок)$/u],
  ['tips.status',/^(?:включены ли подсказки|какой режим подсказок)$/u],
@@ -792,6 +801,18 @@ function execute(intent,q,step,scope='text'){
  const music=w.SEYVEO_MUSIC,st=music?.state?.(),audio=$('sayviMusicAudio');
  const reply=(message,status)=>result(intent,message,status);
  switch(intent){
+ case 'sound.lab.open':case 'sound.lab.draft':{
+  const lab=w.SEYVEO_STUDIO_VOICE_DRAFT;
+  if(intent==='sound.lab.open')return lab?.open?.()===true?reply('Открываю звуковую лабораторию.','requested'):reply('Звуковая лаборатория сейчас недоступна.','unavailable');
+  const draft=Object.hasOwn(acousticDrafts,q)?acousticDrafts[q]:null;
+  if(!draft)return reply('Уточни, какой параметр звука изменить.','clarify');
+  if(st?.source==='radio')return reply('Для настройки выбери местную музыкальную запись.','unavailable');
+  const status=lab?.prepare?.(draft);
+  if(status==='review')return reply('Подготовила команду в звуковой лаборатории. Проверь и нажми стрелку для применения.','requested');
+  if(status==='opening')return reply('Открываю звуковую лабораторию для проверки команды. Настройку нужно подтвердить там.','requested');
+  if(status==='disabled')return reply('Сначала открой звуковую лабораторию. Я не включаю обработку звука без твоего разрешения.','unavailable');
+  return reply('Не удалось подготовить настройку. Открой звуковую лабораторию и проверь текущий режим.','unavailable');
+ }
  case 'tips.enable':case 'tips.disable':case 'tips.status':{
   if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные настройки.','unavailable');
   if(intent==='tips.enable'){contextualTips=true;return reply('Хорошо. В этом сеансе могу предложить одну уместную подсказку к плану дня. Без уведомлений и самостоятельных действий.','changed')}
