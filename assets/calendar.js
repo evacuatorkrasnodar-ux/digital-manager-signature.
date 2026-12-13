@@ -1114,6 +1114,31 @@ window.SEYVEO_CALENDAR_PICKER_DATA=Object.freeze({
    return events().filter(x=>x.kind==='personal').map(x=>({id:x.id,title:x.title,date:x.date,time:x.time}));
   }catch{return null}
  },
+ // Confirmed contextual move: update only the original personal record.
+ voiceMove(old,date,time){
+  if(window.SEYVEO_DISCREET_MODE===true)return 'unavailable';
+  const d=at(date);
+  if(!old||!d||typeof time!=='string'||(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)))return 'invalid';
+  if(date<format(new Date()))return 'invalid';
+  if(time){const [h,m]=time.split(':').map(Number);d.setHours(h,m,0,0);if(format(d)!==date||d.getHours()!==h||d.getMinutes()!==m||d.getTime()<=Date.now())return 'invalid';}
+  const all=events(),current=all.filter(x=>x.id===old.id);
+  if(current.length!==1)return 'stale';
+  const x=current[0];
+  if(x.kind!=='personal'||x.title!==old.title||x.date!==old.date||x.time!==old.time)return 'stale';
+  if(!time&&x.remind===-1)return 'invalid';
+  const scheduled=[...all.filter(y=>y.id!==x.id),...tasks().filter(y=>!y.done&&y.date&&y.time)];
+  if(time&&(scheduled.some(y=>y.date===date&&y.time===time)||window.SEYVEO_CALENDAR_TIME?.nearest(scheduled,date,time,null,{duration:x.duration,travel:x.travel})))return 'conflict';
+  try{
+   const stored=JSON.parse(localStorage.getItem(STORE)||'[]');
+   if(!Array.isArray(stored)||stored.filter(y=>y?.id===x.id).length!==1)return 'stale';
+   const next=stored.map(y=>y?.id===x.id?{...y,date,time,updatedAt:new Date().toISOString()}:y);
+   localStorage.setItem(STORE,JSON.stringify(next));
+   if(JSON.stringify(JSON.parse(localStorage.getItem(STORE)))!==JSON.stringify(next))return 'error';
+  }catch{return 'error'}
+  window.dispatchEvent(new Event('seyveo:calendar-changed'));
+  if(!page.hidden)render();
+  return 'changed';
+ },
  day(date,requested){
   if(!at(date))return [];
   const permitted=requested==='business'?(managerPreview()?'business':'restricted'):requested==='personal'?'personal':selectedScope();
