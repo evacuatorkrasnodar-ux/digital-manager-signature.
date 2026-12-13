@@ -2,7 +2,21 @@ import {createLivingDialogue} from '../server/living-dialogue.mjs';
 import {createNavigationTopicSupport} from '../server/navigation-topic-support.mjs';
 import {createVoiceRecovery} from '../server/voice-recovery.mjs';
 import {createSpokenLanguageExtension} from '../server/spoken-language-extension.mjs';
+import {createReadyVoiceInventory} from './ready-voice-inventory.mjs';
+const inventory=createReadyVoiceInventory();
 const recovery=createVoiceRecovery();
+let inventoryPending=null;
+function refreshInventory(){
+ if(inventoryPending)return inventoryPending;
+ inventory.clear();
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+ inventoryPending=(async()=>{try{
+  const res=await fetch('/api/seyveo-dialogue-voice-inventory',{method:'POST',credentials:'same-origin',cache:'no-store',signal:abort.signal});
+  if(!res.ok)throw Error('inventory');
+  inventory.update(await res.json());
+ }catch{inventory.clear()}finally{clearTimeout(timer);inventoryPending=null}})();
+ return inventoryPending;
+}
 const $=id=>document.getElementById(id);
 const voice=window.SEYVEO_PRIVATE_VOICE,cmd=window.SEYVEO_COMMAND,scope='living-dialogue-lab';
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -75,16 +89,16 @@ if(!privateHost||!voice||!cmd||!window.SEYVEO_INTENT_NAV){status('Нужен л�
 else{
  const support=createNavigationTopicSupport({understandCommand:cmd.understand,understandNavigation:window.SEYVEO_INTENT_NAV.understand});
  const spokenExtension=createSpokenLanguageExtension({understand:cmd.understand,understandQuick:cmd.understandQuick});
- dialogue=createLivingDialogue({understand:support.understand,topics:support.topics,spokenExtension,confirmTopics:true,characterEnabled:true,initiativeEnabled:true,expressionEnabled:true,recoveryEnabled:true,isReady:()=>false,releaseMic,play,askIntelligence,
- // No cache inventory is available in this page. Never claim a clip is ready.
+ dialogue=createLivingDialogue({understand:support.understand,topics:support.topics,spokenExtension,confirmTopics:true,characterEnabled:true,initiativeEnabled:true,expressionEnabled:true,recoveryEnabled:true,personality:inventory.personality,isReady:inventory.isReady,releaseMic,play,askIntelligence,
+ // Only server-verified cached phrases are marked ready.
  existingReply:async({intent})=>{const safe={hello:'Привет!',presence:'Я здесь.',thanks:'Пожалуйста.',identity:'Я Сэйви.'};return {text:safe[intent]||'Давай поговорим.'}},
  executeCommand:async({intent})=>{note('Распознана команда: '+intent+' (не выполнена)');return {text:'Команда распознана. Это испытательный режим.'}},
  clarify:async()=>({text:'Не совсем поняла. Можешь повторить?'}),onPhase:phase});
- $('start').onclick=()=>{voice.prepare();$('log').textContent='';dialogue.open();active=true;++epoch;controls();phase('listening')};
+ $('start').onclick=()=>{voice.prepare();void refreshInventory();$('log').textContent='';dialogue.open();active=true;++epoch;controls();phase('listening')};
  $('interrupt').onclick=()=>{voice.prepare();++epoch;dialogue.interrupt()};
  $('stop').onclick=stop;
  $('form').onsubmit=e=>{e.preventDefault();const text=$('text').value.trim();if(text&&active&&mode==='listening'){$('text').value='';void accept(text)}};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  window.addEventListener('pagehide',stop);
- controls();
+ controls();void refreshInventory();
 }
