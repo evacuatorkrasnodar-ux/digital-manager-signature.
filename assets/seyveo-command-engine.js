@@ -302,6 +302,8 @@ const grammar=[
  ['music.quieter',/^(?:слишком громко|убавь(?: (?:звук|громкость|музыку))?|уменьши громкость|(?:сделай )?(?:звук |музыку )?п?о?тише|потише музыку)$/],
  ['music.louder',/^(?:слишком тихо|прибавь(?: (?:звук|громкость|музыку))?|увеличь громкость|(?:сделай )?(?:звук |музыку )?(?:громче|погромче)|погромче музыку)$/],
  ['music.favorite',/^(?:добавь (?:эту песню |этот трек |песню |трек )?в избранное|(?:мне )?нравится (?:эта песня|этот трек|эта музыка)|поставь звездочку|сохрани (?:эту песню|этот трек) в избранное)$/],
+ ['music.artist.info',/^(?:кто (?:сейчас )?поет|кто исполнитель|кто исполняет (?:эту песню|этот трек)|назови исполнителя(?: этой песни)?)$/u],
+ ['music.album.info',/^(?:из какого альбома (?:эта песня|этот трек)|какой альбом сейчас играет|назови альбом этой песни)$/u],
  ['music.what',/^(?:что (?:сейчас )?играет|что (?:сейчас )?звучит|какой (?:сейчас )?трек|назови (?:трек|песню|композицию))$/],
  ['radio.play',/^(?:включи|запусти|поставь|продолжи)\s+(?:мне\s+)?радио$|^давай послушаем радио$/],
  ['theme.light',/^(?:включи|выбери|поставь) (?:светлую|белую) тему$/],
@@ -677,7 +679,7 @@ const quickAliases=Object.freeze({
 });
 const smallVolume=/^(?:сделай )?(?:чуть(?: чуть)?|чуток|немного|слегка) (?:по)?(тише|громче)$/u;
 const relativeVolume=/^(убавь|прибавь|уменьши|увеличь)(?: (?:звук|громкость))? на (\d{1,3}|пять|десять|пятнадцать|двадцать|двадцать пять|тридцать|сорок|пятьдесят)(?:\s*%| процентов?)?$/u;
-const quickAllowed=new Set(['music.play','music.pause','music.next','music.previous','music.quieter','music.louder','music.volume','music.mute','music.unmute','music.restart','music.favorite','music.favorite.remove','radio.next','radio.previous','radio.stop','music.favorites.play','music.favorites.shuffle','music.select.artist','music.select.album','music.select.track','music.select.genre','music.select.named','music.playlist.play','music.playlist.add','music.queue.peek','music.queue.next','music.queue.append','music.queue.removeNext','music.queue.clear','radio.named','music.what','music.volume.status','music.repeat.one','music.repeat.all','music.repeat.off','music.shuffle.on','music.shuffle.off','radio.play']);
+const quickAllowed=new Set(['music.play','music.pause','music.next','music.previous','music.quieter','music.louder','music.volume','music.mute','music.unmute','music.restart','music.favorite','music.favorite.remove','radio.next','radio.previous','radio.stop','music.favorites.play','music.favorites.shuffle','music.select.artist','music.select.album','music.select.track','music.select.genre','music.select.named','music.playlist.play','music.playlist.add','music.queue.peek','music.queue.next','music.queue.append','music.queue.removeNext','music.queue.clear','radio.named','music.what','music.artist.info','music.album.info','music.volume.status','music.repeat.one','music.repeat.all','music.repeat.off','music.shuffle.on','music.shuffle.off','radio.play']);
 function parseQuick(raw){
  const original=normalize(raw);
  // Do not lose cancellation punctuation or execute a corrected request passively.
@@ -709,6 +711,13 @@ function resolveConversation(raw,scope){
  if(/^(?:нет|отмена|не надо|передумал(?:а)?|забудь|не хочу)$/u.test(q))return {q,intent:'music.nochange'};
  // A new explicit command overrides a pending answer, even if a title matches it.
  if(parseSpoken(raw))return null;
+ if(kind==='music.read'){
+  const short=q.replace(/^а[, ]+/u,'');
+  if(/^(?:кто поет|кто исполнитель|исполнитель)$/u.test(short))return {intent:'music.artist.info',q:short};
+  if(/^(?:какой альбом|из какого альбома|альбом)$/u.test(short))return {intent:'music.album.info',q:short};
+  if(/^(?:следующая|следующий|что дальше|какая следующая|какой следующий)$/u.test(short))return {intent:'music.queue.peek',q:short};
+  return null;
+ }
  if(kind==='plan.read'){
   // Only short, exact time follow-ups. Never derive a write from a read.
   const day=q.match(/^(?:а[, ]+)?(?:на )?(сегодня|завтра)$/u)?.[1];
@@ -747,6 +756,11 @@ function resolveConversation(raw,scope){
  return null;
 }
 function rememberClarification(parsed,out,scope){
+ if(out?.status==='answer'&&['music.what','music.artist.info','music.album.info','music.queue.peek'].includes(parsed.intent)){
+  pendingConversation={kind:'music.read',scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
+  out.followUp=true;
+  return;
+ }
  if(out?.status==='answer'&&['tasks.today','tasks.tomorrow','plans.week','plans.dayAdvice'].includes(parsed.intent)&&w.SEYVEO_DISCREET_MODE!==true){
   pendingConversation={kind:'plan.read',intent:parsed.intent,q:parsed.q,scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
   out.followUp=true;
@@ -760,10 +774,10 @@ function rememberClarification(parsed,out,scope){
 
 function understand(raw){return parseSpoken(raw)?.intent||null}
 function understandQuick(raw){return parseQuick(raw)?.intent||null}
-function handleQuick(raw){
+function handleQuick(raw,scope){
  const p=parseQuick(raw);if(!p)return null;
  clearConversation();
- try{return execute(p.intent,p.q,p.step)}catch(error){return result(p.intent,'Не удалось выполнить команду.','error')}
+ try{const out=execute(p.intent,p.q,p.step,scope||'text');if(scope)rememberClarification(p,out,scope);return out}catch(error){return result(p.intent,'Не удалось выполнить команду.','error')}
 }
 let lastAudibleVolume=50;
 function ruCountForm(n,forms){n=Math.abs(n);return forms[!Number.isInteger(n)?1:n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];}
@@ -802,6 +816,15 @@ function execute(intent,q,step,scope='text'){
  }
  case 'alarm':return reply('Системный будильник из веб-приложения пока недоступен. Могу создать напоминание в SEYVEO. Скажи, когда напомнить.','unavailable');
  case 'help':return reply('Могу включать музыку и радио, искать твои песни, менять громкость, управлять повтором и очередью, сказать время и дату, открыть часы, записать показатели заботы, помочь с делами и напоминаниями. Скажи, что нужно.');
+ case 'music.artist.info':case 'music.album.info':{
+  if(!st?.playing)return reply('Сейчас музыка не играет.','unavailable');
+  if(st.source==='radio')return reply('Радио играет, но достоверные данные об этой песне недоступны.','unavailable');
+  const current=music?.queueSnapshot?.()?.current;
+  if(!current||current.id!==st.trackId)return reply('Данные текущей песни пока недоступны.','unavailable');
+  const value=intent==='music.artist.info'?current.artist:current.album;
+  if(typeof value!=='string'||!value.trim()||/^(?:моя музыка|неизвестный исполнитель|неизвестный альбом|unknown|seyveo sound)$/iu.test(value.trim()))return reply(intent==='music.artist.info'?'В файле не указан исполнитель.':'В файле не указан альбом.','unavailable');
+  return reply((intent==='music.artist.info'?'Исполнитель — ':'Альбом — ')+value.trim().slice(0,140)+'.');
+ }
  case 'music.what':{
   if(!st?.playing)return reply('Сейчас музыка не играет.','unavailable');
   if(st.source==='radio'){const station=w.SEYVEO_RADIO?.currentStation?.();return reply(station?.name?'Сейчас звучит '+station.name+'.':'Сейчас играет радио.')}
@@ -1139,6 +1162,7 @@ function execute(intent,q,step,scope='text'){
   if(!queue)return reply('Очередь местной музыки сейчас недоступна.','unavailable');
   if(intent==='music.queue.peek'){
    if(queue.repeat==='one')return reply('Включён повтор текущей песни: '+queue.current.title+'.');
+   if(queue.shuffle===true)return reply('Включено перемешивание. Следующий трек может измениться.');
    const next=queue.upcoming[0];
    return next?reply('В очереди следующая песня — '+next.title+(next.artist?' — '+next.artist:'')+'.'):
     reply(queue.repeat==='all'?'Очередь закончилась, включён повтор очереди.':queue.autoplayNext?'Очередь закончилась. Включено автоматическое продолжение.':'Следующих песен в очереди нет.');
