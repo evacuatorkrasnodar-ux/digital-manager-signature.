@@ -11,8 +11,12 @@ const LOOPBACK='127.0.0.1';
 const LOCAL_ORIGIN='http://127.0.0.1:8790';
 const MAX_BODY=20480;
 const METHODS=Object.freeze({
- GET:new Set(['/','/index.html','/manifest.webmanifest','/seyveo-3d-test.html','/sayvi-chat-new.html','/api/seyveo-status','/api/seyveo-memory','/api/seyveo-intelligence-catalog','/api/seyveo-music-discovery']),
- POST:new Set(['/api/seyveo-stream','/api/seyveo-ask','/api/seyveo-memory','/api/seyveo-agent-plan','/api/seyveo-agent-review','/api/seyveo-intelligence-preview','/api/seyveo-private-tts'])
+ GET:new Set(['/','/index.html','/manifest.webmanifest','/seyveo-3d-test.html','/sayvi-chat-new.html','/api/seyveo-status','/api/seyveo-memory','/api/seyveo-intelligence-catalog','/api/seyveo-music-discovery',
+  '/api/seyveo-radio-107','/api/seyveo-radio-107-now','/api/seyveo-radio-107-archive','/api/seyveo-podcast-episodes','/api/seyveo-music-recognition-status','/api/seyveo-music-lyrics-status','/api/seyveo-approved-welcome','/api/seyveo-paper-status','/api/seyveo-live-search-status','/api/seyveo-index-status'
+ ]),
+ POST:new Set(['/api/seyveo-stream','/api/seyveo-ask','/api/seyveo-memory','/api/seyveo-agent-plan','/api/seyveo-agent-review','/api/seyveo-intelligence-preview','/api/seyveo-private-tts',
+  '/api/seyveo-task-analyze','/api/seyveo-route-options','/api/seyveo-place-lookup','/api/seyveo-paper-draft'
+ ])
 });
 
 export function gatewayConfig(env=process.env){
@@ -28,7 +32,7 @@ export function gatewayConfig(env=process.env){
  return Object.freeze({host,owner,port,origin:'https://'+host});
 }
 
-function pathAllowed(method,path){
+export function pathAllowed(method,path){
  const asset=/^\/assets\/[a-zA-Z0-9._/-]+$/.test(path)&&!path.split('/').includes('..');
  if(method==='HEAD')return asset;
  if(method==='GET')return METHODS.GET.has(path)||asset;
@@ -144,6 +148,7 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
  server.listen(settings.port,LOOPBACK,()=>{
   console.log('SEYVEO iPhone private gateway: '+LOOPBACK+':'+settings.port);
   console.log('Only owner '+settings.owner+' via Tailscale Serve (not Funnel).');
+  console.log('Shared Home / Music / Tasks / Calendar service routes.');
   console.log('No public hosting. Stop with Ctrl+C.');
  });
 }
