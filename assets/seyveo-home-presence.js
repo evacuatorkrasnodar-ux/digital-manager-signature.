@@ -402,9 +402,9 @@
   line.dataset.svTyping='false';
   line.setAttribute('aria-label','');
   line.setAttribute('aria-live','off');
-  // Thinking and speaking appear in the persistent top status. Only the
-  // microphone acknowledgement belongs beneath the sphere.
-  const status=voicePhase==='listening'?'Слушаю…':'';
+  // All voice states belong in the persistent top status. Keep the legacy
+  // listening acknowledgement only if the top status module failed to load.
+  const status=voicePhase==='listening'&&!window.SEYVEO_HOME_STATUS_LIGHT?'Слушаю…':'';
   if(!visible||!status){
    if(!line.hidden)line.hidden=true;
    return;
