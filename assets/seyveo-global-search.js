@@ -1401,7 +1401,7 @@ function open(options={}){
  syncSearchViewport();
  render();
  // Focusing within the real tap gesture allows iOS to display the keyboard.
- field.focus({preventScroll:true});
+ if(options.focus!==false)field.focus({preventScroll:true});
  scheduleSearchViewport();
  return true;
 }
@@ -1663,7 +1663,18 @@ document.addEventListener('seyveo:browser-open',()=>{if(active)close()});
 window.addEventListener('seyveo:personal-tasks-changed',()=>{if(active)render()});
 window.addEventListener('seyveo:notes-changed',()=>{if(active)render()});
 window.addEventListener('seyveo:life-events-changed',()=>{if(active)render()});
-window.SEYVEO_GLOBAL_SEARCH=Object.freeze({open,close,isOpen:()=>active,isMedicalOpen:()=>active&&medicalScope,routeFor,intention,isDockAvailable:dockAvailable});
+// Same private search UI for typed and spoken assistant requests.
+function openNotebookRequest(raw){
+ const parsed=notebookLookup(raw);
+ if(!parsed)return null;
+ if(!['global','life'].includes(searchContext().kind)||medicalScope||radioContext()||podcastContext()){
+  return {status:'unavailable',message:'Открой главную или Мой мир, чтобы искать в личном блокноте.'};
+ }
+ if(!open({focus:false}))return {status:'unavailable',message:'Поиск блокнота сейчас недоступен.'};
+ field.value=String(raw).trim();field.blur();render();
+ return {status:'opened',message:'Показываю поиск по твоим заметкам.'};
+}
+window.SEYVEO_GLOBAL_SEARCH=Object.freeze({open,close,isOpen:()=>active,isMedicalOpen:()=>active&&medicalScope,routeFor,intention,isDockAvailable:dockAvailable,openNotebookRequest});
  // Hide duplicate entry points only when the actual dock search is usable.
  const root=document.documentElement;
  let availabilityFrame=0,previousAvailability=null;
