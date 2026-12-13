@@ -672,10 +672,10 @@ function execute(intent,q,step){
   if(st.source==='radio'){const station=w.SEYVEO_RADIO?.currentStation?.();return reply(station?.name?'Сейчас звучит '+station.name+'.':'Сейчас играет радио.')}
   const title=$('sayviMusicTrack')?.textContent?.trim(),artist=$('sayviMusicArtist')?.textContent?.trim();return reply(title?'Сейчас играет '+title+(artist?' — '+artist:'')+'.':'Музыка играет, но название пока недоступно.');
  }
- case 'radio.play':{const radio=w.SEYVEO_RADIO;if(!radio?.playLast)return reply('Радио пока недоступно.','unavailable');if(st?.source==='radio'&&st.playing)return reply('Радио уже играет.');return radio.playLast()===true?reply(speakVariant('radio'),'requested'):reply('Не нашла доступную радиостанцию.','unavailable')}
+ case 'radio.play':{const radio=w.SEYVEO_RADIO;if(!radio?.playLast)return reply('Радио пока недоступно.','unavailable');if(st?.source==='radio'&&st.playing&&!audio?.error&&!w.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())return reply('Радио уже играет.');return radio.playLast()===true?reply(speakVariant('radio'),'requested'):reply('Не нашла доступную радиостанцию.','unavailable')}
  case 'music.play':{
   if(!music||!audio)return reply('Плеер пока недоступен.','unavailable');
-  if(st?.playing&&st.source!=='radio')return reply('Музыка уже играет.');
+  if(st?.playing&&st.source!=='radio'&&!audio.error&&!w.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())return reply('Музыка уже играет.');
   if(st?.libraryLoading&&!st?.libraryCount)return reply('Медиатека ещё загружается. Попробуй чуть позже.','unavailable');
   if(music.resumeLocalMusic?.()===true)return reply(speakVariant('musicStart'),'requested');
   const ids=(music.browseTracks?.()||[]).map(t=>t.artKey).filter(Boolean);
@@ -814,7 +814,7 @@ function execute(intent,q,step){
   const matches=[...new Map((radio.search(name)||[]).filter(s=>s.id&&key(s.name)===key(name)).map(s=>[s.id,s])).values()];
   if(matches.length!==1)return reply(matches.length?'Нашла несколько станций с этим названием. Уточни станцию.':'Не нашла станцию с таким названием в нашем каталоге.',matches.length?'clarify':'unavailable');
   const station=matches[0];
-  if(st?.source==='radio'&&st.stationId===station.id&&st.playing)return reply('Эта станция уже играет.','unchanged');
+  if(st?.source==='radio'&&st.stationId===station.id&&st.playing&&!audio?.error&&!w.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())return reply('Эта станция уже играет.','unchanged');
   return radio.play(station.id)===true?reply('Подключаю '+station.name+'.','requested'):reply('Не удалось подключить станцию.','unavailable');
  }
  case 'music.remaining':{
