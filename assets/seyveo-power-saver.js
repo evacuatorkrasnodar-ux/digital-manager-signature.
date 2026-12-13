@@ -3,16 +3,19 @@
 'use strict';
 const KEY='seyveo-power-saver-v1',root=document.documentElement;
 const watch=()=>window.SEYVEO_WATCH,active=()=>!!watch()?.powerSaverActive?.();
-const DEFAULT_DELAY=30,DELAYS=[15,30,60,120,300],MIGRATION=KEY+'-delay30-v2';
+const DEFAULT_DELAY=120,DELAYS=[15,30,60,120,300],MIGRATION=KEY+'-delay120-v3';
 let prefs={enabled:true,delay:DEFAULT_DELAY,motion:true};
 try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p){prefs.enabled=p.enabled!==false;prefs.motion=p.motion!==false;if(DELAYS.includes(p.delay))prefs.delay=p.delay;}
- // One-time reset of the old 15-second setting; subsequent explicit choices are preserved.
- if(localStorage.getItem(MIGRATION)!=='1'){if(prefs.delay===15){prefs.delay=DEFAULT_DELAY;localStorage.setItem(KEY,JSON.stringify(prefs));}localStorage.setItem(MIGRATION,'1');}
+ // Upgrade the old short defaults once; future explicit choices are preserved.
+ if(localStorage.getItem(MIGRATION)!=='1'){if(prefs.delay===15||prefs.delay===30){prefs.delay=DEFAULT_DELAY;localStorage.setItem(KEY,JSON.stringify(prefs));}localStorage.setItem(MIGRATION,'1');}
 }catch{}
 let timer=0,settings=null,entered=0,gravity=null,motionSamples=0,orientationBase=null,orientationSamples=0,lastMotionAt=0,lastOrientationAt=0,lastWakeReason='',permission='unknown',lastTouchAt=0;
 const motionSupported=()=>typeof window.DeviceMotionEvent!=='undefined'||typeof window.DeviceOrientationEvent!=='undefined';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
+let voicePhase='',voiceStage='',wakeTurn=false;
+const voiceBusy=()=>Boolean(window.SEYVEO_LOCAL_PENDING||wakeTurn||['listening','thinking','ack','speaking'].includes(voicePhase)||['preparing','playing'].includes(voiceStage));
 function eligible(){
+ if(voiceBusy())return false;
  if(!prefs.enabled||document.hidden||active()||document.querySelector('dialog[open]'))return false;
  if(!['','#home','#sayvi-music'].includes(location.hash))return false;
  const el=document.activeElement;if(el?.matches('input:not([type="range"]),textarea,select,[contenteditable="true"]'))return false;
@@ -20,7 +23,7 @@ function eligible(){
  const menu=document.getElementById('svNowMenu');if(menu&&!menu.hidden&&menu.getClientRects().length)return false;
  return true;
 }
-function arm(){clearTimeout(timer);timer=0;if(!prefs.enabled||document.hidden||active())return;timer=setTimeout(()=>{timer=0;if(eligible())enter();else arm();},prefs.delay*1000);}
+function arm(){clearTimeout(timer);timer=0;if(!prefs.enabled||document.hidden||active()||voiceBusy())return;timer=setTimeout(()=>{timer=0;if(eligible())enter();else arm();},prefs.delay*1000);}
 function enter(force=false){
  if(!force&&!eligible())return false;
  clearTimeout(timer);timer=0;
@@ -34,6 +37,12 @@ function onAmbient(e){
  else{gravity=null;motionSamples=0;orientationBase=null;orientationSamples=0;arm();}
 }
 document.addEventListener('seyveo:ambient-state',onAmbient);
+function voiceActivity(){if(voiceBusy()&&active())exit('voice');arm();}
+document.addEventListener('seyveo:assistant-presence',e=>{voicePhase=e.detail?.phase||'';voiceActivity()});
+document.addEventListener('seyveo:voice-status',e=>{voiceStage=e.detail?.stage||'';voiceActivity()});
+document.addEventListener('seyveo:wake-state',e=>{const w=e.detail||{};wakeTurn=!!(w.active&&(w.armed||w.replying));voiceActivity()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){voicePhase='';voiceStage='';wakeTurn=false;}});
+
 function activity(e){if(e?.isTrusted===false)return;if(active()&&['pointerdown','touchstart'].includes(e?.type)){lastTouchAt=performance.now();return;}if(!active())arm();}
 for(const event of ['pointerdown','pointerup','keydown','touchstart','touchend','wheel','scroll','input','change','focusin'])document.addEventListener(event,activity,{capture:true,passive:true});
 // Mouse movement counts as activity on desktop, with throttling to avoid timer churn.
