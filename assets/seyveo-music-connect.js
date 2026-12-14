@@ -12,9 +12,15 @@ let consent=false,starting=false,suspended=false;
 function readConsent(){try{return localStorage.getItem(consentKey)==='yes'}catch{return false}}
 function saveConsent(value){try{if(value)localStorage.setItem(consentKey,'yes');else localStorage.removeItem(consentKey)}catch{return false}return true}
 async function request(action,payload={},keepalive=false){
- const r=await fetch('/api/seyveo-shared-profile',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive,headers:{'content-type':'application/json'},body:JSON.stringify({action,...payload})});
- if(!r.ok)throw Error('Нет связи с SEYVEO Connect.');
- return await r.json();
+ const controller=new AbortController();
+ const deadline=setTimeout(()=>controller.abort(),action==='connect-publish'?8000:5000);
+ try{
+  const r=await fetch('/api/seyveo-shared-profile',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive,signal:controller.signal,headers:{'content-type':'application/json'},body:JSON.stringify({action,...payload})});
+  if(!r.ok)throw Error('Нет связи с SEYVEO Connect.');
+  const result=await r.json();
+  if(controller.signal.aborted)throw Error('Время ожидания SEYVEO Connect истекло.');
+  return result;
+ }finally{clearTimeout(deadline)}
 }
 // Use the same user gain as the local music slider, not the DSP-processed audio.volume.
 function readVolume(){
@@ -168,7 +174,9 @@ async function voiceCommand(kind,value,explicitTrackId,expectedSession=null){
  finally{voiceBusy=false}
 }
 // One remote target for every existing music surface. No second playback UI.
-let selected='local',current=null,library=[],remoteQueue=[],catalogVersion=null,refreshBusy=false,refreshTimer=0,actionBusy=false,sliderTimer=0,sliderJob=null,epoch=0,readFailures=0;
+let selected='local',current=null,library=[],remoteQueue=[],catalogVersion=null,refreshBusy=false,refreshTimer=0,actionBusy=false,sliderTimer=0,sliderJob=null,epoch=0,readFailures=0,nextPollAt=0;
+const pollDelay=failures=>Math.min(12000,1200*2**Math.min(4,Math.max(0,failures)));
+function clearRemoteCache(){clearTimeout(sliderTimer);sliderJob=null;library=[];remoteQueue=[];catalogVersion=null;}
 const notify=()=>{try{music()?.refreshDevice?.()}catch(error){console.error('[SEYVEO Connect] Интерфейс:',error)}document.dispatchEvent(new CustomEvent('seyveo:connect-state'));};
 async function readRows(isQueue,version){
  const rows=[];
@@ -179,13 +187,15 @@ async function readRows(isQueue,version){
  }
  return rows;
 }
-async function refreshTarget(){
- if(selected!=='pc'||refreshBusy||voiceBusy||document.hidden)return;
+async function refreshTarget(force=false){
+ if(selected!=='pc'||refreshBusy||voiceBusy||document.hidden||(!force&&Date.now()<nextPollAt))return;
  refreshBusy=true;const generation=epoch;
  try{
   const data=await request('connect-read');if(generation!==epoch)return;
-  if(!data.online||current?.session!==data.session){clearTimeout(sliderTimer);sliderJob=null;library=[];remoteQueue=[];catalogVersion=null;}
-  current=data;readFailures=0;notify();
+  if(!data.online||current?.session!==data.session)clearRemoteCache();
+  readFailures=data.online?0:Math.min(4,readFailures+1);
+  nextPollAt=Date.now()+pollDelay(readFailures);
+  current=data;notify();
   const version=data.catalogVersion;
   if(data.online&&version!==catalogVersion){
    try{const rows=await readRows(false,version),next=await readRows(true,version);if(generation!==epoch)return;
@@ -194,15 +204,15 @@ async function refreshTarget(){
   }
   if(generation!==epoch)return;
   current=data;notify();
- }catch(error){console.warn('[SEYVEO Connect] Запрос состояния:',error);if(generation===epoch&&++readFailures>=3){clearTimeout(sliderTimer);sliderJob=null;library=[];remoteQueue=[];catalogVersion=null;current={online:false,state:current?.state||null};notify()}}
+ }catch(error){console.warn('[SEYVEO Connect] Запрос состояния:',error);if(generation===epoch){readFailures=Math.min(4,readFailures+1);nextPollAt=Date.now()+pollDelay(readFailures);clearRemoteCache();current={online:false,state:current?.state||null};notify()}}
  finally{refreshBusy=false}
 }
 function selectDevice(target,initialState){
  if(pc||!['local','pc'].includes(target))return false;
- if(target===selected){if(target==='pc')void refreshTarget();return true}
+ if(target===selected){if(target==='pc')void refreshTarget(true);return true}
  ++epoch;clearTimeout(sliderTimer);sliderJob=null;
  if(target==='pc'&&!audio.paused)audio.pause();
- selected=target;current=target==='pc'&&initialState?.online?initialState:null;readFailures=0;library=[];remoteQueue=[];catalogVersion=null;
+ selected=target;current=target==='pc'&&initialState?.online?initialState:null;readFailures=0;nextPollAt=0;library=[];remoteQueue=[];catalogVersion=null;
  clearInterval(refreshTimer);refreshTimer=0;
  if(target==='pc'){refreshTimer=setInterval(()=>void refreshTarget(),1200);void refreshTarget()}
  notify();return true;
@@ -303,7 +313,8 @@ home.insertBefore(entry(),home.querySelector('#svMusicWelcome')||home.firstChild
 const queue=$('svNowQueue'),tools=queue?.parentElement;
 if(tools){const shortcut=entry(true);shortcut.id='svNowDeviceConnect';tools.insertBefore(shortcut,queue)}
 window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,voiceCommand,deviceState,isLocalReceiver:()=>pc,receiverActive:()=>!!token,selectDevice,selectedDevice:()=>selected,selectionVersion:()=>epoch,targetState,control});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(pc){void startReceiver();void heartbeat()}else void refreshTarget()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(pc){void startReceiver();void heartbeat()}else void refreshTarget(true)}});
+window.addEventListener('online',()=>{if(pc){void startReceiver();void heartbeat()}else void refreshTarget(true)});
 if(pc){
  consent=readConsent();
  window.addEventListener('storage',e=>{
