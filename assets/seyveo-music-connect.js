@@ -70,10 +70,12 @@ async function execute(c){
  default:return false;
  }
 }
-let catalogSignature='',catalogCheckAt=0;
-function stopLocal(){catalogSignature='';catalogCheckAt=0;token=null;ack=null;clearInterval(beatTimer);beatTimer=null}
+let catalogSignature='',catalogCheckAt=0,catalogBusy=false,lastBeatOk=0;
+function stopLocal(){catalogSignature='';catalogCheckAt=0;lastBeatOk=0;token=null;ack=null;clearInterval(beatTimer);beatTimer=null}
 async function publishCatalog(activeToken){
- if(Date.now()-catalogCheckAt<1800)return;
+ if(catalogBusy||Date.now()-catalogCheckAt<1800)return;
+ catalogBusy=true;
+ try{
  catalogCheckAt=Date.now();
  const m=music();if(!m)return;
  const rows=(m.browseTracks?.()||[]).slice(0,1000).map(x=>({id:x.artKey,title:x.title,artist:x.artist,album:x.album,favorite:x.favorite}));
@@ -82,6 +84,7 @@ async function publishCatalog(activeToken){
  if(signature===catalogSignature)return;
  const response=await request('connect-publish',{token:activeToken,catalog:rows,queue:items});
  if(response.online&&token===activeToken)catalogSignature=signature;
+ }catch(error){console.warn('[SEYVEO Connect] Каталог:',error)}finally{catalogBusy=false}
 }
 async function heartbeat(){
  if(!token||beatBusy)return;
@@ -90,10 +93,10 @@ async function heartbeat(){
   const r=await request('connect-heartbeat',{token:activeToken,state:snapshot(),ack:oldAck});
   if(token!==activeToken)return;
   if(!r.online||r.invalid){stopLocal();paintPC();if(view)view.status.textContent=consent?'Восстанавливаем подключение…':'Управление отключено.';return}
-  ack=null;
+  lastBeatOk=Date.now();ack=null;
   if(r.command){let ok=false;try{ok=await execute(r.command)}catch{}if(token===activeToken)ack={id:r.command.id,ok}}
-  if(token===activeToken&&!ack)await publishCatalog(activeToken);
- }catch{}finally{beatBusy=false;if(token===activeToken&&ack&&ack!==oldAck)void heartbeat()}
+  if(token===activeToken&&!ack)void publishCatalog(activeToken);
+ }catch(error){console.warn('[SEYVEO Connect] Связь ПК:',error);if(token===activeToken&&Date.now()-lastBeatOk>12000){stopLocal();paintPC()}}finally{beatBusy=false;if(token===activeToken&&ack&&ack!==oldAck)void heartbeat()}
 }
 function paintPC(){
  if(!pc)return;
@@ -109,7 +112,7 @@ async function startReceiver(){
   const r=await request('connect-enable',{state:snapshot()});
   if(!r.token)return; // A previous tab may still hold its short lease; retry.
   if(!consent||suspended){await request('connect-disable',{token:r.token});return}
-  token=r.token;beatTimer=setInterval(()=>void heartbeat(),800);void heartbeat();
+  token=r.token;lastBeatOk=Date.now();beatTimer=setInterval(()=>void heartbeat(),800);void heartbeat();
   if(view)view.status.textContent='Пульт подключён.';
  }catch{}finally{starting=false;paintPC()}
 }
@@ -132,7 +135,7 @@ async function toggleReceiver(){
 // Read actual receiver state, independent of whether the remote dialog is open.
 async function deviceState(){
  const data=await request('connect-read');
- return {online:data.online===true,state:data.state||null};
+ return {...data,online:data.online===true,state:data.state||null};
 }
 let voiceBusy=false;
 async function voiceCommand(kind,value,explicitTrackId){
@@ -163,8 +166,8 @@ async function voiceCommand(kind,value,explicitTrackId){
  finally{voiceBusy=false}
 }
 // One remote target for every existing music surface. No second playback UI.
-let selected='local',current=null,library=[],remoteQueue=[],catalogVersion=null,refreshBusy=false,refreshTimer=0,actionBusy=false,sliderTimer=0,sliderJob=null,epoch=0;
-const notify=()=>{music()?.refreshDevice?.();document.dispatchEvent(new CustomEvent('seyveo:connect-state'));};
+let selected='local',current=null,library=[],remoteQueue=[],catalogVersion=null,refreshBusy=false,refreshTimer=0,actionBusy=false,sliderTimer=0,sliderJob=null,epoch=0,readFailures=0;
+const notify=()=>{try{music()?.refreshDevice?.()}catch(error){console.error('[SEYVEO Connect] Интерфейс:',error)}document.dispatchEvent(new CustomEvent('seyveo:connect-state'));};
 async function readRows(isQueue,version){
  const rows=[];
  for(let offset=0;offset<1000;offset+=100){
@@ -179,6 +182,7 @@ async function refreshTarget(){
  refreshBusy=true;const generation=epoch;
  try{
   const data=await request('connect-read');if(generation!==epoch)return;
+  current=data;readFailures=0;notify();
   const version=data.catalogVersion;
   if(data.online&&version!==catalogVersion){
    try{const rows=await readRows(false,version),next=await readRows(true,version);if(generation!==epoch)return;
@@ -187,15 +191,15 @@ async function refreshTarget(){
   }
   if(generation!==epoch)return;
   current=data;notify();
- }catch{if(generation===epoch){current={online:false,state:current?.state||null};notify()}}
+ }catch(error){console.warn('[SEYVEO Connect] Запрос состояния:',error);if(generation===epoch&&++readFailures>=3){current={online:false,state:current?.state||null};notify()}}
  finally{refreshBusy=false}
 }
-function selectDevice(target){
+function selectDevice(target,initialState){
  if(pc||!['local','pc'].includes(target))return false;
  if(target===selected){if(target==='pc')void refreshTarget();return true}
  ++epoch;clearTimeout(sliderTimer);sliderJob=null;
  if(target==='pc'&&!audio.paused)audio.pause();
- selected=target;current=null;library=[];remoteQueue=[];catalogVersion=null;
+ selected=target;current=target==='pc'&&initialState?.online?initialState:null;readFailures=0;library=[];remoteQueue=[];catalogVersion=null;
  clearInterval(refreshTimer);refreshTimer=0;
  if(target==='pc'){refreshTimer=setInterval(()=>void refreshTarget(),1200);void refreshTarget()}
  notify();return true;
@@ -296,6 +300,7 @@ home.insertBefore(entry(),home.querySelector('#svMusicWelcome')||home.firstChild
 const queue=$('svNowQueue'),tools=queue?.parentElement;
 if(tools){const shortcut=entry(true);shortcut.id='svNowDeviceConnect';tools.insertBefore(shortcut,queue)}
 window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,voiceCommand,deviceState,isLocalReceiver:()=>pc,receiverActive:()=>!!token,selectDevice,selectedDevice:()=>selected,selectionVersion:()=>epoch,targetState,control});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(pc){void startReceiver();void heartbeat()}else void refreshTarget()}});
 if(pc){
  consent=readConsent();
  window.addEventListener('storage',e=>{
