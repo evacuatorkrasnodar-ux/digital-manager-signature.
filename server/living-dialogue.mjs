@@ -5,6 +5,7 @@
 import {createVoiceDialogueSession} from './voice-dialogue-session.mjs';
 import {createVoiceReplyRouter} from './voice-reply-router.mjs';
 import {createVoiceTurnController} from './voice-turn-controller.mjs';
+import {requiresMusicFocus} from './spoken-language-extension.mjs';
 
 import {createIntentClarification} from './intent-clarification.mjs';
 
@@ -31,6 +32,8 @@ export function createLivingDialogue({
  const router={route:(raw,options)=>{
   const confirmed=confirmation?.route(raw);
   if(confirmed)return confirmed;
+  // This lab has no verified playback focus. Never let the base parser bypass it.
+  if(spokenExtension&&requiresMusicFocus(raw))return {kind:'clarify',reason:'music-focus-required'};
   let base=baseRouter.route(raw,options);
   // Repair unresolved speech only. No assumed playback context.
   if(spokenExtension&&['intelligence','clarify'].includes(base.kind)){
