@@ -300,7 +300,10 @@ def search(db, query, limit=20):
         return (sum(title_hits)/len(variants),
                 sum(hit or any(w.startswith(group) for w in snippet_words)
                     for hit,group in zip(title_hits,variants))/len(variants))
-    results = []
+    # V138: retain only the best candidate per URL group while scoring.
+    unique = {}
+    def order(item):
+        return (-item['score'], item['url'])
     for url,title,snippet,rank,fetched,archived in rows:
         title_words = _words(title or '')
         snippet_words = _words(snippet or '')
@@ -312,20 +315,19 @@ def search(db, query, limit=20):
         # retain their existing ranking. This is lexical, not semantic evidence.
         if partial:
             score = 0.70*visible_coverage+0.30*score
-        results.append({"url":url,"label":title or urlsplit(url).hostname,"snippet":snippet,
-                        "score":round(score,6),"partial":partial,"fetched_at":fetched,"archive":bool(archived)})
-    if corrected_query is not None:
-        for item in results:
-            item["corrected_query"] = corrected_query
-    ordered = sorted(results,key=lambda x:(-x["score"],x["url"]))
-    unique = {}
-    for item in ordered:
-        key = _result_key(item["url"])
+        item = {"url":url,"label":title or urlsplit(url).hostname,"snippet":snippet,
+                "score":round(score,6),"partial":partial,"fetched_at":fetched,"archive":bool(archived)}
+        key = _result_key(url)
         previous = unique.get(key)
-        # Within the same URL group, a live result wins over an archive.
-        if previous is None or (previous["archive"] and not item["archive"]):
+        # Preserve live-over-archive preference, rank, URL tie-break and stable exact ties.
+        if previous is None or (previous["archive"] and not item["archive"]) or (
+                previous["archive"] == item["archive"] and order(item) < order(previous)):
             unique[key] = item
-    return sorted(unique.values(),key=lambda x:(-x["score"],x["url"]))[:limit]
+    selected = sorted(unique.values(),key=order)[:limit]
+    if corrected_query is not None:
+        for item in selected:
+            item["corrected_query"] = corrected_query
+    return selected
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
