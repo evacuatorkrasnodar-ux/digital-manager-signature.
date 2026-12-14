@@ -165,6 +165,80 @@ function historyDay(when){
 }
 function secureUrl(raw){try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}}
 function target(value){let s=String(value||'').trim();if(!s)return null;if(/^https?:\/\//i.test(s))return secureUrl(s);if(/^([\w-]+\.)+[a-z]{2,}(\/.*)?$/i.test(s))return secureUrl('https://'+s);let engine='yandex';try{engine=localStorage.getItem('sb-search-engine')||'yandex'}catch{}return ({yandex:'https://yandex.ru/search/?text=',google:'https://www.google.com/search?q=',bing:'https://www.bing.com/search?q=',duckduckgo:'https://duckduckgo.com/?q='}[engine]||'https://yandex.ru/search/?text=')+encodeURIComponent(s)}
+// V91: own search view reuses the existing page content pane; queries stay
+// in memory and never silently fall back to a public search provider.
+let ownSearch=null,ownSearchPane=null;
+function classifySearchInput(value){
+ const q=String(value??'').trim();
+ if(!q)return {kind:'empty'};
+ if(/^[a-z][a-z0-9+.-]*:/i.test(q)||/^(?:[\w-]+\.)+[a-z]{2,}(?:[/:?#].*)?$/i.test(q)){
+  const url=secureUrl(/^[a-z][a-z0-9+.-]*:/i.test(q)?q:'https://'+q);
+  return url?{kind:'url',url}:{kind:'invalid'};
+ }
+ return {kind:'query',query:q.slice(0,400)};
+}
+function clearOwnSearch(){
+ ownSearch?.controller.abort();ownSearch=null;
+ if(ownSearchPane){ownSearchPane.hidden=true;ownSearchPane.replaceChildren()}
+ root.classList.remove('is-own-search');
+}
+function submitExternalSearch(value){
+ const q=String(value??'').trim().slice(0,400);
+ if(!q)return false;
+ const url=target(q);return url?navigate(url):false;
+}
+function submitSearch(value){
+ if(root.hidden)return false;
+ const input=classifySearchInput(value);
+ if(input.kind==='url')return navigate(input.url);
+ if(input.kind!=='query')return false;
+ return showOwnSearch(input.query);
+}
+function showOwnSearch(query){
+ if(root.hidden)return false;
+ query=String(query??'').trim().slice(0,400);if(!query)return false;
+ clearOwnSearch();
+ if(managerOpen)tabManager(false,false);
+ closeBrowserSearch();
+ hideNativeSite();
+ const controller=new AbortController(),session={query,controller};ownSearch=session;
+ if(!ownSearchPane){
+  ownSearchPane=document.createElement('section');ownSearchPane.className='sb-own-search';ownSearchPane.setAttribute('aria-label','Результаты поиска SEYVEO');
+  $('.seyveo-browser-content').append(ownSearchPane);
+ }
+ root.classList.add('is-site-view','is-own-search');root.classList.remove('is-browser-home');
+ $('.seyveo-browser-start').hidden=true;$('.seyveo-browser-content').hidden=false;
+ frame.hidden=true;notice.hidden=true;$('[data-browser-demo]').hidden=true;
+ $('.seyveo-browser-frame-note').hidden=true;
+ $('.seyveo-browser-content').classList.remove('is-embed-unavailable');
+ sitebar.hidden=false;$('[data-site-title]').textContent='SEYVEO Search';
+ ownSearchPane.hidden=false;
+ const head=document.createElement('h2');head.textContent=query;
+ const status=document.createElement('p');status.className='sb-own-search-status';status.setAttribute('role','status');status.textContent='Поиск в собственном индексе…';
+ const list=document.createElement('div');list.className='sb-own-search-list';
+ const actions=document.createElement('div');actions.className='sb-own-search-actions';
+ const back=document.createElement('button');back.type='button';back.textContent='Назад';back.onclick=()=>render();
+ const external=document.createElement('button');external.type='button';external.textContent='Искать во внешней системе';external.onclick=()=>{if(window.confirm('Передать этот запрос выбранному внешнему поисковику?'))submitExternalSearch(query)};
+ actions.append(back,external);ownSearchPane.replaceChildren(head,status,list,actions);
+ document.dispatchEvent(new Event('seyveo:browser-state'));
+ const provider=window.SEYVEO_LIVE_SEARCH?.searchInternet;
+ if(typeof provider!=='function'){status.textContent='Собственный индекс пока не подключён.';return true}
+ Promise.resolve().then(()=>provider(query,{consent:true,signal:controller.signal})).then(result=>{
+  if(ownSearch!==session||controller.signal.aborted||root.hidden)return;
+  if(result?.status!=='ok'){status.textContent='Собственный индекс пока недоступен.';return}
+  let count=0;
+  for(const item of Array.isArray(result.results)?result.results.slice(0,20):[]){
+   const url=secureUrl(item.url);if(!url)continue;
+   const button=document.createElement('button');button.type='button';
+   const title=document.createElement('strong');title.textContent=String(item.label||new URL(url).hostname).slice(0,200);
+   const detail=document.createElement('small');detail.textContent=new URL(url).hostname+(item.archive?' · Архив'+(item.capturedAt?' '+item.capturedAt:''):'')+(item.partial?' · Частичное совпадение':'');
+   const snippet=document.createElement('span');snippet.textContent=String(item.snippet||'').slice(0,500);
+   button.append(title,detail,snippet);button.onclick=()=>navigate(url);list.append(button);count++;
+  }
+  status.textContent=count?'Найдено в собственном индексе: '+count:'В собственном индексе ничего не найдено.';
+ }).catch(()=>{if(ownSearch===session&&!controller.signal.aborted&&!root.hidden)status.textContent='Поиск временно недоступен.'});
+ return true;
+}
 function current(){return tabs.find(t=>t.id===active)}
 function currentUrl(){const t=current();return t.entries[t.position]||null}
 function saved(){try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'&&secureUrl(x)).slice(0,60):[]}catch{return []}}
@@ -801,6 +875,7 @@ function render(){
  // Session metadata may change while closed, but never start a hidden page load.
  // An already loaded iframe is retained for media and return from Sayvi.
  if(root.hidden)return;
+ clearOwnSearch();
  const t=current(),url=currentUrl(),home=!url;if(managerOpen)renderManager();
  if(home){paintQuickSites();renderQuickSite()}
  $('.seyveo-browser-home').hidden=false;
@@ -927,6 +1002,7 @@ function askSayvi(){
  const url=currentUrl();
  if(managerOpen)tabManager(false);
  suspendedForSayvi=true;
+ clearOwnSearch();
  hideNativeSite();
  root.hidden=true;
  document.body.classList.remove('seyveo-browser-open');
@@ -975,7 +1051,7 @@ function browserVoiceCommand(transcript){
   if(query&&!privateQuery){
    const unified=window.SEYVEO_LIVE_SEARCH?.searchUnified?.(query,{section:'Браузер'});
    if(window.SEYVEO_BROWSER_DOCK?.showSearch?.(query,unified))return true;
-   navigate(target(query));return true;
+   return showOwnSearch(query);
   }
  }
  const open=intent.match(/^(?:открой|открыть|перейди\s+на|зайди\s+на)\s+(.+)$/iu);
@@ -1084,7 +1160,7 @@ function open(value){
 let closeTimer=null;
 function close(){if(root.hidden||root.classList.contains('sb-exiting'))return;if(document.hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){finishBrowserClose();return}root.classList.add('sb-exiting');closeTimer=setTimeout(()=>{closeTimer=null;finishBrowserClose()},220)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&closeTimer!==null){clearTimeout(closeTimer);closeTimer=null;finishBrowserClose()}});
-function finishBrowserClose(){root.classList.remove('sb-exiting');hideNativeSite();suspendedForSayvi=false;expandedHistory=null;closeBrowserSearch();tabManager(false,false);root.hidden=true;document.body.classList.remove('seyveo-browser-open');document.dispatchEvent(new Event('seyveo:browser-close'))}
+function finishBrowserClose(){clearOwnSearch();root.classList.remove('sb-exiting');hideNativeSite();suspendedForSayvi=false;expandedHistory=null;closeBrowserSearch();tabManager(false,false);root.hidden=true;document.body.classList.remove('seyveo-browser-open');document.dispatchEvent(new Event('seyveo:browser-close'))}
 /* The dock house means SEYVEO Home, not Browser's internal blank tab.
    Keep all tab entries in the existing session for the next Browser visit. */
 function goToSeyveoHome(){
@@ -1116,10 +1192,11 @@ function bookmarks(){
  managerSection='favorites';
  tabManager(true); // All favorite entry points share the existing dedicated section.
 }
-function browserBack(){const t=current();if(t.position>0){t.position--;render()}}
+function browserBack(){if(ownSearch){render();return}const t=current();if(t.position>0){t.position--;render()}}
 function browserForward(){const t=current();if(t.position<t.entries.length-1){t.position++;render()}}
 /* Reload a real page without adding duplicate history entries. */
 function browserReload(){
+ if(ownSearch)return showOwnSearch(ownSearch.query);
  const url=currentUrl();
  if(root.hidden||!url)return false;
  if(managerOpen)tabManager(false);
@@ -1204,11 +1281,11 @@ root.querySelectorAll('[data-site]').forEach(b=>b.addEventListener('click',()=>n
 
 $('[data-scan]').addEventListener('click',()=>{if('BarcodeDetector' in window)$('[data-scan-file]').click();else window.alert('На этом устройстве сканирование QR-кода пока недоступно. Адрес можно ввести вручную.')});
 $('[data-scan-file]').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const detector=new BarcodeDetector({formats:['qr_code']});const image=await createImageBitmap(file);let results;try{results=await detector.detect(image)}finally{image.close?.()}const value=results?.[0]?.rawValue;if(value){const url=target(value);if(url)navigate(url)}else window.alert('QR-код не найден на изображении')}catch{window.alert('Не удалось прочитать QR-код')}finally{e.target.value=''}});
-searchForm.addEventListener('submit',e=>{e.preventDefault();const url=target(input.value);if(!url){input.focus();return}if(managerOpen)tabManager(false);navigate(url)});
+searchForm.addEventListener('submit',e=>{e.preventDefault();if(!submitSearch(input.value))input.focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!root.hidden){if(!searchForm.hidden)closeBrowserSearch(true);else if(managerOpen)tabManager(false);else close()}});
 document.addEventListener('click',e=>{const tile=e.target.closest?.('[data-calendar-space="browser"],[data-world-space="browser"]');if(tile){e.preventDefault();open()}});
 document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.('a[href]');if(!a||root.contains(a)||!a.closest('.seyveo-conversation'))return;const u=secureUrl(a.href);if(u){e.preventDefault();open(u)}});
-window.SEYVEO_BROWSER=Object.freeze({open,close,measurePerformance,askSayvi,nativeNavigation,voiceCommand:browserVoiceCommand,voiceUnavailable:browserVoiceUnavailable,back:browserBack,forward:browserForward,navigationHistory:()=>({entries:current().entries.slice(),position:current().position}),goToHistory:index=>{const t=current();if(Number.isInteger(index)&&index>=0&&index<t.entries.length){t.position=index;render()}},home:goToSeyveoHome,reload:browserReload,bookmarkData:()=>({urls:saved(),folders:getCollections()}),saveBookmark:(url)=>{url=secureUrl(url);if(url&&!saved().includes(url))store([url,...saved()])},removeBookmark:url=>{store(saved().filter(x=>x!==url));putCollections(getCollections().map(f=>({...f,urls:f.urls.filter(x=>x!==url)})))},addFolder:name=>{if(name.trim())putCollections([...getCollections(),{id:String(Date.now()),name:name.trim(),urls:[]}])},moveBookmark:(url,id)=>putCollections(getCollections().map(f=>f.id===id?({...f,urls:[...new Set([...f.urls,url])]}):f)),historyData:()=>{const times=historyTimes();return historyItems().map(url=>({url,when:times[url]}))},removeHistory,clearHistory,listTabs:()=>tabs.map(t=>({id:t.id,url:t.entries[t.position]||null,active:t.id===active})),selectTab:id=>{if(tabs.some(t=>t.id===id)){active=id;tabManager(false,false);render()}},closeTab,recentlyClosed:()=>recentlyClosed.map(x=>({...x})),restoreClosed:url=>{if(!recentlyClosed.some(x=>x.url===url))return;recentlyClosed=recentlyClosed.filter(x=>x.url!==url);const t={id:nextId++,entries:[url],position:0};tabs.push(t);active=t.id;tabManager(false,false);render()},newTab:()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false,false);render()},tabs:()=>tabManager(!managerOpen),bookmarks,search:openBrowserSearch,submitAddress:value=>{const url=target(value);if(!url)return false;if(managerOpen)tabManager(false,false);return navigate(url)},state:()=>({open:!root.hidden,canBack:current().position>0,canForward:current().position<current().entries.length-1,url:currentUrl(),canReload:!!currentUrl()})});window.addEventListener('resize',()=>{if(root.hidden)return;balanceBrowserVerticalRhythm();positionSeamlessMenu()},{passive:true});
+window.SEYVEO_BROWSER=Object.freeze({open,close,measurePerformance,askSayvi,nativeNavigation,voiceCommand:browserVoiceCommand,voiceUnavailable:browserVoiceUnavailable,back:browserBack,forward:browserForward,navigationHistory:()=>({entries:current().entries.slice(),position:current().position}),goToHistory:index=>{const t=current();if(Number.isInteger(index)&&index>=0&&index<t.entries.length){t.position=index;render()}},home:goToSeyveoHome,reload:browserReload,bookmarkData:()=>({urls:saved(),folders:getCollections()}),saveBookmark:(url)=>{url=secureUrl(url);if(url&&!saved().includes(url))store([url,...saved()])},removeBookmark:url=>{store(saved().filter(x=>x!==url));putCollections(getCollections().map(f=>({...f,urls:f.urls.filter(x=>x!==url)})))},addFolder:name=>{if(name.trim())putCollections([...getCollections(),{id:String(Date.now()),name:name.trim(),urls:[]}])},moveBookmark:(url,id)=>putCollections(getCollections().map(f=>f.id===id?({...f,urls:[...new Set([...f.urls,url])]}):f)),historyData:()=>{const times=historyTimes();return historyItems().map(url=>({url,when:times[url]}))},removeHistory,clearHistory,listTabs:()=>tabs.map(t=>({id:t.id,url:t.entries[t.position]||null,active:t.id===active})),selectTab:id=>{if(tabs.some(t=>t.id===id)){active=id;tabManager(false,false);render()}},closeTab,recentlyClosed:()=>recentlyClosed.map(x=>({...x})),restoreClosed:url=>{if(!recentlyClosed.some(x=>x.url===url))return;recentlyClosed=recentlyClosed.filter(x=>x.url!==url);const t={id:nextId++,entries:[url],position:0};tabs.push(t);active=t.id;tabManager(false,false);render()},newTab:()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false,false);render()},tabs:()=>tabManager(!managerOpen),bookmarks,search:openBrowserSearch,submitAddress:submitSearch,submitExternalSearch,showOwnSearch,state:()=>({open:!root.hidden,searchQuery:ownSearch?.query||null,canBack:!!ownSearch||current().position>0,canForward:current().position<current().entries.length-1,url:ownSearch?null:currentUrl(),canReload:!!ownSearch||!!currentUrl()})});window.addEventListener('resize',()=>{if(root.hidden)return;balanceBrowserVerticalRhythm();positionSeamlessMenu()},{passive:true});
 // Session data is available immediately to voice commands and shared search;
 // the first visible render performs page layout and persistence on demand.
 restoreSession();
