@@ -225,6 +225,8 @@ function showOwnSearch(query){
  if(typeof provider!=='function'){status.textContent='Собственный индекс пока не подключён.';return true}
  Promise.resolve().then(()=>provider(query,{consent:true,signal:controller.signal})).then(result=>{
   if(ownSearch!==session||controller.signal.aborted||root.hidden)return;
+  if(result?.status==='busy'){status.textContent='Поиск занят. Повтори запрос через несколько секунд.';return}
+  if(result?.status==='empty'){status.textContent='В собственном индексе ничего не найдено.';return}
   if(result?.status!=='ok'){status.textContent='Собственный индекс пока недоступен.';return}
   let count=0;
   for(const item of Array.isArray(result.results)?result.results.slice(0,20):[]){
