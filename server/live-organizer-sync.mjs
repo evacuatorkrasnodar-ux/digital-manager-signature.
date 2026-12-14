@@ -81,8 +81,10 @@ export function createOrganizerStore(root){
   if(previous)snapshot(previous,'server-before');
   snapshot(local,'device-before');
   const temp=join(root,randomUUID()+'.tmp');
-  writeFileSync(temp,JSON.stringify(next),{encoding:'utf8',mode:0o600,flag:'wx'});
-  renameSync(temp,file);
+  try{
+   writeFileSync(temp,JSON.stringify(next),{encoding:'utf8',mode:0o600,flag:'wx'});
+   renameSync(temp,file);
+  }finally{try{unlinkSync(temp)}catch{}}
  }
  function handle(input){
   if(!input||input.action!=='sync')throw Error('Неверная операция.');
@@ -91,6 +93,7 @@ export function createOrganizerStore(root){
   if(base!==null&&(!base||typeof base.epoch!=='string'||!Number.isSafeInteger(base.revision)||base.revision<1))throw Error('Неверная версия устройства.');
   if(base&&(!current||base.epoch!==current.epoch||base.revision>current.revision))return {conflicts:[{reason:'database-reset'}]};
   const remote=current?.data||empty();
+  if(base&&base.revision===current.revision&&!equal(validateOrganizer(base.data),remote))return {conflicts:[{reason:'base-mismatch'}]};
   const tombstones=current?.tombstones||{tasks:[],calendar:[],trash:[]};
   const merged=mergeOrganizer(base?base.data:null,local,remote,tombstones);
   if(merged.conflicts.length)return merged;
