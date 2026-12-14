@@ -10,7 +10,24 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
  let busy=false;
  let cache=new Map();
  let lastSignature=null;
- const TTL=10000,MAX=16;
+ // V97: bound retained serialized data, not just entry count.
+ const TTL=10000,MAX=16,MAX_BYTES=128*1024,MAX_ENTRY=32*1024;
+ let cacheBytes=0;
+ function drop(key){
+  const entry=cache.get(key);
+  if(entry){cacheBytes-=entry.bytes;cache.delete(key)}
+ }
+ function clear(){cache.clear();cacheBytes=0}
+ function put(key,result){
+  const json=JSON.stringify(result);
+  // Conservative estimate for UTF-16 string storage plus entry overhead.
+  const bytes=2*(json.length+key.length)+128;
+  if(bytes>MAX_ENTRY)return;
+  drop(key);
+  while(cache.size>=MAX||cacheBytes+bytes>MAX_BYTES)drop(cache.keys().next().value);
+  cache.set(key,{at:now(),json,bytes});
+  cacheBytes+=bytes;
+ }
  async function signature(db){
   const meta=await statFile(db,{bigint:true});
   if(!meta.isFile())throw Error('not-a-file');
@@ -26,12 +43,12 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
   const db=join(root,'search-engine','seyveo-index.sqlite');
   let before;
   try{before=await signature(db)}catch(e){
-   cache.clear();lastSignature=null;
+   clear();lastSignature=null;
    return {status:e.code==='ENOENT'?'unconfigured':'unavailable',results:[]};
   }
-  if(before===null||before!==lastSignature){cache.clear();lastSignature=before}
+  if(before===null||before!==lastSignature){clear();lastSignature=before}
   const time=now();
-  for(const [key,value] of cache)if(time<value.at||time-value.at>=TTL)cache.delete(key);
+  for(const [key,value] of cache)if(time<value.at||time-value.at>=TTL)drop(key);
   const hit=cache.get(q);
   if(before!==null&&hit){
    cache.delete(q);cache.set(q,hit);
@@ -48,8 +65,7 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
    let after=null;
    try{after=await signature(db)}catch{}
    if(before!==null&&before===after&&lastSignature===before){
-    cache.set(q,{at:now(),json:JSON.stringify(result)});
-    while(cache.size>MAX)cache.delete(cache.keys().next().value);
+    put(q,result);
    }
    return result;
   }catch{return {status:'unavailable',results:[]}}
