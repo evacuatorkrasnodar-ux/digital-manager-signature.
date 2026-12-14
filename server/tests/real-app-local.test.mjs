@@ -29,8 +29,13 @@ test('Original main page is rendered unchanged except local reply integration',a
  assert.notEqual(adapted,original,'local bridge must not fall back to unmodified Home after keyboard helper changes');
  assert.match(adapted,/const q=window\.SEYVEO_RU_LAYOUT/);
  assert.match(adapted,/const catalogRequest=/);
- assert.match(adapted,/id="plasmaVisual"/);
- assert.match(adapted,/src="assets\/plasma-signature.svg\?v=\d+"/);
+ // Home now uses the canonical Signature runtime, not the retired static plasma image.
+ const orb=/<button id="orb"[^>]*><\/button>/;
+ const signature=/<script[^>]*src="assets\/seyveo-signature-r162\.js[^"]*"[^>]*><\/script>/;
+ assert.match(original,orb);
+ assert.match(original,signature);
+ assert.equal(adapted.match(orb)?.[0],original.match(orb)[0]);
+ assert.equal(adapted.match(signature)?.[0],original.match(signature)[0]);
  assert.match(adapted,/id="homePage"/);
  assert.match(adapted,/window\.SEYVEO_LOCAL_PENDING=true/);
  const form=adapted.slice(adapted.indexOf("$('ask').addEventListener('submit'"));
