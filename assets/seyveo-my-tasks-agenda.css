@@ -1099,3 +1099,15 @@ html:root body #svWorkShell[data-agenda-scroll="true"]:not([data-task-tool-mode=
 html:root body #svWorkShell[data-agenda-scroll="true"]:not([data-task-tool-mode="all"]) #tasksPage #personalTaskList.personal-tasks-list{
  overflow-anchor:none;
 }
+
+/* Jade hairline and neutral glyph relief — no changes to date geometry or dock material. */
+html:root[data-theme="light"] body #tasksPage #svTasksDateNav .sv-agenda-day[data-today="true"] .sv-agenda-day-number{
+ box-shadow:inset 0 0 0 1px #216d68,inset 0 1px 2px rgba(33,109,104,.15),0 1px 1px rgba(33,109,104,.12)!important;
+}
+html:root[data-theme="light"] body #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"]:not([data-today="true"]) .sv-agenda-day-number{
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 1px 2px rgba(35,47,51,.12)!important;
+}
+html:root[data-theme="light"].sv-agenda-scroll-active body footer.dock :is(#navHome,#navTasks,#navPicture,#navManage) > svg,
+html:root[data-theme="light"] body footer.dock:has(#navTasks.active) :is(#navHome,#navTasks,#navPicture,#navManage) > svg{
+ filter:drop-shadow(0 -.35px .25px rgba(255,255,255,.65)) drop-shadow(0 .65px .45px rgba(34,48,53,.23))!important;
+}
