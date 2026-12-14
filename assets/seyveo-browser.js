@@ -85,7 +85,7 @@ function syncSearchButtons(){
 function openBrowserSearch(){
  if(root.hidden)return;
  if(managerOpen)tabManager(false);
- input.value=currentUrl()||'';
+ input.value=ownSearch?.query||currentUrl()||'';
  searchForm.hidden=false;
  root.classList.add('is-search-open');
  syncSearchButtons();
@@ -185,12 +185,12 @@ function clearOwnSearch(){
 function submitExternalSearch(value){
  const q=String(value??'').trim().slice(0,400);
  if(!q)return false;
- const url=target(q);return url?navigate(url):false;
+ const url=target(q);if(!url)return false;if(managerOpen)tabManager(false,false);return navigate(url);
 }
 function submitSearch(value){
  if(root.hidden)return false;
  const input=classifySearchInput(value);
- if(input.kind==='url')return navigate(input.url);
+ if(input.kind==='url'){if(managerOpen)tabManager(false,false);return navigate(input.url)}
  if(input.kind!=='query')return false;
  return showOwnSearch(input.query);
 }
