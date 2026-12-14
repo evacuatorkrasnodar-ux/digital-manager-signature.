@@ -5,7 +5,9 @@ export function composeEvidenceBrief(research){
  if(!research||!Array.isArray(research.results))throw Error('invalid-research');
  const items=research.results.slice(0,4).filter(x=>x&&clean(x.title)&&clean(x.snippet));
  if(!items.length)return {answer:'Не нашла достаточных материалов для ответа. Ничего не буду придумывать.',confidence:'insufficient',cited:[]};
- const diverse=research.distinctDomains>=2;
+ // Describe only the excerpts actually shown, not hidden search results.
+ const domains=new Set(items.flatMap(x=>{try{return [new URL(x.url).hostname.toLowerCase().replace(/^www\./u,'')]}catch{return []}}));
+ const diverse=domains.size>=2;
  const lines=items.map((x,i)=>{
   const text=clean(x.snippet).slice(0,220);
   const date=/^\d{4}-\d{2}-\d{2}$/.test(x.publishedAt||'')?' · '+x.publishedAt:'';
@@ -17,7 +19,9 @@ export function composeEvidenceBrief(research){
   ?'Одних поисковых выдержек недостаточно, чтобы подтвердить или опровергнуть заявление.'
   :research.category==='legal'
    ?'Нормы нужно сверять с актуальными официальными документами и юрисдикцией.'
-   :'Это выдержки из поиска, а не независимо проверенный вывод.';
+   :research.category==='news'||research.category==='shopping'
+    ?'Это поисковые выдержки. Дата публикации не подтверждает дату события, действующую цену или актуальность сведений.'
+    :'Это выдержки из поиска, а не независимо проверенный вывод.';
  return {answer:intro+'\n\n'+lines.join('\n')+'\n\n'+caution,
   confidence:'unverified',cited:items.map((x,i)=>({number:i+1,url:x.url}))};
 }
