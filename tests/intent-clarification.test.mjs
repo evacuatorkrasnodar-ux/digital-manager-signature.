@@ -35,5 +35,14 @@ const checks=[
  ['negation not confirmation',async()=>{const {d,actions}=stand();d.open();await d.accept('Музыка');await d.accept('да нет');assert.equal(actions.length,0)}],
  ['ordinary yes without proposal does nothing',async()=>{const {d,actions}=stand();d.open();await d.accept('да');assert.equal(actions.length,0)}]
 ];
+checks.push(['confirmation is armed before listening resumes',async()=>{
+ let dialogue,next,armed=false;
+ const {d,actions}=stand({onPhase:p=>{
+  if(p==='listening'&&armed){armed=false;next=dialogue.accept('Да')}
+ }});
+ dialogue=d;d.open();armed=true;
+ await d.accept('Музыка');await next;
+ assert.equal(actions.length,1);assert.equal(actions[0].intent,'music.play');
+}]);
 for(const [name,fn] of checks){await fn();console.log('PASS '+name)}
 console.log(checks.length+'/'+checks.length+' PASS');
