@@ -35,10 +35,13 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
  async function signature(db){
   const meta=await statFile(db,{bigint:true});
   if(!meta.isFile())throw Error('not-a-file');
-  for(const suffix of ['-wal','-journal']){
-   try{await statFile(db+suffix);return null}
-   catch(e){if(e.code!=='ENOENT')return null}
-  }
+  // V107: independent sidecar checks overlap instead of waiting serially.
+  // Cache is still bypassed on activity or any uncertain filesystem result.
+  const sidecars=await Promise.all(['-wal','-journal'].map(async suffix=>{
+   try{await statFile(db+suffix);return false}
+   catch(e){return e.code==='ENOENT'}
+  }));
+  if(!sidecars.every(Boolean))return null;
   return [db,meta.dev,meta.ino,meta.size,meta.mtimeNs,meta.ctimeNs].join(':');
  }
  async function execute(q,root){
