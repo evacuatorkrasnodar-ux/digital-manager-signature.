@@ -54,7 +54,7 @@ import {createSeyveoWebProvider} from './seyveo-web.mjs';
 import {searchLocalIndex} from './seyveo-index.mjs';
 import {searchWebIndex} from './seyveo-web-index.mjs';
 import {answerFromWebIndex} from './seyveo-index-answer.mjs';
-import {planPublicResearch,reviewPublicSources} from './intelligence/research-planner.mjs';
+import {planPublicResearch,reviewPublicSources,planResearchFollowUp,mergeResearchResults} from './intelligence/research-planner.mjs';
 import {composeEvidenceBrief} from './intelligence/evidence-brief.mjs';
 import {createResearchMemory} from './research-memory.mjs';
 
@@ -987,15 +987,35 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     return;
    }
    try{
+    const started=Date.now();
     const result=await searchWithSources(researchPlan.searchQuery,{search:liveSearch,deepRead});
-    const review=reviewPublicSources(researchPlan,result.results);
+    let review=reviewPublicSources(researchPlan,result.results);
+    const followUp=planResearchFollowUp(researchPlan,review);
+    let additionalSearch='not-needed',passes=1;
+    if(followUp){
+     additionalSearch='budget-skipped';
+     const minute=Math.floor(Date.now()/60000);
+     if(searchMinute!==minute){searchMinute=minute;searchCount=0}
+     if(searchCount<10&&Date.now()-started<5000&&!res.destroyed){
+      searchCount++;passes=2;
+      let timer;
+      try{
+       const second=await Promise.race([
+        searchWithSources(followUp.query,{search:liveSearch,deepRead}),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('follow-up-timeout')),6000)})
+       ]);
+       review=reviewPublicSources(researchPlan,mergeResearchResults(result.results,second.results));
+       additionalSearch=second.results.length?'completed':'empty';
+      }catch{additionalSearch='unavailable'}finally{clearTimeout(timer)}
+     }
+    }
     const researchReceipt=researchMemory.stage(researchPlan.searchQuery,review.results);
-    send(res,200,{...result,query,results:review.results,researchReceipt,
+    send(res,200,{...result,status:review.results.length?'results':result.status,query,results:review.results,researchReceipt,
      answer:composeEvidenceBrief({...review,category:researchPlan.category}).answer,
      research:{category:researchPlan.category,needsFreshness:researchPlan.needsFreshness,
       searchedOn:researchPlan.searchedOn,sourceCount:review.sourceCount,
       distinctDomains:review.distinctDomains,factChecked:false,
-      reviewRules:review.reviewRules,notes:review.notes}});
+      reviewRules:review.reviewRules,notes:review.notes,passes,additionalSearch,followUpReason:followUp?.reason||null}});
    }catch(error){
     console.error('[SEYVEO Search]',String(error?.message||'unavailable'));
     send(res,503,{status:'unavailable',query,results:[],
