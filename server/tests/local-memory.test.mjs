@@ -86,3 +86,10 @@ test('memory context bounds full text and omits invalid notes',()=>{
  assert.equal(result.includes('Пароль'),false);
  assert.equal(memoryContext([{text:'Пароль: example'}]),'');
 });
+
+test('V101 shared project fact is retrieved only for related questions',()=>{
+ const items=[{text:'Наш первый проект — автоматизация заявок.'}];
+ assert.equal(memoryContext(items,'Ответь коротко'),'');
+ assert.equal(memoryContext(items,'О какой студии мы говорили?'),'');
+ assert.match(memoryContext(items,'Расскажи о нашем первом проекте автоматизации заявок.'),/автоматизация заявок/);
+});
