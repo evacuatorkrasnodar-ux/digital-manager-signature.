@@ -9,10 +9,10 @@
  let suggestionTimer=null,suggestionRequest=null,suggestionVersion=0,canSuggest=false;
  let searchRequest=null,capabilityRequest=null,aiRequest=null;
  // V134: use a slower suggestion cadence on constrained connections, not battery polling.
- let lastSuggestionAt=-Infinity;
+ let lastSuggestionAt=-Infinity,suggestionBackoffUntil=0;
  function suggestionDelay(){
   const conserving=navigator.connection?.saveData===true||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType);
-  return Math.max(conserving?700:320,(conserving?1400:650)-(performance.now()-lastSuggestionAt));
+  return Math.max(conserving?700:320,(conserving?1400:650)-(performance.now()-lastSuggestionAt),suggestionBackoffUntil-performance.now());
  }
  function hideSuggestions(){
   suggestionVersion++;clearTimeout(suggestionTimer);suggestionRequest?.abort();suggestionRequest=null;
@@ -28,10 +28,11 @@
    if(document.hidden||version!==suggestionVersion||document.activeElement!==query||query.value.trim()!==q||button.disabled||aiRequest)return;
    lastSuggestionAt=performance.now();
    const controller=new AbortController();suggestionRequest=controller;
-   const timeout=setTimeout(()=>controller.abort(),1900);
+   let timedOut=false;
+   const timeout=setTimeout(()=>{timedOut=true;controller.abort()},1900);
    try{
     const response=await fetch('/api/seyveo-web-index-suggestions',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q})});
-    if(!response.ok)return;
+    if(!response.ok){if(version===suggestionVersion)suggestionBackoffUntil=performance.now()+5000;return}
     const data=await response.json();
     if(document.hidden||aiRequest||version!==suggestionVersion||controller.signal.aborted||query.value.trim()!==q||document.activeElement!==query||button.disabled||!Array.isArray(data.suggestions))return;
     const rows=[...new Set(data.suggestions)].filter(x=>typeof x==='string'&&x.length<=160&&x.toLowerCase()!==q.toLowerCase()).slice(0,5);
@@ -42,7 +43,7 @@
      suggestions.append(choice);
     }
     suggestions.hidden=!rows.length;
-   }catch{}finally{clearTimeout(timeout);if(suggestionRequest===controller)suggestionRequest=null}
+   }catch{if(version===suggestionVersion&&(timedOut||!controller.signal.aborted))suggestionBackoffUntil=performance.now()+5000}finally{clearTimeout(timeout);if(suggestionRequest===controller)suggestionRequest=null}
   },suggestionDelay());
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSuggestions()});
@@ -60,7 +61,19 @@
   if(e.key==='ArrowUp'&&i<=0){query.focus();return}
   items[Math.min(items.length-1,Math.max(0,i+(e.key==='ArrowDown'?1:-1)))].focus();
  });
- const messages={unconfigured:'Поисковая база ещё не подключена.',unavailable:'Поиск сейчас недоступен.',busy:'Поиск занят. Попробуйте ещё раз.',empty:'По вашему запросу ничего не найдено.'};
+ const messages={timeout:'Сервер не ответил вовремя. Повторите поиск.',offline:'Нет сетевого соединения. Повторите поиск после подключения.',invalid:'Поисковый сервер вернул неожиданный ответ.',unconfigured:'Поисковая база ещё не подключена.',unavailable:'Поиск сейчас недоступен.',busy:'Поиск занят. Попробуйте ещё раз.',empty:'По вашему запросу ничего не найдено.'};
+ // V135: transport failures must not be reported as zero search results.
+ function searchFailure(httpStatus,payloadStatus,{timedOut=false,offline=false}={}){
+  if(timedOut)return 'timeout';
+  if(httpStatus===429||payloadStatus==='busy')return 'busy';
+  if(payloadStatus==='unconfigured')return 'unconfigured';
+  if(offline&&httpStatus===0)return 'offline';
+  if(httpStatus===0||httpStatus>=500||payloadStatus==='unavailable')return 'unavailable';
+  return 'invalid';
+ }
+ function showSearchFailure(key){
+  status.textContent=(messages[key]||messages.unavailable)+(results.childElementCount?' Показаны предыдущие результаты.':'');
+ }
  function render(rows){
   const fragment=document.createDocumentFragment();
   for(const row of rows.slice(0,20)){
@@ -79,16 +92,19 @@
  }
  form.addEventListener('submit',async e=>{
   e.preventDefault();hideSuggestions();const q=query.value.trim();if(!q||button.disabled)return;
-  button.disabled=true;results.replaceChildren();results.hidden=true;status.textContent='Поиск…';
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  button.disabled=true;status.textContent='Поиск…'+(results.childElementCount?' Пока показаны предыдущие результаты.':'');
+  let timedOut=false;
+  const controller=new AbortController(),timer=setTimeout(()=>{timedOut=true;controller.abort()},8000);
   searchRequest=controller;
   try{
    const response=await fetch('/api/seyveo-web-index-search',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q})});
-   const data=await response.json();
-   if(data.status==='ok'&&response.ok&&Array.isArray(data.results)){
+   let data=null;
+   try{data=await response.json()}catch(error){if(controller.signal.aborted)throw error}
+   if(data?.status==='ok'&&response.ok&&Array.isArray(data.results)){
     const count=render(data.results),corrected=data.results.find(row=>typeof row?.corrected_query==='string')?.corrected_query?.slice(0,400);status.textContent=count?(corrected?'Показаны результаты для «'+corrected+'» · ':'')+'Результатов: '+count+' · локальный индекс':messages.empty;
-   }else status.textContent=messages[data.status]||messages.unavailable;
-  }catch{status.textContent='Поисковый сервер недоступен. Это предварительная версия.'}
+   }else if(response.ok&&data?.status==='empty'){render([]);status.textContent=messages.empty}
+   else showSearchFailure(searchFailure(response.status,data?.status));
+  }catch{if(!controller.signal.aborted||timedOut)showSearchFailure(searchFailure(0,null,{timedOut,offline:!localSuggestions&&navigator.onLine===false}))}
   finally{clearTimeout(timer);if(searchRequest===controller)searchRequest=null;button.disabled=false}
  });
  const aiPanel=document.querySelector('#free-ai'),aiButton=document.querySelector('#ask-ai'),aiBudget=document.querySelector('#ai-budget'),aiAnswer=document.querySelector('#ai-answer'),aiSources=document.querySelector('#ai-sources');
@@ -134,5 +150,7 @@
   }catch{aiAnswer.textContent='Интеллект сейчас недоступен. Обычный поиск работает.'}
   finally{limit.dispose();if(aiRequest===limit.controller)aiRequest=null;aiButton.disabled=false;if(!limit.signal.aborted)await capabilities()}
  });
+ window.addEventListener('online',()=>{suggestionBackoffUntil=0;if(!document.hidden&&!aiRequest)capabilities()});
+ window.addEventListener('pageshow',e=>{if(e.persisted&&!aiRequest)capabilities()});
  capabilities();
 })();
