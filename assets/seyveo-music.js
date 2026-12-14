@@ -2359,8 +2359,9 @@ function playFromSearch(query){
   sayviMessage('Нашла несколько песен. Выберите нужную из списка.');
   return {status:'multiple',matches:hits};
  }
- const ok=playIndexFromSearch(hits[0].index);
- return {status:ok?'started':'unavailable',track:hits[0]};
+ const target=remoteDevice();
+ const ok=target?!!hits[0].id&&target.online&&remoteControl('select',null,hits[0].id):playIndexFromSearch(hits[0].index);
+ return {status:ok?(target?'requested':'started'):'unavailable',track:hits[0]};
 }
 let localBeforeRadio=null;
 function playRadio(stations,id){
