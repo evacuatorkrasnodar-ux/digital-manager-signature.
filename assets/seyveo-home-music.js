@@ -64,6 +64,17 @@ html:root body #homePage #svHomeMusicWheel .sv-mw-control:is([data-mw=shuffle],[
 html:root body #homePage #svHomeMusicWheel .sv-mw-control:not(:disabled):active > svg{filter:drop-shadow(0 .4px .3px rgba(255,255,255,.6)) brightness(.86)}
 @media(prefers-reduced-motion:reduce){#svHomeMusicWheel .sv-mw-control > svg{transition:none!important}}
 `;
+ radialCSS.textContent+=`
+/* Music petals: move only the original contact shadow nearer the sphere.
+   Keep the WebGL canvas, orb hit area, petal geometry and closed shadow intact. */
+html:root[data-theme][data-theme].sv-r162-home-active.sv-home-music-wheel body #homePage #orbCluster[data-home-music-wheel] #orb#orb::after{
+ top:84%!important;width:44%!important;height:6%!important;
+ background:radial-gradient(ellipse at center,rgba(42,46,49,.13) 0%,rgba(42,46,49,.055) 30%,rgba(42,46,49,.018) 52%,transparent 75%)!important;
+}
+html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel body #homePage #orbCluster[data-home-music-wheel] #orb#orb::after{
+ background:radial-gradient(ellipse at center,rgba(0,0,0,.25) 0%,rgba(0,0,0,.10) 30%,rgba(0,0,0,.025) 52%,transparent 75%)!important;
+}
+`;
  document.head.append(radialCSS);
  // Reuse the full player's actual SVG artwork, not independent approximations.
  function playerGlyph(id,pathSelector){
