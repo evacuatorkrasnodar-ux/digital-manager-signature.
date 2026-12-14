@@ -17,6 +17,8 @@ const root=resolve(rootArg),dir=join(root,'search-engine');
 const script=join(dir,'index.py'),db=join(dir,'seyveo-index.sqlite'),source=join(root,'pages.jsonl');
 const terms=['acoustics','music','calendar','weather','browser','headphones','radio','audio'];
 const queries=[...terms,'acoustics sound','uniqueauditmarker','zzqauditnotfound'];
+// V153: always establish the original baseline before the optional candidate.
+delete process.env.SEYVEO_SEARCH_RANK_MODE;
 function run(args,timeout=30000){
  const t=performance.now();
  const result=spawnSync(python,args,{encoding:'utf8',timeout,maxBuffer:2*1024*1024,windowsHide:true,env:{...process.env,PYTHONIOENCODING:'utf-8'}});
@@ -101,6 +103,31 @@ try{
   combinedWorkingSetBytes:workerRss===null?null:after.rssBytes+workerRss,nodeCpuMicroseconds:nodeCPU,wallMs,
   resultParity:queries.length,workerReleased:true,isolatedNodeProcess:true,
   note:'Node CPU excludes Python; working sets are snapshots, not peaks. Synthetic documents; OS file cache may be warm.'};
+ // V153: same database, same queries, separate lookup and worker for each trial.
+ await engine.close();agent.destroy();await new Promise(ok=>server.close(ok));
+ const trials=[];
+ for(const mode of ['direct','legacy','direct']){
+  if(mode==='direct')process.env.SEYVEO_SEARCH_RANK_MODE='direct';
+  else delete process.env.SEYVEO_SEARCH_RANK_MODE;
+  const trialRunner=createAdaptiveRunner();
+  engine=createLocalBrowserLookup({enabled:true,runner:trialRunner});
+  assert.equal(await engine.prepare(),true);
+  server=createFreeBrowserServer({root,port:0,lookup:engine.lookup});
+  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok)});
+  agent=new Agent({keepAlive:true,maxSockets:1});
+  const times=[];
+  // Prime Python with a non-benchmark query before measuring all distinct queries.
+  await query('zzqprimeonlynotfound',[]);
+  for(let i=0;i<queries.length;i++)times.push(await query(queries[i],expected[i]));
+  assert.equal(trialRunner.stats().launches,1);
+  const processMemory=await rss(trialRunner.stats().pid);
+  trials.push({mode,all:sample(times),commonSingleWord:sample(times.slice(0,8)),twoWordsMs:times[8],
+    queries:queries.map((q,i)=>({q,ms:times[i]})),pythonWorkingSetBytes:processMemory,resultParity:queries.length});
+  await engine.close();assert.equal(trialRunner.stats().pid,null);
+  agent.destroy();await new Promise(ok=>server.close(ok));
+ }
+ delete process.env.SEYVEO_SEARCH_RANK_MODE;
+ result.rankComparison={trials,note:'Alternating trials on same synthetic database; exact result parity asserted against legacy CLI, OS file cache may be warm.'};
  await writeFile(join(root,'scale-result.json'),JSON.stringify(result,null,2)+'\n');
 }finally{
  await engine?.close();agent?.destroy();
