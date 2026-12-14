@@ -13,11 +13,11 @@ concurrency:
 jobs:
   pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Fetch four authorized documentation pages and verify search
+      - name: V111 fetch ten documentation pages and verify retrieval quality
         run: python search-engine/real_web_pilot.py
