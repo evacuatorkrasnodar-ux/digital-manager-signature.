@@ -3,6 +3,7 @@
  * Read-only, offline, no model, no bank and no persistence.
  */
 import {calculateBusiness} from './business-math.mjs';
+import {arithmeticChatAnswer} from './arithmetic-chat.mjs';
 
 const NUMBER='(?:\\d{1,10}|\\d{1,3}(?: \\d{3}){1,3})(?:[.,]\\d{1,2})?';
 const METRICS=Object.freeze({
@@ -38,11 +39,11 @@ const METRICS=Object.freeze({
 });
 const names=Object.keys(METRICS).sort((a,b)=>b.length-a.length);
 const COMMAND_HEAD=new RegExp(
- '^(?:(?:филя|феликс)[,\\s]+)?(?:посчитай|рассчитай|вычисли)\\s+('+
+ '^(?:(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo|филя|феликс)[,\\s]+)?(?:посчитай|рассчитай|вычисли)\\s+('+
  names.join('|')+')(?=\\s|:|$)','iu'
 );
 const COMMAND=new RegExp(
- '^(?:(?:филя|феликс)[,\\s]+)?(?:посчитай|рассчитай|вычисли)\\s+('+
+ '^(?:(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo|филя|феликс)[,\\s]+)?(?:посчитай|рассчитай|вычисли)\\s+('+
  names.join('|')+')(?::\\s*(.*))?\\s*$','iu'
 );
 function fieldValue(part,label){
@@ -83,6 +84,8 @@ function fmtInput(key,value){return key+' = '+value}
  * Supported but incomplete commands ALWAYS fail closed with a format hint.
  */
 export function businessChatAnswer(message){
+ const arithmetic=arithmeticChatAnswer(message);
+ if(arithmetic)return arithmetic;
  if(typeof message!=='string'||message.length>600)return null;
  const input=message.trim();
  const head=input.match(COMMAND_HEAD);
@@ -92,7 +95,7 @@ export function businessChatAnswer(message){
  if(!match)return Object.freeze({
   status:'needs-details',metric:kind.key,modelCalled:false,executed:false,
   text:'В расчёте есть лишний текст или неоднозначные условия. Ничего не вычисляю.\\n'+
-   'Пример: «Филя, посчитай '+head[1]+': '+kind.example+'».'
+   'Пример: «Сэйви, посчитай '+head[1]+': '+kind.example+'».'
  });
  const raw=match[2]?.trim()||'';
  const values=parseFields(raw,kind.fields);
@@ -100,7 +103,7 @@ export function businessChatAnswer(message){
   return Object.freeze({
    status:'needs-details',metric:kind.key,modelCalled:false,executed:false,
    text:'Для точного расчёта укажи только необходимые цифры с подписями.\n'+
-    'Пример: «Филя, посчитай '+match[1]+': '+kind.example+'».\n'+
+    'Пример: «Сэйви, посчитай '+match[1]+': '+kind.example+'».\n'+
     'Я не буду угадывать пропущенные или неоднозначные значения.'
   });
  }
@@ -122,7 +125,7 @@ export function businessChatAnswer(message){
   return Object.freeze({
    status:'needs-details',metric:kind.key,modelCalled:false,executed:false,
    text:'Эти значения не удаётся безопасно рассчитать. Проверь величины, формат чисел и подписи.\n'+
-    'Пример: «Филя, посчитай '+match[1]+': '+kind.example+'».'
+    'Пример: «Сэйви, посчитай '+match[1]+': '+kind.example+'».'
   });
  }
 }
