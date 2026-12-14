@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {createLivingDialogue} from '../server/living-dialogue.mjs';
+import {createLivingDialogue,routeConversationFollowup} from '../server/living-dialogue.mjs';
 const sandbox={window:{},document:{}};
 vm.runInNewContext(readFileSync(new URL('../assets/seyveo-command-engine.js',import.meta.url),'utf8'),sandbox);
 const personality=JSON.parse(readFileSync(new URL('../server/seyveo-voice-school/voice-cache-phrases.json',import.meta.url),'utf8')).personality;
@@ -46,6 +46,42 @@ tests.push(
  ['correction preserves prior context without executing anything',async()=>{const {d,calls}=stand();d.open();await d.accept('Почему музыка бодрит?');await d.accept('Ты меня не так поняла');assert.equal(calls.filter(x=>x[0]==='command').length,0);assert.equal(d.snapshot().turnCount,1);await d.accept('Расскажи подробнее');assert.equal(calls.filter(x=>x[0]==='ai')[1][1].context[0].question,'Почему музыка бодрит?')}],
  ['repeat after session reset does not disclose old answer',async()=>{const {d,spoken}=stand();d.open();await d.accept('Почему музыка бодрит?');d.close();d.open();await d.accept('Повтори ответ');assert.match(spoken.at(-1),/нет предыдущего ответа/)}],
  ['commands-only mode does not repeat dialogue',async()=>{const {d}=stand();d.open();assert.equal((await d.accept('Повтори ответ',{dialogue:false})).route,'clarify')}]
+);
+tests.push(
+ ['colloquial follow-ups preserve the prior topic',()=>{
+  const context=[{question:'Как устроена акустика?',answer:'Объяснение.'}];
+  for(const phrase of ['Ну, можно попроще?','Сэйви, а можно по-другому?','Слушай, а пример, пожалуйста','В смысле?','А дальше?','Я не понял']){
+   const result=routeConversationFollowup(phrase,{dialogue:true,context});
+   assert.equal(result.kind,'intelligence');assert.deepEqual(result.context,context);assert.equal(result.text,phrase);
+  }
+ }],
+ ['colloquial follow-ups without context request clarification',()=>{
+  for(const phrase of ['А пример?','Что это значит?','Можно попроще?']){
+   const result=routeConversationFollowup(phrase,{dialogue:true,context:[]});
+   assert.equal(result.kind,'conversation-reply');assert.equal(result.retain,false);assert.match(result.answer,/Уточни/);
+  }
+ }],
+ ['natural repeat asks for completed answer, not repeated action',()=>{
+  const context=[{question:'Вопрос',answer:'Завершённый ответ.'}];
+  const result=routeConversationFollowup('Ну, можешь повторить ответ, пожалуйста?',{dialogue:true,context});
+  assert.equal(result.answer,context[0].answer);assert.equal(result.retain,false);
+ }],
+ ['correction phrases are not retained as facts',()=>{
+  for(const phrase of ['Нет, не так','Нет, я про другое','Я не об этом']){
+   const result=routeConversationFollowup(phrase,{dialogue:true});
+   assert.equal(result.kind,'conversation-reply');assert.equal(result.retain,false);
+  }
+ }],
+ ['negation, quotes and compound instructions do not match follow-up shortcuts',()=>{
+  for(const phrase of ['Не повтори ответ','«А пример?»','Объясни проще; включи музыку','Включи музыку','Повтори','Дальше']){
+   assert.equal(routeConversationFollowup(phrase,{dialogue:true,context:[{question:'Q',answer:'A'}]}),null);
+  }
+  assert.equal(routeConversationFollowup('Можно попроще?',{dialogue:false}),null);
+ }],
+ ['colloquial correction and example keep context without executing music',async()=>{
+  const {d,calls}=stand();d.open();await d.accept('Почему музыка бодрит?');await d.accept('Нет, я про другое');await d.accept('А пример?');
+  const ai=calls.filter(x=>x[0]==='ai');assert.equal(ai.length,2);assert.equal(ai[1][1].context[0].question,'Почему музыка бодрит?');assert.equal(calls.filter(x=>x[0]==='command').length,0);
+ }]
 );
 for(const [name,fn] of tests){await fn();console.log('PASS '+name)}
 console.log(tests.length+'/'+tests.length+' PASS');
