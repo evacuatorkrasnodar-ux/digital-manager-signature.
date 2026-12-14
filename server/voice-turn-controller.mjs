@@ -5,17 +5,22 @@
  */
 export function createVoiceTurnController({session,router,releaseMic,respond,play,onPhase=()=>{},onCompleted=()=>{},makeAbort=()=>new AbortController()}){
  for(const fn of [releaseMic,respond,play])if(typeof fn!=='function')throw new TypeError('Missing voice adapter');
- let generation=0,job=null;
+ let generation=0,job=null,opened=false;
  const phase=name=>{try{onPhase(name)}catch{}};
  const cancel=()=>{++generation;job?.abort();job=null;};
- const close=()=>{cancel();session.close();phase('closed');};
- function open(){close();session.open();phase('listening');}
+ const close=()=>{opened=false;cancel();session.close();phase('closed');};
+ function snapshot(){
+  const state=session.snapshot();
+  if(opened&&state.state==='closed')close();
+  return state;
+ }
+ function open(){close();session.open();opened=true;phase('listening');}
  function interrupt(){
   if(!session.interrupt()){close();return false;}
   cancel();phase('listening');return true;
  }
  async function accept(raw,{dialogue=true,privateTurn=false}={}){
-  if(session.snapshot().state!=='listening')return {kind:'ignored'};
+  if(snapshot().state!=='listening')return {kind:'ignored'};
   if(typeof raw!=='string'||!raw.trim()||raw.trim().length>1000)return {kind:'ignored'};
   const turn=session.begin(raw,{privateTurn});
   if(turn.kind==='ignored')return turn;
@@ -61,5 +66,5 @@ export function createVoiceTurnController({session,router,releaseMic,respond,pla
    close();return {kind:'error',stage:failureStage};
   }
  }
- return Object.freeze({open,close,interrupt,accept,snapshot:()=>session.snapshot()});
+ return Object.freeze({open,close,interrupt,accept,snapshot});
 }
