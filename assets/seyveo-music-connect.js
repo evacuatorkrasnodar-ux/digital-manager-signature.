@@ -155,6 +155,35 @@ async function send(kind,value){
  }catch(e){if(d===current&&view){view.status.textContent=e.message;queuedSlider=null}}
  finally{busy=false;flushSlider();if(d===current)void readRemote()}
 }
+// Voice and typed commands use the same authenticated receiver and acknowledgements.
+let voiceBusy=false;
+async function voiceCommand(kind,value){
+ if(voiceBusy)return {status:'error',message:'Предыдущая команда ещё выполняется.'};
+ voiceBusy=true;
+ try{
+  const read=await request('connect-read'),s=read.state||{};
+  if(kind==='status')return {status:'answer',message:read.online?'Компьютер подключён к SEYVEO.':'Компьютер сейчас не подключён к SEYVEO.'};
+  if(!read.online)return {status:'error',message:'Компьютер сейчас недоступен. Проверь, что SEYVEO запущен и управление разрешено.'};
+  if(!s.loaded)return {status:'error',message:'На компьютере ещё не выбрана музыка.'};
+  if(kind==='volume-status')return {status:'answer',message:'Громкость на компьютере — '+Math.round(s.volume*100)+' процентов.'};
+  if(read.pending)return {status:'error',message:'Предыдущая команда ещё выполняется. Попробуй ещё раз.'};
+  if(kind==='quieter'||kind==='louder'){value=Math.max(0,Math.min(1,s.volume+(kind==='quieter'?-.1:.1)));kind='volume'}
+  const sent=await request('connect-command',{kind,value,trackId:s.trackId||''});
+  if(!sent.commandId)return {status:'error',message:sent.error||'Не удалось отправить команду.'};
+  for(let i=0;i<18;i++){
+   await new Promise(resolve=>setTimeout(resolve,550));
+   const state=await request('connect-read');
+   if(state.last?.id===sent.commandId){
+    if(state.last.status!=='applied')return {status:'error',message:'Компьютер не подтвердил выполнение команды.'};
+    const messages={play:'Музыка на компьютере играет.',pause:'Поставила музыку на компьютере на паузу.',next:'Переключила на следующую песню на компьютере.',previous:'Вернула предыдущую песню на компьютере.',favorite:value?'Добавила песню в избранное на компьютере.':'Убрала песню из избранного на компьютере.',volume:'Громкость на компьютере — '+Math.round(value*100)+' процентов.'};
+    return {status:'saved',message:messages[kind]||'Команда выполнена на компьютере.'};
+   }
+   if(!state.online)break;
+  }
+  return {status:'error',message:'Не получила подтверждение от компьютера. Проверь плеер.'};
+ }catch{return {status:'error',message:'Нет связи с SEYVEO Connect.'}}
+ finally{voiceBusy=false}
+}
 function el(tag,txt='',cls=''){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}
 function action(txt,fn){const b=el('button',txt);b.type='button';b.onclick=fn;return b}
 const shapes={
@@ -264,7 +293,7 @@ home.insertBefore(entry(),home.querySelector('#svMusicWelcome')||home.firstChild
 // A remote controller is not a music source. Keep a direct player shortcut.
 const queue=$('svNowQueue'),tools=queue?.parentElement;
 if(tools){const shortcut=entry(true);shortcut.id='svNowDeviceConnect';tools.insertBefore(shortcut,queue)}
-window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,receiverActive:()=>!!token});
+window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,voiceCommand,receiverActive:()=>!!token});
 if(pc){
  consent=readConsent();
  window.addEventListener('storage',e=>{
