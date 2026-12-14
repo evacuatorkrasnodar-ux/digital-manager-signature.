@@ -25,6 +25,9 @@ export function routeConversationFollowup(raw,{dialogue=false,context=[]}={}){
   .replace(/[,.!?…-]+/g,' ').replace(/\s+/g,' ').trim()
   .replace(/^(?:(?:ну|слушай|так|вот|хм|эм)\s+){1,2}/u,'')
   .replace(/\s+(?:пожалуйста|плиз)$/u,'');
+ // Explicit topic switches reset only the volatile conversation, not stored notes.
+ if(/^(?:сменим тему|давай сменим тему|давай о другом|поговорим о другом|давай поговорим о другом|новая тема|начнем новую тему|закроем эту тему|забудь эту тему)$/u.test(q))
+  return {kind:'conversation-reply',answer:'Хорошо, сменим тему. О чём поговорим?',retain:false,resetContext:true};
  const last=Array.isArray(context)?context.at(-1):null;
  const available=typeof last?.question==='string'&&typeof last?.answer==='string'&&last.answer.trim();
  if(/^(?:повтори ответ|повтори свой ответ|повтори что ты сказала|что ты только что сказала|повтори последнее объяснение|можешь повторить ответ|скажи еще раз свой ответ|еще раз объясни что ты сказала)$/u.test(q))
