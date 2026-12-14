@@ -24,12 +24,16 @@ const checks=[
  ['missing audio not labelled ready',()=>assert.equal(make(()=>false).route('Как дела',opt).kind,'existing')],
  ['music command',()=>assert.equal(make().route('Включи музыку',opt).intent,'music.play')],
  ['volume command',()=>assert.equal(make().route('Сделай потише',opt).intent,'music.quieter')],
- ['negation not executed',()=>assert.equal(make().route('Не включай музыку',opt).kind,'intelligence')],
+ ['negation not executed',()=>assert.equal(make().route('Не включай музыку',opt).kind,'character-reply')],
  ['question not executed',()=>assert.equal(make().route('Скажи как включить музыку',opt).kind,'intelligence')],
  ['follow-up',()=>{const c=[{question:'Почему музыка бодрит?',answer:'Ответ'}];assert.deepEqual(make().route('А почему?',{...opt,context:c}).context,c)}],
  ['unknown outside dialogue',()=>assert.equal(make().route('А почему?',{active:true}).kind,'clarify')],
  ['stop',()=>assert.equal(make().route('Не слушай!',opt).kind,'stop')],
  ['oversize not executed',()=>assert.equal(make().route('Включи музыку'+' '.repeat(1100)+'нет',opt).kind,'clarify')]
 ];
+checks.push(['compound and quoted requests cannot reach permissive command parser',()=>{
+ const r=createVoiceReplyRouter({understand:()=> 'music.play'});
+ for(const q of ['«Включи музыку»','Включи музыку; выключи радио','Включи музыку\nВыключи радио'])assert.equal(r.route(q,opt).kind,'clarify');
+}]);
 for(const [name,fn] of checks){fn();console.log('PASS '+name)}
 console.log(checks.length+'/'+checks.length+' PASS');
