@@ -3,7 +3,7 @@ import {createFreeBrowserServer} from './free-browser.mjs';
 import {createWebIndexSearch} from './seyveo-web-index.mjs';
 import {createAdaptiveRunner} from './seyveo-adaptive-runner.mjs';
 import {createLocalBrowserLookup} from './seyveo-local-browser-lookup.mjs';
-import {mkdtemp, mkdir, copyFile, writeFile, rm, stat} from 'node:fs/promises';
+import {mkdtemp, mkdir, copyFile, writeFile, appendFile, rm, stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -14,9 +14,9 @@ import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V150_audit.json'));
+const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V151_audit.json'));
 const python=process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3');
-const report={version:'V150',date:new Date().toISOString(),node:process.version,platform:process.platform,
+const report={version:'V151',date:new Date().toISOString(),node:process.version,platform:process.platform,
  scope:'Synthetic local index, HTTP loopback; Node memory/CPU excludes Python child, GUI and graphics.',tests:[],metrics:{},errors:[]};
 function run(label,exe,args,cwd=repo){
  console.log(label+' ...');
@@ -202,8 +202,77 @@ try{
   assert.deepEqual(await fallback.lookup(terms[1],root),baseline[1]);
   assert.equal(attempts,1);
  }finally{await fallback.close()}
- report.metrics.integrated={prepareMs:Math.round(prepareMs*100)/100,firstMs:Math.round(integratedTimes[0]*100)/100,newQueriesAfterStart:sample(integratedTimes.slice(1)),resultParity:terms.length,fallbackAndCooldown:true,pythonWorkingSetBytes:integratedRss,nodeAfter:integratedNode,combinedWorkingSetBytes:integratedRss===null?null:integratedRss+integratedNode.rss,workerReleased:true,note:'Preparation is measured separately; firstMs is after preparation. Working set sum may double-count shared pages.'};
+ report.metrics.integrated={prepareMs:Math.round(prepareMs*100)/100,firstMs:Math.round(integratedTimes[0]*100)/100,newQueriesAfterStart:sample(integratedTimes.slice(1)),resultParity:terms.length,fallbackAndCooldown:true,pythonWorkingSetBytes:integratedRss,nodeAfter:integratedNode,combinedWorkingSetBytes:integratedRss===null?null:integratedRss+integratedNode.rssBytes,workerReleased:true,note:'Preparation is measured separately; firstMs is after preparation. Working set sum may double-count shared pages.'};
  report.tests.push({label:'V149 integrated HTTP parity and simulated failure fallback',ok:true});
+ // V151: separate synthetic indexes. Bounded generation and no external network.
+ report.metrics.scale=[];
+ for(const documents of [10000,100000]){
+  console.log('V151 scale: '+documents+' documents ...');
+  agent.destroy();
+  await new Promise(ok=>server.close(ok));
+  const scaleRoot=join(root,'scale-'+documents);
+  await mkdir(join(scaleRoot,'search-engine'),{recursive:true});
+  const scriptPath=join(scaleRoot,'search-engine','index.py');
+  await copyFile(join(root,'search-engine','index.py'),scriptPath);
+  const scaleSource=join(scaleRoot,'pages.jsonl'),scaleDb=join(scaleRoot,'search-engine','seyveo-index.sqlite');
+  await writeFile(scaleSource,'','utf8');
+  for(let offset=0;offset<documents;offset+=1000){
+   const lines=Array.from({length:Math.min(1000,documents-offset)},(_,j)=>{
+    const i=offset+j,term=terms[i%terms.length],rare=i===documents-1?' uniqueauditmarker':'';
+    return JSON.stringify({url:'https://example.org/doc/'+i,title:term+' document '+i+rare,text:(term+' sound reference guide ').repeat(20)});
+   });
+   await appendFile(scaleSource,lines.join('\n')+'\n','utf8');
+  }
+  const buildStart=performance.now();
+  const buildResult=spawnSync(executable,[scriptPath,'--db',scaleDb,'build',scaleSource],{encoding:'utf8',timeout:240000,maxBuffer:512*1024,windowsHide:true,env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+  if(buildResult.error||buildResult.status!==0)throw Error('Scale build failed: '+(buildResult.error?.message||buildResult.stderr||'unknown'));
+  const buildMs=performance.now()-buildStart;
+  const count=timedPython(['-c','import sqlite3,sys; from contextlib import closing; c=sqlite3.connect(sys.argv[1]); print(c.execute("SELECT COUNT(*) FROM pages").fetchone()[0]); c.close()',scaleDb]).stdout.trim();
+  assert.equal(Number(count),documents);
+  const dbBytes=(await stat(scaleDb)).size;
+  const queries=[...terms,'acoustics sound','uniqueauditmarker','zzqauditnotfound'];
+  const expected=[];
+  for(const q of queries){
+   const result=timedPython([scriptPath,'--db',scaleDb,'search','--',q]);
+   expected.push(JSON.parse(result.stdout));
+  }
+  assert.equal(expected.at(-1).length,0);
+  assert.equal(expected.at(-2).length,1);
+  const scaleRunner=createAdaptiveRunner();
+  integrated=createLocalBrowserLookup({enabled:true,runner:scaleRunner});
+  assert.equal(await integrated.prepare(),true);
+  server=createFreeBrowserServer({root:scaleRoot,port:0,lookup:integrated.lookup});
+  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok)});
+  agent=new Agent({keepAlive:true,maxSockets:1});
+  const timings=[],repeat=[];
+  const nodeBefore=memory();
+  async function scaleQuery(q,expect){
+   const t=performance.now(),res=await send('/api/seyveo-web-index-search',{body:{message:q}});
+   const elapsed=performance.now()-t;
+   assert.equal(res.status,200);
+   const payload=JSON.parse(res.body.toString('utf8'));
+   assert.equal(payload.status,expect.length?'ok':'empty');assert.deepEqual(payload.results,expect);
+   return elapsed;
+  }
+  for(let i=0;i<queries.length;i++)timings.push(await scaleQuery(queries[i],expected[i]));
+  for(let i=0;i<16;i++)repeat.push(await scaleQuery(queries.at(-2),expected.at(-2)));
+  const nodeAfter=memory(),worker=scaleRunner.stats();
+  assert.equal(worker.launches,1);assert.ok(worker.pid);
+  let rss=null;
+  if(process.platform==='win32'){
+   const mem=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command','(Get-Process -Id '+worker.pid+').WorkingSet64'],{encoding:'utf8',timeout:4000,windowsHide:true});
+   if(mem.status===0&&/^\d+$/.test(mem.stdout.trim()))rss=Number(mem.stdout.trim());
+  }else if(process.platform==='linux'){
+   try{const {readFile}=await import('node:fs/promises');const m=/^VmRSS:\s+(\d+) kB/m.exec(await readFile('/proc/'+worker.pid+'/status','utf8'));if(m)rss=Number(m[1])*1024}catch{}
+  }
+  await integrated.close();assert.equal(scaleRunner.stats().pid,null);
+  report.metrics.scale.push({documents,dbBytes,buildMs:Math.round(buildMs),firstMs:timings[0],
+   newQueriesAfterStart:sample(timings.slice(1)),queries:queries.map((q,i)=>({q,ms:timings[i],results:expected[i].length})),
+   repeatRareQuery:sample(repeat),nodeBefore,nodeAfter,pythonWorkingSetBytes:rss,
+   combinedWorkingSetBytes:rss===null?null:nodeAfter.rssBytes+rss,resultParity:queries.length,workerReleased:true});
+  await rm(scaleRoot,{recursive:true,force:true});
+ }
+ report.tests.push({label:'V151 scale parity, size, memory and release assertions',ok:true});
 }catch(e){report.errors.push(String(e?.message||e));console.error(e)}
 finally{
  await integrated?.close();
@@ -211,7 +280,7 @@ finally{
  agent?.destroy();
  if(server?.listening)await new Promise(ok=>server.close(ok));
  if(root)await rm(root,{recursive:true,force:true}).catch(e=>report.errors.push(String(e)));
- report.ok=report.errors.length===0&&report.tests.length===7&&report.tests.every(t=>t.ok);
+ report.ok=report.errors.length===0&&report.tests.length===8&&report.tests.every(t=>t.ok);
  await writeFile(reportPath,JSON.stringify(report,null,2)+'\n','utf8');
  console.log('Report: '+reportPath);process.exitCode=report.ok?0:1;
 }
