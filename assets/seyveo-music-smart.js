@@ -1069,7 +1069,7 @@
      const choose=routeRow('output','Компьютер · SEYVEO',selected?'Выбрано':'Проверяю подключение…',async()=>{
       if(routeBusy)return;routeBusy=true;
       try{const state=await connect.deviceState();if(!state.online){routeMessage('Компьютер не подключён.');return}
-       connect.selectDevice('pc');routeDialog.close();
+       connect.selectDevice('pc',state);routeDialog.close();
       }catch{routeMessage('Компьютер недоступен.')}finally{routeBusy=false}
      },selected);
      connect.deviceState().then(state=>{if(epoch!==routeGeneration||!routeDialog.open)return;const label=choose.querySelector('small');if(label)label.textContent=state.online?(selected?'Выбрано':'Доступен'):'Не в сети';}).catch(()=>{if(epoch===routeGeneration&&routeDialog.open){const label=choose.querySelector('small');if(label)label.textContent='Не в сети'}});
