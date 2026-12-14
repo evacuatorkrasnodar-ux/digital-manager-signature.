@@ -19,28 +19,70 @@ class NoRedirect(req.HTTPRedirectHandler):
 opener = req.build_opener(NoRedirect())
 
 class Page(HTMLParser):
+    """V112: prefer semantic main content; retain a conservative fallback.
+
+    Navigation links remain available for discovery even when their text is
+    excluded from the index. No JavaScript, CSS execution or extra dependency.
+    """
+    VOID = frozenset("area base br col embed hr img input link meta param source track wbr".split())
+    INVISIBLE = frozenset(("script", "style", "noscript", "template"))
+    MAX_DEPTH = 512
+
     def __init__(self):
         super().__init__()
-        self.title, self.body, self.links = [], [], []
-        self.in_title = False
-        self.skip = 0
+        self.title, self.links = [], []
+        self._visible, self._main = [], []
+        self._stack = []
+
+    @property
+    def body(self):
+        return self._main if self._main else self._visible
+
     def handle_starttag(self, tag, attrs):
-        if tag in ("script", "style", "noscript"):
-            self.skip += 1
-        if tag == "title":
-            self.in_title = True
-        if tag == "a":
-            href = dict(attrs).get("href")
+        parent = self._stack[-1][1:] if self._stack else (False, False, False, False, False)
+        hidden, chrome, main, head, title = parent
+        attrs = dict(attrs)
+        role = (attrs.get("role") or "").strip().lower()
+        hidden = hidden or tag in self.INVISIBLE or "hidden" in attrs or (attrs.get("aria-hidden") or "").strip().lower() == "true"
+        chrome = chrome or tag == "nav" or role in ("navigation", "search")
+        main = main or tag == "main" or role == "main"
+        head = head or tag == "head"
+        title = title or tag == "title"
+        if tag == "a" and not hidden:
+            href = attrs.get("href")
             if href:
                 self.links.append(href)
+        if tag not in self.VOID:
+            if len(self._stack) >= self.MAX_DEPTH:
+                raise ValueError("HTML nesting too deep")
+            self._stack.append((tag, hidden, chrome, main, head, title))
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in self.VOID:
+            self.handle_endtag(tag)
+
     def handle_endtag(self, tag):
-        if tag in ("script", "style", "noscript"):
-            self.skip = max(0, self.skip - 1)
-        if tag == "title":
-            self.in_title = False
+        if tag in self.VOID:
+            return
+        for i in range(len(self._stack) - 1, -1, -1):
+            if self._stack[i][0] == tag:
+                del self._stack[i:]
+                break
+
     def handle_data(self, data):
-        if not self.skip and data.strip():
-            (self.title if self.in_title else self.body).append(data.strip())
+        data = data.strip()
+        if not data:
+            return
+        hidden, chrome, main, head, title = self._stack[-1][1:] if self._stack else (False, False, False, False, False)
+        if hidden:
+            return
+        if title:
+            self.title.append(data)
+        elif not head and not chrome:
+            self._visible.append(data)
+            if main:
+                self._main.append(data)
 
 def crawl(seed, output, max_pages, delay):
     origin = u.urlsplit(seed)
