@@ -63,6 +63,8 @@ body.seyveo-browser-open > footer.dock{visibility:hidden!important;pointer-event
 
 /* Live page surface: only the current site, never the retired toolbars. */
 #seyveoBrowser:not(.is-browser-home)>.seyveo-browser-home{display:none!important}
+/* The opaque full-screen site pane covers the decorative home orbits. */
+#seyveoBrowser.is-site-view:not(.is-browser-home)::before,#seyveoBrowser.is-site-view:not(.is-browser-home)::after{display:none}
 #seyveoBrowser:not(.is-browser-home)>.seyveo-browser-content:not([hidden]){display:flex!important;position:absolute;inset:0;flex-direction:column;background:#fff;overflow:hidden}
 #seyveoBrowser .seyveo-browser-content>[hidden]{display:none!important}
 #seyveoBrowser .seyveo-browser-content>.sb-browser-sitebar{display:none!important}
@@ -130,7 +132,7 @@ body.seyveo-browser-open > footer.dock{visibility:hidden!important;pointer-event
 
 
 
-@property --sb-theme{syntax:'<color>';inherits:true;initial-value:#216d68}#seyveoBrowser,#svBrowserIndependentDock,#sbCleanTabs,#sbCleanBookmarks{transition:--sb-theme 1.2s ease-in-out}@media(prefers-reduced-motion:reduce){#seyveoBrowser,#svBrowserIndependentDock,#sbCleanTabs,#sbCleanBookmarks{transition:none}}
+@property --sb-theme{syntax:'<color>';inherits:true;initial-value:#216d68}#seyveoBrowser:not([hidden]),#svBrowserIndependentDock:not([hidden]),#sbCleanTabs:not([hidden]),#sbCleanBookmarks:not([hidden]){transition:--sb-theme 1.2s ease-in-out}@media(prefers-reduced-motion:reduce){#seyveoBrowser:not([hidden]),#svBrowserIndependentDock:not([hidden]),#sbCleanTabs:not([hidden]),#sbCleanBookmarks:not([hidden]){transition:none}}
 
 
 
@@ -144,7 +146,6 @@ body.seyveo-browser-open > footer.dock{visibility:hidden!important;pointer-event
 
 #sbCleanTabs.sb-menu-dismissing:not([hidden]),#sbCleanBookmarks.sb-menu-dismissing:not([hidden]){animation:svCompactSheetExit .23s cubic-bezier(.4,0,.8,.4) both!important;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#sbCleanTabs,#sbCleanBookmarks{animation:none!important}}
-@media(prefers-reduced-motion:reduce){#sbCleanTabs,#sbCleanBookmarks{animation:none}}
 #sbCleanTabs .sb-clean-tab-grid{padding-bottom:0}#sbCleanBookmarks .sb-book-tile strong{overflow-wrap:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 
 #svBrowserIndependentDock>.sb-dock-top,#svBrowserIndependentDock>button{background:rgba(247,247,248,.65);border:1px solid rgba(195,218,216,.18);box-shadow:0 12px 32px rgba(0,0,0,.24);-webkit-backdrop-filter:var(--sv-menu-reference-blur,blur(6px) saturate(110%));backdrop-filter:var(--sv-menu-reference-blur,blur(6px) saturate(110%))}#svBrowserIndependentDock>button{width:40px;height:40px;position:relative;justify-self:center;border-radius:50%}#svBrowserIndependentDock>button:disabled{opacity:1;color:#59676a}#svBrowserIndependentDock .sb-dock-address{font-size:14px}
