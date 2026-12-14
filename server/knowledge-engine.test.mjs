@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chunkDocument,retrieveKnowledge,knowledgeContext,loadKnowledgeLibrary} from './knowledge-engine.mjs';
+import {chunkDocument,retrieveKnowledge,knowledgeContext,loadKnowledgeLibrary,canRetrieveKnowledge} from './knowledge-engine.mjs';
 test('approved text is chunked with traceable source',()=>{
  const c=chunkDocument({id:'pricing',topic:'business',title:'Выручка и прибыль',source:'SEYVEO Lab example',
   text:'Выручка — деньги от продажи товаров. Прибыль — разница между выручкой и расходами. '.repeat(12)});
@@ -24,4 +24,14 @@ test('new general knowledge topics are accepted only as sourced text',()=>{
   assert.equal(items[0].topic,topic);
  }
  assert.throws(()=>chunkDocument({id:'no',topic:'medical',title:'X',source:'Y',text:'sample'}));
+});
+
+test('queries with fewer than two distinct indexed terms skip retrieval',()=>{
+ const unreadable={get text(){throw Error('must not inspect chunks')},get title(){throw Error('must not inspect chunks')}};
+ for(const query of ['Да','Музыка','музыка музыка','!!!']){
+  assert.equal(canRetrieveKnowledge(query),false);
+  assert.deepEqual(retrieveKnowledge(query,[unreadable]),[]);
+ }
+ assert.equal(canRetrieveKnowledge('акустика помещения'),true);
+ assert.equal(canRetrieveKnowledge('а'.repeat(4001)),false);
 });
