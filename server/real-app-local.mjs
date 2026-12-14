@@ -245,7 +245,7 @@ export function adaptOriginalHome(html,sharedName=null){
  adapted=adapted.replace(homeFavoritesTag,'<script>window.SEYVEO_PRIVATE_HOME=true;</script><script src="assets/seyveo-home-favorites.js?v=20261214-shared-home-v1" defer></script>');
  const bodyEnd=/<\/body>\s*<\/html>\s*$/i;
  if(!bodyEnd.test(adapted))throw Error('local-ai-home-body-end-missing');
- adapted=adapted.replace(bodyEnd,closing=>'<script>'+VOICE_DEBUG_UI+'</script><script src="/assets/seyveo-shared-profile.js?v=1"></script><script src="/assets/seyveo-live-organizer-sync.js?v=1"></script><script src="/assets/seyveo-music-connect.js?v=1"></script>'+closing);
+ adapted=adapted.replace(bodyEnd,closing=>'<script>'+VOICE_DEBUG_UI+'</script><script src="/assets/seyveo-shared-profile.js?v=1"></script><script src="/assets/seyveo-live-organizer-sync.js?v=1"></script><script src="/assets/seyveo-music-connect.js?v=20261214-recovery-v2"></script>'+closing);
  const ownerHook='function ownerDisplayName(){';
  if(adapted.includes(ownerHook)){
   // Name comes only from the validated store; JSON escaping also prevents HTML injection.
