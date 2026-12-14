@@ -8,6 +8,7 @@
  function isSearchQuestion(value){
   const q=String(value||'').trim();
   if(q.length<5||q.length>600||excludes.test(q))return false;
+  if(/^(?:(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+)?(?:пожалуйста[,\s]+)?(?:прочитай|изучи)\s+(?:статьи|материалы)\s+(?:о|об|про|по теме)\s+.+$/iu.test(q))return true;
   return /(?:в интернете|в сети|поищи|найди (?:новост|стать|фото|картин|публикац|сведения|информац)|что нового|последн(?:ие|яя|ий)|новост|(?:события|произошло|случилось)\s+(?:сегодня|завтра|вчера)|погод|прогноз погоды|температур|курс(?:ы)? валют|курс доллар|курс евро|пробк|расписани[ея] (?:рейс|поезд|автобус)|правда(?: ли| что)?|свеж(?:ие|ая|ий)|актуальн|проверь факт|покажи (?:фото|картин))/i.test(q);
  }
  function userAllowedSearch(provider){
@@ -72,7 +73,10 @@
  }
  function start(question){
   if(isLocalQuestion(question))return startLocal(question);
+  const reading=voiceQuery(question);
   if(!isSearchQuestion(question))return false;
+  if(reading?.status==='blocked')return false;
+  const publicQuery=reading?.deepRead?reading.query:question;
   if(active)return true;
   const conversation=window.SEYVEO_CONVERSATION;
   if(!conversation?.beginStream||!conversation?.showSearchResults)return false;
@@ -106,11 +110,11 @@
      return;
     }
     let payload;
-    if(window.SEYVEO_SEARCH_HUB?.searchPublic)payload=await window.SEYVEO_SEARCH_HUB.searchPublic(question,{signal:controller.signal});
+    if(window.SEYVEO_SEARCH_HUB?.searchPublic)payload=await window.SEYVEO_SEARCH_HUB.searchPublic(publicQuery,{signal:controller.signal});
     else{
      const response=await fetch('/api/seyveo-live-search',{
       method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
-      body:JSON.stringify({message:question}),signal:controller.signal});
+      body:JSON.stringify({message:publicQuery}),signal:controller.signal});
      if(!response.ok)throw Error('search-unavailable');
      payload=await response.json();
     }
@@ -119,7 +123,7 @@
     if(payload.status==='unavailable'||payload.status==='consent-required'){
      conversation.showSearchResults({query:question,status:'unavailable',results:[],
       message:String(payload.message||payload.error||'Сервис поиска временно недоступен.').slice(0,240)});
-    }else conversation.showSearchResults({...payload,query:question});
+    }else if(reading?.deepRead){const brief=summarizeDeep(payload,reading.topic);conversation.showSearchResults({...payload,query:question,answer:brief.message,message:brief.message});}else conversation.showSearchResults({...payload,query:question});
    }catch(error){
     if(controller.signal.aborted)return;
     if(browserFallback(question,conversation))return;
@@ -136,13 +140,14 @@
   const phrase=String(raw||'').trim();
   if(phrase.length<5||phrase.length>600||/[\r\n;]/u.test(phrase))return null;
   const text=phrase.replace(/^(?:(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+)?(?:пожалуйста[,\s]+)?/iu,'').trim();
+  const deep=text.match(/^(?:прочитай|изучи)\s+(?:статьи|материалы)\s+(?:о|об|про|по теме)\s+(.+)$/iu);
   const explicit=/^(?:найди|поищи|посмотри|проверь|узнай|ищи)(?:\s+мне)?\s+(?:в интернете|в сети|в открытых источниках)(?:\s+(.+))?$/iu.exec(text);
-  if(!explicit&&!isSearchQuestion(text))return null;
-  const q=(explicit?explicit[1]||'':text).replace(/[,\s]+(?:и\s+)?(?:расскажи(?:\s+мне)?|прочитай(?:\s+мне)?|озвучь|перескажи)[.!?]*$/iu,'').trim();
+  if(!deep&&!explicit&&!isSearchQuestion(text))return null;
+  const q=(deep?deep[1]:explicit?explicit[1]||'':text).replace(/[,\s]+(?:и\s+)?(?:расскажи(?:\s+мне)?|прочитай(?:\s+мне)?|озвучь|перескажи)[.!?]*$/iu,'').trim();
   if(!q||q.length<3)return {status:'clarify',message:'Что именно найти в интернете?'};
   // Conservative filter, not a guarantee of anonymization.
   if(excludes.test(text)||/(?:[\w.+-]+@[\w.-]+\.[a-z]{2,}|\+?\d[\d ()-]{8,}\d|(?:^|[^а-яё])(?:меня|моему|моей|моего|нашего|нашей|наших|у меня|у нас)(?=$|[^а-яё])|(?:телефон|адрес|контакт|номер)\s+(?:мамы|папы|жены|мужа|ребенка))/iu.test(q)||isLocalQuestion(text))return {status:'blocked',message:'Личные сведения не отправляю в интернет. Сформулируй публичный вопрос.'};
-  return {status:'ready',query:q};
+  return {status:'ready',query:deep?'прочитай статьи о '+q:q,topic:q,deepRead:!!deep};
  }
  // Extractive comparison only: search snippets are untrusted quotations, not facts.
  const normEvidence=s=>String(s||'').normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/[\s\u00a0]+/gu,' ').replace(/[.!?]+$/u,'').trim();
@@ -228,6 +233,36 @@
   }
   return {status:'answer',message:message+' Полные статьи не проверяла.',results:rows,analysis:{domainCount,repeated:repeated.length,possibleNumericDifferences:differences.length}};
  }
+ // Extract a bounded, relevant part of real provider text; never invent a summary.
+ function summarizeDeep(payload,topic=''){
+  const base=summarizeVoice(payload,topic);
+  const valid=new Map(base.results.map(r=>[r.url,r]));
+  const rows=[],used=new Set();
+  const terms=[...new Set(normEvidence(topic).match(/[\p{L}\p{N}]{4,}/gu)||[])].slice(0,12);
+  for(const item of Array.isArray(payload?.results)?payload.results.slice(0,12):[]){
+   try{
+    const url=new URL(String(item.url));url.hash='';
+    const source=valid.get(url.href);
+    if(!source||used.has(source.domain)||!['wikipedia-article','brave-passages'].includes(item.readingKind)||typeof item.context!=='string')continue;
+    const context=cleanEvidence(item.context,6000);
+    if(context.length<80)continue;
+    const sentences=context.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/gu)||[];
+    const ranked=sentences.map((s,i)=>({s:s.trim(),i})).filter(x=>x.s.length>=35&&x.s.length<=400);
+    const score=s=>terms.reduce((n,t)=>n+(normEvidence(s).includes(t)?1:0),0);
+    ranked.sort((a,b)=>score(b.s)-score(a.s)||a.i-b.i);
+    const picked=ranked.slice(0,2).sort((a,b)=>a.i-b.i).map(x=>x.s);
+    if(!picked.length)continue;
+    used.add(source.domain);rows.push({...source,readingKind:item.readingKind,readingTruncated:item.readingTruncated===true,excerpt:picked.join(' ').slice(0,700)});
+    if(rows.length===2)break;
+   }catch{}
+  }
+  if(!rows.length)return {...base,message:'Расширенный текст получить не удалось. '+base.message,reading:{sources:0}};
+  const message='Изучила доступный текст по теме. '+rows.map(row=>{
+   const type=row.readingKind==='wikipedia-article'?'Текст статьи Wikipedia':'Расширенные выдержки Brave';
+   return type+', '+row.domain+': «'+row.excerpt+'».'+(row.readingTruncated?' Текст был ограничен по объёму.':'');
+  }).join(' ')+' Это цитаты из доступного текста. Независимую проверку фактов не выполняла.';
+  return {status:'answer',message,results:base.results,reading:{sources:rows.length,types:rows.map(r=>r.readingKind),truncated:rows.some(r=>r.readingTruncated)}};
+ }
  async function searchVoice(raw,{signal}={}){
   const parsed=voiceQuery(raw);
   if(!parsed)return null;
@@ -237,7 +272,7 @@
   const controller=new AbortController(),abort=()=>controller.abort();
   signal?.addEventListener('abort',abort,{once:true});
   if(signal?.aborted)abort();
-  const timer=setTimeout(abort,18000);
+  const timer=setTimeout(abort,parsed.deepRead?35000:18000);
   try{
    let payload;
    if(window.SEYVEO_SEARCH_HUB?.searchPublic)payload=await window.SEYVEO_SEARCH_HUB.searchPublic(parsed.query,{signal:controller.signal});
@@ -249,10 +284,10 @@
     payload=await response.json();
    }
    if(controller.signal.aborted)throw Error('search-aborted');
-   return summarizeVoice(payload,parsed.query);
+   return parsed.deepRead?summarizeDeep(payload,parsed.topic):summarizeVoice(payload,parsed.query);
   }catch{
    return {status:signal?.aborted?'cancelled':'unavailable',message:signal?.aborted?'Поиск остановлен.':'Поисковый сервер сейчас недоступен. Не могу проверить информацию.',results:[]};
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
- window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence});
+ window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence,summarizeDeep});
 })();
