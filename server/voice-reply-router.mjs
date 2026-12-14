@@ -40,7 +40,12 @@ export function createVoiceReplyRouter({understand,personality={},isReady=()=>fa
   if(group){
    if(group==='joke'&&character?.snapshot().humor===false)return {kind:'character-reply',answer:'Договорились без шуток. Если передумаешь, скажи «можно шутить».'};
    const answer=choose(group,context);
-   if(group==='joke'&&character&&!answer&&dialogue)return {kind:'intelligence',text,context:Array.isArray(context)?context.slice(-3):[]};
+   // A missing eligible clip must not bypass the selected style through the
+   // unfiltered legacy phrase adapter.
+   if(!answer&&character&&(group==='joke'||character.restricted(group,context))){
+    if(dialogue)return {kind:'intelligence',text,context:Array.isArray(context)?context.slice(-3):[]};
+    return {kind:'character-reply',answer:'Сейчас не могу подобрать подходящую фразу.'};
+   }
    return answer?{kind:'ready',intent,group,answer}:{kind:'existing',intent,reason:'no-ready-clip'};
   }
   // A deterministic cancellation is a reply, never an action adapter call.
