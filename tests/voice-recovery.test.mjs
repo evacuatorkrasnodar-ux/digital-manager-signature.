@@ -24,6 +24,13 @@ const checks=[
  ['microphone guidance',()=>assert.equal(make().message('microphone').includes('написать'),true)],
  ['voice failure text guidance',()=>assert.equal(make().message('voice').includes('прочитать'),true)]
 ];
+checks.push(
+ ['ambiguous utterance asks for a direct instruction',async()=>{const r=make();const a=await r.respond({kind:'clarify',reason:'ambiguous-command'},async()=>{throw Error('must not dispatch')},opt);assert.match(a.text,/команда/);assert.equal(a.privateTurn,true);assert.notEqual(a.text,(await r.respond({kind:'clarify',reason:'ambiguous-command'},async()=>{},opt)).text)}],
+ ['music ambiguity asks for specific player command',async()=>{const a=await make().respond({kind:'clarify',reason:'music-focus-required'},async()=>{},opt);assert.match(a.text,/музык/);assert.equal(a.recovered,true)}],
+ ['long utterance suggests splitting the request',async()=>{const a=await make().respond({kind:'clarify',reason:'too-long'},async()=>{},opt);assert.match(a.text,/частям/)}],
+ ['parser failure does not pretend microphone failed',async()=>{const a=await make().respond({kind:'clarify',reason:'parser-unavailable'},async()=>{},opt);assert.match(a.text,/команду/);assert.equal(a.text.includes('микрофон'),false)}],
+ ['unrecognized reason gets neutral clarification',async()=>{const a=await make().respond({kind:'clarify',reason:'secret traceback'},async()=>{},opt);assert.equal(a.text.includes('secret'),false);assert.match(a.text,/поняла/)}]
+);
 function stand({releaseMic=async()=>{},play=async()=>{},respond}={}){
  const recovery=make(),session=createVoiceDialogueSession(),spoken=[];
  const controller=createVoiceTurnController({session,router:{route:()=>ai},releaseMic,respond:(route,o)=>recovery.respond(route,respond|| (async()=>({text:'Ответ'})),o),play:async(t,o)=>{spoken.push(t);await play(t,o)},makeAbort:()=>{const signal={aborted:false};return {signal,abort(){signal.aborted=true}}}});
