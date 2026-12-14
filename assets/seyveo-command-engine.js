@@ -727,7 +727,10 @@ function matchSpoken(q){
  if(/^перенеси (?:дело|задачу)(?:\s+.+)?$/u.test(q))return {q,intent:'tasks.move'};
  const missing=q.match(/^(?:включи|поставь|проиграй|выбери) (?:мне )?(исполнителя|группу|альбом|песню|трек|композицию|радиостанцию)$/u);
  if(missing){const kind=({исполнителя:'artist',группу:'artist',альбом:'album',песню:'track',трек:'track',композицию:'track',радиостанцию:'radio'})[missing[1]];return {q,intent:'music.clarify.'+kind};}
- if(/^(?:включи|поставь) (?:мне )?(?:что-нибудь|что нибудь) (?:спокойное|расслабляющее|веселое|энергичное)$/u.test(q))return {q,intent:'music.mood.clarify'};
+ if(/^(?:включи|поставь|проиграй) (?:мне )?(?:(?:что-нибудь|что нибудь|что-то|что то) (?:спокойное|расслабляющее)|(?:спокойную|расслабляющую) музыку|(?:спокойные|расслабляющие) (?:песни|треки))$/u.test(q))return {q:'включи музыку для отдыха',intent:'music.mood.play'};
+ if(/^(?:включи|поставь) (?:мне )?(?:что-нибудь|что нибудь) (?:веселое|энергичное)$/u.test(q))return {q,intent:'music.mood.clarify'};
+ const dayTalk=q.match(/^(?:что (?:у меня|мне) (сегодня|завтра) (?:по делам|по планам|надо сделать|нужно сделать|предстоит)|(?:какие (?:у меня )?(?:дела|планы|встречи)|что у меня по делам|что у меня по планам) (сегодня|завтра))$/u);
+ if(dayTalk){const day=dayTalk[1]||dayTalk[2];return {q:'что у меня '+day,intent:day==='завтра'?'tasks.tomorrow':'tasks.today'};}
  if(/^(?:сделай )?(?:чуть(?:[- ]чуть)?|чуток|немного|слегка) (?:по)?(тише|громче)$/u.test(q))return {q,intent:/тише$/u.test(q)?'music.quieter':'music.louder',step:5};
  const direct=grammar.find(x=>x[1].test(q));if(direct)return {q,intent:direct[0]};
  const canonical=Object.hasOwn(spokenAliases,q)?spokenAliases[q]:null;
@@ -766,7 +769,7 @@ const quickAliases=Object.freeze({
 });
 const smallVolume=/^(?:сделай )?(?:чуть(?: чуть)?|чуток|немного|слегка) (?:по)?(тише|громче)$/u;
 const relativeVolume=/^(убавь|прибавь|уменьши|увеличь)(?: (?:звук|громкость))? на (\d{1,3}|пять|десять|пятнадцать|двадцать|двадцать пять|тридцать|сорок|пятьдесят)(?:\s*%| процентов?)?$/u;
-const quickAllowed=new Set(['music.play','music.pause','music.next','music.previous','music.quieter','music.louder','music.volume','music.mute','music.unmute','music.restart','music.favorite','music.favorite.remove','radio.next','radio.previous','radio.stop','music.favorites.play','music.favorites.shuffle','music.select.artist','music.select.album','music.select.track','music.select.genre','music.select.named','music.playlist.play','music.playlist.add','music.queue.peek','music.queue.next','music.queue.append','music.queue.removeNext','music.queue.clear','radio.named','music.what','music.artist.info','music.album.info','music.volume.status','music.repeat.one','music.repeat.all','music.repeat.off','music.shuffle.on','music.shuffle.off','radio.play']);
+const quickAllowed=new Set(['music.play','music.pause','music.next','music.previous','music.quieter','music.louder','music.volume','music.mute','music.unmute','music.restart','music.favorite','music.favorite.remove','radio.next','radio.previous','radio.stop','music.favorites.play','music.favorites.shuffle','music.mood.play','music.select.artist','music.select.album','music.select.track','music.select.genre','music.select.named','music.playlist.play','music.playlist.add','music.queue.peek','music.queue.next','music.queue.append','music.queue.removeNext','music.queue.clear','radio.named','music.what','music.artist.info','music.album.info','music.volume.status','music.repeat.one','music.repeat.all','music.repeat.off','music.shuffle.on','music.shuffle.off','radio.play']);
 function parseQuick(raw){
  const original=normalize(raw);
  // Do not lose cancellation punctuation or execute a corrected request passively.
@@ -1672,5 +1675,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({parseConnect,handleConnect,understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:21,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
+w.SEYVEO_COMMAND=Object.freeze({parseConnect,handleConnect,understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:22,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
 })();
