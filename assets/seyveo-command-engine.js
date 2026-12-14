@@ -884,22 +884,81 @@ function parseConnect(raw){
  if(/(?:музык|песн|трек|громкост|радио|плеер|воспроизвед|звук)/u.test(command))return {kind:'unsupported'};
  return null;
 }
-function handleConnect(raw){
- const p=parseConnect(raw);if(!p)return null;
- const intent='connect.'+p.kind;
- const reply=(message,status='answer')=>result(intent,message,status);
- if(p.kind==='nochange')return Promise.resolve(reply('Хорошо, ничего не меняю.'));
- if(p.kind==='unsupported')return Promise.resolve(reply('Эта команда для компьютера пока не поддерживается.','error'));
- if(p.kind==='transfer-unavailable')return Promise.resolve(reply('Перенос воспроизведения между устройствами пока не поддерживается.','error'));
- if(p.kind==='invalid-volume')return Promise.resolve(reply('Укажи громкость от нуля до ста процентов.','clarify'));
- const api=w.SEYVEO_MUSIC_CONNECT;
- if(!api)return Promise.resolve(reply('Управление устройствами доступно в приватной версии SEYVEO.','error'));
+// Session memory is scoped to the current voice/text surface, never persisted.
+const deviceSessions=new Map();
+const DEVICE_SESSION_TTL=15*60*1000,DEVICE_CHOICE_TTL=60*1000;
+const contextualKinds=new Set(['play','pause','next','previous','quieter','louder','volume','volume-status','favorite']);
+function deviceSession(scope){
+ let ctx=deviceSessions.get(scope);
+ if(!ctx){ctx={target:null,until:0,pending:null,busy:false};deviceSessions.set(scope,ctx)}
+ if(Date.now()>=ctx.until)ctx.target=null;
+ if(ctx.pending&&Date.now()>=ctx.pending.until)ctx.pending=null;
+ return ctx;
+}
+function rememberDevice(ctx,target){ctx.target=target;ctx.until=Date.now()+DEVICE_SESSION_TTL;ctx.pending=null}
+function handleConnect(raw,{scope='text'}={}){
+ const q=normalize(raw),api=w.SEYVEO_MUSIC_CONNECT,ctx=deviceSession(scope);
+ if(!q)return null;
+ const explicit=parseConnect(raw);
+ const choice=/^(?:на компьютере|на пк|компьютер|пк)$/u.test(q)?'pc':/^(?:на телефоне|на айфоне|на iphone|на этом устройстве|телефон|айфон|здесь|на этом)$/u.test(q)?'local':null;
+ const cancel=/^(?:отмена|отмени|не надо|ничего не включай|нет)$/u.test(q);
+ const reply=(kind,message,status='answer',followUp=false)=>({...result('connect.'+kind,message,status),followUp});
+ if(ctx.pending&&cancel){ctx.pending=null;return Promise.resolve(reply('cancel','Хорошо, ничего не меняю.'))}
+ let p=explicit,target=null,original=q;
+ if(choice&&ctx.pending){
+  p=ctx.pending.p;original=ctx.pending.original;ctx.pending=null;target=choice;
+ }else if(!explicit&&/(?:^| )(?:на телефоне|на айфоне|на iphone|на этом устройстве)(?: |$)/u.test(q)){
+  original=q.replace(/(?:^| )(?:на телефоне|на айфоне|на iphone|на этом устройстве)(?= |$)/u,' ').replace(/\s+/g,' ').trim();
+  p=parseConnect(original+' на компьютере');target='local';
+ }else if(explicit&&contextualKinds.has(explicit.kind)){
+  target='pc';original=q.replace(/(?:^| )(?:на компьютере|на пк)(?= |$)/u,' ').replace(/\s+/g,' ').trim();
+ }else if(!explicit&&api?.deviceState&&!api.isLocalReceiver?.()){
+  const generic=parseConnect(q+' на компьютере');
+  if(generic&&contextualKinds.has(generic.kind))p=generic;
+ }
+ if(!p)return null;
+ if(p.kind==='nochange'){ctx.pending=null;return Promise.resolve(reply(p.kind,'Хорошо, ничего не меняю.'))}
+ if(p.kind==='unsupported')return Promise.resolve(reply(p.kind,'Эта команда для выбранного устройства пока не поддерживается.','error'));
+ if(p.kind==='transfer-unavailable')return Promise.resolve(reply(p.kind,'Перенос воспроизведения между устройствами пока не поддерживается.','error'));
+ if(p.kind==='invalid-volume')return Promise.resolve(reply(p.kind,'Укажи громкость от нуля до ста процентов.','clarify'));
+ if(!api)return Promise.resolve(reply(p.kind,'Управление устройствами доступно в приватной версии SEYVEO.','error'));
  if(p.kind==='open'){
   const opened=w.SEYVEO_AUDIO_OUTPUT?.open?.({title:'SEYVEO Connect'});
   if(!opened)api.open();
-  return Promise.resolve(reply('Открываю устройства.'));
+  return Promise.resolve(reply(p.kind,'Открываю устройства.'));
  }
- return Promise.resolve(api.voiceCommand(p.kind,p.value)).then(out=>reply(out.message,out.status)).catch(()=>reply('Нет связи с SEYVEO Connect.','error'));
+ if(ctx.busy)return Promise.resolve(reply(p.kind,'Предыдущая команда ещё выполняется.','error'));
+ ctx.busy=true;
+ return (async()=>{
+  try{
+   if(p.kind==='status'){const out=await api.voiceCommand('status');return reply(p.kind,out.message,out.status)}
+   if(!target){
+    if(ctx.target)target=ctx.target;
+    else{
+     const remote=await api.deviceState();
+     const localPlaying=w.SEYVEO_MUSIC?.state?.()?.playing===true;
+     const remotePlaying=remote.online&&remote.state?.playing===true;
+     if(!remote.online)target='local';
+     else if(localPlaying!==remotePlaying)target=localPlaying?'local':'pc';
+     else{
+      ctx.pending={p,original,until:Date.now()+DEVICE_CHOICE_TTL};
+      return reply(p.kind,'На телефоне или на компьютере?','clarify',true);
+     }
+    }
+   }
+   if(target==='local'){
+    if(api.isLocalReceiver?.())return reply(p.kind,'Сейчас ты на компьютере. Для управления музыкой на телефоне открой Сэйви на телефоне.','error');
+    const map={play:'music.play',pause:'music.pause',next:'music.next',previous:'music.previous',quieter:'music.quieter',louder:'music.louder',volume:'music.volume','volume-status':'music.volume.status',favorite:p.value?'music.favorite':'music.favorite.remove'};
+    const out=execute(map[p.kind],original,undefined,scope);
+    if(out&&!['error','unavailable','clarify'].includes(out.status))rememberDevice(ctx,'local');
+    return out||reply(p.kind,'Не удалось выполнить команду на телефоне.','error');
+   }
+   const out=await api.voiceCommand(p.kind,p.value);
+   if(out.status==='saved'||out.status==='answer')rememberDevice(ctx,'pc');
+   return reply(p.kind,out.message,out.status,out.status==='saved'&&scope==='voice');
+  }catch{return reply(p.kind,'Нет связи с SEYVEO Connect.','error')}
+  finally{ctx.busy=false}
+ })();
 }
 function understand(raw){return parseSpoken(raw)?.intent||null}
 function understandQuick(raw){return parseQuick(raw)?.intent||null}
