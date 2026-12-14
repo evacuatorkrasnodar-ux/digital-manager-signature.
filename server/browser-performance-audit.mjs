@@ -11,9 +11,9 @@ import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V146_audit.json'));
+const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V147_audit.json'));
 const python=process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3');
-const report={version:'V146',date:new Date().toISOString(),node:process.version,platform:process.platform,
+const report={version:'V147',date:new Date().toISOString(),node:process.version,platform:process.platform,
  scope:'Synthetic local index, HTTP loopback; Node memory/CPU excludes Python child, GUI and graphics.',tests:[],metrics:{},errors:[]};
 function run(label,exe,args,cwd=repo){
  console.log(label+' ...');
@@ -80,12 +80,45 @@ try{
  report.metrics.distinctFirstQueries=sample(cold);report.metrics.repeatLastQuery=sample(warm);
  report.metrics.nodeProcess={before,after:memory(),cpuMicroseconds:process.cpuUsage(cpu),wallMs:performance.now()-wall};
  report.tests.push({label:'HTTP benchmark assertions',ok:true});
+ // V147: profile after the unchanged HTTP benchmark to avoid warming it.
+ console.log('Python startup and search profiling ...');
+ function timedPython(args,cwd=root){
+  const t=performance.now();
+  const result=spawnSync(python,args,{cwd,encoding:'utf8',timeout:15000,maxBuffer:512*1024,windowsHide:true,env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+  const ms=performance.now()-t;
+  if(result.error||result.status!==0)throw Error(result.error?.message||('Python profile failed: '+(result.stderr||'').slice(-1000)));
+  return {ms,stdout:result.stdout};
+ }
+ const startup=[],cli=[],importOnly=[];
+ for(const term of terms){
+  startup.push(timedPython(['-c','pass']).ms);
+  importOnly.push(timedPython(['-c','import index'],join(root,'search-engine')).ms);
+  const out=timedPython([join(root,'search-engine','index.py'),'--db',db,'search','--',term]);
+  assert.ok(JSON.parse(out.stdout).length>0);
+  cli.push(out.ms);
+ }
+ const script=[
+  'import json, sys, time',
+  'from index import search',
+  'db, *queries = sys.argv[1:]',
+  'samples = []',
+  'for q in queries:',
+  '    t = time.perf_counter()',
+  '    rows = search(db, q)',
+  '    samples.append((time.perf_counter() - t) * 1000)',
+  '    assert rows and len(rows) <= 20',
+  'print(json.dumps(samples))'
+ ].join('\n');
+ const inside=JSON.parse(timedPython(['-c',script,db,...terms],join(root,'search-engine')).stdout);
+ assert.equal(inside.length,terms.length);assert.ok(inside.every(x=>Number.isFinite(x)&&x>=0));
+ report.metrics.pythonProfile={startupOnly:sample(startup),startupAndImport:sample(importOnly),standaloneSearchCLI:sample(cli),searchInsideStartedPython:sample(inside),note:'Separate measurements; differences between medians are approximate. OS file cache may already be warm.'};
+ report.tests.push({label:'Python profiling assertions',ok:true});
 }catch(e){report.errors.push(String(e?.message||e));console.error(e)}
 finally{
  agent?.destroy();
  if(server?.listening)await new Promise(ok=>server.close(ok));
  if(root)await rm(root,{recursive:true,force:true}).catch(e=>report.errors.push(String(e)));
- report.ok=report.errors.length===0&&report.tests.length===4&&report.tests.every(t=>t.ok);
+ report.ok=report.errors.length===0&&report.tests.length===5&&report.tests.every(t=>t.ok);
  await writeFile(reportPath,JSON.stringify(report,null,2)+'\n','utf8');
  console.log('Report: '+reportPath);process.exitCode=report.ok?0:1;
 }
