@@ -101,5 +101,32 @@ class IndexTests(unittest.TestCase):
             self.assertEqual({row["url"] for row in results},{records[1]["url"],records[2]["url"]})
             self.assertFalse(any(row["archive"] for row in results))
 
+    def test_unchanged_content_updates_only_metadata(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            def add(text, fetched, archive=False):
+                row = {"url":"https://example.org/a","title":"Acoustics","text":text,"fetched_at":fetched,"archive":archive}
+                source.write_text(json.dumps(row),encoding="utf-8")
+                build(db,source)
+            def snapshot():
+                with sqlite3.connect(db) as conn:
+                    return (conn.execute("SELECT id,block FROM pages_data ORDER BY id").fetchall(),
+                            conn.execute("SELECT fetched_at,archive,content_digest FROM page_meta").fetchone())
+            add("acoustics setup",1700000000,True)
+            initial, meta = snapshot()
+            self.assertEqual(len(meta[2]),32)
+            add("acoustics setup",1700000000,True)
+            self.assertEqual(snapshot(),(initial,meta))
+            add("acoustics setup",1710000000)
+            unchanged, live = snapshot()
+            self.assertEqual(initial,unchanged)
+            self.assertEqual(live,(1710000000,0,meta[2]))
+            self.assertFalse(search(db,"acoustics")[0]["archive"])
+            add("acoustics calibration",1720000000)
+            self.assertNotEqual(snapshot()[1][2],meta[2])
+            self.assertEqual(search(db,"setup"),[])
+            self.assertEqual(len(search(db,"calibration")),1)
+
 if __name__ == "__main__":
     unittest.main()
