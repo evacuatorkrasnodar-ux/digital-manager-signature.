@@ -56,6 +56,7 @@ import {searchWebIndex} from './seyveo-web-index.mjs';
 import {answerFromWebIndex} from './seyveo-index-answer.mjs';
 import {planPublicResearch,reviewPublicSources} from './intelligence/research-planner.mjs';
 import {composeEvidenceBrief} from './intelligence/evidence-brief.mjs';
+import {createResearchMemory} from './research-memory.mjs';
 
 // Browser input safety and document-answer integrity. No private content is logged.
 function hasRepeatedKeyRun(value){
@@ -485,6 +486,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
   }
  }
  const memories=memoryStore||createMemoryStore();
+ const researchMemory=createResearchMemory({file:join(dirname(memoryFileLocation()),'public-research-memory.json')});
  const proposals=learningQueue||createLearningQueue({approveExample:addApprovedExample});
  const voiceRunner=createVoiceWorker();
  const voiceJournal=createVoiceJournal();
@@ -848,11 +850,22 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    send(res,result.status==='busy'?429:result.status==='unavailable'?503:200,{...result,external:false});
    return;
   }
+  if(req.method==='POST'&&path==='/api/seyveo-research-save'){
+   if(req.headers.origin!==localOrigin(req)){send(res,403,{error:'Недоверенная страница.'});return}
+   if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){send(res,415,{error:'Ожидается JSON.'});return}
+   try{
+    const id=await readQuestion(req);
+    if(!/^[a-f0-9-]{36}$/i.test(id)){send(res,400,{status:'invalid'});return}
+    const result=await researchMemory.save(id);send(res,200,result);
+   }catch{send(res,503,{status:'unavailable'})}
+   return;
+  }
   if(req.method==='POST'&&path==='/api/seyveo-index-search'){
    if(req.headers.origin!==localOrigin(req)){send(res,403,{error:'Недоверенная страница.'});return}
    try{
     const q=await readQuestion(req);
-    const results=await searchLocalIndex(q,ROOT);
+    const [approved,saved]=await Promise.all([searchLocalIndex(q,ROOT),researchMemory.search(q)]);
+    const results=[...saved,...approved].slice(0,6);
     send(res,200,{status:results.length?'local':'empty',query:q,results,external:false});
    }catch{send(res,400,{error:'Локальный поиск недоступен.'})}
    return;
@@ -976,7 +989,8 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    try{
     const result=await searchWithSources(researchPlan.searchQuery,{search:liveSearch,deepRead});
     const review=reviewPublicSources(researchPlan,result.results);
-    send(res,200,{...result,query,results:review.results,
+    const researchReceipt=researchMemory.stage(researchPlan.searchQuery,review.results);
+    send(res,200,{...result,query,results:review.results,researchReceipt,
      answer:composeEvidenceBrief({...review,category:researchPlan.category}).answer,
      research:{category:researchPlan.category,needsFreshness:researchPlan.needsFreshness,
       searchedOn:researchPlan.searchedOn,sourceCount:review.sourceCount,
