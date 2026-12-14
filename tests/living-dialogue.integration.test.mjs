@@ -83,5 +83,37 @@ tests.push(
   const ai=calls.filter(x=>x[0]==='ai');assert.equal(ai.length,2);assert.equal(ai[1][1].context[0].question,'Почему музыка бодрит?');assert.equal(calls.filter(x=>x[0]==='command').length,0);
  }]
 );
+tests.push(
+ ['explicit new topic clears only completed volatile turns',async()=>{
+  const {d,calls,spoken}=stand();d.open();
+  await d.accept('Почему музыка бодрит?');assert.equal(d.snapshot().turnCount,1);
+  await d.accept('Слушай, давай о другом');assert.equal(d.snapshot().turnCount,0);
+  await d.accept('Повтори ответ');assert.match(spoken.at(-1),/нет предыдущего ответа/);
+  await d.accept('Как устроены солнечные батареи?');
+  const ai=calls.filter(x=>x[0]==='ai');assert.equal(ai.length,2);assert.equal(ai[1][1].context.length,0);
+  assert.equal(calls.filter(x=>x[0]==='command').length,0);
+ }],
+ ['topic switch is explicit and not a command shortcut',()=>{
+  const context=[{question:'Q',answer:'A'}];
+  for(const phrase of ['Сменим тему','Сэйви, новая тема','Ну, поговорим о другом, пожалуйста']){
+   const result=routeConversationFollowup(phrase,{dialogue:true,context});assert.equal(result.resetContext,true);assert.equal(result.retain,false);
+  }
+  for(const phrase of ['Не меняй тему','Почему мы сменим тему?','«Новая тема»','Новая тема; включи музыку']){
+   assert.equal(routeConversationFollowup(phrase,{dialogue:true,context}),null);
+  }
+  assert.equal(routeConversationFollowup('Новая тема',{dialogue:false,context}),null);
+ }],
+ ['interrupted topic switch does not commit context reset',async()=>{
+  const started=gate(),release=gate();let plays=0;
+  const {d,calls}=stand({play:async()=>{if(++plays===2){started.resolve();await release.promise}}});
+  d.open();await d.accept('Почему музыка бодрит?');
+  const old=d.accept('Сменим тему');await started.promise;d.interrupt();release.resolve();
+  assert.equal((await old).kind,'cancelled');assert.equal(d.snapshot().turnCount,1);
+  await d.accept('А пример?');assert.equal(calls.filter(x=>x[0]==='ai').at(-1)[1].context[0].question,'Почему музыка бодрит?');
+ }],
+ ['private topic switch does not alter non-private history',async()=>{
+  const {d}=stand();d.open();await d.accept('Почему музыка бодрит?');await d.accept('Сменим тему',{privateTurn:true});assert.equal(d.snapshot().turnCount,1);
+ }]
+);
 for(const [name,fn] of tests){await fn();console.log('PASS '+name)}
 console.log(tests.length+'/'+tests.length+' PASS');
