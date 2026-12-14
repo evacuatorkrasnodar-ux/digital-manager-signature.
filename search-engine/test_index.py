@@ -128,5 +128,22 @@ class IndexTests(unittest.TestCase):
             self.assertEqual(search(db,"setup"),[])
             self.assertEqual(len(search(db,"calibration")),1)
 
+    def test_rowid_migration_and_in_place_update(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            url = "https://example.org/legacy"
+            with sqlite3.connect(db) as conn:
+                conn.execute("CREATE VIRTUAL TABLE pages USING fts5(url UNINDEXED,title,text)")
+                conn.execute("INSERT INTO pages(rowid,url,title,text) VALUES(17,?,?,?)",(url,"Legacy","oldword"))
+            source.write_text(json.dumps({"url":url,"title":"Updated","text":"newword","fetched_at":1710000000}),encoding="utf-8")
+            build(db,source)
+            with sqlite3.connect(db) as conn:
+                self.assertEqual(conn.execute("SELECT rowid,url FROM pages").fetchall(),[(17,url)])
+                self.assertEqual(conn.execute("SELECT page_rowid FROM page_meta WHERE url=?",(url,)).fetchone(),(17,))
+                self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0],"ok")
+            self.assertEqual(search(db,"oldword"),[])
+            self.assertEqual(search(db,"newword")[0]["url"],url)
+
 if __name__ == "__main__":
     unittest.main()
