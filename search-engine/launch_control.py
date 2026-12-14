@@ -8,6 +8,7 @@ from uuid import uuid4
 from index_manager import run
 from index_publish import NAME, publish
 from index import search
+from source_catalog import load_catalog
 
 ENGINE = Path(__file__).resolve().parent
 
@@ -48,7 +49,7 @@ def menu(engine=ENGINE, root=None, ask=input, say=print):
     engine = Path(engine)
     while True:
         say("\nSEYVEO · Launch Control")
-        say("1. Создать тестовую базу\n2. Обновить тестовую базу\n3. Проверить поиск в тестовой базе\n4. Подключить базу к браузеру\n5. Восстановить предыдущую базу\n0. Выход")
+        say("1. Создать тестовую базу\n2. Обновить тестовую базу\n3. Проверить поиск в тестовой базе\n4. Подключить базу к браузеру\n5. Восстановить предыдущую базу\n6. Каталог проверенных источников\n0. Выход")
         try:
             choice=ask("Выбор: ").strip()
             if choice in ("0",""):
@@ -95,6 +96,9 @@ def menu(engine=ENGINE, root=None, ask=input, say=print):
                     continue
                 show(publish(source,engine,server_stopped=True),say)
                 say("Теперь можно запустить локальный сервер.")
+            elif choice=="6":
+                show(load_catalog(),say)
+                say("Каталог справочный; автоматическая загрузка не запускается.")
             else:
                 say("Выбери номер из меню.")
         except (EOFError,KeyboardInterrupt):
