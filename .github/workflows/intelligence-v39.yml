@@ -1,0 +1,43 @@
+name: SEYVEO Intelligence V39 regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/real-app-local.mjs'
+      - 'server/knowledge-engine.mjs'
+      - 'server/intelligence/local-reference.mjs'
+      - 'server/research-context.test.mjs'
+      - 'server/natural-local-dialogue.test.mjs'
+      - 'server/verified-actions.test.mjs'
+      - 'server/search-recovery.test.mjs'
+      - 'server/local-reference.test.mjs'
+      - 'server/knowledge-cache.test.mjs'
+      - 'assets/seyveo-live-search-request.js'
+      - 'assets/seyveo-search-hub.js'
+      - 'assets/seyveo-command-engine.js'
+      - 'assets/assistant-local-actions.js'
+      - 'knowledge/approved/**'
+      - '.github/workflows/intelligence-v39.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax
+        run: |
+          node --check server/real-app-local.mjs
+          node --check server/knowledge-engine.mjs
+          node --check server/intelligence/local-reference.mjs
+          node --check assets/seyveo-live-search-request.js
+          node --check assets/seyveo-search-hub.js
+          node --check assets/seyveo-command-engine.js
+          node --check assets/assistant-local-actions.js
+      - name: V33-V38 focused offline tests
+        run: node --test server/research-context.test.mjs server/natural-local-dialogue.test.mjs server/verified-actions.test.mjs server/search-recovery.test.mjs server/local-reference.test.mjs server/knowledge-cache.test.mjs
