@@ -11,9 +11,27 @@ async function request(action,payload={}){
  if(!r.ok)throw Error('Нет связи с SEYVEO Connect.');
  return await r.json();
 }
+// Use the same user gain as the local music slider, not the DSP-processed audio.volume.
+function readVolume(){
+ if(audio.muted)return 0;
+ const base=window.SEYVEO_ADAPTIVE_SOUND?.baseVolume?.();
+ return Number.isFinite(base)?base:audio.volume;
+}
+function writeVolume(value){
+ if(!Number.isFinite(value)||value<0||value>1)return false;
+ const engine=window.SEYVEO_ADAPTIVE_SOUND;
+ try{
+  if(engine?.state?.().gainAvailable===false)return false;
+  if(value>0&&audio.muted)audio.muted=false;
+  if(typeof engine?.setBaseVolume==='function'){
+   if(!engine.setBaseVolume(value))return false;
+  }else{audio.volume=value}
+  return Math.abs(readVolume()-value)<.01;
+ }catch{return false}
+}
 function snapshot(){
  const m=music(),s=m?.state?.(),a=m?.ambientTrack?.();
- return {title:a?.title||'',artist:a?.artist||'',trackId:s?.trackId||'',playing:!!s?.playing,loaded:!!s?.loaded&&!s?.libraryLoading,radio:s?.source==='radio',favorite:!!a?.favorite,canNavigate:!!a?.canNavigate,position:Number.isFinite(audio.currentTime)?audio.currentTime:0,duration:Number.isFinite(audio.duration)?audio.duration:0,volume:audio.volume};
+ return {title:a?.title||'',artist:a?.artist||'',trackId:s?.trackId||'',playing:!!s?.playing,loaded:!!s?.loaded&&!s?.libraryLoading,radio:s?.source==='radio',favorite:!!a?.favorite,canNavigate:!!a?.canNavigate,position:Number.isFinite(audio.currentTime)?audio.currentTime:0,duration:Number.isFinite(audio.duration)?audio.duration:0,volume:readVolume()};
 }
 async function execute(c){
  const m=music(),s=snapshot();
@@ -28,7 +46,7 @@ async function execute(c){
  case 'previous':return m.studioNavigate(-1)===true;
  case 'seek':return m.studioSeek(c.value)===true;
  case 'favorite':return m.setCurrentFavorite(c.value)===true;
- case 'volume':try{audio.volume=c.value;return Math.abs(audio.volume-c.value)<.01}catch{return false}
+ case 'volume':return writeVolume(c.value);
  default:return false;
  }
 }
