@@ -132,3 +132,18 @@ test('PC remembers explicit consent across reloads and can revoke it',async()=>{
  const revoked=load();assert.equal(revoked.readConsent(),false);
  const before=calls.length;await revoked.startReceiver();assert.equal(calls.length,before);
 });
+
+test('Connect shortcuts use a single real audio output chooser with PC remote entry',()=>{
+ const client=readFileSync(new URL('../../assets/seyveo-music-connect.js',import.meta.url),'utf8');
+ const output=readFileSync(new URL('../../assets/seyveo-music-smart.js',import.meta.url),'utf8');
+ assert.match(client,/SEYVEO_AUDIO_OUTPUT/);
+ assert.match(client,/svNowDeviceConnect/);
+ assert.doesNotMatch(client,/sources\.prepend/);
+ assert.match(output,/routeRow\('output','Компьютер · SEYVEO'/);
+ assert.match(output,/connect\.open\(\{opener\}\)/);
+ assert.match(output,/webkitShowPlaybackTargetPicker/);
+ assert.match(output,/audio\.remote\.prompt/);
+ assert.match(output,/setSinkId/);
+ new vm.Script(client);
+ new vm.Script(output);
+});
