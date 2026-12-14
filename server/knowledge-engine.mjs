@@ -37,6 +37,8 @@ function chunkWords(chunk){
 export function retrieveKnowledge(query,chunks,{limit=3}={}){
  if(typeof query!=='string'||query.length>4000||!Array.isArray(chunks))throw Error('invalid-query');
  const q=words(query);
+ // The existing ranking requires two distinct matching terms.
+ if(q.size<2||!chunks.length)return [];
  return chunks.map(chunk=>{
   const t=chunkWords(chunk);
   let hits=0;for(const term of q)if(t.has(term))hits++;
