@@ -4,6 +4,7 @@ const home=document.getElementById('homePage'),stage=document.getElementById('st
 if(!home||!stage||document.getElementById('svHomeFavorites'))return;
 const root=document.documentElement;
 const STORAGE='seyveo.home.favorites.v1',USAGE='seyveo.home.favorite-usage.v1';
+const privateHome=window.SEYVEO_PRIVATE_HOME===true,sharedCacheKey='seyveo.home.shared-cache.v1',sharedPendingKey='seyveo.home.shared-pending.v1',sharedBackupKey='seyveo.home.before-shared.v1';
 /* SEYVEO Atelier: bespoke, gentle ink drawings, made for 24x24 Retina marks.
    A little illustrated detail makes each symbol memorable without adding noise.
    All glyphs are pure vector and share the Notebook's fine graphite stroke. */
@@ -90,7 +91,7 @@ function normalize(ids){
 }
 preference.items=normalize(preference.items);
 let usage=stored(USAGE)||{},cardCount=Number(window.SEYVEO_REVIEW_CARDS?.count?.())||0;
-if(!preference.custom){
+if(!privateHome&&!preference.custom){
  const candidates=automaticApps.slice().sort((a,b)=>(usage[b.id]||0)-(usage[a.id]||0));
  if(candidates.filter(a=>(usage[a.id]||0)>0).length>=AUTO_COUNT&&
   candidates[AUTO_COUNT-1]&&((usage[candidates[AUTO_COUNT-1].id]||0)>=3)){
@@ -108,8 +109,9 @@ function autoBusinessFavorites(personalCount=preference.items.length+(preference
  const ranked=businessApps.filter(a=>Number(usage[a.id])>0).sort((a,b)=>(Number(usage[b.id])||0)-(Number(usage[a.id])||0));
  return uniqueIds([...ranked.map(a=>a.id),...preference.businessItems,...businessApps.map(a=>a.id)],isBusiness).slice(0,Math.max(0,Math.min(MAX_COUNT,MAX_TOTAL-personalCount)));
 }
-if(preference.autoSelect)preference.items=autoFavorites();
-if(businessEnabled()&&preference.businessAutoSelect)preference.businessItems=autoBusinessFavorites();
+if(!privateHome&&preference.autoSelect)preference.items=autoFavorites();
+if(!privateHome&&businessEnabled()&&preference.businessAutoSelect)preference.businessItems=autoBusinessFavorites();
+if(privateHome){preference.autoSelect=false;preference.businessAutoSelect=false;}
 save(STORAGE,preference);
 /* One smart slot: pending decisions when present, otherwise a useful Life app.
    Selection is stable during the session and ignores the three pinned apps. */
@@ -117,7 +119,7 @@ const fallbackOrder=['browser','music','notebook','calendar','health','mail','do
 function chooseFallback(){
  const pinned=new Set(preference.items);
  return automaticApps.filter(a=>!pinned.has(a.id))
-  .sort((a,b)=>(Number(usage[b.id])||0)-(Number(usage[a.id])||0)||
+  .sort((a,b)=>(privateHome?0:(Number(usage[b.id])||0)-(Number(usage[a.id])||0))||
     (fallbackOrder.includes(a.id)?fallbackOrder.indexOf(a.id):999)-(fallbackOrder.includes(b.id)?fallbackOrder.indexOf(b.id):999))[0]?.id||'browser';
 }
 let fallbackId=chooseFallback();
@@ -162,6 +164,7 @@ function launch(id){
  refreshAutomaticFavorites();
 }
 function refreshAutomaticFavorites(){
+ if(privateHome)return;
  let changed=false;
  if(preference.autoSelect){const next=autoFavorites();if(next.join(',')!==preference.items.join(',')){preference.items=next;changed=true;}}
  if(businessEnabled()&&preference.businessAutoSelect){const next=autoBusinessFavorites();if(next.join(',')!==preference.businessItems.join(',')){preference.businessItems=next;changed=true;}}
@@ -169,7 +172,7 @@ function refreshAutomaticFavorites(){
 }
 let longTimer=0,suppressClick=false,holding=false,editing=false,ignoreOutsideUntil=0;
 function persist(){
- preference.custom=true;save(STORAGE,preference);
+ preference.custom=true;save(STORAGE,preference);queueSharedHome();
 }
 function totalSlots(){return preference.items.length+(preference.showSmart?1:0)}
 function visibleBusiness(){return businessEnabled()?preference.businessItems.slice(0,Math.max(0,MAX_TOTAL-totalSlots())):[];}
@@ -344,9 +347,9 @@ function openCustomize(){
   const effectiveBusinessLimit=Math.max(businessLimit,businessSelection.length);
   const picked=cabinet?businessSelection:selection;
   const autoActive=cabinet?businessAuto:auto;
-  help.textContent=autoActive?'Сэйви выбирает часто используемые кнопки':'Выбрано '+(picked.length+(!cabinet&&smart?1:0))+' из '+(cabinet?effectiveBusinessLimit:personalLimit)+(cabinet&&businessSelection.length>businessLimit?' · освободите место':'');
+  help.textContent=autoActive&&!privateHome?'Сэйви выбирает часто используемые кнопки':'Выбрано '+(picked.length+(!cabinet&&smart?1:0))+' из '+(cabinet?effectiveBusinessLimit:personalLimit)+(cabinet&&businessSelection.length>businessLimit?' · освободите место':'');
   autoButton.setAttribute('aria-pressed',String(autoActive));
-  autoButton.title=autoActive?'Автовыбор включён':'Автовыбор: Сэйви подбирает частые кнопки';
+  autoButton.title=privateHome?'Подобрать кнопки по использованию на этом устройстве':autoActive?'Автовыбор включён':'Автовыбор: Сэйви подбирает частые кнопки';
   grid.dataset.section=activeTab;
   grid.replaceChildren(help);
   const groups=cabinet?[[null,businessApps]]:[
@@ -390,6 +393,11 @@ function openCustomize(){
  autoButton.setAttribute('aria-label','Автовыбор часто используемых кнопок');
  autoButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 8.2A8.8 8.8 0 1 0 20.8 12"/><path d="M19.5 3.7v4.5H15"/><path d="m9.2 15.8 2.8-7 2.8 7M10.2 13.4h3.6"/></svg>';
  autoButton.addEventListener('click',()=>{
+  if(privateHome){
+   if(activeTab==='business')businessSelection=autoBusinessFavorites(selection.length+(smart?1:0));
+   else selection=autoFavorites(smart,businessEnabled()?businessSelection.length:0);
+   auto=false;businessAuto=false;redraw();preview();return;
+  }
   if(activeTab==='business'){
    businessAuto=!businessAuto;
    if(businessAuto)businessSelection=autoBusinessFavorites(selection.length+(smart?1:0));
@@ -423,7 +431,7 @@ function openCustomize(){
   activeCurtainPosition=null;
   if(saveChanges){
    save(STORAGE,preference);
-   editing=false;
+   editing=false;queueSharedHome();
   }else{
    preference=before;
   }
@@ -603,5 +611,94 @@ document.addEventListener('click',e=>{
  }
 },{capture:true,passive:true});
 updateCount();show();
+/* Shared shortcuts: first seed only after a deliberate edit/Done. */
+let sharedBusy=false,sharedTimer=null,sharedConflict=null;
+function sharedValue(){
+ return {items:preference.items.slice(),businessItems:preference.businessItems.slice(),showSmart:preference.showSmart,custom:true,autoSelect:false,businessAutoSelect:false};
+}
+function sharedEditable(){
+ return !editing&&!document.getElementById('svHomeFavoritesEditor')&&!document.hidden;
+}
+function sharedNotice(message,remote=null){
+ let el=document.getElementById('svSharedHomeNotice');
+ if(!message){el?.remove();return}
+ if(!el){
+  el=document.createElement('div');el.id='svSharedHomeNotice';el.setAttribute('role','status');
+  el.style.cssText='position:fixed;z-index:2147482000;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom, 0px) + 145px);max-width:400px;margin:auto;background:#fff;color:#354746;border:1px solid #d5dddd;border-radius:16px;padding:12px 14px;font:14px/1.4 -apple-system,BlinkMacSystemFont,Arial,sans-serif;box-shadow:0 4px 16px #0001';
+  document.body.append(el);
+ }
+ el.replaceChildren(document.createTextNode(message));
+ if(remote){
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:12px;margin-top:8px;flex-wrap:wrap';
+  for(const [label,keep] of [['Принять общий набор',false],['Сохранить мой набор',true]]){
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='font:inherit;color:#216d68;background:transparent;border:0;padding:8px 0;cursor:pointer';
+   b.onclick=()=>{
+    if(!sharedEditable()||sharedBusy)return;
+    const pending=stored(sharedPendingKey);
+    if(!pending)return;
+    if(keep){
+     if(!save(sharedPendingKey,{revision:remote.revision,preference:pending.preference})){sharedNotice('Не удалось сохранить выбор локально.');return}
+     sharedConflict=null;sharedNotice('');scheduleSharedHome(0);
+    }else{
+     if(!applySharedHome(remote)){sharedNotice('Не удалось сохранить общий набор.');return}
+     try{localStorage.removeItem(sharedPendingKey)}catch{return}
+     sharedConflict=null;sharedNotice('');scheduleSharedHome(0);
+    }
+   };row.append(b);
+  }el.append(row);
+ }
+}
+function queueSharedHome(){
+ if(!privateHome)return;
+ const existing=stored(sharedPendingKey),cached=stored(sharedCacheKey);
+ const pending={revision:existing?existing.revision:(cached?.revision??null),preference:sharedValue()};
+ if(!save(sharedPendingKey,pending)){sharedNotice('Не удалось сохранить изменения для синхронизации.');return}
+ if(sharedConflict){sharedNotice('Главная изменена на другом устройстве. Выбери, какой набор сохранить.',sharedConflict);return}
+ scheduleSharedHome(300);
+}
+function applySharedHome(record){
+ if(!record||typeof record.revision!=='string'||!Array.isArray(record.preference?.items)||!Array.isArray(record.preference?.businessItems)||typeof record.preference.showSmart!=='boolean')return false;
+ const next={...record.preference,items:record.preference.items.slice(),businessItems:record.preference.businessItems.slice(),custom:true,autoSelect:false,businessAutoSelect:false};
+ // Preserve the original per-browser arrangement before the first merge.
+ if(!stored(sharedBackupKey)&&!save(sharedBackupKey,preference))return false;
+ if(!save(STORAGE,next))return false;
+ if(!save(sharedCacheKey,record))return false;
+ const changed=JSON.stringify(sharedValue())!==JSON.stringify(next);
+ preference=next;
+ if(changed){renderItems();updateCount();homeShortcutTopLocked=false;show()}
+ return true;
+}
+function scheduleSharedHome(delay=500){
+ if(!privateHome||document.hidden)return;
+ clearTimeout(sharedTimer);sharedTimer=setTimeout(()=>void syncSharedHome(),delay);
+}
+async function syncSharedHome(){
+ if(!privateHome||sharedBusy||!sharedEditable())return;
+ sharedBusy=true;let repeat=false;
+ try{
+  const pending=stored(sharedPendingKey),raw=localStorage.getItem(sharedPendingKey);
+  const request=pending?{action:'home-save',revision:pending.revision,preference:pending.preference}:{action:'home-read'};
+  const r=await fetch('/api/seyveo-shared-profile',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify(request)});
+  const result=await r.json();if(!r.ok||!Object.prototype.hasOwnProperty.call(result,'home'))return;
+  if(localStorage.getItem(sharedPendingKey)!==raw||!sharedEditable()){repeat=true;return}
+  if(result.conflict){
+   sharedConflict=result.home;
+   if(sharedConflict)sharedNotice('Главная изменена на другом устройстве. Выбери, какой набор сохранить.',sharedConflict);
+   else sharedNotice('Общая настройка была сброшена. Локальный набор сохранён.');
+   return;
+  }
+  if(!result.home){if(!pending&&stored(sharedCacheKey))sharedNotice('Общий набор пока недоступен. Локальная настройка сохранена.');return}
+  if(!applySharedHome(result.home)){sharedNotice('Не удалось применить общий набор. Повторим при следующем обмене.');return}
+  if(pending)localStorage.removeItem(sharedPendingKey);
+  sharedConflict=null;sharedNotice('');
+ }catch{}finally{sharedBusy=false;if(repeat)scheduleSharedHome(1000)}
+}
+if(privateHome){
+ window.addEventListener('focus',()=>scheduleSharedHome(200));
+ document.addEventListener('visibilitychange',()=>scheduleSharedHome(200));
+ window.addEventListener('storage',e=>{if([sharedPendingKey,sharedCacheKey].includes(e.key))scheduleSharedHome(300)});
+ window.setInterval(()=>{if(!document.hidden)void syncSharedHome()},20000);
+ scheduleSharedHome(500);
+}
 window.SEYVEO_HOME_FAVORITES=Object.freeze({openCustomize,enterEdit,getItems:()=>[...preference.items,...visibleBusiness()],getPersonalItems:()=>preference.items.slice(),getBusinessItems:()=>visibleBusiness(),isEditing:()=>editing});
 })();
