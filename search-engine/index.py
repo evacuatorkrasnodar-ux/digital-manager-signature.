@@ -7,6 +7,7 @@ import sqlite3
 from contextlib import closing
 import time
 import math
+import unicodedata
 from urllib.parse import urlsplit
 
 # V96: cap individual JSONL records without loading the entire input.
@@ -135,7 +136,22 @@ _QUERY_FILLERS = frozenset('как что где когда какой кака�
 _RU_ENDINGS = ('иями','ями','ами','ого','ему','ому','ыми','ими','ить','ать','ять','ую','юю','ая','яя','ое','ее','ые','ие','ой','ей','ый','ий','ов','ев','ам','ям','ах','ях','ом','ем','а','я','у','ю','ы','и','е','о')
 
 def _words(value):
-    return re.findall(r'[^\W_]+', value.casefold(), flags=re.UNICODE)
+    return re.findall(r'[^\W_]+', unicodedata.normalize('NFC', value).casefold(), flags=re.UNICODE)
+
+# V124: one bounded orthographic fallback for Russian е/ё.
+# Exact spelling wins; do not normalize the stored documents or English terms.
+def _orthographic(term):
+    if not re.fullmatch('[а-яё]+', term):
+        return [term]
+    plain = term.replace('ё','е')
+    variants = [term, plain]
+    if 'ё' not in term:
+        for i, char in enumerate(term):
+            if char == 'е':
+                variants.append(term[:i]+'ё'+term[i+1:])
+                if len(variants) >= 6:
+                    break
+    return list(dict.fromkeys(variants))
 
 def _relax(term):
     if len(term) >= 6 and re.fullmatch('[а-яё]+', term):
@@ -160,8 +176,13 @@ def search(db, query, limit=20):
     relaxed = list(dict.fromkeys(_relax(t) for t in terms))
     limit = max(1,min(int(limit),50))
     candidate_limit = min(250,limit*5)
-    def expression(tokens, operator):
-        return operator.join('"' + t + '"*' for t in tokens)
+    def expression(tokens, operator, orthographic=False):
+        groups = []
+        for term in tokens:
+            variants = _orthographic(term) if orthographic else [term]
+            parts = ['"' + t + '"*' for t in variants]
+            groups.append(parts[0] if len(parts)==1 else '('+' OR '.join(parts)+')')
+        return operator.join(groups)
     with closing(sqlite3.connect(db)) as conn, conn:
         has_meta = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='page_meta'").fetchone()
         stamp = "m.fetched_at" if has_meta else "NULL"
@@ -177,6 +198,15 @@ def search(db, query, limit=20):
         if not rows and relaxed != terms:
             used = relaxed
             rows = list(conn.execute(sql,(expression(used," AND "),candidate_limit)))
+        orthographic = False
+        # Preserve normal ranking and avoid additional SQL for exact matches.
+        if not rows:
+            for alternative in (terms, relaxed) if relaxed != terms else (terms,):
+                if any(len(_orthographic(t))>1 for t in alternative):
+                    rows = list(conn.execute(sql,(expression(alternative," AND ",True),candidate_limit)))
+                    if rows:
+                        used, orthographic = alternative, True
+                        break
         if not rows and len(used)>1:
             partial = True
             rows = list(conn.execute(sql,(expression(used," OR "),candidate_limit)))
@@ -184,7 +214,7 @@ def search(db, query, limit=20):
         return []
     peak = max(1e-12,max(-row[3] for row in rows))
     def coverage(tokens, words):
-        return sum(any(w.startswith(t) for w in words) for t in tokens)/len(tokens)
+        return sum(any(w.startswith(v) for w in words for v in (_orthographic(t) if orthographic else [t])) for t in tokens)/len(tokens)
     results = []
     for url,title,snippet,rank,fetched,archived in rows:
         title_words = _words(title or '')
