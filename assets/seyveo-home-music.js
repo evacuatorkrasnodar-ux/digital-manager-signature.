@@ -43,6 +43,27 @@ function init(){
  radialCSS.textContent+="\n#svHomeMusicWheel .sv-mw-control[data-mw=output] svg{width:29px;height:29px;fill:none!important;stroke:currentColor!important}\n#svHomeMusicWheel .sv-mw-control[data-mw=output][data-connected=true]::after{content:'';position:absolute;bottom:1px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#216d68;pointer-events:none}\n";
  radialCSS.textContent+="\n#svHomeMusicWheel .sv-mw-control[data-mw=radio] svg{width:29px;height:29px;fill:none!important;stroke:currentColor!important}\n#svHomeMusicWheel .sv-mw-control[data-mw=radio][data-connected=true]::after{content:'';position:absolute;bottom:1px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#216d68;pointer-events:none}\n";
  radialCSS.textContent+="\n#svHomeMusicWheel[data-radio=true] :is([data-mw=shuffle],[data-mw=repeat],[data-mw=queue],.sv-mw-seek-row,.sv-mw-seam){display:none!important}\n#svHomeMusicWheel[data-radio=true] .sv-mw-control[data-mw=radio]{color:#216d68}\n#svHomeMusicWheel:not([data-radio=true]) .sv-mw-control[data-mw=music]{display:none!important}\n#svHomeMusicWheel .sv-mw-control[data-mw=music] svg{width:29px;height:29px;fill:none!important;stroke:currentColor!important;shape-rendering:geometricPrecision}\n";
+ radialCSS.textContent+=`
+/* Signature jade: the slider's lacquered gradient, applied to the glyph only. */
+html:root body #homePage #svHomeMusicWheel .sv-mw-control > svg{
+ filter:drop-shadow(0 -.45px .25px rgba(255,255,255,.72)) drop-shadow(0 .8px .5px rgba(19,71,67,.29));
+ transition:filter .15s ease;
+}
+html:root body #homePage #svHomeMusicWheel .sv-mw-control:is([data-mw=previous],[data-mw=next],[data-mw=play]) > svg,
+html:root body #homePage #svHomeMusicWheel .sv-mw-control:is([data-mw=previous],[data-mw=next],[data-mw=play]) > svg path{
+ fill:var(--sv-mw-ink,currentColor)!important;stroke:none!important;
+}
+html:root body #homePage #svHomeMusicWheel .sv-mw-control:not(:is([data-mw=previous],[data-mw=next],[data-mw=play])) > svg,
+html:root body #homePage #svHomeMusicWheel .sv-mw-control:not(:is([data-mw=previous],[data-mw=next],[data-mw=play])) > svg :is(path,circle,line,polyline,polygon,rect,ellipse){
+ fill:none!important;stroke:var(--sv-mw-ink,currentColor)!important;
+}
+html:root body #homePage #svHomeMusicWheel .sv-mw-control[data-mw=play] > svg{
+ filter:drop-shadow(0 -.6px .28px rgba(255,255,255,.78)) drop-shadow(0 1.15px .65px rgba(19,71,67,.36));
+}
+html:root body #homePage #svHomeMusicWheel .sv-mw-control:is([data-mw=shuffle],[data-mw=repeat])[aria-pressed=false] > svg{--sv-mw-ink:currentColor!important;filter:none}
+html:root body #homePage #svHomeMusicWheel .sv-mw-control:not(:disabled):active > svg{filter:drop-shadow(0 .4px .3px rgba(255,255,255,.6)) brightness(.86)}
+@media(prefers-reduced-motion:reduce){#svHomeMusicWheel .sv-mw-control > svg{transition:none!important}}
+`;
  document.head.append(radialCSS);
  // Reuse the full player's actual SVG artwork, not independent approximations.
  function playerGlyph(id,pathSelector){
@@ -66,6 +87,18 @@ function init(){
   repeat:playerGlyph('sayviMusicRepeat')||repeatIcon
  };
  const ns='http://www.w3.org/2000/svg';
+ function jadeGlyph(button){
+  const svg=button.querySelector('svg');if(!svg)return;
+  const id='svMwJade-'+button.dataset.mw,defs=document.createElementNS(ns,'defs'),gradient=document.createElementNS(ns,'linearGradient');
+  gradient.setAttribute('id',id);gradient.setAttribute('gradientUnits','userSpaceOnUse');
+  const box=svg.viewBox?.baseVal;
+  const top=box?.height?box.y:0,height=box?.height||24;
+  gradient.setAttribute('x1','0');gradient.setAttribute('x2','0');gradient.setAttribute('y1',String(top+height*.12));gradient.setAttribute('y2',String(top+height*.88));
+  for(const [offset,color] of [['0%','#78aaa3'],['18%','#387e77'],['49%','#216d68'],['78%','#195a56'],['100%','#103a37']]){
+   const stop=document.createElementNS(ns,'stop');stop.setAttribute('offset',offset);stop.setAttribute('stop-color',color);gradient.append(stop);
+  }
+  defs.append(gradient);svg.prepend(defs);svg.style.setProperty('--sv-mw-ink','url(#'+id+')');
+ }
  function radialPlace(){
   if(!radial||!onHome()||document.querySelector('dialog[open]:not(#svSharedAudioOutput)'))return false;
   const r=orbNode.getBoundingClientRect(),c=cluster.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
@@ -91,7 +124,7 @@ function init(){
   radial.dataset.radio=String(radioMode);
   radial.querySelector('.sv-mw-meta strong').textContent=radioMode?(station?.name||$('svRadioPlayerName')?.textContent||'Радио'):has?($('sayviMusicTrack')?.textContent||'Музыка'):'Моя музыка';
   radial.querySelector('.sv-mw-meta small').textContent=radioMode?(['Радио',station?.quality].filter(Boolean).join(' · ')):has?($('sayviMusicArtist')?.textContent||''):'Выберите композицию';
-  const p=radial.querySelector('[data-mw="play"]');if(p.dataset.playing!==String(playing)){p.dataset.playing=String(playing);p.innerHTML=playing?radialIcons.pause:radialIcons.play;p.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');}
+  const p=radial.querySelector('[data-mw="play"]');if(p.dataset.playing!==String(playing)){p.dataset.playing=String(playing);p.innerHTML=playing?radialIcons.pause:radialIcons.play;jadeGlyph(p);p.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');}
   for(const [key,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext']]){const b=radial.querySelector('[data-mw="'+key+'"]'),source=$(id);b.disabled=!has||!source||source.disabled;const label=radioMode?(key==='previous'?'Предыдущая станция':'Следующая станция'):(key==='previous'?'Предыдущий трек':'Следующий трек');b.setAttribute('aria-label',label);b.title=label;}
   const radioButton=radial.querySelector('[data-mw="radio"]');if(radioButton){radioButton.dataset.connected=String(st.source==='radio'&&has);radioButton.setAttribute('aria-label',radioMode?'Радио — текущая станция':'Включить последнюю радиостанцию');radioButton.title=radioButton.getAttribute('aria-label');}
   for(const [key,id] of [['shuffle','sayviMusicShuffle'],['repeat','sayviMusicRepeat']]){
@@ -125,9 +158,9 @@ function init(){
    const g=document.createElementNS(ns,'g');g.setAttribute('class','sv-mw-sector');g.style.setProperty('--fan',(-i*30)+'deg');g.style.setProperty('--delay',(i*35)+'ms');g.style.setProperty('--reverse',((items.length-i-1)*35)+'ms');
    const path=document.createElementNS(ns,'path');path.setAttribute('d','M'+pt(145.5,start)+' A145.5 145.5 0 0 1 '+pt(145.5,end)+' L'+pt(48,end)+' A48 48 0 0 0 '+pt(48,start)+' Z');path.setAttribute('fill','url(#svMwPearl)');path.setAttribute('fill-opacity','.70');g.append(path);
    const seam=document.createElementNS(ns,'path');seam.setAttribute('class','sv-mw-seam');seam.setAttribute('d','M'+pt(48,end)+' L'+pt(145.5,end));seam.setAttribute('stroke','#a2b8b2');seam.setAttribute('stroke-width','1.35');seam.setAttribute('stroke-opacity','.8');seam.setAttribute('vector-effect','non-scaling-stroke');g.append(seam);svg.append(g);
-   const b=document.createElement('button');b.type='button';b.className='sv-mw-control';b.dataset.mw=key;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=radialIcons[key];b.style.left=(50+38*Math.cos(angle*Math.PI/180))+'%';b.style.top=(50+38*Math.sin(angle*Math.PI/180))+'%';layer.append(b);
+   const b=document.createElement('button');b.type='button';b.className='sv-mw-control';b.dataset.mw=key;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=radialIcons[key];jadeGlyph(b);b.style.left=(50+38*Math.cos(angle*Math.PI/180))+'%';b.style.top=(50+38*Math.sin(angle*Math.PI/180))+'%';layer.append(b);
   }
-  const musicButton=document.createElement('button');musicButton.type='button';musicButton.className='sv-mw-control';musicButton.dataset.mw='music';musicButton.setAttribute('aria-label','Вернуться к музыке');musicButton.title='Вернуться к музыке';musicButton.innerHTML=radialIcons.music;musicButton.style.left=(50+38*Math.cos(225*Math.PI/180))+'%';musicButton.style.top=(50+38*Math.sin(225*Math.PI/180))+'%';layer.append(musicButton);
+  const musicButton=document.createElement('button');musicButton.type='button';musicButton.className='sv-mw-control';musicButton.dataset.mw='music';musicButton.setAttribute('aria-label','Вернуться к музыке');musicButton.title='Вернуться к музыке';musicButton.innerHTML=radialIcons.music;jadeGlyph(musicButton);musicButton.style.left=(50+38*Math.cos(225*Math.PI/180))+'%';musicButton.style.top=(50+38*Math.sin(225*Math.PI/180))+'%';layer.append(musicButton);
   cluster.prepend(layer);radial=layer;radialClosing=false;
   if(!radialPlace()){layer.remove();radial=null;centerHit?.remove();centerHit=null;return false;}
   const full=()=>{radialClose(true);window.SEYVEO_MUSIC_DOCK?.openPlayer?.()||window.SEYVEO_MUSIC?.open?.()};
