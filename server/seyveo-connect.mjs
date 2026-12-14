@@ -54,7 +54,7 @@ export function createConnectStore(now=Date.now,uuid=randomUUID){
   }
   if(input.action!=='connect-command')throw Error('Неизвестная операция.');
   if(!receiver)return {...publicState(),error:'Компьютер не подключён.'};
-  if(input.session!==receiver.session)return {...publicState(),error:'Подключение изменилось. Обнови пульт и повтори команду.'};
+  if(input.session!==receiver.session)return {...publicState(),error:'Подключение изменилось. Дождись обновления состояния плеера и повтори команду.'};
   if(command)return {...publicState(),error:'Предыдущая команда ещё выполняется.'};
   const kind=input.kind;
   if(!['play','pause','next','previous','seek','favorite','volume','select','queue-select','queue-next','queue-last','queue-remove','queue-clear'].includes(kind))throw Error('Недопустимая команда.');
@@ -71,7 +71,7 @@ export function createConnectStore(now=Date.now,uuid=randomUUID){
    trackId=input.trackId;
   }
   if(kind==='seek'||kind==='favorite'){
-   if(receiver.state.radio||!receiver.state.trackId||input.trackId!==receiver.state.trackId)return {...publicState(),error:'Песня изменилась. Обнови пульт.'};
+   if(receiver.state.radio||!receiver.state.trackId||input.trackId!==receiver.state.trackId)return {...publicState(),error:'Песня изменилась. Дождись обновления состояния плеера.'};
    trackId=receiver.state.trackId;
   }
   command={id:uuid(),kind,value,trackId,expires:now()+TTL,delivered:false};
