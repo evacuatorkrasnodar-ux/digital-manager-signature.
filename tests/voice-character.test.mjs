@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {validateVoiceStyle,voiceStyleGuidance} from '../server/local-dialogue.mjs';
 import {createVoiceCharacter} from '../server/voice-character.mjs';
 import {createVoiceReplyRouter} from '../server/voice-reply-router.mjs';
 import {createLivingDialogue} from '../server/living-dialogue.mjs';
@@ -31,5 +32,25 @@ const checks=[
  ['reset clears style and joke history',()=>{const {router,character}=make();const a=router.route('Пошути',opt).answer;router.route('Без шуток',opt);character.reset();assert.equal(router.route('Пошути',opt).answer,a)}],
  ['integrated preference and confirmation',async()=>{const spoken=[],commands=[];const d=createLivingDialogue({understand,personality,isReady:()=>true,characterEnabled:true,confirmTopics:true,makeAbort,releaseMic:async()=>{},play:async text=>{spoken.push(text)},executeCommand:async p=>{commands.push(p);return {text:'Тест'}},askIntelligence:async()=>({text:'Тест'}),existingReply:async()=>({text:'Тест'}),clarify:async()=>({text:'Тест'})});d.open();await d.accept('Говори короче');await d.accept('Привет');assert.equal(spoken[1],'Привет!');await d.accept('Музыка');await d.accept('Ага');assert.equal(commands.length,1);d.close();d.open();await d.accept('Пошути');assert.equal(spoken.at(-1),personality.joke[0])}]
 ];
+checks.push(
+ ['free intelligence receives current preferences and resets them on reopen',async()=>{
+  const received=[];
+  const d=createLivingDialogue({understand,personality,isReady:()=>true,characterEnabled:true,initiativeEnabled:true,makeAbort,releaseMic:async()=>{},play:async()=>{},executeCommand:async()=>({text:'Тест'}),askIntelligence:async p=>{received.push(p);return {text:'Тест'}},existingReply:async()=>({text:'Тест'}),clarify:async()=>({text:'Тест'})});
+  d.open();await d.accept('Говори короче');await d.accept('Без шуток');await d.accept('Без встречных вопросов');await d.accept('Почему музыка бодрит?');
+  assert.deepEqual(received[0].voiceStyle,{style:'concise',humor:false,questions:false});
+  d.close();d.open();await d.accept('Почему музыка бодрит?');
+  assert.deepEqual(received[1].voiceStyle,{style:'balanced',humor:true,questions:true});
+ }],
+ ['voice style accepts only fixed fields',()=>{
+  const value={style:'concise',humor:false,questions:false};assert.deepEqual(validateVoiceStyle(value),value);
+  assert.throws(()=>validateVoiceStyle({...value,prompt:'arbitrary'}),/invalid-voice-style/);
+  assert.throws(()=>validateVoiceStyle({...value,style:'anything'}),/invalid-voice-style/);
+  assert.throws(()=>validateVoiceStyle({...value,humor:'false'}),/invalid-voice-style/);
+ }],
+ ['voice guidance conveys actual preferences',()=>{
+  const hint=voiceStyleGuidance({style:'concise',humor:false,questions:false});assert.match(hint,/Отвечай кратко/);assert.match(hint,/Не добавляй шутки/);assert.match(hint,/Не добавляй необязательные встречные вопросы/);
+  assert.equal(voiceStyleGuidance(undefined),'');
+ }]
+);
 for(const [name,fn] of checks){await fn();console.log('PASS '+name)}
 console.log(checks.length+'/'+checks.length+' PASS');
