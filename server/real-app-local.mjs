@@ -1469,6 +1469,12 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
       mathStatus:math.status,cloud:false,executed:false})+'\n');
     return;
    }
+   // Body parsing and image readiness can yield to another HTTP request.
+   // Recheck synchronously before acquiring the shared model slot.
+   const slotMinute=Math.floor(Date.now()/60000);
+   if(minute!==slotMinute){minute=slotMinute;count=0}
+   if(count>=12){send(res,429,{error:'Подожди минуту перед следующим вопросом.'});return}
+   if(busy){send(res,429,{error:'SEYVEO ещё отвечает.'});return}
    count++;busy=true;
    const startedAt=Date.now();
    let firstTextMs=null;
@@ -1619,6 +1625,12 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
      model:null,cloud:false,executed:false});
     return;
    }
+   // Body parsing and image readiness can yield to another HTTP request.
+   // Recheck synchronously before acquiring the shared model slot.
+   const slotMinute=Math.floor(Date.now()/60000);
+   if(minute!==slotMinute){minute=slotMinute;count=0}
+   if(count>=12){send(res,429,{error:'Подожди минуту перед следующим вопросом.'});return}
+   if(busy){send(res,429,{error:'SEYVEO ещё отвечает.'});return}
    count++;busy=true;
    try{
     const approved=await findApprovedExamples(message);
