@@ -1056,18 +1056,28 @@
   function renderRoute(){
    if(!routeDialog?.open)return;const epoch=++routeGeneration,graph=graphOutput(),studio=!!w.SEYVEO_MOBILE_AUDIO?.studioActive?.();
    const oldScroll=routeBody.scrollTop;routeBody.replaceChildren();routeStatus.textContent=routeNotice;
-   const connect=w.SEYVEO_MUSIC_CONNECT;
+   const connect=w.SEYVEO_MUSIC_CONNECT,selected=connect?.selectedDevice?.()==='pc';
    if(connect?.open){
     routeText('Мои устройства',true);
-    routeRow('output','Компьютер · SEYVEO',connect.receiverActive()?'Пульт подключён':'Открыть пульт',()=>{
-     const opener=routeOpener;
-     routeDialog.addEventListener('close',()=>connect.open({opener}),{once:true});
-     routeDialog.close();
-    });
+    if(connect.isLocalReceiver?.()){
+     routeRow('output','Компьютер · SEYVEO',connect.receiverActive()?'Управление разрешено':'Настроить доступ',()=>{
+      const opener=routeOpener;
+      routeDialog.addEventListener('close',()=>connect.open({opener}),{once:true});
+      routeDialog.close();
+     });
+    }else{
+     const choose=routeRow('output','Компьютер · SEYVEO',selected?'Выбрано':'Проверяю подключение…',async()=>{
+      if(routeBusy)return;routeBusy=true;
+      try{const state=await connect.deviceState();if(!state.online){routeMessage('Компьютер не подключён.');return}
+       connect.selectDevice('pc');routeDialog.close();
+      }catch{routeMessage('Компьютер недоступен.')}finally{routeBusy=false}
+     },selected);
+     connect.deviceState().then(state=>{if(epoch!==routeGeneration||!routeDialog.open)return;const label=choose.querySelector('small');if(label)label.textContent=state.online?(selected?'Выбрано':'Доступен'):'Не в сети';}).catch(()=>{if(epoch===routeGeneration&&routeDialog.open){const label=choose.querySelector('small');if(label)label.textContent='Не в сети'}});
+    }
    }
-   routeText('Сейчас звучит',true);
+   routeText('Устройство воспроизведения',true);
    const id=audio.sinkId||'',explicit=!!id&&id!=='default'&&!graph,remote=remoteActive();
-   routeRow('speaker',remote?'Беспроводное устройство':explicit?'Выбранный аудиовыход':'Это устройство',remote?'Трансляция активна':explicit?'Выбрано в браузере':'Системный выход',null,true);
+   routeRow('speaker','Это устройство',remote?'Беспроводной выход':explicit?'Выбрано в браузере':'Воспроизведение здесь',selected?()=>{connect.selectDevice('local');routeDialog.close()}:null,!selected);
    if(studio)routeText('Sound Lab · обработка активна');
    routeText('Подключить устройство',true);
    routeRow('headphones','Колонки и наушники','Bluetooth · настройки устройства',()=>routeMessage(outputHelp()));
