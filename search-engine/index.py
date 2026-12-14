@@ -17,20 +17,32 @@ def build(db, source):
                 try:
                     item = json.loads(line)
                     url = item["url"]
-                    if urlsplit(url).scheme != "https" or not urlsplit(url).hostname:
+                    parsed = urlsplit(url)
+                    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
                         continue
                     title = str(item.get("title", ""))[:300]
                     body = str(item.get("text", ""))[:100000]
                 except (ValueError, KeyError, TypeError, AttributeError):
                     continue
-                conn.execute("DELETE FROM pages WHERE url=?", (url,))
-                conn.execute("INSERT INTO pages(url,title,text) VALUES(?,?,?)", (url,title,body))
                 try:
                     fetched = float(item.get("fetched_at", 0))
                     if not math.isfinite(fetched) or not 0 < fetched <= time.time():
                         fetched = None
-                except (ValueError, TypeError):
+                except (ValueError, TypeError, OverflowError):
                     fetched = None
+                previous = conn.execute("SELECT fetched_at FROM page_meta WHERE url=?", (url,)).fetchone()
+                # Archive imports must not overwrite live or newer captures.
+                # A legacy entry without a known date is also protected.
+                if item.get("archive") is True:
+                    if fetched is None:
+                        continue
+                    exists = conn.execute("SELECT 1 FROM pages WHERE url=? LIMIT 1", (url,)).fetchone()
+                    if exists and (not previous or previous[0] is None or previous[0] >= fetched):
+                        continue
+                elif previous and previous[0] is not None and (fetched is None or previous[0] > fetched):
+                    continue
+                conn.execute("DELETE FROM pages WHERE url=?", (url,))
+                conn.execute("INSERT INTO pages(url,title,text) VALUES(?,?,?)", (url,title,body))
                 conn.execute("INSERT OR REPLACE INTO page_meta VALUES(?,?)", (url,fetched))
 
 def search(db, query, limit=20):
