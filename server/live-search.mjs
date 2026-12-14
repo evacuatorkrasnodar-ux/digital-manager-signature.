@@ -17,14 +17,17 @@ export function validateLiveSearchResults(raw){
   const imageCredit=typeof item.imageCredit==='string'?item.imageCredit.trim().slice(0,110):'';
   const imageUrl=item.imageApproved===true&&imageCredit?safeUrl(item.imageUrl):null;
   const publishedAt=typeof item.publishedAt==='string'&&/^\d{4}-\d{2}-\d{2}/.test(item.publishedAt)?item.publishedAt.slice(0,10):null;
-  return [{title,snippet,url,imageUrl,imageApproved:!!imageUrl,imageCredit:imageUrl?imageCredit:'',publishedAt}];
+  const readingKind=['brave-passages','wikipedia-article'].includes(item.readingKind)?item.readingKind:'';
+  const context=readingKind&&typeof item.context==='string'?item.context.trim().slice(0,6000):'';
+  return [{title,snippet,url,imageUrl,imageApproved:!!imageUrl,imageCredit:imageUrl?imageCredit:'',publishedAt,
+   ...(context?{context,readingKind,readingTruncated:item.readingTruncated===true}: {})}];
  });
 }
-export async function searchWithSources(question,{search}={}){
+export async function searchWithSources(question,{search,deepRead=false}={}){
  const query=String(question??'').trim();
  if(!query||query.length>1000)throw Error('invalid-query');
  if(typeof search!=='function')return {status:'unavailable',query,results:[],message:'Интернет-поиск пока не подключён.'};
- const results=validateLiveSearchResults(await search(query));
+ const results=validateLiveSearchResults(await search(query,{deepRead}));
  return {status:results.length?'results':'empty',query,results,
   message:results.length?'Найдены источники для проверки.':'Не удалось найти проверяемые источники.'};
 }
@@ -67,7 +70,7 @@ export function makeBraveSearchProvider({apiKey=process.env.SEYVEO_BRAVE_SEARCH_
    No automatic training, no persistence, no secrets sent to the browser. */
 export function createBraveContextProvider({apiKey=process.env.SEYVEO_BRAVE_SEARCH_API_KEY,fetcher=fetch}={}){
  if(typeof apiKey!=='string'||!apiKey.trim())return null;
- return async query=>{
+ return async (query,{deepRead=false}={})=>{
   const endpoint=new URL('https://api.search.brave.com/res/v1/llm/context');
   endpoint.searchParams.set('q',String(query).slice(0,600));
   endpoint.searchParams.set('search_lang','ru');
@@ -90,7 +93,7 @@ export function createBraveContextProvider({apiKey=process.env.SEYVEO_BRAVE_SEAR
    if(!title||!snippets.length)return [];
    const date=data.sources?.[url]?.age?.[1];
    return [{url,title,snippet:snippets.join(' ').slice(0,600),
-    context:snippets.join('\n').slice(0,3000),
+    ...(deepRead?{context:snippets.join('\n').slice(0,6000),readingKind:'brave-passages',readingTruncated:snippets.join('\n').length>6000}:{}),
     publishedAt:typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)?date:null}];
   });
  };
