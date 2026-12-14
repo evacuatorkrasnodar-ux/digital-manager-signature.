@@ -7,6 +7,10 @@ if errorlevel 1 (
  pause
  exit /b 1
 )
+if not defined SEYVEO_SEARCH_PYTHON (
+ py -c "import sqlite3" >nul 2>nul
+ if not errorlevel 1 set "SEYVEO_SEARCH_PYTHON=py"
+)
 node server\browser-performance-audit.mjs
 set "CODE=%ERRORLEVEL%"
 echo.
