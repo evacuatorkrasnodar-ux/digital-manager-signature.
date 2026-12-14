@@ -990,3 +990,28 @@ html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-til
 }
 html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg :is(path,circle,rect,ellipse,line,polyline,polygon):not([stroke="none"]){stroke:#fff!important}
 html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg :is(path,circle,rect,ellipse,polygon)[fill]:not([fill="none"]):not([fill="transparent"]){fill:transparent!important}
+
+
+/* Home personal shortcuts · signature glyph relief (neutral player material).
+   Keep the existing vector paths, fine stroke widths, colors, hit areas,
+   labels, badge and active jade circle. No new layers or layout changes. */
+html:root body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite > .sv-home-favorite-icon > svg{
+ filter:drop-shadow(0 -.45px .25px rgba(255,255,255,.60)) drop-shadow(0 .8px .50px rgba(25,35,39,.25))!important;
+ -webkit-filter:drop-shadow(0 -.45px .25px rgba(255,255,255,.60)) drop-shadow(0 .8px .50px rgba(25,35,39,.25))!important;
+ transition:filter .15s ease;
+}
+html:root[data-theme="dark"] body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite > .sv-home-favorite-icon > svg{
+ filter:drop-shadow(0 -.35px .2px rgba(255,255,255,.20)) drop-shadow(0 .8px .5px rgba(0,0,0,.32))!important;
+ -webkit-filter:drop-shadow(0 -.35px .2px rgba(255,255,255,.20)) drop-shadow(0 .8px .5px rgba(0,0,0,.32))!important;
+}
+html:root body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite[aria-pressed="true"] > .sv-home-favorite-icon > svg{
+ filter:drop-shadow(0 -.35px .25px rgba(255,255,255,.55)) drop-shadow(0 .9px .55px rgba(9,43,41,.35))!important;
+ -webkit-filter:drop-shadow(0 -.35px .25px rgba(255,255,255,.55)) drop-shadow(0 .9px .55px rgba(9,43,41,.35))!important;
+}
+html:root body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite:not(:disabled):active > .sv-home-favorite-icon > svg,
+html:root[data-theme="dark"] body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite:not(:disabled):active > .sv-home-favorite-icon > svg{
+ filter:drop-shadow(0 .4px .3px rgba(255,255,255,.45)) brightness(.90)!important;
+ -webkit-filter:drop-shadow(0 .4px .3px rgba(255,255,255,.45)) brightness(.90)!important;
+}
+@media(prefers-reduced-motion:reduce){html:root body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite > .sv-home-favorite-icon > svg{transition:none!important}}
+@media(forced-colors:active){html:root body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite > .sv-home-favorite-icon > svg,html:root body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite[aria-pressed="true"] > .sv-home-favorite-icon > svg,html:root body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite:not(:disabled):active > .sv-home-favorite-icon > svg,html:root[data-theme="dark"] body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite > .sv-home-favorite-icon > svg,html:root[data-theme="dark"] body #homePage #svHomeFavorites:not(.is-editing) > .sv-home-favorites-row:not(.sv-home-favorites-business-row) .sv-home-favorite-tile > .sv-home-favorite:not(:disabled):active > .sv-home-favorite-icon > svg{filter:none!important;-webkit-filter:none!important}}
