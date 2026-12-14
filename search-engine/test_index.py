@@ -145,5 +145,23 @@ class IndexTests(unittest.TestCase):
             self.assertEqual(search(db,"oldword"),[])
             self.assertEqual(search(db,"newword")[0]["url"],url)
 
+    def test_bounded_input_skips_invalid_records_and_resumes(self):
+        from index import MAX_RECORD_BYTES
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            valid = {"url":"https://example.org/valid","title":"Valid","text":"survivor"}
+            invalid = {"url":"https://example.org/invalid","title":"Bad","text":"\ud800"}
+            with source.open("wb") as stream:
+                stream.write(b"x" * (MAX_RECORD_BYTES + 65537) + b"\n")
+                stream.write(b"\xff\n")
+                stream.write(b"[]\n")
+                stream.write(json.dumps(invalid).encode("ascii") + b"\n")
+                stream.write(json.dumps(valid).encode("ascii"))
+            build(db,source)
+            self.assertEqual(len(search(db,"survivor")),1)
+            with sqlite3.connect(db) as conn:
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0],1)
+
 if __name__ == "__main__":
     unittest.main()
