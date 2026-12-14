@@ -267,5 +267,30 @@ class IndexTests(unittest.TestCase):
             self.assertEqual(len(full),1)
             self.assertFalse(full[0]["partial"])
 
+    def test_v128_keyboard_layout_fallback_preserves_valid_queries(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            rows = [
+                {"url":"https://example.org/a","title":"Акустика","text":"Акустика музыка"},
+                {"url":"https://example.org/b","title":"SQLite","text":"SQLite database"},
+                {"url":"https://example.org/c","title":"ghbdtn","text":"ghbdtn exact code"},
+            ]
+            source.write_text("\n".join(json.dumps(x,ensure_ascii=False) for x in rows),encoding="utf-8")
+            build(db,source)
+            for query, corrected, suffix in (("frecnbrf","акустика","a"),("ыйдшеу","sqlite","b")):
+                result=search(db,query)
+                self.assertEqual(result[0]["url"],"https://example.org/"+suffix)
+                self.assertEqual(result[0]["corrected_query"],corrected)
+                self.assertFalse(result[0]["partial"])
+            for query in ("SQLite","акустика","ghbdtn"):
+                self.assertNotIn("corrected_query",search(db,query)[0])
+            self.assertEqual(search(db,"zqxzqx"),[])
+
+    def test_v128_layout_rejects_mixed_scripts_and_identifiers(self):
+        from index import _layout_candidate
+        for query in ("SQLite база","http://example.org","abc123","a","example@host"):
+            self.assertIsNone(_layout_candidate(query))
+
 if __name__ == "__main__":
     unittest.main()
