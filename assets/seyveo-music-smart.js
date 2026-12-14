@@ -959,6 +959,9 @@
   const ua=w.navigator.userAgent||'',apple=/iPhone|iPad|iPod|Macintosh/i.test(ua)||w.navigator.platform==='MacIntel',android=/Android/i.test(ua);
   const mobileApple=/iPhone|iPad|iPod/i.test(ua)||(apple&&w.navigator.maxTouchPoints>1);
   const icons={
+   monitor:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+   tv:'<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="m8 2 4 4 4-4"/>',
+   headphones:'<path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm18 0h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-5Z"/>',
    output:'<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1"/><path d="m12 13-7 8h14Z"/>',
    speaker:'<rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="8" r="1.7"/><circle cx="12" cy="15.5" r="3"/>',
    bluetooth:'<path d="M7 7l10 10-5 5V2l5 5L7 17"/>',
@@ -1010,7 +1013,7 @@
    #svSharedAudioOutput .sv-route-body{overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:none}
    #svSharedAudioOutput .sv-route-body::-webkit-scrollbar{display:none}
    #svSharedAudioOutput .sv-route-caption{font-size:11px!important;line-height:1.45!important;color:#66737b!important;margin:9px 5px 5px!important}
-   #svSharedAudioOutput .sv-route-label{font-size:11px!important;font-weight:600!important;color:#65737a!important;margin:14px 5px 4px!important}
+   #svSharedAudioOutput .sv-route-label{font-size:11px!important;font-weight:600!important;color:#65737a!important;margin:10px 5px 3px!important}
    #svSharedAudioOutput .sv-route-row{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;min-height:48px!important;padding:7px 5px!important;margin:0!important;text-align:left!important;border-bottom:1px solid #e4e8ea!important;border-radius:0!important;box-sizing:border-box!important}
    #svSharedAudioOutput .sv-route-row>svg{color:#216d68!important}
    #svSharedAudioOutput .sv-route-copy{flex:1;min-width:0;display:grid;gap:3px}
@@ -1019,6 +1022,9 @@
    #svSharedAudioOutput .sv-route-end{color:#216d68;display:grid;place-items:center}
    #svSharedAudioOutput .sv-route-status{color:#216d68!important;font-size:11px!important;line-height:1.4;margin:6px 5px 0!important}
    #svSharedAudioOutput .sv-route-status:empty{display:none}
+   #svSharedAudioOutput .sv-route-help{margin:12px 5px 2px;color:#65737a;font-size:12px;line-height:1.45}
+   #svSharedAudioOutput .sv-route-help summary{cursor:pointer;min-height:32px;display:list-item;padding:6px 0;box-sizing:border-box;color:#216d68}
+   #svSharedAudioOutput .sv-route-help p{margin:5px 0 9px}
    @media(max-width:600px){html:root body #svSharedAudioOutput{inset:auto 6px max(6px,env(safe-area-inset-bottom)) 6px!important;width:auto!important;margin:0!important;max-height:calc(100% - 20px)!important}}
    @media(prefers-reduced-motion:no-preference){#svSharedAudioOutput[open]{animation:svRouteAppear .24s cubic-bezier(.2,.8,.25,1) both}@keyframes svRouteAppear{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}}
    `;
@@ -1050,20 +1056,20 @@
    const connect=w.SEYVEO_MUSIC_CONNECT;
    if(connect?.open){
     routeText('Мои устройства',true);
-    routeRow('output','Компьютер · SEYVEO',connect.receiverActive()?'Управление разрешено':'Пульт и доверенное подключение',()=>{
+    routeRow('output','Компьютер · SEYVEO',connect.receiverActive()?'Пульт подключён':'Открыть пульт',()=>{
      const opener=routeOpener;
      routeDialog.addEventListener('close',()=>connect.open({opener}),{once:true});
      routeDialog.close();
-    },connect.receiverActive());
+    });
    }
-   routeText('Текущий маршрут',true);
+   routeText('Сейчас звучит',true);
    const id=audio.sinkId||'',explicit=!!id&&id!=='default'&&!graph,remote=remoteActive();
-   routeRow('speaker',remote?'Беспроводная трансляция':explicit?'Выход выбран браузером':'Системный аудиовыход',remote?'Подключение сообщает медиаплеер':explicit?'Выбор в браузере':'Устройство выбирает телефон или компьютер',null,true);
-   routeRow('sound',studio?'Sound Lab · обработка активна':graph?'Web Audio · локальная обработка':'Стандартный аудиовыход',studio?'Сигнал обрабатывается перед передачей':graph?'Выход следует системным настройкам':'DSP зависит от источника и режима');
-   routeText('Подключение',true);
-   routeRow('bluetooth','Bluetooth','Сопряжение и переключение выполняются в системе',()=>routeMessage(outputHelp()));
+   routeRow('speaker',remote?'Беспроводное устройство':explicit?'Выбранный аудиовыход':'Это устройство',remote?'Трансляция активна':explicit?'Выбрано в браузере':'Системный выход',null,true);
+   if(studio)routeText('Sound Lab · обработка активна');
+   routeText('Подключить устройство',true);
+   routeRow('headphones','Колонки и наушники','Bluetooth · настройки устройства',()=>routeMessage(outputHelp()));
    const kind=outputKind();
-   routeRow('wifi',apple?'Wi-Fi / AirPlay':'Wi-Fi / трансляция',kind?'Совместимое устройство через системный выбор':'Совместимый системный маршрут; поиск сети недоступен',()=>{
+   routeRow('tv','Телевизоры и Wi-Fi колонки',kind?(apple?'AirPlay':'Беспроводная трансляция'):'Через системный аудиовыход',()=>{
     if(!outputKind()){routeMessage(outputHelp());return}
     try{if(kind==='airplay')audio.webkitShowPlaybackTargetPicker();else Promise.resolve(audio.remote.prompt()).catch(()=>routeMessage('Трансляция не выбрана. '+outputHelp()))}catch{routeMessage(outputHelp())}
    });
@@ -1076,8 +1082,13 @@
      const seen=new Set();for(const device of devices){if(device.kind!=='audiooutput'||!device.deviceId||device.deviceId==='default'||device.deviceId==='communications'||!device.label||seen.has(device.deviceId))continue;seen.add(device.deviceId);routeRow('speaker',device.label,'Устройство доступно браузеру',()=>pickSink(device.deviceId),id===device.deviceId)}
      routeBody.scrollTop=oldScroll;
     }).catch(()=>{});
-   }else{if(!graph&&!remote&&explicit&&typeof audio.setSinkId==='function')routeRow('speaker','Вернуться к системному выходу','Для использования обработки Sound Lab',async()=>{if(routeBusy)return;routeBusy=true;try{await setOutputSink('');routeMessage('Системный выход выбран. При необходимости перезапустите воспроизведение для активации DSP.')}catch{routeMessage('Не удалось вернуть системный выход.')}finally{routeBusy=false;renderRoute()}});routeText('Для сохранения обработки выбирайте выход через настройки операционной системы. SEYVEO не определяет автоматически модель подключённой Bluetooth-колонки.')}
+   }else{if(!graph&&!remote&&explicit&&typeof audio.setSinkId==='function')routeRow('speaker','Вернуться к системному выходу','Для использования обработки Sound Lab',async()=>{if(routeBusy)return;routeBusy=true;try{await setOutputSink('');routeMessage('Системный выход выбран. При необходимости перезапустите воспроизведение для активации DSP.')}catch{routeMessage('Не удалось вернуть системный выход.')}finally{routeBusy=false;renderRoute()}});/* Technical route details are available in the expandable help below. */}
    if(routeOptions.profile){routeText('Настройки звучания',true);routeRow('sound','Моя коллекция звука','Применить сохранённый профиль вручную',()=>{const fn=routeOptions.profile;routeDialog.close();fn()})}
+   const help=d.createElement('details');help.className='sv-route-help';
+   const summary=d.createElement('summary');summary.textContent='Помощь с подключением';help.append(summary);
+   const instructions=d.createElement('p');instructions.textContent=outputHelp();help.append(instructions);
+   const note=d.createElement('p');note.textContent='Для сохранения обработки Sound Lab выбирайте аудиовыход в настройках системы. SEYVEO не обнаруживает автоматически все Bluetooth и Wi-Fi устройства.';help.append(note);
+   routeBody.append(help);
    routeBody.scrollTop=oldScroll;
   }
   function outputSheet(options={}){
