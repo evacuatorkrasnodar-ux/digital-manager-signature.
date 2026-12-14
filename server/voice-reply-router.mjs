@@ -17,14 +17,15 @@ export function createVoiceReplyRouter({understand,personality={},isReady=()=>fa
   const suffix=intent?.startsWith('social.')?intent.slice(7):'';
   return social.has(suffix)?suffix:null;
  }
- function choose(group,context){
+ function choose(group,context,suppressQuestions){
   const pool=Array.isArray(personality[group])?[...new Set(personality[group].filter(p=>typeof p==='string'&&p.length>=2&&p.length<=170&&isReady(p)===true))]:[];
-  if(!pool.length)return null;
-  if(character)return character.choose(group,pool,{context});
-  let next=(cursors.get(group)||0)%pool.length;
-  const text=pool[next];cursors.set(group,next+1);return text;
+  const eligible=suppressQuestions?pool.filter(p=>!/[?？]/u.test(p)):pool;
+  if(!eligible.length)return null;
+  if(character)return character.choose(group,eligible,{context});
+  let next=(cursors.get(group)||0)%eligible.length;
+  const text=eligible[next];cursors.set(group,next+1);return text;
  }
- function route(raw,{active=false,dialogue=false,context=[]}={}){
+ function route(raw,{active=false,dialogue=false,context=[],questions=true}={}){
   if(!active||typeof raw!=='string'||!raw.trim())return {kind:'ignored'};
   const text=raw.trim(),q=normalize(text);
   if(stop.test(q))return {kind:'stop'};
@@ -39,11 +40,15 @@ export function createVoiceReplyRouter({understand,personality={},isReady=()=>fa
   const group=category(intent,q);
   if(group){
    if(group==='joke'&&character?.snapshot().humor===false)return {kind:'character-reply',answer:'Договорились без шуток. Если передумаешь, скажи «можно шутить».'};
-   const answer=choose(group,context);
+   const previous=Array.isArray(context)?context.at(-1):null;
+   // Explicitly requested jokes may contain rhetorical questions. Other social
+   // clips should not tack on another optional question after one was asked.
+   const suppressQuestions=group!=='joke'&&(questions===false||/[?？]/u.test(String(previous?.answer??'')));
+   const answer=choose(group,context,suppressQuestions);
    // A missing eligible clip must not bypass the selected style through the
    // unfiltered legacy phrase adapter.
-   if(!answer&&character&&(group==='joke'||character.restricted(group,context))){
-    if(dialogue)return {kind:'intelligence',text,context:Array.isArray(context)?context.slice(-3):[]};
+   if(!answer&&(suppressQuestions||(character&&(group==='joke'||character.restricted(group,context))))){
+    if(dialogue)return {kind:'intelligence',text,context:Array.isArray(context)?context.slice(-3):[],...(suppressQuestions?{suppressQuestions:true}:{})};
     return {kind:'character-reply',answer:'Сейчас не могу подобрать подходящую фразу.'};
    }
    return answer?{kind:'ready',intent,group,answer}:{kind:'existing',intent,reason:'no-ready-clip'};
