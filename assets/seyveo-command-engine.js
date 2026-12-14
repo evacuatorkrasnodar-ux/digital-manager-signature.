@@ -1008,6 +1008,14 @@ function handleQuick(raw,scope){
 }
 let lastAudibleVolume=50;
 function ruCountForm(n,forms){n=Math.abs(n);return forms[!Number.isInteger(n)?1:n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];}
+// V35: verify synchronous observable postconditions; never retry a write blindly.
+function verifiedChange(write,read,check){
+ if(typeof write!=='function'||typeof read!=='function'||typeof check!=='function')return 'unconfirmed';
+ let accepted;
+ try{accepted=write()}catch{return 'unconfirmed'}
+ if(accepted!==true)return accepted===false?'rejected':'unconfirmed';
+ try{return check(read())===true?'verified':'unconfirmed'}catch{return 'unconfirmed'}
+}
 function execute(intent,q,step,scope='text'){
  const music=w.SEYVEO_MUSIC,st=music?.state?.(),audio=$('sayviMusicAudio');
  const reply=(message,status)=>result(intent,message,status);
@@ -1442,7 +1450,8 @@ function execute(intent,q,step,scope='text'){
   if(intent==='music.playlist.add'){
    if(!st?.playing||st.source==='radio'||!ids.has(st.trackId))return reply('Сначала включи песню из своей музыки.','unavailable');
    if(list.ids.includes(st.trackId))return reply('Эта песня уже в плейлисте.','unchanged');
-   return dock.addTrackToPlaylist?.(st.trackId,list.id)===true?reply('Добавила песню в «'+list.name+'».','changed'):reply('Не удалось сохранить плейлист.','error');
+   const outcome=verifiedChange(()=>dock.addTrackToPlaylist?.(st.trackId,list.id),()=>dock.browsePlaylists(),rows=>Array.isArray(rows)&&rows.some(x=>x.id===list.id&&Array.isArray(x.ids)&&x.ids.includes(st.trackId)));
+   return outcome==='verified'?reply('Добавила песню в «'+list.name+'».','changed'):outcome==='rejected'?reply('Не удалось сохранить плейлист.','error'):reply('Не смогла подтвердить добавление песни. Проверь плейлист; повторно не добавляю.','unavailable');
   }
   const available=[...new Set(list.ids.filter(id=>ids.has(id)))];
   if(!available.length)return reply('В плейлисте нет доступных песен.','unavailable');
@@ -1460,8 +1469,9 @@ function execute(intent,q,step,scope='text'){
   }
   if(intent==='music.queue.clear'||intent==='music.queue.removeNext'){
    if(!queue.upcoming.length)return reply('Следующих песен в очереди нет.','unchanged');
-   const ok=intent==='music.queue.clear'?music.queueFileAction?.(null,'clear'):music.removeNextFromQueue?.();
-   return ok===true?reply(intent==='music.queue.clear'?'Убрала следующие песни из очереди. Текущую оставила.':'Убрала следующий трек из очереди.','changed'):reply('Не удалось изменить очередь.','error');
+   const expected=intent==='music.queue.clear'?[]:queue.upcoming.slice(1).map(x=>x.id);
+   const outcome=verifiedChange(()=>intent==='music.queue.clear'?music.queueFileAction?.(null,'clear'):music.removeNextFromQueue?.(),()=>music.queueSnapshot?.(),after=>after?.current?.id===queue.current.id&&Array.isArray(after.upcoming)&&after.upcoming.length===expected.length&&after.upcoming.every((x,i)=>x.id===expected[i]));
+   return outcome==='verified'?reply(intent==='music.queue.clear'?'Убрала следующие песни из очереди. Текущую оставила.':'Убрала следующий трек из очереди.','changed'):outcome==='rejected'?reply('Не удалось изменить очередь.','error'):reply('Не смогла подтвердить изменение очереди. Проверь её; повторно ничего не удаляю.','unavailable');
   }
   if(st?.libraryLoading)return reply('Медиатека ещё загружается.','unavailable');
   const name=musicSelectionKey(q.match(/(?:песню|трек|композицию) (.+?) (?:следующей|следующим|в начало очереди|в конец очереди|в очередь)$/u)?.[1]);
@@ -1469,8 +1479,10 @@ function execute(intent,q,step,scope='text'){
   if(matches.length!==1)return reply(matches.length?'Нашла несколько песен с этим названием. Выбери нужную в медиатеке.':'Не нашла эту песню в медиатеке.',matches.length?'clarify':'unavailable');
   const track=matches[0];
   if(track.artKey===queue.current.id)return reply('Эта песня уже выбрана.','unchanged');
-  return music.queueCollection?.([track.artKey],intent==='music.queue.next'?'next':'last')===true?
-   reply('Добавила «'+track.title+'» '+(intent==='music.queue.next'?'следующей в очередь.':'в конец очереди.'),'changed'):reply('Не удалось добавить песню в очередь.','error');
+  const expected=queue.upcoming.map(x=>x.id).filter(id=>id!==track.artKey);
+  if(intent==='music.queue.next')expected.unshift(track.artKey);else expected.push(track.artKey);
+  const outcome=verifiedChange(()=>music.queueCollection?.([track.artKey],intent==='music.queue.next'?'next':'last'),()=>music.queueSnapshot?.(),after=>after?.current?.id===queue.current.id&&Array.isArray(after.upcoming)&&after.upcoming.length===expected.length&&after.upcoming.every((x,i)=>x.id===expected[i]));
+  return outcome==='verified'?reply('Добавила «'+track.title+'» '+(intent==='music.queue.next'?'следующей в очередь.':'в конец очереди.'),'changed'):outcome==='rejected'?reply('Не удалось добавить песню в очередь.','error'):reply('Не смогла подтвердить положение песни в очереди. Проверь её; повторно не добавляю.','unavailable');
  }
  case 'radio.named':{
   const radio=w.SEYVEO_RADIO;
@@ -1718,5 +1730,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({parseConnect,handleConnect,understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:24,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
+w.SEYVEO_COMMAND=Object.freeze({parseConnect,handleConnect,understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,verifiedChange,version:35,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
 })();
