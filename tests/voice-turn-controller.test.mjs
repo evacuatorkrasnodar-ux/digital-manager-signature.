@@ -44,5 +44,10 @@ for(const phase of ['releasing-mic','thinking','speaking']){
   assert.equal(c.snapshot().state,'closed');
  }]);
 }
+tests.push(
+ ['command receipts excluded from future intelligence',async()=>{const {controller:c,requests}=make();c.open();await c.accept('Включи музыку');await c.accept('Почему?');assert.deepEqual(requests[1].context,[])}],
+ ['recovered response excluded even without private flag',async()=>{const {controller:c}=make({respond:async()=>({text:'Не получилось.',recovered:true})});c.open();await c.accept('Почему?');assert.equal(c.snapshot().turnCount,0)}],
+ ['clarification excluded from future context',async()=>{const {controller:c}=make();c.open();await c.accept('Почему?',{dialogue:false});assert.equal(c.snapshot().turnCount,0)}]
+);
 for(const [name,fn] of tests){await fn();console.log('PASS '+name)}
 console.log(tests.length+'/'+tests.length+' PASS');
