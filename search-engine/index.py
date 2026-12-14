@@ -1,6 +1,7 @@
 """Build and query the SEYVEO local search index using Python and SQLite FTS5."""
 import argparse
 import json
+import os
 import re
 import sqlite3
 from contextlib import closing
@@ -252,6 +253,14 @@ def search(db, query, limit=20):
         sql = ("SELECT p.url,p.title,p.excerpt,p.relevance," + stamp + "," + archived +
                " FROM (SELECT url,title,snippet(pages,2,'','',' … ',24) AS excerpt,rank AS relevance"
                " FROM pages WHERE pages MATCH ? AND rank MATCH 'bm25(0,5,1)' ORDER BY rank LIMIT ?) p" + join)
+        # V153: experimental direct BM25 path; same weights, candidates and scoring.
+        # Keep the existing path by default until cross-platform parity is confirmed.
+        if os.environ.get("SEYVEO_SEARCH_RANK_MODE") == "direct":
+            sql = ("SELECT p.url,p.title,p.excerpt,p.relevance," + stamp + "," + archived +
+                   " FROM (SELECT url,title,snippet(pages,2,'','',' … ',24) AS excerpt,"
+                   "bm25(pages,0,5,1) AS relevance FROM pages WHERE pages MATCH ?"
+                   " ORDER BY relevance LIMIT ?) p" + join)
+
         rows = list(conn.execute(sql,(expression(terms," AND "),candidate_limit)))
         partial = False
         used = terms
