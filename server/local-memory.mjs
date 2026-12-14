@@ -4,9 +4,11 @@
  */
 import {randomUUID} from 'node:crypto';
 import {readFile,writeFile,rename,unlink,mkdir} from 'node:fs/promises';
-import {dirname,join} from 'node:path';
+import {dirname,join,resolve} from 'node:path';
 import {homedir} from 'node:os';
 
+// Coordinate stores for the same file within this Node process.
+const fileQueues=new Map();
 const MAX_ITEMS=24;
 const MAX_NOTE=180;
 const SENSITIVE=/(?:парол|password|секретн(?:ый|ая|ое|ые)\s+ключ|api.?key|sk-[a-z0-9_-]{12}|cvv|cvc|пин.?код|номер\s+карт|паспорт|снилс|банковск|приватн(?:ый|ая)\s+ключ)/iu;
@@ -25,10 +27,12 @@ export function validateNote(value){
  return note;
 }
 export function createMemoryStore(path=memoryFileLocation()){
- let queue=Promise.resolve();
- const serialize=(fn)=>{
-  const next=queue.then(fn,fn);
-  queue=next.catch(()=>{});
+ const key=resolve(path);
+ const serialize=fn=>{
+  const next=(fileQueues.get(key)||Promise.resolve()).then(fn,fn);
+  const tail=next.catch(()=>{});
+  fileQueues.set(key,tail);
+  void tail.then(()=>{if(fileQueues.get(key)===tail)fileQueues.delete(key)});
   return next;
  };
  async function read(){
@@ -37,11 +41,13 @@ export function createMemoryStore(path=memoryFileLocation()){
   catch(e){if(e.code==='ENOENT')return [];throw e}
   const state=JSON.parse(raw);
   if(!state||state.version!==1||!Array.isArray(state.items)||state.items.length>MAX_ITEMS)throw Error('invalid-memory-file');
-  const result=[];
+  const result=[],ids=new Set();
   for(const item of state.items){
-   if(typeof item?.id!=='string'||! /^[a-f0-9-]{36}$/i.test(item.id)||
-      typeof item?.text!=='string'||item.text.length>MAX_NOTE||
-      typeof item?.createdAt!=='string')throw Error('invalid-memory-file');
+   if(typeof item?.id!=='string'||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(item.id)||
+      ids.has(item.id.toLowerCase())||typeof item?.text!=='string'||
+      typeof item?.createdAt!=='string'||!Number.isFinite(Date.parse(item.createdAt)))throw Error('invalid-memory-file');
+   try{if(validateNote(item.text)!==item.text)throw Error('invalid-note')}catch{throw Error('invalid-memory-file')}
+   ids.add(item.id.toLowerCase());
    result.push(Object.freeze({id:item.id,text:item.text,createdAt:item.createdAt}));
   }
   return result;
@@ -126,10 +132,12 @@ export function memoryContext(items,question){
  let used=0;
  const selected=typeof question==='string'?relevantMemory(items,question):items.slice(-12);
  for(const item of selected){
-  const note=validateNote(item.text);
-  if(used+note.length>1200)break;
-  notes.push('• '+note);
-  used+=note.length;
+  let note;try{note=validateNote(item?.text)}catch{continue}
+  const line='• '+note;
+  const size=line.length+(notes.length?1:0);
+  if(used+size>1200)break;
+  notes.push(line);
+  used+=size;
  }
  return notes.join('\n');
 }
