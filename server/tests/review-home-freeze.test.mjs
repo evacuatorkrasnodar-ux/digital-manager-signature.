@@ -17,8 +17,10 @@ test('Returning from training cards does not restart Home reconciliation on ever
 test('Review indicator does not rewrite unchanged hidden attributes on every tick',async()=>{
   const source=await read('assets/seyveo-review-cards.js');
   new Script(source);
-  assert.match(source,/countUnderlay\.hidden!==\(total===0\)/);
+  assert.match(source,/countBadge\.hidden!==\(total===0\)/);
+  assert.match(source,/if\(countBadge\.textContent!==label\)countBadge\.textContent=label/);
   assert.match(source,/greetingSubline\.hidden!==\(total>0\)/);
+  assert.match(source,/if\(total!==lastCount\)/);
 });
 
 test('Completing all three examples cannot trap Home in an infinite microtask loop',async()=>{
