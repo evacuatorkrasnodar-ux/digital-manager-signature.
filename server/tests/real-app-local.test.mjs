@@ -430,7 +430,7 @@ test('live web search endpoint returns real stub sources, keeps owner origin and
   assert.equal(result.status,'results');
   assert.equal(result.results.length,1);
   assert.equal(result.results[0].url,'https://example.org/article');
-  assert.deepEqual(calls,['Маск сделал летающий автомобиль']);
+  assert.deepEqual(calls,['Маск сделал летающий автомобиль','Маск сделал летающий автомобиль первоисточник независимая проверка']);
   assert.equal(result.query,'Правда ли Маск сделал летающий автомобиль?');
   assert.equal(result.research.category,'fact-check');
   assert.equal(result.research.factChecked,false);
@@ -440,14 +440,14 @@ test('live web search endpoint returns real stub sources, keeps owner origin and
    data:{message:'Новости'}
   });
   assert.equal(badOrigin.status,403);
-  assert.equal(calls.length,1);
+  assert.equal(calls.length,2);
   const withPrivate=await request('/api/seyveo-live-search',{
    method:'POST',headers:{origin:ORIGIN,'content-type':'application/json'},
    data:{message:'Новости',history:[{role:'user',content:'private'}]}
   });
   // Only the question is used, even when the request contains extra fields.
   assert.equal(withPrivate.status,200);
-  assert.deepEqual(calls,['Маск сделал летающий автомобиль','Новости']);
+  assert.deepEqual(calls,['Маск сделал летающий автомобиль','Маск сделал летающий автомобиль первоисточник независимая проверка','Новости','Новости первоисточник дата события']);
   const oversized=await request('/api/seyveo-live-search',{
    method:'POST',headers:{origin:ORIGIN,'content-type':'application/json'},
    data:{message:'н'.repeat(601)}
@@ -458,7 +458,7 @@ test('live web search endpoint returns real stub sources, keeps owner origin and
    data:{message:'Найди в интернете мой паспорт и адрес'}
   });
   assert.equal(privateQuestion.status,400);
-  assert.equal(calls.length,2);
+  assert.equal(calls.length,4);
  }finally{
   await new Promise(resolve=>server.close(resolve));
  }
