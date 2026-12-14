@@ -43,7 +43,7 @@ async function askIntelligence({text,context,voiceStyle},{signal}){
  const res=await fetch('/api/seyveo-stream',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:text,history,...(voiceStyle?{voiceStyle}:{})}),signal});
  if(!res.ok||!res.body)throw Error('Сервер интеллекта недоступен: '+res.status);
  const reader=res.body.getReader(),decoder=new TextDecoder();let buffer='',answer='',done=false;
- function consume(line){if(!line.trim())return;const p=JSON.parse(line);if(p.type==='delta'&&typeof p.text==='string')answer+=p.text;else if(p.type==='done')done=true;else if(p.type==='error')throw Error(p.text||'Ошибка интеллекта');if(answer.length>2000)throw Error('Ответ длиннее тестового лимита. Задайте короткий вопрос.')}
+ function consume(line){if(!line.trim())return;const p=JSON.parse(line);if(p.type==='delta'&&typeof p.text==='string')answer+=p.text;else if(p.type==='done'){if(p.truncated===true)throw Error('Незавершённый ответ');done=true}else if(p.type==='error')throw Error(p.text||'Ошибка интеллекта');if(answer.length>2000)throw Error('Ответ длиннее тестового лимита. Задайте короткий вопрос.')}
  try{while(!done){if(signal.aborted)throw abortError();const c=await reader.read();if(c.done)break;buffer+=decoder.decode(c.value,{stream:true});let i;while((i=buffer.indexOf('\n'))!==-1){consume(buffer.slice(0,i));buffer=buffer.slice(i+1);if(done)break}if(buffer.length>100000)throw Error('Некорректный поток')}
  if(!done){buffer+=decoder.decode();consume(buffer)}if(signal.aborted)throw abortError();if(!done||!answer.trim())throw Error('Незавершённый ответ');
  if(/<\/?(?:tool_call|think)>/i.test(answer))throw Error('Служебные теги в ответе: озвучивание отменено');
@@ -86,7 +86,9 @@ function stop(){active=false;++epoch;clearTimeout(idleTimer);clearTimeout(retryT
 async function accept(text){
  if(!active||mode!=='listening')return;
  const id=epoch;note('Ты: '+text);const result=await dialogue.accept(text);
- if(id!==epoch)return;
+ // Closing a failed current turn advances epoch once in phase('closed').
+ // A later restart or explicit interruption still invalidates its result.
+ if(id!==epoch&&!(result.kind==='error'&&!active&&mode==='closed'&&epoch===id+1))return;
  if(result.kind==='error'){const message=recovery.message(result.stage==='voice'?'voice':result.stage==='microphone'?'microphone':'general');note(message);stop();status(message)}
 }
 if(!privateHost||!voice||!cmd||!window.SEYVEO_INTENT_NAV){status('Нужен личный сервер SEYVEO');$('start').disabled=true}
