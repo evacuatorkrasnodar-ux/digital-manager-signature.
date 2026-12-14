@@ -2,6 +2,7 @@
 import {createFreeBrowserServer} from './free-browser.mjs';
 import {createWebIndexSearch} from './seyveo-web-index.mjs';
 import {createAdaptiveRunner} from './seyveo-adaptive-runner.mjs';
+import {createLocalBrowserLookup} from './seyveo-local-browser-lookup.mjs';
 import {mkdtemp, mkdir, copyFile, writeFile, rm, stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, dirname, resolve} from 'node:path';
@@ -13,9 +14,9 @@ import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V148_audit.json'));
+const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V149_audit.json'));
 const python=process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3');
-const report={version:'V148',date:new Date().toISOString(),node:process.version,platform:process.platform,
+const report={version:'V149',date:new Date().toISOString(),node:process.version,platform:process.platform,
  scope:'Synthetic local index, HTTP loopback; Node memory/CPU excludes Python child, GUI and graphics.',tests:[],metrics:{},errors:[]};
 function run(label,exe,args,cwd=repo){
  console.log(label+' ...');
@@ -30,7 +31,7 @@ function sample(values){
  return {n:sorted.length,p50Ms:percentile(.5),p95Ms:percentile(.95),maxMs:percentile(1)};
 }
 function memory(){const m=process.memoryUsage();return {rssBytes:m.rss,heapUsedBytes:m.heapUsed,externalBytes:m.external}}
-let root,server,agent,adaptive;
+let root,server,agent,adaptive,integrated;
 try{
  run('Node regression',process.execPath,['--test','server/free-browser-memory.test.mjs','server/tests/seyveo-web-index.test.mjs']);
  run('Python index regression',python,['-m','unittest','test_index.py'],join(repo,'search-engine'));
@@ -160,13 +161,44 @@ try{
  report.metrics.adaptive.idleShutdownAndRestart=true;
  await adaptive.close();
  report.tests.push({label:'Adaptive worker parity, reuse and restart assertions',ok:true});
+ console.log('V149 integrated lookup and fallback ...');
+ agent.destroy();
+ await new Promise(ok=>server.close(ok));
+ const liveRunner=createAdaptiveRunner();
+ integrated=createLocalBrowserLookup({enabled:true,runner:liveRunner});
+ server=createFreeBrowserServer({root,port:0,lookup:integrated.lookup});
+ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok)});
+ agent=new Agent({keepAlive:true,maxSockets:1});
+ const integratedTimes=[];
+ for(let i=0;i<terms.length;i++){
+  const t=performance.now(),res=await send('/api/seyveo-web-index-search',{body:{message:terms[i]}});
+  integratedTimes.push(performance.now()-t);
+  assert.equal(res.status,200);
+  const {external,...actual}=JSON.parse(res.body.toString('utf8'));
+  assert.deepEqual(actual,baseline[i]);
+ }
+ assert.equal(liveRunner.stats().launches,1);
+ await integrated.close();
+ assert.equal(liveRunner.stats().pid,null);
+ let stopped=false,attempts=0;
+ const failing={run:async()=>{attempts++;throw Error('simulated worker failure')},close:async()=>{stopped=true},stats:()=>({})};
+ const fallback=createLocalBrowserLookup({enabled:true,runner:failing});
+ try{
+  assert.deepEqual(await fallback.lookup(terms[0],root),baseline[0]);
+  assert.ok(stopped);
+  assert.deepEqual(await fallback.lookup(terms[1],root),baseline[1]);
+  assert.equal(attempts,1);
+ }finally{await fallback.close()}
+ report.metrics.integrated={firstMs:Math.round(integratedTimes[0]*100)/100,newQueriesAfterStart:sample(integratedTimes.slice(1)),resultParity:terms.length,fallbackAndCooldown:true};
+ report.tests.push({label:'V149 integrated HTTP parity and simulated failure fallback',ok:true});
 }catch(e){report.errors.push(String(e?.message||e));console.error(e)}
 finally{
+ await integrated?.close();
  await adaptive?.close();
  agent?.destroy();
  if(server?.listening)await new Promise(ok=>server.close(ok));
  if(root)await rm(root,{recursive:true,force:true}).catch(e=>report.errors.push(String(e)));
- report.ok=report.errors.length===0&&report.tests.length===6&&report.tests.every(t=>t.ok);
+ report.ok=report.errors.length===0&&report.tests.length===7&&report.tests.every(t=>t.ok);
  await writeFile(reportPath,JSON.stringify(report,null,2)+'\n','utf8');
  console.log('Report: '+reportPath);process.exitCode=report.ok?0:1;
 }
