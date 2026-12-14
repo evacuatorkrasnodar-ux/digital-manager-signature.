@@ -52,7 +52,7 @@ export function createLivingDialogue({
   switch(route.kind){
    case 'expression-reply':case 'initiative-reply':case 'character-reply':case 'confirmation-request':case 'confirmation-cancelled':return {text:route.answer};
    case 'command':return executeCommand({intent:route.intent,text:route.text},{signal});
-   case 'intelligence':return askIntelligence({text:route.text,context:route.context},{signal});
+   case 'intelligence':return askIntelligence({text:route.text,context:route.context,...(character||initiative?{voiceStyle:{style:character?.snapshot().style||'balanced',humor:character?.snapshot().humor??true,questions:initiative?.snapshot().enabled??true}}:{})},{signal});
    case 'existing':return existingReply({intent:route.intent,reason:route.reason},{signal});
    case 'clarify':return clarify({reason:route.reason},{signal});
    default:throw new Error('Unsupported voice route');
