@@ -70,9 +70,9 @@ export function createResearchMemory({file,clock=()=>Date.now(),uuid=randomUUID,
   for(const record of rows){
    const topicTerms=terms(record.topic);
    for(const source of record.sources||[]){
-    const t=terms(source.title+' '+source.excerpt+' '+source.passage),hits=[...q].filter(x=>t.has(x)||topicTerms.has(x)).length;
+    const t=terms(source.title+' '+source.excerpt+' '+source.passage),direct=[...q].filter(x=>t.has(x)).length,hits=[...q].filter(x=>t.has(x)||topicTerms.has(x)).length;
     if(hits<Math.min(2,q.size)||hits/q.size<0.35)continue;
-    found.push({title:source.title,source:source.url,excerpt:source.excerpt,updated:null,receivedAt:record.receivedAt,publishedAt:source.publishedAt,topic:record.topic,verified:false,kind:'saved-public-research',score:hits/q.size});
+    found.push({title:source.title,source:source.url,excerpt:source.excerpt,updated:null,receivedAt:record.receivedAt,publishedAt:source.publishedAt,topic:record.topic,verified:false,kind:'saved-public-research',score:(direct*0.8+hits*0.2)/q.size});
    }
   }
   const seen=new Set();
