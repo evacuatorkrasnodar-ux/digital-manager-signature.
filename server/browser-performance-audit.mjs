@@ -14,9 +14,9 @@ import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V149_audit.json'));
+const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V150_audit.json'));
 const python=process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3');
-const report={version:'V149',date:new Date().toISOString(),node:process.version,platform:process.platform,
+const report={version:'V150',date:new Date().toISOString(),node:process.version,platform:process.platform,
  scope:'Synthetic local index, HTTP loopback; Node memory/CPU excludes Python child, GUI and graphics.',tests:[],metrics:{},errors:[]};
 function run(label,exe,args,cwd=repo){
  console.log(label+' ...');
@@ -169,6 +169,10 @@ try{
  server=createFreeBrowserServer({root,port:0,lookup:integrated.lookup});
  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok)});
  agent=new Agent({keepAlive:true,maxSockets:1});
+ const prepareStart=performance.now();
+ assert.equal(await integrated.prepare(),true);
+ const prepareMs=performance.now()-prepareStart;
+ assert.equal(liveRunner.stats().launches,0);
  const integratedTimes=[];
  for(let i=0;i<terms.length;i++){
   const t=performance.now(),res=await send('/api/seyveo-web-index-search',{body:{message:terms[i]}});
@@ -178,6 +182,15 @@ try{
   assert.deepEqual(actual,baseline[i]);
  }
  assert.equal(liveRunner.stats().launches,1);
+ const integratedWorker=liveRunner.stats();
+ const integratedNode=memory();
+ let integratedRss=null;
+ if(process.platform==='win32'){
+  const mem=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command','(Get-Process -Id '+integratedWorker.pid+').WorkingSet64'],{encoding:'utf8',timeout:4000,windowsHide:true});
+  if(mem.status===0&&/^\d+$/.test(mem.stdout.trim()))integratedRss=Number(mem.stdout.trim());
+ }else if(process.platform==='linux'){
+  try{const {readFile}=await import('node:fs/promises');const m=/^VmRSS:\s+(\d+) kB/m.exec(await readFile('/proc/'+integratedWorker.pid+'/status','utf8'));if(m)integratedRss=Number(m[1])*1024}catch{}
+ }
  await integrated.close();
  assert.equal(liveRunner.stats().pid,null);
  let stopped=false,attempts=0;
@@ -189,7 +202,7 @@ try{
   assert.deepEqual(await fallback.lookup(terms[1],root),baseline[1]);
   assert.equal(attempts,1);
  }finally{await fallback.close()}
- report.metrics.integrated={firstMs:Math.round(integratedTimes[0]*100)/100,newQueriesAfterStart:sample(integratedTimes.slice(1)),resultParity:terms.length,fallbackAndCooldown:true};
+ report.metrics.integrated={prepareMs:Math.round(prepareMs*100)/100,firstMs:Math.round(integratedTimes[0]*100)/100,newQueriesAfterStart:sample(integratedTimes.slice(1)),resultParity:terms.length,fallbackAndCooldown:true,pythonWorkingSetBytes:integratedRss,nodeAfter:integratedNode,combinedWorkingSetBytes:integratedRss===null?null:integratedRss+integratedNode.rss,workerReleased:true,note:'Preparation is measured separately; firstMs is after preparation. Working set sum may double-count shared pages.'};
  report.tests.push({label:'V149 integrated HTTP parity and simulated failure fallback',ok:true});
 }catch(e){report.errors.push(String(e?.message||e));console.error(e)}
 finally{
