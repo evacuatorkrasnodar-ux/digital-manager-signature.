@@ -86,3 +86,12 @@ test('high-stakes topics prefer local even if cloud access was approved',()=>{
   assert.equal(out.readyToExecute,false);
  }
 });
+
+test('task and document proposals preserve local privacy with no permission to execute',()=>{
+ for(const [request,capability] of [['Поставь задачу подготовить отчёт','tasks'],['Подготовь документ для клиента','documents']]){
+  const out=intelligencePlan(request,{mode:'cloud',allowCloud:true},{local:true,cloud:true});
+  assert.equal(out.task.capability,capability);assert.equal(out.intelligence.route,'local');
+  assert.equal(out.safety.privateData,true);assert.equal(out.safety.executed,false);
+  assert.equal(out.readyToExecute,false);
+ }
+});
