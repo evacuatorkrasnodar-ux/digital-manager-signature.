@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 import {createConnectStore} from '../seyveo-connect.mjs';
 
 function fixture(){
@@ -78,4 +80,27 @@ test('offline lease expires and a new receiver can connect',()=>{
  assert.equal(beat().invalid,true);
  assert.ok(handle({action:'connect-enable'}).token);
  assert.equal(handle({action:'connect-read'}).pending,false);
+});
+
+test('Connect reports user gain and routes volume through the adaptive engine',()=>{
+ const source=readFileSync(new URL('../../assets/seyveo-music-connect.js',import.meta.url),'utf8');
+ // Exercise the real private functions without starting a browser or audio device.
+ const instrumented=source.replace('const css=el(', 'window.testVolume={readVolume,writeVolume};return;\nconst css=el(');
+ assert.notEqual(source,instrumented);
+ const audio={muted:false,volume:1};
+ let base=.4,available=true,applied=true;
+ const engine={baseVolume:()=>base,state:()=>({gainAvailable:available}),setBaseVolume:v=>{if(!applied)return false;base=v;return true}};
+ const window={SEYVEO_PRIVATE_HOME:true,SEYVEO_ADAPTIVE_SOUND:engine};window.top=window.self=window;
+ vm.runInNewContext(instrumented,{window,document:{getElementById:id=>id==='sayviMusicAudio'?audio:{}},location:{hostname:'localhost'}});
+ const {readVolume,writeVolume}=window.testVolume;
+ assert.equal(readVolume(),.4);
+ assert.equal(writeVolume(.2),true);
+ assert.equal(base,.2);
+ assert.equal(audio.volume,1);
+ audio.muted=true;assert.equal(readVolume(),0);
+ assert.equal(writeVolume(.3),true);assert.equal(audio.muted,false);
+ available=false;assert.equal(writeVolume(.1),false);
+ available=true;applied=false;assert.equal(writeVolume(.1),false);
+ delete window.SEYVEO_ADAPTIVE_SOUND;
+ assert.equal(writeVolume(.6),true);assert.equal(audio.volume,.6);
 });
