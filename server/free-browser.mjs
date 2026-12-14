@@ -3,16 +3,16 @@ import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {readFile,realpath} from 'node:fs/promises';
+import {open,realpath} from 'node:fs/promises';
 import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {homedir} from 'node:os';
 import {searchWebIndex} from './seyveo-web-index.mjs';
 const run=promisify(execFile);
-async function lookupSuggestions(query,root){
+async function lookupSuggestions(query,root,{signal}={}){
  const {stdout}=await run(process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3'),
   [join(root,'search-engine','suggestions.py'),join(root,'search-engine','seyveo-index.sqlite'),query],
-  {timeout:1500,maxBuffer:16384,windowsHide:true,encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+  {signal,timeout:1500,maxBuffer:16384,windowsHide:true,encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}});
  const rows=JSON.parse(stdout);
  return Array.isArray(rows)?rows.filter(x=>typeof x==='string'&&x.length<=160).slice(0,5):[];
 }
@@ -21,7 +21,8 @@ const files=new Map([['/',['browser.html','text/html']],['/browser.html',['brows
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
 export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest=lookupSuggestions,port=8791,ai=null}={}){
  const hosts=new Set(['127.0.0.1:'+port,'localhost:'+port]);
- let pending=0,aiBusy=false,suggestionBusy=false;
+ let pending=0,aiBusy=false,suggestionBusy=false,staticPending=0;
+ const MAX_STATIC_BYTES=128*1024,MAX_STATIC_PENDING=4;
  function json(res,status,data){res.writeHead(status,{...headers,'content-type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))}
  const server=createServer(async(req,res)=>{
   const host=req.headers.host,origin='http://'+host;
@@ -29,10 +30,21 @@ export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest
   let path;
   try{path=new URL(req.url,origin).pathname}catch{json(res,400,{status:'invalid'});return}
   if((req.method==='GET'||req.method==='HEAD')&&files.has(path)){
+   if(staticPending>=MAX_STATIC_PENDING){json(res,429,{status:'busy'});return}
+   staticPending++;
+   let handle;
    try{
     const [name,mime]=files.get(path),base=await realpath(root),file=join(base,name);
     if(await realpath(file)!==file)throw Error('unexpected path');
-    const data=await readFile(file);
+    handle=await open(file,'r');
+    const info=await handle.stat();
+    if(!info.isFile()||info.size>MAX_STATIC_BYTES){json(res,503,{status:'unavailable'});return}
+    // Fixed upper bound even if an asset grows during a concurrent update.
+    const buffer=Buffer.alloc(info.size+1);
+    let offset=0;
+    while(offset<buffer.length){const {bytesRead}=await handle.read(buffer,offset,buffer.length-offset,offset);if(!bytesRead)break;offset+=bytesRead}
+    if(offset!==info.size){json(res,503,{status:'unavailable'});return}
+    const data=buffer.subarray(0,offset);
     // V132: validate actual file bytes, never reuse stale assets or cache API replies.
     const etag='"'+createHash('sha256').update(data).digest('hex')+'"';
     const assetHeaders={...headers,'cache-control':'private, no-cache',etag,'content-type':mime+'; charset=utf-8'};
@@ -40,7 +52,8 @@ export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest
     if(tags.includes('*')||tags.includes(etag)){res.writeHead(304,assetHeaders);res.end();return}
     res.writeHead(200,{...assetHeaders,'content-length':data.length});
     res.end(req.method==='HEAD'?undefined:data);
-   }catch{json(res,404,{status:'not-found'})}
+   }catch{if(!res.headersSent&&!res.destroyed)json(res,404,{status:'not-found'})}
+   finally{try{await handle?.close()}finally{staticPending--}}
    return;
   }
   if(req.method==='GET'&&path==='/api/free-capabilities'){
@@ -66,8 +79,14 @@ export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest
    if(wantsSuggestions){
     const q=data.message.trim();
     if(q.length>120||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q)){json(res,200,{status:'empty',suggestions:[],external:false});return}
-    const rows=await suggest(q,root);
-    json(res,200,{status:'ok',suggestions:rows,external:false});
+    const controller=new AbortController();
+    const cancel=()=>{if(!res.writableEnded)controller.abort()};
+    res.once('close',cancel);
+    try{
+     if(res.destroyed)controller.abort();
+     const rows=await suggest(q,root,{signal:controller.signal});
+     if(!controller.signal.aborted&&!res.destroyed)json(res,200,{status:'ok',suggestions:rows,external:false});
+    }finally{res.removeListener('close',cancel)}
     return;
    }
    if(wantsAI){
