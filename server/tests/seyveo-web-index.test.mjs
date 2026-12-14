@@ -73,3 +73,27 @@ test('cache eviction is bounded to sixteen entries and empty query starts no pro
  await f.search('q0','root');
  assert.equal(f.calls(),18);
 });
+
+test('V97 cache evicts by byte budget and skips oversized responses',async()=>{
+ let calls=0;
+ const search=createWebIndexSearch({
+  statFile:async path=>{
+   if(path.endsWith('-wal')||path.endsWith('-journal'))throw Object.assign(Error('missing'),{code:'ENOENT'});
+   return {isFile:()=>true,dev:1,ino:1,size:4096,mtimeNs:1,ctimeNs:1};
+  },
+  now:()=>1000,
+  runProcess:async (_exe,args)=>{
+   calls++;
+   const query=args.at(-1);
+   return {stdout:JSON.stringify([{label:query,url:'https://example.org/',snippet:'x'.repeat(query==='large'?20000:14500)}])};
+  }
+ });
+ for(let i=0;i<5;i++)await search('q'+i,'root');
+ await search('q4','root');
+ assert.equal(calls,5);
+ await search('q0','root');
+ assert.equal(calls,6);
+ await search('large','root');
+ await search('large','root');
+ assert.equal(calls,8);
+});
