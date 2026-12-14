@@ -222,3 +222,27 @@ test('Sayvi asks once and remembers a confirmed PC target without silently switc
  assert.equal((await api.handleConnect('пауза',{scope:'both'})).status,'clarify');
  assert.equal(calls.length,4);
 });
+
+test('private catalog and queue are scoped to active receiver and validate track IDs',()=>{
+ const {handle,token,beat}=fixture();
+ assert.equal(handle({action:'connect-publish',token:'wrong',catalog:[{id:'secret'}]}).invalid,true);
+ const catalog=[{id:'track-a',title:'A'},{id:'track-b',title:'B',artist:'Artist'}];
+ handle({action:'connect-publish',token,catalog,queue:catalog});
+ assert.equal(handle({action:'connect-catalog'}).total,2);
+ assert.equal(handle({action:'connect-catalog',queue:true}).items[1].id,'track-b');
+ assert.ok(handle({action:'connect-command',kind:'select',trackId:'unknown'}).error);
+ const sent=handle({action:'connect-command',kind:'select',trackId:'track-b'});
+ const command=beat().command;
+ assert.equal(command.trackId,'track-b');
+ beat({trackId:'track-b'},{id:sent.commandId,ok:true});
+ assert.equal(handle({action:'connect-read'}).last.status,'applied');
+ handle({action:'connect-disable',token});
+ assert.equal(handle({action:'connect-catalog'}).total,0);
+});
+test('existing music surfaces share the selected device controls',()=>{
+ const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+ for(const p of ['assets/seyveo-music.js','assets/seyveo-home-music.js','assets/seyveo-watch/watch.js']){
+  const source=read(p);new vm.Script(source);assert.match(source,/playbackVolume/);assert.match(source,/playbackPosition/);
+ }
+ assert.match(read('assets/seyveo-music-connect.js'),/if\(!pc\)\{selectDevice\('pc'\);return true\}/);
+});
