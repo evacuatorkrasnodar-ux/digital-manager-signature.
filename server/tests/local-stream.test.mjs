@@ -84,3 +84,57 @@ test('Truncated or malformed streamed response never counts as complete',async()
   if(oldFlag===undefined)delete process.env.SEYVEO_ENABLE_LOCAL;else process.env.SEYVEO_ENABLE_LOCAL=oldFlag;
  }
 });
+
+
+test('A done frame finishes even if Ollama leaves the transport open', {timeout:3000}, async()=>{
+ const oldFetch=globalThis.fetch,oldFlag=process.env.SEYVEO_ENABLE_LOCAL;
+ process.env.SEYVEO_ENABLE_LOCAL='1';
+ let cancelled=false;
+ globalThis.fetch=async()=>({ok:true,body:new ReadableStream({
+  start(c){c.enqueue(enc.encode(JSON.stringify({message:{content:'Готово.'},done:true,done_reason:'stop'})+'\n'))},
+  cancel(){cancelled=true}
+ })});
+ try{
+  const result=await askLocalStream('Ответь коротко');
+  assert.equal(result.text,'Готово.');
+  assert.equal(cancelled,true);
+ }finally{
+  globalThis.fetch=oldFetch;
+  if(oldFlag===undefined)delete process.env.SEYVEO_ENABLE_LOCAL;else process.env.SEYVEO_ENABLE_LOCAL=oldFlag;
+ }
+});
+test('Malformed stream is cancelled before releasing the reader lock', {timeout:3000}, async()=>{
+ const oldFetch=globalThis.fetch,oldFlag=process.env.SEYVEO_ENABLE_LOCAL;
+ process.env.SEYVEO_ENABLE_LOCAL='1';
+ let cancelled=false;
+ globalThis.fetch=async()=>({ok:true,body:new ReadableStream({
+  start(c){c.enqueue(enc.encode('invalid json\n'))},cancel(){cancelled=true}
+ })});
+ try{
+  await assert.rejects(()=>askLocalStream('Привет'),/invalid-ollama-stream/);
+  assert.equal(cancelled,true);
+ }finally{
+  globalThis.fetch=oldFetch;
+  if(oldFlag===undefined)delete process.env.SEYVEO_ENABLE_LOCAL;else process.env.SEYVEO_ENABLE_LOCAL=oldFlag;
+ }
+});
+test('Continuation preserves the original question and approved memory',async()=>{
+ const oldFetch=globalThis.fetch,oldFlag=process.env.SEYVEO_ENABLE_LOCAL;
+ process.env.SEYVEO_ENABLE_LOCAL='1';
+ const requests=[];
+ globalThis.fetch=async(url,opts)=>{
+  requests.push(JSON.parse(opts.body));
+  const first=requests.length===1;
+  return {ok:true,body:mockReader([JSON.stringify({message:{content:first?'Включить можно':'после проверки.'},done:true,done_reason:first?'length':'stop'})+'\n'])};
+ };
+ try{
+  const result=await askLocalStream('Как включить музыку?',{memory:'Люблю джаз'});
+  assert.equal(result.text,'Включить можно после проверки.');
+  assert.equal(requests.length,2);
+  assert.ok(requests[1].messages.some(x=>x.role==='user'&&x.content==='Как включить музыку?'));
+  assert.ok(requests[1].messages.some(x=>x.role==='system'&&x.content.includes('Люблю джаз')));
+ }finally{
+  globalThis.fetch=oldFetch;
+  if(oldFlag===undefined)delete process.env.SEYVEO_ENABLE_LOCAL;else process.env.SEYVEO_ENABLE_LOCAL=oldFlag;
+ }
+});
