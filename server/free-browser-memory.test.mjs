@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {request} from 'node:http';
 import {gunzipSync} from 'node:zlib';
-import {createFreeBrowserServer} from './free-browser.mjs';
+import {createFreeBrowserServer,createLazyAnswer} from './free-browser.mjs';
 
 async function fixture(t,options={}){
  const root=await mkdtemp(join(tmpdir(),'seyveo-v133-'));
@@ -82,4 +82,37 @@ test('V143 static gzip is negotiated with encoding-specific validators; API rema
  const api=await response('/api/free-capabilities','GET',{'accept-encoding':'gzip'});
  assert.equal(api.headers['content-encoding'],undefined);
  assert.equal(api.headers['cache-control'],'no-store');
+});
+
+test('V144 lazy optional AI is not loaded by startup, capabilities or search',async t=>{
+ let loads=0,answers=0;
+ const ai={budget:{status:()=>({remaining:5,limit:5}),reserve:()=>({allowed:true,remaining:4,limit:5})},
+ answer:createLazyAnswer(async()=>{loads++;return {answerFromWebIndex:async q=>{answers++;return {status:'draft',text:q,sources:[]}}}})};
+ const {send}=await fixture(t,{ai,lookup:async()=>({status:'empty',results:[]})});
+ function post(path){
+  return new Promise((resolve,reject)=>{
+   const req=send(path,'POST',{origin:'http://127.0.0.1:0','content-type':'application/json'});
+   req.on('error',reject);req.on('response',res=>{
+    let body='';res.setEncoding('utf8');res.on('data',x=>body+=x);
+    res.on('end',()=>resolve(JSON.parse(body)));
+   });req.end(JSON.stringify({message:'test'}));
+  });
+ }
+ assert.equal(loads,0);
+ assert.equal((await get(send,'/api/free-capabilities')).code,200);
+ assert.equal((await post('/api/seyveo-web-index-search')).status,'empty');
+ assert.equal(loads,0);
+ assert.equal((await post('/api/seyveo-web-index-answer')).text,'test');
+ assert.equal((await post('/api/seyveo-web-index-answer')).text,'test');
+ assert.equal(loads,1);assert.equal(answers,2);
+});
+test('V144 loader failure does not permanently poison the lazy wrapper',async()=>{
+ let loads=0;
+ const answer=createLazyAnswer(async()=>{
+  if(++loads===1)throw Error('test failure');
+  return {answerFromWebIndex:async value=>value};
+ });
+ await assert.rejects(answer('first'));
+ assert.equal(await answer('second'),'second');
+ assert.equal(loads,2);
 });
