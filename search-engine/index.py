@@ -229,6 +229,20 @@ def _result_key(url):
     query = '&'.join(part for part in parsed.query.split('&') if part.split('=',1)[0].lower() not in tracking)
     return (parsed.scheme.lower(),parsed.netloc.lower(),parsed.path,query)
 
+# V154: file size is a cheap proxy for index scale, not a document count.
+# Avoid COUNT(*) on every request. Explicit modes support audit and rollback.
+def rank_mode(db):
+    mode = os.environ.get("SEYVEO_SEARCH_RANK_MODE", "auto")
+    if mode in ("legacy", "direct"):
+        return mode
+    if mode != "auto":
+        return "legacy"
+    try:
+        return "direct" if os.path.getsize(db) >= 64 * 1024 * 1024 else "legacy"
+    except OSError:
+        return "legacy"
+
+
 def search(db, query, limit=20):
     original = list(dict.fromkeys(_words(query[:400])))
     terms = [t for t in original if t not in _QUERY_FILLERS][:12] or original[:12]
@@ -254,8 +268,8 @@ def search(db, query, limit=20):
                " FROM (SELECT url,title,snippet(pages,2,'','',' … ',24) AS excerpt,rank AS relevance"
                " FROM pages WHERE pages MATCH ? AND rank MATCH 'bm25(0,5,1)' ORDER BY rank LIMIT ?) p" + join)
         # V153: experimental direct BM25 path; same weights, candidates and scoring.
-        # Keep the existing path by default until cross-platform parity is confirmed.
-        if os.environ.get("SEYVEO_SEARCH_RANK_MODE") == "direct":
+        # V154: choose the path by index size, with explicit rollback.
+        if rank_mode(db) == "direct":
             sql = ("SELECT p.url,p.title,p.excerpt,p.relevance," + stamp + "," + archived +
                    " FROM (SELECT url,title,snippet(pages,2,'','',' … ',24) AS excerpt,"
                    "bm25(pages,0,5,1) AS relevance FROM pages WHERE pages MATCH ?"
