@@ -225,6 +225,20 @@ export function adaptOriginalHome(html,sharedName=null){
   ["sr.onend=()=>{\n      if(recognition===sr){","sr.onend=()=>{\n      window.SEYVEO_VOICE_DEBUG?.add('Микрофон завершён: '+(speechDelivered?'результат получен':speechFailed?'ошибка':'без результата'));\n      if(recognition===sr){"]
  ];
  for(const [before,after] of debugHooks)if(adapted.includes(before))adapted=adapted.replace(before,()=>after);
+ // Explicit device requests are async; never claim success before the receiver acknowledges.
+ const deviceVoiceAnchor="const quick=window.SEYVEO_COMMAND?.handle?.(phrase,{scope:'voice'});";
+ const deviceTextAnchor="const quick=window.SEYVEO_COMMAND?.handle?.(q);";
+ if(!adapted.includes(deviceVoiceAnchor)||!adapted.includes(deviceTextAnchor))throw Error('private-connect-command-hook-missing');
+ adapted=adapted.replace(deviceVoiceAnchor,()=>[
+  "const deviceCommand=window.SEYVEO_COMMAND?.handleConnect?.(phrase);",
+  "if(deviceCommand){Promise.resolve(deviceCommand).then(out=>{publishReply(phrase,out.message);sayReply(out.message,{followUp:out.status==='clarify'});}).catch(()=>sayReply('Нет связи с устройством.'));return;}",
+  deviceVoiceAnchor
+ ].join('\n'));
+ adapted=adapted.replace(deviceTextAnchor,()=>[
+  "const deviceCommand=window.SEYVEO_COMMAND?.handleConnect?.(q);",
+  "if(deviceCommand){question.value='';syncComposer();Promise.resolve(deviceCommand).then(out=>showWrittenReply(q,out.message)).catch(()=>showWrittenReply(q,'Нет связи с устройством.'));return;}",
+  deviceTextAnchor
+ ].join('\n'));
  // Insert only before the real closing body, not an HTML string inside a script.
  const homeFavoritesTag=/<script src="assets\/seyveo-home-favorites\.js\?v=[^"]+" defer><\/script>/;
  if(!homeFavoritesTag.test(adapted))throw Error('private-home-favorites-anchor-missing');
