@@ -1588,7 +1588,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    return;
   }
   if(req.method==='GET'&&path==='/api/seyveo-learning-stats'){
-   send(res,200,await learningStats());return;
+   try{send(res,200,await learningStats())}catch{send(res,500,{error:'Не удалось прочитать библиотеку примеров. Файл не изменён.'})}return;
   }
   if(req.method==='POST'&&path==='/api/seyveo-learning-approve'){
    if(req.headers.origin!==localOrigin(req)){send(res,403,{error:'Недоверенная страница.'});return;}
