@@ -1047,6 +1047,15 @@
   function renderRoute(){
    if(!routeDialog?.open)return;const epoch=++routeGeneration,graph=graphOutput(),studio=!!w.SEYVEO_MOBILE_AUDIO?.studioActive?.();
    const oldScroll=routeBody.scrollTop;routeBody.replaceChildren();routeStatus.textContent=routeNotice;
+   const connect=w.SEYVEO_MUSIC_CONNECT;
+   if(connect?.open){
+    routeText('Мои устройства',true);
+    routeRow('output','Компьютер · SEYVEO',connect.receiverActive()?'Управление разрешено':'Пульт и доверенное подключение',()=>{
+     const opener=routeOpener;
+     routeDialog.addEventListener('close',()=>connect.open({opener}),{once:true});
+     routeDialog.close();
+    },connect.receiverActive());
+   }
    routeText('Текущий маршрут',true);
    const id=audio.sinkId||'',explicit=!!id&&id!=='default'&&!graph,remote=remoteActive();
    routeRow('speaker',remote?'Беспроводная трансляция':explicit?'Выход выбран браузером':'Системный аудиовыход',remote?'Подключение сообщает медиаплеер':explicit?'Выбор в браузере':'Устройство выбирает телефон или компьютер',null,true);
@@ -1072,7 +1081,7 @@
    routeBody.scrollTop=oldScroll;
   }
   function outputSheet(options={}){
-   ensureRouteDialog();if(routeDialog.open)return true;routeOptions=options;routeOpener=options.opener||d.activeElement;routeNotice='';routeDialog.querySelector('#svSharedAudioOutputTitle').textContent=options.title==='Sound Connect'?'Sound Connect':'Выход звука';try{routeDialog.showModal()}catch{return false}renderRoute();return true;
+   ensureRouteDialog();if(routeDialog.open)return true;routeOptions=options;routeOpener=options.opener||d.activeElement;routeNotice='';routeDialog.querySelector('#svSharedAudioOutputTitle').textContent=w.SEYVEO_MUSIC_CONNECT?'SEYVEO Connect':options.title==='Sound Connect'?'Sound Connect':'Выход звука';try{routeDialog.showModal()}catch{return false}renderRoute();return true;
   }
   output?.addEventListener('click',()=>outputSheet());
   w.SEYVEO_AUDIO_OUTPUT=Object.freeze({open:outputSheet});
