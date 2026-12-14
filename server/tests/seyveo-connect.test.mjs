@@ -104,3 +104,31 @@ test('Connect reports user gain and routes volume through the adaptive engine',(
  delete window.SEYVEO_ADAPTIVE_SOUND;
  assert.equal(writeVolume(.6),true);assert.equal(audio.volume,.6);
 });
+
+test('PC remembers explicit consent across reloads and can revoke it',async()=>{
+ const source=readFileSync(new URL('../../assets/seyveo-music-connect.js',import.meta.url),'utf8');
+ const instrumented=source.replace('const css=el(', 'window.testConsent={readConsent,saveConsent,startReceiver,releaseReceiver,setConsent:v=>{consent=v}};return;\nconst css=el(');
+ assert.notEqual(source,instrumented);
+ const storage=new Map(),calls=[];
+ const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+ function load(){
+  const window={SEYVEO_PRIVATE_HOME:true};window.top=window.self=window;
+  const audio={muted:false,volume:1,currentTime:0,duration:0};
+  vm.runInNewContext(instrumented,{window,localStorage,document:{getElementById:id=>id==='sayviMusicAudio'?audio:{},querySelectorAll:()=>[]},location:{hostname:'localhost'},setInterval:()=>1,clearInterval:()=>{},fetch:async(url,opts)=>{
+   const input=JSON.parse(opts.body);calls.push(input.action);
+   return {ok:true,json:async()=>input.action==='connect-enable'?{token:'private-lease'}:{online:true}};
+  }});
+  return window.testConsent;
+ }
+ const first=load();assert.equal(first.readConsent(),false);
+ await first.startReceiver();assert.deepEqual(calls,[]);
+ assert.equal(first.saveConsent(true),true);
+ const reloaded=load();assert.equal(reloaded.readConsent(),true);
+ reloaded.setConsent(reloaded.readConsent());await reloaded.startReceiver();
+ assert.ok(calls.includes('connect-enable'));
+ assert.equal(reloaded.saveConsent(false),true);
+ reloaded.setConsent(false);await reloaded.releaseReceiver();
+ assert.ok(calls.includes('connect-disable'));
+ const revoked=load();assert.equal(revoked.readConsent(),false);
+ const before=calls.length;await revoked.startReceiver();assert.equal(calls.length,before);
+});
