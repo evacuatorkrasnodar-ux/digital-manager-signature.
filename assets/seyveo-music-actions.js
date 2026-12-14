@@ -261,11 +261,48 @@ function experienceReport(){
  const e=experienceStatus();
  return Object.freeze({status:'system-experience',...e,message:experienceAdvice(e)+' Наблюдений работающего Web Audio в сохранённой истории: '+e.observed+'. Ручное управление и ограничения безопасности сохраняются.'});
 }
+// Connect commands target only the selected remote player. Never fall back to
+// the phone's audio element, even if the PC is offline or its state is stale.
+function remoteMusicAction(q,target,connect,{musicFocused=false}={}){
+ if(!target)return null;
+ let kind='',value;
+ if(/^(?:(?:включи|запусти|поставь|продолжи)\s+(?:мою\s+)?музык[уауы]|продолжи воспроизведение|играй дальше)$/.test(q))kind='play';
+ else if(/^(?:пауза|поставь (?:музыку )?на паузу|останови музыку|приостанови (?:музыку|воспроизведение))$/.test(q))kind='pause';
+ else if(/^(?:следующ(?:ий|ую) (?:трек|песню)|переключи на следующ(?:ий|ую)|переключи (?:трек|песню|музыку)|пропусти (?:трек|песню)|предыдущ(?:ий|ую) (?:трек|песню)|верни предыдущ(?:ий|ую))$/.test(q))kind=/предыдущ/.test(q)?'previous':'next';
+ else if(/^(?:добавь (?:эту )?(?:песню|трек) в избранное|поставь звездочку|убери (?:эту )?(?:песню|трек) из избранного)$/.test(q)){kind='favorite';value=!q.startsWith('убери');}
+ else if(/^(?:(?:сделай|убавь|уменьши|прибавь|увеличь)\s+(?:музыку|звук|громкость)(?:\s+(?:тише|громче))?|сделай\s+(?:потише|погромче|тише|громче)|(?:музыку|звук|громкость)\s+(?:потише|погромче|тише|громче)|(?:потише|погромче|тише|громче)\s+(?:музыку|звук|громкость)|(?:тише|громче|потише|погромче))$/.test(q)){
+  if(/^(?:сделай\s+)?(?:тише|громче|потише|погромче)$/.test(q)&&!target.state?.playing&&!musicFocused)return null;
+  if(!/громче|тише|прибавь|увеличь|убавь|уменьши/.test(q))return {status:'clarify',message:'Уточни, сделать музыку на ПК громче или тише.'};
+  kind=/громче|прибавь|увеличь/.test(q)&&!/тише|убавь|уменьши/.test(q)?'louder':'quieter';
+ }
+ if(!kind)return null;
+ if(!target.online)return {status:'unavailable',message:'Выбран компьютер, но связи с ним нет. На этом устройстве ничего не меняю.'};
+ if(!target.state?.loaded)return {status:'missing',message:'На компьютере ещё не выбрана музыка.'};
+ if(kind==='favorite'&&(!target.state.playing||target.state.radio||!target.state.trackId))return {status:'unavailable',message:'Звёздочку можно поставить только текущей песне во время воспроизведения.'};
+ if(kind==='louder'||kind==='quieter'){
+  const old=target.state.volume;
+  if(!Number.isFinite(old)||old<0||old>1)return {status:'unavailable',message:'Не удалось определить громкость плеера на компьютере.'};
+  value=Math.max(0,Math.min(1,Math.round((old+(kind==='louder'?.1:-.1))*100)/100));
+  if(value===old)return {status:'limit',message:'Громкость плеера на компьютере уже на пределе.'};
+  kind='volume';
+ }
+ const accepted=connect?.control?.(kind,value,kind==='favorite'?target.state.trackId:undefined)===true;
+ return accepted?{status:'requested',message:'Команда передана плееру на компьютере. Ожидаю подтверждения.'}:{status:'unavailable',message:'Не удалось передать команду на компьютер. Местный плеер не изменён.'};
+}
 function handle(raw){
  if(typeof raw!=='string'||raw.length>420)return null;
  let q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ').trim()
   .replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/,'').replace(/[!?]+$/,'').trim();
  if(!q)return null;
+ const connect=window.SEYVEO_MUSIC_CONNECT;
+ const remote=connect?.targetState?.()||(connect?.selectedDevice?.()==='pc'?{online:false}:null);
+ if(remote){
+  const result=remoteMusicAction(q,remote,connect,{musicFocused:location.hash==='#sayvi-music'});
+  if(result){msg(result.message);return result}
+  if(diagnosticIntent(raw)||recoveryIntent(raw)||stabilityIntent(raw)||systemIntent(raw)||memoryIntent(raw)||experienceIntent(raw)||/^(?:включи|верни) (?:pure sound|пьюр саунд|чистый звук|оригинальное звучание|adaptive sound|адаптив саунд|адаптивный звук|автоматический звук)$/.test(q)||/^(?:отмени|отключи)\s+таймер сна$/.test(q)||window.SEYVEO_MUSIC_SMART?.sleepMinutes?.(q)!=null){
+   const result={status:'unsupported',message:'Выбран компьютер. Настройки и диагностика местного аудиотракта не изменены. Выполни эту команду на самом ПК.'};msg(result.message);return result;
+  }
+ }
  if(experienceIntent(raw)){const result=experienceReport();msg(result.message);return result}
  const memory=memoryIntent(raw);if(memory){const result=memoryCommand(memory);msg(result.message);return result}
  const system=systemIntent(raw);if(system){const result=systemCommand(system);msg(result.message);return result}
@@ -349,5 +386,5 @@ function handle(raw){
  }
  return null;
 }
-window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,diagnosticIntent,diagnose,recoveryIntent,recover,stabilityIntent,stabilityReport,systemIntent,systemCommand,systemReport,unifiedDecision,memoryIntent,memoryCommand,memorySummary,experienceIntent,experienceReport,systemState:()=>Object.freeze({autoRecovery,lastAutoOutcome})});
+window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,remoteMusicAction,diagnosticIntent,diagnose,recoveryIntent,recover,stabilityIntent,stabilityReport,systemIntent,systemCommand,systemReport,unifiedDecision,memoryIntent,memoryCommand,memorySummary,experienceIntent,experienceReport,systemState:()=>Object.freeze({autoRecovery,lastAutoOutcome})});
 })();
