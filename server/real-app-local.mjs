@@ -36,7 +36,7 @@ import {createSharedHomeStore} from './shared-home.mjs';
 import {createConnectStore} from './seyveo-connect.mjs';
 import {createOrganizerStore,ORGANIZER_MAX_BODY} from './live-organizer-sync.mjs';
 import {memoryCommand,memoryResultText} from './conversation-memory.mjs';
-import {validateHistory} from './local-dialogue.mjs';
+import {validateHistory,validateVoiceStyle} from './local-dialogue.mjs';
 import {planAgentTask} from './agent/planner.mjs';
 import {reviewApprovedFile} from './agent/code-review.mjs';
 import {intelligenceCatalog,intelligencePlan} from './intelligence/architecture.mjs';
@@ -305,7 +305,7 @@ async function readQuestion(req,{withHistory=false}={}){
  if(withHistory){
   const entries=data.attachments===undefined?[]:data.attachments;
   if(!Array.isArray(entries)||entries.length>6||entries.some(a=>!a||typeof a.id!=='string'))throw Error('invalid-attachments');
-  return {message:data.message,history:validateHistory(data.history),attachmentIds:entries.map(a=>a.id)};
+  return {message:data.message,history:validateHistory(data.history),attachmentIds:entries.map(a=>a.id),voiceStyle:validateVoiceStyle(data.voiceStyle)};
  }
  return data.message;
 }
@@ -1502,7 +1502,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     const documentMode=!images.length&&isDocumentWritingRequest(message.message);
     let documentText='';
     const result=await askLocalStream(message.message,{
-     name:'SEYVEO',memory:images.length?'':memoryContext(facts,message.message),examples,knowledge,history:message.history,images,signal:controller.signal,
+     name:'SEYVEO',memory:images.length?'':memoryContext(facts,message.message),examples,knowledge,history:message.history,images,voiceStyle:message.voiceStyle,signal:controller.signal,
      onDelta:token=>{
       if(firstTextMs===null)firstTextMs=Date.now()-startedAt;
       // Wait for one coherent document; do not stream a false file refusal or
