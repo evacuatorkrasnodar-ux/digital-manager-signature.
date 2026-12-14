@@ -113,14 +113,14 @@ export function createIphoneGateway({config=gatewayConfig(),upstreamPort=8790}={
   let connectAction='';
   if(path==='/api/seyveo-shared-profile'&&req.method==='POST'){
    try{connectAction=JSON.parse(body.toString('utf8'))?.action}catch{send(res,400,'invalid-body');return}
-   if(['connect-enable','connect-disable','connect-heartbeat'].includes(connectAction)){
+   if(['connect-enable','connect-disable','connect-heartbeat','connect-publish'].includes(connectAction)){
     send(res,403,'local-receiver-required');return
    }
   }
   // Separate bounded budgets: fast read-only playback polling never
   // exhausts the general AI/API request budget.
   if(path.startsWith('/api/')){
-   const bucket=connectAction==='connect-read'?'connect-read':connectAction==='connect-command'?'connect-command':'general';
+   const bucket=['connect-read','connect-catalog'].includes(connectAction)?'connect-read':connectAction==='connect-command'?'connect-command':'general';
    const limit=bucket==='connect-read'?120:bucket==='connect-command'?60:30;
    const key=config.owner+':'+bucket,now=Math.floor(Date.now()/60000),entry=counters.get(key);
    if(!entry||entry.minute!==now)counters.set(key,{minute:now,count:1});
