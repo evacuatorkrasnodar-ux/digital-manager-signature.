@@ -2,12 +2,13 @@
 import {readFile,writeFile,mkdir,rename,unlink} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {homedir} from 'node:os';
-import {join,dirname} from 'node:path';
+import {join,dirname,resolve} from 'node:path';
 import {validateLearningExampleText} from './learning-queue.mjs';
 const file=join(homedir(),'.seyveo-local','approved-examples.json');
 const key=s=>s.normalize('NFC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/gu,' ').trim();
 const terms=s=>new Set(key(s).match(/[а-яa-z0-9]{3,}/giu)||[]);
 const MAX=200;
+const fileLocks=new Map();
 function validRow(row){
  try{
   return row&&typeof row==='object'&&typeof row.question==='string'&&typeof row.answer==='string'&&
@@ -29,13 +30,19 @@ export function rankApprovedExamples(question,rows){
  .sort((a,b)=>Number(b.exact)-Number(a.exact)||b.score-a.score||b.overlap-a.overlap).slice(0,2).map(x=>x.row);
 }
 export function createApprovedExampleStore({location=file}={}){
- let lock=Promise.resolve();
- const serial=fn=>{const next=lock.then(fn,fn);lock=next.catch(()=>{});return next};
+ const pathKey=resolve(location);
+ const serial=fn=>{
+  const next=(fileLocks.get(pathKey)||Promise.resolve()).then(fn,fn);
+  const tail=next.catch(()=>{});
+  fileLocks.set(pathKey,tail);
+  void tail.then(()=>{if(fileLocks.get(pathKey)===tail)fileLocks.delete(pathKey)});
+  return next;
+ };
  async function read(){
   let raw;
   try{raw=await readFile(location,'utf8')}catch(e){if(e.code==='ENOENT')return [];throw e}
   const parsed=JSON.parse(raw);
-  if(!Array.isArray(parsed)||parsed.length>MAX||parsed.some(row=>!row||typeof row.question!=='string'||typeof row.answer!=='string'))throw Error('invalid-approved-examples');
+  if(!Array.isArray(parsed)||parsed.length>MAX||parsed.some(row=>!row||typeof row.question!=='string'||typeof row.answer!=='string'||row.question.length>600||row.answer.length>1800))throw Error('invalid-approved-examples');
   return parsed;
  }
  async function save(rows){
