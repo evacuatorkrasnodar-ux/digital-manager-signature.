@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="description" content="SEYVEO Browser — самостоятельный бесплатный поисковый интерфейс.">
 <title>SEYVEO Browser</title>
 <link rel="stylesheet" href="assets/seyveo-browser-free.css?v=131">
-<script defer src="assets/seyveo-browser-free.js?v=135"></script>
+<script defer src="assets/seyveo-browser-free.js?v=136"></script>
 </head>
 <body>
 <main class="shell">
@@ -30,6 +31,8 @@
 <div id="ai-sources"></div>
 </section>
 <aside class="discover" aria-label="О приложении SEYVEO">
+<p>Запрос передаётся поисковому серверу при запуске поиска или обращении к Сэйви.</p>
+<button id="local-suggestions-toggle" class="privacy-toggle" type="button" aria-pressed="false" hidden>Локальные подсказки: выкл.</button>
 <span>От создателей SEYVEO</span>
 <a href="https://seyveo.com/" target="_blank" rel="noopener noreferrer">Познакомиться с экосистемой <span aria-hidden="true">→</span></a>
 </aside>
