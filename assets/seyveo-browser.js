@@ -237,7 +237,8 @@ function showOwnSearch(query){
    const snippet=document.createElement('span');snippet.textContent=String(item.snippet||'').slice(0,500);
    button.append(title,detail,snippet);button.onclick=()=>navigate(url);list.append(button);count++;
   }
-  status.textContent=count?'Найдено в собственном индексе: '+count:'В собственном индексе ничего не найдено.';
+  const corrected=result.results.find(item=>item.correctedQuery)?.correctedQuery;
+  status.textContent=count?(corrected?'Показаны результаты для «'+corrected+'» · ':'')+'Найдено в собственном индексе: '+count:'В собственном индексе ничего не найдено.';
  }).catch(()=>{if(ownSearch===session&&!controller.signal.aborted&&!root.hidden)status.textContent='Поиск временно недоступен.'});
  return true;
 }
