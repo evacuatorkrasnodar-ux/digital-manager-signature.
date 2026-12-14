@@ -1,12 +1,9 @@
 """Build and query the SEYVEO local search index using Python and SQLite FTS5."""
 import argparse
-import hashlib
 import json
 import re
 import sqlite3
 from contextlib import closing
-import time
-import math
 import unicodedata
 from urllib.parse import urlsplit
 
@@ -33,6 +30,10 @@ def _bounded_records(stream):
             yield item
 
 def build(db, source):
+    # V150: indexing-only dependencies are not needed by search workers.
+    import hashlib
+    import math
+    import time
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS pages USING fts5(url UNINDEXED, title, text, tokenize='unicode61')")
