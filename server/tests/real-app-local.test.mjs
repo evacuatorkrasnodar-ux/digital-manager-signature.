@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {readFile,mkdtemp,rm,symlink,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,basename} from 'node:path';
 import {createMemoryStore} from '../local-memory.mjs';
 import {createLearningQueue} from '../learning-queue.mjs';
 import {request as httpRequest} from 'node:http';
@@ -190,6 +190,22 @@ test('Actual app with private Ollama is served on loopback and refuses foreign r
   const svg=await request('/assets/plasma-signature.svg?v=13');
   assert.equal(svg.status,200);
   assert.match(svg.body,/Полупрозрачная стеклянная плазма/);
+  const head=await request('/assets/plasma-signature.svg?v=13',{method:'HEAD'});
+  assert.equal(head.status,200);
+  assert.equal(head.body,'');
+  assert.equal(Number(head.headers['content-length']),Buffer.byteLength(svg.body));
+  assert.equal(head.headers['content-type'],svg.headers['content-type']);
+  assert.equal((await request('/assets/../server/brain.mjs')).status,404);
+  assert.equal((await request('/assets/%2e%2e/server/brain.mjs')).status,404);
+  const probe=await mkdtemp(new URL('../../assets/asset-boundary-',import.meta.url));
+  try{
+   await writeFile(join(dir,'private-probe.svg'),'private fixture');
+   await symlink(dir,join(probe,'outside'),'junction');
+   const url='/assets/'+basename(probe)+'/outside/private-probe.svg';
+   assert.equal((await request(url)).status,404);
+   assert.equal((await request(url,{method:'HEAD'})).status,404);
+  }finally{await rm(probe,{recursive:true,force:true})}
+
   const privateFile=await request('/server/hybrid-core.mjs');
   assert.equal(privateFile.status,404);
   const serviceWorker=await request('/sw.js');
