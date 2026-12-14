@@ -248,5 +248,24 @@ class IndexTests(unittest.TestCase):
         self.assertLessEqual(len(_orthographic("е"*400)),6)
         self.assertIn("расчет",_orthographic("расчёт"))
 
+    def test_v127_partial_coverage_prioritizes_more_query_terms(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            rows = [
+                {"url":"https://example.org/a","title":"SQLite JSON","text":"Описание SQLite и JSON"},
+                {"url":"https://example.org/b","title":"SQLite","text":"SQLite "*80},
+                {"url":"https://example.org/c","title":"JSON","text":"JSON "*80},
+            ]
+            source.write_text("\n".join(json.dumps(x,ensure_ascii=False) for x in rows),encoding="utf-8")
+            build(db,source)
+            result=search(db,"SQLite JSON unknownterm")
+            self.assertEqual(len(result),3)
+            self.assertTrue(all(row["partial"] for row in result))
+            self.assertEqual(result[0]["url"],rows[0]["url"])
+            full=search(db,"SQLite JSON")
+            self.assertEqual(len(full),1)
+            self.assertFalse(full[0]["partial"])
+
 if __name__ == "__main__":
     unittest.main()
