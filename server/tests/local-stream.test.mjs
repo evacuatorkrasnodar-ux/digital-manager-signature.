@@ -138,3 +138,26 @@ test('Continuation preserves the original question and approved memory',async()=
   if(oldFlag===undefined)delete process.env.SEYVEO_ENABLE_LOCAL;else process.env.SEYVEO_ENABLE_LOCAL=oldFlag;
  }
 });
+
+test('incomplete continuation is not marked as a completed answer',async()=>{
+ const oldFetch=globalThis.fetch,oldFlag=process.env.SEYVEO_ENABLE_LOCAL;
+ process.env.SEYVEO_ENABLE_LOCAL='1';
+ try{
+  for(const scenario of ['unavailable','missing-done','length','overflow','completed']){
+   let calls=0;
+   globalThis.fetch=async()=>{
+    if(++calls===1)return {ok:true,body:mockReader([JSON.stringify({message:{content:'Ответ начинается'},done:true,done_reason:'stop'})+'\n'])};
+    if(scenario==='unavailable')return {ok:false};
+    const part={message:{content:scenario==='overflow'?'а'.repeat(2201):'и заканчивается.'},done:scenario!=='missing-done',done_reason:scenario==='length'?'length':'stop'};
+    return {ok:true,body:mockReader([JSON.stringify(part)+'\n'])};
+   };
+   const result=await askLocalStream('Объясни акустику');
+   assert.equal(calls,2,scenario);
+   assert.equal(result.truncated,scenario!=='completed',scenario);
+   if(scenario==='overflow')assert.equal(result.text,'Ответ начинается');
+  }
+ }finally{
+  globalThis.fetch=oldFetch;
+  if(oldFlag===undefined)delete process.env.SEYVEO_ENABLE_LOCAL;else process.env.SEYVEO_ENABLE_LOCAL=oldFlag;
+ }
+});
