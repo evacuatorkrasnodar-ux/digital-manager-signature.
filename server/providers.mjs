@@ -3,6 +3,7 @@
  * Requests are single-turn only and never receive local business records.
  */
 import {CLOUD_MODELS,MAX_OUTPUT_TOKENS,safeInstruction} from './hybrid-core.mjs';
+import {coachMessage} from './seyveo-lessons/lesson-coach.mjs';
 const CLOUD_TIMEOUT_MS=20000;
 const LOCAL_TIMEOUT_MS=120000;
 const readText=value=>String(value||'').trim().slice(0,14000);
@@ -16,6 +17,7 @@ export async function askLocal(message,{name='Сэйви'}={}){
  // Fixed loopback endpoint: no caller-controlled URL, prevents arbitrary SSRF.
  const model=(process.env.SEYVEO_LOCAL_MODEL||'qwen3:4b-instruct').trim();
  if(!/^[a-zA-Z0-9._:-]{1,64}$/.test(model))throw Error('invalid-local-model');
+ const coaching=coachMessage(message);
  const response=await fetch('http://127.0.0.1:11434/api/chat',{
   method:'POST',
   headers:{'content-type':'application/json'},
@@ -23,6 +25,7 @@ export async function askLocal(message,{name='Сэйви'}={}){
    model,stream:false,
    messages:[
     {role:'system',content:safeInstruction(name)},
+    ...(coaching?[coaching]:[]),
     {role:'user',content:message}
    ],
    options:{num_predict:MAX_OUTPUT_TOKENS}
