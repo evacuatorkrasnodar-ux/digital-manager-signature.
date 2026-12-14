@@ -44,7 +44,9 @@ test('Original main page is rendered unchanged except local reply integration',a
  assert.match(adapted,/\/api\/seyveo-stream/);
  assert.match(adapted,/history:chat\.turns\.slice\(-3\)/);
  assert.match(adapted,/const newDialogue=/);
- assert.match(adapted,/panel\.textContent=header\+answer/);
+ // Current local chat streams through the shared conversation surface.
+ assert.match(adapted,/conversation\?\.beginStream\?\.\(q\)/);
+ assert.match(adapted,/conversation\?\.updateStream\?\.\(answer\)/);
  assert.match(adapted,/window\.SEYVEO_LOCAL_CHAT_ACTIVE=true/);
  assert.match(adapted,/window\.SEYVEO_LOCAL_VOICE_BRIDGE=/);
  assert.match(adapted,/seyveoLocalMicCompact/);
