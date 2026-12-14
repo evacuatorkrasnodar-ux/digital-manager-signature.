@@ -15,6 +15,6 @@ node server\browser-performance-audit.mjs
 set "CODE=%ERRORLEVEL%"
 echo.
 echo Exit code: %CODE%
-echo Report: SEYVEO_Browser_V147_audit.json
+echo Report: SEYVEO_Browser_V148_audit.json
 pause
 exit /b %CODE%
