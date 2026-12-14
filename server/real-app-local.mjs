@@ -27,7 +27,7 @@ import {routeOptions} from './seyveo-route-service.mjs';
 import {safePlaceQuery,searchPlace} from './seyveo-place-search.mjs';
 import {askLocalStream} from './local-stream.mjs';
 import {isDocumentWritingRequest} from './russian-writing.mjs';
-import {loadKnowledgeLibrary,retrieveKnowledge,knowledgeContext} from './knowledge-engine.mjs';
+import {loadKnowledgeLibrary,retrieveKnowledge,knowledgeContext,canRetrieveKnowledge} from './knowledge-engine.mjs';
 import {referenceTopic,localReferenceAnswer} from './intelligence/local-reference.mjs';
 import {createMemoryStore,memoryContext,memoryFileLocation} from './local-memory.mjs';
 import {createDeviceSyncStore,DEVICE_SYNC_PAGE,SYNC_MAX_BYTES} from './device-sync.mjs';
@@ -1502,7 +1502,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     // Avoid loading and ranking them only to discard them in askLocalStream.
     const [facts,examples,knowledgeDocs]=images.length?[[],'',[]]:await Promise.all([
      memories.list(),findApprovedExamples(message.message),
-     referenceDocs||loadKnowledgeLibrary({directory:join(ROOT,'knowledge','approved')})
+     referenceDocs||(canRetrieveKnowledge(message.message)?loadKnowledgeLibrary({directory:join(ROOT,'knowledge','approved')}):[])
     ]);
     const knowledge=images.length?'':knowledgeContext(retrieveKnowledge(message.message,knowledgeDocs));
     const documentMode=!images.length&&isDocumentWritingRequest(message.message);
