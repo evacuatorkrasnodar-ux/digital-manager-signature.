@@ -7,7 +7,7 @@ const frame=(text,truncated=false)=>JSON.stringify({type:'delta',text})+'\n'+JSO
 async function simulate(mode,scenario){
  const events=new Map(),saved=[],spoken=[],updates=[],history=[],calls=[];
  const w={SEYVEO_LOCAL_DIALOGUE:{turns:[{q:'Ранее',a:'Сохранено.'}]},
- SEYVEO_CHAT_HISTORY:{add:x=>saved.push(x)},SEYVEO_CONVERSATION:{updateStream:x=>updates.push(x)},
+ SEYVEO_CHAT_HISTORY:{add:x=>saved.push(x)},SEYVEO_CONVERSATION:{open(){},updateStream:x=>updates.push(x)},
  addEventListener:(name,fn)=>events.set(name,fn),removeEventListener:(name,fn)=>{if(events.get(name)===fn)events.delete(name)}};
  let released=false,cancelled=false,reads=0,resolveFetch;
  const fetch=(_url,options)=>{calls.push(options);return new Promise(resolve=>{resolveFetch=resolve})};
