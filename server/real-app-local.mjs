@@ -31,6 +31,7 @@ import {loadKnowledgeLibrary,retrieveKnowledge,knowledgeContext} from './knowled
 import {createMemoryStore,memoryContext,memoryFileLocation} from './local-memory.mjs';
 import {createDeviceSyncStore,DEVICE_SYNC_PAGE,SYNC_MAX_BYTES} from './device-sync.mjs';
 import {createSharedProfileStore,SHARED_PROFILE_PAGE} from './shared-profile.mjs';
+import {createOrganizerStore,ORGANIZER_MAX_BODY} from './live-organizer-sync.mjs';
 import {memoryCommand,memoryResultText} from './conversation-memory.mjs';
 import {validateHistory} from './local-dialogue.mjs';
 import {planAgentTask} from './agent/planner.mjs';
@@ -83,7 +84,7 @@ function recoverDocumentRequest(question){
 
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 // Fingerprint the actual files served by the shared PC/iPhone app.
-const CORE_BUILD_FILES=Object.freeze(['index.html','sayvi-chat-new.html','assets/seyveo-command-engine.js','assets/wake-mode.js','assets/seyveo-private-voice.js','server/real-app-local.mjs','server/voice-cache.mjs','server/voice-worker.mjs','server/seyveo-voice-school/voice_worker.py','server/seyveo-voice-school/voice-cache-phrases.json']);
+const CORE_BUILD_FILES=Object.freeze(['index.html','sayvi-chat-new.html','assets/seyveo-command-engine.js','assets/wake-mode.js','assets/seyveo-private-voice.js','server/real-app-local.mjs','server/voice-cache.mjs','server/voice-worker.mjs','server/live-organizer-sync.mjs','assets/seyveo-live-organizer-sync.js','server/seyveo-voice-school/voice_worker.py','server/seyveo-voice-school/voice-cache-phrases.json']);
 function coreBuildFingerprint(root){
  const hash=createHash('sha256');let complete=true;
  for(const file of CORE_BUILD_FILES){
@@ -225,7 +226,7 @@ export function adaptOriginalHome(html,sharedName=null){
  // Insert only before the real closing body, not an HTML string inside a script.
  const bodyEnd=/<\/body>\s*<\/html>\s*$/i;
  if(!bodyEnd.test(adapted))throw Error('local-ai-home-body-end-missing');
- adapted=adapted.replace(bodyEnd,closing=>'<script>'+VOICE_DEBUG_UI+'</script><script src="/assets/seyveo-shared-profile.js?v=1"></script>'+closing);
+ adapted=adapted.replace(bodyEnd,closing=>'<script>'+VOICE_DEBUG_UI+'</script><script src="/assets/seyveo-shared-profile.js?v=1"></script><script src="/assets/seyveo-live-organizer-sync.js?v=1"></script>'+closing);
  const ownerHook='function ownerDisplayName(){';
  if(adapted.includes(ownerHook)){
   // Name comes only from the validated store; JSON escaping also prevents HTML injection.
@@ -470,6 +471,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
  const voiceJournal=createVoiceJournal();
  const deviceSync=createDeviceSyncStore(join(dirname(memoryFileLocation()),'device-sync'));
  const sharedProfile=createSharedProfileStore(join(dirname(memoryFileLocation()),'shared-profile.json'));
+ const liveOrganizer=createOrganizerStore(join(dirname(memoryFileLocation()),'live-organizer'));
  console.log('[SEYVEO Voice Journal] Local folder:',voiceJournal.root);
  const coreBuild=coreBuildFingerprint(ROOT),instanceId=randomUUID();
  console.log('[SEYVEO Core] Build:',coreBuild.id,'Instance:',instanceId,'Files:',coreBuild.complete?'ok':'missing');
@@ -555,6 +557,18 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
   const path=(req.url||'').split('?')[0];
   if(req.method==='GET'&&(path==='/'||path==='/index.html')&&new URL(req.url,ORIGIN).searchParams.get('sharedProfile')==='1'){
    res.writeHead(200,{...HEADERS,'content-type':'text/html; charset=utf-8'});res.end(SHARED_PROFILE_PAGE);return;
+  }
+  if(req.method==='POST'&&path==='/api/seyveo-live-organizer'){
+   if(req.headers.origin!==localOrigin(req)){send(res,403,{error:'Недоверенная страница.'});return}
+   if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){send(res,415,{error:'Ожидается JSON.'});return}
+   let size=0,tooLarge=false;const chunks=[];
+   try{
+    for await(const chunk of req){size+=chunk.length;if(size>ORGANIZER_MAX_BODY){tooLarge=true;continue}chunks.push(chunk)}
+    if(tooLarge){send(res,413,{error:'Копия слишком большая.'});return}
+    const result=liveOrganizer.handle(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+    send(res,200,result);
+   }catch(error){send(res,400,{error:typeof error?.message==='string'&&/^[А-Яа-яЁё]/u.test(error.message)?error.message.slice(0,200):'Общая база временно недоступна.'})}
+   return;
   }
   if(req.method==='POST'&&path==='/api/seyveo-shared-profile'){
    if(req.headers.origin!==localOrigin(req)){send(res,403,{error:'Недоверенная страница.'});return}
