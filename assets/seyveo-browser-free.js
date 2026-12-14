@@ -31,4 +31,38 @@
   }catch{status.textContent='Поисковый сервер недоступен. Это предварительная версия.'}
   finally{clearTimeout(timer);button.disabled=false}
  });
+ const aiPanel=document.querySelector('#free-ai'),aiButton=document.querySelector('#ask-ai'),aiBudget=document.querySelector('#ai-budget'),aiAnswer=document.querySelector('#ai-answer'),aiSources=document.querySelector('#ai-sources');
+ function updateBudget(budget){
+  if(!budget||!Number.isInteger(budget.remaining))return;
+  aiBudget.textContent='Осталось сегодня: '+budget.remaining+' из '+budget.limit;
+  aiButton.disabled=budget.remaining<=0;
+ }
+ async function capabilities(){
+  try{
+   const response=await fetch('/api/free-capabilities',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(3000)});
+   if(!response.ok)return;
+   const data=await response.json();
+   if(data.ai===true&&data.budget){aiPanel.hidden=false;updateBudget(data.budget)}
+  }catch{}
+ }
+ aiButton.addEventListener('click',async()=>{
+  const q=query.value.trim();
+  if(!q||aiButton.disabled)return;
+  aiButton.disabled=true;aiAnswer.textContent='Сэйви изучает материалы…';aiSources.replaceChildren();
+  try{
+   const response=await fetch('/api/seyveo-web-index-answer',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(120000),body:JSON.stringify({message:q})});
+   const data=await response.json();
+   aiAnswer.textContent=data.status==='limit'?'Лимит ИИ исчерпан. Обычный поиск доступен.':String(data.text||messages[data.status]||messages.unavailable).slice(0,16000);
+   for(const source of (Array.isArray(data.sources)?data.sources:[]).slice(0,3)){
+    let url;try{url=new URL(source.url)}catch{continue}
+    if(url.protocol!=='https:'||url.username||url.password)continue;
+    const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
+    link.textContent='['+source.id+'] '+String(source.title||url.hostname).slice(0,160);
+    aiSources.append(link);
+   }
+   updateBudget(data.budget);
+  }catch{aiAnswer.textContent='Интеллект сейчас недоступен. Обычный поиск работает.'}
+  finally{aiButton.disabled=false;await capabilities()}
+ });
+ capabilities();
 })();
