@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 def build(db, source):
     with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
         conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS pages USING fts5(url UNINDEXED, title, text, tokenize='unicode61')")
         conn.execute("CREATE TABLE IF NOT EXISTS page_meta(url TEXT PRIMARY KEY, fetched_at REAL, archive INTEGER NOT NULL DEFAULT 0)")
         columns = {row[1] for row in conn.execute("PRAGMA table_info(page_meta)")}
@@ -18,6 +19,11 @@ def build(db, source):
             conn.execute("ALTER TABLE page_meta ADD COLUMN archive INTEGER NOT NULL DEFAULT 0")
         if "content_digest" not in columns:
             conn.execute("ALTER TABLE page_meta ADD COLUMN content_digest BLOB")
+        # V95: map URLs to FTS rowids once, avoiding a full scan for each URL.
+        # DDL and the migration share the same transaction as the import.
+        if "page_rowid" not in columns:
+            conn.execute("ALTER TABLE page_meta ADD COLUMN page_rowid INTEGER")
+            conn.execute("INSERT INTO page_meta(url,page_rowid) SELECT url,rowid FROM pages WHERE 1 ON CONFLICT(url) DO UPDATE SET page_rowid=excluded.page_rowid")
         with open(source, encoding="utf-8") as file:
             for line in file:
                 try:
@@ -36,14 +42,13 @@ def build(db, source):
                         fetched = None
                 except (ValueError, TypeError, OverflowError):
                     fetched = None
-                previous = conn.execute("SELECT fetched_at,archive,content_digest FROM page_meta WHERE url=?", (url,)).fetchone()
+                previous = conn.execute("SELECT fetched_at,archive,content_digest,page_rowid FROM page_meta WHERE url=?", (url,)).fetchone()
                 # Archive imports must not overwrite live or newer captures.
                 # A legacy entry without a known date is also protected.
                 if item.get("archive") is True:
                     if fetched is None:
                         continue
-                    exists = conn.execute("SELECT 1 FROM pages WHERE url=? LIMIT 1", (url,)).fetchone()
-                    if exists and (not previous or not previous[1] or previous[0] is None or previous[0] >= fetched):
+                    if previous and (not previous[1] or previous[0] is None or previous[0] >= fetched):
                         continue
                 elif previous and not previous[1] and previous[0] is not None and (fetched is None or previous[0] > fetched):
                     continue
@@ -60,9 +65,17 @@ def build(db, source):
                     if previous[:2] != (fetched, archive):
                         conn.execute("UPDATE page_meta SET fetched_at=?,archive=? WHERE url=?", (fetched,archive,url))
                     continue
-                conn.execute("DELETE FROM pages WHERE url=?", (url,))
-                conn.execute("INSERT INTO pages(url,title,text) VALUES(?,?,?)", (url,title,body))
-                conn.execute("INSERT OR REPLACE INTO page_meta(url,fetched_at,archive,content_digest) VALUES(?,?,?,?)", (url,fetched,archive,fingerprint))
+                rowid = previous[3] if previous else None
+                if rowid is not None and not conn.execute("SELECT 1 FROM pages WHERE rowid=? AND url=?", (rowid,url)).fetchone():
+                    rowid = None
+                if rowid is None and previous:
+                    # Compatibility with legacy writers that don't maintain rowids.
+                    conn.execute("DELETE FROM pages WHERE url=?", (url,))
+                if rowid is None:
+                    rowid = conn.execute("INSERT INTO pages(url,title,text) VALUES(?,?,?)", (url,title,body)).lastrowid
+                else:
+                    conn.execute("UPDATE pages SET title=?,text=? WHERE rowid=? AND url=?", (title,body,rowid,url))
+                conn.execute("INSERT OR REPLACE INTO page_meta(url,fetched_at,archive,content_digest,page_rowid) VALUES(?,?,?,?,?)", (url,fetched,archive,fingerprint,rowid))
 
 # V92: bounded lexical retrieval, not semantic or factual verification.
 _QUERY_FILLERS = frozenset('как что где когда какой какая какие такое пожалуйста расскажи покажи найди поищи в на и для по о об с из the a an how to what is'.split())
