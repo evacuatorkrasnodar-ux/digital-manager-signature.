@@ -1018,8 +1018,59 @@ grab.addEventListener('pointerdown',e=>{grabStart=e.clientY;grab.setPointerCaptu
 grab.addEventListener('pointerup',e=>{if(grabStart!==null&&e.clientY-grabStart>35)goToSeyveoHome();grabStart=null});
 grab.addEventListener('pointercancel',()=>{grabStart=null});
 grab.addEventListener('click',()=>goToSeyveoHome());
+// Diagnostics: no polling, no telemetry, no third-party page inspection.
+let lastOpenSyncMs=null,performanceSampling=false;
+function measurePerformance(){
+ if(root.hidden||document.hidden)return Promise.resolve({status:'hidden'});
+ if(performanceSampling)return Promise.resolve({status:'busy'});
+ if(typeof window.requestAnimationFrame!=='function'||typeof window.cancelAnimationFrame!=='function')return Promise.resolve({status:'unsupported'});
+ performanceSampling=true;
+ return new Promise(resolve=>{
+  let frameId=null,timer=null,first=null,previous=null,done=false;
+  const intervals=[];
+  const cancel=()=>finish('cancelled');
+  const visibility=()=>{if(document.hidden)cancel()};
+  function finish(status){
+   if(done)return;
+   done=true;
+   if(frameId!==null)window.cancelAnimationFrame(frameId);
+   if(timer!==null)clearTimeout(timer);
+   document.removeEventListener('visibilitychange',visibility);
+   document.removeEventListener('seyveo:browser-close',cancel);
+   performanceSampling=false;
+   if(status!=='ok'){resolve({status});return}
+   const sorted=intervals.slice().sort((a,b)=>a-b);
+   const elapsed=intervals.reduce((sum,n)=>sum+n,0);
+   const round=n=>Math.round(n*10)/10;
+   // Nonstandard Chromium heap covers the JS runtime, not the browser process.
+   let pageJsHeapMiB=null;
+   try{const bytes=window.performance?.memory?.usedJSHeapSize;if(Number.isFinite(bytes)&&bytes>=0)pageJsHeapMiB=round(bytes/1048576)}catch{}
+   resolve({status:'ok',sampleMs:round(elapsed),frameIntervals:sorted.length,
+    estimatedFps:elapsed>0?round(sorted.length*1000/elapsed):null,
+    p95FrameIntervalMs:round(sorted[Math.ceil(sorted.length*.95)-1]),
+    lastOpenSyncMs,pageJsHeapMiB,
+    totalProcessRamMiB:null,cpuPercent:null,scope:'shared-page-raf-and-js-heap'});
+  }
+  function tick(timestamp){
+   frameId=null;
+   if(done)return;
+   if(root.hidden||document.hidden){cancel();return}
+   if(!Number.isFinite(timestamp)){finish('unsupported');return}
+   if(first===null)first=timestamp;
+   if(previous!==null&&timestamp>previous)intervals.push(timestamp-previous);
+   previous=timestamp;
+   if(intervals.length>=120||timestamp-first>=1000){finish(intervals.length?'ok':'insufficient');return}
+   frameId=window.requestAnimationFrame(tick);
+  }
+  document.addEventListener('visibilitychange',visibility);
+  document.addEventListener('seyveo:browser-close',cancel);
+  timer=setTimeout(()=>finish('timeout'),2500);
+  frameId=window.requestAnimationFrame(tick);
+ });
+}
 function open(value){
  if(value&&!secureUrl(value))return false;
+ const openStarted=root.hidden?window.performance?.now?.():null;
  if(closeTimer!==null){clearTimeout(closeTimer);closeTimer=null;root.classList.remove('sb-exiting')}
  suspendedForSayvi=false;
  try{localStorage.setItem('seyveo-browser-discovery-v1','seen')}catch{}
@@ -1027,6 +1078,7 @@ function open(value){
  document.body.classList.add('seyveo-browser-open');
  if(value)navigate(value);else render();
  document.dispatchEvent(new Event('seyveo:browser-open'));
+ if(Number.isFinite(openStarted)){const elapsed=window.performance.now()-openStarted;lastOpenSyncMs=Math.round(elapsed*10)/10}
  return true;
 }
 let closeTimer=null;
@@ -1156,7 +1208,7 @@ searchForm.addEventListener('submit',e=>{e.preventDefault();const url=target(inp
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!root.hidden){if(!searchForm.hidden)closeBrowserSearch(true);else if(managerOpen)tabManager(false);else close()}});
 document.addEventListener('click',e=>{const tile=e.target.closest?.('[data-calendar-space="browser"],[data-world-space="browser"]');if(tile){e.preventDefault();open()}});
 document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.('a[href]');if(!a||root.contains(a)||!a.closest('.seyveo-conversation'))return;const u=secureUrl(a.href);if(u){e.preventDefault();open(u)}});
-window.SEYVEO_BROWSER=Object.freeze({open,close,askSayvi,nativeNavigation,voiceCommand:browserVoiceCommand,voiceUnavailable:browserVoiceUnavailable,back:browserBack,forward:browserForward,navigationHistory:()=>({entries:current().entries.slice(),position:current().position}),goToHistory:index=>{const t=current();if(Number.isInteger(index)&&index>=0&&index<t.entries.length){t.position=index;render()}},home:goToSeyveoHome,reload:browserReload,bookmarkData:()=>({urls:saved(),folders:getCollections()}),saveBookmark:(url)=>{url=secureUrl(url);if(url&&!saved().includes(url))store([url,...saved()])},removeBookmark:url=>{store(saved().filter(x=>x!==url));putCollections(getCollections().map(f=>({...f,urls:f.urls.filter(x=>x!==url)})))},addFolder:name=>{if(name.trim())putCollections([...getCollections(),{id:String(Date.now()),name:name.trim(),urls:[]}])},moveBookmark:(url,id)=>putCollections(getCollections().map(f=>f.id===id?({...f,urls:[...new Set([...f.urls,url])]}):f)),historyData:()=>{const times=historyTimes();return historyItems().map(url=>({url,when:times[url]}))},removeHistory,clearHistory,listTabs:()=>tabs.map(t=>({id:t.id,url:t.entries[t.position]||null,active:t.id===active})),selectTab:id=>{if(tabs.some(t=>t.id===id)){active=id;tabManager(false,false);render()}},closeTab,recentlyClosed:()=>recentlyClosed.map(x=>({...x})),restoreClosed:url=>{if(!recentlyClosed.some(x=>x.url===url))return;recentlyClosed=recentlyClosed.filter(x=>x.url!==url);const t={id:nextId++,entries:[url],position:0};tabs.push(t);active=t.id;tabManager(false,false);render()},newTab:()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false,false);render()},tabs:()=>tabManager(!managerOpen),bookmarks,search:openBrowserSearch,submitAddress:value=>{const url=target(value);if(!url)return false;if(managerOpen)tabManager(false,false);return navigate(url)},state:()=>({open:!root.hidden,canBack:current().position>0,canForward:current().position<current().entries.length-1,url:currentUrl(),canReload:!!currentUrl()})});window.addEventListener('resize',()=>{if(root.hidden)return;balanceBrowserVerticalRhythm();positionSeamlessMenu()},{passive:true});
+window.SEYVEO_BROWSER=Object.freeze({open,close,measurePerformance,askSayvi,nativeNavigation,voiceCommand:browserVoiceCommand,voiceUnavailable:browserVoiceUnavailable,back:browserBack,forward:browserForward,navigationHistory:()=>({entries:current().entries.slice(),position:current().position}),goToHistory:index=>{const t=current();if(Number.isInteger(index)&&index>=0&&index<t.entries.length){t.position=index;render()}},home:goToSeyveoHome,reload:browserReload,bookmarkData:()=>({urls:saved(),folders:getCollections()}),saveBookmark:(url)=>{url=secureUrl(url);if(url&&!saved().includes(url))store([url,...saved()])},removeBookmark:url=>{store(saved().filter(x=>x!==url));putCollections(getCollections().map(f=>({...f,urls:f.urls.filter(x=>x!==url)})))},addFolder:name=>{if(name.trim())putCollections([...getCollections(),{id:String(Date.now()),name:name.trim(),urls:[]}])},moveBookmark:(url,id)=>putCollections(getCollections().map(f=>f.id===id?({...f,urls:[...new Set([...f.urls,url])]}):f)),historyData:()=>{const times=historyTimes();return historyItems().map(url=>({url,when:times[url]}))},removeHistory,clearHistory,listTabs:()=>tabs.map(t=>({id:t.id,url:t.entries[t.position]||null,active:t.id===active})),selectTab:id=>{if(tabs.some(t=>t.id===id)){active=id;tabManager(false,false);render()}},closeTab,recentlyClosed:()=>recentlyClosed.map(x=>({...x})),restoreClosed:url=>{if(!recentlyClosed.some(x=>x.url===url))return;recentlyClosed=recentlyClosed.filter(x=>x.url!==url);const t={id:nextId++,entries:[url],position:0};tabs.push(t);active=t.id;tabManager(false,false);render()},newTab:()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false,false);render()},tabs:()=>tabManager(!managerOpen),bookmarks,search:openBrowserSearch,submitAddress:value=>{const url=target(value);if(!url)return false;if(managerOpen)tabManager(false,false);return navigate(url)},state:()=>({open:!root.hidden,canBack:current().position>0,canForward:current().position<current().entries.length-1,url:currentUrl(),canReload:!!currentUrl()})});window.addEventListener('resize',()=>{if(root.hidden)return;balanceBrowserVerticalRhythm();positionSeamlessMenu()},{passive:true});
 // Session data is available immediately to voice commands and shared search;
 // the first visible render performs page layout and persistence on demand.
 restoreSession();
