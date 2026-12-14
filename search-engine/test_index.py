@@ -195,5 +195,33 @@ class IndexTests(unittest.TestCase):
                 compact(path)
             self.assertFalse(path.exists())
 
+    def test_v106_new_metadata_uses_one_btree_and_legacy_still_works(self):
+        with tempfile.TemporaryDirectory() as d:
+            source = Path(d)/"pages.jsonl"
+            rows = [{"url":"https://example.org/a","title":"Acoustic setup","text":"acoustic calibration","fetched_at":1700000000},
+                    {"url":"https://example.org/b","title":"Music","text":"acoustic music","fetched_at":1700000001}]
+            source.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
+            new = str(Path(d)/"new.sqlite")
+            old = str(Path(d)/"old.sqlite")
+            with sqlite3.connect(old) as conn:
+                conn.execute("CREATE TABLE page_meta(url TEXT PRIMARY KEY,fetched_at REAL,archive INTEGER NOT NULL DEFAULT 0)")
+            for db in (new,old):
+                build(db,source)
+                build(db,source)
+            with sqlite3.connect(new) as conn:
+                self.assertIn("WITHOUT ROWID",conn.execute("SELECT sql FROM sqlite_master WHERE name='page_meta'").fetchone()[0])
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM page_meta").fetchone()[0],2)
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM page_meta m JOIN pages p ON p.rowid=m.page_rowid AND p.url=m.url").fetchone()[0],2)
+            with sqlite3.connect(old) as conn:
+                self.assertNotIn("WITHOUT ROWID",conn.execute("SELECT sql FROM sqlite_master WHERE name='page_meta'").fetchone()[0])
+            self.assertEqual(search(new,"acoustic"),search(old,"acoustic"))
+            rows[0]["text"]="updated calibration"
+            rows[0]["fetched_at"]=1700000002
+            source.write_text(json.dumps(rows[0]),encoding="utf-8")
+            for db in (new,old):
+                build(db,source)
+            self.assertEqual(search(new,"updated"),search(old,"updated"))
+            self.assertEqual(search(new,"acoustic"),search(old,"acoustic"))
+
 if __name__ == "__main__":
     unittest.main()
