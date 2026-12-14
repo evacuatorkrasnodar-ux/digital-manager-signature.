@@ -172,6 +172,46 @@ def _layout_candidate(query):
             return candidate
     return None
 
+# V129: bounded spelling fallback against the existing FTS vocabulary.
+# No dictionary download, no index rebuild, no unbounded vocabulary scan.
+def _one_edit(a,b):
+    if abs(len(a)-len(b))>1 or a==b:
+        return False
+    if len(a)==len(b):
+        diff=[i for i,(x,y) in enumerate(zip(a,b)) if x!=y]
+        return len(diff)==1 or (len(diff)==2 and diff[1]==diff[0]+1 and a[diff[0]]==b[diff[1]] and a[diff[1]]==b[diff[0]])
+    if len(a)>len(b):
+        a,b=b,a
+    i=next((i for i,(x,y) in enumerate(zip(a,b)) if x!=y),len(a))
+    return a==b[:i]+b[i+1:]
+
+def _spelling_candidate(conn,query,terms):
+    if len(terms)>4 or not re.fullmatch(r'[a-zа-яё ]+',query.strip().lower()):
+        return None
+    conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS temp.typo_vocab USING fts5vocab(main,pages,row)")
+    missing=[]
+    for term in terms:
+        # Keep valid prefixes (including technical identifiers) intact.
+        hi=term[:-1]+chr(ord(term[-1])+1)
+        if not conn.execute("SELECT term FROM temp.typo_vocab WHERE term>=? AND term<? LIMIT 1",(term,hi)).fetchone():
+            missing.append(term)
+    if len(missing)!=1:
+        return None
+    term=missing[0]
+    script=r'[а-яё]+' if re.fullmatch(r'[а-яё]+',term) else r'[a-z]+'
+    if not 5<=len(term)<=24 or not re.fullmatch(script,term):
+        return None
+    prefix=term[:2]
+    hi=prefix[:-1]+chr(ord(prefix[-1])+1)
+    words=conn.execute("SELECT term FROM temp.typo_vocab WHERE term>=? AND term<? ORDER BY term LIMIT 129",(prefix,hi)).fetchall()
+    if len(words)>128:
+        return None
+    candidates=[word for (word,) in words if re.fullmatch(script,word) and _one_edit(term,word)]
+    if len(candidates)!=1:
+        return None
+    replacement=candidates[0]
+    return " ".join(replacement if word==term else word for word in _words(query)), [replacement if t==term else t for t in terms]
+
 def _relax(term):
     if len(term) >= 6 and re.fullmatch('[а-яё]+', term):
         for ending in _RU_ENDINGS:
@@ -238,6 +278,14 @@ def search(db, query, limit=20):
                     if rows:
                         corrected_query = candidate
                         terms = used = corrected_terms
+        if not rows:
+            suggestion = _spelling_candidate(conn,query,terms)
+            if suggestion:
+                candidate, corrected_terms = suggestion
+                rows = list(conn.execute(sql,(expression(corrected_terms," AND "),candidate_limit)))
+                if rows:
+                    corrected_query = candidate
+                    terms = used = corrected_terms
         if not rows and len(used)>1:
             partial = True
             rows = list(conn.execute(sql,(expression(used," OR "),candidate_limit)))
