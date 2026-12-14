@@ -74,6 +74,17 @@ export function createSchoolStore({dir=schoolDataDir()}={}){
    }
    if(state.candidates.length>LOCAL_LIMIT)throw Error('school-dataset-full');
    state.totalAttempts=(state.totalAttempts??(state.runs||[]).reduce((s,x)=>s+(x.processed||0),0))+summary.processed;
+   // New journal counters describe exam outcomes, not acquired skills.
+   // Legacy attempts lack per-topic detail and are intentionally not invented.
+   const byTopic={...(state.examOutcomesByTopic||{})};
+   for(const result of results){
+    if(typeof result.topic!=='string'||!['candidate','already-passed','rejected'].includes(result.status))continue;
+    const previous=Object.hasOwn(byTopic,result.topic)?byTopic[result.topic]:{};
+    const row={passed:previous.passed||0,candidate:previous.candidate||0,rejected:previous.rejected||0};
+    row[result.status==='already-passed'?'passed':result.status]++;
+    Object.defineProperty(byTopic,result.topic,{value:row,enumerable:true,writable:true,configurable:true});
+   }
+   state.examOutcomesByTopic=byTopic;
    state.runs=[...(state.runs||[]),{
     at:new Date().toISOString(),processed:summary.processed,counts:summary.counts,added
    }].slice(-100);
