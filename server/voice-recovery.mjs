@@ -23,6 +23,7 @@ export function createVoiceRecovery(){
  function response(kind){return {text:message(kind),privateTurn:true,recovered:true}}
  function validate(route,answer){
   if(answer?.status==='unknown'&&route.kind==='intelligence')return response('unknown');
+  if(answer?.truncated===true||answer?.status==='incomplete')return response(route.kind==='command'?'command':'intelligence');
   if(answer?.status==='unavailable')return response('unavailable');
   if(answer?.status==='error'||answer?.status==='failed')return response(route.kind==='command'?'command':'intelligence');
   if(typeof answer?.text!=='string'||!answer.text.trim()||answer.text.length>2000||/<\/?(?:tool_call|think)(?:\s[^>]*)?>/iu.test(answer.text))
