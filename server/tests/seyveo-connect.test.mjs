@@ -147,3 +147,46 @@ test('Connect shortcuts use a single real audio output chooser with PC remote en
  new vm.Script(client);
  new vm.Script(output);
 });
+
+test('Sayvi recognizes explicit PC commands without changing local playback',async()=>{
+ const source=readFileSync(new URL('../../assets/seyveo-command-engine.js',import.meta.url),'utf8');
+ const calls=[],window={SEYVEO_MUSIC_CONNECT:{voiceCommand:async(kind,value)=>{calls.push([kind,value]);return {status:'saved',message:'confirmed'}}}};
+ vm.runInNewContext(source,{window,document:{getElementById:()=>null},location:{hash:''}});
+ const api=window.SEYVEO_COMMAND;
+ for(const [phrase,kind] of [
+  ['Сэйви, включи музыку на компьютере','play'],
+  ['Сделай на компьютере потише','quieter'],
+  ['Поставь на компьютере на паузу','pause'],
+  ['Переключи песню на ПК','next'],
+  ['Поставь звездочку на компьютере','favorite'],
+  ['Какие устройства подключены?','status']
+ ])assert.equal(api.parseConnect(phrase).kind,kind);
+ assert.equal(api.parseConnect('громкость на компьютере 30 процентов').value,.3);
+ assert.equal(api.parseConnect('громкость на ПК 120 процентов').kind,'invalid-volume');
+ assert.equal(api.parseConnect('включи музыку'),null);
+ assert.equal(api.parseConnect('не включай музыку на компьютере').kind,'nochange');
+ assert.equal(api.parseConnect('включи песню Лето на компьютере').kind,'unsupported');
+ assert.equal(api.parseConnect('передай музыку на телевизор').kind,'transfer-unavailable');
+ await api.handleConnect('не включай музыку на компьютере');
+ await api.handleConnect('передай музыку на телевизор');
+ assert.equal(calls.length,0);
+ const out=await api.handleConnect('включи музыку на компьютере');
+ assert.equal(out.message,'confirmed');
+ assert.deepEqual(calls,[['play',undefined]]);
+});
+test('voice bridge waits for receiver acknowledgement and handles offline state',async()=>{
+ const source=readFileSync(new URL('../../assets/seyveo-music-connect.js',import.meta.url),'utf8');
+ const instrumented=source.replace("const css=el(", "window.testVoice=voiceCommand;return;\nconst css=el(");
+ const window={SEYVEO_PRIVATE_HOME:true};window.top=window.self=window;
+ const calls=[];let online=true,confirmed=false;
+ vm.runInNewContext(instrumented,{window,document:{getElementById:()=>({})},location:{hostname:'phone.example'},setTimeout:fn=>{fn();return 1},fetch:async(url,opts)=>{
+  const input=JSON.parse(opts.body);calls.push(input.action);
+  if(input.action==='connect-command'){confirmed=true;return {ok:true,json:async()=>({commandId:'command'})}}
+  return {ok:true,json:async()=>({online,state:{loaded:true,volume:.5,trackId:'track-a'},last:confirmed?{id:'command',status:'applied'}:null})};
+ }});
+ const response=await window.testVoice('volume',.2);
+ assert.equal(response.status,'saved');assert.deepEqual(calls,['connect-read','connect-command','connect-read']);
+ online=false;calls.length=0;
+ assert.equal((await window.testVoice('play')).status,'error');
+ assert.deepEqual(calls,['connect-read']);
+});
