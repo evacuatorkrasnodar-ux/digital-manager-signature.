@@ -121,3 +121,16 @@ test('V99 bounds concurrent admissions before filesystem checks and releases slo
  assert.equal((await search('after','root')).status,'empty');
  assert.equal(processCalls,2);
 });
+
+test('V100 treats option-like queries as positional data',async()=>{
+ let args;
+ const search=createWebIndexSearch({
+  statFile:async path=>{
+   if(path.endsWith('-wal')||path.endsWith('-journal'))throw Object.assign(Error('missing'),{code:'ENOENT'});
+   return {isFile:()=>true,dev:1,ino:1,size:4096,mtimeNs:1,ctimeNs:1};
+  },
+  runProcess:async (_exe,argv)=>{args=argv;return {stdout:'[]'}}
+ });
+ assert.equal((await search('--limit','root')).status,'empty');
+ assert.deepEqual(args.slice(-3),['search','--','--limit']);
+});
