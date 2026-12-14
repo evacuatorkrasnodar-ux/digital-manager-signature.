@@ -144,22 +144,89 @@
   if(excludes.test(text)||/(?:[\w.+-]+@[\w.-]+\.[a-z]{2,}|\+?\d[\d ()-]{8,}\d|(?:^|[^а-яё])(?:меня|моему|моей|моего|нашего|нашей|наших|у меня|у нас)(?=$|[^а-яё])|(?:телефон|адрес|контакт|номер)\s+(?:мамы|папы|жены|мужа|ребенка))/iu.test(q)||isLocalQuestion(text))return {status:'blocked',message:'Личные сведения не отправляю в интернет. Сформулируй публичный вопрос.'};
   return {status:'ready',query:q};
  }
- function summarizeVoice(payload){
-  if(payload?.status!=='results'||!Array.isArray(payload.results))return {status:'unavailable',message:'Не удалось получить результаты поиска. Не буду придумывать ответ.',results:[]};
+ // Extractive comparison only: search snippets are untrusted quotations, not facts.
+ const normEvidence=s=>String(s||'').normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/[\s\u00a0]+/gu,' ').replace(/[.!?]+$/u,'').trim();
+ const cleanEvidence=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/gu,' ').trim().slice(0,n);
+ function validPublished(value,now){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/u.test(value))return '';
+  const d=new Date(value+'T00:00:00Z');
+  return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value&&value<=now.toISOString().slice(0,10)?value:'';
+ }
+ function analyzeEvidence(payload,query='',now=new Date()){
+  if(payload?.status!=='results'||!Array.isArray(payload.results))return {rows:[],selected:[],repeated:[],differences:[],domainCount:0};
   const rows=[],seen=new Set();
   for(const item of payload.results.slice(0,12)){
    try{
     const url=new URL(String(item?.url||''));
-    const title=String(item?.title||'').replace(/\s+/g,' ').trim().slice(0,140);
-    const snippet=String(item?.snippet||'').replace(/\s+/g,' ').trim().slice(0,240);
-    if(url.protocol!=='https:'||url.username||url.password||!title||!snippet||seen.has(url.href))continue;
-    seen.add(url.href);rows.push({url:url.href,title,snippet,domain:url.hostname.replace(/^www\./,''),publishedAt:/^\d{4}-\d{2}-\d{2}$/.test(item.publishedAt||'')?item.publishedAt:''});
-    if(rows.length===3)break;
+    const title=cleanEvidence(item?.title,140),snippet=cleanEvidence(item?.snippet,330);
+    if(url.protocol!=='https:'||url.username||url.password||!title||!snippet)continue;
+    url.hash='';
+    const key=url.href;
+    if(seen.has(key))continue;
+    seen.add(key);
+    rows.push({url:key,title,snippet,domain:url.hostname.toLowerCase().replace(/^www\./u,''),publishedAt:validPublished(item.publishedAt,now)});
+    if(rows.length===6)break;
    }catch{}
   }
+  const terms=[...new Set(normEvidence(query).match(/[\p{L}\p{N}]{4,}/gu)||[])].filter(x=>!['найди','поищи','интернете','сегодня','расскажи','пожалуйста','проверь','какая','какие','какой','информация','последние','новости'].includes(x)).slice(0,12);
+  const score=s=>terms.reduce((n,t)=>n+(normEvidence(s).includes(t)?1:0),0);
+  // A single short original sentence per source; no generated or inferred facts.
+  const evidence=rows.map(row=>{
+   const sentences=row.snippet.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/gu)||[row.snippet];
+   const excerpt=sentences.map(x=>x.trim()).filter(x=>x.length>=25).sort((a,b)=>score(b)-score(a))[0]||row.snippet;
+   return {...row,excerpt:excerpt.slice(0,240)};
+  }).sort((a,b)=>score(b.title+' '+b.excerpt)-score(a.title+' '+a.excerpt));
+  const groups=new Map();
+  for(const row of evidence){
+   const key=normEvidence(row.excerpt);
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(row);
+  }
+  const repeated=[...groups.values()].filter(g=>new Set(g.map(r=>r.domain)).size>1&&normEvidence(g[0].excerpt).length>=35);
+  // Only flag a narrow possible numeric difference: same sentence with exactly
+  // one changed number, same surrounding wording and unit. Do not decide truth.
+  const numeric=new Map(),differences=[];
+  for(const row of evidence){
+   const v=normEvidence(row.excerpt);
+   const nums=[...v.matchAll(/\d+(?:[.,]\d+)?/gu)];
+   if(nums.length!==1||v.length<30)continue;
+   const n=nums[0],after=v.slice(n.index+n[0].length);
+   if(!/^\s*(?:%|процент(?:а|ов)?|руб(?:лей|ля)?\.?|доллар(?:ов|а)?|евро|км|кг|градус(?:ов|а)?|млн|млрд)(?:$|[\s,.!?])/iu.test(after))continue;
+   const template=v.slice(0,n.index)+'#'+after;
+   const prior=numeric.get(template);
+   const number=Number(n[0].replace(',','.'));
+   if(prior&&prior.row.domain!==row.domain&&prior.number!==number&&differences.length<2)differences.push([prior.row,row]);
+   else if(!prior)numeric.set(template,{row,number});
+  }
+  const selected=[],usedDomains=new Set(),usedText=new Set();
+  for(const row of evidence){
+   const key=normEvidence(row.excerpt);
+   if(usedDomains.has(row.domain)||usedText.has(key))continue;
+   selected.push(row);usedDomains.add(row.domain);usedText.add(key);
+   if(selected.length===3)break;
+  }
+  return {rows,selected,repeated,differences,domainCount:new Set(rows.map(r=>r.domain)).size};
+ }
+ function summarizeVoice(payload,query=''){
+  const analysis=analyzeEvidence(payload,query),{rows,selected,repeated,differences,domainCount}=analysis;
   if(!rows.length)return {status:'unavailable',message:'Поиск не вернул подходящих источников с текстом. Не могу подтвердить ответ.',results:[]};
-  const parts=rows.slice(0,2).map(row=>row.title+'. '+row.snippet+' Источник: '+row.domain+(row.publishedAt?', дата публикации '+row.publishedAt:'')+'.');
-  return {status:'answer',message:'Вот что нашла в результатах поиска. '+parts.join(' ')+' Это выдержки из источников, не независимая проверка фактов.',results:rows};
+  const cite=row=>'Источник: '+row.domain+(row.publishedAt?', дата публикации '+row.publishedAt:'')+'.';
+  const describe=row=>'«'+row.excerpt+'» '+cite(row);
+  let message='Нашла '+rows.length+' '+(rows.length===1?'материал':rows.length<5?'материала':'материалов')+' на '+domainCount+' '+(domainCount===1?'сайте':'сайтах')+'. ';
+  if(differences.length){
+   const [a,b]=differences[0];
+   message+='В похожих формулировках различаются цифры. '+describe(a)+' '+describe(b)+' Без проверки оригиналов и дат нельзя выбрать правильное значение.';
+  }else if(repeated.length){
+   const same=repeated[0];
+   message+='На разных сайтах повторяется одна и та же выдержка: '+describe(same[0])+' Также: '+same.find(x=>x.domain!==same[0].domain).domain+'. Это может быть перепечатка, а не независимое подтверждение.';
+   const extra=selected.find(x=>normEvidence(x.excerpt)!==normEvidence(same[0].excerpt));
+   if(extra)message+=' Ещё одна выдержка: '+describe(extra);
+  }else{
+   message+=selected.slice(0,2).map(describe).join(' ');
+   if(domainCount===1)message+=' Пока есть только один сайт.';
+   else message+=' Это разные выдержки; совпадение фактов по ним не установлено.';
+  }
+  return {status:'answer',message:message+' Полные статьи не проверяла.',results:rows,analysis:{domainCount,repeated:repeated.length,possibleNumericDifferences:differences.length}};
  }
  async function searchVoice(raw,{signal}={}){
   const parsed=voiceQuery(raw);
@@ -182,10 +249,10 @@
     payload=await response.json();
    }
    if(controller.signal.aborted)throw Error('search-aborted');
-   return summarizeVoice(payload);
+   return summarizeVoice(payload,parsed.query);
   }catch{
    return {status:signal?.aborted?'cancelled':'unavailable',message:signal?.aborted?'Поиск остановлен.':'Поисковый сервер сейчас недоступен. Не могу проверить информацию.',results:[]};
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
- window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice});
+ window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence});
 })();
