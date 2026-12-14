@@ -56,8 +56,9 @@ function parseParts(input,now=new Date(),short=false){
    if(hour>23||minute>59)return {recognized:true,error:'Уточни время, например «в 08:00».'};
    time=pad(hour)+':'+pad(minute);recognized=true;take(m);
  }
- if(/(?:^|\s)(?:сегодня|завтра|послезавтра)(?=\s|$|[,.!?])/i.test(rest)||
- /(?:^|\s)\d{1,2}[./-]\d{1,2}(?=\s|$)/.test(rest))return {recognized:true,error:'Уточни одну дату, пожалуйста.'};
+ if(/(?:^|\s)(?:сегодня|завтра|послезавтра|понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)(?=\s|$|[,.!?])/iu.test(rest)||
+ /(?:^|\s)\d{1,2}[./-]\d{1,2}(?:[./-]\d{4})?(?=\s|$|[,.!?])/u.test(rest)||
+ /(?:^|\s)\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?=\s|$|[,.!?])/iu.test(rest))return {recognized:true,error:'Уточни одну дату, пожалуйста.'};
  if(/(?:утром|вечером|ночью|после обеда)(?=\s|$)/i.test(rest))
   return {recognized:true,error:'Нужен точный час, например «в 08:00» или «в 20:00».'};
  return {date,time,rest:rest.replace(/^[,.!?:\s]+|[,.!?:\s]+$/g,'').trim(),recognized};
