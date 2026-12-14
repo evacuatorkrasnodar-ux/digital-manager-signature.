@@ -55,6 +55,7 @@ import {createSeyveoWebProvider} from './seyveo-web.mjs';
 import {searchLocalIndex} from './seyveo-index.mjs';
 import {searchWebIndex} from './seyveo-web-index.mjs';
 import {answerFromWebIndex} from './seyveo-index-answer.mjs';
+import {indexedQuestion,knowledgeBridge} from './knowledge-bridge.mjs';
 import {planPublicResearch,reviewPublicSources,planResearchFollowUp,mergeResearchResults} from './intelligence/research-planner.mjs';
 import {composeEvidenceBrief} from './intelligence/evidence-brief.mjs';
 import {createResearchMemory} from './research-memory.mjs';
@@ -1469,6 +1470,19 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
       mathStatus:math.status,cloud:false,executed:false})+'\n');
     return;
    }
+   const indexedQuery=!images.length?indexedQuestion(message.message):null;
+   if(indexedQuery){
+    const stamp=Math.floor(Date.now()/60000);
+    if(minute!==stamp){minute=stamp;count=0}
+    if(count>=12){send(res,429,{error:'Подожди минуту перед следующим вопросом.'});return}
+    count++;
+    const result=await knowledgeBridge(indexedQuery,ROOT);
+    if(!res.destroyed&&!res.writableEnded){
+     res.writeHead(200,{...HEADERS,'content-type':'application/x-ndjson; charset=utf-8','x-accel-buffering':'no'});
+     res.end(JSON.stringify({type:'delta',text:result.text})+'\n'+JSON.stringify({type:'done',source:'local-web-index',searchStatus:result.status,model:null,cloud:false,executed:false})+'\n');
+    }
+    return;
+   }
    // Body parsing and image readiness can yield to another HTTP request.
    // Recheck synchronously before acquiring the shared model slot.
    const slotMinute=Math.floor(Date.now()/60000);
@@ -1627,6 +1641,16 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     count++;
     send(res,200,{text:math.text,source:'business-math',status:math.status,
      model:null,cloud:false,executed:false});
+    return;
+   }
+   const indexedQuery=indexedQuestion(message);
+   if(indexedQuery){
+    const stamp=Math.floor(Date.now()/60000);
+    if(minute!==stamp){minute=stamp;count=0}
+    if(count>=12){send(res,429,{error:'Подожди минуту перед следующим вопросом.'});return}
+    count++;
+    const result=await knowledgeBridge(indexedQuery,ROOT);
+    send(res,200,{...result,source:'local-web-index',model:null,cloud:false,executed:false});
     return;
    }
    // Body parsing and image readiness can yield to another HTTP request.
