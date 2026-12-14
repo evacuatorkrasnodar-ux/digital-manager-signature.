@@ -3,8 +3,42 @@
    The server keeps the provider API key. */
 (()=>{
  'use strict';
- let active=null;
+ let active=null,lastResearch=null;
  const excludes=/(?:^|[^а-яё])(?:мой|моя|моё|мои|моих|наш|наша|наше|наши)(?=$|[^а-яё])|(?:парол|паспорт|переписк|зарплат|договор|сотрудник|клиент|банковск|медицинск|здоровь|диагноз|личн(?:ый|ые|ая)|секретн|персональн)/iu;
+ function rememberResearch(payload,question){
+  const r=payload?.researchReceipt;
+  lastResearch=payload?.status==='results'&&r&&/^[a-f0-9-]{36}$/iu.test(r.id)&&Number.isInteger(r.sourceCount)&&r.sourceCount>0?{id:r.id,count:r.sourceCount,question:String(question).slice(0,600),until:Date.now()+Math.min(600,Number(r.expiresInSeconds)||0)*1000}:null;
+ }
+ function memoryIntent(raw){
+  const q=String(raw||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей)[,.!:\s]+/u,'').replace(/[.!?]+$/u,'');
+  if(/^(?:сохрани|запомни|добавь) (?:это|эти материалы|найденное|результаты(?: поиска)?) (?:в (?:библиотеку|знания|библиотеку знаний)|как знания)$/u.test(q))return {kind:'save'};
+  const m=q.match(/^(?:найди|поищи|ищи) (?:в )?(?:моей )?(?:локальной )?(?:библиотеке(?: знаний)?|знаниях) (.+)$/u);
+  return m?{kind:'search',query:m[1]}:null;
+ }
+ function localMemoryAnswer(payload){
+  const rows=Array.isArray(payload?.results)?payload.results.slice(0,4):[];
+  if(!rows.length)return 'В локальной библиотеке пока нет подходящих материалов.';
+  return 'Нашла в локальной библиотеке. '+rows.map(x=>{
+   const saved=x.kind==='saved-public-research';
+   return String(x.title||'Материал').slice(0,140)+'. '+String(x.excerpt||'').slice(0,220)+' Источник: '+String(x.source||'локальная библиотека').slice(0,200)+(saved?' Получено '+String(x.receivedAt||'').slice(0,10)+'. Не проверено, актуальность нужно уточнить.':'.');
+  }).join(' ')+' Интернет для этого ответа не использовала.';
+ }
+ async function handleMemory(raw,{signal}={}){
+  const intent=memoryIntent(raw);if(!intent)return null;
+  if(window.SEYVEO_DISCREET_MODE===true)return {status:'unavailable',message:'Открой личное пространство.'};
+  const p=lastResearch;
+  if(intent.kind==='save'&&(!p||p.until<=Date.now()))return {status:'unavailable',message:'Нет свежих результатов для сохранения. Сначала найди материалы в интернете.'};
+  const save=intent.kind==='save',url=save?'/api/seyveo-research-save':'/api/seyveo-index-search';
+  try{
+   const r=await fetch(url,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:save?p.id:intent.query}),signal});
+   if(!r.ok)throw Error('unavailable');
+   const out=await r.json();if(signal?.aborted)return {status:'cancelled',message:'Запрос остановлен.'};
+   if(!save)return {status:'answer',message:localMemoryAnswer(out)};
+   if(['saved','already','expired'].includes(out.status)&&lastResearch===p)lastResearch=null;
+   const messages={saved:'Сохранила материалы в локальной библиотеке знаний вместе с источниками. Они пока не проверены.',already:'Эти материалы уже сохранены.',expired:'Время сохранения истекло. Повтори поиск.',full:'Библиотека заполнена. Старые материалы не удаляю.'};
+   return {status:out.status,message:messages[out.status]||'Не удалось сохранить материалы.'};
+  }catch{return {status:signal?.aborted?'cancelled':'unavailable',message:signal?.aborted?'Запрос остановлен.':'Локальная библиотека сейчас недоступна.'}}
+ }
  function isSearchQuestion(value){
   const q=String(value||'').trim();
   if(q.length<5||q.length>600||excludes.test(q))return false;
@@ -42,10 +76,7 @@
     if(controller.signal.aborted)return;
     if(!response.ok)throw Error('local-index-unavailable');
     const rows=Array.isArray(payload.results)?payload.results.slice(0,4):[];
-    const answer=rows.length?'Нашла в одобренной локальной библиотеке SEYVEO:\n\n'+
-     rows.map((x,i)=>(i+1)+'. '+String(x.title||'Материал')+'\n'+String(x.excerpt||'').slice(0,450)+'\nИсточник: '+String(x.source||'локальная библиотека')).join('\n\n')+
-     '\n\nЭто локальные справочные материалы, не свежие новости.':
-     'В одобренной локальной библиотеке пока нет подходящих материалов.';
+    const answer=localMemoryAnswer({results:rows});
     conversation.showRichAnswer({question,answer});
    }catch{
     if(!controller.signal.aborted)conversation.showRichAnswer({question,answer:'Не удалось открыть локальный индекс. Проверь сервер SEYVEO.'});
@@ -72,12 +103,17 @@
   return true;
  }
  function start(question){
+  if(memoryIntent(question)?.kind==='save'){
+   const conversation=window.SEYVEO_CONVERSATION;if(!conversation?.showRichAnswer)return false;
+   handleMemory(question).then(out=>conversation.showRichAnswer({question,answer:out.message}));return true;
+  }
   if(isLocalQuestion(question))return startLocal(question);
   const reading=voiceQuery(question);
   if(!isSearchQuestion(question))return false;
   if(reading?.status==='blocked')return false;
   const publicQuery=reading?.deepRead?reading.query:question;
   if(active)return true;
+  lastResearch=null;
   const conversation=window.SEYVEO_CONVERSATION;
   if(!conversation?.beginStream||!conversation?.showSearchResults)return false;
   const controller=new AbortController();
@@ -120,6 +156,7 @@
     }
     if(controller.signal.aborted)return;
     if(!payload||typeof payload!=='object')throw Error('invalid-response');
+    rememberResearch(payload,question);
     if(payload.status==='unavailable'||payload.status==='consent-required'){
      conversation.showSearchResults({query:question,status:'unavailable',results:[],
       message:String(payload.message||payload.error||'Сервис поиска временно недоступен.').slice(0,240)});
@@ -266,6 +303,7 @@
  async function searchVoice(raw,{signal}={}){
   const parsed=voiceQuery(raw);
   if(!parsed)return null;
+  lastResearch=null;
   if(parsed.status!=='ready')return {...parsed,results:[]};
   if(signal?.aborted)return {status:'cancelled',message:'Поиск остановлен.',results:[]};
   if(!userAllowedSearch('публичный интернет-поиск'))return {status:'unavailable',message:'Интернет-поиск не запущен без разрешения.',results:[]};
@@ -284,10 +322,11 @@
     payload=await response.json();
    }
    if(controller.signal.aborted)throw Error('search-aborted');
+   rememberResearch(payload,parsed.topic);
    return parsed.deepRead?summarizeDeep(payload,parsed.topic):summarizeVoice(payload,parsed.query);
   }catch{
    return {status:signal?.aborted?'cancelled':'unavailable',message:signal?.aborted?'Поиск остановлен.':'Поисковый сервер сейчас недоступен. Не могу проверить информацию.',results:[]};
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
- window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence,summarizeDeep});
+ window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence,summarizeDeep,memoryIntent,handleMemory,localMemoryAnswer});
 })();
