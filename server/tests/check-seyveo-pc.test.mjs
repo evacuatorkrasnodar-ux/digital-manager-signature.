@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {REQUIRED_MODEL,OLLAMA_LOCAL,installedModelNames,checkModelInventory,inspectPc,inspectRunningServer}
+import {REQUIRED_MODEL,OLLAMA_LOCAL,installedModelNames,checkModelInventory,inspectPc,inspectRunningServer,diagnoseReadiness,inspectDiagnostics}
  from '../check-seyveo-pc.mjs';
 
 test('local-only preflight endpoint is never a public or cloud address',()=>{
@@ -55,4 +55,27 @@ test('offline or unrelated server never reports readiness',async()=>{
   const result=await inspectRunningServer({fetchFn,report:()=>{}});
   assert.equal(result.serverOnline,false);assert.equal(result.voiceApproved,false);assert.equal(result.restartRequired,null);
  }
+});
+
+test('diagnostics distinguish intentional offline state from an actual confirmed defect',()=>{
+ const d=diagnoseReadiness({ollamaOnline:false},{serverOnline:false});
+ assert.deepEqual(d.issues.map(x=>x.code),['ollama-unconfirmed','server-unconfirmed']);
+ assert.ok(d.issues[1].next.includes('намеренно выключен'));
+ assert.equal(d.changesMade,false);
+});
+test('diagnostics keep all reported component problems visible',()=>{
+ const d=diagnoseReadiness({ollamaOnline:true,modelReady:false},{serverOnline:true,coreComplete:false,restartRequired:true,modelReady:false,voiceApproved:false});
+ assert.deepEqual(d.issues.map(x=>x.code),['model-missing','core-incomplete','restart-required','server-model-unconfirmed','voice-unconfirmed']);
+ assert.equal(d.status,'attention');
+});
+test('metadata readiness never certifies actual speech or inference',async()=>{
+ const requests=[];
+ const d=await inspectDiagnostics({report:()=>{},fetchFn:async(url,options)=>{
+  requests.push([url,options.method,options.redirect]);
+  return {ok:true,json:async()=>url===OLLAMA_LOCAL?{models:[{name:REQUIRED_MODEL}]}:{online:true,model:REQUIRED_MODEL,cloud:false,core:{filesComplete:true,restartRequired:false},voice:{approvedReference:true}}};
+ }});
+ assert.deepEqual(requests,[[OLLAMA_LOCAL,'GET','error'],['http://127.0.0.1:8790/api/seyveo-status','GET','error']]);
+ assert.equal(d.status,'metadata-ready');assert.equal(d.issues.length,0);
+ assert.equal(d.inferenceTested,false);assert.equal(d.voicePlaybackTested,false);assert.equal(d.microphoneTested,false);
+ assert.equal(d.changesMade,false);
 });
