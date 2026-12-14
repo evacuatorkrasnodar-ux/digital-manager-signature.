@@ -53,7 +53,7 @@ export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest
     res.writeHead(200,{...assetHeaders,'content-length':data.length});
     res.end(req.method==='HEAD'?undefined:data);
    }catch{if(!res.headersSent&&!res.destroyed)json(res,404,{status:'not-found'})}
-   finally{try{await handle?.close()}finally{staticPending--}}
+   finally{try{await handle?.close()}catch{}finally{staticPending--}}
    return;
   }
   if(req.method==='GET'&&path==='/api/free-capabilities'){
