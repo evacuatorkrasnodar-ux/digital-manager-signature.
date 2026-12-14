@@ -223,5 +223,30 @@ class IndexTests(unittest.TestCase):
             self.assertEqual(search(new,"updated"),search(old,"updated"))
             self.assertEqual(search(new,"acoustic"),search(old,"acoustic"))
 
+    def test_v124_russian_spelling_fallback_and_mixed_query(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            rows = [
+                {"url":"https://example.org/a","title":"Расчёт SQLite","text":"Расчёт параметров"},
+                {"url":"https://example.org/b","title":"Расчет JSON","text":"Расчет данных"},
+                {"url":"https://example.org/c","title":"SQLite","text":"Описание базы"},
+            ]
+            source.write_text("\n".join(json.dumps(x,ensure_ascii=False) for x in rows),encoding="utf-8")
+            build(db,source)
+            for query, expected in (("расчет SQLite","a"),("расчёт JSON","b"),("расчёт SQLite","a"),("расче\u0308т SQLite","a")):
+                result = search(db,query)
+                self.assertEqual(result[0]["url"],"https://example.org/"+expected)
+                self.assertFalse(result[0]["partial"])
+            self.assertTrue(search(db,"SQLite неизвестное")[0]["partial"])
+            self.assertEqual(search(db,"несуществующийтермин"),[])
+
+    def test_v124_orthographic_expansion_is_bounded(self):
+        from index import _orthographic
+        self.assertEqual(_orthographic("SQLite"),["SQLite"])
+        self.assertEqual(_orthographic("JSON"),["JSON"])
+        self.assertLessEqual(len(_orthographic("е"*400)),6)
+        self.assertIn("расчет",_orthographic("расчёт"))
+
 if __name__ == "__main__":
     unittest.main()
