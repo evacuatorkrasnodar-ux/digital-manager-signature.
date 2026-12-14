@@ -2146,7 +2146,7 @@ miniOpen?.addEventListener('click',event=>{
   event.preventDefault();
   return;
  }
- if(miniOnMusicHome()&&index<0&&!window.SEYVEO_RADIO?.recent?.().length){window.SEYVEO_MUSIC_DOCK?.show?.('radio');return}
+ if(!remoteDevice()&&miniOnMusicHome()&&index<0&&!window.SEYVEO_RADIO?.recent?.().length){window.SEYVEO_MUSIC_DOCK?.show?.('radio');return}
  if(window.SEYVEO_MUSIC_DOCK?.openPlayer)window.SEYVEO_MUSIC_DOCK.openPlayer();else open();
 });
 if(miniOpen){
