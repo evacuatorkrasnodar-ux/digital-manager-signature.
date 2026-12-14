@@ -19,6 +19,8 @@ export function rankApprovedExamples(question,rows){
  const q=key(question),query=terms(q);
  const newest=new Map();
  for(const row of rows.slice(-MAX)){if(validRow(row))newest.set(key(row.question),row);}
+ // A correction to the same question takes precedence over approximate matches.
+ if(newest.has(q))return [newest.get(q)];
  return [...newest.values()].map(row=>{
   const exact=key(row.question)===q,words=terms(row.question);
   const overlap=[...words].filter(x=>query.has(x)).length;
