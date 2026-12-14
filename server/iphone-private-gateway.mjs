@@ -103,18 +103,29 @@ export function createIphoneGateway({config=gatewayConfig(),upstreamPort=8790}={
   if(req.method==='POST'&&!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){
    send(res,415,'json-required');return;
   }
-  // The only owner is allowed, but accidental runaway queries are capped.
-  // Static assets must not consume the API request budget on initial page load.
-  if(path.startsWith('/api/')){
-   const now=Math.floor(Date.now()/60000),entry=counters.get(config.owner);
-   if(!entry||entry.minute!==now)counters.set(config.owner,{minute:now,count:1});
-   else if(entry.count>=30){send(res,429,'rate-limit');return}
-   else entry.count++;
-  }
   let body=Buffer.alloc(0);
   if(req.method==='POST'){
    try{body=await readBody(req,path==='/api/seyveo-live-organizer'?2*1024*1024:path==='/api/seyveo-device-sync'?512*1024:MAX_BODY)}
    catch(error){send(res,error.message==='body-too-large'?413:400,'invalid-body');return}
+  }
+  // The authenticated owner may control playback, but only the local PC
+  // can grant permission or hold the receiver lease.
+  let connectAction='';
+  if(path==='/api/seyveo-shared-profile'&&req.method==='POST'){
+   try{connectAction=JSON.parse(body.toString('utf8'))?.action}catch{send(res,400,'invalid-body');return}
+   if(['connect-enable','connect-disable','connect-heartbeat'].includes(connectAction)){
+    send(res,403,'local-receiver-required');return
+   }
+  }
+  // Separate bounded budgets: fast read-only playback polling never
+  // exhausts the general AI/API request budget.
+  if(path.startsWith('/api/')){
+   const bucket=connectAction==='connect-read'?'connect-read':connectAction==='connect-command'?'connect-command':'general';
+   const limit=bucket==='connect-read'?120:bucket==='connect-command'?60:30;
+   const key=config.owner+':'+bucket,now=Math.floor(Date.now()/60000),entry=counters.get(key);
+   if(!entry||entry.minute!==now)counters.set(key,{minute:now,count:1});
+   else if(entry.count>=limit){send(res,429,'rate-limit');return}
+   else entry.count++;
   }
   const upstream=httpRequest({
    hostname:LOOPBACK,port:upstreamPort,path:req.url,method:req.method,
