@@ -1,6 +1,52 @@
 (()=>{
  'use strict';
  const form=document.querySelector('#search'),query=document.querySelector('#query'),status=document.querySelector('#status'),results=document.querySelector('#results'),button=form.querySelector('button');
+ // V131: only the independent loopback server may receive live prefixes.
+ const localSuggestions=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='8791';
+ const suggestions=document.createElement('div');suggestions.id='query-suggestions';suggestions.hidden=true;
+ suggestions.setAttribute('role','group');suggestions.setAttribute('aria-label','Поисковые подсказки');
+ form.append(suggestions);
+ let suggestionTimer=null,suggestionRequest=null,suggestionVersion=0,canSuggest=false;
+ function hideSuggestions(){
+  suggestionVersion++;clearTimeout(suggestionTimer);suggestionRequest?.abort();suggestionRequest=null;
+  suggestions.hidden=true;suggestions.replaceChildren();
+ }
+ function requestSuggestions(){
+  hideSuggestions();
+  const q=query.value.trim(),last=q.split(' ').pop();
+  if(!canSuggest||button.disabled||q.length>120||!last||last.length<3||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q))return;
+  const version=suggestionVersion;
+  suggestionTimer=setTimeout(async()=>{
+   const controller=new AbortController();suggestionRequest=controller;
+   const timeout=setTimeout(()=>controller.abort(),1900);
+   try{
+    const response=await fetch('/api/seyveo-web-index-suggestions',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q})});
+    if(!response.ok)return;
+    const data=await response.json();
+    if(version!==suggestionVersion||controller.signal.aborted||query.value.trim()!==q||document.activeElement!==query||button.disabled||!Array.isArray(data.suggestions))return;
+    const rows=[...new Set(data.suggestions)].filter(x=>typeof x==='string'&&x.length<=160&&x.toLowerCase()!==q.toLowerCase()).slice(0,5);
+    for(const word of rows){
+     const choice=document.createElement('button');choice.type='button';choice.textContent=word;
+     choice.addEventListener('click',()=>{query.value=word;hideSuggestions();query.focus();form.requestSubmit()});
+     suggestions.append(choice);
+    }
+    suggestions.hidden=!rows.length;
+   }catch{}finally{clearTimeout(timeout);if(suggestionRequest===controller)suggestionRequest=null}
+  },320);
+ }
+ query.addEventListener('input',e=>{if(e.isComposing)hideSuggestions();else requestSuggestions()});
+ query.addEventListener('compositionend',requestSuggestions);
+ query.addEventListener('focus',requestSuggestions);
+ form.addEventListener('focusout',e=>{if(!form.contains(e.relatedTarget))hideSuggestions()});
+ form.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){hideSuggestions();query.focus();return}
+  if(suggestions.hidden||!['ArrowDown','ArrowUp'].includes(e.key))return;
+  const items=[...suggestions.querySelectorAll('button')],i=items.indexOf(document.activeElement);
+  if(!items.length)return;
+  e.preventDefault();
+  if(e.key==='ArrowUp'&&i<=0){query.focus();return}
+  items[Math.min(items.length-1,Math.max(0,i+(e.key==='ArrowDown'?1:-1)))].focus();
+ });
  const messages={unconfigured:'Поисковая база ещё не подключена.',unavailable:'Поиск сейчас недоступен.',busy:'Поиск занят. Попробуйте ещё раз.',empty:'По вашему запросу ничего не найдено.'};
  function render(rows){
   const fragment=document.createDocumentFragment();
@@ -19,7 +65,7 @@
   return results.childElementCount;
  }
  form.addEventListener('submit',async e=>{
-  e.preventDefault();const q=query.value.trim();if(!q||button.disabled)return;
+  e.preventDefault();hideSuggestions();const q=query.value.trim();if(!q||button.disabled)return;
   button.disabled=true;results.replaceChildren();results.hidden=true;status.textContent='Поиск…';
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
   try{
@@ -42,6 +88,7 @@
    const response=await fetch('/api/free-capabilities',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(3000)});
    if(!response.ok)return;
    const data=await response.json();
+   canSuggest=localSuggestions&&data.suggestions===true;
    if(data.ai===true&&data.budget){aiPanel.hidden=false;updateBudget(data.budget)}
   }catch{}
  }
