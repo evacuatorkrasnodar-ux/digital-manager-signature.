@@ -70,3 +70,21 @@ test('invalid requests are rejected',()=>{
  assert.throws(()=>planAgentTask('a'.repeat(4001)),RangeError);
  assert.throws(()=>planAgentTask(null),TypeError);
 });
+
+test('professional drafts distinguish artifact from subject and do not invent execution',()=>{
+ for(const [request,intent,tool] of [
+  ['Напиши письмо о встрече','mail','mail.draft'],
+  ['Создай задачу подготовить отчёт','tasks','tasks.draft'],
+  ['Составь документ о работе с клиентами','document','document.draft'],
+  ['Добавь встречу с сотрудником','calendar','calendar.draft'],
+  ['Запиши заметку о договоре','notebook','notebook.draft']
+ ]){
+  const out=planAgentTask(request);
+  assert.equal(out.intent,intent,request);assert.equal(out.tool,tool,request);
+  assert.equal(out.executed,false);assert.equal(out.approval.granted,false);
+ }
+});
+test('multiple distinct requests require separate reviewed drafts',()=>{
+ const out=planAgentTask('Создай задачу и напиши письмо клиенту');
+ assert.equal(out.intent,'multiple-tasks');assert.equal(out.tool,null);assert.equal(out.executed,false);
+});
