@@ -109,5 +109,63 @@ class SmartCrawlerTests(unittest.TestCase):
         self.assertEqual(calls, ["/robots.txt", "/", "/slow"])
         self.assertEqual(len(records), 1)
 
+class RefreshTests(unittest.TestCase):
+    def test_v114_refresh_preserves_304_and_updates_changed_pages(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from urllib.error import HTTPError
+        from unittest.mock import patch
+        from crawler import refresh
+        previous = [
+            {"url":"https://example.org/a","title":"A","text":"old","fetched_at":1,"ETag":'"a"'},
+            {"url":"https://example.org/b","title":"B","text":"old","fetched_at":1,"Last-Modified":"Wed, 01 Jan 2025 00:00:00 GMT"},
+            {"url":"https://example.org/blocked","text":"retained","fetched_at":1}
+        ]
+        calls = []
+        def mocked_fetch(url, delay, html_only=False, conditional=None):
+            calls.append((url, conditional))
+            if url.endswith("/robots.txt"):
+                return "User-agent: *\nDisallow: /blocked\n", "text/plain", {}
+            if url.endswith("/a"):
+                raise HTTPError(url, 304, "Not Modified", {}, None)
+            return "<title>New B</title><p>new text</p>", "text/html", {"ETag":'"b2"'}
+        with tempfile.TemporaryDirectory() as d:
+            src, dst = Path(d)/"old.jsonl", Path(d)/"new.jsonl"
+            original = "\n".join(json.dumps(row) for row in previous)
+            src.write_text(original,encoding="utf-8")
+            with patch("crawler.fetch", side_effect=mocked_fetch):
+                counts = refresh("https://example.org/",src,dst,10,2)
+            result = [json.loads(line) for line in dst.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(src.read_text(encoding="utf-8"),original)
+            self.assertEqual(result[0],previous[0])
+            self.assertEqual(result[1]["text"],"new text")
+            self.assertEqual(result[1]["ETag"],'"b2"')
+            self.assertEqual(result[2],previous[2])
+            self.assertEqual(counts,{"updated":1,"unchanged":1,"retained":1})
+            self.assertEqual(calls[1][1],{"If-None-Match":'"a"'})
+            self.assertEqual(calls[2][1],{"If-Modified-Since":previous[1]["Last-Modified"]})
+            self.assertEqual(len(calls),3)
+            with self.assertRaises(ValueError):
+                refresh("https://example.org/",src,src,10,2)
+
+    def test_v114_validators_and_failed_snapshot_cleanup(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from urllib.error import HTTPError
+        from unittest.mock import patch
+        from crawler import refresh, validators
+        self.assertEqual(validators({"ETag":"bad\r\nvalue"}),{})
+        self.assertEqual(validators({"ETag":'"a"',"Cache-Control":"no-store"}),{})
+        with tempfile.TemporaryDirectory() as d:
+            src, dst = Path(d)/"old.jsonl",Path(d)/"new.jsonl"
+            src.write_text(json.dumps({"url":"https://example.org/a","text":"old"}),encoding="utf-8")
+            with patch("crawler.fetch",side_effect=[("User-agent: *\nDisallow:","text/plain",{}),HTTPError("https://example.org/a",429,"Slow down",{},None)]):
+                with self.assertRaisesRegex(RuntimeError,"temporarily limits"):
+                    refresh("https://example.org/",src,dst,10,2)
+            self.assertTrue(src.exists())
+            self.assertFalse(dst.exists())
+
 if __name__ == "__main__":
     unittest.main()
