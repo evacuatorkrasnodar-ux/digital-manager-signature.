@@ -4,6 +4,7 @@ import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {request} from 'node:http';
+import {gunzipSync} from 'node:zlib';
 import {createFreeBrowserServer} from './free-browser.mjs';
 
 async function fixture(t,options={}){
@@ -46,4 +47,39 @@ test('V133 disconnected suggestions receive abort signal', {timeout:5000}, async
  req.end(JSON.stringify({message:'акус'}));
  await ready;req.destroy();
  assert.equal(await done,true);
+});
+
+test('V143 static gzip is negotiated with encoding-specific validators; API remains uncompressed',async t=>{
+ const {root,send}=await fixture(t);
+ const original=Buffer.from('<html>'+ 'SEYVEO Browser '.repeat(400)+'</html>');
+ await writeFile(join(root,'browser.html'),original);
+ function response(path='/',method='GET',headers={}){
+  return new Promise((resolve,reject)=>{
+   const req=send(path,method,headers);
+   req.on('error',reject);req.on('response',res=>{
+    const chunks=[];res.on('data',x=>chunks.push(x));
+    res.on('end',()=>resolve({code:res.statusCode,headers:res.headers,body:Buffer.concat(chunks)}));
+   });req.end();
+  });
+ }
+ const plain=await response();
+ const zip=await response('/','GET',{'accept-encoding':'gzip'});
+ assert.equal(plain.code,200);assert.deepEqual(plain.body,original);
+ assert.equal(zip.code,200);assert.equal(zip.headers['content-encoding'],'gzip');
+ assert.equal(zip.headers.vary,'Accept-Encoding');
+ assert.deepEqual(gunzipSync(zip.body),original);
+ assert.ok(zip.body.length<plain.body.length);
+ assert.notEqual(zip.headers.etag,plain.headers.etag);
+ const cached=await response('/','GET',{'accept-encoding':'gzip','if-none-match':zip.headers.etag});
+ assert.equal(cached.code,304);assert.equal(cached.body.length,0);
+ assert.equal(cached.headers.vary,'Accept-Encoding');
+ const mismatch=await response('/','GET',{'accept-encoding':'gzip','if-none-match':plain.headers.etag});
+ assert.equal(mismatch.code,200);
+ const excluded=await response('/','GET',{'accept-encoding':'gzip;q=0, *;q=1'});
+ assert.equal(excluded.headers['content-encoding'],undefined);assert.deepEqual(excluded.body,original);
+ const head=await response('/','HEAD',{'accept-encoding':'gzip'});
+ assert.equal(head.headers['content-length'],zip.headers['content-length']);assert.equal(head.body.length,0);
+ const api=await response('/api/free-capabilities','GET',{'accept-encoding':'gzip'});
+ assert.equal(api.headers['content-encoding'],undefined);
+ assert.equal(api.headers['cache-control'],'no-store');
 });
