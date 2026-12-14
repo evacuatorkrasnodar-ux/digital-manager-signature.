@@ -84,20 +84,30 @@
  function showSearchFailure(key){
   status.textContent=(messages[key]||messages.unavailable)+(results.childElementCount?' Показаны предыдущие результаты.':'');
  }
+ // V142: retain unchanged result DOM, including focused links.
+ // The snapshot includes only bounded, validated display fields.
+ let renderedKey=null;
  function render(rows){
-  const fragment=document.createDocumentFragment();
+  const view=[];
   for(const row of rows.slice(0,20)){
    if(!row||typeof row.url!=='string'||row.url.length>8192)continue;
    let url;try{url=new URL(row.url)}catch{continue}
    if(url.protocol!=='https:'||url.username||url.password)continue;
+   view.push([url.href,String(row.label||url.hostname).slice(0,300),
+    url.hostname+(row.archive?' · Архивная копия':'')+(row.partial?' · Частичное совпадение':''),
+    String(row.snippet||'').slice(0,600)]);
+  }
+  const key=JSON.stringify(view);
+  if(key===renderedKey)return results.childElementCount;
+  const fragment=document.createDocumentFragment();
+  for(const [href,label,details,snippet] of view){
    const article=document.createElement('article'),link=document.createElement('a'),meta=document.createElement('small'),excerpt=document.createElement('p');
-   link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
-   link.textContent=String(row.label||url.hostname).slice(0,300);
-   meta.textContent=url.hostname+(row.archive?' · Архивная копия':'')+(row.partial?' · Частичное совпадение':'');
-   excerpt.textContent=String(row.snippet||'').slice(0,600);
+   link.href=href;link.target='_blank';link.rel='noopener noreferrer';
+   link.textContent=label;meta.textContent=details;excerpt.textContent=snippet;
    article.append(link,meta,excerpt);fragment.append(article);
   }
   results.replaceChildren(fragment);results.hidden=!results.childElementCount;
+  renderedKey=key;
   return results.childElementCount;
  }
  form.addEventListener('submit',async e=>{
