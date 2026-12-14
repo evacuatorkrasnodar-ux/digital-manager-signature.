@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,mkdtemp,rm,stat} from 'node:fs/promises';
+import {readFile,writeFile,mkdtemp,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createMemoryStore,validateNote,memoryContext} from '../local-memory.mjs';
@@ -52,4 +52,37 @@ test('memory refuses oversized text, credentials and invalid IDs; failed writes 
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
+});
+
+test('two instances for one memory file serialize concurrent updates',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'seyveo-memory-concurrent-'));
+ const path=join(dir,'notes.json');
+ try{
+  const a=createMemoryStore(path),b=createMemoryStore(path);
+  await Promise.all([a.add('Люблю джаз.'),b.add('Предпочитаю краткие ответы.')]);
+  assert.equal((await a.list()).length,2);
+  assert.equal((await b.list()).length,2);
+ }finally{await rm(dir,{recursive:true,force:true})}
+});
+test('damaged memory is rejected without overwriting existing bytes',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'seyveo-memory-corrupt-'));
+ const path=join(dir,'notes.json');
+ try{
+  const store=createMemoryStore(path);
+  const first=(await store.add('Люблю музыку.')).items[0];
+  for(const items of [[first,first],[{...first,createdAt:'invalid'}],[{...first,text:'Пароль: example'}],[{...first,text:''}]]){
+   const raw=JSON.stringify({version:1,items});await writeFile(path,raw);
+   await assert.rejects(()=>store.list(),/invalid-memory-file/);
+   await assert.rejects(()=>store.add('Люблю джаз.'),/invalid-memory-file/);
+   assert.equal(await readFile(path,'utf8'),raw);
+  }
+  await store.clear();assert.deepEqual(await store.list(),[]);
+ }finally{await rm(dir,{recursive:true,force:true})}
+});
+test('memory context bounds full text and omits invalid notes',()=>{
+ const items=[{text:'Пароль: example'},...Array.from({length:12},(_,i)=>({text:'Люблю музыку '+String(i)+' '+ 'а'.repeat(160)}))];
+ const result=memoryContext(items);
+ assert.ok(result.length<=1200);
+ assert.equal(result.includes('Пароль'),false);
+ assert.equal(memoryContext([{text:'Пароль: example'}]),'');
 });
