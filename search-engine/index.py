@@ -61,6 +61,14 @@ def _relax(term):
                 return term[:-len(ending)]
     return term
 
+# Ignore fragments and common advertising tags only for result deduplication.
+# Keep the original URL intact for navigation and preserve distinct content parameters.
+def _result_key(url):
+    parsed = urlsplit(url)
+    tracking = {'gclid','fbclid','yclid','msclkid','utm_source','utm_medium','utm_campaign','utm_term','utm_content','utm_id'}
+    query = '&'.join(part for part in parsed.query.split('&') if part.split('=',1)[0].lower() not in tracking)
+    return (parsed.scheme.lower(),parsed.netloc.lower(),parsed.path,query)
+
 def search(db, query, limit=20):
     original = list(dict.fromkeys(_words(query[:400])))
     terms = [t for t in original if t not in _QUERY_FILLERS][:12] or original[:12]
@@ -75,9 +83,11 @@ def search(db, query, limit=20):
         has_meta = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='page_meta'").fetchone()
         stamp = "m.fetched_at" if has_meta else "NULL"
         archived = "m.archive" if has_meta and "archive" in {row[1] for row in conn.execute("PRAGMA table_info(page_meta)")} else "NULL"
-        join = " LEFT JOIN page_meta m ON m.url=pages.url" if has_meta else ""
-        sql = ("SELECT pages.url,title,snippet(pages,2,'','',' … ',24),bm25(pages,0,5,1)," + stamp + "," + archived +
-               " FROM pages" + join + " WHERE pages MATCH ? ORDER BY bm25(pages,0,5,1),pages.url LIMIT ?")
+        # V93: FTS5 handles rank order; only bounded candidates join metadata.
+        join = " LEFT JOIN page_meta m ON m.url=p.url" if has_meta else ""
+        sql = ("SELECT p.url,p.title,p.excerpt,p.relevance," + stamp + "," + archived +
+               " FROM (SELECT url,title,snippet(pages,2,'','',' … ',24) AS excerpt,rank AS relevance"
+               " FROM pages WHERE pages MATCH ? AND rank MATCH 'bm25(0,5,1)' ORDER BY rank LIMIT ?) p" + join)
         rows = list(conn.execute(sql,(expression(terms," AND "),candidate_limit)))
         partial = False
         used = terms
@@ -102,7 +112,15 @@ def search(db, query, limit=20):
         score = 0.55*(-rank/peak)+0.23*title_coverage+0.12*visible_coverage+0.10*exact
         results.append({"url":url,"label":title or urlsplit(url).hostname,"snippet":snippet,
                         "score":round(score,6),"partial":partial,"fetched_at":fetched,"archive":bool(archived)})
-    return sorted(results,key=lambda x:(-x["score"],x["url"]))[:limit]
+    ordered = sorted(results,key=lambda x:(-x["score"],x["url"]))
+    unique = {}
+    for item in ordered:
+        key = _result_key(item["url"])
+        previous = unique.get(key)
+        # Within the same URL group, a live result wins over an archive.
+        if previous is None or (previous["archive"] and not item["archive"]):
+            unique[key] = item
+    return sorted(unique.values(),key=lambda x:(-x["score"],x["url"]))[:limit]
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
