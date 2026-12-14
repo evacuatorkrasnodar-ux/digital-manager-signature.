@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -26,5 +27,44 @@ class IndexTests(unittest.TestCase):
             self.assertEqual(search(db,"несуществующее"),[])
             self.assertEqual(len(search(db,"акустика",1)),1)
             search(db,'" OR *')
+
+    def test_archive_does_not_replace_live_and_keeps_capture_date(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            def add(**row):
+                source.write_text(json.dumps(row,ensure_ascii=False)+"\n",encoding="utf-8")
+                build(db,source)
+            url = "https://example.org/a"
+            add(url=url,title="Live",text="livepage",fetched_at=1700000000)
+            add(url=url,title="Archive",text="archivepage",fetched_at=1735689600,archive=True)
+            self.assertEqual(search(db,"livepage")[0]["archive"],False)
+            self.assertEqual(search(db,"archivepage"),[])
+            other = "https://example.org/b"
+            add(url=other,title="Archive",text="archivepage",fetched_at=1735689600,archive=True)
+            row = search(db,"archivepage")[0]
+            self.assertTrue(row["archive"])
+            self.assertEqual(row["fetched_at"],1735689600)
+            add(url=other,title="Older",text="oldpage",fetched_at=1700000000,archive=True)
+            self.assertEqual(search(db,"oldpage"),[])
+            add(url=other,title="Live",text="livepage",fetched_at=1720000000)
+            self.assertEqual(search(db,"archivepage"),[])
+            self.assertFalse(next(x for x in search(db,"livepage") if x["url"]==other)["archive"])
+
+    def test_legacy_index_read_and_migration(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            with sqlite3.connect(db) as conn:
+                conn.execute("CREATE VIRTUAL TABLE pages USING fts5(url UNINDEXED,title,text)")
+                conn.execute("CREATE TABLE page_meta(url TEXT PRIMARY KEY,fetched_at REAL)")
+                conn.execute("INSERT INTO pages VALUES(?,?,?)",("https://example.org/legacy","Legacy","legacyword"))
+                conn.execute("INSERT INTO page_meta VALUES(?,?)",("https://example.org/legacy",None))
+            self.assertFalse(search(db,"legacyword")[0]["archive"])
+            source=Path(d)/"pages.jsonl"
+            source.write_text(json.dumps({"url":"https://example.org/legacy","title":"Archive","text":"oldword","archive":True,"fetched_at":1735689600}),encoding="utf-8")
+            build(db,source)
+            self.assertEqual(search(db,"oldword"),[])
+            self.assertEqual(len(search(db,"legacyword")),1)
+
 if __name__ == "__main__":
     unittest.main()
