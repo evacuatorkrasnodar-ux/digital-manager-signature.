@@ -7,6 +7,8 @@ const signal={aborted:false},opt={signal};
 const checks=[
  ['known valid response unchanged',async()=>{const a={text:'Ответ'};assert.equal(await make().respond(ai,async()=>a,opt),a)}],
  ['explicit unknown',async()=>assert.equal((await make().respond(ai,async()=>({status:'unknown'}),opt)).text.includes('Точного ответа'),true)],
+ ['truncated answer never spoken as complete',async()=>{const a=await make().respond(ai,async()=>({text:'Неполный ответ.',truncated:true}),opt);assert.equal(a.recovered,true);assert.equal(a.privateTurn,true);assert.equal(a.text.includes('Неполный ответ'),false)}],
+ ['incomplete status never treated as success',async()=>assert.equal((await make().respond(ai,async()=>({text:'Часть ответа',status:'incomplete'}),opt)).recovered,true)],
  ['empty answer rejected',async()=>assert.equal((await make().respond(ai,async()=>({text:' '}),opt)).recovered,true)],
  ['tool tag rejected',async()=>assert.equal((await make().respond(ai,async()=>({text:'</tool_call> ответ'}),opt)).recovered,true)],
  ['thinking tag rejected',async()=>assert.equal((await make().respond(ai,async()=>({text:'<think> test'}),opt)).recovered,true)],
