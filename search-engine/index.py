@@ -47,36 +47,59 @@ def build(db, source):
                 conn.execute("INSERT INTO pages(url,title,text) VALUES(?,?,?)", (url,title,body))
                 conn.execute("INSERT OR REPLACE INTO page_meta(url,fetched_at,archive) VALUES(?,?,?)", (url,fetched,int(item.get("archive") is True)))
 
+# V92: bounded lexical retrieval, not semantic or factual verification.
+_QUERY_FILLERS = frozenset('как что где когда какой какая какие такое пожалуйста расскажи покажи найди поищи в на и для по о об с из the a an how to what is'.split())
+_RU_ENDINGS = ('иями','ями','ами','ого','ему','ому','ыми','ими','ить','ать','ять','ую','юю','ая','яя','ое','ее','ые','ие','ой','ей','ый','ий','ов','ев','ам','ям','ах','ях','ом','ем','а','я','у','ю','ы','и','е','о')
+
+def _words(value):
+    return re.findall(r'[^\W_]+', value.casefold(), flags=re.UNICODE)
+
+def _relax(term):
+    if len(term) >= 6 and re.fullmatch('[а-яё]+', term):
+        for ending in _RU_ENDINGS:
+            if term.endswith(ending) and len(term)-len(ending) >= 5:
+                return term[:-len(ending)]
+    return term
+
 def search(db, query, limit=20):
-    terms = re.findall(r"[^\W_]+", query[:400], flags=re.UNICODE)[:12]
+    original = list(dict.fromkeys(_words(query[:400])))
+    terms = [t for t in original if t not in _QUERY_FILLERS][:12] or original[:12]
     if not terms:
         return []
-    terms = list(dict.fromkeys(t.casefold() for t in terms))
-    expression = " AND ".join('"' + term + '"*' for term in terms)
+    relaxed = list(dict.fromkeys(_relax(t) for t in terms))
     limit = max(1,min(int(limit),50))
+    candidate_limit = min(250,limit*5)
+    def expression(tokens, operator):
+        return operator.join('"' + t + '"*' for t in tokens)
     with closing(sqlite3.connect(db)) as conn, conn:
         has_meta = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='page_meta'").fetchone()
         stamp = "m.fetched_at" if has_meta else "NULL"
         archived = "m.archive" if has_meta and "archive" in {row[1] for row in conn.execute("PRAGMA table_info(page_meta)")} else "NULL"
         join = " LEFT JOIN page_meta m ON m.url=pages.url" if has_meta else ""
         sql = ("SELECT pages.url,title,snippet(pages,2,'','',' … ',24),bm25(pages,0,5,1)," + stamp + "," + archived +
-               " FROM pages" + join + " WHERE pages MATCH ? ORDER BY bm25(pages,0,5,1) LIMIT ?")
-        rows = list(conn.execute(sql,(expression, min(250,limit*5))))
+               " FROM pages" + join + " WHERE pages MATCH ? ORDER BY bm25(pages,0,5,1),pages.url LIMIT ?")
+        rows = list(conn.execute(sql,(expression(terms," AND "),candidate_limit)))
         partial = False
-        if not rows and len(terms)>1:
+        used = terms
+        if not rows and relaxed != terms:
+            used = relaxed
+            rows = list(conn.execute(sql,(expression(used," AND "),candidate_limit)))
+        if not rows and len(used)>1:
             partial = True
-            rows = list(conn.execute(sql,(" OR ".join('"' + t + '"*' for t in terms),min(250,limit*5))))
+            rows = list(conn.execute(sql,(expression(used," OR "),candidate_limit)))
     if not rows:
         return []
     peak = max(1e-12,max(-row[3] for row in rows))
-    now = time.time()
+    def coverage(tokens, words):
+        return sum(any(w.startswith(t) for w in words) for t in tokens)/len(tokens)
     results = []
     for url,title,snippet,rank,fetched,archived in rows:
-        title_words = re.findall(r"[^\W_]+",title.casefold())
-        coverage = sum(any(w.startswith(t) for w in title_words) for t in terms)/len(terms)
-        exact = " ".join(terms) in " ".join(title_words)
-        freshness = math.exp(-max(0,now-fetched)/(30*86400)) if fetched else 0
-        score = 0.75*(-rank/peak)+0.15*coverage+0.07*exact+0.03*freshness
+        title_words = _words(title or '')
+        snippet_words = _words(snippet or '')
+        exact = any(title_words[i:i+len(terms)] == terms for i in range(len(title_words)))
+        title_coverage = coverage(used,title_words)
+        visible_coverage = coverage(used,title_words+snippet_words)
+        score = 0.55*(-rank/peak)+0.23*title_coverage+0.12*visible_coverage+0.10*exact
         results.append({"url":url,"label":title or urlsplit(url).hostname,"snippet":snippet,
                         "score":round(score,6),"partial":partial,"fetched_at":fetched,"archive":bool(archived)})
     return sorted(results,key=lambda x:(-x["score"],x["url"]))[:limit]
