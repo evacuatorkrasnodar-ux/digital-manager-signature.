@@ -7,6 +7,7 @@
  suggestions.setAttribute('role','group');suggestions.setAttribute('aria-label','Поисковые подсказки');
  form.append(suggestions);
  let suggestionTimer=null,suggestionRequest=null,suggestionVersion=0,canSuggest=false;
+ let searchRequest=null,capabilityRequest=null,aiRequest=null;
  function hideSuggestions(){
   suggestionVersion++;clearTimeout(suggestionTimer);suggestionRequest?.abort();suggestionRequest=null;
   suggestions.hidden=true;suggestions.replaceChildren();
@@ -36,7 +37,7 @@
   },320);
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSuggestions()});
- window.addEventListener('pagehide',hideSuggestions);
+ window.addEventListener('pagehide',()=>{hideSuggestions();searchRequest?.abort();capabilityRequest?.abort();aiRequest?.abort()});
  query.addEventListener('input',e=>{if(e.isComposing)hideSuggestions();else requestSuggestions()});
  query.addEventListener('compositionend',requestSuggestions);
  query.addEventListener('focus',requestSuggestions);
@@ -71,6 +72,7 @@
   e.preventDefault();hideSuggestions();const q=query.value.trim();if(!q||button.disabled)return;
   button.disabled=true;results.replaceChildren();results.hidden=true;status.textContent='Поиск…';
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  searchRequest=controller;
   try{
    const response=await fetch('/api/seyveo-web-index-search',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q})});
    const data=await response.json();
@@ -78,7 +80,7 @@
     const count=render(data.results),corrected=data.results.find(row=>typeof row?.corrected_query==='string')?.corrected_query?.slice(0,400);status.textContent=count?(corrected?'Показаны результаты для «'+corrected+'» · ':'')+'Результатов: '+count+' · локальный индекс':messages.empty;
    }else status.textContent=messages[data.status]||messages.unavailable;
   }catch{status.textContent='Поисковый сервер недоступен. Это предварительная версия.'}
-  finally{clearTimeout(timer);button.disabled=false}
+  finally{clearTimeout(timer);if(searchRequest===controller)searchRequest=null;button.disabled=false}
  });
  const aiPanel=document.querySelector('#free-ai'),aiButton=document.querySelector('#ask-ai'),aiBudget=document.querySelector('#ai-budget'),aiAnswer=document.querySelector('#ai-answer'),aiSources=document.querySelector('#ai-sources');
  function updateBudget(budget){
@@ -89,22 +91,23 @@
  // AbortSignal.timeout is not available in older Safari; keep a bounded fallback.
  function deadline(ms){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
-  return {signal:controller.signal,dispose:()=>clearTimeout(timer)};
+  return {controller,signal:controller.signal,dispose:()=>clearTimeout(timer)};
  }
  async function capabilities(){
-  const limit=deadline(3000);
+  capabilityRequest?.abort();
+  const limit=deadline(3000);capabilityRequest=limit.controller;
   try{
    const response=await fetch('/api/free-capabilities',{credentials:'omit',cache:'no-store',signal:limit.signal});
    if(!response.ok)return;
    const data=await response.json();
    canSuggest=localSuggestions&&data.suggestions===true;
    if(data.ai===true&&data.budget){aiPanel.hidden=false;updateBudget(data.budget)}
-  }catch{}finally{limit.dispose()}
+  }catch{}finally{limit.dispose();if(capabilityRequest===limit.controller)capabilityRequest=null}
  }
  aiButton.addEventListener('click',async()=>{
   const q=query.value.trim();
   if(!q||aiButton.disabled)return;
-  const limit=deadline(120000);
+  const limit=deadline(120000);aiRequest=limit.controller;
   aiButton.disabled=true;aiAnswer.textContent='Сэйви изучает материалы…';aiSources.replaceChildren();
   try{
    const response=await fetch('/api/seyveo-web-index-answer',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:limit.signal,body:JSON.stringify({message:q})});
@@ -119,7 +122,7 @@
    }
    updateBudget(data.budget);
   }catch{aiAnswer.textContent='Интеллект сейчас недоступен. Обычный поиск работает.'}
-  finally{limit.dispose();aiButton.disabled=false;await capabilities()}
+  finally{limit.dispose();if(aiRequest===limit.controller)aiRequest=null;aiButton.disabled=false;if(!limit.signal.aborted)await capabilities()}
  });
  capabilities();
 })();
