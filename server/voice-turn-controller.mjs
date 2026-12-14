@@ -49,7 +49,7 @@ export function createVoiceTurnController({session,router,releaseMic,respond,pla
    if(!valid('thinking'))return stale();
    // Action receipts and confirmation prompts are not conversational facts.
    const retain=answer?.retain!==false&&!answer?.recovered&&!['command','clarify','confirmation-request','confirmation-cancelled'].includes(route.kind);
-   if(!session.reply(turn.id,answer?.text,{privateTurn:answer?.privateTurn===true,retain})){close();return {kind:'error'};}
+   if(!session.reply(turn.id,answer?.text,{privateTurn:answer?.privateTurn===true,retain,resetContext:route.kind==='conversation-reply'&&route.resetContext===true&&!answer?.recovered})){close();return {kind:'error'};}
    failureStage='voice';
    phase('speaking');
    if(!valid('speaking'))return stale();
