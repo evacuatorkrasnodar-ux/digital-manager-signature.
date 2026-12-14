@@ -985,7 +985,7 @@
   const setOutputSink=id=>{d.dispatchEvent(new w.CustomEvent('seyveo:output-changing'));return audio.setSinkId(id)};
   function paintOutput(){
    if(output){output.hidden=false;const svg=output.querySelector('svg');if(svg&&output.dataset.outputKind!=='shared'){svg.innerHTML=icons.output;output.dataset.outputKind='shared'}output.title='Выход звука';output.setAttribute('aria-label','Выход звука')}
-   if(routeDialog?.open)renderRoute();
+   if(routeDialog?.open&&routeSignature!==routeKey())renderRoute();
   }
   function outputHelp(){
    if(mobileApple)return 'Пункт управления → карточка воспроизведения → выбор аудиовыхода. Для нового устройства: Настройки → Bluetooth.';
@@ -993,7 +993,8 @@
    if(/Windows/i.test(ua))return 'Windows: значок громкости на панели задач → выбор устройства вывода. Для сопряжения откройте «Bluetooth и устройства».';
    return 'Выберите динамики, наушники или совместимое устройство в системных настройках звука.';
   }
-  let routeDialog=null,routeBody=null,routeStatus=null,routeGeneration=0,routeBusy=false,routeNotice='',routeOpener=null,routeOptions={};
+  let routeDialog=null,routeBody=null,routeStatus=null,routeGeneration=0,routeBusy=false,routeNotice='',routeOpener=null,routeOptions={},routeSignature='';
+  const routeKey=()=>JSON.stringify([w.SEYVEO_MUSIC_CONNECT?.selectedDevice?.(),w.SEYVEO_MUSIC_CONNECT?.receiverActive?.(),audio.sinkId||'',remoteActive(),graphOutput(),!!w.SEYVEO_MOBILE_AUDIO?.studioActive?.(),outputKind(),canSink()]);
   function ensureRouteDialog(){
    if(routeDialog)return;
    routeDialog=d.createElement('dialog');routeDialog.id='svSharedAudioOutput';routeDialog.setAttribute('aria-labelledby','svSharedAudioOutputTitle');
@@ -1054,7 +1055,7 @@
    finally{routeBusy=false;if(routeDialog?.open)renderRoute()}
   }
   function renderRoute(){
-   if(!routeDialog?.open)return;const epoch=++routeGeneration,graph=graphOutput(),studio=!!w.SEYVEO_MOBILE_AUDIO?.studioActive?.();
+   if(!routeDialog?.open)return;routeSignature=routeKey();const epoch=++routeGeneration,graph=graphOutput(),studio=!!w.SEYVEO_MOBILE_AUDIO?.studioActive?.();
    const oldScroll=routeBody.scrollTop;routeBody.replaceChildren();routeStatus.textContent=routeNotice;
    const connect=w.SEYVEO_MUSIC_CONNECT,selected=connect?.selectedDevice?.()==='pc';
    if(connect?.open){
@@ -1068,7 +1069,7 @@
     }else{
      const choose=routeRow('output','Компьютер · SEYVEO',selected?'Выбрано':'Проверяю подключение…',async()=>{
       if(routeBusy)return;routeBusy=true;
-      try{const state=await connect.deviceState();if(!state.online){routeMessage('Компьютер не подключён.');return}
+      try{const state=await connect.deviceState();if(!routeDialog.open||epoch!==routeGeneration)return;if(!state.online){routeMessage('Компьютер не подключён.');return}
        connect.selectDevice('pc',state);routeDialog.close();
       }catch{routeMessage('Компьютер недоступен.')}finally{routeBusy=false}
      },selected);
@@ -1077,7 +1078,8 @@
    }
    routeText('Устройство воспроизведения',true);
    const id=audio.sinkId||'',explicit=!!id&&id!=='default'&&!graph,remote=remoteActive();
-   routeRow('speaker','Это устройство',remote?'Беспроводной выход':explicit?'Выбрано в браузере':'Воспроизведение здесь',selected?()=>{connect.selectDevice('local');routeDialog.close()}:null,!selected);
+   const localRow=routeRow('speaker','Это устройство',selected?'Отключиться от компьютера':remote?'Беспроводной выход':explicit?'Выбрано в браузере':'Воспроизведение здесь',selected?()=>{if(connect.selectDevice('local'))routeDialog.close();else routeMessage('Не удалось переключить устройство.');}:null,!selected);
+   if(selected)localRow.disabled=false;
    if(studio)routeText('Sound Lab · обработка активна');
    routeText('Подключить устройство',true);
    routeRow('headphones','Колонки и наушники','Bluetooth · настройки устройства',()=>routeMessage(outputHelp()));
@@ -1124,7 +1126,7 @@
     const status=$('sayviMusicStatus');if(status)status.textContent='Устройство звука отключено. Нажмите Play для продолжения.';
    }catch{}
   });
-  d.addEventListener('seyveo:audio-route',paintOutput);d.addEventListener('seyveo:music-view',paintOutput);paintOutput();
+  d.addEventListener('seyveo:audio-route',paintOutput);d.addEventListener('seyveo:music-view',paintOutput);d.addEventListener('seyveo:connect-state',paintOutput);paintOutput();
 
   $('svAdaptiveQuickInfo')?.addEventListener('click',soundSheet);
   dialog?.addEventListener('close',()=>{delete dialog.dataset.soundPhase;delete dialog.dataset.soundIndicator});
