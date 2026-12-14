@@ -8,6 +8,9 @@ const TOPICS=new Set(['business','legal','psychology','science','technology','hi
 const TOKENS=/[а-яёa-z0-9]{3,}/giu;
 const stem=word=>{
  const value=word.toLocaleLowerCase('ru').replace(/ё/g,'е');
+ // Bounded lexical variants for the existing everyday-planning material.
+ if(/^(?:дел|дела|делам|делами|делах)$/u.test(value))return 'дел';
+ if(/^(?:планировать|планирование|планирования|планированию|планированием|планировании)$/u.test(value))return 'планирование';
  if(!/^[а-я]+$/u.test(value)||value.length<5)return value;
  return value.replace(/(?:иями|ями|ами|ого|ему|ыми|ими|ыми|иях|иях|иях|ий|ый|ая|ое|ые|ов|ев|ам|ям|ах|ях|ом|ем|ой|ей|ию|ия|ью|ым|им|ых|их|ы|и|а|я|у|ю|е|о|ь)$/u,'');
 };
