@@ -57,3 +57,29 @@ test('source normalization removes duplicate links and rejects non-HTTPS',()=>{
  assert.equal(rows[0].url,'https://example.com/a');
  assert.equal(rows[0].factChecked,false);
 });
+
+
+test('Russian word forms and bounded cross-language audio concepts match offline',async t=>{
+ const f=await fixture(t),memory=createResearchMemory(f);
+ const receipt=memory.stage('звуковое оборудование',[source('a','Настройка subwoofer','Как настроить сабвуфер и эквалайзер')]);
+ await memory.save(receipt.id);
+ assert.equal((await memory.search('сабвуфера'))[0].source,'https://example.com/a');
+ const rows=await memory.search('equalizer');
+ assert.equal(rows[0].source,'https://example.com/a');
+ assert.equal(rows[0].matchKind,'concept');
+ assert.deepEqual(await memory.search('вулкан'),[]);
+});
+test('a topic-only synonym does not imply matching evidence',async t=>{
+ const f=await fixture(t),memory=createResearchMemory(f);
+ const receipt=memory.stage('эквалайзер',[source('a','Автомобиль','Описание кузова')]);
+ await memory.save(receipt.id);
+ assert.deepEqual(await memory.search('equalizer'),[]);
+});
+test('filler words are ignored and lexical evidence outranks concept aliases',async t=>{
+ const f=await fixture(t),memory=createResearchMemory(f);
+ const receipt=memory.stage('аудио',[source('a','Equalizer','Audio equipment'),source('b','Эквалайзер','Настройка звука')]);
+ await memory.save(receipt.id);
+ const rows=await memory.search('пожалуйста покажи эквалайзер');
+ assert.equal(rows[0].source,'https://example.com/b');
+ assert.equal(rows[1].source,'https://example.com/a');
+});
