@@ -11094,6 +11094,14 @@ html:root[data-theme][data-theme].sv-r162-home-active.sv-home-empty-arrived:not(
 html:root[data-theme="dark"][data-theme].sv-r162-home-active body #homePage #orb#orb::after{
  background:radial-gradient(ellipse at center,rgba(0,0,0,.32) 0%,rgba(0,0,0,.15) 30%,rgba(0,0,0,.05) 55%,transparent 75%)!important;
 }
+/* Home Care petals: match the approved music contact shadow, behind the sphere only. */
+html:root[data-theme][data-theme].sv-r162-home-active.sv-home-care-active body #homePage #orbCluster[data-home-care] #orb#orb::after{
+ top:84%!important;width:44%!important;height:6%!important;
+ background:radial-gradient(ellipse at center,rgba(42,46,49,.13) 0%,rgba(42,46,49,.055) 30%,rgba(42,46,49,.018) 52%,transparent 75%)!important;
+}
+html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-care-active body #homePage #orbCluster[data-home-care] #orb#orb::after{
+ background:radial-gradient(ellipse at center,rgba(0,0,0,.25) 0%,rgba(0,0,0,.10) 30%,rgba(0,0,0,.025) 52%,transparent 75%)!important;
+}
 @media(prefers-reduced-motion:reduce){
  html:root[data-theme][data-theme].sv-r162-home-active body #homePage #orb#orb::after{transition:none!important}
 }
