@@ -501,3 +501,47 @@ test('live web search endpoint returns real stub sources, keeps owner origin and
   await new Promise(resolve=>server.close(resolve));
  }
 });
+
+test('overlapping request bodies cannot start two CPU model calls',{timeout:15000},async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'seyveo-inference-slot-'));
+ const server=createRealLocalServer({memoryStore:createMemoryStore(join(dir,'notes.json'))});
+ const oldFetch=globalThis.fetch;
+ const headers={origin:ORIGIN,'content-type':'application/json'};
+ let resume=()=>{};
+ let pending=null,active=null;
+ try{
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(PORT,HOST,resolve)});
+  for(const path of ['/api/seyveo-stream','/api/seyveo-ask']){
+   let calls=0,started;
+   const entered=new Promise(resolve=>{started=resolve});
+   const hold=new Promise(resolve=>{resume=resolve});
+   globalThis.fetch=async()=>{
+    calls++;
+    if(calls===1){started();await hold}
+    return {ok:true,body:new ReadableStream({start(c){c.enqueue(new TextEncoder().encode(JSON.stringify({message:{content:'Готово.'},done:true,done_reason:'stop'})+'\n'));c.close()}})};
+   };
+   const parsed=new Promise(resolve=>server.once('request',resolve));
+   let slow;
+   pending=new Promise((resolve,reject)=>{
+    slow=httpRequest({hostname:HOST,port:PORT,path,method:'POST',headers},res=>{
+     res.resume();res.on('end',()=>resolve(res.statusCode));
+    });
+    slow.on('error',reject);slow.write('{"message":');
+   });
+   await parsed;
+   active=request('/api/seyveo-stream',{method:'POST',headers,data:{message:'Объясни особенности акустики помещения'}});
+   await entered;
+   slow.end('"Расскажи о физике звука"}');
+   assert.equal(await pending,429);
+   assert.equal(calls,1);
+   resume();
+   assert.equal((await active).status,200);
+   pending=null;active=null;
+  }
+ }finally{
+  resume();await Promise.allSettled([pending,active]);
+  globalThis.fetch=oldFetch;
+  await new Promise(resolve=>server.close(resolve));
+  await rm(dir,{recursive:true,force:true});
+ }
+});
