@@ -85,5 +85,21 @@ class IndexTests(unittest.TestCase):
             self.assertTrue(search(db,"акустика несуществующее")[0]["partial"])
             self.assertEqual(search(db,"!!!"),[])
 
+    def test_tracking_duplicates_preserve_content_parameters_and_live_source(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            records = [
+                {"url":"https://example.org/a?id=1&utm_source=test","title":"Acoustics setup","text":"acoustics setup","archive":True,"fetched_at":1700000000},
+                {"url":"https://example.org/a?id=1#section","title":"Acoustics setup","text":"acoustics setup"},
+                {"url":"https://example.org/a?id=2","title":"Acoustics setup","text":"acoustics setup"},
+            ]
+            source.write_text("\n".join(json.dumps(x) for x in records),encoding="utf-8")
+            build(db,source)
+            results = search(db,"acoustics")
+            self.assertEqual(len(results),2)
+            self.assertEqual({row["url"] for row in results},{records[1]["url"],records[2]["url"]})
+            self.assertFalse(any(row["archive"] for row in results))
+
 if __name__ == "__main__":
     unittest.main()
