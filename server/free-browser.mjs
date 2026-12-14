@@ -1,6 +1,7 @@
 // Independent FREE search server. Optional local AI pilot is loaded only on explicit opt-in.
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
+import {gzip} from 'node:zlib';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {open,realpath} from 'node:fs/promises';
@@ -9,6 +10,23 @@ import {fileURLToPath} from 'node:url';
 import {homedir} from 'node:os';
 import {searchWebIndex} from './seyveo-web-index.mjs';
 const run=promisify(execFile);
+const gzipAsset=promisify(gzip);
+// V143: compress only public static assets; never private search/AI replies.
+export function acceptsGzip(header){
+ let explicit=null,wildcard=null;
+ for(const field of String(header||'').split(',')){
+  const [name,...params]=field.trim().toLowerCase().split(';');
+  if(name.trim()!=='gzip'&&name.trim()!=='*')continue;
+  let q=1;
+  for(const param of params){
+   const m=/^\s*q\s*=\s*(.*?)\s*$/.exec(param);
+   if(m)q=/^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(m[1])?Number(m[1]):0;
+  }
+  if(name.trim()==='gzip')explicit=explicit===null?q:Math.min(explicit,q);
+  else wildcard=wildcard===null?q:Math.min(wildcard,q);
+ }
+ return (explicit??wildcard??0)>0;
+}
 async function lookupSuggestions(query,root,{signal}={}){
  const {stdout}=await run(process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3'),
   [join(root,'search-engine','suggestions.py'),join(root,'search-engine','seyveo-index.sqlite'),query],
@@ -46,12 +64,19 @@ export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest
     if(offset!==info.size){json(res,503,{status:'unavailable'});return}
     const data=buffer.subarray(0,offset);
     // V132: validate actual file bytes, never reuse stale assets or cache API replies.
-    const etag='"'+createHash('sha256').update(data).digest('hex')+'"';
-    const assetHeaders={...headers,'cache-control':'private, no-cache',etag,'content-type':mime+'; charset=utf-8'};
+    const compressed=data.length>=2048&&acceptsGzip(req.headers['accept-encoding']);
+    // Separate validators per encoding. A weak gzip tag stays valid across zlib versions.
+    const tag='"'+createHash('sha256').update(data).digest('hex')+(compressed?'-gzip':'')+'"';
+    const etag=compressed?'W/'+tag:tag;
+    const assetHeaders={...headers,'cache-control':'private, no-cache',etag,vary:'Accept-Encoding','content-type':mime+'; charset=utf-8'};
+    if(compressed)assetHeaders['content-encoding']='gzip';
     const tags=String(req.headers['if-none-match']||'').split(',').map(x=>x.trim().replace(/^W\//,''));
-    if(tags.includes('*')||tags.includes(etag)){res.writeHead(304,assetHeaders);res.end();return}
-    res.writeHead(200,{...assetHeaders,'content-length':data.length});
-    res.end(req.method==='HEAD'?undefined:data);
+    if(tags.includes('*')||tags.includes(tag)){res.writeHead(304,assetHeaders);res.end();return}
+    // Cheap asynchronous compression, within the existing static admission/size bounds.
+    const body=compressed?await gzipAsset(data,{level:1}):data;
+    if(res.destroyed)return;
+    res.writeHead(200,{...assetHeaders,'content-length':body.length});
+    res.end(req.method==='HEAD'?undefined:body);
    }catch{if(!res.headersSent&&!res.destroyed)json(res,404,{status:'not-found'})}
    finally{try{await handle?.close()}catch{}finally{staticPending--}}
    return;
