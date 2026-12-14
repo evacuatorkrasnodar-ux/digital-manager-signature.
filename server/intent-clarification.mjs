@@ -17,6 +17,7 @@ export function createIntentClarification({understand,topics=defaultTopics,now=(
  let pending=null,draft=null;
  const clear=()=>{pending=null;draft=null};
  function route(raw){
+  if(typeof raw!=='string'||raw.length>420||/[\r\n;"«»]/u.test(raw)){clear();return null;}
   const q=normalize(raw);
   if(pending&&now()>=pending.expires)pending=null;
   if(pending){
@@ -28,7 +29,7 @@ export function createIntentClarification({understand,topics=defaultTopics,now=(
    if(NO.test(q))return {kind:'confirmation-cancelled',answer:'Хорошо, не буду.'};
   }
   draft=null;
-  if(typeof raw!=='string'||raw.length>420||/[\r\n;"«»]/u.test(raw))return null;
+
   if(!Object.hasOwn(topics,q))return null;
   const topic=topics[q];
   if(!topic||typeof topic.intent!=='string'||typeof topic.text!=='string'||understand(topic.text)!==topic.intent)return null;
