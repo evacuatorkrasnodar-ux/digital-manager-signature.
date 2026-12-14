@@ -30,6 +30,9 @@ export function createVoiceReplyRouter({understand,personality={},isReady=()=>fa
   if(stop.test(q))return {kind:'stop'};
   // Preserve the full utterance. Do not silently truncate it into a command.
   if(text.length>1000)return {kind:'clarify',reason:'too-long'};
+  // Quoted examples and compound utterances must not become executable
+  // commands even if a future parser is more permissive.
+  if(/[\r\n;"«»]/u.test(text))return {kind:'clarify',reason:'ambiguous-command'};
   let intent=null;try{intent=understand(text)||null}catch{return {kind:'clarify',reason:'parser-unavailable'}}
   const preference=character?.control(text);
   if(preference)return preference;
