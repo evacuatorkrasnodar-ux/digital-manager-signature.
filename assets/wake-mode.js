@@ -10,7 +10,7 @@ const allowedRoute=()=>!location.hash||location.hash==='#home'||musicRoute();
 const status=$('wakeVoiceStatus'),button=$('assistantButton'),musicEntry=$('svMusicWakeToggle');
 let active=false,armed=false,readyMic=false,replying=false,dialogue=false,followUp=false,engine=null;
 let musicSession=false,musicUntil=0;
-let lastHeard='',lastRoute='wake-handler';
+let lastHeard='',lastRoute='wake-handler',requestController=null;
 const CONSENT='seyveo-wake-consent-v1',AUTO='seyveo-wake-auto-v1';
 let autoBlocked=false,needsTap=false;
 const pref=k=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -36,6 +36,7 @@ function stop(message=''){
  window.SEYVEO_COMMAND?.clearConversation?.('voice');
  window.SEYVEO_LOCAL_ACTIONS?.clearPendingReminder?.();
  needsTap=false;musicSession=false;musicUntil=0;
+ requestController?.abort();requestController=null;
  const wasReplying=replying;active=false;armed=false;replying=false;dialogue=false;followUp=false;++ticket;
  clearTimeout(questionTimer);clearTimeout(replyTimer);suspend();duck(false);
  if(wasReplying)window.SEYVEO_PRIVATE_VOICE?.stopOwned?.('wake-command');
@@ -116,9 +117,12 @@ function deliver(text){
  if(typeof window.SEYVEO_VOICE_EXECUTE!=='function'){reply('Помощник ещё загружается. Попробуй снова.');return}
  replying=true;armed=false;clearTimeout(questionTimer);suspend();duck(true);state(dialogue?'Обрабатываю запрос…':'Выполняю команду…');
  const id=++ticket;let answered=false;
- const finish=(text,options)=>{if(answered||!active||id!==ticket)return;answered=true;if(options?.followUp===true)followUp=true;reply(text)};
- try{window.SEYVEO_VOICE_EXECUTE(phrase,{reply:finish,hint:finish,commandsOnly:!dialogue})}catch{finish('Не удалось обработать запрос.')}
- if(!answered&&active&&id===ticket)replyTimer=setTimeout(()=>{if(active&&replying&&id===ticket)listenAgain()},2500);
+ const controller=new AbortController();requestController?.abort();requestController=controller;
+ const finish=(text,options)=>{if(answered||!active||id!==ticket||controller.signal.aborted)return;answered=true;if(requestController===controller)requestController=null;if(options?.followUp===true)followUp=true;reply(text)};
+ let pending;
+ try{pending=window.SEYVEO_VOICE_EXECUTE(phrase,{reply:finish,hint:finish,progress:text=>{if(active&&id===ticket)state(text)},commandsOnly:!dialogue,signal:controller.signal})}catch{finish('Не удалось обработать запрос.')}
+ if(pending&&typeof pending.then==='function')Promise.resolve(pending).catch(()=>finish('Не удалось обработать запрос.'));
+ if(!answered&&active&&id===ticket)replyTimer=setTimeout(()=>{if(active&&replying&&id===ticket){controller.abort();if(requestController===controller)requestController=null;listenAgain()}},pending&&typeof pending.then==='function'?22000:2500);
 }
 function handleSpeech(text){
  if(!active||replying||document.hidden||!allowedRoute()||document.querySelector('dialog[open]'))return;
