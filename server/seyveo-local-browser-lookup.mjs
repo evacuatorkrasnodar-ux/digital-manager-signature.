@@ -9,13 +9,12 @@ const exec=promisify(execFile);
 export function createLocalBrowserLookup({enabled=process.env.SEYVEO_ADAPTIVE_SEARCH!=='0',
  runner=createAdaptiveRunner(),runProcess=exec,now=performance.now.bind(performance)}={}){
  let executable=null,retryAfter=0,closed=false,legacyExecutable=null;
- async function run(exe,args,opts){
-  if(closed)throw Error('lookup closed');
-  if(retryAfter===Infinity)throw Error('worker shutdown unconfirmed');
-  if(!enabled||now()<retryAfter)return runProcess(legacyExecutable||exe,args,opts);
-  const started=now();
-  const remaining=()=>Math.floor((opts.timeout||5000)-(now()-started));
-  try{
+ let resolving=null;
+ async function resolvePython(exe,opts){
+  if(executable)return executable;
+  if(resolving)return resolving;
+  const start=now(),remaining=()=>Math.floor((opts.timeout||3000)-(now()-start));
+  resolving=(async()=>{
    if(!executable){
     // Resolve Windows launcher to its actual interpreter for reliable shutdown.
     if(isAbsolute(exe))executable=exe;
@@ -33,6 +32,29 @@ export function createLocalBrowserLookup({enabled=process.env.SEYVEO_ADAPTIVE_SE
     }
    }
    legacyExecutable=executable;
+   return executable;
+  })();
+  try{return await resolving}finally{resolving=null}
+ }
+ // V150: discover only the interpreter path while the HTTP server is idle.
+ // No persistent worker, indexing or model is started by preparation.
+ async function prepare(){
+  if(!enabled||closed||retryAfter===Infinity)return false;
+  try{
+   await resolvePython(process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3'),
+    {timeout:3000,windowsHide:true,encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+   return !closed;
+  }catch{return false}
+ }
+ async function run(exe,args,opts){
+  if(closed)throw Error('lookup closed');
+  if(retryAfter===Infinity)throw Error('worker shutdown unconfirmed');
+  if(!enabled||now()<retryAfter)return runProcess(legacyExecutable||exe,args,opts);
+  const started=now();
+  const remaining=()=>Math.floor((opts.timeout||5000)-(now()-started));
+  try{
+   await resolvePython(exe,{...opts,timeout:Math.max(1,remaining())});
+   legacyExecutable=executable;
    if(closed||remaining()<500)throw Error('lookup unavailable');
    return await runner.run(executable,args,{...opts,timeout:Math.max(1,Math.min(2500,remaining()-250))});
   }catch{
@@ -46,5 +68,5 @@ export function createLocalBrowserLookup({enabled=process.env.SEYVEO_ADAPTIVE_SE
    return runProcess(legacyExecutable||exe,args,{...opts,timeout:remaining()});
   }
  }
- return {lookup:createWebIndexSearch({runProcess:run}),close:async()=>{closed=true;await runner.close()},stats:runner.stats};
+ return {prepare,lookup:createWebIndexSearch({runProcess:run}),close:async()=>{closed=true;await runner.close()},stats:runner.stats};
 }
