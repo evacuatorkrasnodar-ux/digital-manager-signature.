@@ -1,0 +1,27 @@
+name: SEYVEO Search Engine · Verification
+on:
+  push:
+    paths:
+      - 'search-engine/**'
+      - '.github/workflows/seyveo-search-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: search-engine-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python offline regression tests
+        working-directory: search-engine
+        run: python -m unittest discover -s . -p 'test_*.py' -v
+      - name: Synthetic performance baseline
+        working-directory: search-engine
+        run: python benchmark.py --pages 10000 --repeats 20
