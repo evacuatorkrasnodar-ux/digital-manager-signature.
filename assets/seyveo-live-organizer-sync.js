@@ -15,10 +15,25 @@ function readArray(key){
  return value;
 }
 function capture(){return Object.fromEntries(kinds.map(kind=>[kind,readArray(keys[kind])]))}
+function validData(data){
+ if(!data||typeof data!=='object')return false;
+ for(const kind of kinds){
+  const list=data[kind],ids=new Set();
+  if(!Array.isArray(list)||list.length>limits[kind])return false;
+  for(const row of list){
+   const id=idOf(kind,row),title=kind==='trash'?row?.task?.title:row?.title;
+   if(typeof id!=='string'||!id.trim()||id.length>200||ids.has(id)||typeof title!=='string'||!title.trim()||title.length>1000)return false;
+   if(kind==='trash'&&!Number.isFinite(Date.parse(row.deletedAt)))return false;
+   ids.add(id);
+  }
+ }
+ const active=new Set(data.tasks.map(x=>x.id));
+ return !data.trash.some(x=>active.has(x.task.id));
+}
 function readBase(){
  const raw=localStorage.getItem(baseKey);if(raw===null)return null;
  const value=JSON.parse(raw);
- if(!value||typeof value.epoch!=='string'||!Number.isSafeInteger(value.revision)||!value.data||kinds.some(k=>!Array.isArray(value.data[k])))throw Error('Неверная локальная версия.');
+ if(!value||typeof value.epoch!=='string'||!Number.isSafeInteger(value.revision)||value.revision<1||!validData(value.data))throw Error('Неверная локальная версия.');
  for(const kind of kinds)if(value.data[kind].length&&localStorage.getItem(keys[kind])===null)throw Error('Локальные данные были очищены. Автосинхронизация остановлена для защиты общей базы.');
  return value;
 }
@@ -84,23 +99,35 @@ async function sync(){
  busy=true;let repeat=false;
  try{
   const local=capture(),base=readBase(),beforeBase=localStorage.getItem(baseKey);
-  const response=await fetch('/api/seyveo-live-organizer',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({action:'sync',local,base})});
-  const result=await response.json();
+  if(!validData(local))throw Error('Неверные локальные записи. Обмен остановлен.');
+  const present=kinds.filter(k=>localStorage.getItem(keys[k])!==null);
+  const controller=new AbortController();
+  const deadline=setTimeout(()=>controller.abort(),12000);
+  let response,result;
+  try{
+  response=await fetch('/api/seyveo-live-organizer',{method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{'content-type':'application/json'},body:JSON.stringify({action:'sync',local,base})});
+  result=await response.json();
+  if(controller.signal.aborted)throw Error('Обмен не завершён.');
+  }finally{clearTimeout(deadline)}
   if(!response.ok)throw Error(result.error||'Общая база временно недоступна.');
   if(result.conflicts?.length){
    announce('conflict','Дела и календарь: обнаружено расхождение. Записи не заменены.');return;
   }
-  if(typeof result.epoch!=='string'||!Number.isSafeInteger(result.revision)||!result.data||kinds.some(k=>!Array.isArray(result.data[k])))throw Error('Неверный ответ общей базы.');
+  if(typeof result.epoch!=='string'||!Number.isSafeInteger(result.revision)||result.revision<1||!validData(result.data))throw Error('Неверный ответ общей базы.');
+  if(present.some(k=>localStorage.getItem(keys[k])===null))throw Error('Локальные данные были очищены во время обмена. Записи не заменены.');
   if(localStorage.getItem(baseKey)!==beforeBase){repeat=true;return}
+  if(base&&(result.epoch!==base.epoch||result.revision<base.revision||(result.revision===base.revision&&!same(result.data,base.data))))throw Error('Неверная локальная версия: сервер вернул несовместимую версию.');
   if(!canRun()){repeat=true;return}
-  const live=capture(),next=rebase(local,live,result.data);
+  const live=capture();
+  if(!validData(live))throw Error('Неверные локальные записи. Обмен остановлен.');
+  const next=rebase(local,live,result.data);
   if(!next){announce('conflict','Данные изменились во время обмена. Обе копии сохранены.');return}
   const newBase={epoch:result.epoch,revision:result.revision,data:result.data};
   apply(live,next,newBase);lastRevision=result.revision;failures=0;announce('synced');
   repeat=!same(next,result.data);
  }catch(e){
   failures++;
-  if(/очищены|откатить|восстановлены|Неверная локальная версия/.test(String(e?.message||'')))announce('blocked',String(e.message));
+  if(/очищены|откатить|восстановлены|Неверная локальная версия|Неверные локальные записи/.test(String(e?.message||'')))announce('blocked',String(e.message));
   else if(failures>=3&&status!=='conflict'&&status!=='blocked')announce('offline');
  }finally{busy=false;if(repeat)schedule(1500)}
 }
