@@ -40,7 +40,7 @@ function snapshot(){
 }
 async function execute(c){
  const m=music(),s=snapshot();
- if(!m||!s.loaded)return false;
+ if(!m||(!s.loaded&&c.kind!=='select'))return false;
  if((c.kind==='seek'||c.kind==='favorite')&&(s.radio||s.trackId!==c.trackId))return false;
  switch(c.kind){
  case 'play':case 'pause':{
@@ -54,10 +54,35 @@ async function execute(c){
  case 'seek':return m.studioSeek(c.value)===true;
  case 'favorite':return m.setCurrentFavorite(c.value)===true;
  case 'volume':return writeVolume(c.value);
+ case 'select':case 'queue-select':{
+  const row=m.recognitionLibrary?.().find(x=>x.id===c.trackId);
+  if(!row)return false;
+  const ok=c.kind==='select'?m.studioSelect?.(row.file,true):m.queueSelect?.(row.file,true);
+  if(ok!==true)return false;
+  for(let i=0;i<25;i++){const state=snapshot();if(state.trackId===c.trackId&&state.playing)return true;await new Promise(resolve=>setTimeout(resolve,100))}
+  return false;
+ }
+ case 'queue-next':case 'queue-last':case 'queue-remove':{
+  const row=m.recognitionLibrary?.().find(x=>x.id===c.trackId);
+  return !!row&&m.queueFileAction?.(row.file,c.kind.slice(6))===true;
+ }
+ case 'queue-clear':return m.queueFileAction?.(null,'clear')===true;
  default:return false;
  }
 }
-function stopLocal(){token=null;ack=null;clearInterval(beatTimer);beatTimer=null}
+let catalogSignature='',catalogCheckAt=0;
+function stopLocal(){catalogSignature='';catalogCheckAt=0;token=null;ack=null;clearInterval(beatTimer);beatTimer=null}
+async function publishCatalog(activeToken){
+ if(Date.now()-catalogCheckAt<1800)return;
+ catalogCheckAt=Date.now();
+ const m=music();if(!m)return;
+ const rows=(m.browseTracks?.()||[]).slice(0,1000).map(x=>({id:x.artKey,title:x.title,artist:x.artist,album:x.album,favorite:x.favorite}));
+ const q=m.queueSnapshot?.(),items=q?[q.current,...q.upcoming].filter(Boolean).slice(0,1000):[];
+ const signature=JSON.stringify([rows,items]);
+ if(signature===catalogSignature)return;
+ const response=await request('connect-publish',{token:activeToken,catalog:rows,queue:items});
+ if(response.online&&token===activeToken)catalogSignature=signature;
+}
 async function heartbeat(){
  if(!token||beatBusy)return;
  beatBusy=true;const activeToken=token,oldAck=ack;
@@ -67,6 +92,7 @@ async function heartbeat(){
   if(!r.online||r.invalid){stopLocal();paintPC();if(view)view.status.textContent=consent?'Восстанавливаем подключение…':'Управление отключено.';return}
   ack=null;
   if(r.command){let ok=false;try{ok=await execute(r.command)}catch{}if(token===activeToken)ack={id:r.command.id,ok}}
+  if(token===activeToken&&!ack)await publishCatalog(activeToken);
  }catch{}finally{beatBusy=false;if(token===activeToken&&ack&&ack!==oldAck)void heartbeat()}
 }
 function paintPC(){
@@ -102,59 +128,6 @@ async function toggleReceiver(){
   else{await releaseReceiver();v.status.textContent='Разрешение отозвано.'}
  }finally{v.enable.disabled=false;paintPC()}
 }
-function clock(s){const n=Math.max(0,Math.floor(s||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
-function disableRemote(){
- if(!view||pc)return;
- for(const b of [view.play,view.prev,view.next,view.favorite,view.seek,view.volume])b.disabled=true;
-}
-function paintRemote(r){
- if(!view||pc)return;
- remote=r;const s=r.state||{};
- view.detail.textContent=r.online?'Компьютер · подключён':'Компьютер не подключён';
- view.track.textContent=s.title||'Нет выбранной песни';view.artist.textContent=s.artist||'';
- view.play.dataset.playing=String(!!s.playing);view.play.setAttribute('aria-label',s.playing?'Пауза':'Воспроизвести');view.favorite.setAttribute('aria-pressed',String(!!s.favorite));view.favorite.setAttribute('aria-label',s.favorite?'Убрать из избранного':'В избранное');view.detail.dataset.online=String(!!r.online);
- view.elapsed.textContent=clock(s.position);view.remaining.textContent='−'+clock(Math.max(0,(s.duration||0)-(s.position||0)));
- if(!r.pending&&!commandId&&queuedSlider?.kind!=='seek'&&!view.seek.matches(':active'))paintRange(view.seek,s.duration?Math.min(1,s.position/s.duration):0);
- if(!r.pending&&!commandId&&queuedSlider?.kind!=='volume'&&!view.volume.matches(':active'))paintRange(view.volume,s.volume??0);
- if(commandId&&r.last?.id===commandId){message=r.last.status==='applied'?'':r.last.status==='failed'?'Компьютер не выполнил команду.':'Команда истекла.';commandId=null}
- if(!r.online){commandId=null;queuedSlider=null;message='Компьютер недоступен. Проверь, что SEYVEO запущен и управление разрешено.'}
- else if(!s.loaded)message='Открой или добавь музыку на ПК.';
- else if(r.pending)message='';
- else if(!commandId&&message==='Компьютер недоступен. Проверь, что SEYVEO запущен и управление разрешено.')message='';
- view.status.textContent=message;
- const disabled=!r.online||!s.loaded;
- view.play.disabled=disabled;view.prev.disabled=view.next.disabled=disabled||!s.canNavigate;
- view.seek.disabled=disabled||s.radio||!s.duration;view.favorite.disabled=disabled||s.radio||!s.trackId;view.volume.disabled=disabled;
- view.status.setAttribute('aria-busy',String(!!r.pending));
-}
-async function readRemote(){
- if(!d?.open||pc||busy||document.hidden)return;
- busy=true;const current=d;
- try{const r=await request('connect-read');if(d===current)paintRemote(r)}
- catch{if(d===current&&view){view.status.textContent='Нет связи с сервером.';disableRemote()}}
- finally{busy=false;flushSlider()}
-}
-function flushSlider(){
- if(!d?.open||busy||!remote?.online||remote.pending||!queuedSlider)return;
- const q=queuedSlider;queuedSlider=null;
- if(q.kind==='seek'&&q.trackId!==remote.state?.trackId)return;
- void send(q.kind,q.value);
-}
-async function send(kind,value){
- if(!remote?.online||!remote.state?.loaded)return;
- if(busy||remote.pending){
-  if(kind==='volume'||kind==='seek')queuedSlider={kind,value,trackId:remote.state.trackId};
-  return;
- }
- busy=true;const current=d,s=remote.state||{};
- view.status.textContent='';
- try{
-  const r=await request('connect-command',{kind,value,trackId:s.trackId||''});
-  if(d!==current)return;
-  commandId=r.commandId||null;message=r.error||'';paintRemote(r);
- }catch(e){if(d===current&&view){view.status.textContent=e.message;queuedSlider=null}}
- finally{busy=false;flushSlider();if(d===current)void readRemote()}
-}
 // Voice and typed commands use the same authenticated receiver and acknowledgements.
 // Read actual receiver state, independent of whether the remote dialog is open.
 async function deviceState(){
@@ -162,18 +135,18 @@ async function deviceState(){
  return {online:data.online===true,state:data.state||null};
 }
 let voiceBusy=false;
-async function voiceCommand(kind,value){
+async function voiceCommand(kind,value,explicitTrackId){
  if(voiceBusy)return {status:'error',message:'Предыдущая команда ещё выполняется.'};
  voiceBusy=true;
  try{
   const read=await request('connect-read'),s=read.state||{};
   if(kind==='status')return {status:'answer',message:read.online?'Компьютер подключён к SEYVEO.':'Компьютер сейчас не подключён к SEYVEO.'};
   if(!read.online)return {status:'error',message:'Компьютер сейчас недоступен. Проверь, что SEYVEO запущен и управление разрешено.'};
-  if(!s.loaded)return {status:'error',message:'На компьютере ещё не выбрана музыка.'};
+  if(!s.loaded&&kind!=='select')return {status:'error',message:'На компьютере ещё не выбрана музыка.'};
   if(kind==='volume-status')return {status:'answer',message:'Громкость на компьютере — '+Math.round(s.volume*100)+' процентов.'};
   if(read.pending)return {status:'error',message:'Предыдущая команда ещё выполняется. Попробуй ещё раз.'};
   if(kind==='quieter'||kind==='louder'){value=Math.max(0,Math.min(1,s.volume+(kind==='quieter'?-.1:.1)));kind='volume'}
-  const sent=await request('connect-command',{kind,value,trackId:s.trackId||''});
+  const sent=await request('connect-command',{kind,value,trackId:explicitTrackId||s.trackId||''});
   if(!sent.commandId)return {status:'error',message:sent.error||'Не удалось отправить команду.'};
   for(let i=0;i<18;i++){
    await new Promise(resolve=>setTimeout(resolve,550));
@@ -189,53 +162,76 @@ async function voiceCommand(kind,value){
  }catch{return {status:'error',message:'Нет связи с SEYVEO Connect.'}}
  finally{voiceBusy=false}
 }
+// One remote target for every existing music surface. No second playback UI.
+let selected='local',current=null,library=[],remoteQueue=[],catalogVersion=null,refreshBusy=false,refreshTimer=0,actionBusy=false,sliderTimer=0,sliderJob=null,epoch=0;
+const notify=()=>{music()?.refreshDevice?.();document.dispatchEvent(new CustomEvent('seyveo:connect-state'));};
+async function readRows(isQueue,version){
+ const rows=[];
+ for(let offset=0;offset<1000;offset+=100){
+  const page=await request('connect-catalog',{offset,queue:isQueue});
+  if(!page.online||page.version!==version)throw Error('Каталог обновился.');
+  rows.push(...page.items);if(rows.length>=page.total||page.items.length===0)break;
+ }
+ return rows;
+}
+async function refreshTarget(){
+ if(selected!=='pc'||refreshBusy||document.hidden)return;
+ refreshBusy=true;const generation=epoch;
+ try{
+  const data=await request('connect-read');if(generation!==epoch)return;
+  const version=data.catalogVersion;
+  if(data.online&&version!==catalogVersion){
+   try{const rows=await readRows(false,version),next=await readRows(true,version);if(generation!==epoch)return;
+    library=rows.map((r,i)=>({...r,artKey:r.id,index:i,saved:false,addedAt:0,playedAt:0,genreTags:[]}));remoteQueue=next;catalogVersion=version;
+   }catch{}
+  }
+  if(generation!==epoch)return;
+  current=data;notify();
+ }catch{if(generation===epoch){current={online:false,state:current?.state||null};notify()}}
+ finally{refreshBusy=false}
+}
+function selectDevice(target){
+ if(pc||!['local','pc'].includes(target))return false;
+ if(target===selected){if(target==='pc')void refreshTarget();return true}
+ ++epoch;clearTimeout(sliderTimer);sliderJob=null;
+ if(target==='pc'&&!audio.paused)audio.pause();
+ selected=target;current=null;library=[];remoteQueue=[];catalogVersion=null;
+ clearInterval(refreshTimer);refreshTimer=0;
+ if(target==='pc'){refreshTimer=setInterval(()=>void refreshTarget(),1200);void refreshTarget()}
+ notify();return true;
+}
+function targetState(){return selected==='pc'?{online:current?.online===true,state:current?.state||null,library,queue:remoteQueue,loading:!current||!!current.online&&catalogVersion!==current.catalogVersion}:null}
+async function dispatch(kind,value,id){
+ if(selected!=='pc'||actionBusy)return false;
+ actionBusy=true;const generation=epoch;
+ try{const result=await voiceCommand(kind,value,id);if(generation===epoch&&result.status!=='saved'&&result.status!=='answer')music()?.deviceMessage?.(result.message);return result.status==='saved'}
+ finally{actionBusy=false;if(generation===epoch)void refreshTarget()}
+}
+function control(kind,value,id){
+ if(selected!=='pc')return false;
+ if(kind==='seek'||kind==='volume'){
+  sliderJob={kind,value,id};clearTimeout(sliderTimer);
+  const flush=()=>{if(!sliderJob||selected!=='pc')return;if(actionBusy){sliderTimer=setTimeout(flush,150);return}const job=sliderJob;sliderJob=null;void dispatch(job.kind,job.value,job.id)};
+  sliderTimer=setTimeout(flush,180);return true;
+ }
+ if(actionBusy){music()?.deviceMessage?.('Предыдущая команда ещё выполняется.');return false}
+ void dispatch(kind,value,id);return true;
+}
 function el(tag,txt='',cls=''){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}
 function action(txt,fn){const b=el('button',txt);b.type='button';b.onclick=fn;return b}
-const shapes={
- previous:'<path d="M12 6.5 Q12 5.05 10.7 5.92 L2.95 11.08 Q1.57 12 2.95 12.92 L10.7 18.08 Q12 18.95 12 17.5 Z M22 6.5 Q22 5.05 20.7 5.92 L12.95 11.08 Q11.57 12 12.95 12.92 L20.7 18.08 Q22 18.95 22 17.5 Z"/>',
- next:'<path d="M2 6.5 Q2 5.05 3.3 5.92 L11.05 11.08 Q12.43 12 11.05 12.92 L3.3 18.08 Q2 18.95 2 17.5 Z M12 6.5 Q12 5.05 13.3 5.92 L21.05 11.08 Q22.43 12 21.05 12.92 L13.3 18.08 Q12 18.95 12 17.5 Z"/>',
- play:'<path class="sv-mconnect-play-icon" d="M7.5 6.1 Q7.5 4.5 8.95 5.4 L18.05 11 Q19.65 12 18.05 13 L8.95 18.6 Q7.5 19.5 7.5 17.9 Z"/><path class="sv-mconnect-pause-icon" d="M7.1 3.2h2.5a1 1 0 0 1 1 1v15.6a1 1 0 0 1-1 1H7.1a1 1 0 0 1-1-1V4.2a1 1 0 0 1 1-1zM14.4 3.2h2.5a1 1 0 0 1 1 1v15.6a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1V4.2a1 1 0 0 1 1-1z"/>',
- favorite:'<path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2-4.6-4.4 6.3-.9Z" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>',
- quiet:'<path d="M4 10h3l5-4v12l-5-4H4z"/>',
- loud:'<path d="M2 10h3l5-4v12l-5-4H2z"/><path d="M13 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" stroke="currentColor" fill="none" stroke-width="1.55" stroke-linecap="round"/>'
-};
-function glyph(kind){return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+shapes[kind]+'</svg>'}
-function transport(kind,label,fn){const b=action('',fn);b.dataset.transport=kind;b.setAttribute('aria-label',label);b.innerHTML=glyph(kind);return b}
-function paintRange(input,value){input.value=value;input.style.setProperty('--sv-progress',(Number(input.value)*100)+'%')}
-function range(label,fn){
- const wrap=el('div','','sv-mconnect-range'),input=el('input');input.type='range';input.min='0';input.max='1';input.step='.01';input.disabled=true;input.setAttribute('aria-label',label);paintRange(input,0);
- input.addEventListener('input',()=>paintRange(input,Number(input.value)));input.addEventListener('change',()=>fn(Number(input.value)));wrap.append(input);return {wrap,input};
-}
 function open(options={}){
+ if(!pc){selectDevice('pc');return true}
  if(d?.open)return;
  const opener=options.opener;
  const dialog=el('dialog','','sv-mconnect-dialog');d=dialog;
- const body=el('div','','sv-mconnect-body'),head=el('header'),grip=action('',()=>{if(dialog.open)dialog.close()});
- grip.className='sv-mconnect-grip';grip.setAttribute('aria-label','Закрыть меню');
- const gripLine=el('span');gripLine.setAttribute('aria-hidden','true');grip.append(gripLine);
- let drag=null;
- grip.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{grip.setPointerCapture(e.pointerId)}catch{}});
- grip.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const down=e.clientY-drag.y,side=Math.abs(e.clientX-drag.x);drag=null;if(down>32&&down>side&&dialog.open)dialog.close()});
- grip.addEventListener('pointercancel',()=>{drag=null});
- const heading=el('strong','SEYVEO Connect');heading.id='svMConnectHeading';dialog.setAttribute('aria-labelledby',heading.id);head.append(grip,heading);body.append(head);
- dialog.addEventListener('click',e=>{if(e.target===dialog){const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close()}});
- view={detail:el('p','','sv-mconnect-detail'),status:el('p','','sv-mconnect-status')};view.status.setAttribute('role','status');body.append(view.detail);
- if(pc){
-  view.enable=action('',toggleReceiver);view.enable.className='sv-mconnect-primary';body.append(view.enable,el('p','Звук остаётся на компьютере. Браузер должен быть открыт.','sv-mconnect-detail'));paintPC();
- }else{
-  dialog.classList.add('sv-mconnect-remote');view.track=el('h2','Нет выбранной песни');view.artist=el('p','','sv-mconnect-artist');const info=el('div','','sv-mconnect-track');info.append(view.track,view.artist);body.append(info);
-  const seek=range('Позиция',v=>send('seek',v));view.seek=seek.input;const timeline=el('div','','sv-mconnect-timeline'),times=el('div','','sv-mconnect-times');view.elapsed=el('small','0:00');view.remaining=el('small','−0:00');times.append(view.elapsed,view.remaining);timeline.append(seek.wrap,times);body.append(timeline);
-  const row=el('div','','sv-mconnect-controls');
-  view.prev=transport('previous','Предыдущий трек',()=>send('previous'));view.play=transport('play','Воспроизвести',()=>send(remote?.state?.playing?'pause':'play'));view.next=transport('next','Следующий трек',()=>send('next'));view.favorite=transport('favorite','В избранное',()=>send('favorite',!remote?.state?.favorite));
-  view.prev.setAttribute('aria-label','Предыдущий трек');view.next.setAttribute('aria-label','Следующий трек');
-  row.append(view.prev,view.play,view.next);info.append(view.favorite);body.append(row);
-  const volume=range('Громкость плеера ПК',v=>send('volume',v));view.volume=volume.input;const volumeRow=el('div','','sv-mconnect-volume');const quiet=el('span'),loud=el('span');quiet.innerHTML=glyph('quiet');loud.innerHTML=glyph('loud');volumeRow.append(quiet,volume.wrap,loud);body.append(volumeRow);
-  disableRemote();view.detail.textContent='Поиск компьютера…';
- }
- body.append(view.status);dialog.append(body);document.body.append(dialog);
- dialog.addEventListener('close',()=>{clearInterval(pollTimer);pollTimer=null;view=null;d=null;remote=null;queuedSlider=null;commandId=null;message='';dialog.remove();opener?.focus?.({preventScroll:true})},{once:true});
- try{dialog.showModal()}catch{dialog.remove();d=null;view=null;return}
- if(!pc){void readRemote();pollTimer=setInterval(()=>void readRemote(),900)}
+ const body=el('div','','sv-mconnect-body'),head=el('header'),grip=action('',()=>dialog.close());
+ grip.className='sv-mconnect-grip';grip.setAttribute('aria-label','Закрыть меню');grip.append(el('span'));
+ head.append(grip,el('strong','SEYVEO Connect'));body.append(head);
+ view={detail:el('p','','sv-mconnect-detail'),status:el('p','','sv-mconnect-status')};
+ view.enable=action('',toggleReceiver);view.enable.className='sv-mconnect-primary';body.append(view.detail,view.enable,view.status);paintPC();
+ dialog.append(body);document.body.append(dialog);
+ dialog.addEventListener('close',()=>{view=null;d=null;dialog.remove();opener?.focus?.({preventScroll:true})},{once:true});
+ try{dialog.showModal()}catch{dialog.remove();d=null;view=null}
 }
 const css=el('style');css.textContent=`
 html body .sv-mconnect-dialog{position:fixed;inset:auto 16px 16px auto;margin:0;width:min(410px,calc(100vw - 32px));max-width:none;max-height:calc(100% - 32px);overflow:auto;box-sizing:border-box;border:0;border-radius:26px;padding:0;background:#f8f9fa;color:#202728;box-shadow:0 12px 40px #172a3826;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -298,7 +294,7 @@ home.insertBefore(entry(),home.querySelector('#svMusicWelcome')||home.firstChild
 // A remote controller is not a music source. Keep a direct player shortcut.
 const queue=$('svNowQueue'),tools=queue?.parentElement;
 if(tools){const shortcut=entry(true);shortcut.id='svNowDeviceConnect';tools.insertBefore(shortcut,queue)}
-window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,voiceCommand,deviceState,isLocalReceiver:()=>pc,receiverActive:()=>!!token});
+window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,voiceCommand,deviceState,isLocalReceiver:()=>pc,receiverActive:()=>!!token,selectDevice,selectedDevice:()=>selected,targetState,control});
 if(pc){
  consent=readConsent();
  window.addEventListener('storage',e=>{
