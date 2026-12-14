@@ -1,5 +1,6 @@
 """Build and query the SEYVEO local search index using Python and SQLite FTS5."""
 import argparse
+import hashlib
 import json
 import re
 import sqlite3
@@ -12,8 +13,11 @@ def build(db, source):
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS pages USING fts5(url UNINDEXED, title, text, tokenize='unicode61')")
         conn.execute("CREATE TABLE IF NOT EXISTS page_meta(url TEXT PRIMARY KEY, fetched_at REAL, archive INTEGER NOT NULL DEFAULT 0)")
-        if "archive" not in {row[1] for row in conn.execute("PRAGMA table_info(page_meta)")}:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(page_meta)")}
+        if "archive" not in columns:
             conn.execute("ALTER TABLE page_meta ADD COLUMN archive INTEGER NOT NULL DEFAULT 0")
+        if "content_digest" not in columns:
+            conn.execute("ALTER TABLE page_meta ADD COLUMN content_digest BLOB")
         with open(source, encoding="utf-8") as file:
             for line in file:
                 try:
@@ -32,7 +36,7 @@ def build(db, source):
                         fetched = None
                 except (ValueError, TypeError, OverflowError):
                     fetched = None
-                previous = conn.execute("SELECT fetched_at,archive FROM page_meta WHERE url=?", (url,)).fetchone()
+                previous = conn.execute("SELECT fetched_at,archive,content_digest FROM page_meta WHERE url=?", (url,)).fetchone()
                 # Archive imports must not overwrite live or newer captures.
                 # A legacy entry without a known date is also protected.
                 if item.get("archive") is True:
@@ -43,9 +47,22 @@ def build(db, source):
                         continue
                 elif previous and not previous[1] and previous[0] is not None and (fetched is None or previous[0] > fetched):
                     continue
+                # V94: do not retokenize or rewrite unchanged documents.
+                # A length prefix prevents ambiguity between title and body.
+                digest = hashlib.sha256()
+                title_bytes = title.encode("utf-8", errors="surrogatepass")
+                digest.update(len(title_bytes).to_bytes(4, "big"))
+                digest.update(title_bytes)
+                digest.update(body.encode("utf-8", errors="surrogatepass"))
+                fingerprint = digest.digest()
+                archive = int(item.get("archive") is True)
+                if previous and previous[2] == fingerprint:
+                    if previous[:2] != (fetched, archive):
+                        conn.execute("UPDATE page_meta SET fetched_at=?,archive=? WHERE url=?", (fetched,archive,url))
+                    continue
                 conn.execute("DELETE FROM pages WHERE url=?", (url,))
                 conn.execute("INSERT INTO pages(url,title,text) VALUES(?,?,?)", (url,title,body))
-                conn.execute("INSERT OR REPLACE INTO page_meta(url,fetched_at,archive) VALUES(?,?,?)", (url,fetched,int(item.get("archive") is True)))
+                conn.execute("INSERT OR REPLACE INTO page_meta(url,fetched_at,archive,content_digest) VALUES(?,?,?,?)", (url,fetched,archive,fingerprint))
 
 # V92: bounded lexical retrieval, not semantic or factual verification.
 _QUERY_FILLERS = frozenset('как что где когда какой какая какие такое пожалуйста расскажи покажи найди поищи в на и для по о об с из the a an how to what is'.split())
