@@ -20,7 +20,7 @@
   if(!rows.length)return 'В локальной библиотеке пока нет подходящих материалов.';
   return 'Нашла в локальной библиотеке. '+rows.map(x=>{
    const saved=x.kind==='saved-public-research';
-   return String(x.title||'Материал').slice(0,140)+'. '+String(x.excerpt||'').slice(0,220)+' Источник: '+String(x.source||'локальная библиотека').slice(0,200)+(saved?' Получено '+String(x.receivedAt||'').slice(0,10)+'. Не проверено, актуальность нужно уточнить.':'.');
+   return String(x.title||'Материал').slice(0,140)+'. '+String(x.excerpt||'').slice(0,220)+' Источник: '+String(x.source||'локальная библиотека').slice(0,200)+(saved?' Получено '+String(x.receivedAt||'').slice(0,10)+(validPublished(x.publishedAt,new Date())?'; опубликовано '+x.publishedAt:'. Дата публикации неизвестна')+'. Не проверено, актуальность нужно уточнить.':'.');
   }).join(' ')+' Интернет для этого ответа не использовала.';
  }
  async function handleMemory(raw,{signal}={}){
@@ -194,6 +194,20 @@
   const d=new Date(value+'T00:00:00Z');
   return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value&&value<=now.toISOString().slice(0,10)?value:'';
  }
+ // A publication date is not a fact-check or the date of the underlying event.
+ function freshnessEvidence(rows,query='',now=new Date()){
+  const timeSensitive=/(?:сегодня|вчера|завтра|сейчас|актуальн|свеж|последн|текущ|курс валют|курс доллар|курс евро|погод|прогноз|пробк|цены|стоимость|расписани)/iu.test(query);
+  const dated=rows.map(row=>validPublished(row.publishedAt,now)).filter(Boolean).sort();
+  const unknown=rows.length-dated.length;
+  const ageDays=dated.length?Math.floor((Date.parse(now.toISOString().slice(0,10)+'T00:00:00Z')-Date.parse(dated[dated.length-1]+'T00:00:00Z'))/86400000):null;
+  const spreadDays=dated.length>1?Math.round((Date.parse(dated[dated.length-1])-Date.parse(dated[0]))/86400000):0;
+  let message='';
+  if(timeSensitive&&unknown)message+=' У '+unknown+' из '+rows.length+' материалов нет подтверждённой даты публикации.';
+  if(timeSensitive&&ageDays!==null&&ageDays>0)message+=' Самая поздняя известная дата публикации — '+dated[dated.length-1]+'. Это не подтверждает актуальность на сегодня.';
+  if(timeSensitive&&ageDays===0)message+=' Есть материал с сегодняшней датой публикации, но это не доказывает актуальность самого факта.';
+  if(dated.length>1&&spreadDays>=30)message+=' Даты публикации различаются более чем на месяц; сведения могут относиться к разным периодам.';
+  return {timeSensitive,unknown,ageDays,spreadDays,message};
+ }
  function analyzeEvidence(payload,query='',now=new Date()){
   if(payload?.status!=='results'||!Array.isArray(payload.results))return {rows:[],selected:[],repeated:[],differences:[],domainCount:0};
   const rows=[],seen=new Set();
@@ -268,7 +282,7 @@
    if(domainCount===1)message+=' Пока есть только один сайт.';
    else message+=' Это разные выдержки; совпадение фактов по ним не установлено.';
   }
-  return {status:'answer',message:message+' Полные статьи не проверяла.',results:rows,analysis:{domainCount,repeated:repeated.length,possibleNumericDifferences:differences.length}};
+  return {status:'answer',message:message+freshnessEvidence(rows,query).message+' Полные статьи не проверяла.',results:rows,analysis:{domainCount,repeated:repeated.length,possibleNumericDifferences:differences.length}};
  }
  // Extract a bounded, relevant part of real provider text; never invent a summary.
  function summarizeDeep(payload,topic=''){
@@ -297,7 +311,7 @@
   const message='Изучила доступный текст по теме. '+rows.map(row=>{
    const type=row.readingKind==='wikipedia-article'?'Текст статьи Wikipedia':'Расширенные выдержки Brave';
    return type+', '+row.domain+': «'+row.excerpt+'».'+(row.readingTruncated?' Текст был ограничен по объёму.':'');
-  }).join(' ')+' Это цитаты из доступного текста. Независимую проверку фактов не выполняла.';
+  }).join(' ')+freshnessEvidence(rows,topic).message+(base.analysis?.possibleNumericDifferences?' В поисковых выдержках обнаружены возможные расхождения в цифрах; их причины не установлены.':'')+' Это цитаты из доступного текста. Независимую проверку фактов не выполняла.';
   return {status:'answer',message,results:base.results,reading:{sources:rows.length,types:rows.map(r=>r.readingKind),truncated:rows.some(r=>r.readingTruncated)}};
  }
  async function searchVoice(raw,{signal}={}){
@@ -328,5 +342,5 @@
    return {status:signal?.aborted?'cancelled':'unavailable',message:signal?.aborted?'Поиск остановлен.':'Поисковый сервер сейчас недоступен. Не могу проверить информацию.',results:[]};
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
- window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence,summarizeDeep,memoryIntent,handleMemory,localMemoryAnswer});
+ window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence,freshnessEvidence,summarizeDeep,memoryIntent,handleMemory,localMemoryAnswer});
 })();
