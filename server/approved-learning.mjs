@@ -20,7 +20,8 @@ export async function learningStats(){const rows=await read();return {count:rows
 export async function findApprovedExamples(question){
  const q=clean(question,4000).toLowerCase();
  const terms=new Set(q.match(/[а-яёa-z0-9]{3,}/gi)||[]);
- if(!terms.size)return '';
+ // Fewer than two distinct words cannot satisfy the existing overlap threshold.
+ if(terms.size<2)return '';
  const rows=await read();
  const ranked=rows.map(row=>{
   const words=new Set(row.question.toLowerCase().match(/[а-яёa-z0-9]{3,}/gi)||[]);
