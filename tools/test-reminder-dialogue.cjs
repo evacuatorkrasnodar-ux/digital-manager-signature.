@@ -44,4 +44,7 @@ for(const [phrase,status,date,time] of answers){
 }
 const half=followup('завтра',pending,now);
 assert.equal(followup('в 8',{title:half.title,date:half.date,time:half.time},now).status,'ready');
-console.log('SEYVEO reminder dialogue: 21 scenarios passed');
+for(const phrase of ['Напомни завтра в 8 в пятницу позвонить маме','Напомни завтра в 8 25 октября позвонить маме','Напомни завтра в 8 25.10.2026 позвонить маме']){
+ const r=fromPhrase(phrase,now);assert.equal(r.status,'clarify',phrase);assert.match(r.message,/одну дату/);
+}
+console.log('SEYVEO reminder dialogue: 24 scenarios passed');
