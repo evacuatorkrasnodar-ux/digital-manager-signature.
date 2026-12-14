@@ -60,12 +60,13 @@ export function createLivingDialogue({
   if(followup)return followup;
   // This lab has no verified playback focus. Never let the base parser bypass it.
   if(spokenExtension&&requiresMusicFocus(raw))return {kind:'clarify',reason:'music-focus-required'};
-  let base=baseRouter.route(raw,options);
+  const routingOptions={...options,questions:initiative?.snapshot().enabled??true};
+  let base=baseRouter.route(raw,routingOptions);
   // Repair unresolved speech only. No assumed playback context.
   if(spokenExtension&&['intelligence','clarify'].includes(base.kind)){
    const candidate=spokenExtension.interpret(raw,{active:options.active,musicFocus:false});
    if(candidate.kind==='known'&&candidate.mode==='normal'&&candidate.text!==raw&&understand(candidate.text)===candidate.intent){
-    const repaired=baseRouter.route(candidate.text,options);
+    const repaired=baseRouter.route(candidate.text,routingOptions);
     if(repaired.kind==='command'&&repaired.intent===candidate.intent)base=repaired;
    }
   }
@@ -79,7 +80,7 @@ export function createLivingDialogue({
    case 'conversation-reply':return {text:route.answer,retain:route.retain};
    case 'expression-reply':case 'initiative-reply':case 'character-reply':case 'confirmation-request':case 'confirmation-cancelled':return {text:route.answer};
    case 'command':return executeCommand({intent:route.intent,text:route.text},{signal});
-   case 'intelligence':return askIntelligence({text:route.text,context:route.context,...(character||initiative?{voiceStyle:{style:character?.snapshot().style||'balanced',humor:character?.snapshot().humor??true,questions:initiative?.snapshot().enabled??true}}:{})},{signal});
+   case 'intelligence':return askIntelligence({text:route.text,context:route.context,...(character||initiative||route.suppressQuestions?{voiceStyle:{style:character?.snapshot().style||'balanced',humor:character?.snapshot().humor??true,questions:route.suppressQuestions?false:(initiative?.snapshot().enabled??true)}}:{})},{signal});
    case 'existing':return existingReply({intent:route.intent,reason:route.reason},{signal});
    case 'clarify':return clarify({reason:route.reason},{signal});
    default:throw new Error('Unsupported voice route');
