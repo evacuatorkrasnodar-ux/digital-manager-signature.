@@ -1326,12 +1326,12 @@ function qualifiesFullCover(probe,file){
  }catch{return false}
 }
 function showArtwork(){
- if(!coverDataURL)return;
+ if(remoteDevice()||!coverDataURL)return;
  const candidate=coverDataURL,version=selectVersion,file=tracks[index];
  // Never show a candidate at full size until its decoded pixels pass.
  const probe=new Image();
  probe.onload=()=>{
-  if(coverDataURL!==candidate||version!==selectVersion||tracks[index]!==file)return;
+  if(remoteDevice()||coverDataURL!==candidate||version!==selectVersion||tracks[index]!==file)return;
   if(file&&!file.radio&&!trackThumbnails.has(file)){
    try{
     const canvas=document.createElement('canvas');canvas.width=160;canvas.height=160;
@@ -2449,7 +2449,7 @@ function paintDevice(){
  const target=remoteDevice();if(!target)return;
  const s=target.state||{},loaded=!!s.loaded,playing=target.online&&!!s.playing;
  page.dataset.connectTarget='pc';
- const key=JSON.stringify([target.online,s.trackId,s.title,s.artist,loaded,playing,s.radio,s.favorite,s.canNavigate,target.loading]);
+ const key=JSON.stringify([target.online,s.trackId,s.title,s.artist,loaded,playing,s.radio,s.favorite,s.canNavigate,target.loading,location.hash,page.dataset.musicView,miniDismissed]);
  const libraryChanged=deviceLibraryRows!==target.library,queueChanged=deviceQueueRows!==target.queue;
  if(key!==devicePaintKey||libraryChanged){
   devicePaintKey=key;deviceLibraryRows=target.library;
