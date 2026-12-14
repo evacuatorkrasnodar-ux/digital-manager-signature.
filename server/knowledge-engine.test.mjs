@@ -66,3 +66,28 @@ test('context retains complete cited blocks and signals limits of approval',()=>
  assert.equal(result.includes('Документ 2'),false);
  assert.equal(knowledgeContext([{title:'Без источника',text:'Текст'}]),'');
 });
+
+test('complementary terms win close secondary matches without displacing strongest result',()=>{
+ const rows=[
+  {id:'a:0',title:'сабвуфер задержка полярность',source:'A',text:'сабвуфер задержка полярность'},
+  {id:'b:0',title:'сабвуфер задержка',source:'B',text:'сабвуфер задержка'},
+  {id:'c:0',title:'громкость клиппинг',source:'C',text:'громкость клиппинг'}
+ ];
+ const result=retrieveKnowledge('сабвуфер задержка полярность громкость клиппинг',rows,{limit:2});
+ assert.deepEqual(result.map(x=>x.id),['a:0','c:0']);
+ assert.equal(result[1].score,0.4);
+});
+test('complementary but much weaker source does not outrank a strong one',()=>{
+ const rows=[
+  {id:'a:0',title:'сабвуфер задержка полярность сцена',source:'A',text:'сабвуфер задержка полярность сцена'},
+  {id:'b:0',title:'сабвуфер задержка полярность',source:'B',text:'сабвуфер задержка полярность'},
+  {id:'c:0',title:'громкость клиппинг',source:'C',text:'громкость клиппинг'}
+ ];
+ assert.deepEqual(retrieveKnowledge('сабвуфер задержка полярность сцена громкость клиппинг',rows,{limit:2}).map(x=>x.id),['a:0','b:0']);
+});
+test('source synthesis does not claim independent confirmation or measured diagnosis',()=>{
+ const context=knowledgeContext([{title:'Памятка',source:'SEYVEO',text:'Общие сведения о звуке.'}]);
+ assert.match(context,/не являются независимыми подтверждениями/);
+ assert.match(context,/Отделяй сведения источников от собственного вывода/);
+ assert.match(context,/без исходных данных/);
+});
