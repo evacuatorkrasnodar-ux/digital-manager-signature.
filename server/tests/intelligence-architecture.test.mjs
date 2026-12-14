@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FELIX_CAPABILITIES,intelligenceCatalog,intelligencePlan,INTELLIGENCE_VERSION}
+import {SAYVI_CAPABILITIES,intelligenceCatalog,intelligencePlan,INTELLIGENCE_VERSION}
  from '../intelligence/architecture.mjs';
 
 test('entire architecture is available as a consistent immutable registry',()=>{
@@ -17,8 +17,8 @@ test('entire architecture is available as a consistent immutable registry',()=>{
   'voice','integrations','security','knowledge','intelligence','dialogue']){
   assert.ok(names.includes(section),section);
  }
- assert.ok(FELIX_CAPABILITIES.every(c=>c.executionEnabled===false&&c.automaticAccess===false));
- assert.ok(FELIX_CAPABILITIES.every(c=>c.readiness==='blueprint'||c.readiness==='prototype'||c.readiness==='server-adapter'));
+ assert.ok(SAYVI_CAPABILITIES.every(c=>c.executionEnabled===false&&c.automaticAccess===false));
+ assert.ok(SAYVI_CAPABILITIES.every(c=>c.readiness==='blueprint'||c.readiness==='prototype'||c.readiness==='server-adapter'));
 });
 test('business planning is a preview, never an actual market research',()=>{
  const plan=intelligencePlan('Хочу открыть кафе, помоги с бизнес-планом',
@@ -62,7 +62,7 @@ test('dangerous operations stay blocked regardless of model availability',()=>{
  }
 });
 test('unconnected models are disclosed, not fabricated',()=>{
- const plan=intelligencePlan('Привет, Филя',{allowCloud:false},{local:false,cloud:false});
+ const plan=intelligencePlan('Привет, Сэйви',{allowCloud:false},{local:false,cloud:false});
  assert.equal(plan.intelligence.route,'unavailable');
  assert.equal(plan.intelligence.localModelConfigured,false);
  assert.equal(plan.intelligence.cloudProviderConfigured,false);
