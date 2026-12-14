@@ -291,7 +291,7 @@ function safe(req){
  // Chrome sets Sec-Fetch-Site: cross-site on a link from ChatGPT.
  // A top-level document navigation is safe to display without CORS.
  return req.method==='GET'&&
-  (pathname==='/'||pathname==='/index.html'||pathname==='/map-test.html'||pathname==='/garage-fps-test.html'||pathname==='/lab/soundlab-v499-limiter-bench.html')&&
+  (pathname==='/'||pathname==='/index.html'||pathname==='/browser.html'||pathname==='/map-test.html'||pathname==='/garage-fps-test.html'||pathname==='/lab/soundlab-v499-limiter-bench.html')&&
   req.headers['sec-fetch-mode']==='navigate'&&
   req.headers['sec-fetch-dest']==='document';
 }
@@ -1206,6 +1206,14 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     console.error('[SEYVEO Sayvi] Could not serve clean chat:',error?.message||error);
     send(res,404,{error:'Новая страница чата не найдена.'});
    }
+   return;
+  }
+  if(req.method==='GET'&&path==='/browser.html'){
+   try{
+    const html=await readFile(resolve(ROOT,'browser.html'));
+    res.writeHead(200,{...HEADERS,'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
+    res.end(html);
+   }catch{send(res,404,{error:'Страница браузера не найдена.'})}
    return;
   }
   if(req.method==='GET'&&(path==='/'||path==='/index.html')){
