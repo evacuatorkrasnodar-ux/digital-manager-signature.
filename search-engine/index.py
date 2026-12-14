@@ -105,6 +105,25 @@ def build(db, source):
                     conn.execute("UPDATE pages SET title=?,text=? WHERE rowid=? AND url=?", (title,body,rowid,url))
                 conn.execute("INSERT OR REPLACE INTO page_meta(url,fetched_at,archive,content_digest,page_rowid) VALUES(?,?,?,?,?)", (url,fetched,archive,fingerprint,rowid))
 
+def compact(db):
+    """Explicit offline maintenance: merge FTS segments and reclaim unused pages.
+    Requires a backup and sufficient free disk space for SQLite VACUUM.
+    Never invoked by normal searches or imports.
+    """
+    from pathlib import Path
+    path = Path(db).resolve()
+    # Do not silently create an empty database when the path is wrong.
+    with closing(sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)) as conn:
+        with conn:
+            conn.execute("INSERT INTO pages(pages) VALUES('integrity-check')")
+            conn.execute("INSERT INTO pages(pages) VALUES('optimize')")
+        conn.execute("VACUUM")
+        with conn:
+            conn.execute("INSERT INTO pages(pages) VALUES('integrity-check')")
+            if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise RuntimeError("SQLite integrity check failed")
+
+
 # V92: bounded lexical retrieval, not semantic or factual verification.
 _QUERY_FILLERS = frozenset('как что где когда какой какая какие такое пожалуйста расскажи покажи найди поищи в на и для по о об с из the a an how to what is'.split())
 _RU_ENDINGS = ('иями','ями','ами','ого','ему','ому','ыми','ими','ить','ать','ять','ую','юю','ая','яя','ое','ее','ые','ие','ой','ей','ый','ий','ов','ев','ам','ям','ах','ях','ом','ем','а','я','у','ю','ы','и','е','о')
@@ -186,11 +205,14 @@ if __name__ == "__main__":
     sub = parser.add_subparsers(dest="command", required=True)
     b = sub.add_parser("build")
     b.add_argument("source")
+    sub.add_parser("compact", help="offline index maintenance; back up first")
     q = sub.add_parser("search")
     q.add_argument("query")
     q.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()
     if args.command == "build":
         build(args.db,args.source)
+    elif args.command == "compact":
+        compact(args.db)
     else:
         print(json.dumps(search(args.db,args.query,args.limit),ensure_ascii=False,indent=2))
