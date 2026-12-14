@@ -32,39 +32,49 @@ test('Roadster curated answer reflects 2026 demonstration, not a stale 2017-only
  assert.match(media,/не доказательство длительного полёта/);
 });
 
-test('Wallet exchange rates are allowed only by the Home connect-src exception',()=>{
- const home=server.slice(server.indexOf('function mapHomeHeaders(){'),server.indexOf('function homePageHeaders(req)'));
- assert.match(home,/const walletRates='https:\/\/www\.cbr-xml-daily\.ru\/daily_json\.js';/);
- assert.match(home,/'connect-src':data\+' '\+walletRates/);
- const base=server.match(/connect-src ([^;]+);/)?.[1];
- assert.ok(base);
- assert.doesNotMatch(base,/cbr-xml-daily/);
-});
-
-test('Music catalog is allowed only by the Home connect-src exception',()=>{
- const home=server.slice(server.indexOf('function mapHomeHeaders(){'),server.indexOf('function homePageHeaders(req)'));
- assert.match(home,/const musicCatalog='https:\/\/itunes\.apple\.com\/search https:\/\/musicbrainz\.org\/ws\/2\/';/);
- assert.match(home,/'connect-src':data\+' '\+walletRates\+' '\+musicCatalog/);
- const base=server.match(/connect-src ([^;]+);/)?.[1];
- assert.ok(base);
- assert.doesNotMatch(base,/itunes\.apple\.com/);
-});
-
-test('Radio catalog and HTTPS media are allowed only on the main Home page',()=>{
- const home=server.slice(server.indexOf('function mapHomeHeaders(){'),server.indexOf('function homePageHeaders(req)'));
- assert.match(home,/const radioCatalog='https:\/\/de1\.api\.radio-browser\.info\/json\/stations\/search https:\/\/nl1\.api\.radio-browser\.info\/json\/stations\/search';/);
- assert.match(home,/'connect-src':data\+' '\+walletRates\+' '\+musicCatalog\+' '\+radioCatalog/);
- assert.match(home,/'media-src':'https:'/);
- const base=server.match(/connect-src ([^;]+);/)?.[1];
- assert.doesNotMatch(base,/radio-browser/);
- assert.match(server,/media-src 'self' blob:;/);
-});
-
-test('English Wikipedia API is allowed only on main Home',()=>{
- const home=server.slice(server.indexOf('function mapHomeHeaders(){'),server.indexOf('function homePageHeaders(req)'));
- assert.match(home,/const knowledgeCatalog='https:\/\/en\.wikipedia\.org\/w\/api\.php';/);
- assert.match(home,/'connect-src':data\+' '\+walletRates\+' '\+musicCatalog\+' '\+radioCatalog\+' '\+knowledgeCatalog/);
- const base=server.match(/connect-src ([^;]+);/)?.[1];
- assert.ok(base);
- assert.doesNotMatch(base,/en\.wikipedia\.org/);
+// Check the real headers instead of coupling the assertions to concatenation syntax.
+import {createRealLocalServer} from '../real-app-local.mjs';
+import {request as httpRequest} from 'node:http';
+function getHeaders(port,path){
+ return new Promise((resolve,reject)=>{
+  const req=httpRequest({hostname:'127.0.0.1',port,path,headers:{host:'127.0.0.1:8790'}},res=>{
+   res.resume();res.on('end',()=>resolve({status:res.statusCode,headers:res.headers}));
+  });
+  req.on('error',reject);req.end();
+ });
+}
+function directive(response,name){
+ const csp=response.headers['content-security-policy'];
+ assert.ok(csp);
+ const part=csp.split(';').find(x=>x.trim().startsWith(name+' '));
+ assert.ok(part,name);
+ return part.trim().split(/\s+/).slice(1);
+}
+test('Home-specific external sources are confined to the actual Home CSP',async t=>{
+ const app=createRealLocalServer();
+ await new Promise((resolve,reject)=>{app.once('error',reject);app.listen(0,'127.0.0.1',resolve)});
+ t.after(()=>new Promise(resolve=>app.close(resolve)));
+ const port=app.address().port;
+ const home=await getHeaders(port,'/');
+ const restricted=await getHeaders(port,'/api/seyveo-live-search-status');
+ const asset=await getHeaders(port,'/manifest.webmanifest');
+ assert.equal(home.status,200);assert.equal(restricted.status,200);assert.equal(asset.status,200);
+ const allowed=[
+  'https://www.cbr-xml-daily.ru/daily_json.js',
+  'https://itunes.apple.com/search','https://musicbrainz.org/ws/2/',
+  'https://de1.api.radio-browser.info/json/stations/search','https://nl1.api.radio-browser.info/json/stations/search',
+  'https://en.wikipedia.org/w/api.php'
+ ];
+ const connect=directive(home,'connect-src');
+ for(const url of allowed)assert.ok(connect.includes(url),url);
+ for(const broad of ['*','https:','https://itunes.apple.com','https://en.wikipedia.org'])assert.ok(!connect.includes(broad),broad);
+ assert.ok(directive(home,'media-src').includes('https:'));
+ for(const response of [restricted,asset]){
+  const base=directive(response,'connect-src');
+  for(const url of allowed)assert.ok(!base.includes(url),url);
+  assert.deepEqual(directive(response,'media-src'),["'self'",'blob:']);
+  assert.deepEqual(directive(response,'object-src'),["'none'"]);
+  assert.deepEqual(directive(response,'frame-ancestors'),["'none'"]);
+  assert.ok(!base.includes('*')&&!base.includes('https:'));
+ }
 });
