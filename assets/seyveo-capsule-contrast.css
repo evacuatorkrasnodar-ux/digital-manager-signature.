@@ -70,3 +70,13 @@ html:root[data-theme="light"] body #seyveoFamilyDialog:not([data-chat-wallpaper=
 @media(prefers-contrast:more){
  :root[data-theme="light"]{--sv-capsule-contrast-face:#dce1e5;--sv-capsule-contrast-rim:#929da6;--sv-capsule-contrast-glint:none}
 }
+
+/* Signature Jade — the existing Work selection only; no extra lens. */
+@layer svCapsuleContrast{
+ html:root[data-theme="light"] body #svWorkShell #svWorkTabs[data-sv-motion-ready]::before,
+ html:root[data-theme="light"] body #svWorkShell #svWorkTabs:not([data-sv-motion-ready]) > button[aria-pressed="true"]{
+ background-color:#216d68!important;
+ background-image:linear-gradient(180deg,rgba(168,217,208,.24),transparent 30%,rgba(9,43,41,.22) 100%),linear-gradient(90deg,#195a56,#216d68 50%,#246f69)!important;
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.32),inset 0 -1px 2px rgba(13,49,46,.34),0 2px 5px rgba(20,55,53,.20)!important;
+ }
+}
