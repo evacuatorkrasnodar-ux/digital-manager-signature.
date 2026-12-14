@@ -8,6 +8,12 @@
  form.append(suggestions);
  let suggestionTimer=null,suggestionRequest=null,suggestionVersion=0,canSuggest=false;
  let searchRequest=null,capabilityRequest=null,aiRequest=null;
+ // V134: use a slower suggestion cadence on constrained connections, not battery polling.
+ let lastSuggestionAt=-Infinity;
+ function suggestionDelay(){
+  const conserving=navigator.connection?.saveData===true||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType);
+  return Math.max(conserving?700:320,(conserving?1400:650)-(performance.now()-lastSuggestionAt));
+ }
  function hideSuggestions(){
   suggestionVersion++;clearTimeout(suggestionTimer);suggestionRequest?.abort();suggestionRequest=null;
   suggestions.hidden=true;suggestions.replaceChildren();
@@ -15,16 +21,19 @@
  function requestSuggestions(){
   hideSuggestions();
   const q=query.value.trim(),last=q.split(' ').pop();
-  if(document.hidden||!canSuggest||button.disabled||q.length>120||!last||last.length<3||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q))return;
+  if(document.hidden||!canSuggest||button.disabled||aiRequest||q.length>120||!last||last.length<3||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q))return;
   const version=suggestionVersion;
   suggestionTimer=setTimeout(async()=>{
+   suggestionTimer=null;
+   if(document.hidden||version!==suggestionVersion||document.activeElement!==query||query.value.trim()!==q||button.disabled||aiRequest)return;
+   lastSuggestionAt=performance.now();
    const controller=new AbortController();suggestionRequest=controller;
    const timeout=setTimeout(()=>controller.abort(),1900);
    try{
     const response=await fetch('/api/seyveo-web-index-suggestions',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q})});
     if(!response.ok)return;
     const data=await response.json();
-    if(document.hidden||version!==suggestionVersion||controller.signal.aborted||query.value.trim()!==q||document.activeElement!==query||button.disabled||!Array.isArray(data.suggestions))return;
+    if(document.hidden||aiRequest||version!==suggestionVersion||controller.signal.aborted||query.value.trim()!==q||document.activeElement!==query||button.disabled||!Array.isArray(data.suggestions))return;
     const rows=[...new Set(data.suggestions)].filter(x=>typeof x==='string'&&x.length<=160&&x.toLowerCase()!==q.toLowerCase()).slice(0,5);
     for(const word of rows){
      const choice=document.createElement('button');choice.type='button';choice.textContent=word;
@@ -34,7 +43,7 @@
     }
     suggestions.hidden=!rows.length;
    }catch{}finally{clearTimeout(timeout);if(suggestionRequest===controller)suggestionRequest=null}
-  },320);
+  },suggestionDelay());
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSuggestions()});
  window.addEventListener('pagehide',()=>{hideSuggestions();searchRequest?.abort();capabilityRequest?.abort();aiRequest?.abort()});
@@ -107,6 +116,7 @@
  aiButton.addEventListener('click',async()=>{
   const q=query.value.trim();
   if(!q||aiButton.disabled)return;
+  hideSuggestions();
   const limit=deadline(120000);aiRequest=limit.controller;
   aiButton.disabled=true;aiAnswer.textContent='Сэйви изучает материалы…';aiSources.replaceChildren();
   try{
