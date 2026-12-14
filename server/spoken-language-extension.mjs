@@ -8,7 +8,11 @@ const aliases=Object.freeze({
  'песню назад':'предыдущий трек','верни предыдущую песню':'предыдущий трек',
  'вруби мне музон':'включи музыку','музычку поставь':'включи музыку',
  'включи музку':'включи музыку','музон выруби':'пауза',
- 'поставь музон на паузу':'пауза','останови эту песню':'пауза'
+ 'поставь музон на паузу':'пауза','останови эту песню':'пауза',
+ 'поставь музычку':'включи музыку','музон поставь':'включи музыку',
+ 'включи музончик':'включи музыку','поставь радио пожалуйста':'включи радио',
+ 'радио поставь':'включи радио','вруби радио':'включи радио',
+ 'радио выключи':'выключи радио','выруби радио':'выключи радио'
 });
 const focusAliases=Object.freeze({
  'давай другую':'следующий трек','давай следующую':'следующий трек',
@@ -21,6 +25,12 @@ const focusAliases=Object.freeze({
 const normalized=raw=>raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е')
  .replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/u,'')
  .replace(/^[\s]+|[.!?\s]+$/gu,'').replace(/[,]+/g,' ').replace(/\s+/g,' ').trim();
+// Bare media controls can also mean navigation, speech volume or a prior topic.
+export function requiresMusicFocus(raw){
+ if(typeof raw!=='string')return false;
+ const q=normalized(raw).replace(/^(?:(?:ну|эм|ээ|э|хм|слушай|так|вот|слышь)\s+){1,4}/u,'').replace(/\s+(?:пожалуйста|плиз|давай)$/u,'');
+ return Object.hasOwn(focusAliases,q)||/^(?:давай )?(?:следующ(?:ий|ая|ую)|предыдущ(?:ий|ая|ую)|друг(?:ой|ую)|назад|дальше|пропусти|переключи|повтори|еще раз|продолжай|продолжи|останови|выключи|включай|стоп|хватит)$/u.test(q)||/^(?:сделай )?(?:(?:чуть(?:[- ]чуть)?|чуток|немного|слегка) )?(?:по)?(?:тише|громче)$/u.test(q);
+}
 export function createSpokenLanguageExtension({understand,understandQuick}){
  if(typeof understand!=='function'||typeof understandQuick!=='function')throw new TypeError('Trusted parsers required');
  function interpret(raw,{active=false,musicFocus=false}={}){
@@ -31,6 +41,12 @@ export function createSpokenLanguageExtension({understand,understandQuick}){
   // Respect negation, conditional language, quotations and questions.
   // Never fix a phrase by deleting a word with semantic meaning.
   const veto=/(?:^|\s)(?:не|если|или|ли|якобы|цитата)(?:\s|$)/u.test(q)||/^(?:а )?(?:как|почему|зачем|что если|скажи как|расскажи как|можно ли|когда|где)(?:\s|$)/u.test(q)||/["«»]/u.test(raw);
+  if(requiresMusicFocus(raw)){
+   if(!musicFocus||veto)return {kind:'unresolved',text:raw,reason:'music-focus-required'};
+   const quick=Object.hasOwn(focusAliases,q)?focusAliases[q]:raw;
+   const intent=understandQuick(quick);
+   return intent?{kind:'known',intent,text:quick,mode:'quick',original:raw}:{kind:'unresolved',text:raw};
+  }
   const direct=understand(raw);
   // Existing trusted non-music social questions are safe; do not broaden them.
   if(direct&&(!veto||! /^(?:music\.|radio\.)/u.test(direct)))return {kind:'known',intent:direct,text:raw,mode:'normal'};
