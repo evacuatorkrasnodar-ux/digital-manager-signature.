@@ -97,6 +97,13 @@ function deliver(text){
  if(/^(?:давай поговорим|давай пообщаемся|поговорим|режим разговора)$/u.test(q)){window.SEYVEO_COMMAND?.clearConversation?.('voice');dialogue=true;reply('Я рядом. Рассказывай.');return}
  let action=null;try{
  const cmd=window.SEYVEO_COMMAND;
+ const device=cmd?.handleConnect?.(phrase);
+ if(device){
+  replying=true;armed=false;clearTimeout(questionTimer);suspend();duck(true);state('Связываюсь с устройством…');
+  const id=++ticket;
+  Promise.resolve(device).then(out=>{if(active&&id===ticket)finishAction(out)}).catch(()=>{if(active&&id===ticket)reply('Нет связи с устройством.')});
+  return;
+ }
  // Explicit name or armed turn may start music, but ambiguous phrases need music context.
  const awaiting=cmd?.hasPendingConversation?.('voice');
  const pending=window.SEYVEO_LOCAL_ACTIONS?.followPendingLocal?.(phrase)||window.SEYVEO_LOCAL_ACTIONS?.beginCreation?.(phrase);
