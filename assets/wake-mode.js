@@ -97,7 +97,7 @@ function deliver(text){
  if(/^(?:давай поговорим|давай пообщаемся|поговорим|режим разговора)$/u.test(q)){window.SEYVEO_COMMAND?.clearConversation?.('voice');dialogue=true;reply('Я рядом. Рассказывай.');return}
  let action=null;try{
  const cmd=window.SEYVEO_COMMAND;
- const device=cmd?.handleConnect?.(phrase);
+ const device=cmd?.handleConnect?.(phrase,{scope:'voice'});
  if(device){
   replying=true;armed=false;clearTimeout(questionTimer);suspend();duck(true);state('Связываюсь с устройством…');
   const id=++ticket;
