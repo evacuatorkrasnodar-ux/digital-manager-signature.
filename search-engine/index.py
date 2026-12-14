@@ -153,6 +153,25 @@ def _orthographic(term):
                     break
     return list(dict.fromkeys(variants))
 
+# V128: translate a single-script query only after normal full retrieval fails.
+_EN_KEYS = "qwertyuiop[]asdfghjkl;'zxcvbnm,.\x60"
+_RU_KEYS = "йцукенгшщзхъфывапролджэячсмитьбюё"
+_TO_RU = str.maketrans(_EN_KEYS, _RU_KEYS)
+_TO_EN = str.maketrans(_RU_KEYS, _EN_KEYS)
+
+def _layout_candidate(query):
+    q = query.strip().lower()
+    # Ignore URLs, numeric identifiers, punctuation-heavy commands, and mixed scripts.
+    if len(q)<4 or len(q)>400 or any(c in q for c in "/\\:@"):
+        return None
+    if re.fullmatch(r"[a-z\[\];',.\x60 ]+", q) and sum(c.isalpha() for c in q)>=4:
+        return q.translate(_TO_RU)
+    if re.fullmatch(r"[а-яё ]+", q) and sum(c.isalpha() for c in q)>=4:
+        candidate = q.translate(_TO_EN)
+        if re.fullmatch(r"[a-z ]+",candidate):
+            return candidate
+    return None
+
 def _relax(term):
     if len(term) >= 6 and re.fullmatch('[а-яё]+', term):
         for ending in _RU_ENDINGS:
@@ -207,6 +226,18 @@ def search(db, query, limit=20):
                     if rows:
                         used, orthographic = alternative, True
                         break
+        corrected_query = None
+        if not rows:
+            candidate = _layout_candidate(query)
+            if candidate:
+                corrected_words = list(dict.fromkeys(_words(candidate)))
+                corrected_terms = [t for t in corrected_words if t not in _QUERY_FILLERS][:12] or corrected_words[:12]
+                if corrected_terms and corrected_terms != terms:
+                    # At most one extra full-match lookup; never OR-search a guess.
+                    rows = list(conn.execute(sql,(expression(corrected_terms," AND "),candidate_limit)))
+                    if rows:
+                        corrected_query = candidate
+                        terms = used = corrected_terms
         if not rows and len(used)>1:
             partial = True
             rows = list(conn.execute(sql,(expression(used," OR "),candidate_limit)))
@@ -232,6 +263,9 @@ def search(db, query, limit=20):
             score = 0.70*visible_coverage+0.30*score
         results.append({"url":url,"label":title or urlsplit(url).hostname,"snippet":snippet,
                         "score":round(score,6),"partial":partial,"fetched_at":fetched,"archive":bool(archived)})
+    if corrected_query is not None:
+        for item in results:
+            item["corrected_query"] = corrected_query
     ordered = sorted(results,key=lambda x:(-x["score"],x["url"]))
     unique = {}
     for item in ordered:
