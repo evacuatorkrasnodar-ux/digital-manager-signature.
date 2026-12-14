@@ -6,8 +6,13 @@ const $=id=>document.getElementById(id),audio=$('sayviMusicAudio'),home=$('svMus
 if(!audio||!home)return;
 const music=()=>window.SEYVEO_MUSIC,pc=['127.0.0.1','localhost'].includes(location.hostname);
 let token=null,ack=null,beatBusy=false,beatTimer=null,d=null,view=null,pollTimer=null,busy=false,remote=null,commandId=null,message='',queuedSlider=null;
-async function request(action,payload={}){
- const r=await fetch('/api/seyveo-shared-profile',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({action,...payload})});
+// The PC remembers its explicit opt-in on this private local browser only.
+const consentKey='seyveo-connect-owner-consent-v1';
+let consent=false,starting=false,suspended=false;
+function readConsent(){try{return localStorage.getItem(consentKey)==='yes'}catch{return false}}
+function saveConsent(value){try{if(value)localStorage.setItem(consentKey,'yes');else localStorage.removeItem(consentKey)}catch{return false}return true}
+async function request(action,payload={},keepalive=false){
+ const r=await fetch('/api/seyveo-shared-profile',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive,headers:{'content-type':'application/json'},body:JSON.stringify({action,...payload})});
  if(!r.ok)throw Error('Нет связи с SEYVEO Connect.');
  return await r.json();
 }
@@ -59,7 +64,7 @@ async function heartbeat(){
  try{
   const r=await request('connect-heartbeat',{token:activeToken,state:snapshot(),ack:oldAck});
   if(token!==activeToken)return;
-  if(!r.online||r.invalid){stopLocal();paintPC();if(view)view.status.textContent='Подключение отключено. Включи его заново.';return}
+  if(!r.online||r.invalid){stopLocal();paintPC();if(view)view.status.textContent=consent?'Восстанавливаем подключение…':'Управление отключено.';return}
   ack=null;
   if(r.command){let ok=false;try{ok=await execute(r.command)}catch{}if(token===activeToken)ack={id:r.command.id,ok}}
  }catch{}finally{beatBusy=false;if(token===activeToken&&ack&&ack!==oldAck)void heartbeat()}
@@ -68,20 +73,34 @@ function paintPC(){
  if(!pc)return;
  for(const b of document.querySelectorAll('[data-sv-music-connect]'))b.setAttribute('aria-pressed',String(!!token));
  if(!view)return;
- view.enable.textContent=token?'Отключить пульт':'Разрешить управление';
- view.detail.textContent=token?'Компьютер подключён. Можно закрыть это окно и управлять с iPhone.':'Открой музыку на ПК, затем разреши управление с телефона.';
+ view.enable.textContent=consent?'Отозвать разрешение':'Разрешить управление';
+ view.detail.textContent=token?'Компьютер подключён. Управляй с iPhone.':consent?'Разрешение сохранено. Восстанавливаем подключение…':'Разреши управление один раз. SEYVEO запомнит этот выбор.';
+}
+async function startReceiver(){
+ if(!pc||!consent||token||starting||suspended)return;
+ starting=true;
+ try{
+  const r=await request('connect-enable',{state:snapshot()});
+  if(!r.token)return; // A previous tab may still hold its short lease; retry.
+  if(!consent||suspended){await request('connect-disable',{token:r.token});return}
+  token=r.token;beatTimer=setInterval(()=>void heartbeat(),800);void heartbeat();
+  if(view)view.status.textContent='Пульт подключён.';
+ }catch{}finally{starting=false;paintPC()}
+}
+function releaseReceiver(keepalive=false){
+ const old=token;stopLocal();
+ return old?request('connect-disable',{token:old},keepalive).catch(()=>{}):Promise.resolve();
 }
 async function toggleReceiver(){
  if(!view||view.enable.disabled)return;
  const v=view;v.enable.disabled=true;
  try{
-  if(token){const old=token;stopLocal();await request('connect-disable',{token:old});v.status.textContent='Управление отключено.'}
-  else{
-   const r=await request('connect-enable',{state:snapshot()});
-   if(!r.token)throw Error(r.error||'Не удалось подключить компьютер.');
-   token=r.token;beatTimer=setInterval(()=>void heartbeat(),800);v.status.textContent='Пульт подключён.';void heartbeat();
-  }
- }catch(e){v.status.textContent=e.message}finally{v.enable.disabled=false;paintPC()}
+  const next=!consent;
+  if(!saveConsent(next)){v.status.textContent='Не удалось сохранить разрешение в браузере.';return}
+  consent=next;
+  if(consent){v.status.textContent='Разрешение сохранено.';await startReceiver()}
+  else{await releaseReceiver();v.status.textContent='Разрешение отозвано.'}
+ }finally{v.enable.disabled=false;paintPC()}
 }
 function clock(s){const n=Math.max(0,Math.floor(s||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
 function disableRemote(){
@@ -98,10 +117,10 @@ function paintRemote(r){
  if(!r.pending&&!commandId&&queuedSlider?.kind!=='seek'&&!view.seek.matches(':active'))view.seek.value=s.duration?Math.min(1,s.position/s.duration):0;
  if(!r.pending&&!commandId&&queuedSlider?.kind!=='volume'&&!view.volume.matches(':active'))view.volume.value=s.volume??0;
  if(commandId&&r.last?.id===commandId){message=r.last.status==='applied'?'Команда выполнена.':r.last.status==='failed'?'Компьютер не выполнил команду.':'Команда истекла.';commandId=null}
- if(!r.online){commandId=null;queuedSlider=null;message='На ПК открой SEYVEO Connect и разреши управление.'}
+ if(!r.online){commandId=null;queuedSlider=null;message='Компьютер недоступен. Проверь, что SEYVEO запущен и управление разрешено.'}
  else if(!s.loaded)message='Открой или добавь музыку на ПК.';
  else if(r.pending)message='Команда выполняется…';
- else if(!commandId&&message==='На ПК открой SEYVEO Connect и разреши управление.')message='';
+ else if(!commandId&&message==='Компьютер недоступен. Проверь, что SEYVEO запущен и управление разрешено.')message='';
  view.status.textContent=message;
  const disabled=!r.online||!s.loaded;
  view.play.disabled=disabled;view.prev.disabled=view.next.disabled=disabled||!s.canNavigate;
@@ -171,4 +190,18 @@ function entry(inSources=false){
 home.insertBefore(entry(),home.querySelector('#svMusicWelcome')||home.firstChild);
 if(sources)sources.prepend(entry(true));
 window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,receiverActive:()=>!!token});
+if(pc){
+ consent=readConsent();
+ window.addEventListener('storage',e=>{
+  if(e.key!==consentKey&&e.key!==null)return;
+  consent=readConsent();
+  if(consent)void startReceiver();else void releaseReceiver();
+  paintPC();
+ });
+ window.addEventListener('pagehide',()=>{suspended=true;void releaseReceiver(true)});
+ window.addEventListener('pageshow',()=>{suspended=false;consent=readConsent();void startReceiver()});
+ window.addEventListener('focus',()=>void startReceiver());
+ setInterval(()=>void startReceiver(),3000);
+ void startReceiver();paintPC();
+}
 })();
