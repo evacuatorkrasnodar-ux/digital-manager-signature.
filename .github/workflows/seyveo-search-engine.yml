@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'search-engine/**'
+      - 'server/seyveo-web-index.mjs'
       - '.github/workflows/seyveo-search-engine.yml'
   workflow_dispatch:
 permissions:
@@ -28,3 +29,8 @@ jobs:
       - name: V104 synthetic scaling baseline (50000 documents)
         working-directory: search-engine
         run: python benchmark.py --pages 50000 --repeats 20
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: V108 actual server module latency
+        run: node search-engine/benchmark-server.mjs 10000 20
