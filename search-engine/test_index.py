@@ -3,6 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from contextlib import closing
 from index import build, search
 
 class IndexTests(unittest.TestCase):
@@ -54,7 +55,7 @@ class IndexTests(unittest.TestCase):
     def test_legacy_index_read_and_migration(self):
         with tempfile.TemporaryDirectory() as d:
             db = str(Path(d)/"index.sqlite")
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 conn.execute("CREATE VIRTUAL TABLE pages USING fts5(url UNINDEXED,title,text)")
                 conn.execute("CREATE TABLE page_meta(url TEXT PRIMARY KEY,fetched_at REAL)")
                 conn.execute("INSERT INTO pages VALUES(?,?,?)",("https://example.org/legacy","Legacy","legacyword"))
@@ -110,7 +111,7 @@ class IndexTests(unittest.TestCase):
                 source.write_text(json.dumps(row),encoding="utf-8")
                 build(db,source)
             def snapshot():
-                with sqlite3.connect(db) as conn:
+                with closing(sqlite3.connect(db)) as conn, conn:
                     return (conn.execute("SELECT id,block FROM pages_data ORDER BY id").fetchall(),
                             conn.execute("SELECT fetched_at,archive,content_digest FROM page_meta").fetchone())
             add("acoustics setup",1700000000,True)
@@ -133,12 +134,12 @@ class IndexTests(unittest.TestCase):
             db = str(Path(d)/"index.sqlite")
             source = Path(d)/"pages.jsonl"
             url = "https://example.org/legacy"
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 conn.execute("CREATE VIRTUAL TABLE pages USING fts5(url UNINDEXED,title,text)")
                 conn.execute("INSERT INTO pages(rowid,url,title,text) VALUES(17,?,?,?)",(url,"Legacy","oldword"))
             source.write_text(json.dumps({"url":url,"title":"Updated","text":"newword","fetched_at":1710000000}),encoding="utf-8")
             build(db,source)
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 self.assertEqual(conn.execute("SELECT rowid,url FROM pages").fetchall(),[(17,url)])
                 self.assertEqual(conn.execute("SELECT page_rowid FROM page_meta WHERE url=?",(url,)).fetchone(),(17,))
                 self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0],"ok")
@@ -160,7 +161,7 @@ class IndexTests(unittest.TestCase):
                 stream.write(json.dumps(valid).encode("ascii"))
             build(db,source)
             self.assertEqual(len(search(db,"survivor")),1)
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0],1)
 
     def test_compact_preserves_results_and_rowids(self):
@@ -176,11 +177,11 @@ class IndexTests(unittest.TestCase):
             add([{"url":"https://example.org/a","title":"Acoustic setup","text":"newword"}])
             queries = ["acoustic","newword","oldword","acoustic unknown"]
             before = [search(db,q) for q in queries]
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 rowids = conn.execute("SELECT rowid,url FROM pages ORDER BY rowid").fetchall()
             compact(db)
             self.assertEqual([search(db,q) for q in queries],before)
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 self.assertEqual(conn.execute("SELECT rowid,url FROM pages ORDER BY rowid").fetchall(),rowids)
                 self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0],"ok")
             add([{"url":"https://example.org/a","title":"Updated","text":"aftercompact"}])
@@ -203,16 +204,16 @@ class IndexTests(unittest.TestCase):
             source.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
             new = str(Path(d)/"new.sqlite")
             old = str(Path(d)/"old.sqlite")
-            with sqlite3.connect(old) as conn:
+            with closing(sqlite3.connect(old)) as conn, conn:
                 conn.execute("CREATE TABLE page_meta(url TEXT PRIMARY KEY,fetched_at REAL,archive INTEGER NOT NULL DEFAULT 0)")
             for db in (new,old):
                 build(db,source)
                 build(db,source)
-            with sqlite3.connect(new) as conn:
+            with closing(sqlite3.connect(new)) as conn, conn:
                 self.assertIn("WITHOUT ROWID",conn.execute("SELECT sql FROM sqlite_master WHERE name='page_meta'").fetchone()[0])
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM page_meta").fetchone()[0],2)
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM page_meta m JOIN pages p ON p.rowid=m.page_rowid AND p.url=m.url").fetchone()[0],2)
-            with sqlite3.connect(old) as conn:
+            with closing(sqlite3.connect(old)) as conn, conn:
                 self.assertNotIn("WITHOUT ROWID",conn.execute("SELECT sql FROM sqlite_master WHERE name='page_meta'").fetchone()[0])
             self.assertEqual(search(new,"acoustic"),search(old,"acoustic"))
             rows[0]["text"]="updated calibration"
