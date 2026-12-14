@@ -6,6 +6,7 @@ on:
       - 'server/iphone-private-gateway.mjs'
       - 'server/tests/iphone-private-gateway.test.mjs'
       - 'server/seyveo-connect.mjs'
+      - 'assets/seyveo-music-connect.js'
       - 'server/tests/seyveo-connect.test.mjs'
       - '.github/workflows/iphone-private-gateway.yml'
   pull_request:
@@ -13,6 +14,7 @@ on:
       - 'server/iphone-private-gateway.mjs'
       - 'server/tests/iphone-private-gateway.test.mjs'
       - 'server/seyveo-connect.mjs'
+      - 'assets/seyveo-music-connect.js'
       - 'server/tests/seyveo-connect.test.mjs'
       - '.github/workflows/iphone-private-gateway.yml'
   workflow_dispatch:
