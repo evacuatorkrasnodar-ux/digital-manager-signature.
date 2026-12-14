@@ -14,9 +14,9 @@ import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V153_audit.json'));
+const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V154_audit.json'));
 const python=process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3');
-const report={version:'V153',date:new Date().toISOString(),node:process.version,platform:process.platform,
+const report={version:'V154',date:new Date().toISOString(),node:process.version,platform:process.platform,
  scope:'Synthetic local index, HTTP loopback; Node memory/CPU excludes Python child, GUI and graphics.',tests:[],metrics:{},errors:[]};
 function run(label,exe,args,cwd=repo){
  console.log(label+' ...');
@@ -220,7 +220,9 @@ try{
   if(result.error||result.status!==0)throw Error('Scale '+documents+': '+(result.error?.message||result.stderr||'failed'));
   const metrics=JSON.parse(await readFile(join(scaleRoot,'scale-result.json'),'utf8'));
   assert.equal(metrics.documents,documents);assert.equal(metrics.resultParity,11);assert.ok(metrics.workerReleased&&metrics.isolatedNodeProcess);
-  assert.equal(metrics.rankComparison.trials.length,3);assert.ok(metrics.rankComparison.trials.every(t=>t.resultParity===11));
+  assert.equal(metrics.rankComparison.trials.length,4);assert.ok(metrics.rankComparison.trials.every(t=>t.resultParity===11));
+  const auto=metrics.rankComparison.trials.find(t=>t.mode==='auto');
+  assert.equal(auto.chosen,metrics.dbBytes>=64*1024*1024?'direct':'legacy');
   report.metrics.scale.push(metrics);
   await rm(scaleRoot,{recursive:true,force:true});
   console.log('PASS '+documents);
