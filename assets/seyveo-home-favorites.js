@@ -147,7 +147,7 @@ card.addEventListener('click',e=>{
  if(cardCount>0)window.dispatchEvent(new Event('seyveo:open-card-review'));
  else launch(fallbackId);
 });
-function icon(id){
+function icon(id,homeWire=false){
  const lib=window.SEYVEO_APP_ICONS,svg=lib.svg(lib.has(id)?id:'generic');
  // Signature graphite: a crisp optical finish inside the existing stroke.
  // Only the eight approved line drawings; other app icons keep their own ink.
@@ -162,6 +162,18 @@ function icon(id){
   defs.append(gradient);svg.prepend(defs);
   svg.style.setProperty('--sv-home-graphite-ink','url(#'+key+')');
   svg.setAttribute('data-home-graphite','true');
+  if(id==='music'&&homeWire){
+   // Trial: an inner bevel carved from the original painted alpha.
+   // No duplicated outlines, enlarged strokes or exterior blur.
+   const filterId=key+'-wire',filter=document.createElementNS(ns,'filter');
+   for(const [name,value] of Object.entries({id:filterId,x:'-20%',y:'-20%',width:'140%',height:'140%','color-interpolation-filters':'sRGB'}))filter.setAttribute(name,value);
+   filter.innerHTML='<feOffset in="SourceAlpha" dx=".35" dy=".70" result="shiftDown"/><feComposite in="SourceAlpha" in2="shiftDown" operator="out" result="upperEdge"/><feFlood flood-color="#ffffff" flood-opacity=".72" result="lightPaint"/><feComposite in="lightPaint" in2="upperEdge" operator="in" result="glint"/><feOffset in="SourceAlpha" dx="-.35" dy="-.70" result="shiftUp"/><feComposite in="SourceAlpha" in2="shiftUp" operator="out" result="lowerEdge"/><feFlood flood-color="#080c10" flood-opacity=".78" result="darkPaint"/><feComposite in="darkPaint" in2="lowerEdge" operator="in" result="shade"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="glint"/></feMerge>';
+   defs.append(filter);
+   const group=document.createElementNS(ns,'g');
+   group.setAttribute('data-home-wire','true');group.setAttribute('filter','url(#'+filterId+')');
+   for(const child of [...svg.children])if(child!==defs)group.append(child);
+   svg.append(group);svg.setAttribute('data-home-wire-trial','true');
+  }
  }
  return svg.outerHTML;
 }
@@ -299,7 +311,7 @@ function renderItems(){
   const button=document.createElement('button');button.className='sv-home-favorite';button.type='button';
   button.setAttribute('aria-label','Открыть '+app.name);
   button.title=app.name+' · удерживай, чтобы изменить главную';
-  const surface=document.createElement('span');surface.className='sv-home-favorite-icon';surface.innerHTML=icon(id);
+  const surface=document.createElement('span');surface.className='sv-home-favorite-icon';surface.innerHTML=icon(id,true);
   const label=document.createElement('span');label.className='sv-home-favorite-label';label.textContent=(firstIds.includes('documents')&&secondIds.includes('business-documents')&&id==='documents')?'Личные док.':(app.shortName||app.name);
   button.append(surface,label);button.addEventListener('click',e=>{
    if(editing||suppressClick){suppressClick=false;e.preventDefault();return}
@@ -597,7 +609,7 @@ function updateCount(){
   fallbackId=chooseFallback();
   const item=byId[fallbackId];
   if(card.dataset.icon!==fallbackId){
-   symbol.innerHTML=icon(fallbackId);
+   symbol.innerHTML=icon(fallbackId,true);
    symbol.append(badge);card.dataset.icon=fallbackId;
   }
   caption.textContent=item.name;
