@@ -13,17 +13,17 @@
  const dayAt=(date,offset)=>new Date(date.getFullYear(),date.getMonth(),date.getDate()+offset);
  const plain=src=>String(src||'').replace(/[\u0000-\u001f\u007f]/gu,' ').trim();
  function safeStored(storage,key,limit){
-  try{
-   const result=JSON.parse(storage.getItem(key)||'[]');
-   return Array.isArray(result)?result.slice(0,limit):[];
-  }catch{return []}
+  // Missing data is empty; unreadable data is not an empty calendar.
+  const result=JSON.parse(storage.getItem(key)??'[]');
+  if(!Array.isArray(result)||result.length>limit)throw Error('invalid-local-organizer');
+  return result;
  }
  const EVENT_STORE='seyveo-calendar-events-v1',TASK_STORE='seyveo-personal-tasks-v1';
  function parse(message){
   if(typeof message!=='string'||message.length>500)return null;
   const value=strip(message).replace(/^(?:сэй|сэйви)[,\s]+/iu,'').replace(/[?!.]+$/gu,'').trim();
   let match=value.match(/^(?:(?:что\s+у\s+меня)|(?:что\s+у\s+меня\s+запланировано)|(?:какие\s+(?:у\s+меня\s+)?(?:планы|дела|встречи|события))|(?:покажи\s+(?:мои\s+)?(?:дела|планы|встречи|события))|(?:что\s+(?:в\s+моём\s+)?календаре))(?:\s+на)?\s+(сегодня|завтра|послезавтра)$/iu);
-  if(match)return {kind:'calendar',shift:({сегодня:0,завтра:1,послезавтра:2})[match[1]]};
+  if(match)return {kind:'calendar',shift:({сегодня:0,завтра:1,послезавтра:2})[match[1].toLocaleLowerCase('ru-RU')]};
   // Deliberately no catch-all "remember everything": notes may contain secrets.
   match=value.match(/^(?:(?:найди|поищи|покажи)\s+(?:(?:мне\s+)?(?:в\s+)?(?:моём\s+)?блокноте\s+|(?:мою\s+)?(?:заметку|запись)\s+)|(?:что\s+я\s+(?:писал|записал)\s+))(?:про|о|об|по\s+теме|со\s+словом|содержащее\s+слово)?\s*[:：]?\s*(.{2,70})$/iu);
   if(match){
@@ -35,25 +35,20 @@
  function calendarReply(storage,now,shift){
   const date=dateKey(dayAt(now,shift));
   const label=shift===0?'сегодня':shift===1?'завтра':'послезавтра';
-  const events=safeStored(storage,EVENT_STORE,300)
-   .filter(x=>x&&typeof x.title==='string'&&typeof x.date==='string'&&x.date===date&&x.title.trim())
-   .slice(0,MAX_EVENTS)
-   .map(x=>({title:plain(x.title).slice(0,130),time:typeof x.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/u.test(x.time)?x.time:''}))
-   .sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
-  const tasks=safeStored(storage,TASK_STORE,150)
+  const timeOf=x=>typeof x.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/u.test(x.time)?x.time:'';
+  const eventRows=safeStored(storage,EVENT_STORE,300)
+   .filter(x=>x&&typeof x.title==='string'&&x.date===date&&x.title.trim())
+   .map(x=>({title:plain(x.title).slice(0,130),time:timeOf(x),kind:'event'}));
+  const taskRows=safeStored(storage,TASK_STORE,150)
    .filter(x=>x&&x.done!==true&&x.due===date&&typeof x.title==='string'&&x.title.trim())
-   .slice(0,MAX_TASKS).map(x=>plain(x.title).slice(0,130));
-  const allEvents=safeStored(storage,EVENT_STORE,300).filter(x=>x?.date===date&&typeof x.title==='string').length;
-  const allTasks=safeStored(storage,TASK_STORE,150).filter(x=>x?.due===date&&x.done!==true&&typeof x.title==='string').length;
-  const missing=Math.max(0,allEvents-events.length)+Math.max(0,allTasks-tasks.length);
+   .map(x=>({title:plain(x.title).slice(0,130),time:timeOf(x),kind:'task'}));
+  const chronological=(a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99');
+  const rows=[...eventRows.sort(chronological).slice(0,MAX_EVENTS),...taskRows.sort(chronological).slice(0,MAX_TASKS)].sort(chronological);
+  const missing=eventRows.length+taskRows.length-rows.length;
   const intro='Календарь на '+label+' ('+date+'):\n';
-  if(!allEvents&&!allTasks)return intro+'Сохранённых событий и незавершённых дел со сроком на эту дату не нашёл.';
-  const rows=[
-   ...events.map(x=>'• '+(x.time?x.time+' · ':'')+x.title),
-   ...tasks.map(x=>'• Дело · '+x)
-  ];
-  return intro+rows.join('\n')+(missing?'\nИ ещё '+missing+' записей. Открой Календарь, чтобы увидеть все.':'')+
-   '\n\nЭто только локальные события и дела этого браузера. Внешние календари и записи «Моего мира», Здоровья и Заботы сюда не включены.';
+  const scope='\n\nЭто только локальные события и дела этого браузера. Внешние календари и записи «Моего мира», Здоровья и Заботы сюда не включены.';
+  if(!rows.length)return intro+'Сохранённых событий и незавершённых дел со сроком на эту дату не нашла.'+scope;
+  return intro+rows.map(x=>'• '+(x.time?x.time+' · ':'')+(x.kind==='task'?'Дело · ':'')+x.title).join('\n')+(missing?'\nИ ещё '+missing+' записей. Открой Календарь, чтобы увидеть все.':'')+scope;
  }
  function notebookReply(noteAPI,term){
   if(!noteAPI||typeof noteAPI.getNotes!=='function')
