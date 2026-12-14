@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "id": "python-docs",
+      "name": "Python documentation",
+      "language": "en",
+      "origin": "https://docs.python.org",
+      "license": "PSF License Version 2",
+      "license_url": "https://docs.python.org/3/license.html",
+      "copyright_url": "https://docs.python.org/3/copyright.html",
+      "attribution": "Python Software Foundation; retain original notices and license; documentation code examples additionally under Zero-Clause BSD; third-party material may have separate terms.",
+      "mode": "exact-pages",
+      "max_pages": 11,
+      "delay_seconds": 2,
+      "pages": [
+        "/3/license.html",
+        "/3/copyright.html",
+        "/3/library/sqlite3.html",
+        "/3/library/json.html",
+        "/3/library/urllib.robotparser.html",
+        "/3/library/hashlib.html",
+        "/3/library/gzip.html",
+        "/3/library/zipfile.html",
+        "/3/library/pathlib.html",
+        "/3/library/tempfile.html",
+        "/3/library/collections.html"
+      ],
+      "status": "pilot-only"
+    }
+  ],
+  "candidates": [
+    {
+      "topic": "Акустика и звук",
+      "language": "ru/en",
+      "status": "review-required"
+    },
+    {
+      "topic": "Русскоязычные технические знания",
+      "language": "ru",
+      "status": "review-required"
+    }
+  ]
+}
