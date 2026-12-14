@@ -13,7 +13,7 @@ import time
 import tracemalloc
 from pathlib import Path
 from contextlib import closing
-from index import build, search
+from index import build, search, compact
 
 
 def timed(call):
@@ -79,6 +79,20 @@ def benchmark(pages=1000, repeats=10):
             results[name] = {"wall": summarize(wall), "cpu": summarize(cpu),
                              "result_count": len(rows)}
 
+        # V105: maintenance runs on this temporary database only.
+        # Compare complete returned records, not just result counts.
+        before_compact = {name: search(str(db), query)
+                          for name, (query, _) in queries.items()}
+        _, maintenance = timed(lambda: compact(str(db)))
+        size_compacted = db.stat().st_size
+        after_compact = {name: search(str(db), query)
+                         for name, (query, _) in queries.items()}
+        if before_compact != after_compact:
+            raise RuntimeError("compaction changed search results")
+        with closing(sqlite3.connect(db)) as conn:
+            if conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0] != pages:
+                raise RuntimeError("compaction changed document count")
+
         # Separate pass: tracing must not distort the latency measurements.
         tracemalloc.start()
         try:
@@ -98,6 +112,9 @@ def benchmark(pages=1000, repeats=10):
                 "platform": platform.platform(), "pages": pages, "repeats": repeats,
                 "integrity": integrity, "initial_build": initial, "unchanged_import": unchanged,
                 "database_bytes_initial": size_initial, "database_bytes_repeat": size_repeat,
+                "compaction": {**maintenance, "database_bytes_after": size_compacted,
+                               "saved_bytes": size_repeat-size_compacted,
+                               "results_unchanged": True},
                 "queries": results, "python_query_peak_allocated_bytes": python_peak,
                 "process_lifetime_peak_rss_bytes": rss,
                 "notes": ["Synthetic data only; not a live web or browser benchmark.",
