@@ -808,14 +808,22 @@ function resolveConversation(raw,scope){
   if(/^(?:следующая|следующий|что дальше|какая следующая|какой следующий)$/u.test(short))return {intent:'music.queue.peek',q:short};
   return null;
  }
+ if(kind==='music.mood'){
+  // Keep suggestions read-only; a previous play permits only a clear replacement.
+  const next=q.match(/^(?:(а|лучше|давай|тогда|нет[, ]+лучше)[, ]+)?(?:музыку )?(?:для (дороги|работы|отдыха|тренировки|сна|концентрации|спорта|расслабления)|в (дорогу))$/u);
+  if(!next)return null;
+  const purpose=next[3]?'в дорогу':'для '+next[2];
+  const intent=previous.intent==='music.mood.play'&&/^(?:лучше|давай|тогда|нет[, ]+лучше)$/u.test(next[1]||'')?'music.mood.play':'music.mood.suggest';
+  return {intent,q:(intent==='music.mood.play'?'включи':'подбери')+' музыку '+purpose};
+ }
  if(kind==='plan.read'){
   // Only short, exact time follow-ups. Never derive a write from a read.
-  const day=q.match(/^(?:а[, ]+)?(?:на )?(сегодня|завтра)$/u)?.[1];
+  const day=q.match(/^(?:а[, ]+)?(?:на )?(сегодня|завтра)(?: (?:что|какие планы|какие дела|что по делам|что по планам))?$/u)?.[1];
   const nextWeek=/^(?:а[, ]+)?(?:на )?следующ(?:ей неделе|ую неделю)$/u.test(q);
   const thisWeek=/^(?:а[, ]+)?(?:на )?эт(?:ой неделе|у неделю)$/u.test(q);
-  if(previous.intent==='plans.week'&&(nextWeek||thisWeek))return {intent:'plans.week',q:nextWeek?'что у меня на следующей неделе':'что у меня на этой неделе'};
+  if((nextWeek||thisWeek)&&['plans.week','tasks.today','tasks.tomorrow','plans.dayAdvice'].includes(previous.intent))return {intent:'plans.week',q:nextWeek?'что у меня на следующей неделе':'что у меня на этой неделе'};
   if(!day)return null;
-  if(['tasks.today','tasks.tomorrow'].includes(previous.intent))return {intent:day==='завтра'?'tasks.tomorrow':'tasks.today',q:'что у меня '+day};
+  if(['tasks.today','tasks.tomorrow','plans.week'].includes(previous.intent))return {intent:day==='завтра'?'tasks.tomorrow':'tasks.today',q:'что у меня '+day};
   if(previous.intent==='plans.dayAdvice'){
    const base=/нагрузку/u.test(previous.q)?'оцени нагрузку':/отдохнуть|для отдыха/u.test(previous.q)?'когда мне отдохнуть':'спланируй день';
    return {intent:'plans.dayAdvice',q:base+' '+day};
@@ -846,6 +854,11 @@ function resolveConversation(raw,scope){
  return null;
 }
 function rememberClarification(parsed,out,scope){
+ if((parsed.intent==='music.mood.suggest'&&out?.status==='answer'||parsed.intent==='music.mood.play'&&out?.status==='requested')&&w.SEYVEO_DISCREET_MODE!==true){
+  pendingConversation={kind:'music.mood',intent:parsed.intent,scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
+  out.followUp=true;
+  return;
+ }
  if(out?.status==='answer'&&['music.what','music.artist.info','music.album.info','music.queue.peek'].includes(parsed.intent)){
   pendingConversation={kind:'music.read',scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
   out.followUp=true;
@@ -1675,5 +1688,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({parseConnect,handleConnect,understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:22,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
+w.SEYVEO_COMMAND=Object.freeze({parseConnect,handleConnect,understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:23,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
 })();
