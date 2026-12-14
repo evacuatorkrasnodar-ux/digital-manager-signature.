@@ -10,7 +10,11 @@
  const privacyToggle=document.querySelector('#local-suggestions-toggle');
  function syncPrivacy(){if(!privacyToggle)return;privacyToggle.hidden=!canSuggest;privacyToggle.setAttribute('aria-pressed',String(suggestionsOptIn&&canSuggest));privacyToggle.textContent=suggestionsOptIn&&canSuggest?'Локальные подсказки: вкл.':'Локальные подсказки: выкл.';}
  privacyToggle?.addEventListener('click',()=>{if(!canSuggest)return;suggestionsOptIn=!suggestionsOptIn;hideSuggestions();syncPrivacy();});
- let searchRequest=null,capabilityRequest=null,aiRequest=null;
+ let searchRequest=null,capabilityRequest=null,aiRequest=null,capabilityDirty=true;
+ // V141: suspend only speculative work; explicit search/AI can finish in a hidden tab.
+ function pauseCapabilities(){
+  if(capabilityRequest){capabilityDirty=true;capabilityRequest.abort();capabilityRequest=null}
+ }
  // V134: use a slower suggestion cadence on constrained connections, not battery polling.
  let lastSuggestionAt=-Infinity,suggestionBackoffUntil=0;
  function suggestionDelay(){
@@ -49,8 +53,11 @@
    }catch{if(version===suggestionVersion&&(timedOut||!controller.signal.aborted))suggestionBackoffUntil=performance.now()+5000}finally{clearTimeout(timeout);if(suggestionRequest===controller)suggestionRequest=null}
   },suggestionDelay());
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSuggestions()});
- window.addEventListener('pagehide',()=>{suggestionsOptIn=false;syncPrivacy();hideSuggestions();searchRequest?.abort();capabilityRequest?.abort();aiRequest?.abort()});
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hideSuggestions();pauseCapabilities()}
+  else if(capabilityDirty)capabilities();
+ });
+ window.addEventListener('pagehide',()=>{suggestionsOptIn=false;syncPrivacy();hideSuggestions();searchRequest?.abort();capabilityDirty=true;pauseCapabilities();aiRequest?.abort()});
  query.addEventListener('input',e=>{if(e.isComposing)hideSuggestions();else requestSuggestions()});
  query.addEventListener('compositionend',requestSuggestions);
  query.addEventListener('focus',requestSuggestions);
@@ -122,12 +129,15 @@
   return {controller,signal:controller.signal,dispose:()=>clearTimeout(timer)};
  }
  async function capabilities(){
-  capabilityRequest?.abort();
+  if(document.hidden||aiRequest){capabilityDirty=true;return}
+  if(capabilityRequest)return;
+  capabilityDirty=false;
   const limit=deadline(3000);capabilityRequest=limit.controller;
   try{
    const response=await fetch('/api/free-capabilities',{credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:limit.signal});
    if(!response.ok)return;
    const data=await response.json();
+   if(limit.signal.aborted||document.hidden||capabilityRequest!==limit.controller)return;
    canSuggest=localSuggestions&&data.suggestions===true;
    if(!canSuggest){suggestionsOptIn=false;hideSuggestions()}syncPrivacy();
    if(data.ai===true&&data.budget){aiPanel.hidden=false;updateBudget(data.budget)}
@@ -136,7 +146,7 @@
  aiButton.addEventListener('click',async()=>{
   const q=query.value.trim();
   if(!q||aiButton.disabled)return;
-  hideSuggestions();
+  hideSuggestions();pauseCapabilities();
   const limit=deadline(120000);aiRequest=limit.controller;
   aiButton.disabled=true;aiAnswer.textContent='Сэйви изучает материалы…';aiSources.replaceChildren();
   try{
@@ -154,7 +164,7 @@
   }catch{aiAnswer.textContent='Интеллект сейчас недоступен. Обычный поиск работает.'}
   finally{limit.dispose();if(aiRequest===limit.controller)aiRequest=null;aiButton.disabled=false;if(!limit.signal.aborted)await capabilities()}
  });
- window.addEventListener('online',()=>{suggestionBackoffUntil=0;if(!document.hidden&&!aiRequest)capabilities()});
- window.addEventListener('pageshow',e=>{if(e.persisted&&!aiRequest)capabilities()});
+ window.addEventListener('online',()=>{suggestionBackoffUntil=0;capabilityDirty=true;capabilities()});
+ window.addEventListener('pageshow',e=>{if(e.persisted){capabilityDirty=true;capabilities()}});
  capabilities();
 })();
