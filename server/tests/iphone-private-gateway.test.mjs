@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer,request as httpRequest} from 'node:http';
-import {createIphoneGateway,gatewayConfig,authorizeGatewayRequest} from '../iphone-private-gateway.mjs';
+import {createIphoneGateway,gatewayConfig,authorizeGatewayRequest,pathAllowed} from '../iphone-private-gateway.mjs';
 
 const hostname='owner-workstation.example-tailnet.ts.net';
 const origin='https://'+hostname;
@@ -206,4 +206,26 @@ test('Connect polling has a bounded separate budget and cannot enable a remote r
   assert.equal((await post('/api/seyveo-shared-profile','read')).status,200);
   assert.equal((await post('/api/seyveo-ask','other')).status,200);
  }finally{await close(gateway);await close(upstream)}
+});
+
+test('every POST requires the exact owner origin, even without fetch metadata',()=>{
+ for(const url of ['/api/seyveo-memory','/api/seyveo-stream','/api/seyveo-private-tts','/api/seyveo-live-organizer','/api/seyveo-shared-profile']){
+  const req={method:'POST',url,socket:{remoteAddress:'127.0.0.1'},headers:{host:hostname,'tailscale-user-login':owner}};
+  assert.equal(authorizeGatewayRequest(req,conf),403);
+  for(const value of ['null','https://evil.example',origin+'/'])assert.equal(authorizeGatewayRequest({...req,headers:{...req.headers,origin:value}},conf),403);
+  assert.equal(authorizeGatewayRequest({...req,headers:{...req.headers,origin}},conf),200);
+ }
+});
+test('cross-site navigation permits app documents but not private API or asset content',()=>{
+ const req={method:'GET',socket:{remoteAddress:'127.0.0.1'},headers:{...headers(),'sec-fetch-site':'cross-site','sec-fetch-mode':'navigate','sec-fetch-dest':'document'}};
+ for(const url of ['/','/index.html','/sayvi-chat-new.html?embed=player'])assert.equal(authorizeGatewayRequest({...req,url},conf),200);
+ for(const url of ['/api/seyveo-memory','/api/seyveo-status','/assets/test.js','/api/seyveo-radio-107'])assert.equal(authorizeGatewayRequest({...req,url},conf),403);
+});
+test('missing peer identity and ambiguous asset paths are denied',()=>{
+ const req={method:'GET',url:'/',headers:headers()};
+ assert.equal(authorizeGatewayRequest(req,conf),403);
+ assert.equal(authorizeGatewayRequest({...req,socket:{remoteAddress:'::ffff:127.0.0.1'}},conf),200);
+ for(const path of ['/assets/../server/real-app-local.mjs','/assets/%2e%2e/server/file','/assets/..\\server/file','/server/local-memory.mjs'])assert.equal(pathAllowed('GET',path),false);
+ assert.equal(pathAllowed('GET','/assets/seyveo-private-voice.js'),true);
+ assert.equal(pathAllowed('POST','/assets/test.js'),false);
 });
