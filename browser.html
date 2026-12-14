@@ -6,8 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="SEYVEO Browser — самостоятельный бесплатный поисковый интерфейс.">
 <title>SEYVEO Browser</title>
-<link rel="stylesheet" href="assets/seyveo-browser-free.css">
-<script defer src="assets/seyveo-browser-free.js"></script>
+<link rel="stylesheet" href="assets/seyveo-browser-free.css?v=126">
+<script defer src="assets/seyveo-browser-free.js?v=126"></script>
 </head>
 <body>
 <main class="shell">
@@ -23,6 +23,12 @@
 </form>
 <p id="status" role="status" aria-live="polite">Поиск по собственной базе SEYVEO. Предварительная версия.</p>
 <section id="results" aria-label="Результаты поиска" hidden></section>
+<section id="free-ai" aria-label="Интеллект Сэйви" hidden>
+<button id="ask-ai" type="button">Спросить Сэйви</button>
+<small id="ai-budget" role="status"></small>
+<p id="ai-answer" role="status" aria-live="polite"></p>
+<div id="ai-sources"></div>
+</section>
 <aside class="discover" aria-label="О приложении SEYVEO">
 <span>От создателей SEYVEO</span>
 <a href="https://seyveo.com/" target="_blank" rel="noopener noreferrer">Познакомиться с экосистемой <span aria-hidden="true">→</span></a>
