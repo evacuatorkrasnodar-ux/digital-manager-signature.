@@ -44,15 +44,19 @@ export function pathAllowed(method,path){
  * internet-facing server or a non-loopback listener. */
 export function authorizeGatewayRequest(req,config){
  const remote=req.socket?.remoteAddress;
- if(remote&&!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(remote))return 403;
+ if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(remote))return 403;
  if(req.headers.host!==config.host&&req.headers.host!==config.host+':443')return 403;
  if(String(req.headers['tailscale-user-login']||'').trim().toLowerCase()!==config.owner)return 403;
  if(req.headers.origin&&req.headers.origin!==config.origin)return 403;
+ // Never manufacture a trusted Origin for a state-changing request.
+ if(req.method==='POST'&&req.headers.origin!==config.origin)return 403;
  const site=req.headers['sec-fetch-site'];
  if(site&&!['same-origin','none'].includes(site)){
-  // Opening a direct link is safe. Cross-site scripts and API calls are not.
-  if(!(req.method==='GET'&&req.headers['sec-fetch-mode']==='navigate'&&
-       req.headers['sec-fetch-dest']==='document'))return 403;
+  // Cross-site top-level navigation is allowed only for app documents,
+  // never for private JSON, audio or other API endpoints.
+  const path=(req.url||'').split('?')[0];
+  if(!(req.method==='GET'&&['/','/index.html','/sayvi-chat-new.html','/seyveo-3d-test.html'].includes(path)&&
+       req.headers['sec-fetch-mode']==='navigate'&&req.headers['sec-fetch-dest']==='document'))return 403;
  }
  return 200;
 }
@@ -99,7 +103,6 @@ export function createIphoneGateway({config=gatewayConfig(),upstreamPort=8790}={
   if(auth!==200){send(res,auth,'private-access-required');return}
   const path=(req.url||'').split('?')[0];
   if(!pathAllowed(req.method,path)){send(res,404,'not-found');return}
-  if((path==='/api/seyveo-device-sync'||path==='/api/seyveo-shared-profile'||path==='/api/seyveo-live-organizer')&&req.headers.origin!==config.origin){send(res,403,'private-access-required');return}
   if(req.method==='POST'&&!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){
    send(res,415,'json-required');return;
   }
