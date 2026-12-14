@@ -35,3 +35,34 @@ test('queries with fewer than two distinct indexed terms skip retrieval',()=>{
  assert.equal(canRetrieveKnowledge('акустика помещения'),true);
  assert.equal(canRetrieveKnowledge('а'.repeat(4001)),false);
 });
+
+test('conversational filler alone does not trigger retrieval',()=>{
+ const rows=[{id:'noise:0',title:'Объясни что это',source:'Тест',text:'Расскажи пожалуйста как это работает.'}];
+ assert.equal(canRetrieveKnowledge('Объясни пожалуйста что это'),false);
+ assert.deepEqual(retrieveKnowledge('Объясни пожалуйста что это',rows),[]);
+});
+test('planning inflections match substantive terms',()=>{
+ const rows=chunkDocument({id:'planning',topic:'psychology',title:'Планирование повседневных дел',source:'Тест',text:'Для небольших шагов полезен конкретный план действий и ясная цель.'});
+ assert.equal(retrieveKnowledge('Как планировать повседневные дела?',rows)[0].id,'planning:0');
+});
+test('strong title match wins ties and relevant documents are diversified',()=>{
+ const rows=[
+  {id:'a:0',title:'Общие сведения',source:'A',text:'Акустика помещения.'},
+  {id:'a:1',title:'Общие сведения',source:'A',text:'Акустика помещения.'},
+  {id:'b:0',title:'Акустика помещения',source:'B',text:'Общие сведения.'}
+ ];
+ assert.deepEqual(retrieveKnowledge('акустика помещения',rows,{limit:2}).map(x=>x.id),['b:0','a:0']);
+ assert.equal(retrieveKnowledge('акустика помещения',rows,{limit:3}).length,3);
+});
+test('context retains complete cited blocks and signals limits of approval',()=>{
+ const rows=Array.from({length:5},(_,i)=>({title:'Документ '+i,source:'Источник '+i,updated:'2026-10-31',text:'а'.repeat(1000)+' КОНЕЦ'+i}));
+ const result=knowledgeContext(rows);
+ assert.ok(result.length<=3000);
+ assert.match(result,/не означает независимую проверку/);
+ assert.match(result,/источники расходятся/);
+ assert.match(result,/Источник 0/);
+ assert.match(result,/КОНЕЦ0/);
+ assert.match(result,/КОНЕЦ1/);
+ assert.equal(result.includes('Документ 2'),false);
+ assert.equal(knowledgeContext([{title:'Без источника',text:'Текст'}]),'');
+});
