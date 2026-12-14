@@ -1,0 +1,23 @@
+name: SEYVEO Real Web · Pilot
+on:
+  push:
+    paths:
+      - 'search-engine/real_web_pilot.py'
+      - '.github/workflows/seyveo-real-web.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: real-web-pilot-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch four authorized documentation pages and verify search
+        run: python search-engine/real_web_pilot.py
