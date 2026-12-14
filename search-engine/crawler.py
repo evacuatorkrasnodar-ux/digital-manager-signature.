@@ -91,13 +91,17 @@ def crawl(seed, output, max_pages, delay):
     def allowed(url):
         p = u.urlsplit(url)
         return p.scheme == "https" and p.netloc == origin.netloc
-    def fetch(url):
+    def fetch(url, html_only=False):
         time.sleep(delay)
         with opener.open(req.Request(url, headers={"User-Agent": AGENT}), timeout=15) as response:
+            mime = response.headers.get_content_type()
+            # V113: inspect headers before downloading an unindexable body.
+            if html_only and mime != "text/html":
+                return "", mime
             data = response.read(LIMIT + 1)
             if len(data) > LIMIT:
                 raise ValueError("Response too large")
-            return data.decode(response.headers.get_content_charset() or "utf-8", errors="replace"), response.headers.get_content_type()
+            return data.decode(response.headers.get_content_charset() or "utf-8", errors="replace"), mime
     policy = robots.RobotFileParser()
     try:
         raw, _ = fetch(u.urlunsplit(("https", origin.netloc, "/robots.txt", "", "")))
@@ -110,16 +114,29 @@ def crawl(seed, output, max_pages, delay):
     except Exception as exc:
         raise RuntimeError("Cannot verify robots.txt; stopping conservatively") from exc
     delay = max(delay, policy.crawl_delay(AGENT) or 0, policy.crawl_delay("*") or 0)
-    queue = collections.deque([u.urldefrag(seed)[0]])
-    seen = set()
+    # Only unique, permitted URLs occupy the bounded frontier.
+    # Keep query parameters intact: they can identify distinct documents.
+    queue = collections.deque()
+    queued, seen = set(), set()
+    def enqueue(base, link):
+        try:
+            target = u.urldefrag(u.urljoin(base, link))[0]
+            if (len(target) > 8192 or target in seen or target in queued
+                    or len(queue) >= max_pages * 10
+                    or not allowed(target) or not policy.can_fetch(AGENT, target)):
+                return
+        except (ValueError, UnicodeError):
+            return
+        queue.append(target)
+        queued.add(target)
+    enqueue(seed, seed)
     with open(output, "w", encoding="utf-8") as file:
         while queue and len(seen) < max_pages:
             url = queue.popleft()
-            if url in seen or not allowed(url) or not policy.can_fetch(AGENT, url):
-                continue
+            queued.remove(url)
             seen.add(url)
             try:
-                raw, mime = fetch(url)
+                raw, mime = fetch(url, html_only=True)
                 if mime != "text/html":
                     continue
                 page = Page()
@@ -128,9 +145,13 @@ def crawl(seed, output, max_pages, delay):
                           "text": " ".join(page.body)[:100000], "fetched_at": time.time()}
                 file.write(json.dumps(record, ensure_ascii=False) + "\n")
                 for link in page.links:
-                    target = u.urldefrag(u.urljoin(url, link))[0]
-                    if allowed(target) and target not in seen and len(queue) < max_pages * 10:
-                        queue.append(target)
+                    enqueue(url, link)
+            except HTTPError as exc:
+                # Do not keep requesting pages when the server asks us to slow down
+                # or indicates that the service is temporarily unavailable.
+                if exc.code in (429, 503):
+                    raise RuntimeError("Server temporarily limits crawling; stopped") from exc
+                print("Skipped", url, type(exc).__name__)
             except Exception as exc:
                 print("Skipped", url, type(exc).__name__)
 
