@@ -167,5 +167,39 @@ class RefreshTests(unittest.TestCase):
             self.assertTrue(src.exists())
             self.assertFalse(dst.exists())
 
+class WebMemoryTests(unittest.TestCase):
+    def test_v115_recent_verified_capture_survives_restart(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from urllib.error import HTTPError
+        from unittest.mock import patch
+        from crawler import refresh
+        row = {"url":"https://example.org/a","title":"A","text":"old","fetched_at":100,"ETag":'"a"'}
+        with tempfile.TemporaryDirectory() as d:
+            src, dst, next_file = [Path(d)/name for name in ("old.jsonl","new.jsonl","next.jsonl")]
+            src.write_text(json.dumps(row),encoding="utf-8")
+            policy = ("User-agent: *\nDisallow:","text/plain",{})
+            with patch("crawler.time.time",return_value=1000), patch("crawler.fetch",side_effect=[policy,HTTPError(row["url"],304,"Not Modified",{},None)]) as fetch:
+                counts = refresh("https://example.org/",src,dst,10,2,min_age=60)
+                self.assertEqual(fetch.call_count,2)
+            result = json.loads(dst.read_text(encoding="utf-8"))
+            self.assertEqual(result,dict(row,checked_at=1000))
+            self.assertEqual(counts["unchanged"],1)
+            with patch("crawler.time.time",return_value=1030), patch("crawler.fetch",return_value=policy) as fetch:
+                counts = refresh("https://example.org/",dst,next_file,10,2,min_age=60)
+                self.assertEqual(fetch.call_count,1) # robots only
+            self.assertEqual(counts["fresh"],1)
+            self.assertEqual(json.loads(next_file.read_text(encoding="utf-8")),result)
+            self.assertEqual(json.loads(src.read_text(encoding="utf-8")),row)
+
+    def test_v115_invalid_or_expired_dates_do_not_skip(self):
+        from crawler import fresh_capture
+        for stamp in (None, True, "1000", float("nan"), float("inf"), 1001, 0, 940):
+            self.assertFalse(fresh_capture({"checked_at":stamp},1000,60))
+        self.assertTrue(fresh_capture({"fetched_at":999},1000,60))
+        self.assertFalse(fresh_capture({"fetched_at":999},1000,0))
+        self.assertFalse(fresh_capture({"fetched_at":999},1000,None))
+
 if __name__ == "__main__":
     unittest.main()
