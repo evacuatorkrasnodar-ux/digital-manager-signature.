@@ -27,21 +27,25 @@ export function createVoiceTurnController({session,router,releaseMic,respond,pla
   let failureStage='microphone';
   try{
    phase('releasing-mic');
+   if(!valid('thinking'))return stale();
    await releaseMic({signal:abort.signal});
    if(!valid('thinking'))return stale();
    failureStage='response';
    const route=router.route(raw,{active:true,dialogue,context:turn.context});
+   if(!valid('thinking'))return stale();
    if(route.kind==='stop'){close();return route;}
    let answer;
    if(route.kind==='ready')answer={text:route.answer};
    else {
     phase('thinking');
+    if(!valid('thinking'))return stale();
     answer=await respond(route,{signal:abort.signal});
    }
    if(!valid('thinking'))return stale();
    if(!session.reply(turn.id,answer?.text,{privateTurn:answer?.privateTurn===true})){close();return {kind:'error'};}
    failureStage='voice';
    phase('speaking');
+   if(!valid('speaking'))return stale();
    await play(answer.text,{signal:abort.signal,route});
    if(!valid('speaking'))return stale();
    if(!session.playbackEnded(turn.id)){close();return {kind:'error'};}
