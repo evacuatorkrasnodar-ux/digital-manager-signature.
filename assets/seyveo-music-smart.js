@@ -1020,6 +1020,10 @@
    #svSharedAudioOutput .sv-route-copy strong{font-size:13px!important;font-weight:550!important;color:#24323a!important;overflow-wrap:anywhere}
    #svSharedAudioOutput .sv-route-copy small{font-size:11px!important;color:#687780!important;line-height:1.35!important}
    #svSharedAudioOutput .sv-route-end{color:#216d68;display:grid;place-items:center}
+   #svSharedAudioOutput .sv-connect-switch{position:relative;display:block;flex:none;width:39px;height:24px;box-sizing:border-box;border:1px solid #c9d0d2;border-radius:999px;background:#dfe4e5;box-shadow:inset 0 1px 3px #0002;transition:background-color .18s ease,border-color .18s ease}
+   #svSharedAudioOutput .sv-connect-switch::before{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+   #svSharedAudioOutput [role=switch][aria-checked=true] .sv-connect-switch{background:#216d68;border-color:#216d68}
+   #svSharedAudioOutput [role=switch][aria-checked=true] .sv-connect-switch::before{transform:translateX(15px)}
    #svSharedAudioOutput .sv-route-status{color:#216d68!important;font-size:11px!important;line-height:1.4;margin:6px 5px 0!important}
    #svSharedAudioOutput .sv-route-status:empty{display:none}
    #svSharedAudioOutput .sv-route-help{margin:12px 5px 2px;color:#65737a;font-size:12px;line-height:1.45}
@@ -1067,19 +1071,21 @@
       routeDialog.close();
      });
     }else{
-     const choose=routeRow('output','Компьютер · SEYVEO',selected?'Выбрано':'Проверяю подключение…',async()=>{
-      if(routeBusy)return;routeBusy=true;
+     const choose=routeRow('output','Компьютер · SEYVEO',selected?'Подключён':'Проверяю подключение…',async()=>{
+      if(connect.selectedDevice?.()==='pc'){routeMessage('');connect.selectDevice('local');return}
+      if(routeBusy)return;routeBusy=true;choose.disabled=true;routeMessage('');
       try{const state=await connect.deviceState();if(!routeDialog.open||epoch!==routeGeneration)return;if(!state.online){routeMessage('Компьютер не подключён.');return}
-       connect.selectDevice('pc',state);routeDialog.close();
-      }catch{routeMessage('Компьютер недоступен.')}finally{routeBusy=false}
+       connect.selectDevice('pc',state);
+      }catch{routeMessage('Компьютер недоступен.')}finally{routeBusy=false;if(routeDialog.open)renderRoute()}
      },selected);
-     connect.deviceState().then(state=>{if(epoch!==routeGeneration||!routeDialog.open)return;const label=choose.querySelector('small');if(label)label.textContent=state.online?(selected?'Выбрано':'Доступен'):'Не в сети';}).catch(()=>{if(epoch===routeGeneration&&routeDialog.open){const label=choose.querySelector('small');if(label)label.textContent='Не в сети'}});
+     choose.setAttribute('role','switch');choose.setAttribute('aria-checked',String(selected));choose.setAttribute('aria-label','Управление компьютером');
+     choose.querySelector('.sv-route-end').className='sv-connect-switch';choose.querySelector('.sv-connect-switch').replaceChildren();choose.querySelector('.sv-connect-switch').setAttribute('aria-hidden','true');
+     if(selected)choose.disabled=false;
+     connect.deviceState().then(state=>{if(epoch!==routeGeneration||!routeDialog.open)return;const label=choose.querySelector('small');if(label)label.textContent=state.online?(selected?'Подключён':'Доступен'):(selected?'Нет связи · можно отключить':'Не в сети');}).catch(()=>{if(epoch===routeGeneration&&routeDialog.open){const label=choose.querySelector('small');if(label)label.textContent=selected?'Нет связи · можно отключить':'Не в сети'}});
+
     }
    }
-   routeText('Устройство воспроизведения',true);
    const id=audio.sinkId||'',explicit=!!id&&id!=='default'&&!graph,remote=remoteActive();
-   const localRow=routeRow('speaker','Это устройство',selected?'Отключиться от компьютера':remote?'Беспроводной выход':explicit?'Выбрано в браузере':'Воспроизведение здесь',selected?()=>{if(connect.selectDevice('local'))routeDialog.close();else routeMessage('Не удалось переключить устройство.');}:null,!selected);
-   if(selected)localRow.disabled=false;
    if(studio)routeText('Sound Lab · обработка активна');
    routeText('Подключить устройство',true);
    routeRow('headphones','Колонки и наушники','Bluetooth · настройки устройства',()=>routeMessage(outputHelp()));
