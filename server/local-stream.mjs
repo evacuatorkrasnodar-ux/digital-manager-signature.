@@ -120,7 +120,8 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
    if(data.done===true){receivedDone=true;doneReason=String(data.done_reason||'')}
   };
   try{
-   while(true){
+   while(!receivedDone){
+    controller.signal.throwIfAborted();
     const {done,value}=await reader.read();
     if(done)break;
     buffer+=decoder.decode(value,{stream:true});
@@ -130,13 +131,13 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
      const line=buffer.slice(0,newline).trim();
      buffer=buffer.slice(newline+1);
      accept(line);
+     if(receivedDone)break;
     }
    }
-   buffer+=decoder.decode();
-   if(buffer.trim())accept(buffer.trim());
+   if(!receivedDone){buffer+=decoder.decode();if(buffer.trim())accept(buffer.trim());}
+   controller.signal.throwIfAborted();
   }finally{
-   reader.releaseLock();
-   if(!receivedDone)await reader.cancel().catch(()=>{});
+   try{await reader.cancel().catch(()=>{});}finally{reader.releaseLock();}
   }
   if(!full.trim())throw Error('empty-local-response');
   if(!receivedDone)throw Error('incomplete-ollama-response');
@@ -146,9 +147,9 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
   const endsMidSentence=!/[.!?…»”)\]]\s*$/u.test(full.trim())&&/[а-яёa-z0-9]\s*$/iu.test(full);
   if((doneReason==='length'||endsMidSentence)&&full.length<MAX_ANSWER_CHARS-1000&&!controller.signal.aborted){
    const previous=full;
-   const context=turns.filter((turn,i)=>i===0||turn.role!=='user'||!turn.images);
+   const context=turns.map(({images:omittedImages,...turn})=>turn);
    const followup=[
-    ...context.slice(0,-1),
+    ...context,
     {role:'assistant',content:previous},
     {role:'user',content:'Продолжи оборванный ответ с последнего слова. Не повторяй уже написанное, не начинай заново и не придумывай новые детали изображения. Заверши мысль 1–2 короткими законченными предложениями. Только продолжение.'}
    ];
@@ -172,18 +173,20 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
      if(delta&&extra.length+delta.length<=2200)extra+=delta;
     };
     try{
-     while(true){
+     while(!completed){
+      controller.signal.throwIfAborted();
       const part=await nextReader.read();if(part.done)break;
       nextBuffer+=nextDecoder.decode(part.value,{stream:true});
       if(nextBuffer.length>100000)throw Error('ollama-chunk-too-large');
       let newline;
       while((newline=nextBuffer.indexOf('\n'))>=0){
        addLine(nextBuffer.slice(0,newline));nextBuffer=nextBuffer.slice(newline+1);
+       if(completed)break;
       }
      }
-     nextBuffer+=nextDecoder.decode();
-     if(nextBuffer.trim())addLine(nextBuffer);
-    }finally{nextReader.releaseLock();if(!completed)await nextReader.cancel().catch(()=>{})}
+     if(!completed){nextBuffer+=nextDecoder.decode();if(nextBuffer.trim())addLine(nextBuffer);}
+     controller.signal.throwIfAborted();
+    }finally{try{await nextReader.cancel().catch(()=>{});}finally{nextReader.releaseLock();}}
     if(completed&&extra.trim()){
      const next=extra.trim();
      // Avoid duplicate opening phrases on the follow-up pass.
@@ -192,7 +195,7 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
      if(candidate){
       const separator=/\s$/u.test(full)||/^[,.;:!?]/u.test(candidate)?'':' ';
       const delta=separator+candidate;
-      full+=delta;onDelta(delta);
+      if(full.length+delta.length<=MAX_ANSWER_CHARS){full+=delta;onDelta(delta);}
       doneReason=/[.!?…»”)\]]\s*$/u.test(full)?'stop':'length';
      }
     }
