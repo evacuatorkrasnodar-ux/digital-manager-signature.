@@ -97,3 +97,27 @@ test('V97 cache evicts by byte budget and skips oversized responses',async()=>{
  await search('large','root');
  assert.equal(calls,8);
 });
+
+test('V99 bounds concurrent admissions before filesystem checks and releases slots',async()=>{
+ let release;
+ const gate=new Promise(resolve=>{release=resolve});
+ let statCalls=0,processCalls=0;
+ const search=createWebIndexSearch({
+  statFile:async path=>{
+   statCalls++;
+   await gate;
+   if(path.endsWith('-wal')||path.endsWith('-journal'))throw Object.assign(Error('missing'),{code:'ENOENT'});
+   return {isFile:()=>true,dev:1,ino:1,size:4096,mtimeNs:1,ctimeNs:1};
+  },
+  runProcess:async()=>{processCalls++;return {stdout:'[]'}}
+ });
+ const pending=Array.from({length:4},(_,i)=>search('q'+i,'root'));
+ assert.equal(statCalls,4);
+ assert.equal((await search('overflow','root')).status,'busy');
+ assert.equal(statCalls,4);
+ release();
+ await Promise.all(pending);
+ assert.equal(processCalls,1);
+ assert.equal((await search('after','root')).status,'empty');
+ assert.equal(processCalls,2);
+});
