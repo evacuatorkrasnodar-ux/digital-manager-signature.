@@ -26,5 +26,23 @@ const tests=[
  ['stop closes without speaking',async()=>{const {controller:c,spoken}=make();c.open();assert.equal((await c.accept('Не слушай')).kind,'stop');assert.equal(spoken.length,0);assert.equal(c.snapshot().state,'closed')}],
  ['release cancellation does not trigger actions',async()=>{const g=gate();const {controller:c,requests}=make({releaseMic:()=>g.promise});c.open();const p=c.accept('Включи музыку');c.close();g.resolve();assert.equal((await p).kind,'cancelled');assert.equal(requests.length,0)}]
 ];
+// A phase listener may synchronously interrupt or close the dialogue.
+for(const phase of ['releasing-mic','thinking','speaking']){
+ tests.push(['phase cancellation prevents '+phase+' adapter',async()=>{
+  let c;let releases=0,responses=0,plays=0;
+  ({controller:c}=make({
+   releaseMic:async()=>{releases++},
+   respond:async()=>{responses++;return {text:'Ответ'}},
+   play:async()=>{plays++},
+   onPhase:p=>{if(p===phase)c.close()}
+  }));
+  c.open();
+  assert.equal((await c.accept('Почему?')).kind,'cancelled');
+  assert.equal(releases,phase==='releasing-mic'?0:1);
+  assert.equal(responses,phase==='speaking'?1:0);
+  assert.equal(plays,0);
+  assert.equal(c.snapshot().state,'closed');
+ }]);
+}
 for(const [name,fn] of tests){await fn();console.log('PASS '+name)}
 console.log(tests.length+'/'+tests.length+' PASS');
