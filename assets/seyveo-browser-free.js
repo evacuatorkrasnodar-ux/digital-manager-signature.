@@ -6,7 +6,10 @@
  const suggestions=document.createElement('div');suggestions.id='query-suggestions';suggestions.hidden=true;
  suggestions.setAttribute('role','group');suggestions.setAttribute('aria-label','Поисковые подсказки');
  form.append(suggestions);
- let suggestionTimer=null,suggestionRequest=null,suggestionVersion=0,canSuggest=false;
+ let suggestionTimer=null,suggestionRequest=null,suggestionVersion=0,canSuggest=false,suggestionsOptIn=false;
+ const privacyToggle=document.querySelector('#local-suggestions-toggle');
+ function syncPrivacy(){if(!privacyToggle)return;privacyToggle.hidden=!canSuggest;privacyToggle.setAttribute('aria-pressed',String(suggestionsOptIn&&canSuggest));privacyToggle.textContent=suggestionsOptIn&&canSuggest?'Локальные подсказки: вкл.':'Локальные подсказки: выкл.';}
+ privacyToggle?.addEventListener('click',()=>{if(!canSuggest)return;suggestionsOptIn=!suggestionsOptIn;hideSuggestions();syncPrivacy();});
  let searchRequest=null,capabilityRequest=null,aiRequest=null;
  // V134: use a slower suggestion cadence on constrained connections, not battery polling.
  let lastSuggestionAt=-Infinity,suggestionBackoffUntil=0;
@@ -21,20 +24,20 @@
  function requestSuggestions(){
   hideSuggestions();
   const q=query.value.trim(),last=q.split(' ').pop();
-  if(document.hidden||!canSuggest||button.disabled||aiRequest||q.length>120||!last||last.length<3||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q))return;
+  if(document.hidden||!canSuggest||!suggestionsOptIn||button.disabled||aiRequest||q.length>120||!last||last.length<3||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q))return;
   const version=suggestionVersion;
   suggestionTimer=setTimeout(async()=>{
    suggestionTimer=null;
-   if(document.hidden||version!==suggestionVersion||document.activeElement!==query||query.value.trim()!==q||button.disabled||aiRequest)return;
+   if(document.hidden||!canSuggest||!suggestionsOptIn||version!==suggestionVersion||document.activeElement!==query||query.value.trim()!==q||button.disabled||aiRequest)return;
    lastSuggestionAt=performance.now();
    const controller=new AbortController();suggestionRequest=controller;
    let timedOut=false;
    const timeout=setTimeout(()=>{timedOut=true;controller.abort()},1900);
    try{
-    const response=await fetch('/api/seyveo-web-index-suggestions',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q})});
+    const response=await fetch('/api/seyveo-web-index-suggestions',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,body:JSON.stringify({message:q})});
     if(!response.ok){if(version===suggestionVersion)suggestionBackoffUntil=performance.now()+5000;return}
     const data=await response.json();
-    if(document.hidden||aiRequest||version!==suggestionVersion||controller.signal.aborted||query.value.trim()!==q||document.activeElement!==query||button.disabled||!Array.isArray(data.suggestions))return;
+    if(document.hidden||!canSuggest||!suggestionsOptIn||aiRequest||version!==suggestionVersion||controller.signal.aborted||query.value.trim()!==q||document.activeElement!==query||button.disabled||!Array.isArray(data.suggestions))return;
     const rows=[...new Set(data.suggestions)].filter(x=>typeof x==='string'&&x.length<=160&&x.toLowerCase()!==q.toLowerCase()).slice(0,5);
     for(const word of rows){
      const choice=document.createElement('button');choice.type='button';choice.textContent=word;
@@ -47,7 +50,7 @@
   },suggestionDelay());
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSuggestions()});
- window.addEventListener('pagehide',()=>{hideSuggestions();searchRequest?.abort();capabilityRequest?.abort();aiRequest?.abort()});
+ window.addEventListener('pagehide',()=>{suggestionsOptIn=false;syncPrivacy();hideSuggestions();searchRequest?.abort();capabilityRequest?.abort();aiRequest?.abort()});
  query.addEventListener('input',e=>{if(e.isComposing)hideSuggestions();else requestSuggestions()});
  query.addEventListener('compositionend',requestSuggestions);
  query.addEventListener('focus',requestSuggestions);
@@ -97,7 +100,7 @@
   const controller=new AbortController(),timer=setTimeout(()=>{timedOut=true;controller.abort()},8000);
   searchRequest=controller;
   try{
-   const response=await fetch('/api/seyveo-web-index-search',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q})});
+   const response=await fetch('/api/seyveo-web-index-search',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,body:JSON.stringify({message:q})});
    let data=null;
    try{data=await response.json()}catch(error){if(controller.signal.aborted)throw error}
    if(data?.status==='ok'&&response.ok&&Array.isArray(data.results)){
@@ -122,10 +125,11 @@
   capabilityRequest?.abort();
   const limit=deadline(3000);capabilityRequest=limit.controller;
   try{
-   const response=await fetch('/api/free-capabilities',{credentials:'omit',cache:'no-store',signal:limit.signal});
+   const response=await fetch('/api/free-capabilities',{credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:limit.signal});
    if(!response.ok)return;
    const data=await response.json();
    canSuggest=localSuggestions&&data.suggestions===true;
+   if(!canSuggest){suggestionsOptIn=false;hideSuggestions()}syncPrivacy();
    if(data.ai===true&&data.budget){aiPanel.hidden=false;updateBudget(data.budget)}
   }catch{}finally{limit.dispose();if(capabilityRequest===limit.controller)capabilityRequest=null}
  }
@@ -136,7 +140,7 @@
   const limit=deadline(120000);aiRequest=limit.controller;
   aiButton.disabled=true;aiAnswer.textContent='Сэйви изучает материалы…';aiSources.replaceChildren();
   try{
-   const response=await fetch('/api/seyveo-web-index-answer',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:limit.signal,body:JSON.stringify({message:q})});
+   const response=await fetch('/api/seyveo-web-index-answer',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:limit.signal,body:JSON.stringify({message:q})});
    const data=await response.json();
    aiAnswer.textContent=data.status==='limit'?'Лимит ИИ исчерпан. Обычный поиск доступен.':String(data.text||messages[data.status]||messages.unavailable).slice(0,16000);
    for(const source of (Array.isArray(data.sources)?data.sources:[]).slice(0,3)){
