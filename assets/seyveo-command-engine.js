@@ -859,6 +859,44 @@ function rememberClarification(parsed,out,scope){
  }
 }
 
+// Explicit device commands never fall through to local music selection.
+function parseConnect(raw){
+ const q=normalize(raw);if(!q)return null;
+ if(/^(?:какие устройства подключены|какие подключены устройства|компьютер подключен|подключен ли компьютер|компьютер на связи)$/u.test(q))return {kind:'status'};
+ if(/^(?:открой|покажи) (?:подключенные устройства|устройства воспроизведения|seyveo connect|сейвео коннект|пульт компьютера)$/u.test(q))return {kind:'open'};
+ if(/^(?:передай|перенеси|переключи) (?:музыку|звук|воспроизведение) (?:на телевизор|на телефон|на колонку(?: в спальне)?|на компьютер)$/u.test(q))return {kind:'transfer-unavailable'};
+ if(!/(?:^| )(?:на компьютере|на пк)(?: |$)/u.test(q))return null;
+ const command=q.replace(/(?:^| )(?:на компьютере|на пк)(?= |$)/u,' ').replace(/\s+/g,' ').trim();
+ if(/^(?:включи|запусти|продолжи|поставь) (?:музыку|воспроизведение)$|^(?:играй дальше|продолжи)$/u.test(command))return {kind:'play'};
+ if(/^(?:пауза|стоп|выключи музыку|останови музыку|поставь (?:музыку )?на паузу)$/u.test(command))return {kind:'pause'};
+ if(/^(?:следующий трек|следующую песню|переключи песню|переключи трек|пропусти песню)$/u.test(command))return {kind:'next'};
+ if(/^(?:предыдущий трек|предыдущую песню|верни предыдущую песню)$/u.test(command))return {kind:'previous'};
+ if(/^(?:сделай )?(?:звук |музыку )?(?:чуть |немного )?(?:потише|тише)$|^(?:убавь|уменьши) (?:звук|громкость)$/u.test(command))return {kind:'quieter'};
+ if(/^(?:сделай )?(?:звук |музыку )?(?:чуть |немного )?(?:погромче|громче)$|^(?:прибавь|увеличь) (?:звук|громкость)$/u.test(command))return {kind:'louder'};
+ if(/^(?:какая громкость|какая сейчас громкость|сколько процентов громкости)$/u.test(command))return {kind:'volume-status'};
+ if(/^(?:выключи звук|убери звук|без звука)$/u.test(command))return {kind:'volume',value:0};
+ if(/^(?:(?:установи|поставь|сделай|выставь) (?:громкость|звук)(?: на)?|громкость(?: на)?) (?:\d{1,3}|ноль|десять|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|половину|половина)(?:\s*%| процент(?:а|ов)?)?$/u.test(command)){
+  const value=volumeNumber(command);return Number.isFinite(value)&&value>=0&&value<=100?{kind:'volume',value:value/100}:{kind:'invalid-volume'};
+ }
+ if(/^(?:добавь (?:эту песню |этот трек )?в избранное|поставь звездочку)$/u.test(command))return {kind:'favorite',value:true};
+ if(/^(?:убери (?:эту песню |этот трек )?из избранного|убери звездочку)$/u.test(command))return {kind:'favorite',value:false};
+ return null;
+}
+function handleConnect(raw){
+ const p=parseConnect(raw);if(!p)return null;
+ const intent='connect.'+p.kind;
+ const reply=(message,status='answer')=>result(intent,message,status);
+ if(p.kind==='transfer-unavailable')return Promise.resolve(reply('Перенос воспроизведения между устройствами пока не поддерживается.','error'));
+ if(p.kind==='invalid-volume')return Promise.resolve(reply('Укажи громкость от нуля до ста процентов.','clarify'));
+ const api=w.SEYVEO_MUSIC_CONNECT;
+ if(!api)return Promise.resolve(reply('Управление устройствами доступно в приватной версии SEYVEO.','error'));
+ if(p.kind==='open'){
+  const opened=w.SEYVEO_AUDIO_OUTPUT?.open?.({title:'SEYVEO Connect'});
+  if(!opened)api.open();
+  return Promise.resolve(reply('Открываю устройства.'));
+ }
+ return Promise.resolve(api.voiceCommand(p.kind,p.value)).then(out=>reply(out.message,out.status)).catch(()=>reply('Нет связи с SEYVEO Connect.','error'));
+}
 function understand(raw){return parseSpoken(raw)?.intent||null}
 function understandQuick(raw){return parseQuick(raw)?.intent||null}
 function handleQuick(raw,scope){
@@ -1569,5 +1607,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:21,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
+w.SEYVEO_COMMAND=Object.freeze({parseConnect,handleConnect,understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:21,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
 })();
