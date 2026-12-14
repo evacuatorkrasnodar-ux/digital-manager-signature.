@@ -360,14 +360,20 @@ function paintSiteMark(element,url){
  element.setAttribute('aria-hidden','true');
  return element;
 }
+let quickSitesPainted=false;
 function paintQuickSites(){
+ if(quickSitesPainted)return;
  root.querySelectorAll('.seyveo-browser-shortcuts button[data-site]').forEach(button=>{
   const mark=button.querySelector('.sb-site-mark');
   if(mark)paintSiteMark(mark,button.dataset.site);
  });
+ quickSitesPainted=true;
 }
+let renderedQuickUrl;
 function renderQuickSite(){
- const button=root.querySelector('[data-custom-site]'),url=configuredQuickSite();
+ const url=configuredQuickSite();
+ if(renderedQuickUrl===url)return;
+ const button=root.querySelector('[data-custom-site]');
  // The empty tile's own plus opens setup; no duplicate Edit action until set.
  root.querySelector('[data-quick-toggle]').hidden=!url;
  const mark=button.querySelector('.sb-site-mark');
@@ -385,6 +391,7 @@ function renderQuickSite(){
   button.querySelector('[data-custom-host]').textContent='Добавить';
   button.setAttribute('aria-label','Добавить свой сайт');
  }
+ renderedQuickUrl=url;
 }
 function siteSymbol(url){const brand=siteBrand(url);return brand==='youtube'?'▶':brand==='wikipedia'?'W':brand==='yandex'?'Я':brand==='habr'?'H':'•'}
 function closeTab(id){const t=tabs.find(x=>x.id===id);if(!t)return;allClosedShown=false;const u=t.entries[t.position];if(u)saveClosed(u);tabs=tabs.filter(x=>x.id!==id);if(!tabs.length)tabs=[{id:nextId++,entries:[],position:-1}];if(active===id)active=tabs[tabs.length-1].id;render()}
@@ -788,7 +795,7 @@ function render(){
  // An already loaded iframe is retained for media and return from Sayvi.
  if(root.hidden)return;
  const t=current(),url=currentUrl(),home=!url;if(managerOpen)renderManager();
- renderQuickSite();
+ if(home){paintQuickSites();renderQuickSite()}
  $('.seyveo-browser-home').hidden=false;
  root.classList.add('is-site-view');
  root.classList.toggle('is-browser-home',home);
@@ -819,6 +826,7 @@ function render(){
  }else if(url){if(displayedTab!==active||frame.getAttribute('src')!==url){frame.src=url;displayedTab=active}}
  else{if(frame.hasAttribute('src'))frame.removeAttribute('src');displayedTab=null}
  document.dispatchEvent(new Event('seyveo:browser-state'));
+ if(home){
  // The home only resumes specific content, not a shortcut's homepage.
  // The complete chronology stays exclusively under Menu > History.
  const contList=$('[data-continue-list]');
@@ -846,6 +854,7 @@ function render(){
   card.append(mark,words,arrow);
   card.addEventListener('click',()=>navigate(resume));
   contList.append(card);
+ }
  }
  tabArea.replaceChildren();
  if(!window.SEYVEO_BROWSER_DOCK?.isActive?.())for(const item of tabs){const pill=document.createElement('span');pill.className='seyveo-browser-tab'+(item.id===active?' is-active':'');
@@ -1086,7 +1095,6 @@ panelScrim.addEventListener('click',()=>tabManager(false));
 $('[data-open-blocked]').addEventListener('click',()=>{const url=currentUrl();if(url)window.open(url,'_blank','noopener,noreferrer')});
 $('[data-frame-external]').addEventListener('click',()=>{const url=currentUrl();if(url)window.open(url,'_blank','noopener,noreferrer')});
 
-paintQuickSites();
 /* Keep shortcut tiles intact: native swipe in the rail, expand all on request. */
 const quickToggle=root.querySelector('[data-quick-toggle]');
 const quickEditor=root.querySelector('[data-quick-editor]');
