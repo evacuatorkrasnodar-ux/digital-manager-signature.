@@ -14,9 +14,9 @@ import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V152_audit.json'));
+const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V153_audit.json'));
 const python=process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3');
-const report={version:'V152',date:new Date().toISOString(),node:process.version,platform:process.platform,
+const report={version:'V153',date:new Date().toISOString(),node:process.version,platform:process.platform,
  scope:'Synthetic local index, HTTP loopback; Node memory/CPU excludes Python child, GUI and graphics.',tests:[],metrics:{},errors:[]};
 function run(label,exe,args,cwd=repo){
  console.log(label+' ...');
@@ -34,7 +34,11 @@ function memory(){const m=process.memoryUsage();return {rssBytes:m.rss,heapUsedB
 let root,server,agent,adaptive,integrated;
 try{
  run('Node regression',process.execPath,['--test','server/free-browser-memory.test.mjs','server/tests/seyveo-web-index.test.mjs']);
+ delete process.env.SEYVEO_SEARCH_RANK_MODE;
  run('Python index regression',python,['-m','unittest','test_index.py'],join(repo,'search-engine'));
+ process.env.SEYVEO_SEARCH_RANK_MODE='direct';
+ try{run('V153 direct BM25 regression',python,['-m','unittest','test_index.py'],join(repo,'search-engine'))}
+ finally{delete process.env.SEYVEO_SEARCH_RANK_MODE}
  root=await mkdtemp(join(tmpdir(),'seyveo-v146-'));
  await mkdir(join(root,'assets'));await mkdir(join(root,'search-engine'));
  for(const name of ['browser.html','assets/seyveo-browser-free.js','assets/seyveo-browser-free.css','search-engine/index.py','search-engine/suggestions.py']){
@@ -216,6 +220,7 @@ try{
   if(result.error||result.status!==0)throw Error('Scale '+documents+': '+(result.error?.message||result.stderr||'failed'));
   const metrics=JSON.parse(await readFile(join(scaleRoot,'scale-result.json'),'utf8'));
   assert.equal(metrics.documents,documents);assert.equal(metrics.resultParity,11);assert.ok(metrics.workerReleased&&metrics.isolatedNodeProcess);
+  assert.equal(metrics.rankComparison.trials.length,3);assert.ok(metrics.rankComparison.trials.every(t=>t.resultParity===11));
   report.metrics.scale.push(metrics);
   await rm(scaleRoot,{recursive:true,force:true});
   console.log('PASS '+documents);
@@ -228,7 +233,7 @@ finally{
  agent?.destroy();
  if(server?.listening)await new Promise(ok=>server.close(ok));
  if(root)await rm(root,{recursive:true,force:true}).catch(e=>report.errors.push(String(e)));
- report.ok=report.errors.length===0&&report.tests.length===8&&report.tests.every(t=>t.ok);
+ report.ok=report.errors.length===0&&report.tests.length===9&&report.tests.every(t=>t.ok);
  await writeFile(reportPath,JSON.stringify(report,null,2)+'\n','utf8');
  console.log('Report: '+reportPath);process.exitCode=report.ok?0:1;
 }
