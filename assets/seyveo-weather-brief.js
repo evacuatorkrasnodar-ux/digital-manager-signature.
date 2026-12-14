@@ -210,6 +210,8 @@
         placeFrame=requestAnimationFrame(positionHomeWeather);
       };
       window.addEventListener('resize',schedulePlace,{passive:true});
+      // Safari's visual viewport can change without a window resize.
+      window.visualViewport?.addEventListener('resize',schedulePlace,{passive:true});
       window.addEventListener('seyveo:home-shortcuts-layout',schedulePlace);
       // ResizeObserver can be absent or delayed on old embedded Safari.
       if(typeof ResizeObserver==='function'){
@@ -384,7 +386,14 @@
           schedulePlace();
         });
       }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-      document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+      const resumeHomeWeather=()=>{if(!document.hidden){sync();schedulePlace();}};
+      window.addEventListener('pagehide',()=>{
+        if(placeFrame)cancelAnimationFrame(placeFrame);
+        if(homeRootFrame)cancelAnimationFrame(homeRootFrame);
+        placeFrame=0;homeRootFrame=0;
+      });
+      window.addEventListener('pageshow',resumeHomeWeather);
+      document.addEventListener('visibilitychange',resumeHomeWeather);
       button.addEventListener('click',()=>{
         const forecast=getBrief();
         if(!forecast){window.SAYVI_WEATHER?.refresh?.();return;}
