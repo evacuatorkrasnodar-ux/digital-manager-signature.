@@ -122,7 +122,7 @@ function deliver(text){
  let pending;
  try{pending=window.SEYVEO_VOICE_EXECUTE(phrase,{reply:finish,hint:finish,progress:text=>{if(active&&id===ticket)state(text)},commandsOnly:!dialogue,signal:controller.signal})}catch{finish('Не удалось обработать запрос.')}
  if(pending&&typeof pending.then==='function')Promise.resolve(pending).catch(()=>finish('Не удалось обработать запрос.'));
- if(!answered&&active&&id===ticket)replyTimer=setTimeout(()=>{if(active&&replying&&id===ticket){controller.abort();if(requestController===controller)requestController=null;listenAgain()}},pending&&typeof pending.then==='function'?22000:2500);
+ if(!answered&&active&&id===ticket)replyTimer=setTimeout(()=>{if(active&&replying&&id===ticket){controller.abort();if(requestController===controller)requestController=null;listenAgain()}},pending&&typeof pending.then==='function'?40000:2500);
 }
 function handleSpeech(text){
  if(!active||replying||document.hidden||!allowedRoute()||document.querySelector('dialog[open]'))return;
