@@ -23,6 +23,7 @@ export const SAYVI_CAPABILITIES=Object.freeze([
  blueprint('development','Разработка','Чтение ограниченного кода и предложения изменений','prototype'),
  blueprint('documents','Документы','Просмотр и обработка только выбранных файлов','blueprint','private'),
  blueprint('calendar','Календарь','Черновики событий с подтверждением'),
+ blueprint('tasks','Поручения','Черновики дел и поручений с подтверждением','prototype','private'),
  blueprint('notebook','Блокнот','Работа с заметками по разрешению','blueprint','private'),
  blueprint('communications','Связь','Почта, сообщения, звонки и контакты','blueprint','private'),
  blueprint('finance','Финансы','Бюджет, отчёты и финансовые рекомендации','blueprint','sensitive'),
@@ -37,6 +38,7 @@ export const SAYVI_CAPABILITIES=Object.freeze([
 
 const TOOL_TO_CAPABILITY=Object.freeze({
  'calendar.draft':'calendar','notebook.draft':'notebook',
+ 'tasks.draft':'tasks','document.draft':'documents',
  'mail.draft':'communications','business.research-plan':'business',
  'code.proposal':'development'
 });
