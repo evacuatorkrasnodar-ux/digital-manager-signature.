@@ -3,7 +3,11 @@
  * No raw server exception messages are exposed to the user.
  */
 const recoveryPools=Object.freeze({
- unclear:['Не совсем расслышала. Можешь повторить?','Кажется, я не уловила мысль. Скажи чуть иначе?'],
+ unclear:['Не совсем поняла. Можешь сказать чуть иначе?','Уточни, пожалуйста, что ты хочешь сделать.'],
+ compound:['В этой фразе несколько возможных действий. Скажи, с какого начнём.','Уточни одну просьбу, чтобы я не выполнила лишнего.'],
+ musicFocus:['Ты про музыку? Уточни, что нужно сделать с плеером.','Уточни, пожалуйста, какую команду для музыки ты имеешь в виду.'],
+ longInput:['Давай разберём это по частям. Скажи сначала самое важное.','Сократи просьбу или напиши её в чате.'],
+ parser:['Сейчас не могу надёжно распознать команду. Ничего не запускаю.','Не удалось разобрать команду. Можешь написать её в чате.'],
  unknown:['Точного ответа у меня пока нет. Не хочу угадывать.','Не уверена в ответе. Лучше не буду придумывать.'],
  intelligence:['Сейчас не получается получить ответ. Попробуем ещё раз?','Не удалось получить ответ от интеллекта. Можешь повторить вопрос чуть позже.'],
  command:['Не удалось подтвердить результат команды. Проверь, что получилось, прежде чем повторять.','Не уверена, что действие завершилось. Давай сначала проверим результат.'],
@@ -21,6 +25,15 @@ export function createVoiceRecovery(){
   rotation.set(key,i+1);return pool[i];
  }
  function response(kind){return {text:message(kind),privateTurn:true,recovered:true}}
+ function clarificationKind(reason){
+  switch(reason){
+   case 'ambiguous-command':return 'compound';
+   case 'music-focus-required':return 'musicFocus';
+   case 'too-long':return 'longInput';
+   case 'parser-unavailable':return 'parser';
+   default:return 'unclear';
+  }
+ }
  function validate(route,answer){
   if(answer?.status==='unknown'&&route.kind==='intelligence')return response('unknown');
   if(answer?.truncated===true||answer?.status==='incomplete')return response(route.kind==='command'?'command':'intelligence');
@@ -32,7 +45,7 @@ export function createVoiceRecovery(){
  }
  async function respond(route,adapter,{signal}){
   if(signal.aborted)throw Error('Cancelled');
-  if(route.kind==='clarify')return response('unclear');
+  if(route.kind==='clarify')return response(clarificationKind(route.reason));
   try{
    const answer=await adapter(route,{signal});
    if(signal.aborted)throw Error('Cancelled');
