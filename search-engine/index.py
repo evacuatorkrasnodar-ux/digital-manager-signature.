@@ -213,16 +213,23 @@ def search(db, query, limit=20):
     if not rows:
         return []
     peak = max(1e-12,max(-row[3] for row in rows))
-    def coverage(tokens, words):
-        return sum(any(w.startswith(v) for w in words for v in (_orthographic(t) if orthographic else [t])) for t in tokens)/len(tokens)
+    # V127: precompute alternatives once per query, not for each word/result.
+    variants = [tuple(_orthographic(t) if orthographic else [t]) for t in used]
+    def coverage(words):
+        return sum(any(w.startswith(group) for w in words) for group in variants)/len(variants)
     results = []
     for url,title,snippet,rank,fetched,archived in rows:
         title_words = _words(title or '')
         snippet_words = _words(snippet or '')
         exact = any(title_words[i:i+len(terms)] == terms for i in range(len(title_words)))
-        title_coverage = coverage(used,title_words)
-        visible_coverage = coverage(used,title_words+snippet_words)
+        title_coverage = coverage(title_words)
+        visible_coverage = coverage(title_words+snippet_words)
         score = 0.55*(-rank/peak)+0.23*title_coverage+0.12*visible_coverage+0.10*exact
+        # A partial hit with more visible query terms outranks a single-word
+        # coincidence, regardless of the latter's BM25 score. Full matches
+        # retain their existing ranking. This is lexical, not semantic evidence.
+        if partial:
+            score = 0.70*visible_coverage+0.30*score
         results.append({"url":url,"label":title or urlsplit(url).hostname,"snippet":snippet,
                         "score":round(score,6),"partial":partial,"fetched_at":fetched,"archive":bool(archived)})
     ordered = sorted(results,key=lambda x:(-x["score"],x["url"]))
