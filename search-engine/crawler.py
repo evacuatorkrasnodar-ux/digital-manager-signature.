@@ -179,6 +179,20 @@ def crawl(seed, output, max_pages, delay):
             except Exception as exc:
                 print("Skipped", url, type(exc).__name__)
 
+from contextlib import contextmanager
+
+@contextmanager
+def new_snapshot(output):
+    """Exclusive output; remove incomplete snapshots on ordinary failures."""
+    from pathlib import Path
+    dest = open(output, "x", encoding="utf-8")
+    try:
+        with dest:
+            yield dest
+    except BaseException:
+        Path(output).unlink(missing_ok=True)
+        raise
+
 def refresh(seed, previous, output, max_pages, delay):
     """Refresh a bounded list of existing captures, writing a complete new
     snapshot. On 304, preserve the original text and capture date. On a
@@ -195,7 +209,7 @@ def refresh(seed, previous, output, max_pages, delay):
     policy, delay = load_policy(origin, delay)
     counts = {"updated": 0, "unchanged": 0, "retained": 0}
     seen = set()
-    with open(previous, "rb") as source, open(output, "x", encoding="utf-8") as dest:
+    with open(previous, "rb") as source, new_snapshot(output) as dest:
         for record in _bounded_records(source):
             url = record.get("url")
             if not isinstance(url, str) or len(url) > 8192:
@@ -224,10 +238,11 @@ def refresh(seed, previous, output, max_pages, delay):
                     else:
                         counts["retained"] += 1
                 except HTTPError as exc:
+                    exc.close()
                     if exc.code == 304 and conditional:
                         counts["unchanged"] += 1
                     elif exc.code in (429, 503):
-                        # Partial output is not a successful snapshot.
+                        # The incomplete output is removed by new_snapshot.
                         raise RuntimeError("Server temporarily limits crawling; stopped") from exc
                     else:
                         counts["retained"] += 1
