@@ -119,7 +119,7 @@ async function startReceiver(){
   if(!r.token)return; // A previous tab may still hold its short lease; retry.
   if(!consent||suspended){await request('connect-disable',{token:r.token});return}
   token=r.token;lastBeatOk=Date.now();beatTimer=setInterval(()=>void heartbeat(),800);void heartbeat();
-  if(view)view.status.textContent='Пульт подключён.';
+  if(view)view.status.textContent='Управление через SEYVEO Connect доступно.';
  }catch{}finally{starting=false;paintPC()}
 }
 function releaseReceiver(keepalive=false){
@@ -151,7 +151,7 @@ async function voiceCommand(kind,value,explicitTrackId,expectedSession=null){
   const read=await request('connect-read'),s=read.state||{};
   if(kind==='status')return {status:'answer',message:read.online?'Компьютер подключён к SEYVEO.':'Компьютер сейчас не подключён к SEYVEO.'};
   if(!read.online)return {status:'error',message:'Компьютер сейчас недоступен. Проверь, что SEYVEO запущен и управление разрешено.'};
-  if(typeof read.session!=='string'||!read.session||(expectedSession!==null&&read.session!==expectedSession))return {status:'error',message:'Подключение изменилось. Обнови пульт и повтори команду.'};
+  if(typeof read.session!=='string'||!read.session||(expectedSession!==null&&read.session!==expectedSession))return {status:'error',message:'Подключение изменилось. Дождись обновления состояния плеера и повтори команду.'};
   if(!s.loaded&&kind!=='select')return {status:'error',message:'На компьютере ещё не выбрана музыка.'};
   if(kind==='volume-status')return {status:'answer',message:'Громкость на компьютере — '+Math.round(s.volume*100)+' процентов.'};
   if(read.pending)return {status:'error',message:'Предыдущая команда ещё выполняется. Попробуй ещё раз.'};
