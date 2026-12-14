@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createConnectStore} from '../seyveo-connect.mjs';
+
+function fixture(){
+ let time=1000,seq=0;
+ const handle=createConnectStore(()=>time,()=>String(++seq)).handle;
+ const state={title:'Test track',artist:'Artist',trackId:'track-a',loaded:true,playing:true,canNavigate:true,position:30,duration:120,volume:.5};
+ const token=handle({action:'connect-enable',state}).token;
+ const beat=(patch={},ack)=>handle({action:'connect-heartbeat',token,state:{...state,...patch},ack});
+ const command=(kind,value,trackId=state.trackId)=>handle({action:'connect-command',kind,value,trackId});
+ return {handle,token,beat,command,advance:ms=>{time+=ms}};
+}
+
+test('only one receiver, private token never appears in read state',()=>{
+ const {handle,token,beat}=fixture();
+ assert.equal(handle({action:'connect-read'}).online,true);
+ assert.equal(handle({action:'connect-read'}).token,undefined);
+ assert.ok(handle({action:'connect-enable'}).error);
+ assert.equal(handle({action:'connect-heartbeat',token:'wrong'}).invalid,true);
+ assert.equal(handle({action:'connect-disable',token:'wrong'}).invalid,true);
+ assert.equal(beat().online,true);
+ assert.equal(handle({action:'connect-disable',token}).online,false);
+});
+
+for(const [kind,value] of [['play',undefined],['pause',undefined],['next',undefined],['previous',undefined],['volume',.25],['seek',.75],['favorite',true]]){
+ test('remote '+kind+' delivered once and confirmed',()=>{
+  const {handle,beat,command}=fixture();
+  const result=command(kind,value);
+  assert.ok(result.commandId);
+  assert.equal(result.pending,true);
+  assert.ok(command('next').error);
+  const c=beat().command;
+  assert.equal(c.kind,kind);
+  assert.equal(c.id,result.commandId);
+  assert.equal(c.value,value??null);
+  assert.equal(beat().command,null);
+  beat({}, {id:c.id,ok:true});
+  const read=handle({action:'connect-read'});
+  assert.equal(read.pending,false);
+  assert.deepEqual(read.last,{id:c.id,status:'applied'});
+ });
+}
+
+test('stale track and radio reject seek and favorite',()=>{
+ const {beat,command}=fixture();
+ beat({trackId:'track-b'});
+ assert.ok(command('seek',.5).error);
+ assert.ok(command('favorite',true).error);
+ beat({radio:true});
+ assert.ok(command('seek',.5).error);
+ assert.ok(command('favorite',true).error);
+});
+
+test('reject invalid commands and unavailable music',()=>{
+ const {beat,command}=fixture();
+ assert.throws(()=>command('unknown'));
+ assert.throws(()=>command('volume',1.1));
+ assert.throws(()=>command('seek',NaN));
+ assert.throws(()=>command('favorite','yes'));
+ beat({loaded:false});
+ assert.ok(command('play').error);
+});
+
+test('failed command and expired command are not reported as applied',()=>{
+ const {handle,beat,command,advance}=fixture();
+ const a=command('pause');beat();beat({}, {id:a.commandId,ok:false});
+ assert.equal(handle({action:'connect-read'}).last.status,'failed');
+ const b=command('next');advance(10001);
+ assert.deepEqual(handle({action:'connect-read'}).last,{id:b.commandId,status:'expired'});
+ assert.equal(beat().command,null);
+});
+
+test('offline lease expires and a new receiver can connect',()=>{
+ const {handle,beat,advance,command}=fixture();
+ command('pause');advance(18001);
+ assert.equal(handle({action:'connect-read'}).online,false);
+ assert.equal(beat().invalid,true);
+ assert.ok(handle({action:'connect-enable'}).token);
+ assert.equal(handle({action:'connect-read'}).pending,false);
+});
