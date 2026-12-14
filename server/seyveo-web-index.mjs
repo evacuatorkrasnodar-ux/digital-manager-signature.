@@ -4,9 +4,9 @@ import {stat} from 'node:fs/promises';
 import {join} from 'node:path';
 const run=promisify(execFile);
 
-// Small, short-lived, in-memory cache. Never persisted; no timer or worker.
+// Small, short-lived, in-memory cache. Never persisted; one unref'ed expiry timer.
 // Bypass caching during SQLite WAL/journal activity or uncertain file metadata.
-export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}={}){
+export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now,schedule=setTimeout,cancel=clearTimeout}={}){
  let active=null;
  // V99: bound concurrent admissions before any filesystem work.
  // One Python worker remains the hard limit; identical requests may share it.
@@ -16,12 +16,24 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
  let lastSignature=null;
  // V97: bound retained serialized data, not just entry count.
  const TTL=10000,MAX=16,MAX_BYTES=128*1024,MAX_ENTRY=32*1024;
- let cacheBytes=0;
+ let cacheBytes=0,expiryTimer=null;
+ function stopExpiry(){if(expiryTimer!==null){cancel(expiryTimer);expiryTimer=null}}
+ function prune(time){
+  for(const [key,value] of cache)if(time<value.at||time-value.at>=TTL)drop(key);
+ }
+ function armExpiry(){
+  stopExpiry();
+  if(!cache.size)return;
+  const time=now();
+  const next=Math.min(...Array.from(cache.values(),entry=>entry.at+TTL));
+  expiryTimer=schedule(()=>{expiryTimer=null;prune(now());armExpiry()},Math.max(1,Math.min(TTL,next-time)));
+  expiryTimer?.unref?.();
+ }
  function drop(key){
   const entry=cache.get(key);
   if(entry){cacheBytes-=entry.bytes;cache.delete(key)}
  }
- function clear(){cache.clear();cacheBytes=0}
+ function clear(){cache.clear();cacheBytes=0;stopExpiry()}
  function put(key,result){
   const json=JSON.stringify(result);
   // Conservative estimate for UTF-16 string storage plus entry overhead.
@@ -31,6 +43,7 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
   while(cache.size>=MAX||cacheBytes+bytes>MAX_BYTES)drop(cache.keys().next().value);
   cache.set(key,{at:now(),json,bytes});
   cacheBytes+=bytes;
+  armExpiry();
  }
  async function signature(db){
   const meta=await statFile(db,{bigint:true});
@@ -52,8 +65,9 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
    return {status:e.code==='ENOENT'?'unconfigured':'unavailable',results:[]};
   }
   if(before===null||before!==lastSignature){clear();lastSignature=before}
-  const time=now();
-  for(const [key,value] of cache)if(time<value.at||time-value.at>=TTL)drop(key);
+  const time=now(),size=cache.size;
+  prune(time);
+  if(cache.size!==size)armExpiry();
   const hit=cache.get(q);
   if(before!==null&&hit){
    cache.delete(q);cache.set(q,hit);
