@@ -38,9 +38,9 @@ function releaseMic(){
  try{recognition.abort()}catch(e){clearTimeout(waiter.timer);ending=null;reject(e)}
  return promise;
 }
-async function askIntelligence({text,context},{signal}){
+async function askIntelligence({text,context,voiceStyle},{signal}){
  const history=buildVoiceHistory(context);
- const res=await fetch('/api/seyveo-stream',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:text,history}),signal});
+ const res=await fetch('/api/seyveo-stream',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:text,history,...(voiceStyle?{voiceStyle}:{})}),signal});
  if(!res.ok||!res.body)throw Error('Сервер интеллекта недоступен: '+res.status);
  const reader=res.body.getReader(),decoder=new TextDecoder();let buffer='',answer='',done=false;
  function consume(line){if(!line.trim())return;const p=JSON.parse(line);if(p.type==='delta'&&typeof p.text==='string')answer+=p.text;else if(p.type==='done')done=true;else if(p.type==='error')throw Error(p.text||'Ошибка интеллекта');if(answer.length>2000)throw Error('Ответ длиннее тестового лимита. Задайте короткий вопрос.')}
