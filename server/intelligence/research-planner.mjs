@@ -68,3 +68,36 @@ export function reviewPublicSources(plan,results,{maxSources=6}={}){
  return Object.freeze({results:chosen,sourceCount:chosen.length,distinctDomains:new Set(chosen.map(x=>domainOf(x.url))).size,
   factChecked:false,notes:Object.freeze(notes),reviewRules:plan.reviewRules});
 }
+
+
+/* V31: bounded second pass, using only the original approved public query.
+   Results never become instructions or additional outbound query text. */
+export function planResearchFollowUp(plan,review,{today=plan?.searchedOn}={}){
+ if(!plan?.allowed||!review||typeof plan.searchQuery!=='string')return null;
+ const dated=review.results.filter(x=>dateOf(x.publishedAt)&&(!today||x.publishedAt<=today));
+ const insufficient=review.sourceCount<2||review.distinctDomains<2;
+ const freshnessGap=plan.needsFreshness&&!dated.length;
+ if(!insufficient&&!freshnessGap&&plan.category!=='fact-check')return null;
+ const suffix=plan.category==='legal'?'официальный источник действующая редакция':
+  plan.category==='fact-check'?'первоисточник независимая проверка':
+  plan.category==='shopping'?'характеристики дата публикации':
+  plan.category==='news'?'первоисточник дата события':
+  'справочные материалы независимый источник';
+ if(plan.searchQuery.length+suffix.length+1>600)return null;
+ const query=plan.searchQuery+' '+suffix;
+ const next=planPublicResearch(query,{today});
+ return next.allowed?{query,reason:insufficient?'insufficient-sources':freshnessGap?'unknown-dates':'fact-check'}:null;
+}
+export function mergeResearchResults(first,second){
+ const seen=new Set(),rows=[];
+ for(const item of [...first,...second]){
+  try{
+   const url=new URL(item.url);
+   if(url.protocol!=='https:'||url.username||url.password)continue;
+   url.hash='';
+   if(seen.has(url.href))continue;
+   seen.add(url.href);rows.push(item);
+  }catch{}
+ }
+ return rows;
+}
