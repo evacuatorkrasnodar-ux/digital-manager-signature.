@@ -15,7 +15,7 @@ test('browser and dock parse; no duplicate tab renders',()=>{
 });
 test('hidden browser persists metadata without rendering',()=>{
  let writes=0,reads=0;const root={hidden:true};
- const render=new Function('root','persistSession','current',slice(browser,'function render(){','function navigate(')+'\nreturn render;')(root,()=>writes++,()=>{reads++;throw Error('visible')});
+ const render=new Function('root','persistSession','current','clearOwnSearch',slice(browser,'function render(){','function navigate(')+'\nreturn render;')(root,()=>writes++,()=>{reads++;throw Error('visible')},()=>{});
  render();render();assert.equal(writes,2);assert.equal(reads,0);
  root.hidden=false;assert.throws(render,/visible/);assert.equal(reads,1);
 });
