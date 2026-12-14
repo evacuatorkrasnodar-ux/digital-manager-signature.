@@ -4647,6 +4647,14 @@ function processRequest(){
  }finally{if(queued)activity.finish()}
 }
 function executeRequest(){
+const knowledgeMemory=window.SEYVEO_LIVE_SEARCH_REQUEST;
+if(knowledgeMemory?.memoryIntent?.(q)){
+ window.SEYVEO_COMMAND?.clearConversation?.();
+ window.SEYVEO_LOCAL_ACTIONS?.clearPendingReminder?.();
+ question.value='';syncComposer();
+ knowledgeMemory.handleMemory(q).then(out=>showWrittenReply(q,out.message)).catch(()=>showWrittenReply(q,'Локальная библиотека сейчас недоступна.'));
+ return;
+}
 const pendingLocal=window.SEYVEO_LOCAL_ACTIONS?.followPendingLocal?.(q)||window.SEYVEO_LOCAL_ACTIONS?.beginCreation?.(q);
 if(pendingLocal){
  window.SEYVEO_COMMAND?.clearConversation?.();
