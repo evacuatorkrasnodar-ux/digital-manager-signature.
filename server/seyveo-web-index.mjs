@@ -63,6 +63,8 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
   // share an in-flight result. Distinct queries remain fail-fast.
   if(active){
    if(before===null||active.signature!==before||active.query!==q)return {status:'busy',results:[]};
+   // V139: mark shared ownership before yielding; every shared caller gets a copy.
+   active.shared=true;
    const shared=await active.done;
    if(!shared.stable)return {status:'busy',results:[]};
    try{
@@ -70,7 +72,7 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
    }catch{return {status:'busy',results:[]}}
    return structuredClone(shared.result);
   }
-  const task={query:q,signature:before,done:null};
+  const task={query:q,signature:before,done:null,shared:false};
   active=task;
   task.done=(async()=>{
    try{
@@ -85,7 +87,12 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
     return {result,stable};
    }catch{return {result:{status:'unavailable',results:[]},stable:false}}
   })();
-  try{return structuredClone((await task.done).result)}
+  try{
+   const {result}=await task.done;
+   // A lone caller owns the object; the cache holds separate serialized bytes.
+   // No await between ownership check and clearing active in finally.
+   return task.shared?structuredClone(result):result;
+  }
   finally{if(active===task)active=null}
  }
  return async function searchWebIndex(query,root){
