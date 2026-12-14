@@ -11,6 +11,20 @@ import {homedir} from 'node:os';
 import {searchWebIndex} from './seyveo-web-index.mjs';
 const run=promisify(execFile);
 const gzipAsset=promisify(gzip);
+// V144: optional AI code is loaded only when an explicit answer is requested.
+export function createLazyAnswer(load=()=>import('./seyveo-index-answer.mjs')){
+ let modulePromise=null;
+ return async function answer(...args){
+  if(!modulePromise){
+   modulePromise=Promise.resolve().then(load).then(module=>{
+    if(typeof module.answerFromWebIndex!=='function')throw Error('invalid-answer-module');
+    return module.answerFromWebIndex;
+   }).catch(error=>{modulePromise=null;throw error});
+  }
+  const respond=await modulePromise;
+  return respond(...args);
+ };
+}
 // V143: compress only public static assets; never private search/AI replies.
 export function acceptsGzip(header){
  let explicit=null,wildcard=null;
@@ -140,10 +154,9 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(process.env.SEYVEO_FREE_AI_PILOT==='1'){
   // Loopback only. Public identities, payment and global cost caps are not implemented.
   const {dailyBudget}=await import('./free-ai-budget.mjs');
-  const {answerFromWebIndex}=await import('./seyveo-index-answer.mjs');
   process.env.SEYVEO_ENABLE_LOCAL='1';
   process.env.SEYVEO_ENABLE_CLOUD='0';
-  ai={budget:dailyBudget({file:join(process.env.LOCALAPPDATA||join(homedir(),'.local','share'),'SEYVEO','free-ai','budget.json'),limit:5}),answer:answerFromWebIndex};
+  ai={budget:dailyBudget({file:join(process.env.LOCALAPPDATA||join(homedir(),'.local','share'),'SEYVEO','free-ai','budget.json'),limit:5}),answer:createLazyAnswer()};
  }
  createFreeBrowserServer({ai}).listen(8791,'127.0.0.1',()=>console.log('SEYVEO Browser Free: http://127.0.0.1:8791/'));
 }
