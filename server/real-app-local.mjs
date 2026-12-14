@@ -1492,15 +1492,17 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
       return;
      }
     }
-    const [facts,examples,knowledgeDocs]=await Promise.all([
+    // Vision prompts do not use private memory, examples or the text library.
+    // Avoid loading and ranking them only to discard them in askLocalStream.
+    const [facts,examples,knowledgeDocs]=images.length?[[],'',[]]:await Promise.all([
      memories.list(),findApprovedExamples(message.message),
      referenceDocs||loadKnowledgeLibrary({directory:join(ROOT,'knowledge','approved')})
     ]);
-    const knowledge=knowledgeContext(retrieveKnowledge(message.message,knowledgeDocs));
+    const knowledge=images.length?'':knowledgeContext(retrieveKnowledge(message.message,knowledgeDocs));
     const documentMode=!images.length&&isDocumentWritingRequest(message.message);
     let documentText='';
     const result=await askLocalStream(message.message,{
-     name:'SEYVEO',memory:memoryContext(facts,message.message),examples,knowledge,history:message.history,images,signal:controller.signal,
+     name:'SEYVEO',memory:images.length?'':memoryContext(facts,message.message),examples,knowledge,history:message.history,images,signal:controller.signal,
      onDelta:token=>{
       if(firstTextMs===null)firstTextMs=Date.now()-startedAt;
       // Wait for one coherent document; do not stream a false file refusal or
