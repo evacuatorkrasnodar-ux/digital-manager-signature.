@@ -156,6 +156,11 @@ async function send(kind,value){
  finally{busy=false;flushSlider();if(d===current)void readRemote()}
 }
 // Voice and typed commands use the same authenticated receiver and acknowledgements.
+// Read actual receiver state, independent of whether the remote dialog is open.
+async function deviceState(){
+ const data=await request('connect-read');
+ return {online:data.online===true,state:data.state||null};
+}
 let voiceBusy=false;
 async function voiceCommand(kind,value){
  if(voiceBusy)return {status:'error',message:'Предыдущая команда ещё выполняется.'};
@@ -293,7 +298,7 @@ home.insertBefore(entry(),home.querySelector('#svMusicWelcome')||home.firstChild
 // A remote controller is not a music source. Keep a direct player shortcut.
 const queue=$('svNowQueue'),tools=queue?.parentElement;
 if(tools){const shortcut=entry(true);shortcut.id='svNowDeviceConnect';tools.insertBefore(shortcut,queue)}
-window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,voiceCommand,receiverActive:()=>!!token});
+window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,voiceCommand,deviceState,isLocalReceiver:()=>pc,receiverActive:()=>!!token});
 if(pc){
  consent=readConsent();
  window.addEventListener('storage',e=>{
