@@ -76,7 +76,7 @@ function executePlan(plan){
 let pendingReminder=null;
 try{sessionStorage.removeItem('seyveo-pending-reminder-v1')}catch{}
 function rememberReminder(value){
- pendingReminder=value?{title:value.title,date:value.date||'',time:value.time||'',ready:value.status==='ready',at:Date.now(),route:window.location?.hash||''}:null;
+ pendingReminder=value?{title:value.title,date:value.date||'',time:value.time||'',ready:value.status==='ready',needsCorrection:value.needsCorrection===true,at:Date.now(),route:window.location?.hash||''}:null;
 }
 function saveReminder(response){
  const due=new Date(response.date+'T'+response.time+':00');
@@ -90,7 +90,9 @@ function followReminder(phrase){
  if(!p||!grammar)return null;
  if(Date.now()-p.at>120000||p.route!==(window.location?.hash||'')){rememberReminder(null);return null;}
  const text=cleanFollowup(phrase);
- if(/^(?:да|подтверждаю|сохрани|сохраняй|записывай|все верно|всё верно)$/iu.test(text)){
+ if(window.SEYVEO_DISCREET_MODE===true){rememberReminder(null);return {kind:'reminder',status:'unavailable',message:'Открой личные планы.'};}
+ if(/^(?:да|ага|подтверждаю|сохрани|сохраняй|записывай|все верно|всё верно|правильно)$/iu.test(text)){
+  if(p.needsCorrection)return {kind:'reminder',status:'clarify',message:'Сначала уточни правильную дату или время.'};
   if(!p.ready)return {kind:'reminder',status:'clarify',message:!p.title?'О чём тебе напомнить?':!p.date?'На какой день?':'Во сколько напомнить?'};
   rememberReminder(null);
   const out=saveReminder(p);
@@ -109,6 +111,7 @@ function processReminder(phrase){
  if(!grammar)return null;
  const response=grammar.fromPhrase(phrase);
  if(!response)return null;
+ if(window.SEYVEO_DISCREET_MODE===true){rememberReminder(null);clearPendingLocal();return {kind:'reminder',status:'unavailable',message:'Открой личные планы.'};}
  clearPendingLocal();
  if(response.status==='clarify'){rememberReminder(response);return response;}
  if(response.status==='ready'){rememberReminder(null);return saveReminder(response);}
@@ -233,8 +236,9 @@ function followPendingLocal(raw){
  const reminder=followReminder(raw);if(reminder)return reminder;
  const previous=pendingLocal;
  if(!previous)return null;
- if(Date.now()-previous.at>120000||(previous.creation&&previous.route!==(window.location?.hash||''))){clearPendingLocal();return null;}
+ if(Date.now()-previous.at>120000||previous.route!==(window.location?.hash||'')){clearPendingLocal();return null;}
  const text=cleanFollowup(raw);
+ if(window.SEYVEO_DISCREET_MODE===true){clearPendingLocal();return {kind:previous.kind,status:'unavailable',message:'Открой личные планы.'};}
  if(previous.creation)return followCreation(previous,text);
  if(/^(?:отмена|отмени|не надо|забудь|стоп|нет)$/iu.test(text)){
   clearPendingLocal();return {kind:previous.kind,status:'cancelled',message:'Хорошо, ничего не записываю.'};
@@ -273,7 +277,7 @@ function rememberLocalClarification(kind,phrase,plan){
  // Only a missing-date question is safe to resume by appending a date.
  if(!/^(?:Уточните дату\.|На какой день запланировать)/iu.test(plan.message||''))return;
  rememberReminder(null);
- pendingLocal={kind,phrase,draft:null,at:Date.now()};
+ pendingLocal={kind,phrase,draft:null,route:window.location?.hash||'',at:Date.now()};
 }
 function handle(raw){
  const continuation=followPendingLocal(raw);if(continuation)return continuation;
