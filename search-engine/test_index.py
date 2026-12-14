@@ -292,5 +292,33 @@ class IndexTests(unittest.TestCase):
         for query in ("SQLite база","http://example.org","abc123","a","example@host"):
             self.assertIsNone(_layout_candidate(query))
 
+    def test_v129_single_typo_correction_and_ambiguity(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            rows = [
+                {"url":"https://example.org/a","title":"Акустика SQLite","text":"Акустика SQLite"},
+                {"url":"https://example.org/b","title":"Карта","text":"Карта"},
+                {"url":"https://example.org/c","title":"Карма","text":"Карма"},
+            ]
+            source.write_text("\n".join(json.dumps(x,ensure_ascii=False) for x in rows),encoding="utf-8")
+            build(db,source)
+            for query, corrected in (("акустка","акустика"),("акуситка","акустика"),("акусттика","акустика"),("акустика sqltie","акустика sqlite")):
+                result=search(db,query)
+                self.assertEqual(result[0]["url"],rows[0]["url"])
+                self.assertEqual(result[0]["corrected_query"],corrected)
+                self.assertFalse(result[0]["partial"])
+            self.assertEqual(search(db,"карпа"),[])
+            self.assertNotIn("corrected_query",search(db,"акустика")[0])
+            self.assertEqual(search(db,"акустка123"),[])
+            self.assertEqual(search(db,"акустка неизвестноеслово"),[])
+
+    def test_v129_edit_distance(self):
+        from index import _one_edit
+        for a,b in (("акустка","акустика"),("акусттика","акустика"),("акуситка","акустика"),("акустека","акустика")):
+            self.assertTrue(_one_edit(a,b))
+        for a,b in (("same","same"),("abc","axz"),("abc","abcde")):
+            self.assertFalse(_one_edit(a,b))
+
 if __name__ == "__main__":
     unittest.main()
