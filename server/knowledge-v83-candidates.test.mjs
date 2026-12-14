@@ -1,7 +1,7 @@
 // V83: read-only examination of a fixed candidate corpus.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import {chunkDocument,retrieveKnowledge,knowledgeContext} from './knowledge-engine.mjs';
 import {validateSubmission} from './knowledge-intake.mjs';
 const cases=[
@@ -103,8 +103,9 @@ const cases=[
   ]
 ];
 const negative=["Кто выиграл чемпионат мира по шахматам?","Как варить борщ со свёклой?","Какой прогноз погоды в Краснодаре?","Привет","Как дела?"];
-const docs=cases.map(([id],i)=>{
- const stage=i<16?'inbox':'approved';
+const docs=cases.map(([id])=>{
+ const approvedPath=new URL('../knowledge/approved/'+id+'.json',import.meta.url);
+ const stage=existsSync(approvedPath)?'approved':'inbox';
  const raw=JSON.parse(readFileSync(new URL('../knowledge/'+stage+'/'+id+'.json',import.meta.url),'utf8'));
  if(stage==='inbox'){
   assert.notEqual(raw.approved,true);
