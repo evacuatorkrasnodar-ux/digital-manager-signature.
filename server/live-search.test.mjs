@@ -70,7 +70,7 @@ test('Brave LLM Context retrieves bounded passages from traceable pages',async()
    sources:{'https://example.org/report':{age:['16 октября 2026','2026-10-16']}}
   })};
  }});
- const results=await provider('последние новости');
+ const results=await provider('последние новости',{deepRead:true});
  assert.equal(results.length,1);
  assert.match(results[0].context,/Второй абзац/);
  assert.equal(results[0].publishedAt,'2026-10-16');
@@ -80,4 +80,18 @@ test('Brave LLM Context retrieves bounded passages from traceable pages',async()
 });
 test('context lookup stays disabled without server token',()=>{
  assert.equal(createBraveContextProvider({apiKey:''}),null);
+});
+
+test('invalid and duplicate results do not consume the six-source budget',()=>{
+ const row={title:'Публикация',snippet:'Сведения',url:'https://example.org/a'};
+ const rows=validateLiveSearchResults([
+  {...row,title:{}},{...row,url:'http://example.org/a'},row,{...row,url:row.url+'#fragment'},
+  ...Array.from({length:6},(_,i)=>({...row,url:'https://example.org/'+i}))
+ ]);
+ assert.equal(rows.length,6);
+ assert.equal(rows.filter(x=>x.url.startsWith(row.url)).length,1);
+});
+test('impossible or future dates are discarded, valid historical dates preserved',()=>{
+ const rows=validateLiveSearchResults(['2024-02-29','2025-02-29','9999-12-31','2024-01-01junk'].map((publishedAt,i)=>({title:'Документ',snippet:'Сведения',url:'https://example.org/'+i,publishedAt})));
+ assert.deepEqual(rows.map(x=>x.publishedAt),['2024-02-29',null,null,null]);
 });
