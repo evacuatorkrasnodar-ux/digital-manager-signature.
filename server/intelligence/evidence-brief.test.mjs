@@ -22,3 +22,11 @@ test('legal queries disclaim official effective-date check',()=>{
  const out=composeEvidenceBrief({results:[{title:'Тема',snippet:'Текст',url:'https://source.example'}],distinctDomains:1,category:'legal'});
  assert.match(out.answer,/официальными документами/);
 });
+
+test('brief describes only the displayed domains and qualifies news freshness',()=>{
+ const results=Array.from({length:5},(_,i)=>({title:'Публикация',snippet:'Текст',url:'https://'+(i===4?'other':'same')+'.example/'+i,publishedAt:'2024-01-01'}));
+ const out=composeEvidenceBrief({results,distinctDomains:2,category:'news'});
+ assert.match(out.answer,/одного источника/);
+ assert.match(out.answer,/Дата публикации не подтверждает дату события/);
+ assert.equal(out.cited.length,4);
+});
