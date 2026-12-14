@@ -75,7 +75,15 @@ test('Actual app with private Ollama is served on loopback and refuses foreign r
   const home=await request('/');
   assert.equal(home.status,200);
   const csp=home.headers['content-security-policy'];
-  assert.match(csp,/img-src 'self' data: blob: https:\/\/tile\.openstreetmap\.org https:\/\/commons\.wikimedia\.org https:\/\/upload\.wikimedia\.org https:\/\/planetary\.s3\.amazonaws\.com;/);
+  // Home has explicitly scoped artwork and map exceptions; require the entire
+  // allowlist so that adding a new origin cannot silently pass this test.
+  const imageSources=csp.split(';').find(x=>x.trim().startsWith('img-src ')).trim().split(/\s+/).slice(1);
+  assert.deepEqual(imageSources.sort(),[
+   "'self'",'data:','blob:',
+   'https://tile.openstreetmap.org','https://commons.wikimedia.org','https://upload.wikimedia.org','https://planetary.s3.amazonaws.com',
+   'https://api-maps.yandex.ru','https://*.api-maps.yandex.ru','https://yastatic.net','https://*.maps.yandex.net',
+   'https://*.mzstatic.com','https://coverartarchive.org','https://archive.org','https://*.archive.org','https://www.radio107.ru/images/logo.png'
+  ].sort());
   const connect=csp.split(';').find(x=>x.trim().startsWith('connect-src ')).trim().split(/\s+/);
   assert.ok(connect.includes('https://www.cbr-xml-daily.ru/daily_json.js'));
   assert.ok(connect.includes('https://itunes.apple.com/search'));
@@ -84,7 +92,7 @@ test('Actual app with private Ollama is served on loopback and refuses foreign r
   for(const source of ['https://nominatim.openstreetmap.org','https://www.wikidata.org','https://commons.wikimedia.org','https://ru.wikipedia.org'])assert.ok(connect.includes(source));
   assert.ok(!connect.includes('*')&&!connect.includes('https:'));
   assert.match(csp,/object-src 'none';/);
-  assert.doesNotMatch(csp,/img-src[^;]*\*/);
+  assert.ok(!imageSources.includes('*')&&!imageSources.includes('https:'));
   assert.doesNotMatch(csp,/img-src[^;]*https:\s*;/);
   assert.match(home.body,/\/api\/seyveo-intelligence-catalog/);
   const catalogResponse=await request('/api/seyveo-intelligence-catalog');
