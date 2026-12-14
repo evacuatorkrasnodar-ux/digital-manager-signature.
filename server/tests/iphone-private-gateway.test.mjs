@@ -190,3 +190,20 @@ test('private Signature engine preserves embedded navigation; other files stay d
   assert.equal((await get(port,'/server/real-app-local.mjs',{headers:headers()})).status,404);
  }finally{await close(gateway);await close(upstream);}
 });
+
+test('Connect polling has a bounded separate budget and cannot enable a remote receiver',async()=>{
+ const upstream=createServer(async(req,res)=>{
+  for await(const chunk of req){}
+  res.writeHead(200,{'content-type':'application/json'});res.end('{}');
+ });
+ const upPort=await listen(upstream),gateway=createIphoneGateway({config:conf,upstreamPort:upPort}),port=await listen(gateway);
+ const post=(path,action)=>get(port,path,{method:'POST',headers:{...headers(),origin,'content-type':'application/json'},body:JSON.stringify({action})});
+ try{
+  for(const action of ['connect-enable','connect-disable','connect-heartbeat'])
+   assert.equal((await post('/api/seyveo-shared-profile',action)).status,403);
+  for(let i=0;i<35;i++)assert.equal((await post('/api/seyveo-shared-profile','connect-read')).status,200);
+  assert.equal((await post('/api/seyveo-shared-profile','connect-command')).status,200);
+  assert.equal((await post('/api/seyveo-shared-profile','read')).status,200);
+  assert.equal((await post('/api/seyveo-ask','other')).status,200);
+ }finally{await close(gateway);await close(upstream)}
+});
