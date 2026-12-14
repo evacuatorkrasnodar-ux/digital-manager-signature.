@@ -9,6 +9,28 @@ import time
 import math
 from urllib.parse import urlsplit
 
+# V96: cap individual JSONL records without loading the entire input.
+# 2 MiB accommodates escaped Unicode in the supported 100,000-character body.
+MAX_RECORD_BYTES = 2 * 1024 * 1024
+MAX_URL_CHARS = 8192
+
+def _bounded_records(stream):
+    while True:
+        line = stream.readline(MAX_RECORD_BYTES + 1)
+        if not line:
+            return
+        if len(line) > MAX_RECORD_BYTES:
+            # Discard the remainder of this record in small chunks.
+            while line and not line.endswith(b"\n"):
+                line = stream.readline(65536)
+            continue
+        try:
+            item = json.loads(line.decode("utf-8"))
+        except (ValueError, RecursionError):
+            continue
+        if isinstance(item, dict):
+            yield item
+
 def build(db, source):
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -24,16 +46,23 @@ def build(db, source):
         if "page_rowid" not in columns:
             conn.execute("ALTER TABLE page_meta ADD COLUMN page_rowid INTEGER")
             conn.execute("INSERT INTO page_meta(url,page_rowid) SELECT url,rowid FROM pages WHERE 1 ON CONFLICT(url) DO UPDATE SET page_rowid=excluded.page_rowid")
-        with open(source, encoding="utf-8") as file:
-            for line in file:
+        with open(source, "rb") as file:
+            for item in _bounded_records(file):
                 try:
-                    item = json.loads(line)
                     url = item["url"]
+                    if not isinstance(url, str) or len(url) > MAX_URL_CHARS:
+                        continue
                     parsed = urlsplit(url)
                     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
                         continue
-                    title = str(item.get("title", ""))[:300]
-                    body = str(item.get("text", ""))[:100000]
+                    title = item.get("title", "")
+                    body = item.get("text", "")
+                    if not isinstance(title, str) or not isinstance(body, str):
+                        continue
+                    title, body = title[:300], body[:100000]
+                    # Reject invalid surrogate strings before SQLite sees them.
+                    url.encode("utf-8")
+                    title_bytes, body_bytes = title.encode("utf-8"), body.encode("utf-8")
                 except (ValueError, KeyError, TypeError, AttributeError):
                     continue
                 try:
@@ -55,10 +84,9 @@ def build(db, source):
                 # V94: do not retokenize or rewrite unchanged documents.
                 # A length prefix prevents ambiguity between title and body.
                 digest = hashlib.sha256()
-                title_bytes = title.encode("utf-8", errors="surrogatepass")
                 digest.update(len(title_bytes).to_bytes(4, "big"))
                 digest.update(title_bytes)
-                digest.update(body.encode("utf-8", errors="surrogatepass"))
+                digest.update(body_bytes)
                 fingerprint = digest.digest()
                 archive = int(item.get("archive") is True)
                 if previous and previous[2] == fingerprint:
