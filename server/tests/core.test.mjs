@@ -59,7 +59,7 @@ test('cloud adapter sends server-side key and never stores prompts at OpenAI',as
  };
  try{
   assert.equal(availableModels().cloud,true);
-  const result=await askCloud('Привет',{name:'Феликс',model:'gpt-6-luna'});
+  const result=await askCloud('Привет',{name:'Сэйви',model:'gpt-6-luna'});
   assert.equal(result.text,'Проверочный ответ');
   assert.equal(received.url,'https://api.openai.com/v1/responses');
   const body=JSON.parse(received.opts.body);
@@ -75,7 +75,7 @@ test('cloud adapter sends server-side key and never stores prompts at OpenAI',as
  }
 });
 
-test('Felix uses installed Ollama qwen3 model on loopback by default',async()=>{
+test('Sayvi uses installed Ollama qwen3 model on loopback by default',async()=>{
  const beforeFlag=process.env.SEYVEO_ENABLE_LOCAL;
  const beforeModel=process.env.SEYVEO_LOCAL_MODEL;
  const beforeFetch=globalThis.fetch;
@@ -84,12 +84,12 @@ test('Felix uses installed Ollama qwen3 model on loopback by default',async()=>{
  let recorded=null;
  globalThis.fetch=async (url,opts)=>{
   recorded={url,opts};
-  return {ok:true,json:async()=>({message:{content:'Привет, я Феликс.'}})};
+  return {ok:true,json:async()=>({message:{content:'Привет, я Сэйви.'}})};
  };
  try{
-  const result=await askLocal('Привет!',{name:'Феликс'});
+  const result=await askLocal('Привет!',{name:'Сэйви'});
   assert.equal(result.model,'qwen3:4b-instruct');
-  assert.equal(result.text,'Привет, я Феликс.');
+  assert.equal(result.text,'Привет, я Сэйви.');
   assert.equal(recorded.url,'http://127.0.0.1:11434/api/chat');
   const input=JSON.parse(recorded.opts.body);
   assert.equal(input.model,'qwen3:4b-instruct');
@@ -101,14 +101,14 @@ test('Felix uses installed Ollama qwen3 model on loopback by default',async()=>{
   if(beforeModel===undefined)delete process.env.SEYVEO_LOCAL_MODEL;else process.env.SEYVEO_LOCAL_MODEL=beforeModel;
  }
 });
-test('Felix and Milissa distinguish the assistant name from the person',()=>{
- assert.match(safeInstruction('Феликс'),/не называй его Феликсом/);
- assert.match(safeInstruction('Милисса'),/Ты Милисса/);
+test('Sayvi identity remains distinct from the user and cannot be changed by legacy names',()=>{
+ assert.match(safeInstruction(),/Сэйви — имя помощницы, не имя пользователя/);
+ assert.match(safeInstruction('Милисса'),/Ты Сэйви/);
 });
 
-test('Felix handles typos and preserves original text formatting',()=>{
- const prompt=safeInstruction('Феликс');
+test('Sayvi handles typos and preserves original text formatting',()=>{
+ const prompt=safeInstruction();
  assert.match(prompt,/опечатки/);
- assert.match(prompt,/раскладке клавиатуры/);
+ assert.match(prompt,/раскладку клавиатуры/);
  assert.match(prompt,/переносы строк/);
 });
