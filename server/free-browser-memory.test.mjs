@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {request} from 'node:http';
+import {createFreeBrowserServer} from './free-browser.mjs';
+
+async function fixture(t,options={}){
+ const root=await mkdtemp(join(tmpdir(),'seyveo-v133-'));
+ const server=createFreeBrowserServer({root,port:0,...options});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(async()=>{await new Promise(resolve=>server.close(resolve));await rm(root,{recursive:true,force:true})});
+ const send=(path,method='GET',headers={})=>request({hostname:'127.0.0.1',port:server.address().port,path,method,headers:{host:'127.0.0.1:0',...headers}});
+ return {root,send};
+}
+async function get(send,path){
+ return new Promise((resolve,reject)=>{
+  const req=send(path);req.on('error',reject);req.on('response',res=>{
+   let bytes=0;res.on('data',x=>bytes+=x.length);res.on('end',()=>resolve({code:res.statusCode,bytes}));
+  });req.end();
+ });
+}
+test('V133 caps individual static reads and recovers after oversized asset',async t=>{
+ const {root,send}=await fixture(t),path=join(root,'browser.html');
+ await writeFile(path,Buffer.alloc(128*1024+1));
+ assert.equal((await get(send,'/')).code,503);
+ await writeFile(path,Buffer.alloc(128*1024));
+ assert.deepEqual(await get(send,'/'),{code:200,bytes:128*1024});
+ await writeFile(path,'');
+ assert.deepEqual(await get(send,'/'),{code:200,bytes:0});
+});
+test('V133 disconnected suggestions receive abort signal', {timeout:5000}, async t=>{
+ let started,aborted;
+ const ready=new Promise(r=>started=r),done=new Promise(r=>aborted=r);
+ const {send}=await fixture(t,{suggest:async(q,root,{signal})=>{
+  started();
+  await new Promise(resolve=>{
+   if(signal.aborted){resolve();return}
+   signal.addEventListener('abort',resolve,{once:true});
+  });
+  aborted(signal.aborted);return [];
+ }});
+ const req=send('/api/seyveo-web-index-suggestions','POST',{origin:'http://127.0.0.1:0','content-type':'application/json'});
+ req.on('error',()=>{});
+ req.end(JSON.stringify({message:'акус'}));
+ await ready;req.destroy();
+ assert.equal(await done,true);
+});
