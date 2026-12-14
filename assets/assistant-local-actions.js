@@ -85,13 +85,26 @@ function saveReminder(response){
  }
  return executePlan({kind:'calendar',draft:{status:'ready',title:response.title,date:response.date,time:response.time,remindAtStart:true}});
 }
+// V34: distinguish explicit consent from conversational acknowledgement.
+function dialogueReply(raw){
+ const q=cleanFollowup(raw).toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/[,!\s]+/gu,' ').trim();
+ if(/^(?:да|да да|да конечно|да все верно|да верно|да правильно|да подтверждаю|да сохрани|да сохраняй|да записывай|да запиши|подтверждаю|сохрани|сохраняй|записывай|запиши|все верно|верно|правильно)$/u.test(q))return 'confirm';
+ if(/^(?:нет|нет нет|ой нет|ну нет|нет спасибо|нет не надо|нет не записывай|не надо|не записывай|отмена|отмени|забудь|стоп|передумал(?:а)?|оставь как есть|оставь как было)$/u.test(q))return 'cancel';
+ if(/^(?:ага|угу|ок|окей|понятно|понял(?:а)?|хорошо|ладно|ясно|спасибо)$/u.test(q))return 'ack';
+ return null;
+}
+function dialogueCorrection(raw){
+ return cleanFollowup(raw).replace(/^(?:ой|ну)[,\s]+(?=нет(?:[,\s]|$))/iu,'');
+}
 function followReminder(phrase){
  const p=pendingReminder,grammar=window.SEYVEO_REMINDER_NL;
  if(!p||!grammar)return null;
  if(Date.now()-p.at>120000||p.route!==(window.location?.hash||'')){rememberReminder(null);return null;}
- const text=cleanFollowup(phrase);
+ const text=dialogueCorrection(phrase),answer=dialogueReply(text);
  if(window.SEYVEO_DISCREET_MODE===true){rememberReminder(null);return {kind:'reminder',status:'unavailable',message:'Открой личные планы.'};}
- if(/^(?:да|ага|подтверждаю|сохрани|сохраняй|записывай|все верно|всё верно|правильно)$/iu.test(text)){
+ if(answer==='cancel'){rememberReminder(null);return {kind:'reminder',status:'cancelled',message:'Хорошо, напоминание не создаю.'};}
+ if(answer==='ack')return {kind:'reminder',status:'clarify',message:p.ready&&!p.needsCorrection?'Скажи «да», если нужно сохранить напоминание.':!p.title?'О чём напомнить?':!p.date?'На какой день?':'Уточни дату или время.'};
+ if(answer==='confirm'){
   if(p.needsCorrection)return {kind:'reminder',status:'clarify',message:'Сначала уточни правильную дату или время.'};
   if(!p.ready)return {kind:'reminder',status:'clarify',message:!p.title?'О чём тебе напомнить?':!p.date?'На какой день?':'Во сколько напомнить?'};
   rememberReminder(null);
@@ -99,7 +112,7 @@ function followReminder(phrase){
   if(out.status==='clarify')rememberReminder({...p,status:'clarify'});
   return out;
  }
- const response=grammar.followup(phrase,p);
+ const response=grammar.followup(text,p);
  if(!response){rememberReminder(null);return null;}
  if(response.status==='cancelled'){rememberReminder(null);return response;}
  rememberReminder(response);
@@ -173,8 +186,10 @@ function followCreation(p,text){
   return keep({...patch,needsCorrection:false,stage:'confirm'},'Записать «'+d.title+'» '+label+(d.time?' в '+d.time:'')+(d.date&&!d.time?' без указанного времени':'')+'? Скажи «да» или уточни название, дату и время.');
  };
  if(window.SEYVEO_DISCREET_MODE===true){clearPendingLocal();return {kind:p.kind,status:'unavailable',message:'Открой личные планы.'};}
- if(/^(?:отмена|отмени|не надо|забудь|стоп|нет|передумал(?:а)?)$/iu.test(text)){clearPendingLocal();return {kind:p.kind,status:'cancelled',message:'Хорошо, ничего не записываю.'};}
- const yes=/^(?:(?:да|ага)[,\s]+)?(?:да|подтверждаю|сохрани|сохраняй|записывай|запиши|все верно|всё верно|верно|правильно)$/iu.test(text);
+ const answer=dialogueReply(text);
+ if(answer==='cancel'){clearPendingLocal();return {kind:p.kind,status:'cancelled',message:'Хорошо, ничего не записываю.'};}
+ if(answer==='ack')return reply(p.awaitingTitle||p.stage==='title'?'Назови поручение, пожалуйста.':p.stage==='confirm'&&!p.needsCorrection?'Скажи «да», если всё верно и нужно сохранить.':p.stage==='time'?'Во сколько? Можно сказать «без времени».':'Уточни дату или время.');
+ const yes=answer==='confirm';
  if(yes&&p.awaitingTitle)return reply('Сначала назови новое название.');
  if(yes&&p.stage==='confirm'&&p.needsCorrection)return reply('Сначала уточни правильную дату и время.');
  if(yes&&p.stage==='confirm'){
@@ -237,13 +252,14 @@ function followPendingLocal(raw){
  const previous=pendingLocal;
  if(!previous)return null;
  if(Date.now()-previous.at>120000||previous.route!==(window.location?.hash||'')){clearPendingLocal();return null;}
- const text=cleanFollowup(raw);
+ const text=dialogueCorrection(raw),answer=dialogueReply(text);
  if(window.SEYVEO_DISCREET_MODE===true){clearPendingLocal();return {kind:previous.kind,status:'unavailable',message:'Открой личные планы.'};}
  if(previous.creation)return followCreation(previous,text);
- if(/^(?:отмена|отмени|не надо|забудь|стоп|нет)$/iu.test(text)){
+ if(answer==='cancel'){
   clearPendingLocal();return {kind:previous.kind,status:'cancelled',message:'Хорошо, ничего не записываю.'};
  }
- if(/^(?:да|подтверждаю|сохрани|сохраняй|записывай|все верно|всё верно)$/iu.test(text)){
+ if(answer==='ack')return {kind:previous.kind,status:'clarify',message:previous.draft&&!previous.needsCorrection?'Скажи «да», если нужно сохранить.':'Уточни дату и время.'};
+ if(answer==='confirm'){
   if(!previous.draft||previous.needsCorrection)return {kind:previous.kind,status:'clarify',message:'Сначала уточни дату и время, пожалуйста.'};
   clearPendingLocal();return executePlan({kind:previous.kind,draft:previous.draft});
  }
@@ -314,7 +330,7 @@ function previewAction(raw){
  if(event?.status==='ready')return{kind:'calendar',source:'event',draft:{title:event.title.trim().replace(/\s+/g,' '),date:event.date,time:event.time||'',remindAtStart:false}};
  return null;
 }
-window.SEYVEO_LOCAL_ACTIONS=Object.freeze({handle,executePlan,previewAction,clearPendingReminder:()=>{rememberReminder(null);clearPendingLocal()},followPendingLocal,clearPendingLocal,beginCreation});
+window.SEYVEO_LOCAL_ACTIONS=Object.freeze({handle,executePlan,previewAction,clearPendingReminder:()=>{rememberReminder(null);clearPendingLocal()},followPendingLocal,clearPendingLocal,beginCreation,dialogueReply});
 
 if(typeof module!=='undefined'&&module.exports)module.exports={handle,execute,executePlan};
 })();
