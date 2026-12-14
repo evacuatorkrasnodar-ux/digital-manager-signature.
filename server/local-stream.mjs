@@ -18,6 +18,10 @@ const SAYVI_WARM_HUMOR=' Общайся как живая, умная и сле�
 const SHORT=/(?:коротко|кратко|одним словом|одной фразой|одним предложением|в двух словах|без подробностей)/iu;
 const LONG=/(?:подробно|развёрнуто|детально|пошагов|обоснуй|объясни почему|стратеги|план|сравни|проанализир|три шага|3 шага|три конкретных|найти клиент|продвижени|предложи)/iu;
 
+// Opt-in resource profile; preserve existing default for normal use.
+export function localKeepAlive(value=process.env.SEYVEO_LOCAL_KEEP_ALIVE){
+ return typeof value==='string'&&['0','1m','5m','15m'].includes(value)?value:'15m';
+}
 export function localOptionsFor(message){
  const text=normalizeMessage(message);
  // Adaptive length: short replies remain quick, detailed requests get space
@@ -46,6 +50,7 @@ const SAYVI_PRESENTATION_GUIDANCE=[
 ].join(' ');
 
 export async function askLocalStream(message,{name='SEYVEO',memory='',examples='',history=[],knowledge='',images=[],voiceStyle=null,onDelta=()=>{},signal}={}){
+ signal?.throwIfAborted();
  const question=normalizeMessage(message);
  const visual=images.length>0;
  const documentMode=!visual&&isDocumentWritingRequest(question);
@@ -96,11 +101,12 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
      ...dialogue,
      {role:'user',content:visionQuestion,...(images.length?{images:images.slice(0,6)}:{})}
     ];
+  controller.signal.throwIfAborted();
   const response=await fetch(MODEL_URL,{
    method:'POST',
    headers:{'content-type':'application/json'},
    body:JSON.stringify({
-    model,stream:true,keep_alive:'15m',
+    model,stream:true,keep_alive:localKeepAlive(),
     messages:turns,
     options:visual?{...localOptionsFor(question),num_predict:1500,temperature:0.35}:documentMode?{...localOptionsFor(question),num_predict:2700,temperature:0.25}:localOptionsFor(question)
    }),
@@ -118,6 +124,7 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
    const token=typeof data.message?.content==='string'?data.message.content:'';
    if(token){
     if(full.length+token.length>MAX_ANSWER_CHARS)throw Error('too-much-output');
+    controller.signal.throwIfAborted();
     full+=token;
     onDelta(token);
    }
@@ -162,7 +169,7 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
    // visible partial answer as context instead of retransmitting image bytes.
    const continuation=await fetch(MODEL_URL,{
     method:'POST',headers:{'content-type':'application/json'},
-    body:JSON.stringify({model,stream:true,keep_alive:'15m',messages:followup,
+    body:JSON.stringify({model,stream:true,keep_alive:localKeepAlive(),messages:followup,
      options:{...localOptionsFor(question),num_predict:500,temperature:0.3}}),
     signal:controller.signal
    });
@@ -178,7 +185,7 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
      if(delta){if(extra.length+delta.length>2200)overflow=true;else if(!overflow)extra+=delta;}
     };
     try{
-     while(!completed){
+     while(!completed&&!overflow){
       controller.signal.throwIfAborted();
       const part=await nextReader.read();if(part.done)break;
       nextBuffer+=nextDecoder.decode(part.value,{stream:true});
@@ -186,10 +193,10 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
       let newline;
       while((newline=nextBuffer.indexOf('\n'))>=0){
        addLine(nextBuffer.slice(0,newline));nextBuffer=nextBuffer.slice(newline+1);
-       if(completed)break;
+       if(completed||overflow)break;
       }
      }
-     if(!completed){nextBuffer+=nextDecoder.decode();if(nextBuffer.trim())addLine(nextBuffer);}
+     if(!completed&&!overflow){nextBuffer+=nextDecoder.decode();if(nextBuffer.trim())addLine(nextBuffer);}
      controller.signal.throwIfAborted();
     }finally{try{await nextReader.cancel().catch(()=>{});}finally{nextReader.releaseLock();}}
     if(completed&&!overflow&&extra.trim()){ 
