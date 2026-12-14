@@ -171,15 +171,17 @@ export async function runAutonomousSchool({count=8,track='classic',sequenceStart
  if(!Number.isInteger(count)||count<1||count>24)throw Error('invalid-count');
  const results=[];
  for(let i=0;i<count;i++){
-  const topic=curriculum[i%curriculum.length];
+  // Continue the curriculum across short sessions, not only lesson numbering.
+  const topic=curriculum[(sequenceStart+i)%curriculum.length];
   await onStart({topic,index:i+1,total:count});
+  let result;
   try{
-   const result=await evaluateOne({topic,sequence:sequenceStart+i+1,generate,grade,studentAnswer});
-   results.push(result);await onResult(result);
+   result=await evaluateOne({topic,sequence:sequenceStart+i+1,generate,grade,studentAnswer});
   }catch(error){
-   const result={status:'rejected',topic:topic.id,reason:String(error?.message||'school-error').slice(0,100)};
-   results.push(result);await onResult(result);
+   result={status:'rejected',topic:topic.id,reason:String(error?.message||'school-error').slice(0,100)};
   }
+  // An observer failure is not a second examination or a failed pupil.
+  results.push(result);await onResult(result);
  }
  const counts={
   candidate:results.filter(x=>x.status==='candidate').length,
