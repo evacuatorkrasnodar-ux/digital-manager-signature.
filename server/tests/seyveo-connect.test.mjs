@@ -8,10 +8,10 @@ function fixture(){
  let time=1000,seq=0;
  const handle=createConnectStore(()=>time,()=>String(++seq)).handle;
  const state={title:'Test track',artist:'Artist',trackId:'track-a',loaded:true,playing:true,canNavigate:true,position:30,duration:120,volume:.5};
- const token=handle({action:'connect-enable',state}).token;
+ const {token,session}=handle({action:'connect-enable',state});
  const beat=(patch={},ack)=>handle({action:'connect-heartbeat',token,state:{...state,...patch},ack});
- const command=(kind,value,trackId=state.trackId)=>handle({action:'connect-command',kind,value,trackId});
- return {handle,token,beat,command,advance:ms=>{time+=ms}};
+ const command=(kind,value,trackId=state.trackId)=>handle({action:'connect-command',kind,value,trackId,session});
+ return {handle,token,session,beat,command,advance:ms=>{time+=ms}};
 }
 
 test('only one receiver, private token never appears in read state',()=>{
@@ -182,7 +182,7 @@ test('voice bridge waits for receiver acknowledgement and handles offline state'
  vm.runInNewContext(instrumented,{window,document:{getElementById:()=>({})},location:{hostname:'phone.example'},setTimeout:fn=>{fn();return 1},fetch:async(url,opts)=>{
   const input=JSON.parse(opts.body);calls.push(input.action);
   if(input.action==='connect-command'){confirmed=true;return {ok:true,json:async()=>({commandId:'command'})}}
-  return {ok:true,json:async()=>({online,state:{loaded:true,volume:.5,trackId:'track-a'},last:confirmed?{id:'command',status:'applied'}:null})};
+  return {ok:true,json:async()=>({online,session:'session-one',state:{loaded:true,volume:.5,trackId:'track-a'},last:confirmed?{id:'command',status:'applied'}:null})};
  }});
  const response=await window.testVoice('volume',.2);
  assert.equal(response.status,'saved');assert.deepEqual(calls,['connect-read','connect-command','connect-read']);
@@ -224,14 +224,14 @@ test('Sayvi asks once and remembers a confirmed PC target without silently switc
 });
 
 test('private catalog and queue are scoped to active receiver and validate track IDs',()=>{
- const {handle,token,beat}=fixture();
+ const {handle,token,session,beat}=fixture();
  assert.equal(handle({action:'connect-publish',token:'wrong',catalog:[{id:'secret'}]}).invalid,true);
  const catalog=[{id:'track-a',title:'A'},{id:'track-b',title:'B',artist:'Artist'}];
  handle({action:'connect-publish',token,catalog,queue:catalog});
  assert.equal(handle({action:'connect-catalog'}).total,2);
  assert.equal(handle({action:'connect-catalog',queue:true}).items[1].id,'track-b');
- assert.ok(handle({action:'connect-command',kind:'select',trackId:'unknown'}).error);
- const sent=handle({action:'connect-command',kind:'select',trackId:'track-b'});
+ assert.ok(handle({action:'connect-command',kind:'select',trackId:'unknown',session}).error);
+ const sent=handle({action:'connect-command',kind:'select',trackId:'track-b',session});
  const command=beat().command;
  assert.equal(command.trackId,'track-b');
  beat({trackId:'track-b'},{id:sent.commandId,ok:true});
@@ -245,4 +245,36 @@ test('existing music surfaces share the selected device controls',()=>{
   const source=read(p);new vm.Script(source);assert.match(source,/playbackVolume/);assert.match(source,/playbackPosition/);
  }
  assert.match(read('assets/seyveo-music-connect.js'),/if\(!pc\)\{selectDevice\('pc'\);return true\}/);
+});
+
+test('reconnected receiver rejects commands from previous session, including missing session',()=>{
+ const {handle,token,session,command}=fixture();
+ assert.notEqual(session,token);
+ assert.equal(handle({action:'connect-read'}).session,session);
+ assert.ok(command('next').commandId);
+ handle({action:'connect-disable',token});
+ const next=handle({action:'connect-enable',state:{loaded:true,trackId:'track-a'}});
+ assert.notEqual(next.session,session);
+ for(const stale of [undefined,session,token]){
+  const rejected=handle({action:'connect-command',kind:'volume',value:.2,session:stale});
+  assert.ok(rejected.error);assert.equal(rejected.pending,false);
+ }
+ assert.ok(handle({action:'connect-command',kind:'volume',value:.2,session:next.session}).commandId);
+});
+test('remote bridge rejects stale target and never accepts acknowledgement from a different receiver',async()=>{
+ const source=readFileSync(new URL('../../assets/seyveo-music-connect.js',import.meta.url),'utf8');
+ const instrumented=source.replace('const css=el(', 'window.testVoice=voiceCommand;return;\nconst css=el(');
+ const window={SEYVEO_PRIVATE_HOME:true};window.top=window.self=window;
+ const calls=[];let session='new';
+ vm.runInNewContext(instrumented,{window,document:{getElementById:()=>({})},location:{hostname:'phone.example'},setTimeout:fn=>{fn();return 1},fetch:async(url,opts)=>{
+  const input=JSON.parse(opts.body);calls.push(input);
+  if(input.action==='connect-command'){session='changed';return {ok:true,json:async()=>({commandId:'command'})}}
+  return {ok:true,json:async()=>({online:true,session,state:{loaded:true,trackId:'track-a',volume:.5},last:{id:'command',status:'applied'}})};
+ }});
+ assert.equal((await window.testVoice('volume',.2,'','old')).status,'error');
+ assert.equal(calls.length,1);
+ calls.length=0;
+ assert.equal((await window.testVoice('volume',.2,'','new')).status,'error');
+ assert.equal(calls[1].session,'new');
+ assert.equal(calls.length,3);
 });
