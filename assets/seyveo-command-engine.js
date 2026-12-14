@@ -880,12 +880,16 @@ function parseConnect(raw){
  }
  if(/^(?:добавь (?:эту песню |этот трек )?в избранное|поставь звездочку)$/u.test(command))return {kind:'favorite',value:true};
  if(/^(?:убери (?:эту песню |этот трек )?из избранного|убери звездочку)$/u.test(command))return {kind:'favorite',value:false};
+ if(/^(?:не |не надо |не нужно )/u.test(command))return {kind:'nochange'};
+ if(/(?:музык|песн|трек|громкост|радио|плеер|воспроизвед|звук)/u.test(command))return {kind:'unsupported'};
  return null;
 }
 function handleConnect(raw){
  const p=parseConnect(raw);if(!p)return null;
  const intent='connect.'+p.kind;
  const reply=(message,status='answer')=>result(intent,message,status);
+ if(p.kind==='nochange')return Promise.resolve(reply('Хорошо, ничего не меняю.'));
+ if(p.kind==='unsupported')return Promise.resolve(reply('Эта команда для компьютера пока не поддерживается.','error'));
  if(p.kind==='transfer-unavailable')return Promise.resolve(reply('Перенос воспроизведения между устройствами пока не поддерживается.','error'));
  if(p.kind==='invalid-volume')return Promise.resolve(reply('Укажи громкость от нуля до ста процентов.','clarify'));
  const api=w.SEYVEO_MUSIC_CONNECT;
