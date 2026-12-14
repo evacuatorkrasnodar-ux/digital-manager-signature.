@@ -22,7 +22,7 @@ const voice=window.SEYVEO_PRIVATE_VOICE,cmd=window.SEYVEO_COMMAND,scope='living-
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
 const loopback=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 const privateHost=loopback||location.hostname.endsWith('.ts.net');
-let recognition=null,ending=null,active=false,epoch=0,mode='closed',idleTimer=0,dialogue;
+let recognition=null,ending=null,active=false,epoch=0,mode='closed',idleTimer=0,retryTimer=0,dialogue;
 const note=text=>{$('log').textContent=($('log').textContent+text+'\n').slice(-12000);$('log').scrollTop=$('log').scrollHeight};
 const status=text=>{$('status').textContent=text};
 const audioType=type=>{try{if(navigator.audioSession)navigator.audioSession.type=type}catch{}};
@@ -31,8 +31,10 @@ function releaseMic(){
  if(!recognition)return Promise.resolve();
  if(ending)return ending.promise;
  let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});
- ending={promise,resolve,reject};
- try{recognition.abort()}catch(e){ending=null;reject(e)}
+ const waiter={promise,resolve,reject,timer:0};ending=waiter;
+ // Never assume capture has stopped: only onend releases the microphone.
+ waiter.timer=setTimeout(()=>{if(ending===waiter){ending=null;reject(Error('microphone-release-timeout'))}},4000);
+ try{recognition.abort()}catch(e){clearTimeout(waiter.timer);ending=null;reject(e)}
  return promise;
 }
 async function askIntelligence({text,context},{signal}){
@@ -41,11 +43,11 @@ async function askIntelligence({text,context},{signal}){
  if(!res.ok||!res.body)throw Error('Сервер интеллекта недоступен: '+res.status);
  const reader=res.body.getReader(),decoder=new TextDecoder();let buffer='',answer='',done=false;
  function consume(line){if(!line.trim())return;const p=JSON.parse(line);if(p.type==='delta'&&typeof p.text==='string')answer+=p.text;else if(p.type==='done')done=true;else if(p.type==='error')throw Error(p.text||'Ошибка интеллекта');if(answer.length>2000)throw Error('Ответ длиннее тестового лимита. Задайте короткий вопрос.')}
- try{for(;;){const c=await reader.read();if(c.done)break;buffer+=decoder.decode(c.value,{stream:true});let i;while((i=buffer.indexOf('\n'))!==-1){consume(buffer.slice(0,i));buffer=buffer.slice(i+1)}if(buffer.length>100000)throw Error('Некорректный поток')}
- buffer+=decoder.decode();consume(buffer);if(!done||!answer.trim())throw Error('Незавершённый ответ');
+ try{while(!done){if(signal.aborted)throw abortError();const c=await reader.read();if(c.done)break;buffer+=decoder.decode(c.value,{stream:true});let i;while((i=buffer.indexOf('\n'))!==-1){consume(buffer.slice(0,i));buffer=buffer.slice(i+1);if(done)break}if(buffer.length>100000)throw Error('Некорректный поток')}
+ if(!done){buffer+=decoder.decode();consume(buffer)}if(signal.aborted)throw abortError();if(!done||!answer.trim())throw Error('Незавершённый ответ');
  if(/<\/?(?:tool_call|think)>/i.test(answer))throw Error('Служебные теги в ответе: озвучивание отменено');
  return {text:answer.trim()};
- }finally{try{await reader.cancel()}catch{}}
+ }finally{try{await reader.cancel()}catch{}finally{reader.releaseLock()}}
 }
 function play(text,{signal}){
  if(signal.aborted)return Promise.reject(abortError());
@@ -62,27 +64,28 @@ function play(text,{signal}){
 }
 async function listen(){
  const id=epoch;
- try{await releaseMic()}catch{stop();return}
+ try{await releaseMic()}catch{if(active&&id===epoch){stop();status(recovery.message('microphone'))}return}
  if(!active||id!==epoch||mode!=='listening'||!Rec||document.hidden)return;
  if(recognition)return;
  const r=new Rec();recognition=r;r.lang='ru-RU';r.continuous=false;r.interimResults=false;let phrase='',failed=false;
  r.onresult=e=>{for(let i=e.resultIndex||0;i<e.results.length;i++){if(e.results[i].isFinal!==false)phrase+=(phrase?' ':'')+(e.results[i][0]?.transcript||'')}};
  r.onerror=e=>{if(e.error!=='aborted'&&e.error!=='no-speech'){failed=true;note('Микрофон: '+e.error)}};
- r.onend=()=>{if(recognition!==r)return;recognition=null;const waiter=ending;ending=null;waiter?.resolve();if(waiter||!active||id!==epoch||mode!=='listening')return;audioType('playback');if(failed){stop();status(recovery.message('microphone'));return}if(phrase.trim())void accept(phrase);else status(recovery.message('silence'))};
- try{audioType('play-and-record');r.start()}catch(e){recognition=null;note('Не удалось начать запись: '+e.message);status(recovery.message('microphone'))}
+ r.onend=()=>{if(recognition!==r)return;recognition=null;const waiter=ending;ending=null;if(waiter){clearTimeout(waiter.timer);waiter.resolve()}if(waiter||!active||id!==epoch||mode!=='listening')return;audioType('playback');if(failed){stop();status(recovery.message('microphone'));return}if(phrase.trim())void accept(phrase);else{status(recovery.message('silence'));clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(active&&id===epoch&&mode==='listening'&&!document.hidden)void listen()},350)}};
+ try{audioType('play-and-record');r.start()}catch(e){recognition=null;note('Не удалось начать запись: '+e.message);stop();status(recovery.message('microphone'))}
 }
 function phase(p){
- mode=p;clearTimeout(idleTimer);
+ mode=p;clearTimeout(idleTimer);clearTimeout(retryTimer);
  const labels={closed:'Разговор завершён',listening:'Сэйви слушает',thinking:'Сэйви думает',speaking:'Сэйви говорит','releasing-mic':'Завершение записи'};
  status(labels[p]||p);
  if(p==='listening'&&active){idleTimer=setTimeout(()=>stop(),20000);void listen()}
  if(p==='closed'&&active){active=false;++epoch;void releaseMic().catch(()=>{});controls()}
 }
 function controls(){$('start').disabled=active||!privateHost;$('interrupt').disabled=!active;$('stop').disabled=!active;$('send').disabled=!active}
-function stop(){active=false;++epoch;clearTimeout(idleTimer);dialogue?.close();voice?.stopOwned(scope);void releaseMic().catch(()=>{});controls();status('Разговор завершён')}
+function stop(){active=false;++epoch;clearTimeout(idleTimer);clearTimeout(retryTimer);dialogue?.close();voice?.stopOwned(scope);void releaseMic().catch(()=>{});controls();status('Разговор завершён')}
 async function accept(text){
  if(!active||mode!=='listening')return;
- note('Ты: '+text);const result=await dialogue.accept(text);
+ const id=epoch;note('Ты: '+text);const result=await dialogue.accept(text);
+ if(id!==epoch)return;
  if(result.kind==='error'){const message=recovery.message(result.stage==='voice'?'voice':result.stage==='microphone'?'microphone':'general');note(message);stop();status(message)}
 }
 if(!privateHost||!voice||!cmd||!window.SEYVEO_INTENT_NAV){status('Нужен личный сервер SEYVEO');$('start').disabled=true}
