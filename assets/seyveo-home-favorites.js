@@ -147,7 +147,24 @@ card.addEventListener('click',e=>{
  if(cardCount>0)window.dispatchEvent(new Event('seyveo:open-card-review'));
  else launch(fallbackId);
 });
-function icon(id){const lib=window.SEYVEO_APP_ICONS;return lib.svg(lib.has(id)?id:'generic').outerHTML;}
+function icon(id){
+ const lib=window.SEYVEO_APP_ICONS,svg=lib.svg(lib.has(id)?id:'generic');
+ // Signature graphite: a crisp optical finish inside the existing stroke.
+ // Only the eight approved line drawings; other app icons keep their own ink.
+ if(['cards','music','browser','care','notebook','health','calendar','smart-home'].includes(id)){
+  const ns='http://www.w3.org/2000/svg',defs=document.createElementNS(ns,'defs'),gradient=document.createElementNS(ns,'linearGradient');
+  const key='svHomeGraphite-'+(icon.reliefSerial=(icon.reliefSerial||0)+1);
+  gradient.setAttribute('id',key);gradient.setAttribute('gradientUnits','userSpaceOnUse');
+  gradient.setAttribute('x1','0');gradient.setAttribute('x2','0');gradient.setAttribute('y1','6');gradient.setAttribute('y2','58');
+  for(const [offset,color] of [['0%','#53585c'],['18%','#303439'],['43%','#24272c'],['68%','#30353a'],['100%','#171a1d']]){
+   const stop=document.createElementNS(ns,'stop');stop.setAttribute('offset',offset);stop.setAttribute('stop-color',color);gradient.append(stop);
+  }
+  defs.append(gradient);svg.prepend(defs);
+  svg.style.setProperty('--sv-home-graphite-ink','url(#'+key+')');
+  svg.setAttribute('data-home-graphite','true');
+ }
+ return svg.outerHTML;
+}
 function launch(id){
  const item=byId[id];if(!item||(id.startsWith('business-')&&!businessEnabled()))return;
  // Only the Home shortcut opens the inline Care circle. World settings keep their original route.
