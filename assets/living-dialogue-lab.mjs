@@ -1,4 +1,5 @@
 import {createLivingDialogue} from '../server/living-dialogue.mjs';
+import {buildVoiceHistory} from '../server/voice-dialogue-session.mjs';
 import {createNavigationTopicSupport} from '../server/navigation-topic-support.mjs';
 import {createVoiceRecovery} from '../server/voice-recovery.mjs';
 import {createSpokenLanguageExtension} from '../server/spoken-language-extension.mjs';
@@ -38,7 +39,7 @@ function releaseMic(){
  return promise;
 }
 async function askIntelligence({text,context},{signal}){
- const history=context.flatMap(t=>[{role:'user',content:t.question.slice(0,250)},{role:'assistant',content:t.answer.slice(0,450)}]);
+ const history=buildVoiceHistory(context);
  const res=await fetch('/api/seyveo-stream',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:text,history}),signal});
  if(!res.ok||!res.body)throw Error('Сервер интеллекта недоступен: '+res.status);
  const reader=res.body.getReader(),decoder=new TextDecoder();let buffer='',answer='',done=false;
