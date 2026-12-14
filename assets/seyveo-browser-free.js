@@ -27,6 +27,7 @@
     const rows=[...new Set(data.suggestions)].filter(x=>typeof x==='string'&&x.length<=160&&x.toLowerCase()!==q.toLowerCase()).slice(0,5);
     for(const word of rows){
      const choice=document.createElement('button');choice.type='button';choice.textContent=word;
+     choice.addEventListener('pointerdown',e=>e.preventDefault());
      choice.addEventListener('click',()=>{query.value=word;hideSuggestions();query.focus();form.requestSubmit()});
      suggestions.append(choice);
     }
@@ -39,7 +40,7 @@
  query.addEventListener('focus',requestSuggestions);
  form.addEventListener('focusout',e=>{if(!form.contains(e.relatedTarget))hideSuggestions()});
  form.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){hideSuggestions();query.focus();return}
+  if(e.key==='Escape'){query.focus();hideSuggestions();return}
   if(suggestions.hidden||!['ArrowDown','ArrowUp'].includes(e.key))return;
   const items=[...suggestions.querySelectorAll('button')],i=items.indexOf(document.activeElement);
   if(!items.length)return;
