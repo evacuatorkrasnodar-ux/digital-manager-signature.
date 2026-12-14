@@ -230,12 +230,12 @@ export function adaptOriginalHome(html,sharedName=null){
  const deviceTextAnchor="const quick=window.SEYVEO_COMMAND?.handle?.(q);";
  if(!adapted.includes(deviceVoiceAnchor)||!adapted.includes(deviceTextAnchor))throw Error('private-connect-command-hook-missing');
  adapted=adapted.replace(deviceVoiceAnchor,()=>[
-  "const deviceCommand=window.SEYVEO_COMMAND?.handleConnect?.(phrase);",
-  "if(deviceCommand){Promise.resolve(deviceCommand).then(out=>{publishReply(phrase,out.message);sayReply(out.message,{followUp:out.status==='clarify'});}).catch(()=>sayReply('Нет связи с устройством.'));return;}",
+  "const deviceCommand=window.SEYVEO_COMMAND?.handleConnect?.(phrase,{scope:'voice'});",
+  "if(deviceCommand){Promise.resolve(deviceCommand).then(out=>{publishReply(phrase,out.message);sayReply(out.message,{followUp:out.status==='clarify'||out.followUp===true});}).catch(()=>sayReply('Нет связи с устройством.'));return;}",
   deviceVoiceAnchor
  ].join('\n'));
  adapted=adapted.replace(deviceTextAnchor,()=>[
-  "const deviceCommand=window.SEYVEO_COMMAND?.handleConnect?.(q);",
+  "const deviceCommand=window.SEYVEO_COMMAND?.handleConnect?.(q,{scope:'text'});",
   "if(deviceCommand){question.value='';syncComposer();Promise.resolve(deviceCommand).then(out=>showWrittenReply(q,out.message)).catch(()=>showWrittenReply(q,'Нет связи с устройством.'));return;}",
   deviceTextAnchor
  ].join('\n'));
