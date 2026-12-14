@@ -35,8 +35,14 @@ def build(db, source):
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS pages USING fts5(url UNINDEXED, title, text, tokenize='unicode61')")
-        conn.execute("CREATE TABLE IF NOT EXISTS page_meta(url TEXT PRIMARY KEY, fetched_at REAL, archive INTEGER NOT NULL DEFAULT 0)")
+        meta_existed = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='page_meta'").fetchone() is not None
+        # V106: new databases store metadata in one URL-keyed B-tree rather
+        # than a rowid table plus a second unique URL index. Existing tables
+        # are left unchanged; FTS rowids and all document text stay intact.
+        conn.execute("CREATE TABLE IF NOT EXISTS page_meta(url TEXT PRIMARY KEY, fetched_at REAL, archive INTEGER NOT NULL DEFAULT 0, content_digest BLOB, page_rowid INTEGER) WITHOUT ROWID")
         columns = {row[1] for row in conn.execute("PRAGMA table_info(page_meta)")}
+        if not meta_existed:
+            conn.execute("INSERT INTO page_meta(url,page_rowid) SELECT url,rowid FROM pages WHERE 1 ON CONFLICT(url) DO UPDATE SET page_rowid=excluded.page_rowid")
         if "archive" not in columns:
             conn.execute("ALTER TABLE page_meta ADD COLUMN archive INTEGER NOT NULL DEFAULT 0")
         if "content_digest" not in columns:
