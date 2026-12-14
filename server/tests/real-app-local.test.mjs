@@ -49,21 +49,36 @@ test('Original main page is rendered unchanged except local reply integration',a
  assert.match(adapted,/conversation\?\.updateStream\?\.\(answer\)/);
  assert.match(adapted,/window\.SEYVEO_LOCAL_CHAT_ACTIVE=true/);
  assert.match(adapted,/window\.SEYVEO_LOCAL_VOICE_BRIDGE=/);
- assert.match(adapted,/seyveoLocalMicCompact/);
- assert.match(adapted,/seyveoLocalMicExpanded/);
+ // A single shared voice module replaces the old compact/expanded local microphones.
+ const voiceTag=/<script src="assets\/seyveo-private-voice\.js\?[^"]+"(?: data-sv-explicit-voice)?><\/script>/g;
+ const originalVoice=[...original.matchAll(voiceTag)];
+ const localVoice=[...adapted.matchAll(voiceTag)];
+ assert.equal(originalVoice.length,1);
+ assert.equal(localVoice.length,1);
+ assert.equal(localVoice[0][0],originalVoice[0][0].replace(' data-sv-explicit-voice',''));
+ assert.match(adapted,/window\.SEYVEO_PRIVATE_VOICE\?\.setTrace/);
+ assert.match(adapted,/window\.SEYVEO_LOCAL_VOICE_BRIDGE\?\.\(phrase,surface\)/);
  assert.doesNotMatch(adapted,/window\.SEYVEO_LOCAL_PENDING=true;\s*closeComposer\(\)/);
  assert.doesNotMatch(adapted,/const answer=getDemoAnswer\(q\)/);
  assert.equal(original.includes('window.SEYVEO_LOCAL_PENDING'),false);
- assert.equal(original.includes('felix-personal-context.js'),false);
- assert.equal((adapted.match(/assets\/felix-personal-context\.js\?v=1/g)||[]).length,1);
- assert.match(adapted,/<script src="assets\/felix-personal-context\.js\?v=1" defer><\/script>/);
- assert.equal((adapted.match(/assets\/felix-action-journal\.js\?v=1/g)||[]).length,1);
- assert.ok(adapted.indexOf('assets/felix-action-journal.js?v=1')<adapted.indexOf('assets/felix-personal-context.js?v=1'));
- assert.equal(original.includes('felix-action-journal.js'),false);
+ assert.equal(original.includes('seyveo-personal-context.js'),false);
+ assert.equal((adapted.match(/assets\/seyveo-personal-context\.js\?v=1/g)||[]).length,1);
+ assert.match(adapted,/<script src="assets\/seyveo-personal-context\.js\?v=1" defer><\/script>/);
+ assert.equal((adapted.match(/assets\/seyveo-action-journal\.js\?v=1/g)||[]).length,1);
+ assert.ok(adapted.indexOf('assets/seyveo-action-journal.js?v=1')<adapted.indexOf('assets/seyveo-personal-context.js?v=1'));
+ assert.equal(original.includes('seyveo-action-journal.js'),false);
  assert.equal(original.includes('SEYVEO_LOCAL_PRIVATE_DRAFT'),false);
- assert.match(adapted,/const localPrivateDraft=window\.SEYVEO_LOCAL_PRIVATE_DRAFT===true/);
- assert.equal((adapted.match(/if\(!localPrivateDraft\)window\.SEYVEO_CHAT_HISTORY/g)||[]).length,2);
- assert.throws(()=>adaptOriginalHome('A fake homepage'),/handler changed/);
+ // Exercise the compatibility guard using both exact legacy draft hooks.
+ // Modern Home no longer contains these inline history writes.
+ const oldDraftHooks=[
+  "window.SEYVEO_CHAT_HISTORY?.add({question:q,answer:'Подготовлен черновик события в календаре для проверки. Пока не сохранено.',kind:'draft'});",
+  "window.SEYVEO_CHAT_HISTORY?.add({question:q,answer:'Подготовлен черновик для Блокнота. Сохранение только после подтверждения.',kind:'draft'});"
+ ];
+ const fixture=original.replace(/<\/body>\s*<\/html>\s*$/i,closing=>'<script>'+oldDraftHooks.join('\n')+'</script>'+closing);
+ const guarded=adaptOriginalHome(fixture);
+ assert.match(guarded,/const localPrivateDraft=window\.SEYVEO_LOCAL_PRIVATE_DRAFT===true/);
+ assert.equal((guarded.match(/if\(!localPrivateDraft\)window\.SEYVEO_CHAT_HISTORY/g)||[]).length,2);
+ assert.throws(()=>adaptOriginalHome('A fake homepage'),/local-ai-bridge-missing/);
  const inlineScripts=[...adapted.matchAll(/<script(?:[^>]*)>([\s\S]*?)<\/script>/g)].map(m=>m[1]).filter(v=>v.trim());
  for(const inline of inlineScripts)new Script(inline);
 });
