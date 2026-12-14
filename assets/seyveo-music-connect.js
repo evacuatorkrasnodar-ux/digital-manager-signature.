@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 if(window.top!==window.self||!window.SEYVEO_PRIVATE_HOME||window.SEYVEO_MUSIC_CONNECT)return;
-const $=id=>document.getElementById(id),audio=$('sayviMusicAudio'),home=$('svMusicHome'),sources=$('sayviMusicProviders');
+const $=id=>document.getElementById(id),audio=$('sayviMusicAudio'),home=$('svMusicHome');
 if(!audio||!home)return;
 const music=()=>window.SEYVEO_MUSIC,pc=['127.0.0.1','localhost'].includes(location.hostname);
 let token=null,ack=null,beatBusy=false,beatTimer=null,d=null,view=null,pollTimer=null,busy=false,remote=null,commandId=null,message='',queuedSlider=null;
@@ -183,12 +183,19 @@ function open(){
  try{dialog.showModal()}catch{dialog.remove();d=null;view=null;return}
  if(!pc){void readRemote();pollTimer=setInterval(()=>void readRemote(),900)}
 }
-const css=el('style');css.textContent='.sv-mconnect-dialog{width:min(420px,calc(100vw - 28px));max-height:85vh;overflow:auto;box-sizing:border-box;border:0;border-radius:26px;padding:0;background:#fff;color:#202728;box-shadow:0 12px 60px #0002;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.sv-mconnect-dialog::backdrop{background:#0003;backdrop-filter:blur(4px)}.sv-mconnect-body{padding:22px;display:grid;gap:12px}.sv-mconnect-body header{display:flex;justify-content:space-between;align-items:center}.sv-mconnect-body header strong{font-size:20px}.sv-mconnect-body button{border:0;background:transparent;color:inherit;min-height:44px;border-radius:14px;padding:8px 12px;font:inherit;cursor:pointer}.sv-mconnect-body button:disabled{opacity:.35}.sv-mconnect-body button,.sv-mconnect-range input{-webkit-tap-highlight-color:transparent}.sv-mconnect-status{min-height:1.4em}.sv-mconnect-body .sv-mconnect-primary{background:#216d68;color:white}.sv-mconnect-body p,.sv-mconnect-body h2{margin:0}.sv-mconnect-detail,.sv-mconnect-status{font-size:14px;color:#586663}.sv-mconnect-controls{display:flex;align-items:center;justify-content:space-around;gap:4px}.sv-mconnect-controls button{min-width:44px}.sv-mconnect-controls button:nth-child(2){font-weight:600}.sv-mconnect-range{display:grid;gap:5px;font-size:13px;color:#586663}.sv-mconnect-range input{width:100%;accent-color:#216d68;box-sizing:border-box}.sv-mconnect-entry{display:flex;align-items:center;justify-content:flex-end;gap:8px;border:0;background:transparent;color:inherit;min-height:44px;padding:6px 12px;margin:0 0 6px auto;font:inherit;cursor:pointer}.sv-mconnect-entry[aria-pressed=true]{color:#216d68}';document.head.append(css);
-function entry(inSources=false){
- const b=el('button','',inSources?'sv-music-provider-row':'sv-mconnect-entry');b.type='button';b.dataset.svMusicConnect='1';b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V4h18v14h-7M3 13a8 8 0 0 1 8 8M3 17a4 4 0 0 1 4 4M3 21h.01"/></svg><span>SEYVEO Connect</span>';b.setAttribute('aria-label','SEYVEO Connect — устройства воспроизведения');b.onclick=open;return b;
+const css=el('style');css.textContent='.sv-mconnect-dialog{width:min(420px,calc(100vw - 28px));max-height:85vh;overflow:auto;box-sizing:border-box;border:0;border-radius:26px;padding:0;background:#fff;color:#202728;box-shadow:0 12px 60px #0002;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.sv-mconnect-dialog::backdrop{background:#0003;backdrop-filter:blur(4px)}.sv-mconnect-body{padding:22px;display:grid;gap:12px}.sv-mconnect-body header{display:flex;justify-content:space-between;align-items:center}.sv-mconnect-body header strong{font-size:20px}.sv-mconnect-body button{border:0;background:transparent;color:inherit;min-height:44px;border-radius:14px;padding:8px 12px;font:inherit;cursor:pointer}.sv-mconnect-body button:disabled{opacity:.35}.sv-mconnect-body button,.sv-mconnect-range input{-webkit-tap-highlight-color:transparent}.sv-mconnect-status{min-height:1.4em}.sv-mconnect-body .sv-mconnect-primary{background:#216d68;color:white}.sv-mconnect-body p,.sv-mconnect-body h2{margin:0}.sv-mconnect-detail,.sv-mconnect-status{font-size:14px;color:#586663}.sv-mconnect-controls{display:flex;align-items:center;justify-content:space-around;gap:4px}.sv-mconnect-controls button{min-width:44px}.sv-mconnect-controls button:nth-child(2){font-weight:600}.sv-mconnect-range{display:grid;gap:5px;font-size:13px;color:#586663}.sv-mconnect-range input{width:100%;accent-color:#216d68;box-sizing:border-box}.sv-mconnect-entry{display:flex;align-items:center;justify-content:flex-end;gap:8px;border:0;background:transparent;color:inherit;min-height:44px;padding:6px 12px;margin:0 0 6px auto;font:inherit;cursor:pointer}.sv-mconnect-entry[aria-pressed=true]{color:#216d68}#sayviMusicPage[data-music-view="player"] .sv-now-tools>#svNowDeviceConnect{display:grid!important;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0;cursor:pointer}#sayviMusicPage[data-music-view="player"] #svNowDeviceConnect>svg{width:21px!important;height:21px!important;flex-basis:21px;stroke-width:1.55!important}#sayviMusicPage[data-music-view="player"] #svNowDeviceConnect[aria-pressed="true"]{color:#216d68!important}';document.head.append(css);
+function entry(compact=false){
+ const b=el('button','',compact?'sv-mconnect-player-tool':'sv-mconnect-entry');
+ b.type='button';b.dataset.svMusicConnect='1';
+ b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V4h18v14h-7M3 13a8 8 0 0 1 8 8M3 17a4 4 0 0 1 4 4M3 21h.01"/></svg>';
+ if(!compact)b.append(el('span','SEYVEO Connect'));
+ b.setAttribute('aria-label','SEYVEO Connect — управление устройствами');
+ b.title='SEYVEO Connect';b.onclick=open;return b;
 }
 home.insertBefore(entry(),home.querySelector('#svMusicWelcome')||home.firstChild);
-if(sources)sources.prepend(entry(true));
+// A remote controller is not a music source. Keep a direct player shortcut.
+const queue=$('svNowQueue'),tools=queue?.parentElement;
+if(tools){const shortcut=entry(true);shortcut.id='svNowDeviceConnect';tools.insertBefore(shortcut,queue)}
 window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,receiverActive:()=>!!token});
 if(pc){
  consent=readConsent();
