@@ -26,7 +26,7 @@
    const response=await fetch('/api/seyveo-web-index-search',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q})});
    const data=await response.json();
    if(data.status==='ok'&&response.ok&&Array.isArray(data.results)){
-    const count=render(data.results);status.textContent=count?'Результатов: '+count+' · локальный индекс':messages.empty;
+    const count=render(data.results),corrected=data.results.find(row=>typeof row?.corrected_query==='string')?.corrected_query?.slice(0,400);status.textContent=count?(corrected?'Показаны результаты для «'+corrected+'» · ':'')+'Результатов: '+count+' · локальный индекс':messages.empty;
    }else status.textContent=messages[data.status]||messages.unavailable;
   }catch{status.textContent='Поисковый сервер недоступен. Это предварительная версия.'}
   finally{clearTimeout(timer);button.disabled=false}
