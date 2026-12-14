@@ -16,7 +16,7 @@ import {proposeLocalPaperDraft} from './paper-vision-draft.mjs';
 import {inspectLocalPaperModel} from './paper-model-health.mjs';
 import {readDocumentUpload} from './document-attachments.mjs';
 import {createDocx} from './document-export.mjs';
-import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {readFile,mkdtemp,rm,realpath,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {dirname,resolve,sep,extname} from 'node:path';
@@ -1639,13 +1639,18 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    const current=coreBuildFingerprint(ROOT);
    send(res,200,{online,model:'qwen3:4b-instruct',cloud:false,core:{build:coreBuild.id,instance:instanceId,filesComplete:coreBuild.complete&&current.complete,restartRequired:current.id!==coreBuild.id},voice:{approvedReference:await fixedVoiceCache.approved(),worker:voiceRunner.voiceIdentity()||'not-started',policy:'approved-only'}});return;
   }
-  if(req.method==='GET'){
+  if(req.method==='GET'||req.method==='HEAD'){
    const file=localFile(path);
    if(file){
     try{
-     const bytes=await readFile(file);
-     res.writeHead(200,{...HEADERS,'content-type':TYPES[extname(file).toLowerCase()]});
-     res.end(bytes);
+     // Resolve symlinks/junctions before serving an allowed public resource.
+     const root=await realpath(ROOT),actual=await realpath(file);
+     if(path==='/manifest.webmanifest'?actual!==resolve(root,'manifest.webmanifest'):!actual.startsWith(resolve(root,'assets')+sep))throw Error('outside-public-assets');
+     const info=await stat(actual);
+     if(!info.isFile())throw Error('not-a-file');
+     const bytes=req.method==='HEAD'?null:await readFile(actual);
+     res.writeHead(200,{...HEADERS,'content-type':TYPES[extname(file).toLowerCase()],'content-length':bytes?bytes.length:info.size});
+     res.end(bytes??undefined);
     }catch{send(res,404,{error:'Ресурс не найден.'})}
     return;
    }
