@@ -7,9 +7,9 @@ const run=promisify(execFile);
 // Small, short-lived, in-memory cache. Never persisted; no timer or worker.
 // Bypass caching during SQLite WAL/journal activity or uncertain file metadata.
 export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}={}){
- let busy=false;
+ let active=null;
  // V99: bound concurrent admissions before any filesystem work.
- // One Python worker remains the hard limit; no waiting queue or polling.
+ // One Python worker remains the hard limit; identical requests may share it.
  let admitted=0;
  const MAX_ADMITTED=4;
  let cache=new Map();
@@ -59,22 +59,34 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
    cache.delete(q);cache.set(q,hit);
    return JSON.parse(hit.json);
   }
-  if(busy)return {status:'busy',results:[]};
-  busy=true;
-  try{
+  // V109: only identical requests against the same verified index may
+  // share an in-flight result. Distinct queries remain fail-fast.
+  if(active){
+   if(before===null||active.signature!==before||active.query!==q)return {status:'busy',results:[]};
+   const shared=await active.done;
+   if(!shared.stable)return {status:'busy',results:[]};
+   try{
+    if(await signature(db)!==before)return {status:'busy',results:[]};
+   }catch{return {status:'busy',results:[]}}
+   return structuredClone(shared.result);
+  }
+  const task={query:q,signature:before,done:null};
+  active=task;
+  task.done=(async()=>{
+   try{
    const {stdout}=await runProcess(process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3'),[join(root,'search-engine','index.py'),'--db',db,'search','--',q],{timeout:5000,maxBuffer:256*1024,windowsHide:true,encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}});
-   const results=JSON.parse(stdout);
-   if(!Array.isArray(results))throw Error('invalid results');
-   const result={status:results.length?'ok':'empty',results};
-   // A concurrent replacement or import prevents cache population.
-   let after=null;
-   try{after=await signature(db)}catch{}
-   if(before!==null&&before===after&&lastSignature===before){
-    put(q,result);
-   }
-   return result;
-  }catch{return {status:'unavailable',results:[]}}
-  finally{busy=false}
+    const results=JSON.parse(stdout);
+    if(!Array.isArray(results))throw Error('invalid results');
+    const result={status:results.length?'ok':'empty',results};
+    let after=null;
+    try{after=await signature(db)}catch{}
+    const stable=before!==null&&before===after&&lastSignature===before;
+    if(stable)put(q,result);
+    return {result,stable};
+   }catch{return {result:{status:'unavailable',results:[]},stable:false}}
+  })();
+  try{return structuredClone((await task.done).result)}
+  finally{if(active===task)active=null}
  }
  return async function searchWebIndex(query,root){
   const q=String(query??'').trim().slice(0,400);
