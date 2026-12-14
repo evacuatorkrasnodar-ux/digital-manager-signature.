@@ -34,3 +34,11 @@ def suggest(db, query, limit=5):
     words = [(word, count) for word, count in rows if word != prefix and len(word) <= 48 and re.fullmatch(script, word)]
     words.sort(key=lambda row: (-row[1], len(row[0]), row[0]))
     return [(lead + ' ' if lead else '') + word for word, _ in words[:limit]]
+
+
+if __name__ == '__main__':
+    import json
+    import sys
+    if len(sys.argv) != 3:
+        raise SystemExit(2)
+    print(json.dumps(suggest(sys.argv[1], sys.argv[2]), ensure_ascii=False))
