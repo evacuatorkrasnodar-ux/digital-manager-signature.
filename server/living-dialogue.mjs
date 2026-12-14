@@ -17,6 +17,25 @@ import {createVoiceExpression} from './voice-expression.mjs';
 
 import {createVoiceRecovery} from './voice-recovery.mjs';
 
+// Exact conversational follow-ups. Never reconstruct or repeat an action.
+export function routeConversationFollowup(raw,{dialogue=false,context=[]}={}){
+ if(!dialogue||typeof raw!=='string'||raw.length>180||/[\r\n;"«»]/u.test(raw))return null;
+ const q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim()
+  .replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!?:\s]+/u,'')
+  .replace(/[,.!?…]+/g,' ').replace(/\s+/g,' ').trim();
+ const last=Array.isArray(context)?context.at(-1):null;
+ const available=typeof last?.question==='string'&&typeof last?.answer==='string'&&last.answer.trim();
+ if(/^(?:повтори ответ|повтори свой ответ|повтори что ты сказала|что ты только что сказала|повтори последнее объяснение)$/u.test(q))
+  return available?{kind:'conversation-reply',answer:last.answer,retain:false}:{kind:'conversation-reply',answer:'Пока нет предыдущего ответа. Что хочешь обсудить?',retain:false};
+ if(/^(?:объясни проще|объясни по другому|объясни иначе|скажи проще|расскажи подробнее|можно подробнее|а подробнее|продолжи мысль|а что дальше|а почему|почему именно так|не поняла|не понял)$/u.test(q)){
+  if(!available)return {kind:'conversation-reply',answer:'Уточни, пожалуйста, о чём речь.',retain:false};
+  return {kind:'intelligence',text:raw,context:context.slice(-3)};
+ }
+ if(/^(?:ты меня не так поняла|ты меня не так понял|нет я не это имел в виду|нет я не это имела в виду|я не это имел в виду|я не это имела в виду)$/u.test(q))
+  return {kind:'conversation-reply',answer:'Поняла. Расскажи, что именно ты имел в виду.',retain:false};
+ return null;
+}
+
 export function createLivingDialogue({
  understand,personality,isReady,releaseMic,play,executeCommand,askIntelligence,
  existingReply,clarify,onPhase,now,idleMs,requestMs,makeAbort,confirmTopics=false,topics,characterEnabled=false,initiativeEnabled=false,expressionEnabled=false,recoveryEnabled=false,spokenExtension=null
@@ -32,6 +51,8 @@ export function createLivingDialogue({
  const router={route:(raw,options)=>{
   const confirmed=confirmation?.route(raw);
   if(confirmed)return confirmed;
+  const followup=routeConversationFollowup(raw,options);
+  if(followup)return followup;
   // This lab has no verified playback focus. Never let the base parser bypass it.
   if(spokenExtension&&requiresMusicFocus(raw))return {kind:'clarify',reason:'music-focus-required'};
   let base=baseRouter.route(raw,options);
@@ -50,6 +71,7 @@ export function createLivingDialogue({
  const dispatch=async(route,{signal})=>{
   if(signal.aborted)throw new Error('Cancelled');
   switch(route.kind){
+   case 'conversation-reply':return {text:route.answer,retain:route.retain};
    case 'expression-reply':case 'initiative-reply':case 'character-reply':case 'confirmation-request':case 'confirmation-cancelled':return {text:route.answer};
    case 'command':return executeCommand({intent:route.intent,text:route.text},{signal});
    case 'intelligence':return askIntelligence({text:route.text,context:route.context,...(character||initiative?{voiceStyle:{style:character?.snapshot().style||'balanced',humor:character?.snapshot().humor??true,questions:initiative?.snapshot().enabled??true}}:{})},{signal});
