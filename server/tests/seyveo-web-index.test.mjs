@@ -134,3 +134,36 @@ test('V100 treats option-like queries as positional data',async()=>{
  assert.equal((await search('--limit','root')).status,'empty');
  assert.deepEqual(args.slice(-3),['search','--','--limit']);
 });
+
+test('V107 journal checks run concurrently and uncertain sidecar state bypasses cache',async()=>{
+ let calls=0,sidecars=[],release,entered;
+ let gate=new Promise(resolve=>{release=resolve});
+ let bothStarted=new Promise(resolve=>{entered=resolve});
+ let uncertain=false;
+ const search=createWebIndexSearch({
+  statFile:async path=>{
+   if(path.endsWith('-wal')||path.endsWith('-journal')){
+    sidecars.push(path);
+    if(sidecars.length===2)entered();
+    await gate;
+    throw Object.assign(Error('sidecar'),{code:uncertain&&path.endsWith('-journal')?'EACCES':'ENOENT'});
+   }
+   return {isFile:()=>true,dev:1,ino:1,size:4096,mtimeNs:1,ctimeNs:1};
+  },
+  runProcess:async()=>{calls++;return {stdout:'[]'}}
+ });
+ const pending=search('q','root');
+ try{
+  // Both independent checks must start without waiting for either to finish.
+  await Promise.race([bothStarted,pending.then(()=>{throw Error('checks did not overlap')}),
+    new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error('checks did not overlap')),1000);t.unref()})]);
+  assert.equal(sidecars.length,2);
+ }finally{release()}
+ await pending;
+ await search('q','root');
+ assert.equal(calls,1);
+ uncertain=true;
+ await search('q','root');
+ await search('q','root');
+ assert.equal(calls,3);
+});
