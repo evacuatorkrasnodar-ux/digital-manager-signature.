@@ -138,22 +138,24 @@ async function deviceState(){
  return {...data,online:data.online===true,state:data.state||null};
 }
 let voiceBusy=false;
-async function voiceCommand(kind,value,explicitTrackId){
+async function voiceCommand(kind,value,explicitTrackId,expectedSession=null){
  if(voiceBusy)return {status:'error',message:'Предыдущая команда ещё выполняется.'};
  voiceBusy=true;
  try{
   const read=await request('connect-read'),s=read.state||{};
   if(kind==='status')return {status:'answer',message:read.online?'Компьютер подключён к SEYVEO.':'Компьютер сейчас не подключён к SEYVEO.'};
   if(!read.online)return {status:'error',message:'Компьютер сейчас недоступен. Проверь, что SEYVEO запущен и управление разрешено.'};
+  if(typeof read.session!=='string'||!read.session||(expectedSession!==null&&read.session!==expectedSession))return {status:'error',message:'Подключение изменилось. Обнови пульт и повтори команду.'};
   if(!s.loaded&&kind!=='select')return {status:'error',message:'На компьютере ещё не выбрана музыка.'};
   if(kind==='volume-status')return {status:'answer',message:'Громкость на компьютере — '+Math.round(s.volume*100)+' процентов.'};
   if(read.pending)return {status:'error',message:'Предыдущая команда ещё выполняется. Попробуй ещё раз.'};
   if(kind==='quieter'||kind==='louder'){value=Math.max(0,Math.min(1,s.volume+(kind==='quieter'?-.1:.1)));kind='volume'}
-  const sent=await request('connect-command',{kind,value,trackId:explicitTrackId||s.trackId||''});
+  const sent=await request('connect-command',{kind,value,trackId:explicitTrackId||s.trackId||'',session:read.session});
   if(!sent.commandId)return {status:'error',message:sent.error||'Не удалось отправить команду.'};
   for(let i=0;i<18;i++){
    await new Promise(resolve=>setTimeout(resolve,550));
    const state=await request('connect-read');
+   if(!state.online||state.session!==read.session)break;
    if(state.last?.id===sent.commandId){
     if(state.last.status!=='applied')return {status:'error',message:'Компьютер не подтвердил выполнение команды.'};
     const messages={play:'Музыка на компьютере играет.',pause:'Поставила музыку на компьютере на паузу.',next:'Переключила на следующую песню на компьютере.',previous:'Вернула предыдущую песню на компьютере.',favorite:value?'Добавила песню в избранное на компьютере.':'Убрала песню из избранного на компьютере.',volume:'Громкость на компьютере — '+Math.round(value*100)+' процентов.'};
@@ -182,6 +184,7 @@ async function refreshTarget(){
  refreshBusy=true;const generation=epoch;
  try{
   const data=await request('connect-read');if(generation!==epoch)return;
+  if(!data.online||current?.session!==data.session){clearTimeout(sliderTimer);sliderJob=null;library=[];remoteQueue=[];catalogVersion=null;}
   current=data;readFailures=0;notify();
   const version=data.catalogVersion;
   if(data.online&&version!==catalogVersion){
@@ -191,7 +194,7 @@ async function refreshTarget(){
   }
   if(generation!==epoch)return;
   current=data;notify();
- }catch(error){console.warn('[SEYVEO Connect] Запрос состояния:',error);if(generation===epoch&&++readFailures>=3){current={online:false,state:current?.state||null};notify()}}
+ }catch(error){console.warn('[SEYVEO Connect] Запрос состояния:',error);if(generation===epoch&&++readFailures>=3){clearTimeout(sliderTimer);sliderJob=null;library=[];remoteQueue=[];catalogVersion=null;current={online:false,state:current?.state||null};notify()}}
  finally{refreshBusy=false}
 }
 function selectDevice(target,initialState){
@@ -205,18 +208,18 @@ function selectDevice(target,initialState){
  notify();return true;
 }
 function targetState(){return selected==='pc'?{online:current?.online===true,state:current?.state||null,library,queue:remoteQueue,loading:!current||!!current.online&&catalogVersion!==current.catalogVersion}:null}
-async function dispatch(kind,value,id){
- if(selected!=='pc'||actionBusy)return false;
+async function dispatch(kind,value,id,session=current?.session){
+ if(selected!=='pc'||actionBusy||!current?.online||!session||current.session!==session)return false;
  actionBusy=true;const generation=epoch;
- try{const result=await voiceCommand(kind,value,id);if(generation===epoch&&result.status!=='saved'&&result.status!=='answer')music()?.deviceMessage?.(result.message);return result.status==='saved'}
+ try{const result=await voiceCommand(kind,value,id,session);if(generation===epoch&&result.status!=='saved'&&result.status!=='answer')music()?.deviceMessage?.(result.message);return result.status==='saved'}
  finally{actionBusy=false;if(generation===epoch)void refreshTarget()}
 }
 function control(kind,value,id){
  if(selected!=='pc')return false;
- if(!current?.online){music()?.deviceMessage?.('Компьютер недоступен.');return false}
+ if(!current?.online||!current.session){music()?.deviceMessage?.('Компьютер недоступен.');return false}
  if(kind==='seek'||kind==='volume'){
-  sliderJob={kind,value,id:kind==='seek'?(current?.state?.trackId||''):id};clearTimeout(sliderTimer);
-  const flush=()=>{if(!sliderJob||selected!=='pc')return;if(actionBusy){sliderTimer=setTimeout(flush,150);return}const job=sliderJob;sliderJob=null;if(job.kind==='seek'&&job.id!==(current?.state?.trackId||''))return;void dispatch(job.kind,job.value,job.id)};
+  sliderJob={kind,value,id:kind==='seek'?(current?.state?.trackId||''):id,session:current.session};clearTimeout(sliderTimer);
+  const flush=()=>{if(!sliderJob||selected!=='pc')return;if(actionBusy){sliderTimer=setTimeout(flush,150);return}const job=sliderJob;sliderJob=null;if(!current?.online||job.session!==current.session||(job.kind==='seek'&&job.id!==(current?.state?.trackId||'')))return;void dispatch(job.kind,job.value,job.id,job.session)};
   sliderTimer=setTimeout(flush,180);return true;
  }
  if(actionBusy){music()?.deviceMessage?.('Предыдущая команда ещё выполняется.');return false}
