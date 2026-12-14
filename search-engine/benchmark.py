@@ -107,6 +107,28 @@ def benchmark(pages=1000, repeats=10):
             rss = peak if platform.system()=="Darwin" else peak*1024
         except (ImportError, AttributeError, OSError):
             pass
+        # V106: paired storage comparison on the same input and runner.
+        # Build a legacy rowid metadata table explicitly; do not touch real data.
+        legacy = root/"legacy.sqlite"
+        with closing(sqlite3.connect(legacy)) as conn, conn:
+            conn.execute("CREATE TABLE page_meta(url TEXT PRIMARY KEY,fetched_at REAL,archive INTEGER NOT NULL DEFAULT 0)")
+        build(str(legacy), source)
+        compact(str(legacy))
+        if {name: search(str(legacy), query) for name, (query, _) in queries.items()} != after_compact:
+            raise RuntimeError("metadata layout changed search results")
+        legacy_bytes = legacy.stat().st_size
+        def storage_profile(path):
+            with closing(sqlite3.connect(path)) as conn:
+                try:
+                    return dict(conn.execute("SELECT name,sum(pgsize) FROM dbstat GROUP BY name"))
+                except sqlite3.OperationalError:
+                    return None
+        storage = {"legacy_compacted_bytes": legacy_bytes,
+                   "new_compacted_bytes": size_compacted,
+                   "saved_bytes": legacy_bytes-size_compacted,
+                   "results_unchanged": True,
+                   "legacy_objects_bytes": storage_profile(legacy),
+                   "new_objects_bytes": storage_profile(db)}
         return {"schema": 1, "dataset": "synthetic-v1",
                 "python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
                 "platform": platform.platform(), "pages": pages, "repeats": repeats,
@@ -115,6 +137,7 @@ def benchmark(pages=1000, repeats=10):
                 "compaction": {**maintenance, "database_bytes_after": size_compacted,
                                "saved_bytes": size_repeat-size_compacted,
                                "results_unchanged": True},
+                "storage_comparison": storage,
                 "queries": results, "python_query_peak_allocated_bytes": python_peak,
                 "process_lifetime_peak_rss_bytes": rss,
                 "notes": ["Synthetic data only; not a live web or browser benchmark.",
