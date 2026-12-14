@@ -131,5 +131,61 @@
   })();
   return true;
  }
- window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion});
+ // Spoken requests use the same public search endpoint, never a demo answer.
+ function voiceQuery(raw){
+  const phrase=String(raw||'').trim();
+  if(phrase.length<5||phrase.length>600||/[\r\n;]/u.test(phrase))return null;
+  const text=phrase.replace(/^(?:(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+)?(?:пожалуйста[,\s]+)?/iu,'').trim();
+  const explicit=/^(?:найди|поищи|посмотри|проверь|узнай|ищи)(?:\s+мне)?\s+(?:в интернете|в сети|в открытых источниках)(?:\s+(.+))?$/iu.exec(text);
+  if(!explicit&&!isSearchQuestion(text))return null;
+  const q=(explicit?explicit[1]||'':text).replace(/[,\s]+(?:и\s+)?(?:расскажи(?:\s+мне)?|прочитай(?:\s+мне)?|озвучь|перескажи)[.!?]*$/iu,'').trim();
+  if(!q||q.length<3)return {status:'clarify',message:'Что именно найти в интернете?'};
+  // Conservative filter, not a guarantee of anonymization.
+  if(excludes.test(text)||/(?:[\w.+-]+@[\w.-]+\.[a-z]{2,}|\+?\d[\d ()-]{8,}\d|(?:^|[^а-яё])(?:меня|моему|моей|моего|нашего|нашей|наших|у меня|у нас)(?=$|[^а-яё])|(?:телефон|адрес|контакт|номер)\s+(?:мамы|папы|жены|мужа|ребенка))/iu.test(q)||isLocalQuestion(text))return {status:'blocked',message:'Личные сведения не отправляю в интернет. Сформулируй публичный вопрос.'};
+  return {status:'ready',query:q};
+ }
+ function summarizeVoice(payload){
+  if(payload?.status!=='results'||!Array.isArray(payload.results))return {status:'unavailable',message:'Не удалось получить результаты поиска. Не буду придумывать ответ.',results:[]};
+  const rows=[],seen=new Set();
+  for(const item of payload.results.slice(0,12)){
+   try{
+    const url=new URL(String(item?.url||''));
+    const title=String(item?.title||'').replace(/\s+/g,' ').trim().slice(0,140);
+    const snippet=String(item?.snippet||'').replace(/\s+/g,' ').trim().slice(0,240);
+    if(url.protocol!=='https:'||url.username||url.password||!title||!snippet||seen.has(url.href))continue;
+    seen.add(url.href);rows.push({url:url.href,title,snippet,domain:url.hostname.replace(/^www\./,''),publishedAt:/^\d{4}-\d{2}-\d{2}$/.test(item.publishedAt||'')?item.publishedAt:''});
+    if(rows.length===3)break;
+   }catch{}
+  }
+  if(!rows.length)return {status:'unavailable',message:'Поиск не вернул подходящих источников с текстом. Не могу подтвердить ответ.',results:[]};
+  const parts=rows.slice(0,2).map(row=>row.title+'. '+row.snippet+' Источник: '+row.domain+(row.publishedAt?', дата публикации '+row.publishedAt:'')+'.');
+  return {status:'answer',message:'Вот что нашла в результатах поиска. '+parts.join(' ')+' Это выдержки из источников, не независимая проверка фактов.',results:rows};
+ }
+ async function searchVoice(raw,{signal}={}){
+  const parsed=voiceQuery(raw);
+  if(!parsed)return null;
+  if(parsed.status!=='ready')return {...parsed,results:[]};
+  if(signal?.aborted)return {status:'cancelled',message:'Поиск остановлен.',results:[]};
+  if(!userAllowedSearch('публичный интернет-поиск'))return {status:'unavailable',message:'Интернет-поиск не запущен без разрешения.',results:[]};
+  const controller=new AbortController(),abort=()=>controller.abort();
+  signal?.addEventListener('abort',abort,{once:true});
+  if(signal?.aborted)abort();
+  const timer=setTimeout(abort,18000);
+  try{
+   let payload;
+   if(window.SEYVEO_SEARCH_HUB?.searchPublic)payload=await window.SEYVEO_SEARCH_HUB.searchPublic(parsed.query,{signal:controller.signal});
+   else{
+    const check=await fetch('/api/seyveo-live-search-status',{credentials:'same-origin',signal:controller.signal});
+    if(!check.ok||!(await check.json()).configured)throw Error('search-unavailable');
+    const response=await fetch('/api/seyveo-live-search',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:parsed.query}),signal:controller.signal});
+    if(!response.ok)throw Error('search-unavailable');
+    payload=await response.json();
+   }
+   if(controller.signal.aborted)throw Error('search-aborted');
+   return summarizeVoice(payload);
+  }catch{
+   return {status:signal?.aborted?'cancelled':'unavailable',message:signal?.aborted?'Поиск остановлен.':'Поисковый сервер сейчас недоступен. Не могу проверить информацию.',results:[]};
+  }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
+ }
+ window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice});
 })();
