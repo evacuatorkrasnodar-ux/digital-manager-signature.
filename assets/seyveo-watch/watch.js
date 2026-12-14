@@ -470,15 +470,15 @@ function paintRemote(targetStage=stage){
   const label=state.source==='radio'?(action==='previous'?'Предыдущая станция':'Следующая станция'):(action==='previous'?'Предыдущий трек':'Следующий трек');
   button.setAttribute('aria-label',label);button.title=label;
  }
- const seek=panel.querySelector('[data-sw-range="seek"]'),duration=audio.duration,current=audio.currentTime,seekable=loaded&&state.source!=='radio'&&Number.isFinite(duration)&&duration>0;
+ const playback=music.playbackPosition?.()||{duration:audio.duration,position:audio.currentTime};const seek=panel.querySelector('[data-sw-range="seek"]'),duration=playback.duration,current=playback.position,seekable=loaded&&state.source!=='radio'&&Number.isFinite(duration)&&duration>0;
  seek.disabled=!seekable;
  if(!seekable){delete seek.dataset.dragging;seek.value='0';}else if(!seek.dataset.dragging)seek.value=String(Math.round(Math.min(1,Math.max(0,(Number.isFinite(current)?current:0)/duration))*1000));
  const displayedTime=seek.dataset.dragging&&seekable?duration*Number(seek.value)/1000:current;
  set('[data-sw-elapsed]',seekable?remoteTime(displayedTime):state.source==='radio'&&loaded?'Эфир':'0:00');
  set('[data-sw-duration]',seekable?remoteTime(duration):'—');
- const volume=panel.querySelector('[data-sw-range="volume"]'),engine=window.SEYVEO_ADAPTIVE_SOUND;
- volume.disabled=typeof engine?.setBaseVolume!=='function'||engine?.state?.().gainAvailable===false;
- const base=engine?.baseVolume?.();if(!volume.dataset.dragging&&Number.isFinite(base))volume.value=String(Math.round(base*100));
+ const volume=panel.querySelector('[data-sw-range="volume"]'),engine=window.SEYVEO_ADAPTIVE_SOUND,gain=music.playbackVolume?.();
+ volume.disabled=gain?!gain.available:typeof engine?.setBaseVolume!=='function'||engine?.state?.().gainAvailable===false;
+ const base=gain?.value??engine?.baseVolume?.();if(!volume.dataset.dragging&&Number.isFinite(base))volume.value=String(Math.round(base*100));
  paintRemoteRange(seek);paintRemoteRange(volume);
 }
 function bindRemote(){
@@ -540,13 +540,13 @@ function bindRemote(){
   paintRemote();
  }));
  const seek=stage.querySelector('[data-sw-range="seek"]');
- seek.addEventListener('input',()=>{const audio=document.getElementById('sayviMusicAudio');if(Number.isFinite(audio?.duration))stage.querySelector('[data-sw-elapsed]').textContent=remoteTime(audio.duration*Number(seek.value)/1000)});
+ seek.addEventListener('input',()=>{const duration=window.SEYVEO_MUSIC?.playbackPosition?.().duration??document.getElementById('sayviMusicAudio')?.duration;if(Number.isFinite(duration))stage.querySelector('[data-sw-elapsed]').textContent=remoteTime(duration*Number(seek.value)/1000)});
  seek.addEventListener('change',()=>{if(!seek.disabled)window.SEYVEO_MUSIC?.studioSeek?.(Number(seek.value)/1000);seek.blur();paintRemote()});
  const volume=stage.querySelector('[data-sw-range="volume"]');
  volume.addEventListener('input',()=>{
-  if(window.SEYVEO_ADAPTIVE_SOUND?.setBaseVolume?.(Number(volume.value)/100)===false){
+  if((window.SEYVEO_MUSIC?.setPlaybackVolume?.(Number(volume.value)/100)??false)===false){
    dialog.querySelector('.sw-status').textContent='Громкость регулируется на устройстве.';
-   const base=window.SEYVEO_ADAPTIVE_SOUND?.baseVolume?.();if(Number.isFinite(base))volume.value=String(Math.round(base*100));
+   const base=window.SEYVEO_MUSIC?.playbackVolume?.().value??window.SEYVEO_ADAPTIVE_SOUND?.baseVolume?.();if(Number.isFinite(base))volume.value=String(Math.round(base*100));
   }else dialog.querySelector('.sw-status').textContent='Управление текущим плеером SEYVEO';
   paintRemoteRange(volume);
  });
