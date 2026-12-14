@@ -52,5 +52,12 @@ checks.push(
   assert.equal(voiceStyleGuidance(undefined),'');
  }]
 );
+checks.push(
+ ['no humor applies to greeting variants too',()=>{const {router}=make();router.route('Без шуток',opt);for(let i=0;i<8;i++){const out=router.route('Доброе утро',opt);assert.equal(out.kind,'ready');assert.equal(out.answer.includes('кофе'),false)}}],
+ ['restricted cache miss cannot fall back to unfiltered recorded phrase',()=>{const {router}=make(p=>p.includes('кофе'));router.route('Без шуток',opt);assert.equal(router.route('Доброе утро',opt).kind,'intelligence');assert.equal(router.route('Доброе утро',{...opt,dialogue:false}).kind,'character-reply')}],
+ ['serious context with no calm recording goes to intelligence',()=>{const {router}=make(p=>p==='Всё отлично! А ты как?');assert.equal(router.route('Как дела?',{...opt,context:[{question:'Мне тяжело'}]}).kind,'intelligence')}],
+ ['shared phrase across categories does not repeat when alternative exists',()=>{const c=createVoiceCharacter();assert.equal(c.choose('hello',['Привет!','Другой привет']),'Привет!');assert.equal(c.choose('presence',['Привет!','Я здесь.']),'Я здесь.')}],
+ ['changing humor preference back restores eligible variants',()=>{const {router}=make(p=>p.includes('кофе'));router.route('Без шуток',opt);assert.equal(router.route('Доброе утро',opt).kind,'intelligence');router.route('Можно шутить',opt);assert.equal(router.route('Доброе утро',opt).kind,'ready')}]
+);
 for(const [name,fn] of checks){await fn();console.log('PASS '+name)}
 console.log(checks.length+'/'+checks.length+' PASS');
