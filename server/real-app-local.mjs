@@ -32,6 +32,7 @@ import {createMemoryStore,memoryContext,memoryFileLocation} from './local-memory
 import {createDeviceSyncStore,DEVICE_SYNC_PAGE,SYNC_MAX_BYTES} from './device-sync.mjs';
 import {createSharedProfileStore,SHARED_PROFILE_PAGE} from './shared-profile.mjs';
 import {createSharedHomeStore} from './shared-home.mjs';
+import {createConnectStore} from './seyveo-connect.mjs';
 import {createOrganizerStore,ORGANIZER_MAX_BODY} from './live-organizer-sync.mjs';
 import {memoryCommand,memoryResultText} from './conversation-memory.mjs';
 import {validateHistory} from './local-dialogue.mjs';
@@ -85,7 +86,7 @@ function recoverDocumentRequest(question){
 
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 // Fingerprint the actual files served by the shared PC/iPhone app.
-const CORE_BUILD_FILES=Object.freeze(['index.html','sayvi-chat-new.html','assets/seyveo-command-engine.js','assets/wake-mode.js','assets/seyveo-private-voice.js','server/real-app-local.mjs','server/voice-cache.mjs','server/voice-worker.mjs','server/live-organizer-sync.mjs','assets/seyveo-live-organizer-sync.js','server/shared-home.mjs','assets/seyveo-home-favorites.js','server/seyveo-voice-school/voice_worker.py','server/seyveo-voice-school/voice-cache-phrases.json']);
+const CORE_BUILD_FILES=Object.freeze(['index.html','sayvi-chat-new.html','assets/seyveo-command-engine.js','assets/wake-mode.js','assets/seyveo-private-voice.js','server/real-app-local.mjs','server/voice-cache.mjs','server/voice-worker.mjs','server/live-organizer-sync.mjs','assets/seyveo-live-organizer-sync.js','server/shared-home.mjs','assets/seyveo-home-favorites.js','server/seyveo-connect.mjs','assets/seyveo-music-connect.js','server/seyveo-voice-school/voice_worker.py','server/seyveo-voice-school/voice-cache-phrases.json']);
 function coreBuildFingerprint(root){
  const hash=createHash('sha256');let complete=true;
  for(const file of CORE_BUILD_FILES){
@@ -230,7 +231,7 @@ export function adaptOriginalHome(html,sharedName=null){
  adapted=adapted.replace(homeFavoritesTag,'<script>window.SEYVEO_PRIVATE_HOME=true;</script><script src="assets/seyveo-home-favorites.js?v=20261214-shared-home-v1" defer></script>');
  const bodyEnd=/<\/body>\s*<\/html>\s*$/i;
  if(!bodyEnd.test(adapted))throw Error('local-ai-home-body-end-missing');
- adapted=adapted.replace(bodyEnd,closing=>'<script>'+VOICE_DEBUG_UI+'</script><script src="/assets/seyveo-shared-profile.js?v=1"></script><script src="/assets/seyveo-live-organizer-sync.js?v=1"></script>'+closing);
+ adapted=adapted.replace(bodyEnd,closing=>'<script>'+VOICE_DEBUG_UI+'</script><script src="/assets/seyveo-shared-profile.js?v=1"></script><script src="/assets/seyveo-live-organizer-sync.js?v=1"></script><script src="/assets/seyveo-music-connect.js?v=1"></script>'+closing);
  const ownerHook='function ownerDisplayName(){';
  if(adapted.includes(ownerHook)){
   // Name comes only from the validated store; JSON escaping also prevents HTML injection.
@@ -476,6 +477,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
  const deviceSync=createDeviceSyncStore(join(dirname(memoryFileLocation()),'device-sync'));
  const sharedProfile=createSharedProfileStore(join(dirname(memoryFileLocation()),'shared-profile.json'));
  const sharedHome=createSharedHomeStore(join(dirname(memoryFileLocation()),'shared-home.json'));
+ const connect=createConnectStore();
  const liveOrganizer=createOrganizerStore(join(dirname(memoryFileLocation()),'live-organizer'));
  console.log('[SEYVEO Voice Journal] Local folder:',voiceJournal.root);
  const coreBuild=coreBuildFingerprint(ROOT),instanceId=randomUUID();
@@ -583,7 +585,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     for await(const chunk of req){size+=chunk.length;if(size>4096){tooLarge=true;continue}chunks.push(chunk)}
     if(tooLarge){send(res,413,{error:'Запрос слишком большой.'});return}
     const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    send(res,200,['home-read','home-save'].includes(input?.action)?sharedHome.handle(input):sharedProfile.handle(input));
+    send(res,200,['connect-read','connect-enable','connect-disable','connect-heartbeat','connect-command'].includes(input?.action)?connect.handle(input):['home-read','home-save'].includes(input?.action)?sharedHome.handle(input):sharedProfile.handle(input));
    }catch(error){send(res,400,{error:typeof error?.message==='string'&&/^[А-Яа-яЁё]/u.test(error.message)?error.message.slice(0,200):'Не удалось открыть или сохранить профиль.'})}
    return;
   }
