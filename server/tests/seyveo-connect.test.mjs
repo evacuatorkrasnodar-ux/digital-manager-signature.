@@ -190,3 +190,35 @@ test('voice bridge waits for receiver acknowledgement and handles offline state'
  assert.equal((await window.testVoice('play')).status,'error');
  assert.deepEqual(calls,['connect-read']);
 });
+
+test('Sayvi asks once and remembers a confirmed PC target without silently switching offline',async()=>{
+ const source=readFileSync(new URL('../../assets/seyveo-command-engine.js',import.meta.url),'utf8');
+ const calls=[];let online=true,remotePlaying=false,localPlaying=false;
+ const window={SEYVEO_MUSIC:{state:()=>({playing:localPlaying})},SEYVEO_MUSIC_CONNECT:{
+  isLocalReceiver:()=>false,deviceState:async()=>({online,state:{playing:remotePlaying}}),
+  voiceCommand:async(kind,value)=>{calls.push([kind,value]);return online?{status:'saved',message:'confirmed'}:{status:'error',message:'offline'}}
+ }};
+ vm.runInNewContext(source,{window,document:{getElementById:()=>null},location:{hash:''}});
+ const api=window.SEYVEO_COMMAND,voice={scope:'voice'};
+ const question=await api.handleConnect('включи музыку',voice);
+ assert.equal(question.status,'clarify');assert.equal(question.message,'На телефоне или на компьютере?');
+ assert.equal(calls.length,0);
+ assert.equal(api.handleConnect('на компьютере',{scope:'text'}),null);
+ assert.equal((await api.handleConnect('на компьютере',voice)).status,'saved');
+ assert.equal((await api.handleConnect('сделай потише',voice)).status,'saved');
+ assert.deepEqual(calls,[['play',undefined],['quieter',undefined]]);
+ online=false;
+ assert.equal((await api.handleConnect('пауза',voice)).message,'offline');
+ assert.deepEqual(calls[2],['pause',undefined]);
+ online=true;
+ assert.equal((await api.handleConnect('включи музыку',{scope:'text'})).status,'clarify');
+ await api.handleConnect('отмена',{scope:'text'});
+ assert.equal(api.handleConnect('на компьютере',{scope:'text'}),null);
+ assert.equal(calls.length,3);
+ remotePlaying=true;
+ assert.equal((await api.handleConnect('следующий трек',{scope:'fresh'})).status,'saved');
+ assert.deepEqual(calls[3],['next',undefined]);
+ localPlaying=true;
+ assert.equal((await api.handleConnect('пауза',{scope:'both'})).status,'clarify');
+ assert.equal(calls.length,4);
+});
