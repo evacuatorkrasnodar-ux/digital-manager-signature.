@@ -41,3 +41,9 @@ article p{font-size:14px;line-height:1.55;margin:7px 0 0}
 #query-suggestions button{display:block;width:100%;text-align:left;border-radius:10px;padding:8px 12px;font:inherit;color:#214542;overflow-wrap:anywhere}
 #query-suggestions button+button{border-top:1px solid #e7efec}
 #query-suggestions button:hover,#query-suggestions button:focus-visible{background:#edf6f3}
+
+/* V136: optional local-only suggestions; hidden until capability is confirmed. */
+.discover .privacy-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border-radius:22px;border:1px solid #c1d5cf;font:inherit;margin:0 auto 10px}
+.discover .privacy-toggle[hidden]{display:none}
+.discover .privacy-toggle[aria-pressed="true"]{background:#e2eeea;color:#164e49}
+.discover p{margin:0 0 8px}
