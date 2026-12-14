@@ -66,5 +66,24 @@ class IndexTests(unittest.TestCase):
             self.assertEqual(search(db,"oldword"),[])
             self.assertEqual(len(search(db,"legacyword")),1)
 
+    def test_natural_russian_query_and_title_relevance(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            records = [
+                {"url":"https://example.org/a","title":"Настройка домашней акустики","text":"Акустика и музыка"},
+                {"url":"https://example.org/b","title":"Музыка","text":"Настройка домашней акустики"},
+                {"url":"https://example.org/c","title":"Домашний ремонт","text":"Домашние стены"},
+            ]
+            source.write_text("\n".join(json.dumps(x,ensure_ascii=False) for x in records),encoding="utf-8")
+            build(db,source)
+            for query in ("как настроить домашнюю акустику","настройка домашней акустики"):
+                results = search(db,query)
+                self.assertEqual(len(results),2)
+                self.assertEqual(results[0]["url"],records[0]["url"])
+                self.assertFalse(any(row["partial"] for row in results))
+            self.assertTrue(search(db,"акустика несуществующее")[0]["partial"])
+            self.assertEqual(search(db,"!!!"),[])
+
 if __name__ == "__main__":
     unittest.main()
