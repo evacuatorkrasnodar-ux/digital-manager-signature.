@@ -14,7 +14,7 @@
  function requestSuggestions(){
   hideSuggestions();
   const q=query.value.trim(),last=q.split(' ').pop();
-  if(!canSuggest||button.disabled||q.length>120||!last||last.length<3||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q))return;
+  if(document.hidden||!canSuggest||button.disabled||q.length>120||!last||last.length<3||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q))return;
   const version=suggestionVersion;
   suggestionTimer=setTimeout(async()=>{
    const controller=new AbortController();suggestionRequest=controller;
@@ -23,7 +23,7 @@
     const response=await fetch('/api/seyveo-web-index-suggestions',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q})});
     if(!response.ok)return;
     const data=await response.json();
-    if(version!==suggestionVersion||controller.signal.aborted||query.value.trim()!==q||document.activeElement!==query||button.disabled||!Array.isArray(data.suggestions))return;
+    if(document.hidden||version!==suggestionVersion||controller.signal.aborted||query.value.trim()!==q||document.activeElement!==query||button.disabled||!Array.isArray(data.suggestions))return;
     const rows=[...new Set(data.suggestions)].filter(x=>typeof x==='string'&&x.length<=160&&x.toLowerCase()!==q.toLowerCase()).slice(0,5);
     for(const word of rows){
      const choice=document.createElement('button');choice.type='button';choice.textContent=word;
@@ -35,6 +35,8 @@
    }catch{}finally{clearTimeout(timeout);if(suggestionRequest===controller)suggestionRequest=null}
   },320);
  }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSuggestions()});
+ window.addEventListener('pagehide',hideSuggestions);
  query.addEventListener('input',e=>{if(e.isComposing)hideSuggestions();else requestSuggestions()});
  query.addEventListener('compositionend',requestSuggestions);
  query.addEventListener('focus',requestSuggestions);
@@ -84,21 +86,28 @@
   aiBudget.textContent='Осталось сегодня: '+budget.remaining+' из '+budget.limit;
   aiButton.disabled=budget.remaining<=0;
  }
+ // AbortSignal.timeout is not available in older Safari; keep a bounded fallback.
+ function deadline(ms){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
+  return {signal:controller.signal,dispose:()=>clearTimeout(timer)};
+ }
  async function capabilities(){
+  const limit=deadline(3000);
   try{
-   const response=await fetch('/api/free-capabilities',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(3000)});
+   const response=await fetch('/api/free-capabilities',{credentials:'omit',cache:'no-store',signal:limit.signal});
    if(!response.ok)return;
    const data=await response.json();
    canSuggest=localSuggestions&&data.suggestions===true;
    if(data.ai===true&&data.budget){aiPanel.hidden=false;updateBudget(data.budget)}
-  }catch{}
+  }catch{}finally{limit.dispose()}
  }
  aiButton.addEventListener('click',async()=>{
   const q=query.value.trim();
   if(!q||aiButton.disabled)return;
+  const limit=deadline(120000);
   aiButton.disabled=true;aiAnswer.textContent='Сэйви изучает материалы…';aiSources.replaceChildren();
   try{
-   const response=await fetch('/api/seyveo-web-index-answer',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(120000),body:JSON.stringify({message:q})});
+   const response=await fetch('/api/seyveo-web-index-answer',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',signal:limit.signal,body:JSON.stringify({message:q})});
    const data=await response.json();
    aiAnswer.textContent=data.status==='limit'?'Лимит ИИ исчерпан. Обычный поиск доступен.':String(data.text||messages[data.status]||messages.unavailable).slice(0,16000);
    for(const source of (Array.isArray(data.sources)?data.sources:[]).slice(0,3)){
@@ -110,7 +119,7 @@
    }
    updateBudget(data.budget);
   }catch{aiAnswer.textContent='Интеллект сейчас недоступен. Обычный поиск работает.'}
-  finally{aiButton.disabled=false;await capabilities()}
+  finally{limit.dispose();aiButton.disabled=false;await capabilities()}
  });
  capabilities();
 })();
