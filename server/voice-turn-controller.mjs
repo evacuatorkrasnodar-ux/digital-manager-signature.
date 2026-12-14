@@ -3,7 +3,7 @@
  * play must resolve only after audio playback has ended.
  * Adapters must respect AbortSignal; the host owns actual microphone access.
  */
-export function createVoiceTurnController({session,router,releaseMic,respond,play,onPhase=()=>{},makeAbort=()=>new AbortController()}){
+export function createVoiceTurnController({session,router,releaseMic,respond,play,onPhase=()=>{},onCompleted=()=>{},makeAbort=()=>new AbortController()}){
  for(const fn of [releaseMic,respond,play])if(typeof fn!=='function')throw new TypeError('Missing voice adapter');
  let generation=0,job=null;
  const phase=name=>{try{onPhase(name)}catch{}};
@@ -51,7 +51,11 @@ export function createVoiceTurnController({session,router,releaseMic,respond,pla
    await play(answer.text,{signal:abort.signal,route});
    if(!valid('speaking'))return stale();
    if(!session.playbackEnded(turn.id)){close();return {kind:'error'};}
-   job=null;phase('listening');return {kind:'answered',route:route.kind,...(answer.recovered?{recovered:true}:{})};
+   const result={kind:'answered',route:route.kind,...(answer.recovered?{recovered:true}:{})};
+   // Commit dialogue metadata before publishing the next listening phase.
+   onCompleted(result);
+   if(!valid('listening'))return stale();
+   job=null;phase('listening');return result;
   }catch{
    if(!current())return {kind:'cancelled'};
    close();return {kind:'error',stage:failureStage};
