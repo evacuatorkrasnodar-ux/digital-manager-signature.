@@ -163,5 +163,5 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const engine=createLocalBrowserLookup();
  const server=createFreeBrowserServer({ai,lookup:engine.lookup});
  server.once('close',()=>{void engine.close()});
- server.listen(8791,'127.0.0.1',()=>console.log('SEYVEO Browser Free: http://127.0.0.1:8791/'));
+ server.listen(8791,'127.0.0.1',()=>{console.log('SEYVEO Browser Free: http://127.0.0.1:8791/');void engine.prepare()});
 }
