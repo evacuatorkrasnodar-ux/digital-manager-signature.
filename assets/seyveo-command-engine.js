@@ -933,7 +933,8 @@ function handleConnect(raw,{scope='text'}={}){
   try{
    if(p.kind==='status'){const out=await api.voiceCommand('status');return reply(p.kind,out.message,out.status)}
    if(!target){
-    if(ctx.target)target=ctx.target;
+    if(api.selectionVersion?.()>0)target=api.selectedDevice?.()==='pc'?'pc':'local';
+    else if(ctx.target)target=ctx.target;
     else{
      const remote=await api.deviceState();
      const localPlaying=w.SEYVEO_MUSIC?.state?.()?.playing===true;
@@ -948,13 +949,14 @@ function handleConnect(raw,{scope='text'}={}){
    }
    if(target==='local'){
     if(api.isLocalReceiver?.())return reply(p.kind,'Сейчас ты на компьютере. Для управления музыкой на телефоне открой Сэйви на телефоне.','error');
+    api.selectDevice?.('local');
     const map={play:'music.play',pause:'music.pause',next:'music.next',previous:'music.previous',quieter:'music.quieter',louder:'music.louder',volume:'music.volume','volume-status':'music.volume.status',favorite:p.value?'music.favorite':'music.favorite.remove'};
     const out=execute(map[p.kind],original,undefined,scope);
     if(out&&!['error','unavailable','clarify'].includes(out.status))rememberDevice(ctx,'local');
     return out||reply(p.kind,'Не удалось выполнить команду на телефоне.','error');
    }
    const out=await api.voiceCommand(p.kind,p.value);
-   if(out.status==='saved'||out.status==='answer')rememberDevice(ctx,'pc');
+   if(out.status==='saved'||out.status==='answer'){rememberDevice(ctx,'pc');if(!api.isLocalReceiver?.())api.selectDevice?.('pc');}
    return reply(p.kind,out.message,out.status,out.status==='saved'&&scope==='voice');
   }catch{return reply(p.kind,'Нет связи с SEYVEO Connect.','error')}
   finally{ctx.busy=false}
