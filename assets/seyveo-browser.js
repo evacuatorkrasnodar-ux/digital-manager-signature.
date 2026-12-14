@@ -1022,7 +1022,8 @@ function open(value){
  return true;
 }
 let closeTimer=null;
-function close(){if(root.hidden||root.classList.contains('sb-exiting'))return;root.classList.add('sb-exiting');closeTimer=setTimeout(()=>{closeTimer=null;finishBrowserClose()},220)}
+function close(){if(root.hidden||root.classList.contains('sb-exiting'))return;if(document.hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){finishBrowserClose();return}root.classList.add('sb-exiting');closeTimer=setTimeout(()=>{closeTimer=null;finishBrowserClose()},220)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&closeTimer!==null){clearTimeout(closeTimer);closeTimer=null;finishBrowserClose()}});
 function finishBrowserClose(){root.classList.remove('sb-exiting');hideNativeSite();suspendedForSayvi=false;expandedHistory=null;closeBrowserSearch();tabManager(false,false);root.hidden=true;document.body.classList.remove('seyveo-browser-open');document.dispatchEvent(new Event('seyveo:browser-close'))}
 /* The dock house means SEYVEO Home, not Browser's internal blank tab.
    Keep all tab entries in the existing session for the next Browser visit. */
