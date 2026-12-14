@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {askLocalStream,localOptionsFor} from '../local-stream.mjs';
+import {askLocalStream,localOptionsFor,localKeepAlive} from '../local-stream.mjs';
 
 const enc=new TextEncoder();
 const ollamaLines=[
@@ -156,6 +156,38 @@ test('incomplete continuation is not marked as a completed answer',async()=>{
    assert.equal(result.truncated,scenario!=='completed',scenario);
    if(scenario==='overflow')assert.equal(result.text,'Ответ начинается');
   }
+ }finally{
+  globalThis.fetch=oldFetch;
+  if(oldFlag===undefined)delete process.env.SEYVEO_ENABLE_LOCAL;else process.env.SEYVEO_ENABLE_LOCAL=oldFlag;
+ }
+});
+
+test('model residency only accepts bounded explicit options',()=>{
+ for(const value of ['0','1m','5m','15m'])assert.equal(localKeepAlive(value),value);
+ for(const value of ['-1','24h','',null,0])assert.equal(localKeepAlive(value),'15m');
+});
+test('already cancelled request never starts local generation',async()=>{
+ const controller=new AbortController();controller.abort();
+ const oldFetch=globalThis.fetch;let calls=0;
+ globalThis.fetch=async()=>{calls++;throw Error('must-not-fetch')};
+ try{await assert.rejects(()=>askLocalStream('Привет',{signal:controller.signal}));assert.equal(calls,0)}
+ finally{globalThis.fetch=oldFetch}
+});
+test('overlong continuation is cancelled without waiting for done', {timeout:3000}, async()=>{
+ const oldFetch=globalThis.fetch,oldFlag=process.env.SEYVEO_ENABLE_LOCAL;
+ process.env.SEYVEO_ENABLE_LOCAL='1';
+ let calls=0,cancelled=false;
+ globalThis.fetch=async()=>{
+  if(++calls===1)return {ok:true,body:mockReader([JSON.stringify({message:{content:'Начало ответа'},done:true,done_reason:'length'})+'\n'])};
+  return {ok:true,body:new ReadableStream({
+   start(c){c.enqueue(enc.encode(JSON.stringify({message:{content:'а'.repeat(2201)},done:false})+'\n'))},
+   cancel(){cancelled=true}
+  })};
+ };
+ try{
+  const result=await askLocalStream('Объясни акустику');
+  assert.equal(result.truncated,true);assert.equal(result.text,'Начало ответа');
+  assert.equal(cancelled,true);assert.equal(calls,2);
  }finally{
   globalThis.fetch=oldFetch;
   if(oldFlag===undefined)delete process.env.SEYVEO_ENABLE_LOCAL;else process.env.SEYVEO_ENABLE_LOCAL=oldFlag;
