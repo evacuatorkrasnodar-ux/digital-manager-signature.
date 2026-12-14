@@ -23,20 +23,26 @@
   if(!places)return null;
   return places.resolvePhoto(place);
  }
+ function searchFailure(httpStatus){
+  const reason=httpStatus===429?'rate-limit':[401,403].includes(httpStatus)?'access-denied':httpStatus===400?'invalid-query':httpStatus===404?'endpoint-missing':httpStatus>=500?'server-error':'request-failed';
+  return {status:'unavailable',reason,results:[]};
+ }
  async function searchPublic(query,{signal}={}){
   const text=String(query||'').trim();
   if(!text||text.length>600)throw Error('invalid-search-query');
   if(!readConsent(LIVE_CONSENT))return {status:'consent-required',results:[]};
   const check=await root.fetch('/api/seyveo-live-search-status',{credentials:'same-origin',signal});
-  if(!check.ok||!(await check.json()).configured)return {status:'unavailable',results:[]};
+  if(!check.ok)return searchFailure(check.status);
+  if(!(await check.json()).configured)return {status:'unavailable',reason:'not-configured',results:[]};
   const response=await root.fetch('/api/seyveo-live-search',{
    method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
    body:JSON.stringify({message:text}),signal
   });
-  if(!response.ok)return {status:'unavailable',results:[]};
+  if(!response.ok)return searchFailure(response.status);
   const payload=await response.json();
   return {status:String(payload.status||'unavailable'),
    message:String(payload.message||'').slice(0,240),
+   reason:payload.status==='unavailable'?'provider-unavailable':null,
    researchReceipt:payload.researchReceipt&&typeof payload.researchReceipt.id==='string'?payload.researchReceipt:null,
    results:Array.isArray(payload.results)?payload.results.filter(x=>x&&typeof x.url==='string').slice(0,6):[]};
  }
