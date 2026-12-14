@@ -167,3 +167,57 @@ test('V107 journal checks run concurrently and uncertain sidecar state bypasses 
  await search('q','root');
  assert.equal(calls,3);
 });
+
+test('V109 identical concurrent queries share one child process and independent results',async()=>{
+ let release,started;
+ const gate=new Promise(resolve=>{release=resolve});
+ const ready=new Promise(resolve=>{started=resolve});
+ let calls=0;
+ const search=createWebIndexSearch({
+  statFile:async path=>{
+   if(path.endsWith('-wal')||path.endsWith('-journal'))throw Object.assign(Error('missing'),{code:'ENOENT'});
+   return {isFile:()=>true,dev:1,ino:1,size:4096,mtimeNs:1,ctimeNs:1};
+  },
+  runProcess:async()=>{calls++;started();await gate;return {stdout:'[{"label":"original"}]'}}
+ });
+ const first=search('q','root');
+ await ready;
+ const same=search('q','root');
+ const other=await search('different','root');
+ assert.equal(other.status,'busy');
+ release();
+ const [a,b]=await Promise.all([first,same]);
+ assert.equal(calls,1);
+ assert.equal(a.status,'ok');
+ assert.deepEqual(a,b);
+ a.results[0].label='changed';
+ assert.equal(b.results[0].label,'original');
+});
+test('V109 does not share results across index changes or uncertain journals',async()=>{
+ let release,started;
+ const gate=new Promise(resolve=>{release=resolve});
+ const ready=new Promise(resolve=>{started=resolve});
+ let version=1,wal=false,calls=0;
+ const search=createWebIndexSearch({
+  statFile:async path=>{
+   if(path.endsWith('-wal')&&wal)return {};
+   if(path.endsWith('-wal')||path.endsWith('-journal'))throw Object.assign(Error('missing'),{code:'ENOENT'});
+   return {isFile:()=>true,dev:1,ino:1,size:4096,mtimeNs:version,ctimeNs:version};
+  },
+  runProcess:async()=>{calls++;started();await gate;return {stdout:'[]'}}
+ });
+ const first=search('q','root');
+ await ready;
+ const follower=search('q','root');
+ assert.equal((await search('q','other')).status,'busy');
+ version++;
+ wal=true;
+ assert.equal((await search('q','root')).status,'busy');
+ release();
+ assert.equal((await first).status,'empty');
+ assert.equal((await follower).status,'busy');
+ assert.equal(calls,1);
+ wal=false;
+ assert.equal((await search('q','root')).status,'empty');
+ assert.equal(calls,2);
+});
