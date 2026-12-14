@@ -1,5 +1,6 @@
 // Independent FREE search server. Optional local AI pilot is loaded only on explicit opt-in.
 import {createServer} from 'node:http';
+import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {readFile,realpath} from 'node:fs/promises';
@@ -27,12 +28,18 @@ export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest
   if(!hosts.has(host)||req.headers.origin&&req.headers.origin!==origin){json(res,403,{status:'forbidden'});return}
   let path;
   try{path=new URL(req.url,origin).pathname}catch{json(res,400,{status:'invalid'});return}
-  if(req.method==='GET'&&files.has(path)){
+  if((req.method==='GET'||req.method==='HEAD')&&files.has(path)){
    try{
     const [name,mime]=files.get(path),base=await realpath(root),file=join(base,name);
     if(await realpath(file)!==file)throw Error('unexpected path');
     const data=await readFile(file);
-    res.writeHead(200,{...headers,'content-type':mime+'; charset=utf-8','content-length':data.length});res.end(data);
+    // V132: validate actual file bytes, never reuse stale assets or cache API replies.
+    const etag='"'+createHash('sha256').update(data).digest('hex')+'"';
+    const assetHeaders={...headers,'cache-control':'private, no-cache',etag,'content-type':mime+'; charset=utf-8'};
+    const tags=String(req.headers['if-none-match']||'').split(',').map(x=>x.trim().replace(/^W\//,''));
+    if(tags.includes('*')||tags.includes(etag)){res.writeHead(304,assetHeaders);res.end();return}
+    res.writeHead(200,{...assetHeaders,'content-length':data.length});
+    res.end(req.method==='HEAD'?undefined:data);
    }catch{json(res,404,{status:'not-found'})}
    return;
   }
