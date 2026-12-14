@@ -335,6 +335,8 @@ function handle(raw){
  if(found){
   const name=namePart(found[1]),result=music.playFromSearch?.(name);
   const message=result?.status==='started'?'Пробую включить «'+(result.track?.title||name)+'».':
+   result?.status==='requested'?'Запрос на воспроизведение отправлен компьютеру. Ожидаю подтверждения.':
+   result?.status==='unavailable'?'Песня найдена, но запустить её не удалось. Проверь выбранный плеер.':
    result?.status==='multiple'?'Нашла несколько подходящих песен. Выбери нужную из списка.':
    'Такого трека нет среди загруженных файлов. Сэйви не подключена к музыкальным каталогам.';
   msg(message);return {status:result?.status||'missing',message};
