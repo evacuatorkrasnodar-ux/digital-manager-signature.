@@ -1,33 +1,67 @@
 /* SEYVEO local learning memory: user-approved examples, not weight training. */
-import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,rename,unlink} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
 import {homedir} from 'node:os';
-import {join} from 'node:path';
-const root=join(homedir(),'.seyveo-local');
-const file=join(root,'approved-examples.json');
-const clean=(s,n)=>String(s||'').trim().slice(0,n);
-async function read(){try{const data=JSON.parse(await readFile(file,'utf8'));return Array.isArray(data)?data.slice(-200):[];}catch{return [];}}
-export async function addApprovedExample(question,answer){
- const q=clean(question,600),a=clean(answer,1800);
- if(q.length<4||a.length<4)throw Error('Недостаточно текста');
- const entries=await read();
- const next=entries.filter(x=>x.question!==q);
- next.push({question:q,answer:a,approvedAt:new Date().toISOString()});
- await mkdir(root,{recursive:true});
- await writeFile(file,JSON.stringify(next.slice(-200),null,2),'utf8');
- return {saved:true,count:Math.min(next.length,200)};
+import {join,dirname} from 'node:path';
+import {validateLearningExampleText} from './learning-queue.mjs';
+const file=join(homedir(),'.seyveo-local','approved-examples.json');
+const key=s=>s.normalize('NFC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/gu,' ').trim();
+const terms=s=>new Set(key(s).match(/[а-яa-z0-9]{3,}/giu)||[]);
+const MAX=200;
+function validRow(row){
+ try{
+  return row&&typeof row==='object'&&typeof row.question==='string'&&typeof row.answer==='string'&&
+   !!validateLearningExampleText(row.question,600)&&!!validateLearningExampleText(row.answer,1800);
+ }catch{return false}
 }
-export async function learningStats(){const rows=await read();return {count:rows.length,mode:'approved-examples',weightTraining:false};}
-export async function findApprovedExamples(question){
- const q=clean(question,4000).toLowerCase();
- const terms=new Set(q.match(/[а-яёa-z0-9]{3,}/gi)||[]);
- // Fewer than two distinct words cannot satisfy the existing overlap threshold.
- if(terms.size<2)return '';
- const rows=await read();
- const ranked=rows.map(row=>{
-  const words=new Set(row.question.toLowerCase().match(/[а-яёa-z0-9]{3,}/gi)||[]);
-  const overlap=[...words].filter(x=>terms.has(x)).length;
-  return {row,overlap,score:overlap/Math.max(1,words.size)};
- }).filter(x=>x.overlap>=2&&x.score>=0.35).sort((a,b)=>b.score-a.score).slice(0,2);
- if(!ranked.length)return '';
- return ranked.map(x=>'Запрос-пример: '+x.row.question+'\nОдобренный ответ: '+x.row.answer).join('\n\n');
+export function rankApprovedExamples(question,rows){
+ if(typeof question!=='string'||question.length>4000||!Array.isArray(rows))return [];
+ const q=key(question),query=terms(q);
+ const newest=new Map();
+ for(const row of rows.slice(-MAX)){if(validRow(row))newest.set(key(row.question),row);}
+ return [...newest.values()].map(row=>{
+  const exact=key(row.question)===q,words=terms(row.question);
+  const overlap=[...words].filter(x=>query.has(x)).length;
+  return {row,exact,overlap,score:overlap/Math.max(1,words.size,query.size)};
+ }).filter(x=>x.exact||(x.overlap>=2&&x.score>=0.35))
+ .sort((a,b)=>Number(b.exact)-Number(a.exact)||b.score-a.score||b.overlap-a.overlap).slice(0,2).map(x=>x.row);
 }
+export function createApprovedExampleStore({location=file}={}){
+ let lock=Promise.resolve();
+ const serial=fn=>{const next=lock.then(fn,fn);lock=next.catch(()=>{});return next};
+ async function read(){
+  let raw;
+  try{raw=await readFile(location,'utf8')}catch(e){if(e.code==='ENOENT')return [];throw e}
+  const parsed=JSON.parse(raw);
+  if(!Array.isArray(parsed)||parsed.length>MAX||parsed.some(row=>!row||typeof row.question!=='string'||typeof row.answer!=='string'))throw Error('invalid-approved-examples');
+  return parsed;
+ }
+ async function save(rows){
+  await mkdir(dirname(location),{recursive:true,mode:0o700});
+  const temp=location+'.'+randomUUID()+'.tmp';
+  try{await writeFile(temp,JSON.stringify(rows,null,2),{encoding:'utf8',flag:'wx',mode:0o600});await rename(temp,location)}
+  finally{await unlink(temp).catch(()=>{})}
+ }
+ return Object.freeze({
+  add:(question,answer)=>serial(async()=>{
+   validateLearningExampleText(question,600);validateLearningExampleText(answer,1800);
+   const q=question.trim(),a=answer.trim();
+   if(q.length>600||a.length>1800)throw Error('invalid-example');
+   const entries=await read();
+   const next=entries.filter(x=>key(x.question)!==key(q));
+   next.push({question:q,answer:a,approvedAt:new Date().toISOString()});
+   await save(next.slice(-MAX));
+   return {saved:true,count:Math.min(next.length,MAX)};
+  }),
+  stats:()=>serial(async()=>({count:(await read()).filter(validRow).length,mode:'approved-examples',weightTraining:false})),
+  find:question=>serial(async()=>{
+   if(typeof question!=='string'||question.length>4000||question.trim().length<4)return '';
+   let rows;try{rows=await read()}catch{return ''}
+   return rankApprovedExamples(question,rows).map(row=>'Запрос-пример: '+row.question+'\nОдобренный ответ: '+row.answer).join('\n\n');
+  })
+ });
+}
+const store=createApprovedExampleStore();
+export const addApprovedExample=store.add;
+export const learningStats=store.stats;
+export const findApprovedExamples=store.find;
