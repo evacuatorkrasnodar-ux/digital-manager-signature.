@@ -84,27 +84,35 @@ class Page(HTMLParser):
             if main:
                 self._main.append(data)
 
-def crawl(seed, output, max_pages, delay):
-    origin = u.urlsplit(seed)
-    if origin.scheme != "https" or not origin.hostname or origin.username or origin.password:
-        raise ValueError("An authorized HTTPS seed is required")
-    def allowed(url):
-        p = u.urlsplit(url)
-        return p.scheme == "https" and p.netloc == origin.netloc
-    def fetch(url, html_only=False):
-        time.sleep(delay)
-        with opener.open(req.Request(url, headers={"User-Agent": AGENT}), timeout=15) as response:
-            mime = response.headers.get_content_type()
-            # V113: inspect headers before downloading an unindexable body.
-            if html_only and mime != "text/html":
-                return "", mime
-            data = response.read(LIMIT + 1)
-            if len(data) > LIMIT:
-                raise ValueError("Response too large")
-            return data.decode(response.headers.get_content_charset() or "utf-8", errors="replace"), mime
+# V114: use only server-provided, bounded, safe HTTP validators.
+def validators(headers):
+    out = {}
+    if "no-store" in (headers.get("Cache-Control") or "").lower():
+        return out
+    for name in ("ETag", "Last-Modified"):
+        value = headers.get(name)
+        if isinstance(value, str) and 0 < len(value) <= 1024 and all(32 <= ord(c) <= 126 for c in value):
+            out[name] = value
+    return out
+
+def fetch(url, delay, html_only=False, conditional=None):
+    time.sleep(delay)
+    headers = {"User-Agent": AGENT}
+    if conditional:
+        headers.update(conditional)
+    with opener.open(req.Request(url, headers=headers), timeout=15) as response:
+        mime = response.headers.get_content_type()
+        if html_only and mime != "text/html":
+            return "", mime, {}
+        data = response.read(LIMIT + 1)
+        if len(data) > LIMIT:
+            raise ValueError("Response too large")
+        return data.decode(response.headers.get_content_charset() or "utf-8", errors="replace"), mime, validators(response.headers)
+
+def load_policy(origin, delay):
     policy = robots.RobotFileParser()
     try:
-        raw, _ = fetch(u.urlunsplit(("https", origin.netloc, "/robots.txt", "", "")))
+        raw, _, _ = fetch(u.urlunsplit(("https", origin.netloc, "/robots.txt", "", "")), delay)
         policy.parse(raw.splitlines())
     except HTTPError as exc:
         if exc.code != 404:
@@ -114,6 +122,25 @@ def crawl(seed, output, max_pages, delay):
     except Exception as exc:
         raise RuntimeError("Cannot verify robots.txt; stopping conservatively") from exc
     delay = max(delay, policy.crawl_delay(AGENT) or 0, policy.crawl_delay("*") or 0)
+    return policy, delay
+
+def page_record(url, raw, stamps):
+    page = Page()
+    page.feed(raw)
+    page.close()
+    record = {"url": url, "title": " ".join(page.title)[:300],
+              "text": " ".join(page.body)[:100000], "fetched_at": time.time()}
+    record.update(stamps)
+    return record, page.links
+
+def crawl(seed, output, max_pages, delay):
+    origin = u.urlsplit(seed)
+    if origin.scheme != "https" or not origin.hostname or origin.username or origin.password:
+        raise ValueError("An authorized HTTPS seed is required")
+    def allowed(url):
+        p = u.urlsplit(url)
+        return p.scheme == "https" and p.netloc == origin.netloc
+    policy, delay = load_policy(origin, delay)
     # Only unique, permitted URLs occupy the bounded frontier.
     # Keep query parameters intact: they can identify distinct documents.
     queue = collections.deque()
@@ -136,15 +163,12 @@ def crawl(seed, output, max_pages, delay):
             queued.remove(url)
             seen.add(url)
             try:
-                raw, mime = fetch(url, html_only=True)
+                raw, mime, stamps = fetch(url, delay, html_only=True)
                 if mime != "text/html":
                     continue
-                page = Page()
-                page.feed(raw)
-                record = {"url": url, "title": " ".join(page.title)[:300],
-                          "text": " ".join(page.body)[:100000], "fetched_at": time.time()}
+                record, links = page_record(url, raw, stamps)
                 file.write(json.dumps(record, ensure_ascii=False) + "\n")
-                for link in page.links:
+                for link in links:
                     enqueue(url, link)
             except HTTPError as exc:
                 # Do not keep requesting pages when the server asks us to slow down
@@ -155,11 +179,73 @@ def crawl(seed, output, max_pages, delay):
             except Exception as exc:
                 print("Skipped", url, type(exc).__name__)
 
+def refresh(seed, previous, output, max_pages, delay):
+    """Refresh a bounded list of existing captures, writing a complete new
+    snapshot. On 304, preserve the original text and capture date. On a
+    failed/blocked request retain the old capture unchanged. Never overwrite
+    the input snapshot. New links are not discovered by this operation.
+    """
+    from pathlib import Path
+    from index import _bounded_records
+    origin = u.urlsplit(seed)
+    if origin.scheme != "https" or not origin.hostname or origin.username or origin.password:
+        raise ValueError("An authorized HTTPS seed is required")
+    if Path(previous).resolve() == Path(output).resolve():
+        raise ValueError("Output must be a separate new file")
+    policy, delay = load_policy(origin, delay)
+    counts = {"updated": 0, "unchanged": 0, "retained": 0}
+    seen = set()
+    with open(previous, "rb") as source, open(output, "x", encoding="utf-8") as dest:
+        for record in _bounded_records(source):
+            url = record.get("url")
+            if not isinstance(url, str) or len(url) > 8192:
+                continue
+            try:
+                p = u.urlsplit(url)
+                permitted = (p.scheme == "https" and p.netloc == origin.netloc
+                             and not p.fragment and policy.can_fetch(AGENT, url))
+            except (ValueError, UnicodeError):
+                permitted = False
+            if not permitted or url in seen or len(seen) >= max_pages:
+                counts["retained"] += 1
+            else:
+                seen.add(url)
+                old = validators(record)
+                conditional = {}
+                if "ETag" in old:
+                    conditional["If-None-Match"] = old["ETag"]
+                if "Last-Modified" in old:
+                    conditional["If-Modified-Since"] = old["Last-Modified"]
+                try:
+                    raw, mime, stamps = fetch(url, delay, html_only=True, conditional=conditional)
+                    if mime == "text/html":
+                        record, _ = page_record(url, raw, stamps)
+                        counts["updated"] += 1
+                    else:
+                        counts["retained"] += 1
+                except HTTPError as exc:
+                    if exc.code == 304 and conditional:
+                        counts["unchanged"] += 1
+                    elif exc.code in (429, 503):
+                        # Partial output is not a successful snapshot.
+                        raise RuntimeError("Server temporarily limits crawling; stopped") from exc
+                    else:
+                        counts["retained"] += 1
+                except Exception:
+                    counts["retained"] += 1
+            dest.write(json.dumps(record, ensure_ascii=False) + "\n")
+    return counts
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("seed")
     parser.add_argument("--output", default="pages.jsonl")
     parser.add_argument("--max-pages", type=int, default=30)
     parser.add_argument("--delay", type=float, default=2)
+    parser.add_argument("--refresh-from", help="previous JSONL snapshot; requires a new output file")
     args = parser.parse_args()
-    crawl(args.seed, args.output, max(1, min(args.max_pages, 1000)), max(2, args.delay))
+    limit, delay = max(1, min(args.max_pages, 1000)), max(2, args.delay)
+    if args.refresh_from:
+        print(json.dumps(refresh(args.seed, args.refresh_from, args.output, limit, delay)))
+    else:
+        crawl(args.seed, args.output, limit, delay)
