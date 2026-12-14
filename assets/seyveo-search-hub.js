@@ -37,6 +37,7 @@
   const payload=await response.json();
   return {status:String(payload.status||'unavailable'),
    message:String(payload.message||'').slice(0,240),
+   researchReceipt:payload.researchReceipt&&typeof payload.researchReceipt.id==='string'?payload.researchReceipt:null,
    results:Array.isArray(payload.results)?payload.results.filter(x=>x&&typeof x.url==='string').slice(0,6):[]};
  }
  const hub=Object.freeze({findPlace,findPlacePhoto,searchPublic,approvePlaceSearch,
