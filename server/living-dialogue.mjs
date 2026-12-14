@@ -59,7 +59,9 @@ export function createLivingDialogue({
   }
  };
  const respond=(route,options)=>recovery?recovery.respond(route,dispatch,options):dispatch(route,options);
- const controller=createVoiceTurnController({session,router,releaseMic,respond,play,onPhase:p=>{if(p==='closed')confirmation?.clear();onPhase?.(p)},makeAbort});
+ const controller=createVoiceTurnController({session,router,releaseMic,respond,play,
+  onCompleted:result=>{if(!result.recovered&&result.route==='confirmation-request')confirmation?.played();else confirmation?.clear()},
+  onPhase:p=>{if(p==='closed')confirmation?.clear();onPhase?.(p)},makeAbort});
  let generation=0;
  const reset=()=>{++generation;confirmation?.clear()};
  return Object.freeze({
@@ -72,8 +74,7 @@ export function createLivingDialogue({
    const token=++generation;
    const result=await controller.accept(raw,options);
    if(token===generation){
-    if(result.kind==='answered'&&!result.recovered&&result.route==='confirmation-request')confirmation?.played();
-    else if(result.kind!=='ignored')confirmation?.clear();
+    if(result.kind!=='answered'&&result.kind!=='ignored')confirmation?.clear();
    }
    return result;
   }
