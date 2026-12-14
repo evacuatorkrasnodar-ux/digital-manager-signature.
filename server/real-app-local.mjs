@@ -596,10 +596,11 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){send(res,415,{error:'Ожидается JSON.'});return}
    let size=0,tooLarge=false;const chunks=[];
    try{
-    for await(const chunk of req){size+=chunk.length;if(size>4096){tooLarge=true;continue}chunks.push(chunk)}
+    for await(const chunk of req){size+=chunk.length;if(size>4*1024*1024){tooLarge=true;continue}chunks.push(chunk)}
     if(tooLarge){send(res,413,{error:'Запрос слишком большой.'});return}
     const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    send(res,200,['connect-read','connect-enable','connect-disable','connect-heartbeat','connect-command'].includes(input?.action)?connect.handle(input):['home-read','home-save'].includes(input?.action)?sharedHome.handle(input):sharedProfile.handle(input));
+    if(size>4096&&input?.action!=='connect-publish'){send(res,413,{error:'Запрос слишком большой.'});return}
+    send(res,200,['connect-read','connect-enable','connect-disable','connect-heartbeat','connect-command','connect-publish','connect-catalog'].includes(input?.action)?connect.handle(input):['home-read','home-save'].includes(input?.action)?sharedHome.handle(input):sharedProfile.handle(input));
    }catch(error){send(res,400,{error:typeof error?.message==='string'&&/^[А-Яа-яЁё]/u.test(error.message)?error.message.slice(0,200):'Не удалось открыть или сохранить профиль.'})}
    return;
   }
