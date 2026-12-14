@@ -12,6 +12,7 @@ import tempfile
 import time
 import tracemalloc
 from pathlib import Path
+from contextlib import closing
 from index import build, search
 
 
@@ -51,7 +52,7 @@ def benchmark(pages=1000, repeats=10):
         size_initial = db.stat().st_size
         _, unchanged = timed(lambda: build(str(db), source))
         size_repeat = db.stat().st_size
-        with sqlite3.connect(db) as conn:
+        with closing(sqlite3.connect(db)) as conn:
             count = conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0]
             integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
         if count != pages or integrity != "ok":
