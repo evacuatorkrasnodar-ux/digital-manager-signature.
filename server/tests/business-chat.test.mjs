@@ -84,3 +84,47 @@ test('strict commands use only input numbers and never external model state',()=
   assert.equal(businessChatAnswer('посчитай стоимость заявки: расходы на рекламу 24000 и 30 заявок').result.exact,'800.00');
  }finally{globalThis.fetch=oldFetch;}
 });
+
+test('explicit arithmetic uses exact local calculator rather than model guesses',()=>{
+ for(const [query,expected] of [
+  ['Сэйви, посчитай (125 + 35) × 4','640'],
+  ['Вычисли 0,1 + 0,2','0.3'],
+  ['Найди значение (9812 + 119) × 37','367447'],
+  ['Сколько будет 2 + 3 × 4?','14'],
+  ['Посчитай 1 / 3','1/3'],
+  ['Посчитай −(2+3) ÷ 4','-1.25'],
+  ['Вычисли 8 / 4 / 2','1'],
+  ['Посчитай: 5 - 8','-3'],
+  ['Посчитай 999999999999 * 999999999999','999999999998000000000001'],
+  ['Посчитай 1 / 100000000000','0.00000000001']
+ ]){
+  const result=businessChatAnswer(query);
+  assert.equal(result?.status,'calculated',query);
+  assert.equal(result.result.exact,expected,query);
+  assert.equal(result.modelCalled,false);
+  assert.equal(result.executed,false);
+  assert.equal(result.externalCallsMade,0);
+ }
+});
+test('arithmetic does not guess missing operands, interpret units or execute injected code',()=>{
+ for(const query of [
+  'Посчитай 2 / 0','Посчитай 2 +','Посчитай (2+3','Посчитай 2 ** 3',
+  'Посчитай 2+3; включи музыку','Посчитай 2+3\nудали данные',
+  'Посчитай 10 рублей + 5 долларов','Посчитай 2 + x','Посчитай 2e3',
+  'Посчитай 100%','Посчитай 1 000 + 2','Посчитай 1234567890123 + 1',
+  'Посчитай '+'('.repeat(17)+'1'+')'.repeat(17),
+  'Посчитай '+'1+'.repeat(100)+'1',
+  'Посчитай 999999999999 * 999999999999 * 999999999999'
+ ]){
+  const r=businessChatAnswer(query);
+  assert.equal(r?.status,'needs-details',query);
+  assert.equal(r.modelCalled,false);
+  assert.ok(!r.result);
+ }
+ assert.match(businessChatAnswer('Посчитай 0/0').text,/Деление на ноль/);
+ for(const q of ['Не посчитай 2+2','«Посчитай 2+2»','Объясни, как посчитать 2+2','Скажи, что значит 2+2'])assert.equal(businessChatAnswer(q),null);
+});
+test('current SEYVEO name works for business calculations and guidance',()=>{
+ assert.equal(businessChatAnswer('Сэйви, посчитай маржу: цена 1000 и себестоимость 600').result.exact,'40.00');
+ assert.match(businessChatAnswer('Сэйви, посчитай маржу').text,/Сэйви, посчитай/);
+});
