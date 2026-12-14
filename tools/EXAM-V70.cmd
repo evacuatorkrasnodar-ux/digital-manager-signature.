@@ -16,6 +16,7 @@ if errorlevel 1 (
 echo SEYVEO V70 - selected regression exam
 echo Run only after current voice preparation has finished.
 echo Uses test fixtures and temporary loopback HTTP listeners.
+echo Production-port integration is reserved for a separate isolated test.
 echo Does not start the production voice or AI server.
 node --test --test-concurrency=1 ^
  "tests/voice-dialogue-session.test.mjs" ^
@@ -45,8 +46,7 @@ node --test --test-concurrency=1 ^
  "server/tests/chat-continuity.test.mjs" ^
  "server/tests/organizer-continuity.test.mjs" ^
  "server/tests/local-memory.test.mjs" ^
- "server/tests/iphone-private-gateway.test.mjs" ^
- "server/tests/real-app-local.test.mjs"
+ "server/tests/iphone-private-gateway.test.mjs"
 set "RESULT=%ERRORLEVEL%"
 echo.
 if "%RESULT%"=="0" (echo PASS: selected regression files) else (echo FAIL: review the failed tests above.)
