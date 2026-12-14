@@ -6,8 +6,11 @@ export function createAdaptiveRunner({spawnChild=spawn,idleMs=10000}={}){
  function stop(w,force=false){
   clearTimeout(w.idle);w.idle=null;w.ending=true;
   if(w.pending){const p=w.pending;w.pending=null;clearTimeout(p.timer);p.reject(Error('search worker stopped'))}
-  if(force)w.child.kill();
-  else if(!w.child.stdin.destroyed)w.child.stdin.end();
+  if(force){if(!w.killed){w.killed=true;w.child.kill()}}
+  else if(!w.stopTimer){
+   w.stopTimer=setTimeout(()=>stop(w,true),500);w.stopTimer.unref?.();
+   if(!w.child.stdin.destroyed)w.child.stdin.end();
+  }
   return w.closed;
  }
  function arm(w){
@@ -18,10 +21,10 @@ export function createAdaptiveRunner({spawnChild=spawn,idleMs=10000}={}){
  function start(exe,script,db,options){
   const child=spawnChild(exe,[script,'--db',db,'serve'],{windowsHide:true,env:options.env,stdio:['pipe','pipe','ignore']});
   let closed;
-  const w={child,exe,script,db,pending:null,idle:null,ending:false,closed:new Promise(r=>closed=r)};
+  const w={child,exe,script,db,pending:null,idle:null,ending:false,killed:false,stopTimer:null,closed:new Promise(r=>closed=r)};
   worker=w;launches++;
   child.once('close',()=>{
-   clearTimeout(w.idle);
+   clearTimeout(w.idle);clearTimeout(w.stopTimer);
    if(w.pending){const p=w.pending;w.pending=null;clearTimeout(p.timer);p.reject(Error('search worker exited'))}
    if(worker===w)worker=null;
    closed();
@@ -58,5 +61,5 @@ export function createAdaptiveRunner({spawnChild=spawn,idleMs=10000}={}){
    w.child.stdin.write(JSON.stringify(q)+'\n','utf8',error=>{if(error&&w.pending===p)stop(w,true)});
   });
  }
- return {run,close:()=>worker?stop(worker):Promise.resolve(),stats:()=>({launches,pid:worker?.child.pid||null,active:!!worker&&!worker.ending})};
+ return {run,close:()=>worker?stop(worker,true):Promise.resolve(),stats:()=>({launches,pid:worker?.child.pid||null,active:!!worker&&!worker.ending})};
 }
