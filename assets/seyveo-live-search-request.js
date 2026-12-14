@@ -3,17 +3,51 @@
    The server keeps the provider API key. */
 (()=>{
  'use strict';
- let active=null,lastResearch=null;
+ let active=null,lastResearch=null,lastPublicContext=null,turnRevision=0;
  const excludes=/(?:^|[^а-яё])(?:мой|моя|моё|мои|моих|наш|наша|наше|наши)(?=$|[^а-яё])|(?:парол|паспорт|переписк|зарплат|договор|сотрудник|клиент|банковск|медицинск|здоровь|диагноз|личн(?:ый|ые|ая)|секретн|персональн)/iu;
  function rememberResearch(payload,question){
   const r=payload?.researchReceipt;
   lastResearch=payload?.status==='results'&&r&&/^[a-f0-9-]{36}$/iu.test(r.id)&&Number.isInteger(r.sourceCount)&&r.sourceCount>0?{id:r.id,count:r.sourceCount,question:String(question).slice(0,600),until:Date.now()+Math.min(600,Number(r.expiresInSeconds)||0)*1000}:null;
  }
+ // V33: short-lived context for explicit follow-ups on the last public result.
+ // No conversation history, retrieved text or contextual query is sent outside.
+ function followUpKind(raw){
+  const q=String(raw||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей)[,.!:\s]+/u,'').replace(/[.!?]+$/u,'').replace(/^(?:а|и)\s+/u,'').trim();
+  if(/^(?:покажи источники|какие источники|откуда информация|откуда ты это знаешь|где ты это нашла|источники|а ссылки|ссылки на источники)$/u.test(q))return 'sources';
+  if(/^(?:когда это было опубликовано|когда опубликовано|какие даты публикации|это актуально|насколько это актуально)$/u.test(q))return 'dates';
+  if(/^(?:подробнее|расскажи подробнее|можно подробнее|что еще нашла|что еще известно|есть еще сведения)$/u.test(q))return 'details';
+  return null;
+ }
+ function makePublicContext(payload,topic,now=Date.now()){
+  const analysis=analyzeEvidence(payload,topic,new Date(now));
+  if(!analysis.rows.length)return null;
+  return {topic:String(topic||'').slice(0,600),rows:analysis.rows,until:now+180000};
+ }
+ function contextReply(context,kind,now=Date.now()){
+  if(!context||context.until<=now||!context.rows?.length)return null;
+  const rows=context.rows;
+  if(kind==='sources')return 'Вот источники последнего публичного поиска: '+rows.map(x=>x.title+' — '+x.url).join('; ')+'. Ссылки сами по себе не подтверждают достоверность.';
+  if(kind==='dates')return rows.map(x=>x.domain+': '+(validPublished(x.publishedAt,new Date(now))||'дата публикации неизвестна')).join('; ')+'. Дата публикации не доказывает актуальность самого события или факта.';
+  if(kind==='details')return 'Дополнительные выдержки из последнего поиска: '+rows.slice(0,4).map(x=>'«'+x.snippet+'» Источник: '+x.domain+'.').join(' ')+' Нового поиска не выполняла, достоверность не подтверждена.';
+  return null;
+ }
+ function contextIntent(raw){
+  if(window.SEYVEO_DISCREET_MODE===true)return null;
+  const kind=followUpKind(raw);
+  return kind&&lastPublicContext&&lastPublicContext.until>Date.now()?{kind:'context',detail:kind}:null;
+ }
+ function observeTurn(raw){
+  turnRevision++;
+  if(!contextIntent(raw)&&memoryIntent(raw)?.kind!=='save')lastPublicContext=null;
+ }
+ function rememberPublicContext(payload,topic,revision){
+  if(revision===turnRevision&&window.SEYVEO_DISCREET_MODE!==true)lastPublicContext=makePublicContext(payload,topic);
+ }
  function memoryIntent(raw){
   const q=String(raw||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей)[,.!:\s]+/u,'').replace(/[.!?]+$/u,'');
   if(/^(?:сохрани|запомни|добавь) (?:это|эти материалы|найденное|результаты(?: поиска)?) (?:в (?:библиотеку|знания|библиотеку знаний)|как знания)$/u.test(q))return {kind:'save'};
   const m=q.match(/^(?:найди|поищи|ищи) (?:в )?(?:моей )?(?:локальной )?(?:библиотеке(?: знаний)?|знаниях) (.+)$/u);
-  return m?{kind:'search',query:m[1]}:null;
+  return m?{kind:'search',query:m[1]}:contextIntent(raw);
  }
  function localMemoryAnswer(payload){
   const rows=Array.isArray(payload?.results)?payload.results.slice(0,4):[];
@@ -26,6 +60,7 @@
  async function handleMemory(raw,{signal}={}){
   const intent=memoryIntent(raw);if(!intent)return null;
   if(window.SEYVEO_DISCREET_MODE===true)return {status:'unavailable',message:'Открой личное пространство.'};
+  if(intent.kind==='context')return {status:'answer',message:contextReply(lastPublicContext,intent.detail)||'Контекст поиска уже закончился. Уточни тему.'};
   const p=lastResearch;
   if(intent.kind==='save'&&(!p||p.until<=Date.now()))return {status:'unavailable',message:'Нет свежих результатов для сохранения. Сначала найди материалы в интернете.'};
   const save=intent.kind==='save',url=save?'/api/seyveo-research-save':'/api/seyveo-index-search';
@@ -103,7 +138,7 @@
   return true;
  }
  function start(question){
-  if(memoryIntent(question)?.kind==='save'){
+  if(['save','context'].includes(memoryIntent(question)?.kind)){
    const conversation=window.SEYVEO_CONVERSATION;if(!conversation?.showRichAnswer)return false;
    handleMemory(question).then(out=>conversation.showRichAnswer({question,answer:out.message}));return true;
   }
@@ -117,7 +152,7 @@
   const conversation=window.SEYVEO_CONVERSATION;
   if(!conversation?.beginStream||!conversation?.showSearchResults)return false;
   const controller=new AbortController();
-  const task={controller};
+  const task={controller},revision=turnRevision;
   active=task;
   const cancel=()=>{
    controller.abort();
@@ -157,6 +192,7 @@
     if(controller.signal.aborted)return;
     if(!payload||typeof payload!=='object')throw Error('invalid-response');
     rememberResearch(payload,question);
+    rememberPublicContext(payload,reading?.topic||publicQuery,revision);
     if(payload.status==='unavailable'||payload.status==='consent-required'){
      conversation.showSearchResults({query:question,status:'unavailable',results:[],
       message:String(payload.message||payload.error||'Сервис поиска временно недоступен.').slice(0,240)});
@@ -315,7 +351,9 @@
   return {status:'answer',message,results:base.results,reading:{sources:rows.length,types:rows.map(r=>r.readingKind),truncated:rows.some(r=>r.readingTruncated)}};
  }
  async function searchVoice(raw,{signal}={}){
-  const parsed=voiceQuery(raw);
+  const follow=contextIntent(raw);
+  if(follow)return handleMemory(raw,{signal});
+  const parsed=voiceQuery(raw),revision=turnRevision;
   if(!parsed)return null;
   lastResearch=null;
   if(parsed.status!=='ready')return {...parsed,results:[]};
@@ -337,10 +375,11 @@
    }
    if(controller.signal.aborted)throw Error('search-aborted');
    rememberResearch(payload,parsed.topic);
+   rememberPublicContext(payload,parsed.topic,revision);
    return parsed.deepRead?summarizeDeep(payload,parsed.topic):summarizeVoice(payload,parsed.query);
   }catch{
    return {status:signal?.aborted?'cancelled':'unavailable',message:signal?.aborted?'Поиск остановлен.':'Поисковый сервер сейчас недоступен. Не могу проверить информацию.',results:[]};
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
- window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence,freshnessEvidence,summarizeDeep,memoryIntent,handleMemory,localMemoryAnswer});
+ window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence,freshnessEvidence,summarizeDeep,memoryIntent,handleMemory,localMemoryAnswer,observeTurn,followUpKind,makePublicContext,contextReply});
 })();
