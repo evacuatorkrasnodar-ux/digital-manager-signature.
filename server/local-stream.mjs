@@ -40,6 +40,8 @@ const SAYVI_PRESENTATION_GUIDANCE=[
  'Простой вопрос — короткий обычный ответ. Если ответ действительно длинный, начни с главного, затем структурируй его в абзацы и только при необходимости добавляй 2–4 смысловых заголовка.',
  'Для перечислений используй короткие списки. Не добавляй заголовки ради украшения.',
  'Контакты, сроки, адреса, факты и ссылки приводи только когда они известны из доступных данных. Ничего не придумывай.',
+ 'Перед ответом отдели известные сведения от предположений. Не выдавай догадки за факты. Если не хватает важного условия, задай один конкретный вопрос или явно обозначь допущение. Не утверждай, что проверила сайт, документ или выполнила действие, если подтверждения нет.',
+ 'При запросе актуальных цен, новостей, законодательства или расписаний без проверенного актуального источника прямо скажи, что актуальность не подтверждена. Не выдумывай ссылки и цитаты.',
  'Если просят составить письмо или документ, выдай полный готовый текст, не пересказ. Экспорт и отправку оставь реальным действиям интерфейса.'
 ].join(' ');
 
@@ -147,7 +149,8 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
   // A length-limited generation can end mid-sentence despite Ollama sending
   // done=true. Complete one continuation before telling the UI it is finished.
   const endsMidSentence=!/[.!?…»”)\]]\s*$/u.test(full.trim())&&/[а-яёa-z0-9]\s*$/iu.test(full);
-  if((doneReason==='length'||endsMidSentence)&&full.length<MAX_ANSWER_CHARS-1000&&!controller.signal.aborted){
+  let truncated=doneReason==='length'||endsMidSentence;
+  if(truncated&&full.length<MAX_ANSWER_CHARS-1000&&!controller.signal.aborted){
    const previous=full;
    const context=turns.map(({images:omittedImages,...turn})=>turn);
    const followup=[
@@ -165,14 +168,14 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
    });
    if(continuation.ok&&continuation.body){
     const nextReader=continuation.body.getReader(),nextDecoder=new TextDecoder('utf-8');
-    let nextBuffer='',extra='',completed=false;
+    let nextBuffer='',extra='',completed=false,overflow=false,nextReason='';
     const addLine=line=>{
      if(!line.trim())return;
      let part;try{part=JSON.parse(line)}catch{throw Error('invalid-ollama-stream')}
      if(part.error)throw Error('ollama-stream-error');
-     if(part.done===true)completed=true;
+     if(part.done===true){completed=true;nextReason=String(part.done_reason||'')}
      const delta=typeof part.message?.content==='string'?part.message.content:'';
-     if(delta&&extra.length+delta.length<=2200)extra+=delta;
+     if(delta){if(extra.length+delta.length>2200)overflow=true;else if(!overflow)extra+=delta;}
     };
     try{
      while(!completed){
@@ -189,7 +192,7 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
      if(!completed){nextBuffer+=nextDecoder.decode();if(nextBuffer.trim())addLine(nextBuffer);}
      controller.signal.throwIfAborted();
     }finally{try{await nextReader.cancel().catch(()=>{});}finally{nextReader.releaseLock();}}
-    if(completed&&extra.trim()){
+    if(completed&&!overflow&&extra.trim()){ 
      const next=extra.trim();
      // Avoid duplicate opening phrases on the follow-up pass.
      const overlap=previous.slice(-100).trim();
@@ -197,14 +200,17 @@ export async function askLocalStream(message,{name='SEYVEO',memory='',examples='
      if(candidate){
       const separator=/\s$/u.test(full)||/^[,.;:!?]/u.test(candidate)?'':' ';
       const delta=separator+candidate;
-      if(full.length+delta.length<=MAX_ANSWER_CHARS){full+=delta;onDelta(delta);}
-      doneReason=/[.!?…»”)\]]\s*$/u.test(full)?'stop':'length';
+      if(full.length+delta.length<=MAX_ANSWER_CHARS){
+       full+=delta;onDelta(delta);
+       truncated=nextReason==='length'||!/[.!?…»”)\]]\s*$/u.test(full);
+       doneReason=truncated?'length':'stop';
+      }
      }
     }
    }
   }
 
-  return Object.freeze({text:full.trim(),model,provider:'local',truncated:doneReason==='length',doneReason});
+  return Object.freeze({text:full.trim(),model,provider:'local',truncated,doneReason:truncated?'length':doneReason});
  }finally{
   clearTimeout(timeout);
   if(signal)signal.removeEventListener('abort',abort);
