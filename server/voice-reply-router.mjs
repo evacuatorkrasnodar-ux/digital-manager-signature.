@@ -40,6 +40,8 @@ export function createVoiceReplyRouter({understand,personality={},isReady=()=>fa
    if(group==='joke'&&character&&!answer&&dialogue)return {kind:'intelligence',text,context:Array.isArray(context)?context.slice(-3):[]};
    return answer?{kind:'ready',intent,group,answer}:{kind:'existing',intent,reason:'no-ready-clip'};
   }
+  // A deterministic cancellation is a reply, never an action adapter call.
+  if(intent==='music.nochange')return {kind:'character-reply',answer:'Хорошо, ничего не меняю.'};
   if(intent)return {kind:'command',intent,text};
   if(!dialogue)return {kind:'clarify',reason:'not-a-known-command'};
   return {kind:'intelligence',text,context:Array.isArray(context)?context.slice(-3).map(t=>({question:String(t.question??''),answer:String(t.answer??'')})):[]};
