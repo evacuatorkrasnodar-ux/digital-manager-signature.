@@ -149,9 +149,8 @@ function init(){
   }
   radialRequested=true;radialDismissed=false;
   if(radialClosing)radialFinish();
-  const music=window.SEYVEO_MUSIC,st=music?.state?.();
-  // Preserve the existing quick-resume behavior for a ready track.
-  if(st?.trackIndex>=0&&st.loaded&&(!st.playing||window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.()))music.studioToggle();
+  // Opening the music petals is a UI action, never a playback command.
+  // Playback starts only from the explicit Play control or a voice request.
   radialOpen();schedule();return true;
  }
  window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({close:()=>{radialRequested=false;radialClose(true);},active:()=>!!radial&&!radialClosing,quickPlay:toggleHomeMusic});
