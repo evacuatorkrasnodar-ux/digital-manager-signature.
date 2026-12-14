@@ -137,6 +137,27 @@
   window.SEYVEO_BROWSER.open(url);
   return true;
  }
+ // V36: report only observed failure categories; no automatic external fallback.
+ function searchFailure(httpStatus){
+  return httpStatus===429?'rate-limit':[401,403].includes(httpStatus)?'access-denied':httpStatus===400?'invalid-query':httpStatus===404?'endpoint-missing':httpStatus>=500?'server-error':'request-failed';
+ }
+ function recoveryMessage(reason){
+  const messages={
+   'rate-limit':'Достигнут лимит поисковых запросов. Повтори запрос через минуту.',
+   'access-denied':'Сервер отклонил доступ. Проверь подключение к своему серверу SEYVEO.',
+   'invalid-query':'Сервер отклонил запрос. Попробуй сформулировать короткий публичный вопрос без личных данных.',
+   'endpoint-missing':'Поисковый интерфейс сервера недоступен. Проверь версию и запуск локального сервера. При желании открой браузер вручную.',
+   'server-error':'Поисковый сервер вернул ошибку. Проверь его состояние и повтори запрос позже.',
+   'not-configured':'Интернет-поиск не подключён на сервере. Проверь настройки поиска.',
+   'provider-unavailable':'Поисковый сервис не вернул результат. Попробуй позже или найди материалы в локальной библиотеке.',
+   'consent-required':'Поиск не запущен без разрешения. Разреши публичный поиск, если хочешь продолжить.',
+   'timeout':'Не дождалась ответа поискового сервера. Можно повторить запрос или обратиться к локальной библиотеке.',
+   'transport':'Не удалось получить ответ от сервера. Проверь соединение и запуск локального SEYVEO.',
+   'request-failed':'Не удалось выполнить поиск. Проверь соединение и повтори запрос вручную.'
+  };
+  return messages[reason]||messages['request-failed'];
+ }
+ function unavailableSearch(reason){return {status:'unavailable',reason,message:recoveryMessage(reason),results:[]}}
  function start(question){
   if(['save','context'].includes(memoryIntent(question)?.kind)){
    const conversation=window.SEYVEO_CONVERSATION;if(!conversation?.showRichAnswer)return false;
@@ -153,7 +174,9 @@
   if(!conversation?.beginStream||!conversation?.showSearchResults)return false;
   const controller=new AbortController();
   const task={controller},revision=turnRevision;
+  let timedOut=false;
   active=task;
+  const timer=setTimeout(()=>{timedOut=true;controller.abort()},reading?.deepRead?35000:18000);
   const cancel=()=>{
    controller.abort();
    if(active===task)active=null;
@@ -166,13 +189,11 @@
    try{
     const check=await fetch('/api/seyveo-live-search-status',{
      credentials:'same-origin',signal:controller.signal});
-    if(!check.ok)throw Error('search-status-unavailable');
+    if(!check.ok){conversation.showSearchResults({query:question,...unavailableSearch(searchFailure(check.status))});return;}
     const state=await check.json();
     if(controller.signal.aborted)return;
     if(state.configured!==true){
-     if(browserFallback(question,conversation))return;
-     conversation.showSearchResults({query:question,status:'unavailable',results:[],
-      message:'Поиск сейчас недоступен. Проверь соединение с сервером.'});
+     conversation.showSearchResults({query:question,...unavailableSearch('not-configured')});
      return;
     }
     if(!userAllowedSearch(state.provider)){
@@ -186,8 +207,7 @@
      const response=await fetch('/api/seyveo-live-search',{
       method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
       body:JSON.stringify({message:publicQuery}),signal:controller.signal});
-     if(!response.ok)throw Error('search-unavailable');
-     payload=await response.json();
+     payload=response.ok?await response.json():unavailableSearch(searchFailure(response.status));
     }
     if(controller.signal.aborted)return;
     if(!payload||typeof payload!=='object')throw Error('invalid-response');
@@ -195,15 +215,17 @@
     rememberPublicContext(payload,reading?.topic||publicQuery,revision);
     if(payload.status==='unavailable'||payload.status==='consent-required'){
      conversation.showSearchResults({query:question,status:'unavailable',results:[],
-      message:String(payload.message||payload.error||'Сервис поиска временно недоступен.').slice(0,240)});
+      message:recoveryMessage(payload.status==='consent-required'?'consent-required':payload.reason||'provider-unavailable')});
     }else if(reading?.deepRead){const brief=summarizeDeep(payload,reading.topic);conversation.showSearchResults({...payload,query:question,answer:brief.message,message:brief.message});}else conversation.showSearchResults({...payload,query:question});
    }catch(error){
     if(controller.signal.aborted)return;
-    if(browserFallback(question,conversation))return;
-    conversation.showSearchResults({query:question,status:'unavailable',results:[],
-     message:'Не удалось связаться с поисковым сервером. Проверьте подключение и повторите запрос.'});
+    conversation.showSearchResults({query:question,...unavailableSearch('transport')});
    }finally{
-    if(active===task){active=null;conversation.endStream?.()}
+    clearTimeout(timer);
+    if(active===task){
+     if(timedOut)conversation.showSearchResults({query:question,...unavailableSearch('timeout')});
+     active=null;conversation.endStream?.();
+    }
    }
   })();
   return true;
@@ -362,24 +384,26 @@
   const controller=new AbortController(),abort=()=>controller.abort();
   signal?.addEventListener('abort',abort,{once:true});
   if(signal?.aborted)abort();
-  const timer=setTimeout(abort,parsed.deepRead?35000:18000);
+  let timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;abort()},parsed.deepRead?35000:18000);
   try{
    let payload;
    if(window.SEYVEO_SEARCH_HUB?.searchPublic)payload=await window.SEYVEO_SEARCH_HUB.searchPublic(parsed.query,{signal:controller.signal});
    else{
     const check=await fetch('/api/seyveo-live-search-status',{credentials:'same-origin',signal:controller.signal});
-    if(!check.ok||!(await check.json()).configured)throw Error('search-unavailable');
+    if(!check.ok)return unavailableSearch(searchFailure(check.status));
+    if(!(await check.json()).configured)return unavailableSearch('not-configured');
     const response=await fetch('/api/seyveo-live-search',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:parsed.query}),signal:controller.signal});
-    if(!response.ok)throw Error('search-unavailable');
-    payload=await response.json();
+    payload=response.ok?await response.json():unavailableSearch(searchFailure(response.status));
    }
    if(controller.signal.aborted)throw Error('search-aborted');
+   if(payload?.status==='unavailable'||payload?.status==='consent-required')return unavailableSearch(payload.status==='consent-required'?'consent-required':payload.reason||'provider-unavailable');
    rememberResearch(payload,parsed.topic);
    rememberPublicContext(payload,parsed.topic,revision);
    return parsed.deepRead?summarizeDeep(payload,parsed.topic):summarizeVoice(payload,parsed.query);
   }catch{
-   return {status:signal?.aborted?'cancelled':'unavailable',message:signal?.aborted?'Поиск остановлен.':'Поисковый сервер сейчас недоступен. Не могу проверить информацию.',results:[]};
+   return signal?.aborted?{status:'cancelled',message:'Поиск остановлен.',results:[]}:unavailableSearch(timedOut?'timeout':'transport');
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
- window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence,freshnessEvidence,summarizeDeep,memoryIntent,handleMemory,localMemoryAnswer,observeTurn,followUpKind,makePublicContext,contextReply});
+ window.SEYVEO_LIVE_SEARCH_REQUEST=Object.freeze({start,isSearchQuestion,voiceQuery,searchVoice,summarizeVoice,analyzeEvidence,freshnessEvidence,summarizeDeep,memoryIntent,handleMemory,localMemoryAnswer,observeTurn,followUpKind,makePublicContext,contextReply,recoveryMessage,searchFailure});
 })();
