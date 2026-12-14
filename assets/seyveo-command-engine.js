@@ -719,7 +719,7 @@ function musicSafety(q){
  return null;
 }
 function matchSpoken(q){
- if(/^(?:(?:ой|ну)[,\s]+)?нет[,\s]+(?:я )?не это имел(?:а)? в виду$/u.test(q))return {q,intent:'conversation.correction'};
+ if(/^(?:(?:ой|ну)[,\s]+)?(?:нет[,\s]+(?:я )?не (?:это|то) имел(?:а)? в виду|ты меня не так понял(?:а)?|ты не так понял(?:а)? меня)$/u.test(q))return {q,intent:'conversation.correction'};
  // Exact deficiency statements are not cancellation (e.g. «не хватает объёма звука»).
  const acoustic=Object.hasOwn(acousticComplaints,q)?acousticComplaints[q]:null;
  if(acoustic)return {q:acoustic,intent:'sound.lab.draft'};
@@ -798,7 +798,7 @@ function resolveConversation(raw,scope){
  const previous=pendingConversation,kind=previous.kind;
  clearConversation();
  const q=normalize(raw);
- if(/^(?:нет|отмена|не надо|передумал(?:а)?|забудь|не хочу)$/u.test(q))return {q,intent:'music.nochange'};
+ if(/^(?:нет|отмена|не надо|передумал(?:а)?|забудь|не хочу|не знаю|не помню|оставь как есть)$/u.test(q))return {q,intent:'music.nochange'};
  // A new explicit command overrides a pending answer, even if a title matches it.
  if(parseSpoken(raw))return null;
  if(kind==='music.read'){
@@ -831,19 +831,33 @@ function resolveConversation(raw,scope){
   return null;
  }
  // Answer only the question asked. Never guess a mood from track titles.
- const name=q.replace(/^(?:(?:давай|лучше|например)[,\s]+){1,2}/u,'');
+ if(kind==='selection.artist'){
+  if(w.SEYVEO_DISCREET_MODE===true)return {q,intent:'music.nochange'};
+  const name=musicSelectionKey(q.replace(/^(?:(?:нет|давай|лучше|это|исполнитель|исполнителя|группа|группы)[,\s]+){1,3}/u,''));
+  if(!name||name.length>140||/^(?:почему|зачем|когда|где|как|сколько|что|кто|расскажи|объясни|не)(?:\s|$)/u.test(name))return null;
+  if(!previous.artists.includes(name)){
+   if(previous.retries>=1)return {q,intent:'music.selection.retry',step:{...previous,stop:true}};
+   return {q,intent:'music.selection.retry',step:{...previous,retries:1}};
+  }
+  return {q:'включи '+(previous.mediaKind==='track'?'песню':'альбом')+' '+previous.name,intent:'music.select.'+previous.mediaKind,step:{selectionArtist:name}};
+ }
+ let name=q.replace(/^(?:(?:давай|лучше|например)[,\s]+){1,2}/u,'');
+ const prefix=({artist:/^(?:исполнитель|исполнителя|группа|группу)\s+/u,album:/^альбом\s+/u,track:/^(?:песня|песню|трек|композиция|композицию)\s+/u,radio:/^(?:радио|радиостанция|радиостанцию)\s+/u,genre:/^жанр\s+/u})[kind];
+ if(prefix)name=name.replace(prefix,'');
+ const retry=()=>name&&name.length<=120&&name.split(/\s+/).length<=6&&!/[?]/u.test(raw)&&!/^(?:не|нет|почему|зачем|когда|где|как|сколько|что|кто|расскажи|объясни|сделай|открой|покажи|найди|напомни|запиши|добавь|убери|включи|выключи|поставь|проиграй)(?:\s|$)/u.test(name)
+  ?{q,intent:kind==='genre'?'music.mood.clarify':'music.clarify.'+kind,step:{retry:(previous.retries||0)+1}}:null;
  if(kind==='genre'){
   if(Object.hasOwn(musicGenreNames,name))return {q:'включи '+name,intent:'music.select.genre'};
   if(name==='классическая музыка')return {q:'включи классику',intent:'music.select.genre'};
   if(name==='поп музыка')return {q:'включи поп',intent:'music.select.genre'};
-  return null;
+  return retry();
  }
  if(!name||name.length>180||/^(?:не|нет|почему|зачем|когда|где|как|сколько|что|кто|расскажи|объясни)(?:\s|$)/u.test(name))return null;
  if(kind==='radio'){
   const key=s=>musicSelectionKey(s).replace(/^радио\s+/u,'').replace(/\s*(?:fm|фм)$/u,'').trim();
   const rows=w.SEYVEO_RADIO?.search?.(name)||[];
   if(key(name)&&rows.some(s=>s.id&&key(s.name)===key(name)))return {q:'включи радио '+name,intent:'radio.named'};
-  return null;
+  return retry();
  }
  const field=({artist:'artist',album:'album',track:'title'})[kind];
  const rows=w.SEYVEO_MUSIC?.browseTracks?.()||[];
@@ -851,9 +865,16 @@ function resolveConversation(raw,scope){
   const word=({artist:'исполнителя',album:'альбом',track:'песню'})[kind];
   return {q:'включи '+word+' '+name,intent:'music.select.'+kind};
  }
- return null;
+ return field?retry():null;
 }
 function rememberClarification(parsed,out,scope){
+ const selection=out?._selection;
+ if(selection)delete out._selection;
+ if(selection&&out.status==='clarify'&&w.SEYVEO_DISCREET_MODE!==true){
+  pendingConversation={...selection,kind:'selection.artist',scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
+  out.followUp=true;
+  return;
+ }
  if((parsed.intent==='music.mood.suggest'&&out?.status==='answer'||parsed.intent==='music.mood.play'&&out?.status==='requested')&&w.SEYVEO_DISCREET_MODE!==true){
   pendingConversation={kind:'music.mood',intent:parsed.intent,scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
   out.followUp=true;
@@ -871,7 +892,7 @@ function rememberClarification(parsed,out,scope){
  }
  const kind=parsed.intent==='music.mood.clarify'?'genre':parsed.intent.match(/^music\.clarify\.(artist|album|track|radio)$/u)?.[1];
  if(kind&&out?.status==='clarify'){
-  pendingConversation={kind,scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
+  pendingConversation={kind,scope,retries:parsed.step?.retry||0,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
  }
 }
 
@@ -1016,11 +1037,15 @@ function execute(intent,q,step,scope='text'){
  }
  case 'music.nochange':return reply('Хорошо, ничего не меняю.','unchanged');
  case 'conversation.correction':return reply('Поняла. Скажи, что именно ты хочешь.','clarify');
- case 'music.mood.clarify':return reply('Какой жанр включить? Например, джаз или классику.','clarify');
- case 'music.clarify.artist':return reply('Какого исполнителя включить?','clarify');
- case 'music.clarify.album':return reply('Как называется альбом?','clarify');
- case 'music.clarify.track':return reply('Какую песню включить?','clarify');
- case 'music.clarify.radio':return reply('Какую радиостанцию включить?','clarify');
+ case 'music.selection.retry':{
+  if(step?.stop)return reply('Не смогла однозначно определить исполнителя. Выбери запись в медиатеке.','unavailable');
+  return {...reply('Не нашла такого исполнителя среди этих записей. Назови исполнителя ещё раз.','clarify'),_selection:{mediaKind:step.mediaKind,name:step.name,artists:step.artists,retries:step.retries}};
+ }
+ case 'music.mood.clarify':case 'music.clarify.artist':case 'music.clarify.album':case 'music.clarify.track':case 'music.clarify.radio':{
+  if(step?.retry>=2)return reply('Не удалось точно определить, что включить. Попробуй назвать запись полной командой.','unavailable');
+  const prompt=({'music.mood.clarify':'Какой жанр включить? Например, джаз или классику.','music.clarify.artist':'Какого исполнителя включить?','music.clarify.album':'Как называется альбом?','music.clarify.track':'Какую песню включить?','music.clarify.radio':'Какую радиостанцию включить?'})[intent];
+  return reply((step?.retry?'Не нашла точного совпадения. ':'')+prompt,'clarify');
+ }
  case 'time':{const d=new Date();return reply('Сейчас '+new Intl.DateTimeFormat('ru-RU',{hour:'numeric',minute:'2-digit'}).format(d)+'.')}
  case 'date.tomorrow':{const d=new Date();d.setDate(d.getDate()+1);return reply('Завтра '+new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d)+'.');}
  case 'network.status':return reply(w.navigator?.onLine===false?'Устройство сейчас не в сети.':'Устройство сообщает о подключении к сети. Доступность интернета отдельно не проверяла.');
@@ -1386,8 +1411,13 @@ function execute(intent,q,step,scope='text'){
     const tag=Object.hasOwn(musicGenreNames,name)?musicGenreNames[name]:null;
     chosen=rows.filter(t=>musicSelectionKey(t.genre)===name||(tag&&Array.isArray(t.genreTags)&&t.genreTags.includes(tag)));
    }else chosen=exact(kind==='track'?'title':kind);
-   if(kind==='track'&&chosen.length>1)return reply('Нашла несколько песен с таким названием. Уточни исполнителя или выбери запись в медиатеке.','clarify');
-   if(kind==='album'&&new Set(chosen.map(t=>musicSelectionKey(t.artist))).size>1)return reply('Нашла одноимённые альбомы разных исполнителей. Уточни исполнителя.','clarify');
+   if(step?.selectionArtist)chosen=chosen.filter(t=>musicSelectionKey(t.artist)===step.selectionArtist);
+   if(kind==='track'&&chosen.length>1||kind==='album'&&new Set(chosen.map(t=>musicSelectionKey(t.artist))).size>1){
+    const artists=[...new Map(chosen.filter(t=>musicSelectionKey(t.artist)).map(t=>[musicSelectionKey(t.artist),String(t.artist).slice(0,100)])).entries()];
+    if(step?.selectionArtist||artists.length<2||artists.length>12||w.SEYVEO_DISCREET_MODE===true)return reply('Нашла несколько записей. Выбери нужную в медиатеке.','unavailable');
+    const names=artists.slice(0,4).map(x=>x[1]).join(', ');
+    return {...reply('Есть несколько записей с таким названием. Исполнители: '+names+(artists.length>4?' и другие':'')+'. Кого включить?','clarify'),_selection:{mediaKind:kind,name,artists:artists.map(x=>x[0]),retries:0}};
+   }
    label=kind==='artist'?chosen[0]?.artist:kind==='album'?chosen[0]?.album:kind==='track'?chosen[0]?.title:name;
   }
   const ids=[...new Set(chosen.map(t=>t.artKey).filter(id=>typeof id==='string'&&id.length))];
@@ -1688,5 +1718,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({parseConnect,handleConnect,understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:23,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
+w.SEYVEO_COMMAND=Object.freeze({parseConnect,handleConnect,understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:24,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
 })();
