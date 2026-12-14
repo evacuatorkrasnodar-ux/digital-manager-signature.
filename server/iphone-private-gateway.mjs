@@ -15,7 +15,7 @@ const METHODS=Object.freeze({
   '/api/seyveo-radio-107','/api/seyveo-radio-107-now','/api/seyveo-radio-107-archive','/api/seyveo-podcast-episodes','/api/seyveo-music-recognition-status','/api/seyveo-music-lyrics-status','/api/seyveo-approved-welcome','/api/seyveo-paper-status','/api/seyveo-live-search-status','/api/seyveo-index-status'
  ]),
  POST:new Set(['/api/seyveo-stream','/api/seyveo-ask','/api/seyveo-memory','/api/seyveo-agent-plan','/api/seyveo-agent-review','/api/seyveo-intelligence-preview','/api/seyveo-private-tts',
-  '/api/seyveo-task-analyze','/api/seyveo-route-options','/api/seyveo-place-lookup','/api/seyveo-paper-draft','/api/seyveo-device-sync','/api/seyveo-shared-profile'
+  '/api/seyveo-task-analyze','/api/seyveo-route-options','/api/seyveo-place-lookup','/api/seyveo-paper-draft','/api/seyveo-device-sync','/api/seyveo-shared-profile','/api/seyveo-live-organizer'
  ])
 });
 
@@ -99,7 +99,7 @@ export function createIphoneGateway({config=gatewayConfig(),upstreamPort=8790}={
   if(auth!==200){send(res,auth,'private-access-required');return}
   const path=(req.url||'').split('?')[0];
   if(!pathAllowed(req.method,path)){send(res,404,'not-found');return}
-  if((path==='/api/seyveo-device-sync'||path==='/api/seyveo-shared-profile')&&req.headers.origin!==config.origin){send(res,403,'private-access-required');return}
+  if((path==='/api/seyveo-device-sync'||path==='/api/seyveo-shared-profile'||path==='/api/seyveo-live-organizer')&&req.headers.origin!==config.origin){send(res,403,'private-access-required');return}
   if(req.method==='POST'&&!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){
    send(res,415,'json-required');return;
   }
@@ -113,7 +113,7 @@ export function createIphoneGateway({config=gatewayConfig(),upstreamPort=8790}={
   }
   let body=Buffer.alloc(0);
   if(req.method==='POST'){
-   try{body=await readBody(req,path==='/api/seyveo-device-sync'?512*1024:MAX_BODY)}
+   try{body=await readBody(req,path==='/api/seyveo-live-organizer'?2*1024*1024:path==='/api/seyveo-device-sync'?512*1024:MAX_BODY)}
    catch(error){send(res,error.message==='body-too-large'?413:400,'invalid-body');return}
   }
   const upstream=httpRequest({
