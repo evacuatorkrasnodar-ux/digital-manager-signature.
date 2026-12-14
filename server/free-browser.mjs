@@ -158,5 +158,10 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   process.env.SEYVEO_ENABLE_CLOUD='0';
   ai={budget:dailyBudget({file:join(process.env.LOCALAPPDATA||join(homedir(),'.local','share'),'SEYVEO','free-ai','budget.json'),limit:5}),answer:createLazyAnswer()};
  }
- createFreeBrowserServer({ai}).listen(8791,'127.0.0.1',()=>console.log('SEYVEO Browser Free: http://127.0.0.1:8791/'));
+ // V149: only the standalone local browser uses the adaptive search runner.
+ const {createLocalBrowserLookup}=await import('./seyveo-local-browser-lookup.mjs');
+ const engine=createLocalBrowserLookup();
+ const server=createFreeBrowserServer({ai,lookup:engine.lookup});
+ server.once('close',()=>{void engine.close()});
+ server.listen(8791,'127.0.0.1',()=>console.log('SEYVEO Browser Free: http://127.0.0.1:8791/'));
 }
