@@ -57,7 +57,13 @@
   if(document.hidden){hideSuggestions();pauseCapabilities()}
   else if(capabilityDirty)capabilities();
  });
- window.addEventListener('pagehide',()=>{suggestionsOptIn=false;syncPrivacy();hideSuggestions();searchRequest?.abort();capabilityDirty=true;pauseCapabilities();aiRequest?.abort()});
+ window.addEventListener('pagehide',()=>{
+  suggestionsOptIn=false;syncPrivacy();hideSuggestions();
+  // V145: detach old owners before abort so late replies cannot update a restored page.
+  if(searchRequest){const old=searchRequest;searchRequest=null;old.abort();button.disabled=false;status.textContent='Поиск прерван. Повторите запрос.'}
+  capabilityDirty=true;pauseCapabilities();
+  if(aiRequest){const old=aiRequest;aiRequest=null;old.abort();aiAnswer.textContent='Запрос прерван. Проверьте доступный лимит.';budgetKnown=false;syncAiButton()}
+ });
  query.addEventListener('input',e=>{if(e.isComposing)hideSuggestions();else requestSuggestions()});
  query.addEventListener('compositionend',requestSuggestions);
  query.addEventListener('focus',requestSuggestions);
@@ -120,19 +126,25 @@
    const response=await fetch('/api/seyveo-web-index-search',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,body:JSON.stringify({message:q})});
    let data=null;
    try{data=await response.json()}catch(error){if(controller.signal.aborted)throw error}
+   if(searchRequest!==controller)return;
+   if(controller.signal.aborted){if(timedOut)showSearchFailure('timeout');return}
    if(data?.status==='ok'&&response.ok&&Array.isArray(data.results)){
     const count=render(data.results),corrected=data.results.find(row=>typeof row?.corrected_query==='string')?.corrected_query?.slice(0,400);status.textContent=count?(corrected?'Показаны результаты для «'+corrected+'» · ':'')+'Результатов: '+count+' · локальный индекс':messages.empty;
    }else if(response.ok&&data?.status==='empty'){render([]);status.textContent=messages.empty}
    else showSearchFailure(searchFailure(response.status,data?.status));
-  }catch{if(!controller.signal.aborted||timedOut)showSearchFailure(searchFailure(0,null,{timedOut,offline:!localSuggestions&&navigator.onLine===false}))}
-  finally{clearTimeout(timer);if(searchRequest===controller)searchRequest=null;button.disabled=false}
+  }catch{if(searchRequest===controller&&(!controller.signal.aborted||timedOut))showSearchFailure(searchFailure(0,null,{timedOut,offline:!localSuggestions&&navigator.onLine===false}))}
+  finally{clearTimeout(timer);if(searchRequest===controller){searchRequest=null;button.disabled=false}}
  });
  const aiPanel=document.querySelector('#free-ai'),aiButton=document.querySelector('#ask-ai'),aiBudget=document.querySelector('#ai-budget'),aiAnswer=document.querySelector('#ai-answer'),aiSources=document.querySelector('#ai-sources');
+ let budgetKnown=false,budgetRemaining=0;
+ function syncAiButton(){aiButton.disabled=!!aiRequest||!budgetKnown||budgetRemaining<=0}
  function updateBudget(budget){
-  if(!budget||!Number.isInteger(budget.remaining))return;
+  if(!budget||!Number.isInteger(budget.remaining)||!Number.isInteger(budget.limit)||budget.remaining<0||budget.remaining>budget.limit)return;
+  budgetKnown=true;budgetRemaining=budget.remaining;
   aiBudget.textContent='Осталось сегодня: '+budget.remaining+' из '+budget.limit;
-  aiButton.disabled=budget.remaining<=0;
+  syncAiButton();
  }
+ syncAiButton();
  // AbortSignal.timeout is not available in older Safari; keep a bounded fallback.
  function deadline(ms){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
@@ -151,17 +163,20 @@
    canSuggest=localSuggestions&&data.suggestions===true;
    if(!canSuggest){suggestionsOptIn=false;hideSuggestions()}syncPrivacy();
    if(data.ai===true&&data.budget){aiPanel.hidden=false;updateBudget(data.budget)}
+   else{aiPanel.hidden=true;budgetKnown=false;syncAiButton()}
   }catch{}finally{limit.dispose();if(capabilityRequest===limit.controller)capabilityRequest=null}
  }
  aiButton.addEventListener('click',async()=>{
   const q=query.value.trim();
-  if(!q||aiButton.disabled)return;
+  if(!q||aiButton.disabled||aiRequest||!budgetKnown||budgetRemaining<=0)return;
   hideSuggestions();pauseCapabilities();
   const limit=deadline(120000);aiRequest=limit.controller;
-  aiButton.disabled=true;aiAnswer.textContent='Сэйви изучает материалы…';aiSources.replaceChildren();
+  budgetKnown=false;syncAiButton();aiAnswer.textContent='Сэйви изучает материалы…';aiSources.replaceChildren();
   try{
    const response=await fetch('/api/seyveo-web-index-answer',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:limit.signal,body:JSON.stringify({message:q})});
    const data=await response.json();
+   if(aiRequest!==limit.controller)return;
+   if(limit.signal.aborted){aiAnswer.textContent='Время ожидания истекло. Проверьте доступный лимит.';return}
    aiAnswer.textContent=data.status==='limit'?'Лимит ИИ исчерпан. Обычный поиск доступен.':String(data.text||messages[data.status]||messages.unavailable).slice(0,16000);
    for(const source of (Array.isArray(data.sources)?data.sources:[]).slice(0,3)){
     let url;try{url=new URL(source.url)}catch{continue}
@@ -171,8 +186,8 @@
     aiSources.append(link);
    }
    updateBudget(data.budget);
-  }catch{aiAnswer.textContent='Интеллект сейчас недоступен. Обычный поиск работает.'}
-  finally{limit.dispose();if(aiRequest===limit.controller)aiRequest=null;aiButton.disabled=false;if(!limit.signal.aborted)await capabilities()}
+  }catch{if(aiRequest===limit.controller)aiAnswer.textContent='Интеллект сейчас недоступен. Обычный поиск работает.'}
+  finally{limit.dispose();if(aiRequest===limit.controller){aiRequest=null;syncAiButton();await capabilities()}}
  });
  window.addEventListener('online',()=>{suggestionBackoffUntil=0;capabilityDirty=true;capabilities()});
  window.addEventListener('pageshow',e=>{if(e.persisted){capabilityDirty=true;capabilities()}});
