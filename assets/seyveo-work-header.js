@@ -69,7 +69,7 @@
  display:block;width:22px;height:22px;flex:none;
  fill:none;stroke:currentColor;stroke-width:var(--sv-steel-line,1.7);
  stroke-linecap:round;stroke-linejoin:round;
- transform:none;transition:none;filter:none;
+ transform:none;transition:none;filter:drop-shadow(0 -.35px .25px rgba(255,255,255,.55)) drop-shadow(0 .65px .45px rgba(34,48,53,.23));
 }
 .back{grid-column:1;grid-row:1;justify-self:start}
 .back svg{width:22px;height:22px;stroke-width:1.55}
