@@ -114,7 +114,7 @@ test('PC remembers explicit consent across reloads and can revoke it',async()=>{
  function load(){
   const window={SEYVEO_PRIVATE_HOME:true};window.top=window.self=window;
   const audio={muted:false,volume:1,currentTime:0,duration:0};
-  vm.runInNewContext(instrumented,{window,localStorage,document:{getElementById:id=>id==='sayviMusicAudio'?audio:{},querySelectorAll:()=>[]},location:{hostname:'localhost'},setInterval:()=>1,clearInterval:()=>{},fetch:async(url,opts)=>{
+  vm.runInNewContext(instrumented,{window,localStorage,document:{getElementById:id=>id==='sayviMusicAudio'?audio:{},querySelectorAll:()=>[]},location:{hostname:'localhost'},AbortController,setTimeout:()=>1,clearTimeout:()=>{},setInterval:()=>1,clearInterval:()=>{},fetch:async(url,opts)=>{
    const input=JSON.parse(opts.body);calls.push(input.action);
    return {ok:true,json:async()=>input.action==='connect-enable'?{token:'private-lease'}:{online:true}};
   }});
@@ -179,7 +179,7 @@ test('voice bridge waits for receiver acknowledgement and handles offline state'
  const instrumented=source.replace("const css=el(", "window.testVoice=voiceCommand;return;\nconst css=el(");
  const window={SEYVEO_PRIVATE_HOME:true};window.top=window.self=window;
  const calls=[];let online=true,confirmed=false;
- vm.runInNewContext(instrumented,{window,document:{getElementById:()=>({})},location:{hostname:'phone.example'},setTimeout:fn=>{fn();return 1},fetch:async(url,opts)=>{
+ vm.runInNewContext(instrumented,{window,document:{getElementById:()=>({})},location:{hostname:'phone.example'},AbortController,setTimeout:(fn,delay)=>{if(delay===550)fn();return 1},clearTimeout:()=>{},fetch:async(url,opts)=>{
   const input=JSON.parse(opts.body);calls.push(input.action);
   if(input.action==='connect-command'){confirmed=true;return {ok:true,json:async()=>({commandId:'command'})}}
   return {ok:true,json:async()=>({online,session:'session-one',state:{loaded:true,volume:.5,trackId:'track-a'},last:confirmed?{id:'command',status:'applied'}:null})};
@@ -266,7 +266,7 @@ test('remote bridge rejects stale target and never accepts acknowledgement from 
  const instrumented=source.replace('const css=el(', 'window.testVoice=voiceCommand;return;\nconst css=el(');
  const window={SEYVEO_PRIVATE_HOME:true};window.top=window.self=window;
  const calls=[];let session='new';
- vm.runInNewContext(instrumented,{window,document:{getElementById:()=>({})},location:{hostname:'phone.example'},setTimeout:fn=>{fn();return 1},fetch:async(url,opts)=>{
+ vm.runInNewContext(instrumented,{window,document:{getElementById:()=>({})},location:{hostname:'phone.example'},AbortController,setTimeout:(fn,delay)=>{if(delay===550)fn();return 1},clearTimeout:()=>{},fetch:async(url,opts)=>{
   const input=JSON.parse(opts.body);calls.push(input);
   if(input.action==='connect-command'){session='changed';return {ok:true,json:async()=>({commandId:'command'})}}
   return {ok:true,json:async()=>({online:true,session,state:{loaded:true,trackId:'track-a',volume:.5},last:{id:'command',status:'applied'}})};
@@ -277,4 +277,32 @@ test('remote bridge rejects stale target and never accepts acknowledgement from 
  assert.equal((await window.testVoice('volume',.2,'','new')).status,'error');
  assert.equal(calls[1].session,'new');
  assert.equal(calls.length,3);
+});
+
+test('Connect backs off offline reads and resumes immediately on explicit refresh',async()=>{
+ const source=readFileSync(new URL('../../assets/seyveo-music-connect.js',import.meta.url),'utf8');
+ const instrumented=source.replace('const css=el(', 'window.testRecovery={refreshTarget,pollDelay,state:()=>({current,readFailures,nextPollAt,library,remoteQueue}),select:()=>{selected="pc"}};return;\nconst css=el(');
+ const window={SEYVEO_PRIVATE_HOME:true};window.top=window.self=window;
+ let time=1000,calls=0,online=false;
+ vm.runInNewContext(instrumented,{window,document:{hidden:false,getElementById:()=>({}),dispatchEvent(){}},location:{hostname:'phone.example'},Date:{now:()=>time},CustomEvent:class{},AbortController,setTimeout:()=>1,clearTimeout(){},console:{warn(){}},fetch:async()=>{
+  calls++;return {ok:true,json:async()=>({online,session:online?'new':null,catalogVersion:null,state:null})};
+ }});
+ const api=window.testRecovery;api.select();
+ assert.equal(api.pollDelay(0),1200);assert.equal(api.pollDelay(20),12000);
+ await api.refreshTarget();assert.equal(calls,1);assert.equal(api.state().readFailures,1);
+ await api.refreshTarget();assert.equal(calls,1);
+ online=true;await api.refreshTarget(true);assert.equal(calls,2);
+ assert.equal(api.state().current.online,true);assert.equal(api.state().readFailures,0);
+ assert.equal(api.state().nextPollAt,time+1200);
+});
+test('Connect discards a response that arrives after its request deadline',async()=>{
+ const source=readFileSync(new URL('../../assets/seyveo-music-connect.js',import.meta.url),'utf8');
+ const instrumented=source.replace('const css=el(', 'window.testRequest=request;return;\nconst css=el(');
+ const window={SEYVEO_PRIVATE_HOME:true};window.top=window.self=window;
+ let timeout,signal,cleared=false;
+ vm.runInNewContext(instrumented,{window,document:{getElementById:()=>({})},location:{hostname:'phone.example'},AbortController,setTimeout:(fn,ms)=>{assert.equal(ms,5000);timeout=fn;return 1},clearTimeout:()=>{cleared=true},fetch:async(_url,options)=>{
+  signal=options.signal;timeout();return {ok:true,json:async()=>({online:true})};
+ }});
+ await assert.rejects(()=>window.testRequest('connect-read'));
+ assert.equal(signal.aborted,true);assert.equal(cleared,true);
 });
