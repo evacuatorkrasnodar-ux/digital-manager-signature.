@@ -21,15 +21,16 @@ export function createVoiceDialogueSession({now=()=>Date.now(),idleMs=20000,requ
   // Never infer or execute an action from generated prose or old context.
   return {kind:knownCommand?'command':'dialogue',id,text,context:privateTurn||knownCommand?[]:turns.map(t=>({...t}))};
  }
- function reply(id,answer,{privateTurn=false,retain=true}={}){
+ function reply(id,answer,{privateTurn=false,retain=true,resetContext=false}={}){
   expire();if(state!=='thinking'||pending?.id!==id)return false;
   const text=clean(answer,2000);if(!text){reset();return false;}
-  pending.answer=text;pending.privateTurn||=!!privateTurn;pending.retain&&=retain!==false;
+  pending.answer=text;pending.privateTurn||=!!privateTurn;pending.retain&&=retain!==false;pending.resetContext=resetContext===true;
   touch('speaking',requestMs);return true;
  }
  function playbackEnded(id,{ok=true}={}){
   expire();if(state!=='speaking'||pending?.id!==id)return false;
   if(!ok){reset();return false;}
+  if(!pending.privateTurn&&pending.resetContext)turns=[];
   if(!pending.privateTurn&&pending.retain){turns.push({question:pending.text,answer:pending.answer});turns=turns.slice(-maxTurns);}
   pending=null;touch('listening',idleMs);return true;
  }
