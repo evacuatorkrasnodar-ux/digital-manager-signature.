@@ -59,7 +59,7 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
   if(busy)return {status:'busy',results:[]};
   busy=true;
   try{
-   const {stdout}=await runProcess(process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3'),[join(root,'search-engine','index.py'),'--db',db,'search',q],{timeout:5000,maxBuffer:256*1024,windowsHide:true,encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+   const {stdout}=await runProcess(process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3'),[join(root,'search-engine','index.py'),'--db',db,'search','--',q],{timeout:5000,maxBuffer:256*1024,windowsHide:true,encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}});
    const results=JSON.parse(stdout);
    if(!Array.isArray(results))throw Error('invalid results');
    const result={status:results.length?'ok':'empty',results};
