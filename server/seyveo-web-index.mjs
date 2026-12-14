@@ -8,6 +8,10 @@ const run=promisify(execFile);
 // Bypass caching during SQLite WAL/journal activity or uncertain file metadata.
 export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}={}){
  let busy=false;
+ // V99: bound concurrent admissions before any filesystem work.
+ // One Python worker remains the hard limit; no waiting queue or polling.
+ let admitted=0;
+ const MAX_ADMITTED=4;
  let cache=new Map();
  let lastSignature=null;
  // V97: bound retained serialized data, not just entry count.
@@ -37,9 +41,7 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
   }
   return [db,meta.dev,meta.ino,meta.size,meta.mtimeNs,meta.ctimeNs].join(':');
  }
- return async function searchWebIndex(query,root){
-  const q=String(query??'').trim().slice(0,400);
-  if(!q)return {status:'empty',results:[]};
+ async function execute(q,root){
   const db=join(root,'search-engine','seyveo-index.sqlite');
   let before;
   try{before=await signature(db)}catch(e){
@@ -70,6 +72,14 @@ export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}
    return result;
   }catch{return {status:'unavailable',results:[]}}
   finally{busy=false}
+ }
+ return async function searchWebIndex(query,root){
+  const q=String(query??'').trim().slice(0,400);
+  if(!q)return {status:'empty',results:[]};
+  if(admitted>=MAX_ADMITTED)return {status:'busy',results:[]};
+  admitted++;
+  try{return await execute(q,root)}
+  finally{admitted--}
  };
 }
 export const searchWebIndex=createWebIndexSearch();
