@@ -6,17 +6,23 @@ function safeUrl(value){
 }
 export function validateLiveSearchResults(raw){
  if(!Array.isArray(raw))throw Error('invalid-search-results');
- return raw.slice(0,MAX_RESULTS).flatMap(item=>{
+ const seen=new Set();
+ return raw.slice(0,60).flatMap(item=>{
   if(!item||typeof item!=='object')return [];
   const url=safeUrl(item.url);
   if(!url)return [];
-  const title=String(item.title||'').trim().slice(0,180);
-  const snippet=String(item.snippet||'').trim().slice(0,600);
+  const canonical=new URL(url);canonical.hash='';
+  if(seen.has(canonical.href)||seen.size>=MAX_RESULTS)return [];
+  const title=typeof item.title==='string'?item.title.trim().slice(0,180):'';
+  const snippet=typeof item.snippet==='string'?item.snippet.trim().slice(0,600):'';
   if(!title||!snippet)return [];
+  seen.add(canonical.href);
   // Do not display third-party images unless the provider confirms permitted use and attribution.
   const imageCredit=typeof item.imageCredit==='string'?item.imageCredit.trim().slice(0,110):'';
   const imageUrl=item.imageApproved===true&&imageCredit?safeUrl(item.imageUrl):null;
-  const publishedAt=typeof item.publishedAt==='string'&&/^\d{4}-\d{2}-\d{2}/.test(item.publishedAt)?item.publishedAt.slice(0,10):null;
+  const date=typeof item.publishedAt==='string'&&/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(item.publishedAt)?item.publishedAt.slice(0,10):'';
+  const ms=Date.parse(date+'T00:00:00Z');
+  const publishedAt=Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===date&&date<=new Date().toISOString().slice(0,10)?date:null;
   const readingKind=['brave-passages','wikipedia-article'].includes(item.readingKind)?item.readingKind:'';
   const context=readingKind&&typeof item.context==='string'?item.context.trim().slice(0,6000):'';
   return [{title,snippet,url,imageUrl,imageApproved:!!imageUrl,imageCredit:imageUrl?imageCredit:'',publishedAt,
