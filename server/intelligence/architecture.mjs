@@ -66,7 +66,7 @@ export function intelligencePlan(message,{mode='auto',allowCloud=false}={},avail
  const signals=classify(request);
  const task=planAgentTask(request);
  const capability=TOOL_TO_CAPABILITY[task.tool]||'dialogue';
- const info=FELIX_CAPABILITIES.find(item=>item.id===capability);
+ const info=SAYVI_CAPABILITIES.find(item=>item.id===capability);
  // Private and sensitive domains are local-only until a reviewed data policy exists.
  // Regex classification alone is not sufficient consent to transmit user records.
  const localOnly=signals.private||signals.highStakes||task.status==='blocked'||
