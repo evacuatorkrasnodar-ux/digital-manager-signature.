@@ -25,3 +25,6 @@ jobs:
       - name: Synthetic performance baseline
         working-directory: search-engine
         run: python benchmark.py --pages 10000 --repeats 20
+      - name: V104 synthetic scaling baseline (50000 documents)
+        working-directory: search-engine
+        run: python benchmark.py --pages 50000 --repeats 20
