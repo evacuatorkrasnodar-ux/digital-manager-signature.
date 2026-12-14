@@ -160,8 +160,9 @@ function action(txt,fn){const b=el('button',txt);b.type='button';b.onclick=fn;re
 function range(label,fn){
  const wrap=el('label',label,'sv-mconnect-range'),input=el('input');input.type='range';input.min='0';input.max='1';input.step='.01';input.disabled=true;input.addEventListener('change',()=>fn(Number(input.value)));wrap.append(input);return {wrap,input};
 }
-function open(){
+function open(options={}){
  if(d?.open)return;
+ const opener=options.opener;
  const dialog=el('dialog','','sv-mconnect-dialog');d=dialog;
  const body=el('div','','sv-mconnect-body'),head=el('header'),close=action('×',()=>dialog.close());
  close.setAttribute('aria-label','Закрыть');head.append(el('strong','SEYVEO Connect'),close);body.append(head);
@@ -179,7 +180,7 @@ function open(){
   disableRemote();view.detail.textContent='Поиск компьютера…';
  }
  body.append(view.status);dialog.append(body);document.body.append(dialog);
- dialog.addEventListener('close',()=>{clearInterval(pollTimer);pollTimer=null;view=null;d=null;remote=null;queuedSlider=null;commandId=null;message='';dialog.remove()},{once:true});
+ dialog.addEventListener('close',()=>{clearInterval(pollTimer);pollTimer=null;view=null;d=null;remote=null;queuedSlider=null;commandId=null;message='';dialog.remove();opener?.focus?.({preventScroll:true})},{once:true});
  try{dialog.showModal()}catch{dialog.remove();d=null;view=null;return}
  if(!pc){void readRemote();pollTimer=setInterval(()=>void readRemote(),900)}
 }
@@ -190,7 +191,10 @@ function entry(compact=false){
  b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V4h18v14h-7M3 13a8 8 0 0 1 8 8M3 17a4 4 0 0 1 4 4M3 21h.01"/></svg>';
  if(!compact)b.append(el('span','SEYVEO Connect'));
  b.setAttribute('aria-label','SEYVEO Connect — управление устройствами');
- b.title='SEYVEO Connect';b.onclick=open;return b;
+ b.title='SEYVEO Connect';b.onclick=()=>{
+  const output=window.SEYVEO_AUDIO_OUTPUT;
+  if(!output?.open?.({title:'SEYVEO Connect',opener:b}))open({opener:b});
+ };return b;
 }
 home.insertBefore(entry(),home.querySelector('#svMusicWelcome')||home.firstChild);
 // A remote controller is not a music source. Keep a direct player shortcut.
