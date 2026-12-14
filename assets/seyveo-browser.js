@@ -497,7 +497,7 @@ function renderManager(){
   const actions=document.createElement('div');actions.className='sb-tab-context';actions.id=detailsId;
   const inner=document.createElement('div');inner.className='sb-tab-context-inner';
   const action=(label,handler,disabled=false)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.disabled=disabled;button.addEventListener('click',handler);inner.append(button);return button};
-  action('Открыть',()=>{active=t.id;managerMenuId=null;tabManager(false);render()});
+  action('Открыть',()=>{active=t.id;managerMenuId=null;tabManager(false,false);render()});
   const bookmark=action(url&&saved().includes(url)?'Убрать из закладок':'☆ В закладки',()=>{if(!url)return;const list=saved();const exists=list.includes(url);store(exists?list.filter(link=>link!==url):[url,...list]);bookmark.textContent=exists?'☆ В закладки':'Убрать из закладок'},!url);
   action('Закрыть',()=>closeTab(t.id));
   actions.append(inner);item.append(actions);
@@ -558,7 +558,7 @@ function renderRecentlyClosedHistory(){
   open.addEventListener('click',()=>{
    recentlyClosed=recentlyClosed.filter(item=>item.url!==entry.url);
    const t={id:nextId++,entries:[entry.url],position:0};tabs.push(t);active=t.id;
-   tabManager(false);render();
+   tabManager(false,false);render();
   });
   const remove=document.createElement('button');remove.type='button';remove.className='sb-browser-recent-remove';
   remove.textContent='×';remove.setAttribute('aria-label','Убрать из недавно закрытых: '+siteName(entry.url));
@@ -784,6 +784,9 @@ function nativeNavigation({url,tabId,replace=false}={}){
 }
 function render(){
  persistSession();
+ // Session metadata may change while closed, but never start a hidden page load.
+ // An already loaded iframe is retained for media and return from Sayvi.
+ if(root.hidden)return;
  const t=current(),url=currentUrl(),home=!url;if(managerOpen)renderManager();
  renderQuickSite();
  $('.seyveo-browser-home').hidden=false;
@@ -1063,7 +1066,7 @@ manager.querySelector('[data-recent-clear]').addEventListener('click',()=>{
  if(!window.confirm('Очистить список недавно закрытых вкладок? Открытые вкладки, история и избранное останутся.'))return;
  recentlyClosed=[];allClosedShown=false;persistSession();renderManager();
 });
-manager.querySelector('[data-manager-new]').addEventListener('click',()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false);render();openBrowserSearch()});
+manager.querySelector('[data-manager-new]').addEventListener('click',()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false,false);render();openBrowserSearch()});
 manager.querySelector('[data-close-all]').addEventListener('click',()=>{allClosedShown=false;for(const t of tabs){const u=t.entries[t.position];if(u)saveClosed(u)}tabs=[{id:nextId++,entries:[],position:-1}];active=tabs[0].id;render()});
 const customShortcut=root.querySelector('[data-custom-site]');
 customShortcut.addEventListener('click',()=>{
@@ -1136,7 +1139,7 @@ searchForm.addEventListener('submit',e=>{e.preventDefault();const url=target(inp
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!root.hidden){if(!searchForm.hidden)closeBrowserSearch(true);else if(managerOpen)tabManager(false);else close()}});
 document.addEventListener('click',e=>{const tile=e.target.closest?.('[data-calendar-space="browser"],[data-world-space="browser"]');if(tile){e.preventDefault();open()}});
 document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.('a[href]');if(!a||root.contains(a)||!a.closest('.seyveo-conversation'))return;const u=secureUrl(a.href);if(u){e.preventDefault();open(u)}});
-window.SEYVEO_BROWSER=Object.freeze({open,close,askSayvi,nativeNavigation,voiceCommand:browserVoiceCommand,voiceUnavailable:browserVoiceUnavailable,back:browserBack,forward:browserForward,navigationHistory:()=>({entries:current().entries.slice(),position:current().position}),goToHistory:index=>{const t=current();if(Number.isInteger(index)&&index>=0&&index<t.entries.length){t.position=index;render()}},home:goToSeyveoHome,reload:browserReload,bookmarkData:()=>({urls:saved(),folders:getCollections()}),saveBookmark:(url)=>{url=secureUrl(url);if(url&&!saved().includes(url))store([url,...saved()])},removeBookmark:url=>{store(saved().filter(x=>x!==url));putCollections(getCollections().map(f=>({...f,urls:f.urls.filter(x=>x!==url)})))},addFolder:name=>{if(name.trim())putCollections([...getCollections(),{id:String(Date.now()),name:name.trim(),urls:[]}])},moveBookmark:(url,id)=>putCollections(getCollections().map(f=>f.id===id?({...f,urls:[...new Set([...f.urls,url])]}):f)),historyData:()=>{const times=historyTimes();return historyItems().map(url=>({url,when:times[url]}))},removeHistory,clearHistory,listTabs:()=>tabs.map(t=>({id:t.id,url:t.entries[t.position]||null,active:t.id===active})),selectTab:id=>{if(tabs.some(t=>t.id===id)){active=id;tabManager(false);render()}},closeTab,recentlyClosed:()=>recentlyClosed.map(x=>({...x})),restoreClosed:url=>{if(!recentlyClosed.some(x=>x.url===url))return;recentlyClosed=recentlyClosed.filter(x=>x.url!==url);const t={id:nextId++,entries:[url],position:0};tabs.push(t);active=t.id;tabManager(false,false);render()},newTab:()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false);render()},tabs:()=>tabManager(!managerOpen),bookmarks,search:openBrowserSearch,submitAddress:value=>{const url=target(value);if(!url)return false;if(managerOpen)tabManager(false,false);return navigate(url)},state:()=>({open:!root.hidden,canBack:current().position>0,canForward:current().position<current().entries.length-1,url:currentUrl(),canReload:!!currentUrl()})});window.addEventListener('resize',()=>{balanceBrowserVerticalRhythm();positionSeamlessMenu()},{passive:true});
+window.SEYVEO_BROWSER=Object.freeze({open,close,askSayvi,nativeNavigation,voiceCommand:browserVoiceCommand,voiceUnavailable:browserVoiceUnavailable,back:browserBack,forward:browserForward,navigationHistory:()=>({entries:current().entries.slice(),position:current().position}),goToHistory:index=>{const t=current();if(Number.isInteger(index)&&index>=0&&index<t.entries.length){t.position=index;render()}},home:goToSeyveoHome,reload:browserReload,bookmarkData:()=>({urls:saved(),folders:getCollections()}),saveBookmark:(url)=>{url=secureUrl(url);if(url&&!saved().includes(url))store([url,...saved()])},removeBookmark:url=>{store(saved().filter(x=>x!==url));putCollections(getCollections().map(f=>({...f,urls:f.urls.filter(x=>x!==url)})))},addFolder:name=>{if(name.trim())putCollections([...getCollections(),{id:String(Date.now()),name:name.trim(),urls:[]}])},moveBookmark:(url,id)=>putCollections(getCollections().map(f=>f.id===id?({...f,urls:[...new Set([...f.urls,url])]}):f)),historyData:()=>{const times=historyTimes();return historyItems().map(url=>({url,when:times[url]}))},removeHistory,clearHistory,listTabs:()=>tabs.map(t=>({id:t.id,url:t.entries[t.position]||null,active:t.id===active})),selectTab:id=>{if(tabs.some(t=>t.id===id)){active=id;tabManager(false,false);render()}},closeTab,recentlyClosed:()=>recentlyClosed.map(x=>({...x})),restoreClosed:url=>{if(!recentlyClosed.some(x=>x.url===url))return;recentlyClosed=recentlyClosed.filter(x=>x.url!==url);const t={id:nextId++,entries:[url],position:0};tabs.push(t);active=t.id;tabManager(false,false);render()},newTab:()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false,false);render()},tabs:()=>tabManager(!managerOpen),bookmarks,search:openBrowserSearch,submitAddress:value=>{const url=target(value);if(!url)return false;if(managerOpen)tabManager(false,false);return navigate(url)},state:()=>({open:!root.hidden,canBack:current().position>0,canForward:current().position<current().entries.length-1,url:currentUrl(),canReload:!!currentUrl()})});window.addEventListener('resize',()=>{balanceBrowserVerticalRhythm();positionSeamlessMenu()},{passive:true});
 if(document.fonts?.ready)document.fonts.ready.then(balanceBrowserVerticalRhythm).catch(()=>{});
 restoreSession();render();
 })();
