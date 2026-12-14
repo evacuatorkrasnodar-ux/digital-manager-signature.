@@ -961,7 +961,9 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     send(res,400,{error:'Этот вопрос содержит личный контекст. Внешний поиск не запускался.'});
     return;
    }
-   const researchPlan=planPublicResearch(query);
+   const reading=query.match(/^(?:прочитай|изучи)\s+(?:статьи|материалы)\s+(?:о|об|про|по теме)\s+(.+)$/iu);
+   const deepRead=!!reading;
+   const researchPlan=planPublicResearch(reading?reading[1]:query);
    if(!researchPlan.allowed){
     send(res,400,{error:'Нельзя отправлять личные данные внешнему поиску.'});
     return;
@@ -972,7 +974,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     return;
    }
    try{
-    const result=await searchWithSources(researchPlan.searchQuery,{search:liveSearch});
+    const result=await searchWithSources(researchPlan.searchQuery,{search:liveSearch,deepRead});
     const review=reviewPublicSources(researchPlan,result.results);
     send(res,200,{...result,query,results:review.results,
      answer:composeEvidenceBrief({...review,category:researchPlan.category}).answer,
