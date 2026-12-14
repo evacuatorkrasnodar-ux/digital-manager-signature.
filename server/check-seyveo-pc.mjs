@@ -73,8 +73,34 @@ export async function inspectRunningServer({fetchFn=globalThis.fetch,report=cons
   return offline;
  }
 }
+// Explain observed status, never infer a precise hardware or software cause.
+export function diagnoseReadiness(pc,server){
+ const issues=[];
+ const add=(code,message,next)=>issues.push(Object.freeze({code,message,next}));
+ if(!pc?.ollamaOnline)add('ollama-unconfirmed','Не получен корректный ответ от локального Ollama.','После завершения текущей работы проверь, запущен ли Ollama.');
+ else if(!pc.modelReady)add('model-missing','Нужная модель не подтверждена в списке Ollama.','Проверь список моделей; ничего не скачиваю автоматически.');
+ if(!server?.serverOnline)add('server-unconfirmed','Локальный сервер SEYVEO не подтвердил готовность.','Если сервер намеренно выключен, это нормально. Не запускай его во время обработки голоса.');
+ else{
+  if(!server.coreComplete)add('core-incomplete','Сервер сообщает о неполном наборе основных файлов.','Проверь целостность проекта после завершения текущей работы.');
+  if(server.restartRequired===true)add('restart-required','Сервер сообщает, что файлы изменились после запуска.','Перезапуск только вручную после завершения других процессов.');
+  if(!server.modelReady)add('server-model-unconfirmed','Сервер не подтвердил доступность своей модели.','Сверь состояние Ollama и конфигурацию сервера.');
+  if(!server.voiceApproved)add('voice-unconfirmed','Сервер не подтвердил одобренный образец голоса.','Проверь результат обработки и одобрения образца; ничего не заменяю.');
+ }
+ return Object.freeze({status:issues.length?'attention':'metadata-ready',issues:Object.freeze(issues),
+  inferenceTested:false,voicePlaybackTested:false,microphoneTested:false,changesMade:false});
+}
+export async function inspectDiagnostics({fetchFn=globalThis.fetch,report=console.log}={}){
+ const pc=await inspectPc({fetchFn,report:()=>{}});
+ const server=await inspectRunningServer({fetchFn,report:()=>{}});
+ const result=diagnoseReadiness(pc,server);
+ report('SEYVEO | Самодиагностика (только чтение)');
+ if(!result.issues.length)report('Основные признаки готовности подтверждены. Это не проверка реальной работы модели и голоса.');
+ for(const item of result.issues){report(item.message);report('Действие: '+item.next);}
+ report('Микрофон, озвучивание и ответы модели не проверялись. Ничего не запущено, не перезапущено и не изменено.');
+ return result;
+}
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- (process.argv.includes('--server-status')?inspectRunningServer():inspectPc()).catch(()=>{
+ (process.argv.includes('--diagnose')?inspectDiagnostics():process.argv.includes('--server-status')?inspectRunningServer():inspectPc()).catch(()=>{
   console.error('Local preflight failed. No changes were made to the computer.');
   process.exitCode=1;
  });
