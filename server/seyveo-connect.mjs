@@ -21,7 +21,7 @@ export function createConnectStore(now=Date.now,uuid=randomUUID){
   if(receiver&&time-receiver.seen>LEASE){receiver=null;command=null;last=null}
   if(command&&time>command.expires){last={id:command.id,status:'expired'};command=null}
  }
- function publicState(){return {online:!!receiver,state:receiver?.state??null,pending:!!command,last,catalogVersion:receiver?.catalogVersion??null,catalogCount:receiver?.catalog?.length??0}}
+ function publicState(){return {online:!!receiver,session:receiver?.session??null,state:receiver?.state??null,pending:!!command,last,catalogVersion:receiver?.catalogVersion??null,catalogCount:receiver?.catalog?.length??0}}
  function handle(input){
   expire();
   if(!input||typeof input.action!=='string')throw Error('Неверная команда.');
@@ -38,7 +38,7 @@ export function createConnectStore(now=Date.now,uuid=randomUUID){
   }
   if(input.action==='connect-enable'){
    if(receiver)return {...publicState(),error:'Другой плеер уже подключён.'};
-   receiver={token:uuid(),seen:now(),state:stateOf(input.state),catalog:[],queue:[],catalogVersion:null};command=null;last=null;
+   receiver={token:uuid(),session:uuid(),seen:now(),state:stateOf(input.state),catalog:[],queue:[],catalogVersion:null};command=null;last=null;
    return {...publicState(),token:receiver.token};
   }
   if(input.action==='connect-disable'||input.action==='connect-heartbeat'){
@@ -54,6 +54,7 @@ export function createConnectStore(now=Date.now,uuid=randomUUID){
   }
   if(input.action!=='connect-command')throw Error('Неизвестная операция.');
   if(!receiver)return {...publicState(),error:'Компьютер не подключён.'};
+  if(input.session!==receiver.session)return {...publicState(),error:'Подключение изменилось. Обнови пульт и повтори команду.'};
   if(command)return {...publicState(),error:'Предыдущая команда ещё выполняется.'};
   const kind=input.kind;
   if(!['play','pause','next','previous','seek','favorite','volume','select','queue-select','queue-next','queue-last','queue-remove','queue-clear'].includes(kind))throw Error('Недопустимая команда.');
