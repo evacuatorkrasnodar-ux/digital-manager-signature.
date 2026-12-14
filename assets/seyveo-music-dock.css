@@ -491,3 +491,18 @@ html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniNext:disa
 html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniNext:disabled svg{opacity:1!important;visibility:visible!important}
 html:root[data-theme="light"] body #sayviMusicMini .sv-music-mini-transport :is(#sayviMusicMiniPlay,#sayviMusicMiniNext){color:#000!important}
 html:root body #sayviMusicMini .sv-music-mini-transport :is(#sayviMusicMiniPlay,#sayviMusicMiniNext) svg{width:24px!important;height:24px!important}
+
+/* Signature material: subtle relief on the existing white and neutral ink.
+   No background, layout, glyph size or theme color changes. */
+html:root body #sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-sayvi-pick-play svg{
+ filter:drop-shadow(0 -.35px .25px rgba(255,255,255,.55)) drop-shadow(0 .9px .55px rgba(9,43,41,.35))!important;
+}
+html:root body #sayviMusicMini .sv-music-mini-transport :is(#sayviMusicMiniPlay,#sayviMusicMiniNext) svg{
+ filter:drop-shadow(0 -.45px .25px rgba(255,255,255,.60)) drop-shadow(0 .8px .50px rgba(25,35,39,.25))!important;
+}
+html:root body #sayviMusicMini .sv-music-mini-transport :is(#sayviMusicMiniPlay,#sayviMusicMiniNext):not(:disabled):active svg{
+ filter:drop-shadow(0 .4px .3px rgba(255,255,255,.45)) brightness(.90)!important;
+}
+html:root[data-theme="dark"] body #sayviMusicMini .sv-music-mini-transport :is(#sayviMusicMiniPlay,#sayviMusicMiniNext) svg{
+ filter:drop-shadow(0 -.35px .2px rgba(255,255,255,.20)) drop-shadow(0 .8px .5px rgba(0,0,0,.32))!important;
+}
