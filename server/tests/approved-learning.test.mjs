@@ -43,3 +43,14 @@ test('retrieval uses exact recent correction and ignores unsafe legacy examples'
  assert.deepEqual(rankApprovedExamples('Как настроить звук на ПК?',rows).map(x=>x.answer).includes('Пароль: example'),false);
  assert.deepEqual(rankApprovedExamples('Совсем другая тема',rows),[]);
 });
+
+test('different instances preserve concurrent approvals in one file',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'seyveo-approved-concurrent-'));
+ const location=join(dir,'examples.json');
+ try{
+  const a=createApprovedExampleStore({location}),b=createApprovedExampleStore({location});
+  await Promise.all([a.add('Как настроить звук?','Первый ответ.'),b.add('Как составить план?','Другой ответ.')]);
+  assert.equal((await a.stats()).count,2);
+  assert.equal((await b.stats()).count,2);
+ }finally{await rm(dir,{recursive:true,force:true})}
+});
