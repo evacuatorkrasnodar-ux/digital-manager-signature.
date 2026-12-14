@@ -16,7 +16,7 @@ export function learningQueueFile(){
    join(homedir(),'.local','state');
  return join(base,'SEYVEO','learning-proposals.json');
 }
-function validateText(value,max){
+export function validateLearningExampleText(value,max){
  if(typeof value!=='string')throw Error('invalid-example');
  const text=value.replace(/\s+/gu,' ').trim();
  if(text.length<4||text.length>max)throw Error('invalid-example');
@@ -50,8 +50,8 @@ export function createLearningQueue({file=learningQueueFile(),approveExample}={}
   list:()=>serial(async()=>read()),
   propose:payload=>serial(async()=>{
    if(payload?.confirmed!==true)throw Error('consent-required');
-   const question=validateText(payload.question,600);
-   const answer=validateText(payload.answer,1800);
+   const question=validateLearningExampleText(payload.question,600);
+   const answer=validateLearningExampleText(payload.answer,1800);
    const items=await read();
    if(items.length>=MAX_ITEMS)throw Error('learning-full');
    if(items.some(x=>x.status==='pending'&&x.question===question&&x.answer===answer))
