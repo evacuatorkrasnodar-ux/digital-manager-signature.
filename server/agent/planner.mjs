@@ -1,13 +1,15 @@
 /* SEYVEO Agent Core · v0.1
- * A deterministic, auditable first layer between Felix and external tools.
+ * A deterministic, auditable first layer between Sayvi and external tools.
  * Plans only: NEVER performs a side effect, model call, file read or network request.
  * Untrusted LLM text must not be treated as permission to execute tools.
  */
 import {normalizeMessage,classify} from '../hybrid-core.mjs';
 
-export const AGENT_VERSION='0.1.0';
+export const AGENT_VERSION='0.2.0';
 export const AGENT_TOOLS=Object.freeze([
  Object.freeze({id:'calendar.draft',kind:'draft',permission:'confirm-before-save'}),
+ Object.freeze({id:'tasks.draft',kind:'draft',permission:'confirm-before-save'}),
+ Object.freeze({id:'document.draft',kind:'draft',permission:'review-before-export'}),
  Object.freeze({id:'notebook.draft',kind:'draft',permission:'confirm-before-save'}),
  Object.freeze({id:'mail.draft',kind:'draft',permission:'confirm-before-send'}),
  Object.freeze({id:'business.research-plan',kind:'plan',permission:'review-sources'}),
@@ -15,8 +17,18 @@ export const AGENT_TOOLS=Object.freeze([
 ]);
 
 const FORBIDDEN=/(?:оплат[иь]|заплат[иь]|перевед[иу]|спиши\s+деньг|удал[иь]|очист[иь]\s+(?:все|всё|данн|файл)|подпиш[ьи]\s+(?:договор|контракт)|разошли\s+всем|рассылк[ауи])/iu;
-const ACTION=/(?:созда[йть]|запланир|запиш[ьи]|состав[ьи]|подготов[ьи]|напиш[ьи]|сдела[йть]|проверь|найд[иь]|исправ[ьи]|проанализир|разработа[йть]|отправ[ьи]|покаж[ьи]|помог[иь]|хочу|нужен|нужна)/iu;
+const ACTION=/(?:созда[йть]|запланир|запиш[ьи]|состав[ьи]|подготов[ьи]|напиш[ьи]|сдела[йть]|проверь|найд[иь]|исправ[ьи]|проанализир|разработа[йть]|отправ[ьи]|покаж[ьи]|помог[иь]|добав[ьи]|поручи|постав[ьи]|хочу|нужен|нужна)/iu;
 const INTENTS=Object.freeze([
+ {id:'tasks',tool:'tasks.draft',pattern:/(?:поручени|задач[ауеи]|список\s+дел)/iu,
+  title:'Черновик поручения',steps:[
+   'Выделить конкретное действие, ответственного и срок, только если они указаны',
+   'Уточнить недостающие условия и критерий готовности, не назначая человека самостоятельно',
+   'Показать черновик дела; сохранение или назначение — только через подтверждённый обработчик']},
+ {id:'document',tool:'document.draft',pattern:/(?:документ|заявлени|доверенност|договор|служебн\w*\s+записк|отч[её]т)/iu,
+  title:'Черновик документа',steps:[
+   'Определить назначение и тип документа, сохранить указанные реквизиты',
+   'Подготовить полный текст; неизвестные реквизиты обозначить полями для заполнения',
+   'Показать текст для проверки и ручного экспорта; не утверждать, что файл создан, отправлен или подписан']},
  {id:'calendar',tool:'calendar.draft',pattern:/(?:встреч|календар|запланир|напоминани|событи)/iu,
   title:'Черновик события',steps:[
    'Уточнить дату, время, название и участников, если этих данных нет',
@@ -84,7 +96,20 @@ export function planAgentTask(message){
    steps:[],sensitive:signals.private
   });
  }
- const matched=INTENTS.find(item=>item.pattern.test(input));
+ // Prefer explicitly requested artifacts over incidental topic words.
+ const explicit=[
+  ['mail',/(?:напиши|подготовь|составь|создай|отправь)\s+(?:черновик\s+)?письмо/iu],
+  ['document',/(?:напиши|подготовь|составь|создай)\s+(?:черновик\s+)?(?:документ|заявление|доверенность|договор|отч[её]т)/iu],
+  ['tasks',/(?:создай|добавь|запиши|поставь|составь|подготовь)\s+(?:новую\s+)?(?:задачу|дело|поручение|список дел)|(?:^|\s)поручи\s/iu],
+  ['calendar',/(?:создай|добавь|запиши|запланируй)\s+(?:новую\s+)?(?:встречу|событие|напоминание)/iu],
+  ['notebook',/(?:создай|добавь|запиши|сохрани)\s+(?:новую\s+)?(?:заметку|мысль|идею)/iu]
+ ].filter(([,pattern])=>pattern.test(input));
+ if(explicit.length>1)return Object.freeze({
+  ...common(input,'clarification-needed'),intent:'multiple-tasks',tool:null,title:'Несколько поручений',
+  explanation:'В запросе несколько разных действий. Ни одно не выполнено.',
+  steps:['Разделить запрос на отдельные черновики для проверки'],sensitive:signals.private
+ });
+ const matched=explicit.length===1?INTENTS.find(item=>item.id===explicit[0][0]):INTENTS.find(item=>item.pattern.test(input));
  if(!matched){
   return Object.freeze({
    ...common(input,'clarification-needed'),
