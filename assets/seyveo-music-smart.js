@@ -997,18 +997,17 @@
   function ensureRouteDialog(){
    if(routeDialog)return;
    routeDialog=d.createElement('dialog');routeDialog.id='svSharedAudioOutput';routeDialog.setAttribute('aria-labelledby','svSharedAudioOutputTitle');
-   routeDialog.innerHTML='<div class="sv-route-sheet"><header><span class="sv-route-grip"></span><h2 id="svSharedAudioOutputTitle">Выход звука</h2><button type="button" class="sv-route-close" aria-label="Закрыть">'+glyph('close')+'</button></header><div class="sv-route-body"></div><p class="sv-route-status" role="status" aria-live="polite"></p></div>';
+   routeDialog.innerHTML='<div class="sv-route-sheet"><header><button type="button" class="sv-route-grip" aria-label="Закрыть меню"><span aria-hidden="true"></span></button><h2 id="svSharedAudioOutputTitle">Выход звука</h2></header><div class="sv-route-body"></div><p class="sv-route-status" role="status" aria-live="polite"></p></div>';
    const style=d.createElement('style');style.textContent=`
    html:root body #svSharedAudioOutput{position:fixed!important;inset:auto 16px 16px auto!important;margin:0!important;padding:0!important;width:min(410px,calc(100% - 32px))!important;max-width:none!important;max-height:calc(100% - 32px)!important;border:1px solid #dfe4e6!important;border-radius:26px!important;background:#f8f9fa!important;color:#24323a!important;box-shadow:0 12px 40px #172a3826!important;overflow:hidden!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;box-sizing:border-box!important;z-index:2147483647}
    #svSharedAudioOutput:not([open]){display:none!important}#svSharedAudioOutput::backdrop{background:rgba(22,34,41,.16)}
    #svSharedAudioOutput .sv-route-sheet{display:flex;flex-direction:column;max-height:min(78vh,650px);min-height:0;padding:9px 14px 12px;box-sizing:border-box}
-   #svSharedAudioOutput header{position:relative!important;display:grid!important;grid-template-columns:1fr 44px!important;align-items:center!important;gap:6px!important;padding:12px 0 0!important;background:transparent!important;box-shadow:none!important;border:0!important;flex:0 0 auto}
-   #svSharedAudioOutput .sv-route-grip{position:absolute;top:0;left:calc(50% - 16px);width:32px;height:4px;border-radius:9px;background:#a5afb4}
+   #svSharedAudioOutput header{position:relative!important;display:grid!important;grid-template-columns:1fr!important;align-items:center!important;gap:0!important;padding:28px 0 8px!important;min-height:44px!important;box-sizing:border-box!important;background:transparent!important;box-shadow:none!important;border:0!important;flex:0 0 auto}
+   #svSharedAudioOutput .sv-route-grip{position:absolute;top:-9px;left:calc(50% - 44px);width:88px;height:36px;padding:0!important;display:grid!important;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent}#svSharedAudioOutput .sv-route-grip>span{display:block;width:32px;height:4px;border-radius:9px;background:#a5afb4;pointer-events:none}
    #svSharedAudioOutput h2{margin:0!important;padding:0 4px!important;font-size:18px!important;letter-spacing:-.025em;font-weight:650!important;color:#24323a!important}
    #svSharedAudioOutput button{font:inherit!important;cursor:pointer!important;box-sizing:border-box!important;border:0!important;border-radius:13px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transform:none!important;color:#33444b!important}
    #svSharedAudioOutput button:focus-visible{outline:2px solid #216d68!important;outline-offset:-2px}
    #svSharedAudioOutput button:disabled{opacity:.5!important;cursor:default!important}
-   #svSharedAudioOutput .sv-route-close{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;padding:0!important}
    #svSharedAudioOutput svg{width:20px!important;height:20px!important;flex:0 0 20px}
    #svSharedAudioOutput .sv-route-body{overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:none}
    #svSharedAudioOutput .sv-route-body::-webkit-scrollbar{display:none}
@@ -1029,7 +1028,11 @@
    @media(prefers-reduced-motion:no-preference){#svSharedAudioOutput[open]{animation:svRouteAppear .24s cubic-bezier(.2,.8,.25,1) both}@keyframes svRouteAppear{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}}
    `;
    d.head.append(style);d.body.append(routeDialog);routeBody=routeDialog.querySelector('.sv-route-body');routeStatus=routeDialog.querySelector('.sv-route-status');
-   routeDialog.querySelector('.sv-route-close').onclick=()=>routeDialog.close();
+   const grip=routeDialog.querySelector('.sv-route-grip');let start=null;
+   grip.onclick=()=>{if(routeDialog.open)routeDialog.close()};
+   grip.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;start={id:e.pointerId,x:e.clientX,y:e.clientY};try{grip.setPointerCapture(e.pointerId)}catch{}});
+   grip.addEventListener('pointerup',e=>{if(!start||start.id!==e.pointerId)return;const down=e.clientY-start.y,side=Math.abs(e.clientX-start.x);start=null;if(down>32&&down>side&&routeDialog.open)routeDialog.close()});
+   grip.addEventListener('pointercancel',()=>{start=null});
    routeDialog.addEventListener('click',e=>{if(e.target===routeDialog)routeDialog.close()});
    routeDialog.addEventListener('close',()=>{++routeGeneration;routeOpener?.focus?.({preventScroll:true});routeOpener=null;routeOptions={}});
   }
