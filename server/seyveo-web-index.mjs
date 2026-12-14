@@ -1,19 +1,59 @@
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {access} from 'node:fs/promises';
+import {stat} from 'node:fs/promises';
 import {join} from 'node:path';
 const run=promisify(execFile);
-let busy=false;
-export async function searchWebIndex(query,root){
- const db=join(root,'search-engine','seyveo-index.sqlite');
- try{await access(db)}catch{return {status:'unconfigured',results:[]}}
- if(busy)return {status:'busy',results:[]};
- busy=true;
- try{
-  const {stdout}=await run(process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3'),[join(root,'search-engine','index.py'),'--db',db,'search',String(query).slice(0,400)],{timeout:5000,maxBuffer:256*1024,windowsHide:true,encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}});
-  const results=JSON.parse(stdout);
-  if(!Array.isArray(results))throw Error('invalid results');
-  return {status:results.length?'ok':'empty',results};
- }catch{return {status:'unavailable',results:[]}}
- finally{busy=false}
+
+// Small, short-lived, in-memory cache. Never persisted; no timer or worker.
+// Bypass caching during SQLite WAL/journal activity or uncertain file metadata.
+export function createWebIndexSearch({runProcess=run,statFile=stat,now=Date.now}={}){
+ let busy=false;
+ let cache=new Map();
+ let lastSignature=null;
+ const TTL=10000,MAX=16;
+ async function signature(db){
+  const meta=await statFile(db,{bigint:true});
+  if(!meta.isFile())throw Error('not-a-file');
+  for(const suffix of ['-wal','-journal']){
+   try{await statFile(db+suffix);return null}
+   catch(e){if(e.code!=='ENOENT')return null}
+  }
+  return [db,meta.dev,meta.ino,meta.size,meta.mtimeNs,meta.ctimeNs].join(':');
+ }
+ return async function searchWebIndex(query,root){
+  const q=String(query??'').trim().slice(0,400);
+  if(!q)return {status:'empty',results:[]};
+  const db=join(root,'search-engine','seyveo-index.sqlite');
+  let before;
+  try{before=await signature(db)}catch(e){
+   cache.clear();lastSignature=null;
+   return {status:e.code==='ENOENT'?'unconfigured':'unavailable',results:[]};
+  }
+  if(before===null||before!==lastSignature){cache.clear();lastSignature=before}
+  const time=now();
+  for(const [key,value] of cache)if(time<value.at||time-value.at>=TTL)cache.delete(key);
+  const hit=cache.get(q);
+  if(before!==null&&hit){
+   cache.delete(q);cache.set(q,hit);
+   return JSON.parse(hit.json);
+  }
+  if(busy)return {status:'busy',results:[]};
+  busy=true;
+  try{
+   const {stdout}=await runProcess(process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3'),[join(root,'search-engine','index.py'),'--db',db,'search',q],{timeout:5000,maxBuffer:256*1024,windowsHide:true,encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+   const results=JSON.parse(stdout);
+   if(!Array.isArray(results))throw Error('invalid results');
+   const result={status:results.length?'ok':'empty',results};
+   // A concurrent replacement or import prevents cache population.
+   let after=null;
+   try{after=await signature(db)}catch{}
+   if(before!==null&&before===after&&lastSignature===before){
+    cache.set(q,{at:now(),json:JSON.stringify(result)});
+    while(cache.size>MAX)cache.delete(cache.keys().next().value);
+   }
+   return result;
+  }catch{return {status:'unavailable',results:[]}}
+  finally{busy=false}
+ };
 }
+export const searchWebIndex=createWebIndexSearch();
