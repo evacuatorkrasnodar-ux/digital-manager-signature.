@@ -74,7 +74,7 @@ function build(title,date,time,now){
 function fromPhrase(input,now=new Date()){
  if(typeof input!=='string'||input.length>700)return null;
  const phrase=input.trim().replace(/\s+/g,' ');
- const intro=/^(?:(?:сэйви|сейви|сэй|сей|seyveo|сейвео)[,!.:\s]+)?(?:пожалуйста[,\s]+)?напомни(?:те)?(?:\s+мне)?(?=\s|$|[,.!?:])/i.exec(phrase);
+ const intro=/^(?:(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo|сейвео)[,!.:\s]+)?(?:пожалуйста[,\s]+)?(?:напомни(?:те)?(?:\s+мне)?|(?:создай|добавь|запиши|поставь)\s+(?:мне\s+)?напоминание|давай\s+создадим\s+напоминание)(?=\s|$|[,.!?:])/i.exec(phrase);
  if(!intro)return null;
  const parts=parseParts(phrase.slice(intro[0].length).replace(/^[,.:!\s]+/,''),now);
  if(parts.error)return {status:'clarify',kind:'reminder',title:'',date:'',time:'',message:parts.error};
@@ -87,9 +87,17 @@ function followup(input,pending,now=new Date()){
  if(/^(?:отмена|отмени|не надо|забудь|стоп|нет|передумал(?:а)?)[.!?]?$/i.test(value))
   return {status:'cancelled',kind:'reminder',message:'Хорошо, напоминание не создаю.'};
  if(/^(?:добавь|запиши|создай|поставь|открой|покажи|привет|спасибо)(?=\s|$)/i.test(value))return null;
- const cleaned=value.replace(/^(?:(?:нет[,\s]+|лучше\s+|тогда\s+)){1,3}/iu,'');
- const parts=parseParts(cleaned,now,true);
- if(parts.error)return {status:'clarify',kind:'reminder',title:pending.title,date:pending.date||'',time:pending.time||'',message:parts.error};
+ const cleaned=value.replace(/^(?:(?:нет[,\s]+|лучше[,\s]+|тогда[,\s]+|давай[,\s]+|все-таки[,\s]+|всё-таки[,\s]+)){1,3}/iu,'').trim();
+ // A name change is explicit and never silently replaces the old reminder.
+ const rename=cleaned.match(/^(?:(?:измени|поменяй|исправь)\s+(?:название|текст)|переименуй(?:\s+напоминание)?|назови(?:\s+напоминание)?)(?:\s*:\s*|\s+(?:на\s+)?|$)(.*)$/iu);
+ if(rename){
+  const title=rename[1].trim().replace(/^[«"]|[»"]$/gu,'').trim();
+  if(!title||title.length>140)return {status:'clarify',kind:'reminder',title:'',date:pending.date||'',time:pending.time||'',message:'О чём теперь напомнить?'};
+  return build(title,pending.date||'',pending.time||'',now);
+ }
+ const field=cleaned.replace(/^(?:(?:измени|поменяй|исправь)\s+(?:дату|время)(?:\s+на)?|(?:дата|время)\s*:)(?:\s+|$)/iu,'').trim();
+ const parts=parseParts(field,now,true);
+ if(parts.error)return {status:'clarify',kind:'reminder',title:pending.title,date:pending.date||'',time:pending.time||'',needsCorrection:true,message:parts.error};
  let title=pending.title;
  if(!title&&parts.rest){
   // A bounded infinitive or explicit "про ..." answer, not an arbitrary command.
@@ -97,7 +105,10 @@ function followup(input,pending,now=new Date()){
   const action=/^(?:позвонить|купить|забрать|отправить|проверить|оплатить|встретить|встретиться|сделать|записаться|заполнить|забронировать|посетить|сходить|принять|выпить|подготовить|поговорить|прочитать|завершить|покормить|вынести|помыть)(?:\s+.+)?$/iu.test(parts.rest);
   if(!explicit&&!action)return null;
   title=explicit?explicit[1]:parts.rest;
- }else if(parts.rest||!parts.recognized)return null;
+ }else if(parts.rest||!parts.recognized){
+  if(field!==value)return {status:'clarify',kind:'reminder',title:pending.title,date:pending.date||'',time:pending.time||'',needsCorrection:true,message:'Уточни новую дату или время.'};
+  return null;
+ }
  return build(title,parts.date||pending.date||'',parts.time||pending.time||'',now);
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={parseParts,fromPhrase,followup};
