@@ -1,4 +1,4 @@
-"""V156 experimental quality audit. No production index or ranking changes."""
+"""V157 expanded quality audit. No production index or ranking changes."""
 import argparse
 import hashlib
 import json
@@ -6,6 +6,7 @@ import os
 import re
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlsplit
@@ -47,9 +48,13 @@ def clean_record(url, raw, stamps):
 def unique_rows(rows):
     """Only merge same-origin, same-title, same-text captures in this pilot."""
     seen, out, aliases = {}, [], []
+    def normalized(value):
+        return unicodedata.normalize("NFC", " ".join(value.split()))
     for row in rows:
-        key = (urlsplit(row["url"]).netloc,
-               hashlib.sha256(json.dumps([row["title"],row["text"]],
+        parsed = urlsplit(row["url"])
+        # Preserve query parameters and case-sensitive content differences.
+        key = (parsed.scheme, parsed.netloc, parsed.query,
+               hashlib.sha256(json.dumps([normalized(row["title"]),normalized(row["text"])],
                          ensure_ascii=False).encode("utf-8")).digest())
         if key in seen:
             aliases.append({"duplicate": row["url"], "kept": seen[key]})
@@ -106,15 +111,66 @@ def selftest(root):
     assert not search(str(db),"zzqnotfoundx")
     return {"ok":True,"russian_queries":checks,"scope":"local constructed HTML fixtures, not a Russian website"}
 
+def extended_test(root):
+    db = root/"extended.sqlite"
+    docs = [
+        ("sound","Домашняя акустика","Настройка домашней акустики и звука"),
+        ("music","Музыка","Музыка и музыкальные инструменты"),
+        ("calc","Расчёт мощности","Расчёт мощности усилителя"),
+        ("sqlite","SQLite JSON","База данных SQLite JSON"),
+        ("map","Карта","Карта местности"),
+        ("karma","Карма","Карма и философия"),
+        ("literal","ghbdtn","ghbdtn exact identifier"),
+        ("history","История России","История России и архивы")
+    ]
+    write_index(db,[{"url":"https://example.org/"+u,"title":t,"text":b} for u,t,b in docs])
+    cases=[
+        ("домашняя акустика","sound",None,False),
+        ("музыка","music",None,False),
+        ("история России","history",None,False),
+        ("расчет мощности","calc",None,False),
+        ("SQLite JSON","sqlite",None,False),
+        ("frecnbrf","sound","акустика",False),
+        ("vepsrf","music","музыка",False),
+        ("ыйдшеу","sqlite","sqlite",False),
+        ("акустка","sound","акустика",False),
+        ("акуситка","sound","акустика",False),
+        ("акусттика","sound","акустика",False),
+        ("sqltie JSON","sqlite","sqlite json",False),
+        ("ghbdtn","literal",None,False),
+        ("SQLite JSON unknownterm","sqlite",None,True),
+        ("карпа",None,None,False),
+        ("zzqnotfoundx",None,None,False),
+        ("!!!",None,None,False)
+    ]
+    results=[]
+    for q, target, corrected, partial in cases:
+        found=exact_title_first(search(str(db),q),q)
+        row=found[0] if found else None
+        actual=row["url"].rsplit("/",1)[-1] if row else None
+        passed=(actual==target and (row is None or
+            (row.get("corrected_query")==corrected and bool(row.get("partial"))==partial)))
+        results.append({"query":q,"expected":target,"actual":actual,
+                        "expected_correction":corrected,"correction":row.get("corrected_query") if row else None,
+                        "partial":row.get("partial") if row else None,"ok":passed})
+    a={"url":"https://example.org/a","title":"Расчёт","text":"Точный текст"}
+    variants=[a,dict(a,url="https://example.org/copy",text="Точный   текст"),
+              dict(a,url="https://example.org/a?id=2"),dict(a,url="https://example.org/other",text="точный текст")]
+    kept,aliases=unique_rows(variants)
+    assert len(kept)==3 and len(aliases)==1
+    return {"passed":sum(x["ok"] for x in results),"total":len(results),
+            "cases":results,"duplicate_guards":True,"scope":"constructed independent fixtures"}
+
 def audit(seed, queries, demo):
-    report={"version":"V156","site":urlsplit(seed).netloc,"ok":False,
+    report={"version":"V157","site":urlsplit(seed).netloc,"ok":False,
             "production_changed":False,"errors":[],"queries":[]}
     original=crawler.page_record
     captures={}
     try:
-        with tempfile.TemporaryDirectory(prefix="seyveo-v156-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="seyveo-v157-") as tmp:
             root=Path(tmp)
             report["offline"]=selftest(root)
+            report["extended_offline"]=extended_test(root)
             def capture(url,raw,stamps):
                 row,links=original(url,raw,stamps)
                 try:
@@ -122,10 +178,10 @@ def audit(seed, queries, demo):
                 except (ValueError,UnicodeError):
                     candidate=None
                 captures[url]=candidate or row
-                print("Captured",len(captures),"/ 30",flush=True)
+                print("Captured",len(captures),"/ 100",flush=True)
                 return row,links
             with patch.object(crawler,"page_record",capture):
-                report["crawl"]=run(seed,root/"baseline",max_pages=30,delay=2)
+                report["crawl"]=run(seed,root/"baseline",max_pages=100,delay=2)
             with (root/"baseline"/"pages.jsonl").open(encoding="utf-8") as f:
                 baseline=[json.loads(line) for line in f]
             cleaned=[captures[row["url"]] for row in baseline]
@@ -137,7 +193,7 @@ def audit(seed, queries, demo):
                 "after_text_chars":sum(len(r["text"]) for r in deduped),
                 "before_index_bytes":report["crawl"]["database_bytes"],"after_index_bytes":db.stat().st_size,
                 "live_cyrillic_pages":sum(bool(re.search("[а-яёА-ЯЁ]",r["text"])) for r in deduped)}
-            expected={"books":"books_1","music":"music_14","travel":"travel_2","science":"science_22"}
+            expected={"books":"books_1","music":"music_14","travel":"travel_2","science":"science_22","science fiction":"science-fiction_16","history":"history_32","sports and games":"sports-and-games_17","historical fiction":"historical-fiction_4","parenting":"parenting_28","religion":"religion_12","art":"art_25","business":"business_35"}
             for q in queries:
                 t=time.perf_counter()
                 before=search(str(root/"baseline"/"seyveo-index.sqlite"),q)
@@ -154,7 +210,9 @@ def audit(seed, queries, demo):
                     "expected_category":target,"expected_page_captured":present,
                     "before_top1_correct":bool(before and "/"+target+"/" in before[0]["url"]) if present else None,
                     "after_top1_correct":bool(after and "/"+target+"/" in after[0]["url"]) if present else None})
-            report["ok"]=True
+            assessed=[q for q in report["queries"] if q["expected_page_captured"]]
+            report["top1"]={"assessed":len(assessed),"before":sum(q["before_top1_correct"] for q in assessed),"after":sum(q["after_top1_correct"] for q in assessed)}
+            report["ok"]=report["extended_offline"]["passed"]==report["extended_offline"]["total"]
             report["note"]="Audit completed; quality metrics are observations, not a guarantee of relevance. No publication."
     except Exception as exc:
         report["errors"].append(type(exc).__name__+": "+str(exc))
@@ -166,8 +224,8 @@ if __name__=="__main__":
     args=p.parse_args()
     if not args.books_demo:
         p.error("Use --books-demo for this explicit sandbox test")
-    report=audit("https://books.toscrape.com/",["books","music","travel","science","history","zzqnotfoundx"],True)
-    path=Path("SEYVEO_Browser_V156_audit.json")
+    report=audit("https://books.toscrape.com/",["books","music","travel","science","history","science fiction","sports and games","historical fiction","parenting","religion","art","business","travel books","science books","zzqnotfoundx"],True)
+    path=Path("SEYVEO_Browser_V157_audit.json")
     path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("Report: "+str(path.resolve()))
     raise SystemExit(0 if report["ok"] else 1)
