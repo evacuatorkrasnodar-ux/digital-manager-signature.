@@ -329,6 +329,30 @@ def search(db, query, limit=20):
             item["corrected_query"] = corrected_query
     return selected
 
+def serve(db):
+    """Bounded line protocol on private subprocess pipes; no network listener."""
+    import sys
+    stream = sys.stdin.buffer
+    while True:
+        line = stream.readline(8193)
+        if not line:
+            return
+        if len(line) > 8192 or not line.endswith(b"\n"):
+            return
+        try:
+            q = json.loads(line.decode("utf-8"))
+            if not isinstance(q, str) or not q.strip() or len(q) > 400:
+                raise ValueError("invalid query")
+            result = search(db, q)
+            payload = json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            if len(payload) > 256 * 1024:
+                raise ValueError("response too large")
+            sys.stdout.buffer.write(payload + b"\n")
+            sys.stdout.buffer.flush()
+        except (ValueError, sqlite3.Error, UnicodeError, RecursionError):
+            return
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", default="seyveo-index.sqlite")
@@ -336,6 +360,7 @@ if __name__ == "__main__":
     b = sub.add_parser("build")
     b.add_argument("source")
     sub.add_parser("compact", help="offline index maintenance; back up first")
+    sub.add_parser("serve", help="private subprocess line protocol")
     q = sub.add_parser("search")
     q.add_argument("query")
     q.add_argument("--limit", type=int, default=20)
@@ -344,5 +369,7 @@ if __name__ == "__main__":
         build(args.db,args.source)
     elif args.command == "compact":
         compact(args.db)
+    elif args.command == "serve":
+        serve(args.db)
     else:
         print(json.dumps(search(args.db,args.query,args.limit),ensure_ascii=False,indent=2))
