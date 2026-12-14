@@ -163,5 +163,37 @@ class IndexTests(unittest.TestCase):
             with sqlite3.connect(db) as conn:
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0],1)
 
+    def test_compact_preserves_results_and_rowids(self):
+        from index import compact
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d)/"index.sqlite")
+            source = Path(d)/"pages.jsonl"
+            def add(rows):
+                source.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
+                build(db,source)
+            add([{"url":"https://example.org/a","title":"Acoustic setup","text":"oldword "*1000},
+                 {"url":"https://example.org/b","title":"Music","text":"acoustic music"}])
+            add([{"url":"https://example.org/a","title":"Acoustic setup","text":"newword"}])
+            queries = ["acoustic","newword","oldword","acoustic unknown"]
+            before = [search(db,q) for q in queries]
+            with sqlite3.connect(db) as conn:
+                rowids = conn.execute("SELECT rowid,url FROM pages ORDER BY rowid").fetchall()
+            compact(db)
+            self.assertEqual([search(db,q) for q in queries],before)
+            with sqlite3.connect(db) as conn:
+                self.assertEqual(conn.execute("SELECT rowid,url FROM pages ORDER BY rowid").fetchall(),rowids)
+                self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0],"ok")
+            add([{"url":"https://example.org/a","title":"Updated","text":"aftercompact"}])
+            self.assertEqual(search(db,"aftercompact")[0]["url"],"https://example.org/a")
+            self.assertEqual(search(db,"newword"),[])
+
+    def test_compact_missing_database_is_not_created(self):
+        from index import compact
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"missing.sqlite"
+            with self.assertRaises(sqlite3.OperationalError):
+                compact(path)
+            self.assertFalse(path.exists())
+
 if __name__ == "__main__":
     unittest.main()
