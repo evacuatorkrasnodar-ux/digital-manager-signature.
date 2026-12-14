@@ -16,7 +16,7 @@ export async function knowledgeBridge(query,root,{lookup=searchWebIndex}={}){
  const sources=[],seen=new Set();
  if(found?.status==='ok'&&Array.isArray(found.results)){
   for(const row of found.results.slice(0,20)){
-   if(!row||row.partial!==false||typeof row.url!=='string'||row.url.length>8192||/[\s\u0000-\u001f\u007f]/u.test(row.url))continue;
+   if(!row||row.partial!==false||row.corrected_query||typeof row.url!=='string'||row.url.length>8192||/[\s\u0000-\u001f\u007f]/u.test(row.url))continue;
    let url;
    try{url=new URL(row.url)}catch{continue}
    if(url.protocol!=='https:'||url.username||url.password)continue;
