@@ -1,5 +1,7 @@
 // V146: explicit, local-only performance audit. Never reads the production index.
 import {createFreeBrowserServer} from './free-browser.mjs';
+import {createWebIndexSearch} from './seyveo-web-index.mjs';
+import {createAdaptiveRunner} from './seyveo-adaptive-runner.mjs';
 import {mkdtemp, mkdir, copyFile, writeFile, rm, stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, dirname, resolve} from 'node:path';
@@ -11,9 +13,9 @@ import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V147_audit.json'));
+const reportPath=resolve(process.argv[2]||join(repo,'SEYVEO_Browser_V148_audit.json'));
 const python=process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3');
-const report={version:'V147',date:new Date().toISOString(),node:process.version,platform:process.platform,
+const report={version:'V148',date:new Date().toISOString(),node:process.version,platform:process.platform,
  scope:'Synthetic local index, HTTP loopback; Node memory/CPU excludes Python child, GUI and graphics.',tests:[],metrics:{},errors:[]};
 function run(label,exe,args,cwd=repo){
  console.log(label+' ...');
@@ -28,7 +30,7 @@ function sample(values){
  return {n:sorted.length,p50Ms:percentile(.5),p95Ms:percentile(.95),maxMs:percentile(1)};
 }
 function memory(){const m=process.memoryUsage();return {rssBytes:m.rss,heapUsedBytes:m.heapUsed,externalBytes:m.external}}
-let root,server,agent;
+let root,server,agent,adaptive;
 try{
  run('Node regression',process.execPath,['--test','server/free-browser-memory.test.mjs','server/tests/seyveo-web-index.test.mjs']);
  run('Python index regression',python,['-m','unittest','test_index.py'],join(repo,'search-engine'));
@@ -113,12 +115,58 @@ try{
  assert.equal(inside.length,terms.length);assert.ok(inside.every(x=>Number.isFinite(x)&&x>=0));
  report.metrics.pythonProfile={startupOnly:sample(startup),startupAndImport:sample(importOnly),standaloneSearchCLI:sample(cli),searchInsideStartedPython:sample(inside),note:'Separate measurements; differences between medians are approximate. OS file cache may already be warm.'};
  report.tests.push({label:'Python profiling assertions',ok:true});
+ console.log('V148 adaptive search comparison ...');
+ // Use the actual interpreter, not the Windows launcher, for reliable PID/exit tracking.
+ const executable=timedPython(['-c','import sys; print(sys.executable)']).stdout.trim();
+ assert.ok(executable);
+ adaptive=createAdaptiveRunner({idleMs:10000});
+ const candidate=createWebIndexSearch({runProcess:(_exe,args,opts)=>adaptive.run(executable,args,opts)});
+ const original=createWebIndexSearch();
+ const baseline=[];
+ for(const term of terms)baseline.push(await original(term,root));
+ agent.destroy();
+ await new Promise(ok=>server.close(ok));
+ server=createFreeBrowserServer({root,port:0,lookup:candidate});
+ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok)});
+ agent=new Agent({keepAlive:true,maxSockets:1});
+ const candidateTimes=[];
+ const beforeAdaptive=memory();
+ for(let i=0;i<terms.length;i++){
+  const t=performance.now(),res=await send('/api/seyveo-web-index-search',{body:{message:terms[i]}});
+  candidateTimes.push(performance.now()-t);
+  assert.equal(res.status,200);
+  const {external,...actual}=JSON.parse(res.body.toString('utf8'));
+  assert.deepEqual(actual,baseline[i]);
+ }
+ const worker=adaptive.stats();
+ assert.equal(worker.launches,1);assert.ok(worker.active&&worker.pid);
+ let workerRss=null;
+ if(process.platform==='win32'){
+  const mem=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command','(Get-Process -Id '+worker.pid+').WorkingSet64'],{encoding:'utf8',timeout:4000,windowsHide:true});
+  if(mem.status===0&&/^\d+$/.test(mem.stdout.trim()))workerRss=Number(mem.stdout.trim());
+ }else if(process.platform==='linux'){
+  try{const {readFile}=await import('node:fs/promises');const m=/^VmRSS:\s+(\d+) kB/m.exec(await readFile('/proc/'+worker.pid+'/status','utf8'));if(m)workerRss=Number(m[1])*1024}catch{}
+ }
+ report.metrics.adaptive={coldFirstMs:Math.round(candidateTimes[0]*100)/100,
+  newQueriesAfterStart:sample(candidateTimes.slice(1)),allNewQueries:sample(candidateTimes),
+  workerLaunches:worker.launches,pythonWorkingSetBytes:workerRss,nodeBefore:beforeAdaptive,nodeAfter:memory(),
+  resultParity:terms.length,notes:'Python working set is a point-in-time measurement, not peak. First query includes process startup.'};
+ await new Promise(ok=>setTimeout(ok,11000));
+ assert.equal(adaptive.stats().active,false);
+ assert.equal(adaptive.stats().pid,null);
+ const restart=await send('/api/seyveo-web-index-search',{body:{message:terms[0]}});
+ assert.equal(restart.status,200);
+ assert.equal(adaptive.stats().launches,2);
+ report.metrics.adaptive.idleShutdownAndRestart=true;
+ await adaptive.close();
+ report.tests.push({label:'Adaptive worker parity, reuse and restart assertions',ok:true});
 }catch(e){report.errors.push(String(e?.message||e));console.error(e)}
 finally{
+ await adaptive?.close();
  agent?.destroy();
  if(server?.listening)await new Promise(ok=>server.close(ok));
  if(root)await rm(root,{recursive:true,force:true}).catch(e=>report.errors.push(String(e)));
- report.ok=report.errors.length===0&&report.tests.length===5&&report.tests.every(t=>t.ok);
+ report.ok=report.errors.length===0&&report.tests.length===6&&report.tests.every(t=>t.ok);
  await writeFile(reportPath,JSON.stringify(report,null,2)+'\n','utf8');
  console.log('Report: '+reportPath);process.exitCode=report.ok?0:1;
 }
