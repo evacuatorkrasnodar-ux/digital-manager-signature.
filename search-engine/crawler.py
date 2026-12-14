@@ -2,6 +2,7 @@
 import argparse
 import collections
 import json
+import math
 import time
 import urllib.parse as u
 import urllib.request as req
@@ -193,7 +194,14 @@ def new_snapshot(output):
         Path(output).unlink(missing_ok=True)
         raise
 
-def refresh(seed, previous, output, max_pages, delay):
+def fresh_capture(record, now, min_age):
+    """Use only successful capture/check timestamps, never future dates."""
+    stamp = record.get("checked_at", record.get("fetched_at"))
+    return (min_age is not None and type(stamp) in (int, float)
+            and math.isfinite(stamp) and 0 < stamp <= now
+            and now - stamp < min_age)
+
+def refresh(seed, previous, output, max_pages, delay, min_age=None):
     """Refresh a bounded list of existing captures, writing a complete new
     snapshot. On 304, preserve the original text and capture date. On a
     failed/blocked request retain the old capture unchanged. Never overwrite
@@ -206,8 +214,12 @@ def refresh(seed, previous, output, max_pages, delay):
         raise ValueError("An authorized HTTPS seed is required")
     if Path(previous).resolve() == Path(output).resolve():
         raise ValueError("Output must be a separate new file")
+    if min_age is not None and (not math.isfinite(min_age) or not 0 <= min_age <= 30*86400):
+        raise ValueError("min_age must be between zero and 30 days")
     policy, delay = load_policy(origin, delay)
     counts = {"updated": 0, "unchanged": 0, "retained": 0}
+    if min_age is not None:
+        counts["fresh"] = 0
     seen = set()
     with open(previous, "rb") as source, new_snapshot(output) as dest:
         for record in _bounded_records(source):
@@ -220,7 +232,11 @@ def refresh(seed, previous, output, max_pages, delay):
                              and not p.fragment and policy.can_fetch(AGENT, url))
             except (ValueError, UnicodeError):
                 permitted = False
-            if not permitted or url in seen or len(seen) >= max_pages:
+            if not permitted or url in seen:
+                counts["retained"] += 1
+            elif fresh_capture(record, time.time(), min_age):
+                counts["fresh"] += 1
+            elif len(seen) >= max_pages:
                 counts["retained"] += 1
             else:
                 seen.add(url)
@@ -234,12 +250,16 @@ def refresh(seed, previous, output, max_pages, delay):
                     raw, mime, stamps = fetch(url, delay, html_only=True, conditional=conditional)
                     if mime == "text/html":
                         record, _ = page_record(url, raw, stamps)
+                        if min_age is not None:
+                            record["checked_at"] = record["fetched_at"]
                         counts["updated"] += 1
                     else:
                         counts["retained"] += 1
                 except HTTPError as exc:
                     exc.close()
                     if exc.code == 304 and conditional:
+                        if min_age is not None:
+                            record["checked_at"] = time.time()
                         counts["unchanged"] += 1
                     elif exc.code in (429, 503):
                         # The incomplete output is removed by new_snapshot.
@@ -258,9 +278,12 @@ if __name__ == "__main__":
     parser.add_argument("--max-pages", type=int, default=30)
     parser.add_argument("--delay", type=float, default=2)
     parser.add_argument("--refresh-from", help="previous JSONL snapshot; requires a new output file")
+    parser.add_argument("--min-age", type=float, help="skip recently verified captures for this many seconds (0..2592000; refresh only)")
     args = parser.parse_args()
     limit, delay = max(1, min(args.max_pages, 1000)), max(2, args.delay)
+    if args.min_age is not None and not args.refresh_from:
+        parser.error("--min-age requires --refresh-from")
     if args.refresh_from:
-        print(json.dumps(refresh(args.seed, args.refresh_from, args.output, limit, delay)))
+        print(json.dumps(refresh(args.seed, args.refresh_from, args.output, limit, delay, min_age=args.min_age)))
     else:
         crawl(args.seed, args.output, limit, delay)
