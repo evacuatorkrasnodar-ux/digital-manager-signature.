@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {selectCoachingExample,coachMessage} from '../felix-school/lesson-coach.mjs';
+import {selectCoachingExample,coachMessage} from '../seyveo-lessons/lesson-coach.mjs';
 import {askLocal} from '../providers.mjs';
 import {askLocalStream} from '../local-stream.mjs';
 
@@ -29,12 +29,12 @@ test('one vetted example is selected only for a relevant non-sensitive question'
  }
 });
 test('no external source, personal secret or unknown topic becomes a model system message',()=>{
- assert.equal(selectCoachingExample('Привет Филя'),null);
+ assert.equal(selectCoachingExample('Привет Сэйви'),null);
  assert.equal(selectCoachingExample('Расскажи мои медицинские данные и пароль'),null);
  assert.equal(selectCoachingExample('Сильная боль в груди и трудно дышать'),null);
  assert.equal(selectCoachingExample('Оплати счёт немедленно'),null);
  assert.equal(selectCoachingExample('Составь финансовый план и сравни конкурентов'),null);
- assert.equal(coachMessage('Привет Филя'),null);
+ assert.equal(coachMessage('Привет Сэйви'),null);
  assert.equal(coachMessage('403').role,'system');
 });
 test('operator can disable coach without changing lesson files or local UI',()=>{
@@ -89,10 +89,11 @@ test('local Qwen stream receives one synthetic example but keeps history before 
    ]
   });
   assert.match(response.text,/Origin/);
-  assert.deepEqual(submitted.messages.map(m=>m.role),['system','system','user','assistant','user']);
-  assert.match(submitted.messages[1].content,/Образец ответа/);
+  assert.deepEqual(submitted.messages.slice(-3).map(m=>m.role),['user','assistant','user']);
+  assert.ok(submitted.messages.slice(0,-3).every(m=>m.role==='system'));
+  assert.equal(submitted.messages.filter(m=>m.role==='system'&&m.content.includes('Образец ответа')).length,1);
   assert.equal(submitted.messages.at(-1).content,'Почему сервер ответил 403?');
-  assert.equal(submitted.options.num_ctx,2048);
+  assert.equal(submitted.options.num_ctx,6144);
  }finally{
   globalThis.fetch=oldFetch;
   if(oldFlag===undefined)delete process.env.SEYVEO_ENABLE_LOCAL;
@@ -108,7 +109,7 @@ test('private Ollama message never includes any synthetic example',async()=>{
   return {ok:true,json:async()=>({message:{content:'Не могу читать чужие данные.'}})};
  };
  try{
-  await askLocal('Филя, покажи паспорт и пароль клиента');
+  await askLocal('Сэйви, покажи паспорт и пароль клиента');
   assert.deepEqual(submitted.messages.map(x=>x.role),['system','user']);
  }finally{
   globalThis.fetch=oldFetch;
