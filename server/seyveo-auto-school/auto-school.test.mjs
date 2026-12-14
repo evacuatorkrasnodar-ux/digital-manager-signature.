@@ -306,15 +306,34 @@ test('Progress command reads the store without calling Ollama',async()=>{
 test('Batch runs checkpoint after each session and continue numbering',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'seyveo-batch-'));
  try{
- const numbers=[];
+ const numbers=[],topics=[];
  const mock={models:{teacher:'teacher',student:'student',examiner:'examiner'},verifyInstalled:async()=>true,
  teacherJson:async prompt=>{
- const n=Number(prompt.match(/Номер вариации: (\d+)/)?.[1]);numbers.push(n);
+ const n=Number(prompt.match(/Номер вариации: (\d+)/)?.[1]);numbers.push(n);topics.push(prompt.match(/"topic":"([^"]+)"/)[1]);
  return {topic:prompt.match(/"topic":"([^"]+)"/)[1],question:'Как дела, вариант '+n+'?',reference_answer:'Всё хорошо, спасибо!',criteria:['Ответить естественно','Ответить на вопрос']};
  },examinerJson:async()=>perfect,studentText:async()=> 'Всё хорошо, спасибо!'};
  const out=await run(['--count=2','--batches=2'],{output:()=>{},createClient:()=>mock,createStore:()=>createSchoolStore({dir})});
- assert.equal(out.batchesCompleted,2);assert.deepEqual(numbers,[1,2,3,4]);
+ assert.equal(out.batchesCompleted,2);assert.deepEqual(numbers,[1,2,3,4]);assert.deepEqual(topics,CONVERSATION.slice(0,4).map(x=>x.id));
  const state=await createSchoolStore({dir}).load();assert.equal(state.totalAttempts,4);
+ assert.equal(state.examOutcomesByTopic['ru-natural'].passed,1);
+ assert.equal(state.examOutcomesByTopic['ru-context'].passed,1);
  assert.match(await readFile(out.storage.progressFile,'utf8'),/Попыток экзамена в локальном журнале: 4/);
  }finally{await rm(dir,{recursive:true,force:true})}
+});
+
+test('short resumed sessions visit every conversation subject',async()=>{
+ const visited=[],numbers=[];
+ for(let offset=0;offset<8;offset+=2){
+  const result=await runAutonomousSchool({track:'conversation',sequenceStart:offset,count:2,
+   generate:async(topic,n)=>{visited.push(topic.id);numbers.push(n);return {topic:topic.id,question:'Вопрос '+n,reference_answer:'Естественный ответ.',criteria:['Ответить по смыслу','Не выдумывать факты']}},
+   grade:async()=>perfect,studentAnswer:async()=> 'Естественный ответ.'});
+  assert.equal(result.processed,2);
+ }
+ assert.deepEqual(visited,CONVERSATION.map(x=>x.id));
+ assert.deepEqual(numbers,[1,2,3,4,5,6,7,8]);
+});
+test('observer failure is not counted as another exam',async()=>{
+ let seen=0;
+ await assert.rejects(()=>runAutonomousSchool({count:1,generate:async()=>sample,grade:async()=>perfect,studentAnswer:async()=>sample.reference_answer,onResult:()=>{seen++;throw Error('observer-failed')}}),/observer-failed/);
+ assert.equal(seen,1);
 });
