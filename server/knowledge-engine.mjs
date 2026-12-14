@@ -34,6 +34,7 @@ function chunkWords(chunk){
  if(!tokens){tokens=words(chunk.text+' '+chunk.title);tokenCache.set(chunk,tokens);}
  return tokens;
 }
+export function canRetrieveKnowledge(query){return typeof query==='string'&&query.length<=4000&&words(query).size>=2;}
 export function retrieveKnowledge(query,chunks,{limit=3}={}){
  if(typeof query!=='string'||query.length>4000||!Array.isArray(chunks))throw Error('invalid-query');
  const q=words(query);
