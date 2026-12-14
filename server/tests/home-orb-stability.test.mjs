@@ -3,72 +3,57 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {Script} from 'node:vm';
 import {adaptOriginalHome} from '../real-app-local.mjs';
-
 const read=path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
 
-test('Home reserves the async weather row before rendering Sayvi',async()=>{
-  const [home,weather,styles]=await Promise.all([
-    read('assets/seyveo-sayvi-handoff-demo.js'),
-    read('assets/seyveo-weather-brief.js'),
-    read('assets/seyveo-sayvi-handoff-demo.css')
-  ]);
-  assert.match(home,/cluster\.insertAdjacentElement\('afterend',slot\)/);
-  assert.match(weather,/if\(slot\)slot\.appendChild\(button\)/);
-  assert.match(styles,/\.sv-home-weather-slot\{[\s\S]*?height:40px/);
-  assert.doesNotMatch(styles,/transition:width 1\.2s/);
-  new Script(home);
-  new Script(weather);
+test('Home keeps one fixed weather row and recovers positioning on Safari resume',async()=>{
+ const [home,weather,styles]=await Promise.all([read('assets/seyveo-sayvi-handoff-demo.js'),read('assets/seyveo-weather-brief.js'),read('assets/seyveo-weather-brief.css')]);
+ new Script(home);new Script(weather);
+ assert.match(weather,/button\.id='svSayviHomeWeather'/);
+ assert.match(weather,/if\(message\)message\.insertAdjacentElement\('afterend',button\)/);
+ assert.match(styles,/#homePage #svSayviHomeWeather:not\(\[hidden\]\)\{[\s\S]*?min-height:52px!important;height:52px!important/);
+ assert.match(weather,/if\(button\.style\.getPropertyValue\('--sv-home-weather-top'\)!==relativeTop\)/);
+ assert.match(weather,/if\(placeFrame\)return/);
+ const begin=weather.indexOf('const resumeHomeWeather=');
+ const end=weather.indexOf("button.addEventListener('click'",begin);
+ assert.ok(begin>=0&&end>begin);
+ const harness=new Script('let hidden=false, syncs=0, places=0, placeFrame=7, homeRootFrame=8;'+
+  'const cancelled=[], events={}; const sync=()=>syncs++,schedulePlace=()=>places++;'+
+  'const cancelAnimationFrame=id=>cancelled.push(id);'+
+  'const window={addEventListener:(name,fn)=>events[name]=fn};'+
+  'const document={get hidden(){return hidden},addEventListener:(name,fn)=>events[name]=fn};'+
+  weather.slice(begin,end)+
+  "events.pagehide();hidden=true;events.pageshow();hidden=false;events.pageshow();({syncs,places,placeFrame,homeRootFrame,cancelled})");
+ const result=harness.runInNewContext({});
+ assert.equal(result.syncs,1);assert.equal(result.places,1);
+ assert.equal(result.placeFrame,0);assert.equal(result.homeRootFrame,0);
+ assert.equal(Array.from(result.cancelled).join(','),'7,8');
+ assert.match(weather,/window\.visualViewport\?\.addEventListener\('resize',schedulePlace/);
 });
 
-test('Launch logo waits for Home scene, and local voice bridge survives',async()=>{
-  const [html,brand,homeCss,homeJs]=await Promise.all([
-    read('index.html'),read('assets/brand-signature.css'),
-    read('assets/seyveo-sayvi-handoff-demo.css'),
-    read('assets/seyveo-sayvi-handoff-demo.js')
-  ]);
-  assert.match(html,/seyveo:cinema-opening/);
-  assert.match(html,/seyveo:cinema-finished/);
-  assert.match(html,/homeLaunchLogoShown=showBrandSignature\('launch'\)/);
-  assert.match(html,/sv-home-launch-logo-visible/);
-  assert.match(brand,/sv-sayvi-home-cards:not\(\.sv-home-launch-logo-visible\)/);
-  assert.match(brand,/#homePage #signal\.is-pearl \.brand-lockup\{\s*transform:scale\(1\)/);
-  assert.match(html,/\.brand-mark\{\s*animation:cinema-mark 5\.2s/);
-  assert.match(html,/\.brand-word\{\s*animation:cinema-word 5\.2s/);
-  assert.match(html,/\.brand-specialty\{\s*animation:cinema-specialty 5\.2s/);
-  assert.doesNotMatch(brand,/animation:cinema-(?:mark|word|specialty) 5\.4s/);
-  assert.match(brand,/Original Silk Motion \/ Pearl Mist/);
-  assert.match(homeCss,/sv-home-cinema-orb \.78s/);
-  assert.match(homeCss,/sv-home-cinema-card-rise 1\.4s \.72s/);
-  assert.match(homeCss,/sv-home-queue-preview\{[\s\S]*?animation-delay:calc\(1\.15s/);
-  assert.match(homeJs,/root\.classList\.add\('sv-home-cinematic-intro'\)/);
-  assert.match(homeJs,/remove\('sv-home-cinematic-intro'\),3100/);
-  const adapted=adaptOriginalHome(html);
-  assert.match(adapted,/window\.SEYVEO_LOCAL_VOICE_BRIDGE=phrase/);
-  for(const [,code] of adapted.matchAll(/<script(?:[^>]*)>([\s\S]*?)<\/script>/g)){
-    if(code.trim())new Script(code);
-  }
+test('Optional welcome cinema settles on Home and the private voice bridge remains available',async()=>{
+ const [html,brand,homeJs]=await Promise.all([read('index.html'),read('assets/brand-signature.css'),read('assets/seyveo-sayvi-handoff-demo.js')]);
+ assert.match(html,/id="homePage"/);assert.match(html,/id="orb"/);
+ assert.match(html,/seyveo:cinema-opening/);assert.match(html,/seyveo:cinema-finished/);
+ assert.match(html,/homeLaunchLogoShown=showBrandSignature\('launch'\)/);
+ assert.match(brand,/sv-sayvi-home-cards:not\(\.sv-home-launch-logo-visible\)/);
+ assert.match(homeJs,/duration:2600\*speed/);
+ assert.match(homeJs,/function finish\(\{spark=false,stayHome=false\}=\{\}\)/);
+ assert.match(homeJs,/root\.classList\.remove\('sv-home-launch-pending'\)/);
+ const adapted=adaptOriginalHome(html);
+ assert.match(adapted,/window\.SEYVEO_LOCAL_VOICE_BRIDGE=\(phrase,surface=null\)=>/);
+ for(const [,code] of adapted.matchAll(/<script(?:[^>]*)>([\s\S]*?)<\/script>/g))if(code.trim())new Script(code);
 });
 
-test('White PWA wakes quickly and Sayvi writes a welcome without moving Home',async()=>{
-  const [html,manifest,homeCss,homeJs]=await Promise.all([
-    read('index.html'),read('manifest.webmanifest'),
-    read('assets/seyveo-sayvi-handoff-demo.css'),
-    read('assets/seyveo-sayvi-handoff-demo.js')
-  ]);
-  const pwa=JSON.parse(manifest);
-  assert.equal(pwa.background_color,'#ffffff');
-  assert.equal(pwa.theme_color,'#ffffff');
-  assert.match(html,/data-theme="light" data-palette="white"/);
-  assert.match(html,/setTimeout\(\(\)=>document\.documentElement\.classList\.remove\('sv-cinema-boot'\),8000\)/);
-  assert.doesNotMatch(html,/setTimeout\(\(\)=>document\.documentElement\.classList\.remove\('sv-cinema-boot'\),3200/);
-  assert.match(homeJs,/const openingDuration=5700/);
-  assert.match(homeJs,/duration:2600\*speed/);
-  assert.match(homeJs,/function showHomeWelcome\(\)/);
-  assert.match(homeJs,/text:'Я Сэйви\.',kind:'name',type:89,hold:1000,erase:55/);
-  assert.match(homeJs,/text:'Рада тебя видеть!',kind:'wish',type:81/);
-  assert.match(homeJs,/const erase=\(\)=>\{/);
-  assert.match(homeJs,/renderToday\(\);\s*beginHomeGreetingLifetime\(\);\s*if\(!greetingPlayed\)showHomeWelcome\(\)/);
-  assert.match(homeCss,/\.sv-home-welcome-intro\{\s*position:absolute;inset:0/);
-  assert.match(homeCss,/sv-home-welcome-active[\s\S]*?opacity:0!important/);
-  new Script(homeJs);
+test('White standalone PWA skips the optional intro by default and respects reduced motion',async()=>{
+ const [html,manifest,homeJs]=await Promise.all([read('index.html'),read('manifest.webmanifest'),read('assets/seyveo-sayvi-handoff-demo.js')]);
+ const pwa=JSON.parse(manifest);
+ assert.equal(pwa.background_color,'#ffffff');assert.equal(pwa.theme_color,'#ffffff');
+ assert.equal(pwa.display,'standalone');assert.match(html,/data-theme="light" data-palette="white"/);
+ assert.match(homeJs,/const voiceRequested=params\.get\('sayvi-voice'\)==='1'/);
+ assert.match(homeJs,/const showCinema=atHome&&!noIntro&&voiceRequested/);
+ assert.match(homeJs,/if\(!showCinema\|\|matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\)\{finish\(\);return;\}/);
+ assert.match(homeJs,/if\(document\.hidden\)\{/);
+ assert.match(homeJs,/requestAnimationFrame\(launch\)/);
+ assert.match(homeJs,/window\.addEventListener\('pagehide',\(\)=>\{/);
+ new Script(homeJs);
 });
