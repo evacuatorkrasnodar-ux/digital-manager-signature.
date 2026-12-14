@@ -28,6 +28,7 @@ import {safePlaceQuery,searchPlace} from './seyveo-place-search.mjs';
 import {askLocalStream} from './local-stream.mjs';
 import {isDocumentWritingRequest} from './russian-writing.mjs';
 import {loadKnowledgeLibrary,retrieveKnowledge,knowledgeContext} from './knowledge-engine.mjs';
+import {referenceTopic,localReferenceAnswer} from './intelligence/local-reference.mjs';
 import {createMemoryStore,memoryContext,memoryFileLocation} from './local-memory.mjs';
 import {createDeviceSyncStore,DEVICE_SYNC_PAGE,SYNC_MAX_BYTES} from './device-sync.mjs';
 import {createSharedProfileStore,SHARED_PROFILE_PAGE} from './shared-profile.mjs';
@@ -1481,9 +1482,19 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
      'x-accel-buffering':'no'
     });
     res.flushHeaders();
+    const topic=referenceTopic(message.message,{hasImages:images.length>0,hasHistory:message.history.length>0});
+    let referenceDocs=null;
+    if(topic){
+     referenceDocs=await loadKnowledgeLibrary({directory:join(ROOT,'knowledge','approved')});
+     const reference=localReferenceAnswer(topic,referenceDocs);
+     if(reference){
+      if(!res.destroyed&&!controller.signal.aborted)res.end(JSON.stringify({type:'delta',text:reference.text})+'\n'+JSON.stringify({type:'done',source:reference.source,model:null,cloud:false,executed:false})+'\n');
+      return;
+     }
+    }
     const [facts,examples,knowledgeDocs]=await Promise.all([
      memories.list(),findApprovedExamples(message.message),
-     loadKnowledgeLibrary({directory:join(ROOT,'knowledge','approved')})
+     referenceDocs||loadKnowledgeLibrary({directory:join(ROOT,'knowledge','approved')})
     ]);
     const knowledge=knowledgeContext(retrieveKnowledge(message.message,knowledgeDocs));
     const documentMode=!images.length&&isDocumentWritingRequest(message.message);
