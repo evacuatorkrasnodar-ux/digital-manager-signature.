@@ -175,7 +175,7 @@ async function readRows(isQueue,version){
  return rows;
 }
 async function refreshTarget(){
- if(selected!=='pc'||refreshBusy||document.hidden)return;
+ if(selected!=='pc'||refreshBusy||voiceBusy||document.hidden)return;
  refreshBusy=true;const generation=epoch;
  try{
   const data=await request('connect-read');if(generation!==epoch)return;
@@ -209,9 +209,10 @@ async function dispatch(kind,value,id){
 }
 function control(kind,value,id){
  if(selected!=='pc')return false;
+ if(!current?.online){music()?.deviceMessage?.('Компьютер недоступен.');return false}
  if(kind==='seek'||kind==='volume'){
-  sliderJob={kind,value,id};clearTimeout(sliderTimer);
-  const flush=()=>{if(!sliderJob||selected!=='pc')return;if(actionBusy){sliderTimer=setTimeout(flush,150);return}const job=sliderJob;sliderJob=null;void dispatch(job.kind,job.value,job.id)};
+  sliderJob={kind,value,id:kind==='seek'?(current?.state?.trackId||''):id};clearTimeout(sliderTimer);
+  const flush=()=>{if(!sliderJob||selected!=='pc')return;if(actionBusy){sliderTimer=setTimeout(flush,150);return}const job=sliderJob;sliderJob=null;if(job.kind==='seek'&&job.id!==(current?.state?.trackId||''))return;void dispatch(job.kind,job.value,job.id)};
   sliderTimer=setTimeout(flush,180);return true;
  }
  if(actionBusy){music()?.deviceMessage?.('Предыдущая команда ещё выполняется.');return false}
@@ -294,7 +295,7 @@ home.insertBefore(entry(),home.querySelector('#svMusicWelcome')||home.firstChild
 // A remote controller is not a music source. Keep a direct player shortcut.
 const queue=$('svNowQueue'),tools=queue?.parentElement;
 if(tools){const shortcut=entry(true);shortcut.id='svNowDeviceConnect';tools.insertBefore(shortcut,queue)}
-window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,voiceCommand,deviceState,isLocalReceiver:()=>pc,receiverActive:()=>!!token,selectDevice,selectedDevice:()=>selected,targetState,control});
+window.SEYVEO_MUSIC_CONNECT=Object.freeze({open,voiceCommand,deviceState,isLocalReceiver:()=>pc,receiverActive:()=>!!token,selectDevice,selectedDevice:()=>selected,selectionVersion:()=>epoch,targetState,control});
 if(pc){
  consent=readConsent();
  window.addEventListener('storage',e=>{
