@@ -55,7 +55,7 @@ import {createSeyveoWebProvider} from './seyveo-web.mjs';
 import {searchLocalIndex} from './seyveo-index.mjs';
 import {searchWebIndex} from './seyveo-web-index.mjs';
 import {answerFromWebIndex} from './seyveo-index-answer.mjs';
-import {indexedQuestion,knowledgeBridge} from './knowledge-bridge.mjs';
+import {searchIntent,adaptiveSearch} from './adaptive-search.mjs';
 import {planPublicResearch,reviewPublicSources,planResearchFollowUp,mergeResearchResults} from './intelligence/research-planner.mjs';
 import {composeEvidenceBrief} from './intelligence/evidence-brief.mjs';
 import {createResearchMemory} from './research-memory.mjs';
@@ -840,8 +840,13 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    if(req.headers.origin!==localOrigin(req)){send(res,403,{error:'Недоверенная страница.'});return}
    if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){send(res,415,{error:'Ожидается JSON.'});return}
    let q;try{q=await readQuestion(req)}catch{send(res,400,{error:'Некорректный запрос.'});return}
+   const stamp=Math.floor(Date.now()/60000);
+   if(minute!==stamp){minute=stamp;count=0}
+   if(busy||count>=12){send(res,429,{status:'busy',text:'Сэйви ещё занята.',sources:[]});return}
+   count++;busy=true;
    try{const result=await answerFromWebIndex(q,ROOT);send(res,result.status==='busy'?429:200,result)}
    catch{send(res,503,{status:'unavailable',sources:[]})}
+   finally{busy=false}
    return;
   }
   if(req.method==='POST'&&path==='/api/seyveo-web-index-search'){
@@ -1478,17 +1483,22 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
       mathStatus:math.status,cloud:false,executed:false})+'\n');
     return;
    }
-   const indexedQuery=!images.length?indexedQuestion(message.message):null;
-   if(indexedQuery){
+   const indexedIntent=!images.length?searchIntent(message.message):null;
+   if(indexedIntent){
     const stamp=Math.floor(Date.now()/60000);
     if(minute!==stamp){minute=stamp;count=0}
     if(count>=12){send(res,429,{error:'Подожди минуту перед следующим вопросом.'});return}
-    count++;
-    const result=await knowledgeBridge(indexedQuery,ROOT);
-    if(!res.destroyed&&!res.writableEnded){
-     res.writeHead(200,{...HEADERS,'content-type':'application/x-ndjson; charset=utf-8','x-accel-buffering':'no'});
-     res.end(JSON.stringify({type:'delta',text:result.text})+'\n'+JSON.stringify({type:'done',source:'local-web-index',searchStatus:result.status,model:null,cloud:false,executed:false})+'\n');
-    }
+    const needsModel=indexedIntent.mode==='intelligent';
+    if(needsModel&&busy){send(res,429,{error:'SEYVEO ещё отвечает.'});return}
+    count++;if(needsModel)busy=true;
+    try{
+     const result=await adaptiveSearch(indexedIntent,ROOT);
+     if(!res.destroyed&&!res.writableEnded){
+      res.writeHead(200,{...HEADERS,'content-type':'application/x-ndjson; charset=utf-8','x-accel-buffering':'no'});
+      res.end(JSON.stringify({type:'delta',text:result.text})+'\n'+JSON.stringify({type:'done',source:needsModel?'local-web-answer':'local-web-index',searchStatus:result.status,searchMode:indexedIntent.mode,cloud:false,executed:false})+'\n');
+     }
+    }catch{if(!res.destroyed&&!res.writableEnded)send(res,503,{error:'Поиск недоступен.'})}
+    finally{if(needsModel)busy=false}
     return;
    }
    // Body parsing and image readiness can yield to another HTTP request.
@@ -1651,14 +1661,19 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
      model:null,cloud:false,executed:false});
     return;
    }
-   const indexedQuery=indexedQuestion(message);
-   if(indexedQuery){
+   const indexedIntent=searchIntent(message);
+   if(indexedIntent){
     const stamp=Math.floor(Date.now()/60000);
     if(minute!==stamp){minute=stamp;count=0}
     if(count>=12){send(res,429,{error:'Подожди минуту перед следующим вопросом.'});return}
-    count++;
-    const result=await knowledgeBridge(indexedQuery,ROOT);
-    send(res,200,{...result,source:'local-web-index',model:null,cloud:false,executed:false});
+    const needsModel=indexedIntent.mode==='intelligent';
+    if(needsModel&&busy){send(res,429,{error:'SEYVEO ещё отвечает.'});return}
+    count++;if(needsModel)busy=true;
+    try{
+     const result=await adaptiveSearch(indexedIntent,ROOT);
+     send(res,200,{...result,source:needsModel?'local-web-answer':'local-web-index',searchMode:indexedIntent.mode,cloud:false,executed:false});
+    }catch{send(res,503,{error:'Поиск недоступен.'})}
+    finally{if(needsModel)busy=false}
     return;
    }
    // Body parsing and image readiness can yield to another HTTP request.
