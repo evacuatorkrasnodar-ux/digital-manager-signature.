@@ -192,11 +192,77 @@ def expanded_exam(baseline):
             "expanded_rows":rows,"repeat_rows":repeated,
             "note":"300 synthetic queries from 100 topics, then repeat the original 100. URL order stability is not relevance; cache and system load uncontrolled."}
 
+# New topics with five different informational/commercial formulations each.
+QUALITY_TOPICS = {
+    "computing": ("жёсткий диск","операционная система","графический процессор","монитор 4K","сетевой коммутатор","точка доступа WiFi","оптический привод","карта памяти","источник бесперебойного питания","процессорный кулер"),
+    "audio": ("полочная акустика","напольная акустика","акустический кабель","фонокорректор","проигрыватель винила","стереоресивер","AV ресивер","измерительный микрофон","звукоизоляция комнаты","пассивный кроссовер"),
+    "automotive": ("дизельный двигатель","бензиновый двигатель","свеча зажигания","топливный фильтр","масляный фильтр","радиатор охлаждения","шаровая опора","рулевая рейка","автомобильный генератор","видеорегистратор"),
+    "home": ("настенный котёл","расширительный бак","радиатор отопления","водонагреватель","посудомоечная машина","индукционная плита","робот пылесос","очиститель воздуха","бытовой увлажнитель","дренажный насос"),
+    "web": ("протокол HTTP","сервер DNS","защита cookie","веб сокет","почтовый сервер","сетевой прокси","облачное хранилище","база знаний","поисковый робот","карта сайта"),
+    "programming": ("язык TypeScript","язык Kotlin","язык Java","язык Swift","язык Csharp","формат JSON","формат CSV","хеш таблица","двоичное дерево","очередь задач"),
+    "science": ("сила трения","закон Ома","электрическое сопротивление","закон сохранения энергии","скорость света","период колебаний","резонанс частот","солнечное затмение","космический телескоп","орбита планеты"),
+    "media": ("формат JPEG","формат PNG","формат TIFF","формат SVG","кодек AV1","формат Opus","формат OGG","частота кадров","глубина цвета","динамический диапазон"),
+    "electronics": ("диодный мост","электрический конденсатор","катушка индуктивности","трансформатор напряжения","операционный усилитель","датчик температуры","датчик движения","микроконтроллер","печатная плата","солнечная батарея"),
+    "ai": ("обучение с учителем","обучение без учителя","градиентный спуск","механизм внимания","токенизация текста","контекстное окно","векторная база","поиск сходства","модель распознавания изображений","генерация текста"),
+}
+
+def quality_exam(baseline, expanded):
+    import random
+    queries=[(group,mode,template.format(topic)) for group,topics in QUALITY_TOPICS.items()
+             for topic in topics for mode,template in (
+                 ("neutral","{}"),("information","что такое {}"),("information","{} инструкция"),
+                 ("commercial","{} цена"),("commercial","купить {}"))]
+    previous={r["query"].casefold() for r in baseline+expanded}
+    assert len(queries)==500 and len({q.casefold() for _,_,q in queries})==500
+    assert not ({q.casefold() for _,_,q in queries} & previous)
+    random.Random(228).shuffle(queries)
+    rows=[]
+    start=time.monotonic()
+    stop=None
+    consecutive=0
+    for group,mode,q in queries:
+        if time.monotonic()-start>1200:
+            stop="time_budget"
+            break
+        row=ask(q)
+        row.update(group=group,intent_fixture=mode)
+        rows.append(row)
+        consecutive=0 if row["status"] in ("ok","empty") else consecutive+1
+        if len(rows)%10==0 or consecutive:
+            print("V227 quality:",len(rows),"/ 500",row["status"],flush=True)
+        if consecutive>=5:
+            stop="five_failures"
+            break
+        time.sleep(.15)
+    return {"planned":500,"complete":len(rows)==500,"stop_reason":stop,
+            "elapsed_seconds":round(time.monotonic()-start,2),"summary":summary(rows),
+            "groups":{g:summary([r for r in rows if r["group"]==g]) for g in QUALITY_TOPICS},
+            "intents":{m:summary([r for r in rows if r["intent_fixture"]==m]) for m in ("neutral","information","commercial")},
+            "rows":rows,"note":"500 queries from 100 topics. Intent labels describe the template, not actual user intent or relevance."}
+
+def official_entry_checks():
+    cases={
+        "Python":"https://www.python.org/","SQLite":"https://sqlite.org/",
+        "Windows":"https://www.microsoft.com/windows/","Гитхаб":"https://github.com/",
+        "Мозилла":"https://www.mozilla.org/","Docker":"https://www.docker.com/",
+        "язык Rust":"https://www.rust-lang.org/","Git":"https://git-scm.com/",
+        "Гугл":"https://www.google.com/","Википедия":"https://ru.wikipedia.org/"}
+    checks=[]
+    for q,url in cases.items():
+        row=ask(q)
+        first=row["top5"][0] if row["top5"] else {}
+        checks.append({"query":q,"expected":url,"actual":first.get("url"),
+                       "passed":row["status"]=="ok" and first.get("kind")=="registered" and first.get("url")==url,
+                       "response":row})
+        time.sleep(.15)
+    return {"cases":len(checks),"matched":sum(r["passed"] for r in checks),"rows":checks,
+            "note":"Checks configured directory entries, not live page availability or independent relevance."}
+
 def main():
     queries=[(group,q) for group,items in GROUPS.items() for q in items]
     assert len(queries)==100 and len({q for _,q in queries})==100
     assert percentile([1,2,3,4],.5)==2 and percentile([1,2,3,4],.95)==4
-    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217","V219","V220","V221","V222","V223","V224","V225","V226") else "V215"
+    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217","V219","V220","V221","V222","V223","V224","V225","V226","V227") else "V215"
     path=Path(__file__).resolve().parent.parent/f"SEYVEO_Search_{label}_audit.json"
     print(f"SEYVEO {label}: 100 local archive HTTP queries; no database changes.")
     print("Keep archive server running. Do not search in browser during test.")
@@ -220,7 +286,7 @@ def main():
         "summary":summary(rows),"groups":{g:summary([r for r in rows if r["group"]==g]) for g in GROUPS},
         "limitations":["Metadata and article results are mixed by existing service.","No independent relevance labels; navigation top5 is a narrow proxy.","URL availability not checked.","Not an independent verification of catalog document count.","No cold-start or concurrent-load measurement."],
         "rows":rows}
-    if label in ("V221","V222","V223","V224","V225","V226") and len(rows)==100 and result["summary"]["valid_responses"]==100:
+    if label in ("V221","V222","V223","V224","V225","V226","V227") and len(rows)==100 and result["summary"]["valid_responses"]==100:
         # Keep the original hundred unchanged. These additional cases exercise
         # curated aliases outside the original ten names, not an unseen relevance test.
         additional={"Гитхаб":"github.com","Ютуб":"youtube.com","Телеграм":"telegram.org",
@@ -239,12 +305,12 @@ def main():
         result["additional_alias_checks"]={"summary":summary(checks),"rows":checks,
             "note":"Separate curated-alias coverage checks; archive may not contain the expected domain."}
         print("Additional aliases:",result["additional_alias_checks"]["summary"]["navigation_top5_hits"],"/",len(checks))
-    if label in ("V222","V223","V224","V225","V226") and len(rows)==100 and result["summary"]["valid_responses"]==100:
+    if label in ("V222","V223","V224","V225","V226","V227") and len(rows)==100 and result["summary"]["valid_responses"]==100:
         cases = {"краснадар":"краснодар","музка":"музыка",
                  "vepsrf":"музыка","rfktylfhm":"календарь",
                  "ноутбку":"ноутбук","gjujlf":"погода",
                  "rf r":"", "qzjxv 987654321":""}
-        if label in ("V224","V225","V226"):
+        if label in ("V224","V225","V226","V227"):
             cases["акустичиская система"] = "акустическая система"
         checks=[]
         for q,expected in cases.items():
@@ -259,11 +325,11 @@ def main():
         result["telegram_domain_diagnostic"]=ask("telegram.org")
         print("Correction checks:",result["correction_checks"]["matched"],"/",len(checks))
         print("Telegram domain:",result["telegram_domain_diagnostic"]["status"],result["telegram_domain_diagnostic"]["count"])
-    if label in ("V224","V225","V226") and len(rows)==100 and result["summary"]["valid_responses"]==100:
+    if label in ("V224","V225","V226","V227") and len(rows)==100 and result["summary"]["valid_responses"]==100:
         print("Read-only catalog domain audit...",flush=True)
         result["catalog_domain_audit"] = catalog_domain_audit()
         print("Catalog domain audit:",result["catalog_domain_audit"],flush=True)
-    if label in ("V225","V226") and len(rows)==100 and result["summary"]["valid_responses"]==100:
+    if label in ("V225","V226","V227") and len(rows)==100 and result["summary"]["valid_responses"]==100:
         checks=[]
         for q, expected in (("Телеграм",{"telegram.org"}),("telegram.org",{"telegram.org"}),
                             ("SEYVEO",set()),("Сэйвео",set()),("seyveo.com",set()),
@@ -276,17 +342,22 @@ def main():
         result["registered_site_checks"]={"matched":sum(r["passed"] for r in checks),"cases":len(checks),"rows":checks,
             "note":"Directory entries are curated addresses, not archive or live indexed documents."}
         print("Registered directory:",result["registered_site_checks"]["matched"],"/",len(checks),flush=True)
-    if label == "V226" and len(rows)==100 and result["summary"]["valid_responses"]==100:
+    if label in ("V226","V227") and len(rows)==100 and result["summary"]["valid_responses"]==100:
         print("V226 expanded exam: 300 new queries + 100 repeats",flush=True)
         result["expanded_exam"]=expanded_exam(rows)
+    if label == "V227" and result.get("expanded_exam",{}).get("complete"):
+        result["official_entry_checks"]=official_entry_checks()
+        result["quality_exam"]=quality_exam(rows,result["expanded_exam"]["expanded_rows"])
     temp=path.with_suffix(".tmp")
     temp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     os.replace(temp,path)
     print(json.dumps(result["summary"],ensure_ascii=False,indent=2))
     print("Report:",path)
     expanded=result.get("expanded_exam",{})
-    expanded_ok=(label!="V226" or (expanded.get("complete") and expanded["expanded_summary"]["valid_responses"]==300 and expanded["repeat_summary"]["valid_responses"]==100))
-    return 0 if len(rows)==100 and result["summary"]["valid_responses"]==100 and expanded_ok else 1
+    expanded_ok=(label not in ("V226","V227") or (expanded.get("complete") and expanded["expanded_summary"]["valid_responses"]==300 and expanded["repeat_summary"]["valid_responses"]==100))
+    quality=result.get("quality_exam",{})
+    quality_ok=(label!="V227" or (quality.get("complete") and quality["summary"]["valid_responses"]==500 and result.get("official_entry_checks",{}).get("matched")==10))
+    return 0 if len(rows)==100 and result["summary"]["valid_responses"]==100 and expanded_ok and quality_ok else 1
 
 if __name__=="__main__":
     raise SystemExit(main())
