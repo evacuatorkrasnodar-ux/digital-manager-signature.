@@ -6,7 +6,7 @@ import re
 import sqlite3
 from contextlib import closing
 import unicodedata
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, unquote
 
 # V96: cap individual JSONL records without loading the entire input.
 # 2 MiB accommodates escaped Unicode in the supported 100,000-character body.
@@ -246,7 +246,13 @@ def rank_mode(db):
         return "legacy"
 
 
+# V223: special-case the exact C++ query; unicode61 otherwise reduces it
+# to a very broad single-letter prefix. No schema or index changes.
+_CPP_MATCH = '"c" OR "cpp" OR "cplusplus" OR "cppreference"'
+_CPP_EVIDENCE = re.compile(r'(?<!\w)(?:c\+\+(?!\+)|cpp|cplusplus|cppreference)(?!\w)', re.I)
+
 def search(db, query, limit=20, *, read_only=False):
+    cpp_query = query.strip().casefold() == "c++" and os.environ.get("SEYVEO_TECHNICAL_QUERY") != "0"
     original = list(dict.fromkeys(_words(query[:400])))
     terms = [t for t in original if t not in _QUERY_FILLERS][:12] or original[:12]
     if not terms:
@@ -283,7 +289,13 @@ def search(db, query, limit=20, *, read_only=False):
                    "bm25(pages,0,5,1) AS relevance FROM pages WHERE pages MATCH ?"
                    " ORDER BY relevance LIMIT ?) p" + join)
 
-        rows = list(conn.execute(sql,(expression(terms," AND "),candidate_limit)))
+        rows = list(conn.execute(sql,(_CPP_MATCH if cpp_query else expression(terms," AND "),candidate_limit)))
+        if cpp_query:
+            # Exact FTS tokens still include ordinary letter C. Require visible
+            # evidence in the bounded candidates and do not broaden on empty.
+            rows = [row for row in rows if _CPP_EVIDENCE.search(" ".join((unquote(row[0]), row[1] or "", row[2] or "")))]
+            if not rows:
+                return []
         partial = False
         used = terms
         if not rows and relaxed != terms:
@@ -326,11 +338,15 @@ def search(db, query, limit=20, *, read_only=False):
     peak = max(1e-12,max(-row[3] for row in rows))
     # V127: precompute alternatives once per query, not for each word/result.
     variants = [tuple(_orthographic(t) if orthographic else [t]) for t in used]
+    if cpp_query:
+        variants = [("c", "cpp", "cplusplus", "cppreference")]
     # V137: reuse title matches in visible coverage; identical scoring.
     def coverage_pair(title_words, snippet_words):
-        title_hits = tuple(any(w.startswith(group) for w in title_words) for group in variants)
+        def matches(word, group):
+            return word in group if cpp_query else word.startswith(group)
+        title_hits = tuple(any(matches(w, group) for w in title_words) for group in variants)
         return (sum(title_hits)/len(variants),
-                sum(hit or any(w.startswith(group) for w in snippet_words)
+                sum(hit or any(matches(w, group) for w in snippet_words)
                     for hit,group in zip(title_hits,variants))/len(variants))
     # V138: retain only the best candidate per URL group while scoring.
     unique = {}
