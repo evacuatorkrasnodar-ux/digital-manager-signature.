@@ -163,6 +163,11 @@ if(typeof document!=='undefined')(()=>{
    if(url.username||url.password)continue;
    if(archivedMode){
     const kind=row.archive_kind;
+    if(kind==='registered'){
+     if(row.archive!==false||row.registration_source!=='curated_directory'||url.protocol!=='https:')continue;
+     view.push([url.href,String(row.label||url.hostname).slice(0,300),'Зарегистрированный адрес · не архив · доступность не проверена',url.href]);
+     continue;
+    }
     if(!row.archive||!['metadata','article'].includes(kind))continue;
     if(url.protocol!=='https:'&&!(kind==='metadata'&&url.protocol==='http:'))continue;
     const stamp=kind==='article'?'2023-11-01':(Number.isFinite(row.fetched_at)&&row.fetched_at>0&&row.fetched_at<=Date.now()/1000?new Date(row.fetched_at*1000).toISOString().slice(0,10):'');
