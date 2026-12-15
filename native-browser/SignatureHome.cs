@@ -109,6 +109,20 @@ internal sealed class SignatureHome : Control
     private int originalGeneration;
     private string? originalError;
     private const string HomeUri="https://seyveo-home.invalid/index.html";
+    private const string WallpaperUri="https://seyveo-home.invalid/wallpaper.png";
+    private static byte[]? LoadWallpaper()
+    {
+        string path=Path.Combine(Path.GetDirectoryName(OriginalPath)!,"mint-emerald-4k.png");
+        if(!File.Exists(path))return null;
+        var file=new FileInfo(path);
+        if(file.Length<33||file.Length>16*1024*1024)throw new InvalidDataException("Invalid 4K wallpaper size.");
+        byte[] bytes=File.ReadAllBytes(path);
+        if(!bytes.AsSpan(0,8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10})||!bytes.AsSpan(12,4).SequenceEqual("IHDR"u8)||
+            System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(16,4))!=3840||
+            System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(20,4))!=2160)
+            throw new InvalidDataException("Expected 3840 × 2160 PNG.");
+        return bytes;
+    }
     internal void ConfigureOriginal(Func<Task<CoreWebView2Environment>> provider)
     {
         originalEnvironment=provider;
@@ -136,7 +150,7 @@ internal sealed class SignatureHome : Control
     }
     private bool WantsOriginal()=>!originalDisposed&&!IsDisposed&&!Disposing&&originalForeground&&Visible&&IsHandleCreated&&
         originalEnvironment!=null&&!SystemInformation.HighContrast;
-    private static string OriginalHtml()
+    private static string OriginalHtml(bool wallpaper)
     {
         var path=AppContext.BaseDirectory;
         string css=File.ReadAllText(Path.Combine(path,"seyveo-browser.css"));
@@ -146,7 +160,6 @@ internal sealed class SignatureHome : Control
         if(original!=null)
         {
             using var png=new MemoryStream();
-            // The local WebView2 NavigateToString payload has a 2 MiB limit.
             // A 512px source is sufficient for the original 112px mobile scene.
             using var frame=new Bitmap(512,512,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
             using(var g=Graphics.FromImage(frame))
@@ -160,27 +173,24 @@ internal sealed class SignatureHome : Control
         }
         else
         {
-            var svg=File.ReadAllBytes(Path.Combine(path,"seyveo-tab-sayvi-color.svg"));
+            string svg=File.ReadAllText(Path.Combine(path,"seyveo-tab-sayvi-color.svg"));
             if(svg.Length>256000)throw new InvalidDataException("Invalid local signature image.");
-            image="data:image/svg+xml;base64,"+Convert.ToBase64String(svg);
+            // Use the existing embedded artwork without the blue favicon backing disk.
+            svg=svg.Replace("<circle cx=\"32\" cy=\"32\" r=\"31\" fill=\"#0959bc\"/>","",StringComparison.Ordinal);
+            image="data:image/svg+xml;base64,"+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg));
         }
         return """
             <!doctype html><html lang="ru"><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https://seyveo-home.invalid/wallpaper.png; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
             <style>
             html,body{margin:0;width:100%;height:100%;overflow:hidden}
             """+css+"""
-            /* Desktop Silver Orbit: same original geometry and gradient positions.
-               Only reduce the white bloom using restrained mint tones. */
             #seyveoBrowser:not([hidden]){animation:none}
-            #seyveoBrowser{
-                background:radial-gradient(ellipse at 105% 22%,var(--sb-theme,#216d68) 0%,#6ca99d 18%,transparent 49%),
-                           radial-gradient(ellipse at 85% 110%,var(--sb-theme,#216d68) 0%,#86b8ac 23%,transparent 52%),
-                           linear-gradient(145deg,#b9d1ce,#d5e7e1 48%,#b5d3c9);
-            }
-            #seyveoBrowser::before{background:linear-gradient(120deg,#dcece655,transparent 55%,#216d6818)}
-            #seyveoBrowser::after{background:linear-gradient(160deg,#dcece666,#216d6825)}
+            """+(wallpaper?"""
+            #seyveoBrowser{background:#216d68 url('https://seyveo-home.invalid/wallpaper.png') center center / cover no-repeat}
+            #seyveoBrowser::before,#seyveoBrowser::after{display:none!important;content:none!important}
+            """:"")+"""
             #seyveoBrowser .browser-sayvi-avatar img{width:100%;height:100%;object-fit:contain;display:block}
             #seyveoBrowser .browser-sayvi-avatar{width:52%;height:52%}
             </style></head><body>
@@ -207,7 +217,8 @@ internal sealed class SignatureHome : Control
         string stage="HTML";
         try
         {
-            string html=OriginalHtml();
+            byte[]? wallpaper=LoadWallpaper();
+            string html=OriginalHtml(wallpaper!=null);
             stage="environment";
             var env=await originalEnvironment!();
             if(generation!=originalGeneration||!WantsOriginal())return;
@@ -236,6 +247,8 @@ internal sealed class SignatureHome : Control
                 string uri=e.Request.Uri;
                 if(uri==HomeUri && e.ResourceContext==CoreWebView2WebResourceContext.Document)
                     e.Response=env.CreateWebResourceResponse(new MemoryStream(document,false),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
+                else if(uri==WallpaperUri && wallpaper!=null && e.ResourceContext==CoreWebView2WebResourceContext.Image)
+                    e.Response=env.CreateWebResourceResponse(new MemoryStream(wallpaper,false),200,"OK","Content-Type: image/png\r\nCache-Control: no-store");
                 else if(!uri.StartsWith("data:",StringComparison.OrdinalIgnoreCase))
                     e.Response=env.CreateWebResourceResponse(new MemoryStream(),403,"Forbidden","Content-Type: text/plain");
             };
@@ -270,7 +283,7 @@ internal sealed class SignatureHome : Control
         {
             string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SEYVEO","NativeBrowserV178","home-render.log");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path,DateTime.Now.ToString("O")+" V234 "+reason);
+            File.WriteAllText(path,DateTime.Now.ToString("O")+" V235 "+reason);
         }
         catch { }
     }
