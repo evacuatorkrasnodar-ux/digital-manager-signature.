@@ -1,4 +1,33 @@
-(()=>{
+// V176: conservative address recognition. No DNS, fetch or navigation here.
+function seyveoClassifyAddress(value, archiveMode=false){
+ const q=String(value??'').trim();
+ if(!q||q.length>400)return {kind:'invalid'};
+ if(archiveMode)return {kind:'search',query:q};
+ // Explicit question mark allows searching a domain name rather than opening it.
+ if(q.startsWith('?')&&q.slice(1).trim())return {kind:'search',query:q.slice(1).trim()};
+ const explicit=/^https:\/\//i.test(q);
+ const bare=/^(?:[a-z0-9\u0400-\u04ff-]+\.)+[a-z\u0400-\u04ff][a-z0-9\u0400-\u04ff-]*(?:[/?#][^\s]*)?$/i.test(q);
+ const scheme=/^[a-z][a-z0-9+.-]*:/i.test(q);
+ if(!explicit&&!bare){
+  if(/^\/\//.test(q)||/^(?:https?|javascript|data|file|ftp|blob|about|vbscript|intent|chrome|edge):/i.test(q)||(scheme&&!/\s/.test(q)))return {kind:'blocked'};
+  return {kind:'search',query:q};
+ }
+ if(/[\s\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/.test(q))return {kind:'blocked'};
+ const raw=explicit?q:'https://'+q;
+ const authority=/^https:\/\/([^/?#]+)/i.exec(raw)?.[1];
+ if(!authority||/[@%]/.test(authority))return {kind:'blocked'};
+ try{
+  const u=new URL(raw);
+  const host=u.hostname.toLowerCase(),labels=host.split('.');
+  if(u.protocol!=='https:'||u.username||u.password||u.port||labels.length<2||
+     !labels.every(s=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s))||
+     !/^(?:[a-z]{2,63}|xn--[a-z0-9-]+)$/.test(labels[labels.length-1])||
+     /(?:^|\.)(?:localhost|local|internal|onion|invalid|test)$/.test(host))return {kind:'blocked'};
+  return {kind:'address',href:u.href,host};
+ }catch{return {kind:'blocked'}}
+}
+
+if(typeof document!=='undefined')(()=>{
  'use strict';
  const form=document.querySelector('#search'),query=document.querySelector('#query'),status=document.querySelector('#status'),results=document.querySelector('#results'),button=form.querySelector('button');
  // V131: only the independent loopback server may receive live prefixes.
@@ -29,6 +58,7 @@
  function requestSuggestions(){
   hideSuggestions();
   const q=query.value.trim(),last=q.split(' ').pop();
+  if(seyveoClassifyAddress(q,archiveMode).kind!=='search')return;
   if(document.hidden||archiveMode||!canSuggest||!suggestionsOptIn||button.disabled||aiRequest||q.length>120||!last||last.length<3||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q))return;
   const version=suggestionVersion;
   suggestionTimer=setTimeout(async()=>{
@@ -151,7 +181,23 @@
   window.scrollTo(0,0);query.focus();
  });
  form.addEventListener('submit',async e=>{
-  e.preventDefault();hideSuggestions();const q=query.value.trim();if(!q||button.disabled)return;
+  e.preventDefault();hideSuggestions();if(button.disabled)return;
+  const action=seyveoClassifyAddress(query.value,archiveMode);
+  if(action.kind==='invalid')return;
+  if(action.kind==='blocked'){
+   status.textContent='Адрес не поддерживается. Используйте обычный HTTPS-адрес или поисковый запрос.';
+   return;
+  }
+  if(action.kind==='address'){
+   // No privileged API, proxy or iframe. Browser handles external navigation.
+   const link=document.createElement('a');
+   link.href=action.href;link.target='_blank';link.rel='noopener noreferrer';
+   link.textContent=action.host;
+   status.replaceChildren(document.createTextNode('Открыть сайт в новой вкладке: '),link);
+   link.click();
+   return;
+  }
+  const q=action.query;
   const wasSearching=shell?.classList.contains('is-searching');
   setSearchLayout(true);
   if(!wasSearching)window.scrollTo(0,0);
