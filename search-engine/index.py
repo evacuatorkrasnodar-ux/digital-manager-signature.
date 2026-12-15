@@ -351,6 +351,14 @@ def search(db, query, limit=20):
     if corrected_query is not None:
         for item in selected:
             item["corrected_query"] = corrected_query
+    # V158: optional stable exact-title reranking within existing top results.
+    # No extra database query or change to spelling, partial-match or dedup logic.
+    if os.environ.get("SEYVEO_SEARCH_QUALITY") == "1" and not partial and corrected_query is None:
+        def title_key(value):
+            return " ".join(re.findall(r"[^\W_]+", value.split("|", 1)[0].casefold()))
+        key = title_key(query)
+        if key:
+            selected.sort(key=lambda item: title_key(item["label"]) != key)
     return selected
 
 def serve(db):
