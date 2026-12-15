@@ -35,6 +35,20 @@ internal static class AddressPolicy
             input = "https://" + input;
         return Allowed(input, out uri);
     }
+    internal static string Classify(string value, out Uri? address, out string query)
+    {
+        address = null;
+        query = "";
+        string input = value.Trim();
+        if (input.Length == 0) return "invalid";
+        bool forceSearch = input.StartsWith('?');
+        if (!forceSearch && Parse(input, out var uri)) { address = uri; return "address"; }
+        if (!forceSearch && (Regex.IsMatch(input, @"^[a-zA-Z][a-zA-Z0-9+.-]*:") || input.StartsWith("//") || input.Contains("://")))
+            return "blocked";
+        query = forceSearch ? input[1..].Trim() : input;
+        if (query.Length == 0 || query.Length > 400 || query.Any(char.IsControl)) return "invalid";
+        return "search";
+    }
     internal static int Test()
     {
         var cases = new (string, bool)[] {
@@ -47,7 +61,15 @@ internal static class AddressPolicy
             ("javascript:alert(1)", false), ("https://example.org\\@evil.org", false),
             ("настройка акустики", false)
         };
-        return cases.All(c => Parse(c.Item1, out _) == c.Item2) ? 0 : 1;
+        var queries = new (string, string, string)[] {
+            ("seyveo.com", "address", ""), ("Россия", "search", "Россия"),
+            ("настройка акустики", "search", "настройка акустики"),
+            ("?seyveo.com", "search", "seyveo.com"), ("http://example.org", "blocked", ""),
+            ("javascript:alert(1)", "blocked", ""), ("", "invalid", ""),
+            ("?", "invalid", "")
+        };
+        return cases.All(c => Parse(c.Item1, out _) == c.Item2) &&
+            queries.All(c => Classify(c.Item1, out _, out var q) == c.Item2 && q == c.Item3) ? 0 : 1;
     }
 }
 
@@ -93,7 +115,7 @@ internal sealed class BrowserWindow : Form
     }
     private static string Field(JsonElement row, string name, int max)
     {
-        if (!row.TryGetProperty(name, out var item) || item.ValueKind != JsonValueKind.String) return "";
+        if (row.ValueKind != JsonValueKind.Object || !row.TryGetProperty(name, out var item) || item.ValueKind != JsonValueKind.String) return "";
         string s = item.GetString() ?? "";
         return s.Length > max ? s[..max] : s;
     }
@@ -138,6 +160,14 @@ internal sealed class BrowserWindow : Form
                     string label = Field(row, "label", 300);
                     if (label.Length == 0) label = url;
                     string source = archived ? (kind == "metadata" ? "Архивный адрес · без текста" : "Архивная статья") : "Локальный индекс";
+                    if (archived)
+                    {
+                        if (kind == "article") source += " · 2023-11-01";
+                        else if (row.TryGetProperty("fetched_at", out var stamp) && stamp.ValueKind == JsonValueKind.Number &&
+                                 stamp.TryGetInt64(out long seconds) && seconds > 0 && seconds <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+                            source += " · " + DateTimeOffset.FromUnixTimeSeconds(seconds).ToString("yyyy-MM-dd");
+                        source += " · доступность не проверена";
+                    }
                     string snippet = archived && kind == "metadata" ? url : Field(row, "snippet", 600);
                     var item = new ListViewItem(label);
                     item.SubItems.Add(source);
@@ -159,7 +189,8 @@ internal sealed class BrowserWindow : Form
         if (searchResults.SelectedItems[0].Tag is not string href || !AddressPolicy.Allowed(href, out var uri))
         { status.Text = "Архивный HTTP-адрес. Открытие в этом прототипе отключено."; return; }
         ShowWeb();
-        view.CoreWebView2.Navigate(uri.AbsoluteUri);
+        try { view.CoreWebView2.Navigate(uri.AbsoluteUri); }
+        catch (Exception ex) { status.Text = "Ошибка перехода: " + ex.GetType().Name; }
     }
     private static Button MakeButton(string caption, string accessible) => new()
     {
@@ -197,7 +228,7 @@ internal sealed class BrowserWindow : Form
         layout.Controls.Add(bar, 0, 0);
         var content = new Panel { Dock = DockStyle.Fill };
         searchResults.Columns.Add("Результат", 300);
-        searchResults.Columns.Add("Источник", 220);
+        searchResults.Columns.Add("Источник", 340);
         searchResults.Columns.Add("Описание / адрес", 600);
         searchResults.DoubleClick += (_, _) => OpenResult();
         searchResults.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OpenResult(); } };
@@ -283,21 +314,16 @@ internal sealed class BrowserWindow : Form
     private async void NavigateInput()
     {
         if (!ready) return;
-        string input = address.Text.Trim();
-        if (input.Length == 0) return;
-        bool forceSearch = input.StartsWith('?');
-        if (!forceSearch && AddressPolicy.Parse(input, out var uri))
+        string kind = AddressPolicy.Classify(address.Text, out var uri, out var query);
+        if (kind == "address" && uri != null)
         {
             ShowWeb();
             try { view.CoreWebView2.Navigate(uri.AbsoluteUri); }
             catch (Exception ex) { status.Text = "Ошибка перехода: " + ex.GetType().Name; }
             return;
         }
-        if (!forceSearch && (Regex.IsMatch(input, @"^[a-zA-Z][a-zA-Z0-9+.-]*:") || input.StartsWith("//") || input.Contains("://")))
-        { status.Text = "Неподдерживаемый адрес. Разрешены HTTPS-сайты."; return; }
-        string query = forceSearch ? input[1..].Trim() : input;
-        if (query.Length == 0 || query.Length > 400 || query.Any(char.IsControl))
-        { status.Text = "Введите поисковый запрос длиной до 400 символов."; return; }
+        if (kind == "blocked") { status.Text = "Неподдерживаемый адрес. Разрешены HTTPS-сайты."; return; }
+        if (kind != "search") { status.Text = "Введите поисковый запрос длиной до 400 символов."; return; }
         await RunSearch(query, archive.Checked);
     }
 }
