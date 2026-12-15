@@ -171,9 +171,16 @@ internal sealed class SignatureHome : Control
             <style>
             html,body{margin:0;width:100%;height:100%;overflow:hidden}
             """+css+"""
-            /* Desktop host adaptation only: remove entrance transition and hide native-app grab handle.
-               Original background, orbits, wordmark, spacing, colors and letter-light are unmodified. */
+            /* Desktop Silver Orbit: same original geometry and gradient positions.
+               Only reduce the white bloom using restrained mint tones. */
             #seyveoBrowser:not([hidden]){animation:none}
+            #seyveoBrowser{
+                background:radial-gradient(ellipse at 105% 22%,var(--sb-theme,#216d68) 0%,#6ca99d 18%,transparent 49%),
+                           radial-gradient(ellipse at 85% 110%,var(--sb-theme,#216d68) 0%,#86b8ac 23%,transparent 52%),
+                           linear-gradient(145deg,#b9d1ce,#d5e7e1 48%,#b5d3c9);
+            }
+            #seyveoBrowser::before{background:linear-gradient(120deg,#dcece655,transparent 55%,#216d6818)}
+            #seyveoBrowser::after{background:linear-gradient(160deg,#dcece666,#216d6825)}
             #seyveoBrowser .browser-sayvi-avatar img{width:100%;height:100%;object-fit:contain;display:block}
             #seyveoBrowser .browser-sayvi-avatar{width:52%;height:52%}
             </style></head><body>
@@ -263,7 +270,7 @@ internal sealed class SignatureHome : Control
         {
             string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SEYVEO","NativeBrowserV178","home-render.log");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path,DateTime.Now.ToString("O")+" V233 "+reason);
+            File.WriteAllText(path,DateTime.Now.ToString("O")+" V234 "+reason);
         }
         catch { }
     }
