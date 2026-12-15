@@ -125,7 +125,7 @@ internal sealed class BrowserWindow : Form
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsPasswordAutosaveEnabled = false;
             core.Settings.IsGeneralAutofillEnabled = false;
-            core.NavigationStarting += (_, e) =>
+            core.NavigationStarting += (sender, e) =>
             {
                 if (!AddressPolicy.Allowed(e.Uri, out _))
                 {
