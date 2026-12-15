@@ -185,3 +185,67 @@ internal sealed class SignatureAddress : Panel
         e.Graphics.DrawPath(pen,path);
     }
 }
+
+
+// Native vector icons: one consistent stroke, normal Button keyboard/click behavior,
+// no text glyph substitution, images, animation or additional rendering surface.
+internal sealed class SignatureGlyphButton : Button
+{
+    private string glyph;
+    private bool hovered, pressed;
+    internal SignatureGlyphButton(string kind)
+    {
+        glyph=kind;
+        SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+        FlatStyle=FlatStyle.Flat;
+        FlatAppearance.BorderSize=0;
+        Text="";
+    }
+    internal void SetGlyph(string kind)
+    {
+        if(glyph==kind)return;
+        glyph=kind; Invalidate();
+    }
+    protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);hovered=true;Invalidate();}
+    protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hovered=false;Invalidate();}
+    protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button==MouseButtons.Left){pressed=true;Invalidate();}}
+    protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);pressed=false;Invalidate();}
+    protected override void OnMouseCaptureChanged(EventArgs e){base.OnMouseCaptureChanged(e);if(!Capture){pressed=false;Invalidate();}}
+    protected override void OnEnabledChanged(EventArgs e){base.OnEnabledChanged(e);Invalidate();}
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g=e.Graphics;
+        bool hc=SystemInformation.HighContrast;
+        Color bg=hc?SystemColors.Control:BackColor;
+        if(!hc&&Enabled)
+        {
+            Color next=pressed?FlatAppearance.MouseDownBackColor:hovered?FlatAppearance.MouseOverBackColor:Color.Empty;
+            if(!next.IsEmpty)bg=next;
+        }
+        g.Clear(bg);
+        if(Width<4||Height<4)return;
+        Color ink=hc?(Enabled?SystemColors.ControlText:SystemColors.GrayText):ForeColor;
+        if(!Enabled&&!hc)ink=Color.FromArgb((ink.R+bg.R)/2,(ink.G+bg.G)/2,(ink.B+bg.B)/2);
+        var state=g.Save();
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        float scale=Math.Min(DeviceDpi/96f,Math.Min(Width,Height)/24f);
+        g.TranslateTransform(Width/2f,Height/2f);
+        g.ScaleTransform(scale,scale);
+        using var pen=new Pen(ink,1.55f){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round};
+        switch(glyph)
+        {
+            case "back": g.DrawLines(pen,[new PointF(1,-6),new PointF(-5,0),new PointF(1,6)]); g.DrawLine(pen,-5,0,7,0);break;
+            case "forward": g.DrawLines(pen,[new PointF(-1,-6),new PointF(5,0),new PointF(-1,6)]);g.DrawLine(pen,-7,0,5,0);break;
+            case "reload":g.DrawArc(pen,-6,-6,12,12,-70,298);g.DrawLines(pen,[new PointF(6,-7),new PointF(6,-2),new PointF(1,-2)]);break;
+            case "search":g.DrawEllipse(pen,-7,-7,11,11);g.DrawLine(pen,3,3,7,7);break;
+            case "menu":using(var dot=new SolidBrush(ink)){foreach(int x in new[]{-6,0,6})g.FillEllipse(dot,x-1.25f,-1.25f,2.5f,2.5f);}break;
+            case "plus":g.DrawLine(pen,-6,0,6,0);g.DrawLine(pen,0,-6,0,6);break;
+            case "min":g.DrawLine(pen,-6,3,6,3);break;
+            case "max":g.DrawRectangle(pen,-5.5f,-5.5f,11,11);break;
+            case "restore":g.DrawLines(pen,[new PointF(-3,-5),new PointF(-3,-7),new PointF(7,-7),new PointF(7,3),new PointF(5,3)]);g.DrawRectangle(pen,-6,-4,10,10);break;
+            case "close":g.DrawLine(pen,-5,-5,5,5);g.DrawLine(pen,-5,5,5,-5);break;
+        }
+        g.Restore(state);
+        if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-3,-3),ink,bg);
+    }
+}
