@@ -5,6 +5,7 @@ production upload. DuckDB HTTP range support is required; failures stop the run.
 """
 import json
 import os
+import re
 import sqlite3
 import time
 from collections import Counter
@@ -67,6 +68,8 @@ def pilot(base):
                 with closing(duckdb.connect(":memory:",config={"threads":1,"memory_limit":"256MB","preserve_insertion_order":True})) as remote:
                     remote.execute("INSTALL httpfs")
                     remote.execute("LOAD httpfs")
+                    remote.execute("SET force_download=false")
+                    remote.execute("SET auto_fallback_to_full_download=false")
                     remote.execute("SET http_retries=0")
                     remote.execute("SET http_timeout=60")
                     remote.execute("SET enable_curl_server_cert_verification=true")
@@ -83,7 +86,7 @@ def pilot(base):
                         if saved>=TARGET or used<len(rows):
                             break
             except Exception as exc:
-                error=type(exc).__name__+": "+str(exc)[:1000]
+                error=type(exc).__name__+": "+re.sub(r"https?://[^\s\"\x27]+","[remote URL]",str(exc))[:1000]
                 print("Bulk import stopped:",error,flush=True)
         index=rebuild(conn,root)
         return {"source":SOURCE,"target":TARGET,"before":before,"added":count(conn)-before,
