@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
-from index import search
+from index import search, _layout_candidate, _one_edit
 
 
 # V216: cross-corpus ordering uses visible lexical evidence, not incomparable BM25 scores.
@@ -188,6 +188,91 @@ def navigation_selftest():
     assert navigation_domain("bmw.ru") is None
     print("V221: 10 navigation hint checks passed")
 
+
+# V222: conservative archive-only fallback using the existing edit/layout helpers.
+# A small explicit lexicon is not a general spellchecker. Never change URLs or
+# identifiers, never replace a nonempty ordinary result, and try only one query.
+_CORRECTION_WORDS = frozenset("""
+автомобиль автомобили двигатель ремонт запчасти колесо колеса шины тормоза
+акустика акустическая акустический система музыка музыкальный песня песни
+наушники колонка колонки усилитель эквалайзер сабвуфер звук звука настройка
+кино кинотеатр фильм фильмы видео радио аудио фотография фотографии
+компьютер ноутбук процессор память оперативная монитор экран клавиатура
+браузер поиск поисковая интернет сайт сайты роутер телефон смартфон
+программа программы программирование калькулятор календарь документы
+электричество математика физика история география биология космос
+краснодар москва петербург сочи казань екатеринбург новосибирск
+россия армения ереван байкал волгоград ростов самара владивосток
+погода прогноз рецепт рецепты магазин магазины доставка покупка
+квартира дом сад котел котёл отопление спорт книги книга
+как что где когда какой какая какие для на в и по с из
+выбрать подключить настроить установить создать скачать найти купить
+python linux windows android iphone apple microsoft github telegram youtube
+""".split()) | frozenset(NAVIGATION_ALIASES)
+
+def correction_candidate(query):
+    if domain_query(query) or navigation_domain(query):
+        return None
+    q = " ".join(query.casefold().split())
+    if not re.fullmatch(r"[a-zа-яё ]{4,160}", q):
+        return None
+    tokens = q.split()
+    if not 1 <= len(tokens) <= 8:
+        return None
+    if all(t in _CORRECTION_WORDS for t in tokens):
+        return None
+    layout = _layout_candidate(q)
+    if layout and (navigation_domain(layout) or all(t in _CORRECTION_WORDS for t in layout.split())):
+        # Don't reinterpret a sentence containing known correctly typed words.
+        if not any(t in _CORRECTION_WORDS for t in tokens):
+            return layout
+    missing = [i for i,t in enumerate(tokens) if t not in _CORRECTION_WORDS]
+    if len(missing) != 1:
+        return None
+    i = missing[0]
+    term = tokens[i]
+    if not re.fullmatch(r"[а-яё]{5,24}", term):
+        return None
+    candidates = [w for w in _CORRECTION_WORDS if re.fullmatch(r"[а-яё]+",w) and _one_edit(term,w)]
+    if len(candidates) != 1:
+        return None
+    tokens[i] = candidates[0]
+    return " ".join(tokens)
+
+def recover_empty_query(query, result, lookup):
+    if result.get("status") != "empty":
+        return result
+    candidate = correction_candidate(query)
+    if not candidate:
+        return result
+    alternative = lookup(candidate)
+    if alternative.get("status") != "ok":
+        return result
+    rows = [dict(r, corrected_query=candidate) for r in alternative["results"]
+            if not r.get("partial") and r.get("corrected_query", candidate) == candidate]
+    if not rows:
+        return result
+    return dict(alternative, results=rows, corrected_query=candidate)
+
+def correction_selftest():
+    assert correction_candidate("краснадар") == "краснодар"
+    assert correction_candidate("музка") == "музыка"
+    assert correction_candidate("акустичиская система") == "акустическая система"
+    assert correction_candidate("vsep rf") is None
+    assert correction_candidate("vepsrf") == "музыка"
+    assert correction_candidate("rfktylfhm") == "календарь"
+    assert correction_candidate("музыка") is None
+    assert correction_candidate("BMW X5") is None
+    assert correction_candidate("C++") is None
+    assert correction_candidate("bmw.ru") is None
+    assert correction_candidate("qzjxv 987654321") is None
+    empty = {"status":"empty","results":[]}
+    normal = {"status":"ok","results":[{"url":"https://example.org/"}]}
+    assert recover_empty_query("музка", normal, lambda q: None) is normal
+    assert recover_empty_query("музка", empty, lambda q: normal)["results"][0]["corrected_query"] == "музыка"
+    assert recover_empty_query("музка", empty, lambda q: {"status":"ok","results":[{"partial":True}]}) is empty
+    print("V222: 14 correction checks passed")
+
 def diversify_results(query, rows):
     """V220: stable host diversity in top five, only among existing candidates."""
     if domain_query(query) or len(rows) < 3:
@@ -244,7 +329,7 @@ def ranking_selftest():
     assert domain_query("3.14") is None and domain_query("https://example.org") is None
     print("V216: 9 ranking checks passed")
 
-def archive_search(base, query):
+def archive_search(base, query, *, allow_correction=True):
     base = Path(base)
     catalog = base / "FineWebCatalogV165" / "url-metadata.sqlite"
     wiki = base / "WikiTextPilotV166"
@@ -305,8 +390,11 @@ def archive_search(base, query):
             result = promote_navigation(query, result, lambda domain: archive_search(base, domain))
         if os.environ.get("SEYVEO_HOST_DIVERSITY") != "0":
             result = diversify_results(query, result)
-    return {"status": "ok" if result else "empty", "results": result,
-            "archive_mode": True, "available_indexes": available}
+    response = {"status": "ok" if result else "empty", "results": result,
+                "archive_mode": True, "available_indexes": available}
+    if allow_correction and os.environ.get("SEYVEO_ARCHIVE_CORRECTION") != "0" and os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy":
+        return recover_empty_query(query, response, lambda q: archive_search(base, q, allow_correction=False))
+    return response
 
 def selftest(base):
     import tempfile
@@ -314,6 +402,7 @@ def selftest(base):
     domain_selftest()
     diversity_selftest()
     navigation_selftest()
+    correction_selftest()
     with tempfile.TemporaryDirectory() as empty:
         assert archive_search(empty, "test")["status"] == "unconfigured"
     wiki = archive_search(base, "Россия")
@@ -356,6 +445,7 @@ if __name__ == "__main__":
             domain_selftest()
             diversity_selftest()
             navigation_selftest()
+            correction_selftest()
             sys.exit(0)
         if sys.argv[1:] == ["--selftest"]:
             selftest(base)
