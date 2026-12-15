@@ -30,7 +30,7 @@ def _bounded_records(stream):
         if isinstance(item, dict):
             yield item
 
-def build(db, source):
+def build(db, source, allow_http_archive_metadata=False):
     # V150: indexing-only dependencies are not needed by search workers.
     import hashlib
     import math
@@ -62,7 +62,10 @@ def build(db, source):
                     if not isinstance(url, str) or len(url) > MAX_URL_CHARS:
                         continue
                     parsed = urlsplit(url)
-                    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+                    historical_http = (allow_http_archive_metadata and parsed.scheme == "http"
+                                       and item.get("archive") is True
+                                       and item.get("content_kind") == "url_metadata_only")
+                    if (parsed.scheme != "https" and not historical_http) or not parsed.hostname or parsed.username or parsed.password:
                         continue
                     title = item.get("title", "")
                     body = item.get("text", "")
