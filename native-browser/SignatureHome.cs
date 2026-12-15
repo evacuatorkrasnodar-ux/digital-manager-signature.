@@ -66,12 +66,8 @@ internal sealed class SignatureHome : Control
         try { original=ReadOriginal(OriginalPath); } catch { }
     }
 
-    // Scale relative to usable window size, in logical pixels; DPI is applied once.
-    internal static float VisualScale(int width,int height,int dpi)
-    {
-        float d=Math.Max(1f,dpi/96f);
-        return Math.Clamp(Math.Min(width/d/1250f,height/d/730f),1f,1.65f);
-    }
+    // V226: respect Windows DPI, never inflate controls just because the window is large.
+    internal static float VisualScale(int width,int height,int dpi) => 1f;
 
     public SignatureHome()
     {
