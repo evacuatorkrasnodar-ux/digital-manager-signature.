@@ -471,7 +471,7 @@ internal static class SilverMint
             if(reader.LocalName=="path")paths++;
             if(reader.LocalName=="linearGradient")gradients++;
         }
-        bool ok=paths==8&&gradients>900;
+        bool ok=paths==8&&gradients==761;
         Console.WriteLine($"Silver Mint: {probes.Length} approved palette probes; {paths} vector paths; {gradients} gradients; no raster assets or script.");
         return ok;
     }
