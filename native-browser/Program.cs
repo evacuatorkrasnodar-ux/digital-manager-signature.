@@ -1108,7 +1108,7 @@ internal sealed class BrowserPane : UserControl
         catch (Exception ex) { return $"Недоступно ({stage}: {ex.GetType().Name}, 0x{ex.HResult:X8})"; }
         finally { suspending = false; }
     }
-    private CoreWebView2Environment? paneEnvironment;
+    private Func<Task<CoreWebView2Environment>>? getEnvironment;
     private Task? initializing;
     private bool started;
     private bool closing;
@@ -1121,7 +1121,8 @@ internal sealed class BrowserPane : UserControl
     }
     private readonly CheckBox archive = new() { Text = "Архив", Checked = true, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly ListView searchResults = new() { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = false, Visible = false, HideSelection = false };
-    private readonly HttpClient searchClient = new(new HttpClientHandler {
+    private HttpClient? searchClient;
+    private HttpClient GetSearchClient() => searchClient ??= new HttpClient(new HttpClientHandler {
         AllowAutoRedirect = false, UseProxy = false, UseCookies = false
     }) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 262144 };
     private CancellationTokenSource? activeSearch;
@@ -1180,7 +1181,7 @@ internal sealed class BrowserPane : UserControl
             using var request = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:8791/api/" + endpoint);
             request.Headers.Add("Origin", "http://127.0.0.1:8791");
             request.Content = new StringContent(JsonSerializer.Serialize(new { message = query }), Encoding.UTF8, "application/json");
-            using var response = await searchClient.SendAsync(request, owner.Token);
+            using var response = await GetSearchClient().SendAsync(request, owner.Token);
             if (activeSearch != owner || IsDisposed) return;
             if (response.StatusCode == HttpStatusCode.TooManyRequests) { status.Text = "Поиск занят. Повторите запрос."; return; }
             if (!response.IsSuccessStatusCode) { status.Text = "Поиск недоступен: HTTP " + (int)response.StatusCode + ". Проверьте локальный сервер."; return; }
@@ -1298,11 +1299,11 @@ internal sealed class BrowserPane : UserControl
         address.Focus();
         address.SelectAll();
     }
-    internal async Task StartAsync(CoreWebView2Environment environment, string? initialAddress)
+    internal async Task StartAsync(Func<Task<CoreWebView2Environment>> environmentProvider, string? initialAddress)
     {
         if (started || closing || IsDisposed) return;
         started = true;
-        paneEnvironment = environment;
+        getEnvironment = environmentProvider;
         SyncButtons();
         if (initialAddress != null && AddressPolicy.Allowed(initialAddress, out var uri))
         {
@@ -1322,7 +1323,7 @@ internal sealed class BrowserPane : UserControl
             CancelCleanSchedule();
             CancelAutoConsent();
             CancelSearch();
-            searchClient.Dispose();
+            searchClient?.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -1333,10 +1334,12 @@ internal sealed class BrowserPane : UserControl
         back.Enabled = !closing && (showingResults || (ready && view.CoreWebView2.CanGoBack));
         forward.Enabled = ready && !showingResults && view.CoreWebView2.CanGoForward;
     }
-    private async Task Initialize(CoreWebView2Environment environment)
+    private async Task Initialize()
     {
         try
         {
+            if (closing || IsDisposed || getEnvironment == null) return;
+            var environment = await getEnvironment();
             if (closing || IsDisposed) return;
             await view.EnsureCoreWebView2Async(environment);
             if (closing || IsDisposed) return;
@@ -1418,12 +1421,12 @@ internal sealed class BrowserPane : UserControl
     internal bool EngineStarted => ready;
     private async Task NavigateSite(Uri uri)
     {
-        if (closing || paneEnvironment == null || initializing != null) return;
+        if (closing || getEnvironment == null || initializing != null) return;
         ShowWeb();
         if (!ready)
         {
             status.Text = "Запуск движка…";
-            initializing = Initialize(paneEnvironment);
+            initializing = Initialize();
             SyncButtons();
             try { await initializing; }
             finally { initializing = null; if (!closing) SyncButtons(); }
@@ -1459,6 +1462,7 @@ internal sealed class BrowserWindow : Form
     private readonly Button diagnostics = new() { Text = "Ресурсы", Width = 88, Height = 34, AccessibleName = "Диагностика ресурсов" };
     private readonly Button eco = new() { Text = "Эко", Width = 65, Height = 34, AccessibleName = "Приостановить фоновые вкладки" };
     private CoreWebView2Environment? environment;
+    private Task<CoreWebView2Environment>? environmentTask;
     private bool closing;
     private bool ecoBusy;
     private bool autoBusy;
@@ -1572,7 +1576,7 @@ internal sealed class BrowserWindow : Form
     }
     private async Task OpenModule(BrowserModule module)
     {
-        if (closing || module.Busy || !module.Installed || environment == null) return;
+        if (closing || module.Busy || !module.Installed) return;
         if (module.Window is { IsDisposed: false }) { module.Window.Activate(); return; }
         byte[]? bytes = ReadModule(module);
         if (bytes == null)
@@ -1591,7 +1595,9 @@ internal sealed class BrowserWindow : Form
         try
         {
             window.Show(this);
-            await view.EnsureCoreWebView2Async(environment);
+            var env = await GetEnvironmentAsync();
+            if (closing || window.IsDisposed || !module.Installed) return;
+            await view.EnsureCoreWebView2Async(env);
             if (closing || window.IsDisposed || !module.Installed) return;
             var core = view.CoreWebView2;
             core.Settings.AreHostObjectsAllowed = false;
@@ -1870,7 +1876,7 @@ internal sealed class BrowserWindow : Form
     }
     private async Task ShowDiagnostics()
     {
-        if (closing || environment == null) return;
+        if (closing) return;
         diagnostics.Enabled = false;
         try
         {
@@ -1878,7 +1884,7 @@ internal sealed class BrowserWindow : Form
             int engines = panes.Count(p => p.EngineStarted);
             int sleeping = panes.Count(p => p.Sleeping);
             int autoEnabled = panes.Count(p => p.AutoEcoEnabled);
-            var ids = environment.GetProcessInfos().Select(p => p.ProcessId).Distinct().ToArray();
+            var ids = environment == null ? Array.Empty<int>() : environment.GetProcessInfos().Select(p => p.ProcessId).Distinct().ToArray();
             using var self = Process.GetCurrentProcess();
             var samples = new Dictionary<int, (long bytes, TimeSpan cpu)>();
             foreach (int id in ids.Append(self.Id).Distinct())
@@ -1920,7 +1926,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V205";
+        Text = "SEYVEO Browser — V206";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -1980,38 +1986,40 @@ internal sealed class BrowserWindow : Form
         };
         tabs.SelectedIndexChanged += (_, _) => { SyncForeground(); SyncControls(); SelectedPane?.OnTabActivated(); };
         SyncControls();
-        Shown += async (_, _) => await Initialize();
+        // V206: show the native search shell without waiting for WebView2.
+        Shown += (_, _) => AddTab();
     }
-    private async Task Initialize()
+    private async Task<CoreWebView2Environment> GetEnvironmentAsync()
     {
-        info.Text = "Инициализация…";
+        if (closing || IsDisposed) throw new ObjectDisposedException(nameof(BrowserWindow));
+        if (environment != null) return environment;
+        string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SEYVEO", "NativeBrowserV178", "WebView2");
+        // UI-thread callers share the same in-flight creation; a failed attempt can be retried.
+        var pending = environmentTask ??= CoreWebView2Environment.CreateAsync(userDataFolder: profile);
         try
         {
-            string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SEYVEO", "NativeBrowserV178", "WebView2");
-            var env = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
-            if (closing || IsDisposed) return;
+            var env = await pending;
+            if (closing || IsDisposed) throw new ObjectDisposedException(nameof(BrowserWindow));
             environment = env;
-            AddTab();
+            return env;
         }
-        catch (Exception ex)
+        finally
         {
-            if (closing || IsDisposed) return;
-            info.Text = "WebView2 недоступен.";
-            MessageBox.Show(this, ex.Message, "SEYVEO Browser", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (ReferenceEquals(environmentTask, pending)) environmentTask = null;
         }
     }
     private void SyncControls()
     {
-        add.Enabled = environment != null && tabs.TabCount < MaxTabs && !closing;
-        close.Enabled = environment != null && tabs.TabCount > 0 && !closing;
-        eco.Enabled = environment != null && tabs.TabCount > 1 && !closing && !ecoBusy;
-        if (environment != null) info.Text = "Вкладок: " + tabs.TabCount + " / " + MaxTabs;
+        add.Enabled = tabs.TabCount < MaxTabs && !closing;
+        close.Enabled = tabs.TabCount > 0 && !closing;
+        eco.Enabled = tabs.TabCount > 1 && !closing && !ecoBusy;
+        info.Text = "Вкладок: " + tabs.TabCount + " / " + MaxTabs;
         SyncAutoEco();
     }
     private async void AddTab(string? initialAddress = null)
     {
-        if (closing || IsDisposed || environment == null) return;
+        if (closing || IsDisposed) return;
         if (tabs.TabCount >= MaxTabs)
         {
             info.Text = "Лимит 8 вкладок. Закройте одну из них.";
@@ -2030,7 +2038,7 @@ internal sealed class BrowserWindow : Form
         tabs.SelectedTab = page;
         SyncForeground();
         SyncControls();
-        await pane.StartAsync(environment, initialAddress);
+        await pane.StartAsync(GetEnvironmentAsync, initialAddress);
         if (!closing && !page.IsDisposed && tabs.SelectedTab == page) pane.FocusAddress();
     }
     private void CloseTab()
