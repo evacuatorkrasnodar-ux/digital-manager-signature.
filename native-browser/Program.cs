@@ -2352,8 +2352,13 @@ internal sealed class BrowserWindow : Form
         tabActions.BringToFront();
         layout.Controls.Add(tabHost, 0, 1);
         Controls.Add(layout);
+        bool scalingChrome=false;
         void ScaleChrome()
         {
+            if (scalingChrome || IsDisposed) return;
+            scalingChrome=true;
+            try
+            {
             float v=SignatureHome.VisualScale(ClientSize.Width,ClientSize.Height,DeviceDpi);
             int S(int n)=>Math.Max(1,(int)Math.Round(n*DeviceDpi/96f*v));
             bool optional=adaptiveMask!=0 || modules.Any(m=>m.Installed);
@@ -2366,6 +2371,8 @@ internal sealed class BrowserWindow : Form
             int width=Math.Min(S(216),Math.Max(24,available/Math.Max(1,tabs.TabCount)-S(6)));
             tabs.ItemSize=new Size(width,tabHeight);
             tabActions.BringToFront();
+            }
+            finally { scalingChrome=false; }
         }
         Resize += (_,_)=>ScaleChrome();
         DpiChanged += (_,_)=>ScaleChrome();
