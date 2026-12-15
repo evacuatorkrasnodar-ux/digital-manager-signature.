@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from index import search, _layout_candidate, _one_edit
 import archive_quality_v227 as quality
+from article_quality_v229 import ranked as deep_rank
 
 
 # V216: cross-corpus ordering uses visible lexical evidence, not incomparable BM25 scores.
@@ -498,13 +499,39 @@ def registered_selftest():
             os.environ["SEYVEO_REGISTERED_SITES"] = old
     print("V225: 11 registered directory checks passed")
 
+def experimental_deep_index(base):
+    if os.environ.get("SEYVEO_DEEP_INDEX") != "1":
+        return None
+    root = base / "DeepIndexV229"
+    db = root / "articles.sqlite"
+    marker = root / "EXPERIMENT_READY.json"
+    try:
+        if (root.is_symlink() or db.is_symlink() or marker.is_symlink()
+                or not root.resolve().is_relative_to(base.resolve())
+                or (root / ".writer.lock").exists()
+                or marker.stat().st_size > 4096):
+            return None
+        info = json.loads(marker.read_text(encoding="utf-8"))
+        st = db.stat()
+        if (info["version"] == "V229" and info["documents"] == 10000
+                and info["index_bytes"] == st.st_size
+                and info["mtime_ns"] == st.st_mtime_ns
+                and info["snapshot_date"] == "2023-11-01" and db.is_file()):
+            return db
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
 def archive_search(base, query, *, allow_correction=True):
     base = Path(base)
     catalog = base / "FineWebCatalogV165" / "url-metadata.sqlite"
     wiki = base / "WikiTextPilotV166"
     databases = [(catalog, "metadata")]
     pointer = wiki / "CURRENT.json"
-    if pointer.is_file():
+    deep = experimental_deep_index(base)
+    if deep is not None:
+        databases.append((deep, "article"))
+    elif pointer.is_file():
         try:
             if pointer.stat().st_size > 4096:
                 raise ValueError("Invalid snapshot pointer")
@@ -530,6 +557,8 @@ def archive_search(base, query, *, allow_correction=True):
             rows = exact_domain_rows(db, host)
         if not rows:
             rows = search(str(db), query, limit=20, read_only=True)
+        if kind == "article" and db == deep:
+            rows = deep_rank(query, rows)
         for row in rows:
             p = urlsplit(row["url"])
             if not row.get("archive") or p.username or p.password:
@@ -572,7 +601,8 @@ def archive_search(base, query, *, allow_correction=True):
     if os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy":
         result = merge_registered(query, result)
     response = {"status": "ok" if result else "empty", "results": result,
-                "archive_mode": True, "available_indexes": available}
+                "archive_mode": True, "available_indexes": available,
+                "experimental_deep_index": deep is not None}
     if allow_correction and os.environ.get("SEYVEO_ARCHIVE_CORRECTION") != "0" and os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy":
         return recover_empty_query(query, response, lambda q: archive_search(base, q, allow_correction=False))
     return response
