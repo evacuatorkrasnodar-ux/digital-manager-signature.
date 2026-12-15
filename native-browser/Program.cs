@@ -1434,9 +1434,10 @@ internal sealed class BrowserPane : UserControl
         if (signatureFonts.Remove(target,out var old)) old.Dispose();
         signatureFonts[target]=font;
     }
-    private static Button MakeButton(string caption, string accessible) => new()
+    private static Button MakeButton(string caption, string accessible) => new SignatureGlyphButton(caption switch
+        { "←"=>"back", "→"=>"forward", "↻"=>"reload", "↵"=>"search", _=>"menu" })
     {
-        Text = caption, AccessibleName = accessible, Dock = DockStyle.Fill,
+        AccessibleName = accessible, Dock = DockStyle.Fill,
         FlatStyle = FlatStyle.Flat, Margin = new Padding(3), TabStop = true
     };
     public BrowserPane()
@@ -1461,7 +1462,7 @@ internal sealed class BrowserPane : UserControl
         bar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         bar.Controls.Add(back, 0, 0);
         bar.Controls.Add(forward, 1, 0);
-        var capsule = new SignatureAddress { Margin = new Padding(5,2,5,2) };
+        var capsule = new SignatureAddress { Margin = new Padding(4,3,4,3) };
         address.Dock = DockStyle.None;
         address.BorderStyle = BorderStyle.None;
         address.BackColor = SystemColors.Window;
@@ -1472,7 +1473,7 @@ internal sealed class BrowserPane : UserControl
         void LayoutAddress()
         {
             int pad = Math.Max(10, (int)Math.Round(16 * capsule.DeviceDpi / 96.0));
-            int button = Math.Max(1, Math.Min(capsule.ClientSize.Height-8, (int)Math.Round(42*capsule.DeviceDpi/96f)));
+            int button = Math.Max(1, Math.Min(capsule.ClientSize.Height-8, (int)Math.Round(36*capsule.DeviceDpi/96f)));
             reload.SetBounds(Math.Max(0,capsule.ClientSize.Width-button-pad/2),Math.Max(0,(capsule.ClientSize.Height-button)/2),button,button);
             address.SetBounds(pad, Math.Max(0, (capsule.ClientSize.Height-address.PreferredHeight)/2),
                 Math.Max(1, reload.Left-pad-4), address.PreferredHeight);
@@ -1506,16 +1507,16 @@ internal sealed class BrowserPane : UserControl
             {
                 visualScale = v;
                 previousDpi = DeviceDpi;
-                layout.RowStyles[1].Height = S(58);
-                layout.RowStyles[2].Height = S(20);
+                layout.RowStyles[1].Height = S(66);
+                layout.RowStyles[2].Height = string.IsNullOrWhiteSpace(status.Text)?0:S(20);
                 foreach (int i in new[]{0,1,3,4}) bar.ColumnStyles[i].Width = S(44);
                 // Fonts owned by this control; replace and release only fonts created here.
-                SetSignatureFont(address, 11*v);
+                SetSignatureFont(address, 12*v);
                 SetSignatureFont(status, 9*v);
                 foreach (var b in new[]{back,forward,reload,go,dockMenu}) SetSignatureFont(b,15*v);
             }
-            int width = Math.Max(1, Math.Min(S(720), dockHost.ClientSize.Width - S(24)));
-            int height = Math.Max(1, Math.Min(S(46), dockHost.ClientSize.Height));
+            int width = Math.Max(1, Math.Min(S(820), dockHost.ClientSize.Width - S(24)));
+            int height = Math.Max(1, Math.Min(S(52), dockHost.ClientSize.Height));
             bar.SetBounds((dockHost.ClientSize.Width-width)/2, (dockHost.ClientSize.Height-height)/2, width, height);
             LayoutAddress();
         }
@@ -1579,6 +1580,7 @@ internal sealed class BrowserPane : UserControl
         layout.Controls.Add(content, 0, 0);
         status.Margin = Padding.Empty;
         layout.Controls.Add(status, 0, 2);
+        status.TextChanged+=(_,_)=>layout.RowStyles[2].Height=string.IsNullOrWhiteSpace(status.Text)?0:(float)Math.Round(20*DeviceDpi/96f);
         Controls.Add(layout);
         back.Click += (_, _) => { if (showingResults) { ShowWeb(); address.Text = ready && AddressPolicy.Allowed(view.CoreWebView2.Source, out var u) ? u.AbsoluteUri : ""; status.Text = ready ? "Просмотр сайта." : ""; } else if (ready && view.CoreWebView2.CanGoBack) view.CoreWebView2.GoBack(); };
         forward.Click += (_, _) => { if (ready && view.CoreWebView2.CanGoForward) view.CoreWebView2.GoForward(); };
@@ -1786,9 +1788,9 @@ internal sealed class BrowserPane : UserControl
 internal sealed class BrowserWindow : Form
 {
     internal const int MaxTabs = 8;
-    private readonly Button windowMin = new() { Text="−", AccessibleName="Свернуть окно" };
-    private readonly Button windowMax = new() { Text="□", AccessibleName="Развернуть или восстановить окно" };
-    private readonly Button windowClose = new() { Text="×", AccessibleName="Закрыть окно браузера" };
+    private readonly SignatureGlyphButton windowMin = new("min") { AccessibleName="Свернуть окно" };
+    private readonly SignatureGlyphButton windowMax = new("max") { AccessibleName="Развернуть или восстановить окно" };
+    private readonly SignatureGlyphButton windowClose = new("close") { AccessibleName="Закрыть окно браузера" };
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool ReleaseCapture();
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -1803,13 +1805,57 @@ internal sealed class BrowserWindow : Form
             return cp;
         }
     }
+    private void SyncFramePadding()
+    {
+        int edge=WindowState==FormWindowState.Normal?Math.Max(4,(int)Math.Round(6*DeviceDpi/96f)):0;
+        var next=new Padding(edge); if(Padding!=next)Padding=next;
+    }
     private void ToggleWindowSize()
     {
         if(WindowState==FormWindowState.Maximized) WindowState=FormWindowState.Normal;
-        else
+        else WindowState=FormWindowState.Maximized;
+    }
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct NativePoint { public int X,Y; }
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct NativeMinMax { public NativePoint Reserved,MaxSize,MaxPosition,MinTrack,MaxTrack; }
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref uint value,int size);
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        // Windows 11: suppress the system's visible perimeter; older Windows ignores it.
+        try
         {
-            MaximizedBounds=Screen.FromControl(this).WorkingArea;
-            WindowState=FormWindowState.Maximized;
+            uint border=0xfffffffe,corner=1;
+            DwmSetWindowAttribute(Handle,34,ref border,4);
+            DwmSetWindowAttribute(Handle,33,ref corner,4);
+        }
+        catch(DllNotFoundException){} catch(EntryPointNotFoundException){}
+    }
+    protected override void WndProc(ref Message m)
+    {
+        if(m.Msg==0x0083) { m.Result=IntPtr.Zero; return; } // WM_NCCALCSIZE: no nonclient frame
+        if(m.Msg==0x0024 && m.LParam!=IntPtr.Zero) // WM_GETMINMAXINFO
+        {
+            base.WndProc(ref m);
+            var info=System.Runtime.InteropServices.Marshal.PtrToStructure<NativeMinMax>(m.LParam);
+            var screen=Screen.FromHandle(m.HWnd);
+            var work=screen.WorkingArea; var monitor=screen.Bounds;
+            info.MaxPosition.X=work.Left-monitor.Left;info.MaxPosition.Y=work.Top-monitor.Top;
+            info.MaxSize.X=work.Width;info.MaxSize.Y=work.Height;
+            System.Runtime.InteropServices.Marshal.StructureToPtr(info,m.LParam,false);
+            m.Result=IntPtr.Zero;return;
+        }
+        base.WndProc(ref m);
+        if(m.Msg==0x0084 && WindowState==FormWindowState.Normal && m.Result==(IntPtr)1)
+        {
+            long raw=m.LParam.ToInt64();
+            var point=PointToClient(new Point(unchecked((short)(raw&0xffff)),unchecked((short)((raw>>16)&0xffff))));
+            int edge=Math.Max(4,(int)Math.Round(6*DeviceDpi/96f));
+            bool l=point.X<edge,r=point.X>=ClientSize.Width-edge,t=point.Y<edge,b=point.Y>=ClientSize.Height-edge;
+            int hit=t?(l?13:r?14:12):b?(l?16:r?17:15):l?10:r?11:1;
+            m.Result=(IntPtr)hit;
         }
     }
     private readonly Panel glassRail = new() { BackColor=Color.FromArgb(8,27,25), AccessibleName="Вкладки браузера" };
@@ -1825,7 +1871,7 @@ internal sealed class BrowserWindow : Form
         return new Rectangle(r.Right-size-3,r.Top+(r.Height-size)/2,size,size);
     }
     private readonly TabControl tabs = new() { Dock = DockStyle.Fill, Multiline = false, Margin = Padding.Empty, Appearance = TabAppearance.FlatButtons, DrawMode = TabDrawMode.OwnerDrawFixed, SizeMode = TabSizeMode.Fixed, ItemSize = new Size(164,30) };
-    private readonly Button add = new() { Text = "+", Width = 48, Height = 34, AccessibleName = "Новая вкладка" };
+    private readonly Button add = new SignatureGlyphButton("plus") { Width = 48, Height = 34, AccessibleName = "Новая вкладка" };
     private readonly Button close = new() { Text = "×", Width = 48, Height = 34, AccessibleName = "Закрыть активную вкладку" };
     private readonly Label info = new() { AutoSize = true, Padding = new Padding(6, 8, 0, 0) };
     private readonly Button diagnostics = new() { Text = "Ресурсы", Width = 88, Height = 34, AccessibleName = "Диагностика ресурсов" };
@@ -2376,14 +2422,15 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V227";
+        Text = "SEYVEO Browser — V228";
         FormBorderStyle=FormBorderStyle.None;
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 10);
-        BackColor = SignatureHome.Chrome;
+        BackColor = glassRail.BackColor;
+        SyncFramePadding();
         var tools = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(6,2,2,2), BackColor = SignatureHome.Chrome };
         foreach (var b in new[] {add,close,more,diagnostics,eco,autoEcoButton,protection,consent}.Concat(modules.Select(m => m.Button)))
         {
@@ -2404,7 +2451,7 @@ internal sealed class BrowserWindow : Form
         tools.Controls.Add(consent);
         tools.Controls.Add(info);
         info.Visible = false;
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin=Padding.Empty, Padding=Padding.Empty };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -2426,7 +2473,7 @@ internal sealed class BrowserWindow : Form
         windowMin.Click+=(_,_)=>WindowState=FormWindowState.Minimized;
         windowMax.Click+=(_,_)=>ToggleWindowSize();
         windowClose.Click+=(_,_)=>Close();
-        Resize+=(_,_)=>windowMax.Text=WindowState==FormWindowState.Maximized?"❐":"□";
+        Resize+=(_,_)=>{ windowMax.SetGlyph(WindowState==FormWindowState.Maximized?"restore":"max"); SyncFramePadding(); };
         add.BackColor=Color.FromArgb(17,38,35);
         add.ForeColor=Color.FromArgb(230,241,237);
         add.FlatAppearance.BorderSize=0;
@@ -2449,9 +2496,32 @@ internal sealed class BrowserWindow : Form
             ReleaseCapture();
             SendMessage(Handle,0x00A1,(IntPtr)2,IntPtr.Zero); // native title-bar dragging
         };
-        tabHost.Controls.Add(tabs);
+        // Clip the native tab control's entire header and border out of the visible viewport.
+        // Keep its selection/lifetime logic, but only display the actual page rectangle.
+        var pageViewport=new Panel { Dock=DockStyle.Fill, Margin=Padding.Empty, Padding=Padding.Empty, BackColor=SignatureHome.Velvet };
+        tabs.Dock=DockStyle.None;
+        pageViewport.Controls.Add(tabs);
+        glassRail.Dock=DockStyle.Top;
+        tabHost.Controls.Add(pageViewport);
         tabHost.Controls.Add(glassRail);
         glassRail.BringToFront();
+        bool sizingViewport=false;
+        void FitPage()
+        {
+            if(sizingViewport || pageViewport.IsDisposed || pageViewport.ClientSize.Width<1 || pageViewport.ClientSize.Height<1)return;
+            sizingViewport=true;
+            try
+            {
+                if(tabs.Width<1||tabs.Height<1)tabs.Size=pageViewport.ClientSize;
+                var display=tabs.DisplayRectangle;
+                int extraW=Math.Max(0,tabs.ClientSize.Width-display.Width);
+                int extraH=Math.Max(0,tabs.ClientSize.Height-display.Height);
+                tabs.SetBounds(-display.Left,-display.Top,pageViewport.ClientSize.Width+extraW,pageViewport.ClientSize.Height+extraH);
+            }
+            finally{sizingViewport=false;}
+        }
+        pageViewport.Resize+=(_,_)=>FitPage();
+        tabs.HandleCreated+=(_,_)=>FitPage();
         layout.Controls.Add(tabHost, 0, 1);
         Controls.Add(layout);
         bool scalingChrome=false;
@@ -2465,12 +2535,13 @@ internal sealed class BrowserWindow : Form
             int S(int n)=>Math.Max(1,(int)Math.Round(n*DeviceDpi/96f*v));
             bool optional=adaptiveMask!=0 || modules.Any(m=>m.Installed);
             layout.RowStyles[0].Height=optional?S(46):0;
-            int tabHeight=S(38), actionWidth=S(38), windowWidth=S(43);
+            int tabHeight=S(38), actionWidth=S(38), windowWidth=S(46);
             int available=Math.Max(1,tabHost.ClientSize.Width-actionWidth-3*windowWidth-S(16));
             int width=Math.Min(S(206),Math.Max(24,available/Math.Max(1,tabs.TabCount)-S(6)));
             tabs.ItemSize=new Size(width,tabHeight);
-            int railHeight=Math.Max(tabHeight,tabs.DisplayRectangle.Top);
-            glassRail.SetBounds(0,0,tabHost.ClientSize.Width,railHeight);
+            int railHeight=tabHeight;
+            glassRail.Height=railHeight;
+            FitPage();
             windowClose.SetBounds(Math.Max(0,glassRail.Width-windowWidth),0,windowWidth,railHeight);
             windowMax.SetBounds(Math.Max(0,windowClose.Left-windowWidth),0,windowWidth,railHeight);
             windowMin.SetBounds(Math.Max(0,windowMax.Left-windowWidth),0,windowWidth,railHeight);
@@ -2482,7 +2553,7 @@ internal sealed class BrowserWindow : Form
             finally { scalingChrome=false; }
         }
         Resize += (_,_)=>ScaleChrome();
-        DpiChanged += (_,_)=>ScaleChrome();
+        DpiChanged += (_,_)=>{SyncFramePadding();ScaleChrome();};
         tabHost.Resize += (_,_)=>ScaleChrome();
         signatureToolbarChanged=ScaleChrome;
         tabs.ControlAdded += (_,_)=>ScaleChrome();
@@ -2543,7 +2614,7 @@ internal sealed class BrowserWindow : Form
         var r=new RectangleF(bounds.X,bounds.Y,bounds.Width-1,bounds.Height-1);
         if (r.Width<6 || r.Height<6) return;
         float dpi=DeviceDpi/96f;
-        float radius=Math.Min(9*dpi,Math.Min(r.Width,r.Height)/2f);
+        float radius=Math.Min(10*dpi,Math.Min(r.Width,r.Height)/2f);
         g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         using var shape=new System.Drawing.Drawing2D.GraphicsPath();
         float d=radius*2;
@@ -2584,7 +2655,7 @@ internal sealed class BrowserWindow : Form
         }
         int left=(int)(glyph.Length>0&&r.Width>80*dpi?mark.Right+7*dpi:r.Left+7*dpi);
         var textBounds=new Rectangle(left,bounds.Top,Math.Max(0,closeRect.Left-left),bounds.Height);
-        using var tabFont=new Font("Segoe UI",11*SignatureHome.VisualScale(ClientSize.Width,ClientSize.Height,DeviceDpi));
+        using var tabFont=new Font("Segoe UI",11.5f);
         TextRenderer.DrawText(g,tabs.TabPages[index].Text,tabFont,textBounds,ink,
             TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
         float cx=closeRect.Left+closeRect.Width/2f,cy=closeRect.Top+closeRect.Height/2f,k=Math.Max(3,4*dpi);
