@@ -1488,7 +1488,7 @@ internal sealed class BrowserWindow : Form
     }
     private readonly BrowserModule[] modules =
     [
-        new("Для разработчиков · JSON", "JSON", "dev-json-v1.html", "6395f0d2c135a8c199b50f10a557ec2dc70db6da", "d2058facacc734ba8d2850d70f1b2e2695d6a675e6530c3484531a178095a2d5")
+        new("Для разработчиков", "Dev", "dev-tools-v2.html", "fddd2b895f8e405eed248c010107a270b90b690a", "3566f1f8b6fd74008b84a8e3859f13368489df22730373b470030784b8491d64")
     ];
     private readonly CancellationTokenSource moduleLifetime = new();
     private static bool ValidModule(BrowserModule module, byte[] bytes) => bytes.Length > 0 && bytes.Length <= ModuleLimit &&
@@ -1662,24 +1662,25 @@ internal sealed class BrowserWindow : Form
         }
         catch { adaptiveError.Visible = true; }
     }
-    private static void RetirePhotoPilot()
+    private static void RetireLegacyModule(string file, int length, string hash)
     {
         // Remove only the exact old downloaded package, never user photos or unknown files.
         try
         {
-            string path = Path.Combine(AdaptiveFolder, "modules", "photos-v1.html");
+            string path = Path.Combine(AdaptiveFolder, "modules", file);
             var f = new FileInfo(path);
-            if (!f.Exists || f.Length != 4054 || (f.Attributes & FileAttributes.ReparsePoint) != 0) return;
+            if (!f.Exists || f.Length != length || (f.Attributes & FileAttributes.ReparsePoint) != 0) return;
             var bytes = File.ReadAllBytes(path);
             if (string.Equals(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)),
-                "58a1fad06d32a2b77f4690429a888a8d4d4b083307fe0d3351ca3aa672268df2", StringComparison.OrdinalIgnoreCase))
+                hash, StringComparison.OrdinalIgnoreCase))
                 File.Delete(path);
         }
         catch { /* Optional legacy package is not loaded even if cleanup fails. */ }
     }
     private void InitializeAdaptiveMenu()
     {
-        RetirePhotoPilot();
+        RetireLegacyModule("photos-v1.html", 4054, "58a1fad06d32a2b77f4690429a888a8d4d4b083307fe0d3351ca3aa672268df2");
+        RetireLegacyModule("dev-json-v1.html", 1967, "d2058facacc734ba8d2850d70f1b2e2695d6a675e6530c3484531a178095a2d5");
         switchOn = DrawAdaptiveSwitch(true);
         switchOff = DrawAdaptiveSwitch(false);
         adaptiveMenu.ImageScalingSize = new Size(38, 22);
@@ -1919,7 +1920,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V204";
+        Text = "SEYVEO Browser — V205";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
