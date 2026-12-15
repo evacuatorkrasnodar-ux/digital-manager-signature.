@@ -197,12 +197,22 @@ try {
   const w=smooth((280-y)/75);
   return base(y)*(1-w)+corrected(y)*w;
  }
+ // V26: registered V25 screenshot and supplied reference in unit-disk coordinates.
+ // Smoothed chroma-edge differences are applied to the central curves;
+ // fade near the pole to preserve the new tangent-safe V25 joins.
+ const v26LeftDelta=upperMonotoneProfile([[-1,0],[-0.9,0.022775],[-0.8,0.01612],[-0.7,-0.001105],[-0.6,-0.002308],[-0.5,-0.000805],[-0.4,-0.002985],[-0.3,-0.00335],[-0.2,-0.00371],[-0.1,-0.003027],[0,-0.003423],[0.1,-0.008398],[0.2,-0.015785],[0.3,-0.007888],[0.4,-0.005],[0.5,-0.001695],[0.6,-0.003308],[0.7,-0.00301],[0.8,0.001798],[0.9,0.010767],[1,0]]);
+ const v26RightDelta=upperMonotoneProfile([[-1,0],[-0.9,-0.007715],[-0.8,-0.015848],[-0.7,-0.007305],[-0.6,0.00001],[-0.5,-0.00053],[-0.4,-0.00209],[-0.3,-0.00564],[-0.2,-0.02095],[-0.1,-0.015623],[0,-0.012733],[0.1,-0.003822],[0.2,-0.003307],[0.3,-0.004228],[0.4,-0.00159],[0.5,-0.001563],[0.6,-0.00329],[0.7,-0.003525],[0.8,-0.00231],[0.9,0.00549],[1,0]]);
+ function v26ContourCorrection(y,span,delta){
+  if(span<1e-8)return 0;
+  const t=(y-refY)/refR;
+  return .8*delta(t)*(refR/span)*smooth((1-Math.abs(t))/.16);
+ }
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const a=clamp(upperJoin(y,originalA,topRight),-.98,.98);
+  const a=clamp(upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta),-.98,.98);
   const departure=smooth((y-startP)/8);
-  const d=y<=startP?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft))*departure,-1,a-.012);
+  const d=y<=startP?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const c=d+Math.min(.045,gap*.14)*taper;
