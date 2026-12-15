@@ -92,7 +92,15 @@ internal sealed class BrowserPane : UserControl
     internal event Action? EcoChanged;
     internal bool AutoEcoEnabled => autoEco;
     internal bool AutoEcoPending => autoEco && !autoAttempted && !foreground && !closing && ready;
-    internal bool CanEnableAutoEco => ready && !closing && !navigating && !showingResults && AddressPolicy.Allowed(view.CoreWebView2.Source, out _);
+    internal string? AutoEcoPage
+    {
+        get
+        {
+            try { return ready && !closing && !navigating && !showingResults && AddressPolicy.Allowed(view.CoreWebView2.Source, out var u) ? u.AbsoluteUri : null; }
+            catch { return null; }
+        }
+    }
+    internal bool CanEnableAutoEco => AutoEcoPage != null;
     internal void SetAutoEco(bool enabled)
     {
         autoEco = enabled && CanEnableAutoEco;
@@ -102,9 +110,10 @@ internal sealed class BrowserPane : UserControl
     }
     internal async Task CheckAutoEcoAsync()
     {
-        if (!AutoEcoPending || navigating || activeSearch != null || suspending || Visible || Sleeping) return;
+        if (!AutoEcoPending || navigating || activeSearch != null || suspending || Visible) return;
         try
         {
+            if (Sleeping) { autoAttempted = true; return; }
             if (view.CoreWebView2.IsDocumentPlayingAudio)
             {
                 backgroundSince = Stopwatch.GetTimestamp();
@@ -446,6 +455,7 @@ internal sealed class BrowserPane : UserControl
             ready = true;
             view.Visible = foreground && !showingResults;
             SyncButtons();
+            EcoChanged?.Invoke();
         }
         catch (Exception ex)
         {
@@ -520,10 +530,11 @@ internal sealed class BrowserWindow : Form
         var pane = SelectedPane;
         if (pane == null) return;
         if (pane.AutoEcoEnabled) { pane.SetAutoEco(false); return; }
-        if (!pane.CanEnableAutoEco) return;
+        string? approvedPage = pane.AutoEcoPage;
+        if (approvedPage == null) return;
         if (MessageBox.Show(this, "Разрешить автосон только этой страницы через 5 минут в фоне? Сохраните данные. Фоновые задачи, беззвучное видео и будущие звуки могут приостановиться. При переходе на другую страницу разрешение сбрасывается.",
             "SEYVEO — Авто Эко", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == DialogResult.OK &&
-            !closing && !pane.IsDisposed && pane == SelectedPane)
+            !closing && !pane.IsDisposed && pane == SelectedPane && pane.AutoEcoPage == approvedPage)
             pane.SetAutoEco(true);
     }
     private async Task AutoEcoTick()
