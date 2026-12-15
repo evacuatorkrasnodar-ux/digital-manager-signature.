@@ -207,12 +207,22 @@ try {
   const t=(y-refY)/refR;
   return .8*delta(t)*(refR/span)*smooth((1-Math.abs(t))/.16);
  }
+ // V27: independent lower petal joins. Interpolate the normalized
+ // latitude contours monotonically, without the old oscillating tip knots.
+ // The lower ceramic wing ends tangentially on the circular rim.
+ const bottomPetalY=1077;
+ const bottomLeft=upperMonotoneProfile([[.70,.397],[.75,.376],[.80,.337],[.85,.278],[.88,.239],[.90,.178],[.93,.040],[.95,-.112],[.965,-.330],[.975,-.570],[.98,-.790],[(bottomPetalY-refY)/refR,-1],[.995,-1],[1,-1]]);
+ const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.727],[.80,.705],[.85,.683],[.90,.657],[.93,.627],[.95,.591],[.97,.553],[.98,.485],[.99,.340],[.996,.210],[1,.140]]);
+ function bottomJoin(y,base,corrected){
+  const t=(y-refY)/refR,w=smooth((t-.72)/.14);
+  return base*(1-w)+corrected(t)*w;
+ }
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const a=clamp(upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta),-.98,.98);
+  const a=clamp(bottomJoin(y,upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta),bottomRight),-.98,.98);
   const departure=smooth((y-startP)/8);
-  const d=y<=startP?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012);
+  const d=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft),-1,a-.012);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const c=d+Math.min(.045,gap*.14)*taper;
@@ -227,10 +237,10 @@ try {
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
  const latitudeCount=mobile?220:300;
- const commonY=[...Array.from({length:latitudeCount+1},(_,i)=>refTop+(refBottom-refTop)*(.5-.5*Math.cos(Math.PI*i/latitudeCount))),startJ,startP,110,111,113.2,115.55,119.07,122.58,124.93,130.79,137,upperBlendEnd,280,1035,1065,1080,1082]
+ const commonY=[...Array.from({length:latitudeCount+1},(_,i)=>refTop+(refBottom-refTop)*(.5-.5*Math.cos(Math.PI*i/latitudeCount))),startJ,startP,110,111,113.2,115.55,119.07,122.58,124.93,130.79,137,upperBlendEnd,280,1035,1065,bottomPetalY,1080,1082]
   .sort((a,b)=>a-b).filter((y,i,arr)=>!i||y-arr[i-1]>1e-7);
  function sectionRows(part){
-  const first=part===1?upperStart:part===2?startP:part===4?startJ:refTop,last=refBottom,result=[];
+  const first=part===1?upperStart:part===2?startP:part===4?startJ:refTop,last=part===2?bottomPetalY:refBottom,result=[];
   for(const y of commonY){
    if(y<first-1e-7||y>last+1e-7)continue;
    const [lo,d,c,b,a,hi]=referenceBounds(y);
