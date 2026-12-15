@@ -2350,7 +2350,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V224";
+        Text = "SEYVEO Browser — V225";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2386,8 +2386,7 @@ internal sealed class BrowserWindow : Form
         glassRail.Controls.Add(add);
         add.BackColor=Color.FromArgb(17,38,35);
         add.ForeColor=Color.FromArgb(230,241,237);
-        add.FlatAppearance.BorderSize=1;
-        add.FlatAppearance.BorderColor=Color.FromArgb(43,70,65);
+        add.FlatAppearance.BorderSize=0;
         glassRail.Paint += (_,e) =>
         {
             for(int i=0;i<tabs.TabCount;i++) PaintSignatureTab(e.Graphics,i,GlassTabBounds(i));
@@ -2495,7 +2494,7 @@ internal sealed class BrowserWindow : Form
         var r=new RectangleF(bounds.X,bounds.Y,bounds.Width-1,bounds.Height-1);
         if (r.Width<6 || r.Height<6) return;
         float dpi=DeviceDpi/96f;
-        float radius=Math.Min(11*dpi,Math.Min(r.Width,r.Height)/2f);
+        float radius=Math.Min(6*dpi,Math.Min(r.Width,r.Height)/2f);
         g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         using var shape=new System.Drawing.Drawing2D.GraphicsPath();
         float d=radius*2;
@@ -2505,57 +2504,22 @@ internal sealed class BrowserWindow : Form
         shape.AddArc(r.Left,r.Bottom-d,d,d,90,90);
         shape.CloseFigure();
         var tint=tabs.TabPages[index].Controls.OfType<BrowserPane>().FirstOrDefault()?.SignatureSiteTint();
-        Color baseColor=selected ? MixTab(Color.FromArgb(5,19,17),tint ?? SignatureHome.Accent,.65f) : Color.FromArgb(7,17,16);
-        Color top=MixTab(baseColor,Color.White,selected ? .08f : .025f);
-        Color bottom=MixTab(baseColor,Color.Black,tint.HasValue ? .06f : 0f);
-        Color ink=selected?Color.FromArgb(237,246,243):Color.FromArgb(183,195,191);
-        if (hc)
+        // V225: flat solid site colors. No glass, gradient, glow or highlight.
+        Color baseColor=tint.HasValue
+            ? (selected?tint.Value:MixTab(tint.Value,Color.FromArgb(8,27,25),.38f))
+            : (selected?SignatureHome.Accent:Color.FromArgb(23,43,40));
+        Color ink=baseColor.GetBrightness()>.57f?Color.FromArgb(16,39,36):Color.FromArgb(243,249,247);
+        if(hc)
         {
-            top=bottom=selected?SystemColors.Highlight:SystemColors.Window;
+            baseColor=selected?SystemColors.Highlight:SystemColors.Window;
             ink=selected?SystemColors.HighlightText:SystemColors.WindowText;
         }
-        using var glass=new System.Drawing.Drawing2D.LinearGradientBrush(r,top,bottom,90f);
-        g.FillPath(glass,shape);
-        using var edge=new Pen(hc?ink:MixTab(baseColor,selected?(tint ?? SignatureHome.Accent):Color.White,selected ? .65f : .12f),Math.Max(1f,dpi));
-        g.DrawPath(edge,shape);
-        // V222: original under-glass site light, softened and clipped to the tab.
-        // Static paint only; no timer, animation, GPU surface or outer neon halo.
-        if (selected && !hc)
+        using var fill=new SolidBrush(baseColor);
+        g.FillPath(fill,shape);
+        if(hc)
         {
-            Color light = tint.HasValue
-                ? (tint.Value.ToArgb() == Color.FromArgb(100,25,35).ToArgb() ? Color.FromArgb(255,75,98)
-                : tint.Value.ToArgb() == Color.FromArgb(18,22,27).ToArgb() ? Color.FromArgb(243,247,255)
-                : tint.Value.ToArgb() == Color.FromArgb(201,217,220).ToArgb() ? Color.FromArgb(244,212,118)
-                : Color.FromArgb(35,232,174))
-                : SignatureHome.Accent;
-            var saved=g.Save();
-            try
-            {
-                g.SetClip(shape,System.Drawing.Drawing2D.CombineMode.Intersect);
-                float glowHeight=Math.Min(r.Height,Math.Max(2f,14*dpi));
-                var glowArea=new RectangleF(r.Left,r.Bottom-glowHeight,r.Width,glowHeight);
-                using var glow=new System.Drawing.Drawing2D.LinearGradientBrush(glowArea,Color.FromArgb(0,light),Color.FromArgb(tint.HasValue?115:62,light),90f);
-                glow.InterpolationColors=new System.Drawing.Drawing2D.ColorBlend {
-                    Colors=[Color.FromArgb(0,light),Color.FromArgb(tint.HasValue?30:14,light),Color.FromArgb(tint.HasValue?115:62,light)],
-                    Positions=[0f,.52f,1f]
-                };
-                g.FillRectangle(glow,glowArea);
-                // Continuous light source beneath the glass, like the first prototype.
-                // Keep the band distinct from the soft reflected gradient above it.
-                float stripHeight=Math.Min(r.Height/4f,Math.Max(2f,3.5f*dpi));
-                using var strip=new SolidBrush(Color.FromArgb(tint.HasValue?205:150,light));
-                g.FillRectangle(strip,r.Left,r.Bottom-stripHeight,r.Width,stripHeight);
-                float coreHeight=Math.Max(1f,dpi);
-                using var core=new SolidBrush(Color.FromArgb(tint.HasValue?215:160,MixTab(light,Color.White,.22f)));
-                g.FillRectangle(core,r.Left,r.Bottom-stripHeight,r.Width,coreHeight);
-            }
-            finally { g.Restore(saved); }
-        }
-        // Restrained upper glass highlight.
-        if (!hc)
-        {
-            using var highlight=new Pen(Color.FromArgb(selected?88:46,255,255,255),Math.Max(1f,dpi));
-            g.DrawLine(highlight,r.Left+radius,r.Top+1,r.Right-radius,r.Top+1);
+            using var edge=new Pen(ink,Math.Max(1f,dpi));
+            g.DrawPath(edge,shape);
         }
         var closeRect=GlassCloseBounds(bounds);
         float markSize=Math.Min(r.Height*.48f,22*dpi);
