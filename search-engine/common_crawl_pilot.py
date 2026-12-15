@@ -198,8 +198,10 @@ def pilot(base):
         except HTTPError as exc:
             info["error"]="HTTP "+str(exc.code)
             results.append(info)
-            if exc.code==429 or exc.code>=500:
+            if exc.code in (429,503):
                 break
+            # A 504 is a gateway timeout, not a successful capture.
+            # Continue to the next independent target, without retry storms.
             continue
         except Exception as exc:
             info["error"]=type(exc).__name__+": "+str(exc)
@@ -232,14 +234,21 @@ def selftest():
     html=b"<title>Acoustics</title><main>Acoustics is the study of sound and vibration in physical systems and environments.</main>"
     payload=b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n"+html
     warc=(b"WARC/1.0\r\nWARC-Type: response\r\nWARC-Target-URI: https://en.wikipedia.org/wiki/Acoustics\r\n"
-          b"WARC-Date: 2025-10-14T22:02:59Z\r\nContent-Length: "+str(len(payload)).encode()+b"\r\n\r\n"+payload+b"\r\n\r\n")
+          b"WARC-Protocol: http/1.1\r\nWARC-Protocol: tls/1.3\r\nWARC-Date: 2025-10-14T22:02:59Z\r\nContent-Length: "+str(len(payload)).encode()+b"\r\n\r\n"+payload+b"\r\n\r\n")
     row=extract(gzip.compress(warc),TARGETS[4])
     assert row and row["archive"] and row["title"]=="Acoustics" and not row["approved"]
     assert extract(gzip.compress(warc),TARGETS[5]) is None
+    invalid=warc.replace(b"Content-Length:",b"Content-Length: 1\r\nContent-Length:",1)
+    try:
+        extract(gzip.compress(invalid),TARGETS[4])
+    except ValueError as exc:
+        assert "duplicate WARC header: content-length" in str(exc)
+    else:
+        raise AssertionError("ambiguous content length accepted")
     return True
 
 if __name__=="__main__":
-    report={"version":"V162","ok":False,"production_changed":False,"errors":[]}
+    report={"version":"V162-FIX1","ok":False,"production_changed":False,"errors":[]}
     try:
         report["offline"]=selftest()
         base=Path(os.environ.get("LOCALAPPDATA") or str(Path.home()/".local"/"share"))
