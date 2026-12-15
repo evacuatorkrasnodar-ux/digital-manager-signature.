@@ -145,7 +145,7 @@ try {
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
  // Original brand mark: measured 50% alpha boundaries, normalized
  // to the current spherical disk. Continuous cubic spline contours.
- const startJ=445,startP=580,upperStart=refTop,upperBlendEnd=205;
+ const startJ=130,startP=165,upperStart=refTop,upperBlendEnd=205;
  // Keep the measured lower platinum contour all the way to its tip.
  // The former forced seal made the last few rows protrude into the S.
  function petalBounds(y,lo,d,c){return [lo,d];}
@@ -166,30 +166,23 @@ try {
    return u*knots[i][1]+t*knots[i+1][1]+h[i]*h[i]/6*((u*u*u-u)*m[i]+(t*t*t-t)*m[i+1]);
   };
  }
- const originalA=profile([[105,-.18],[133,-.331],[181.70,-.498],[230.39,-.526],[279.09,-.506],[327.78,-.462],[376.48,-.379],[425.17,-.248],[473.87,-.022],[522.57,.250],[571.26,.421],[619.96,.527],[668.65,.602],[717.35,.659],[766.04,.706],[814.74,.740],[863.43,.769],[912.13,.791],[960.83,.811],[1009.52,.835],[1033.87,.847],[1058.22,.883],[1085,.94]]);
- const originalB=profile([[105,-.62],[133,-.697],[181.70,-.749],[230.39,-.762],[279.09,-.762],[327.78,-.740],[376.48,-.699],[425.17,-.635],[473.87,-.546],[522.57,-.425],[571.26,-.255],[619.96,-.019],[668.65,.204],[717.35,.350],[766.04,.448],[814.74,.515],[863.43,.566],[912.13,.601],[960.83,.624],[1009.52,.626],[1058.22,.611],[1085,.64]]);
- const originalC=profile([[445,-1],[473.87,-.997],[522.57,-.984],[571.26,-.957],[619.96,-.909],[668.65,-.836],[717.35,-.719],[766.04,-.511],[814.74,-.169],[863.43,.071],[912.13,.208],[960.83,.303],[1009.52,.369],[1058.22,.393],[1085,.38]],0);
- const originalD=profile([[580,-1],[595.61,-.991],[644.30,-.973],[693,-.947],[741.70,-.903],[790.39,-.837],[839.09,-.733],[887.78,-.540],[936.48,-.239],[985.17,-.040],[1033.87,.083],[1058.22,.121],[1085,.15]],0);
+ // Reference traced from the enlarged Silver Mint sphere: two pearl wings
+ // around one continuous S. Narrow optical channels retain the original
+ // mesh structure, animation, and light-flow attributes.
+ const originalA=profile([[105,-.18],[131,-.43],[164,-.58],[197,-.605],[230,-.611],[263,-.591],[295,-.572],[328,-.529],[361,-.484],[394,-.417],[427,-.318],[459,-.174],[492,.060],[525,.274],[558,.404],[591,.493],[623,.558],[656,.607],[689,.645],[722,.679],[755,.699],[788,.723],[820,.744],[853,.767],[886,.782],[919,.79],[952,.78],[984,.75],[1017,.68],[1050,.57],[1085,.35]]);
+ const originalD=profile([[165,-1],[197,-.992],[230,-.983],[263,-.967],[295,-.949],[328,-.93],[361,-.91],[394,-.885],[427,-.855],[459,-.833],[492,-.805],[525,-.763],[558,-.717],[591,-.652],[623,-.58],[656,-.479],[689,-.35],[722,-.159],[755,.034],[788,.177],[820,.27],[853,.33],[886,.377],[919,.41],[952,.422],[984,.425],[1017,.366],[1050,.195],[1085,.08]],0);
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  // One continuous polar curve along the entire marked upper seam.
-  // C2 join to the original pearl profile at latitude 205.
-  const pearlEdge=toX(originalA(y));
-  let upper=pearlEdge;
-  if(y<upperBlendEnd){
-   const u=Math.sqrt(clamp((y-refTop)/(upperBlendEnd-refTop),0,1));
-   upper=refX-65*u-256.71015586370004*u**3+163.68257265639272*u**4+2.6738052380114823*u**5;
-  }
-  // Smooth the marked lower petal departure from the left silhouette.
-  // Match the circle tangent at 580 and the original seam's value,
-  // slope and curvature at 680. No reverse curvature along this arc.
-  let lower=toX(clamp(originalD(y),-1,1));
-  if(y>=startP&&y<680){
-   const u=(y-startP)/(680-startP);
-   lower=lo+55.8*u**2-56.90789576178195*u**3+23.107006943369896*u**4-.6960205728328646*u**5;
-  }
-  return [lo,lower,toX(clamp(originalC(y),-1,1)),toX(originalB(y)),upper,hi];
+  const a=clamp(originalA(y),-.98,.98);
+  const d=y<=startP?-1:clamp(originalD(y),-1,a-.012);
+  const gap=Math.max(0,a-d);
+  // Retain narrow recessed glass next to both shells, but eliminate
+  // the former wide duplicate S-shaped channels.
+  const taper=smooth((y-startJ)/95);
+  const c=d+Math.min(.045,gap*.14)*taper;
+  const b=a-Math.min(.050,gap*.14);
+  return [lo,toX(d),toX(c),toX(b),toX(a),hi];
  }
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
@@ -746,7 +739,7 @@ try {
   float soft=pow(max(dot(n,normalize(vec3(-.22,.14,.97))),0.0),2.0);
   float lower=pow(max(dot(n,normalize(vec3(.24,-.58,.78))),0.0),3.0);
   float roundness=.86+.14*smoothstep(0.0,.62,abs(n.z));
-  return (vec3(.033,.115,.107)+vec3(.045,.147,.138)*key+vec3(.008,.025,.023)*soft+vec3(.008,.024,.021)*lower)*roundness;
+  return (vec3(.041,.135,.126)+vec3(.105,.205,.190)*key+vec3(.012,.035,.032)*soft+vec3(.008,.028,.025)*lower)*roundness;
  }
  // Shared optical current: the entire visible S receives one light field.
  vec3 svVelvetGlassLive(vec3 localPos,float voice,float music,float peak,float flow,vec3 tint,vec3 pearl){
@@ -936,7 +929,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-velvet-v3';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-reference-v4';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1017,9 +1010,9 @@ try {
     'float svStudioRound=smoothstep(0.0,0.80,abs(svStudioN.z));\n'+
     'float svStudioShape=(0.72+0.46*svStudioFace)*(0.88+0.12*svStudioRound);\n'+
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
-    '}\n'+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.055);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
+    '}\n'+(!jadeMatter?'vec3 svCeramicN=normalize(svVelvetPos);\nfloat svCeramicKey=pow(max(dot(svCeramicN,normalize(vec3(-.44,.55,.80))),0.0),2.3);\nfloat svCeramicSoft=pow(max(dot(svCeramicN,normalize(vec3(-.45,-.08,.89))),0.0),2.0);\nvec3 svCeramic=vec3(.42,.51,.53)+vec3(.97,.98,.98)*svCeramicKey+vec3(.20,.24,.25)*svCeramicSoft;\noutgoingLight=mix(outgoingLight,svCeramic,0.42);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.055);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-velvet-v3-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-reference-v4-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
