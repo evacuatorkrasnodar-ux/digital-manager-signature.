@@ -173,6 +173,7 @@ internal sealed class SignatureHome : Control
 
     private readonly System.Windows.Forms.Timer shimmerTimer=new(){Interval=8000};
     private Form? shimmerOwner;
+    private bool shimmerDisposed;
     private long shimmerStart;
     private float shimmer=-1;
     private Rectangle mottoBounds;
@@ -181,6 +182,7 @@ internal sealed class SignatureHome : Control
         !SystemInformation.HighContrast&&SystemInformation.IsMenuAnimationEnabled;
     private void SyncShimmer()
     {
+        if(shimmerDisposed)return;
         if(CanShimmer())
         {
             if(!shimmerTimer.Enabled){shimmerStart=Environment.TickCount64;shimmerTimer.Interval=40;shimmerTimer.Start();}
@@ -217,16 +219,15 @@ internal sealed class SignatureHome : Control
     }
     protected override void OnHandleDestroyed(EventArgs e)
     {
-        shimmerTimer.Stop();
+        if(!shimmerDisposed)shimmerTimer.Stop();
         if(shimmerOwner!=null){shimmerOwner.Activated-=OwnerChanged;shimmerOwner.Deactivate-=OwnerChanged;shimmerOwner.Resize-=OwnerChanged;shimmerOwner=null;}
         base.OnHandleDestroyed(e);
     }
     protected override void OnVisibleChanged(EventArgs e){base.OnVisibleChanged(e);if(shimmerTimer!=null)SyncShimmer();}
     protected override void Dispose(bool disposing)
     {
-        if(disposing){shimmerTimer.Stop();if(shimmerOwner!=null){shimmerOwner.Activated-=OwnerChanged;shimmerOwner.Deactivate-=OwnerChanged;shimmerOwner.Resize-=OwnerChanged;shimmerOwner=null;}}
+        if(disposing&&!shimmerDisposed){shimmerDisposed=true;shimmerTimer.Stop();if(shimmerOwner!=null){shimmerOwner.Activated-=OwnerChanged;shimmerOwner.Deactivate-=OwnerChanged;shimmerOwner.Resize-=OwnerChanged;shimmerOwner=null;}shimmerTimer.Dispose();}
         base.Dispose(disposing);
-        if(disposing)shimmerTimer.Dispose();
     }
 
     private static GraphicsPath TrackedText(Graphics g,string value,Font font,float spacing,float cx,float cy)
@@ -352,7 +353,7 @@ internal sealed class SignatureGlyphButton : Button
     internal SignatureGlyphButton(string kind)
     {
         glyph=kind;
-        SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+        SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw|ControlStyles.SupportsTransparentBackColor,true);
         FlatStyle=FlatStyle.Flat;
         FlatAppearance.BorderSize=0;
         Text="";
@@ -378,10 +379,10 @@ internal sealed class SignatureGlyphButton : Button
             Color next=pressed?FlatAppearance.MouseDownBackColor:hovered?FlatAppearance.MouseOverBackColor:Color.Empty;
             if(!next.IsEmpty)bg=next;
         }
-        g.Clear(bg);
+        if(bg.A==0)base.OnPaintBackground(e);else g.Clear(bg);
         if(Width<4||Height<4)return;
         Color ink=hc?(Enabled?SystemColors.ControlText:SystemColors.GrayText):ForeColor;
-        if(!Enabled&&!hc)ink=Color.FromArgb((ink.R+bg.R)/2,(ink.G+bg.G)/2,(ink.B+bg.B)/2);
+        if(!Enabled&&!hc){var neutral=bg.A==0?SignatureHome.Chrome:bg;ink=Color.FromArgb((ink.R+neutral.R)/2,(ink.G+neutral.G)/2,(ink.B+neutral.B)/2);}
         var state=g.Save();
         g.SmoothingMode=SmoothingMode.AntiAlias;
         float scale=Math.Min(DeviceDpi/96f,Math.Min(Width,Height)/24f);
