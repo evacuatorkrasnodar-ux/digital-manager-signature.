@@ -99,7 +99,7 @@ def fetch(offset,remaining,info):
     info["rows"]=len(rows)
     return rows
 
-def advance(conn,rows,offset):
+def advance(conn,rows,offset,*,target=TARGET):
     if cursor(conn)!=offset or len(rows)!=BATCH or any(
         not isinstance(item,dict) or item.get("row_idx")!=offset+i or not isinstance(item.get("row"),dict)
         for i,item in enumerate(rows)):
@@ -108,7 +108,7 @@ def advance(conn,rows,offset):
     saved=count(conn)
     with conn:
         for i,item in enumerate(rows):
-            if saved>=TARGET:
+            if saved>=target:
                 conn.execute("UPDATE progress SET next_offset=? WHERE id=1",(offset+i,))
                 return rejected
             row=None if item.get("truncated_cells") else convert_article(item["row"])
