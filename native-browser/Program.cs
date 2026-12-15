@@ -9,6 +9,71 @@ using System.Text.RegularExpressions;
 
 namespace Seyveo.Browser;
 
+// V199: conservative live EN -> RU keyboard correction, only in the native address/search field.
+internal static class SearchKeyboardPolicy
+{
+    private const string En = "qwertyuiop[]asdfghjkl;'zxcvbnm,";
+    private const string Ru = "йцукенгшщзхъфывапролджэячсмитьб";
+    private static readonly HashSet<string> Words = new((
+        "привет здравствуйте давай спасибо пожалуйста брат братуль родной как что где когда почему зачем сколько " +
+        "найти поиск искать купить цена цены стоимость недорого дешево дешево лучший лучшие новый новая новые " +
+        "машина машины автомобиль автомобили запчасти аксессуары магазин магазины краснодар москва россия погода " +
+        "сегодня завтра вчера новости музыка музыки музыку песня песни слушать радио фильм фильмы кино сериал скачать " +
+        "видео смотреть фото картинки картинки рецепт рецепты доставка заказать ремонт настройка настройки акустика " +
+        "акустики звук звука колонки наушники усилитель эквалайзер компьютер телефон айфон браузер интернет " +
+        "сайт сайты работа вакансии квартира квартиры дом дома гостиница билеты поезд самолет расписание " +
+        "открыть закрыть включить выключить помоги покажи расскажи адрес карта рядом ближайший инструкция " +
+        "отзывы характеристики сравнение обзор обучение школа университет документы паспорт армения перевод " +
+        "детали двигатель масло шины диски каталог официальный оригинал футбол хоккей здоровье температура").Split(' ', StringSplitOptions.RemoveEmptyEntries),
+        StringComparer.Ordinal);
+    private static readonly HashSet<string> Protected = new((
+        "bmw apple google youtube windows microsoft edge chrome safari firefox seyveo sayvi " +
+        "hello world search music radio video audio sound online internet browser login password " +
+        "test testing review news shop store price buy sale download car cars auto home map " +
+        "software hardware computer phone iphone android samsung mercedes audi toyota honda " +
+        "ford bmw porsche tesla lexus kia hyundai volvo spotify github openai chatgpt " +
+        "email mail web http https www com net org pdf json html css javascript " +
+        "data app apps help support settings cookie cookies accept reject privacy " +
+        "yes no and the for you are how why what where when with from this that").Split(' ', StringSplitOptions.RemoveEmptyEntries),
+        StringComparer.OrdinalIgnoreCase);
+    internal static string? Correction(string value)
+    {
+        if (value.Length == 0 || value.Length > 400 ||
+            value.Any(c => c is '.' or '/' or '\\' or ':' or '@' or '=' or '#' or '&' or '_' || char.IsControl(c)))
+            return null;
+        var match = Regex.Match(value, @"(?:^|\s)([A-Za-z\[\];',]+)( ?)$", RegexOptions.CultureInvariant);
+        if (!match.Success) return null;
+        var token = match.Groups[1];
+        // Short words only at a boundary; longer recognized words can switch while typing.
+        if (token.Length < 3 || (token.Length < 5 && match.Groups[2].Length == 0) || Protected.Contains(token.Value)) return null;
+        var corrected = new StringBuilder(token.Length);
+        foreach (char ch in token.Value)
+        {
+            int index = En.IndexOf(char.ToLowerInvariant(ch));
+            if (index < 0) return null;
+            char next = Ru[index];
+            corrected.Append(char.IsUpper(ch) ? char.ToUpperInvariant(next) : next);
+        }
+        string word = corrected.ToString();
+        if (!Words.Contains(word.ToLowerInvariant())) return null;
+        return value[..token.Index] + word + value[(token.Index + token.Length)..];
+    }
+    internal static int Test()
+    {
+        var cases = new (string Input, string? Expected)[] {
+            ("ghbdtn","привет"), ("lfdfq","давай"), ("GHBDTN","ПРИВЕТ"),
+            ("Ghbdtn","Привет"), ("rfr",null), ("rfr ","как "), ("xnj ","что "),
+            ("gj;fkeqcnf","пожалуйста"), ("gjbc rfr ","gjbc как "),
+            ("BMW regbnm","BMW купить"), ("найти vepsre","найти музыку"),
+            ("rfr yfcnjbnm",null), ("bmw",null), ("apple",null), ("hello",null),
+            ("https://example.com/ghbdtn",null), ("ghbdtn.com",null), ("name@ghbdtn",null),
+            ("x5",null), ("Россия",null), ("randomtext",null), ("ghbd",null),
+            ("ghbdtn!",null), ("",null), ("hello world",null), ("ghbdtn_abc",null)
+        };
+        return En.Length == Ru.Length && cases.All(x => Correction(x.Input) == x.Expected) ? 0 : 1;
+    }
+}
+
 internal static class AddressPolicy
 {
     internal static bool Allowed(string? input, out Uri uri)
@@ -393,6 +458,80 @@ internal sealed class BrowserPane : UserControl
 {
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, Visible = false };
     private readonly TextBox address = new() { Dock = DockStyle.Fill, PlaceholderText = "Адрес сайта или запрос SEYVEO" };
+    private static bool smartKeyboard = true;
+    private static string KeyboardPreferencePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "SEYVEO", "NativeBrowserV178", "smart-keyboard.txt");
+    private string? keyboardOriginal;
+    private string? keyboardCorrected;
+    private InputLanguage? keyboardBefore;
+    private readonly ToolStripMenuItem keyboardItem = new("Умная раскладка (EN → RU)");
+    private readonly ContextMenuStrip addressMenu = new();
+    private void InitSmartKeyboard()
+    {
+        try { var file = new FileInfo(KeyboardPreferencePath); smartKeyboard = !(file.Exists && file.Length <= 16 && File.ReadAllText(file.FullName) == "off"); }
+        catch { }
+        addressMenu.Items.Add("Вырезать", null, (_, _) => address.Cut());
+        addressMenu.Items.Add("Копировать", null, (_, _) => address.Copy());
+        addressMenu.Items.Add("Вставить", null, (_, _) => address.Paste());
+        addressMenu.Items.Add("Выделить всё", null, (_, _) => address.SelectAll());
+        addressMenu.Items.Add(new ToolStripSeparator());
+        addressMenu.Items.Add(keyboardItem);
+        addressMenu.Opening += (_, _) => keyboardItem.Checked = smartKeyboard;
+        keyboardItem.Click += (_, _) =>
+        {
+            smartKeyboard = !smartKeyboard;
+            keyboardItem.Checked = smartKeyboard;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(KeyboardPreferencePath)!);
+                File.WriteAllText(KeyboardPreferencePath, smartKeyboard ? "on" : "off");
+            }
+            catch { status.Text = "Настройка действует в текущем сеансе; сохранить её не удалось."; }
+        };
+        address.ContextMenuStrip = addressMenu;
+    }
+    private void CorrectSearchKeyboard(Keys key)
+    {
+        if (!smartKeyboard || !address.Focused || address.SelectionLength != 0 ||
+            address.SelectionStart != address.TextLength || ModifierKeys != Keys.None || closing) return;
+        // Only ordinary key release after typing; no clipboard or global keyboard hook.
+        if (!((int)key >= (int)Keys.A && (int)key <= (int)Keys.Z) && key != Keys.Space) return;
+        string original = address.Text;
+        if (original.Length == 0) return;
+        if (key == Keys.Space ? original[^1] != ' ' : char.ToUpperInvariant(original[^1]) != (char)(int)key) return;
+        try
+        {
+            var current = InputLanguage.CurrentInputLanguage;
+            if (current.Culture.TwoLetterISOLanguageName != "en") return;
+            string? corrected = SearchKeyboardPolicy.Correction(original);
+            if (corrected == null) return;
+            var russian = InputLanguage.InstalledInputLanguages.Cast<InputLanguage>()
+                .FirstOrDefault(l => l.Culture.TwoLetterISOLanguageName == "ru");
+            // If RU is absent, do not change text mid-typing without switching the keyboard.
+            if (russian == null) return;
+            InputLanguage.CurrentInputLanguage = russian;
+            if (InputLanguage.CurrentInputLanguage.Culture.TwoLetterISOLanguageName != "ru") return;
+            keyboardBefore = current;
+            keyboardOriginal = original;
+            keyboardCorrected = corrected;
+            address.Text = corrected;
+            address.SelectionStart = address.TextLength;
+            status.Text = "Сэйви исправила раскладку · Ctrl+Z — отменить";
+        }
+        catch { /* Leave typing available on any OS/IME failure. */ }
+    }
+    private bool UndoSmartKeyboard()
+    {
+        if (keyboardOriginal == null || address.Text != keyboardCorrected) return false;
+        string original = keyboardOriginal;
+        keyboardOriginal = keyboardCorrected = null;
+        try { if (keyboardBefore != null) InputLanguage.CurrentInputLanguage = keyboardBefore; } catch { }
+        keyboardBefore = null;
+        address.Text = original;
+        address.SelectionStart = address.TextLength;
+        status.Text = "Исправление раскладки отменено.";
+        return true;
+    }
     private readonly Label status = new() { Dock = DockStyle.Fill, Text = "Введите адрес или поисковый запрос.", AutoEllipsis = true };
     private readonly Button back = MakeButton("←", "Назад");
     private readonly Button forward = MakeButton("→", "Вперёд");
@@ -1143,7 +1282,13 @@ internal sealed class BrowserPane : UserControl
         forward.Click += (_, _) => { if (ready && view.CoreWebView2.CanGoForward) view.CoreWebView2.GoForward(); };
         reload.Click += async (_, _) => { if (showingResults) await RunSearch(lastSearch, lastArchive); else if (ready) view.CoreWebView2.Reload(); };
         go.Click += (_, _) => NavigateInput();
-        address.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; NavigateInput(); } };
+        InitSmartKeyboard();
+        address.KeyUp += (_, e) => CorrectSearchKeyboard(e.KeyCode);
+        address.KeyDown += (_, e) =>
+        {
+            if (e.Control && e.KeyCode == Keys.Z && UndoSmartKeyboard()) { e.SuppressKeyPress = true; return; }
+            if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; NavigateInput(); }
+        };
         SyncButtons();
     }
     internal void OnTabActivated() { ScheduleAutoConsent(); ScheduleClean(); }
@@ -1173,6 +1318,7 @@ internal sealed class BrowserPane : UserControl
             ready = false;
             HideNotice();
             noticeTimer.Dispose();
+            addressMenu.Dispose();
             CancelCleanSchedule();
             CancelAutoConsent();
             CancelSearch();
@@ -1520,7 +1666,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V198";
+        Text = "SEYVEO Browser — V199";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -1661,7 +1807,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.SequenceEqual(new[] { "--selftest" })) return AddressPolicy.Test() == 0 && TrackerPolicy.Test() == 0 && ShieldNoticePolicy.Test() == 0 ? 0 : 1;
+        if (args.SequenceEqual(new[] { "--selftest" })) return AddressPolicy.Test() == 0 && TrackerPolicy.Test() == 0 && ShieldNoticePolicy.Test() == 0 && SearchKeyboardPolicy.Test() == 0 ? 0 : 1;
         ApplicationConfiguration.Initialize();
         Application.Run(new BrowserWindow());
         return 0;
