@@ -1,4 +1,4 @@
-"""V216: read-only local archive search with intent-aware ordering."""
+"""V217: read-only local archive search with bounded URL-key lookup."""
 import json
 import os
 import re
@@ -29,6 +29,65 @@ def host_of(row):
         return (urlsplit(row["url"]).hostname or "").rstrip(".").encode("idna").decode("ascii").lower()
     except (ValueError, UnicodeError):
         return ""
+
+
+def exact_domain_rows(db, host):
+    """Bounded read-only URL-key seeks; no FTS query or new index."""
+    from contextlib import closing
+    import sqlite3
+    variants = [host]
+    try:
+        unicode_host = host.encode("ascii").decode("idna")
+        if unicode_host != host:
+            variants.append(unicode_host)
+    except UnicodeError:
+        pass
+    found = {}
+    with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+        for scheme in ("https", "http"):
+            for name in variants:
+                for candidate in (name, "www." + name):
+                    root = scheme + "://" + candidate
+                    # Exact bare URL and root page first, then a bounded path range.
+                    exact = conn.execute(
+                        "SELECT url,fetched_at,archive FROM page_meta WHERE url IN (?,?) AND archive=1 ORDER BY length(url),url",
+                        (root, root + "/")).fetchall()
+                    paths = conn.execute(
+                        "SELECT url,fetched_at,archive FROM page_meta WHERE url>=? AND url<? AND archive=1 ORDER BY url LIMIT 20",
+                        (root + "/", root + "0")).fetchall()
+                    for url, stamp, archived in exact + paths:
+                        row = {"url":url,"label":urlsplit(url).hostname,"snippet":"","score":0.0,
+                               "partial":False,"fetched_at":stamp,"archive":bool(archived)}
+                        if host_of(row) in (host, "www." + host):
+                            found.setdefault(url,row)
+    # Prefer actual root pages, HTTPS, then the shorter URL. Never synthesize a URL.
+    return sorted(found.values(), key=lambda row: (
+        urlsplit(row["url"]).path not in ("","/") or bool(urlsplit(row["url"]).query),
+        urlsplit(row["url"]).scheme != "https",
+        host_of(row) != host, len(row["url"]), row["url"]))[:20]
+
+def domain_selftest():
+    import sqlite3
+    import tempfile
+    from contextlib import closing
+    with tempfile.TemporaryDirectory() as folder:
+        db = Path(folder) / "sample.sqlite"
+        with closing(sqlite3.connect(db)) as conn, conn:
+            conn.execute("CREATE TABLE page_meta(url TEXT PRIMARY KEY,fetched_at REAL,archive INTEGER) WITHOUT ROWID")
+            urls = ["https://example.org/a","https://example.org/","http://example.org/",
+                    "https://www.example.org/x","https://example.org.evil.net/",
+                    "https://notexample.org/","https://shop.example.org/",
+                    "https://example.org@evil.net/","https://пример.рф/"]
+            conn.executemany("INSERT INTO page_meta VALUES (?,1,1)", [(u,) for u in urls])
+            conn.execute("INSERT INTO page_meta VALUES ('https://example.org/live',1,0)")
+            plan = conn.execute("EXPLAIN QUERY PLAN SELECT url FROM page_meta WHERE url>=? AND url<? ORDER BY url LIMIT 20",("https://example.org/","https://example.org0")).fetchall()
+            assert any("SEARCH" in str(row) and "PRIMARY KEY" in str(row) for row in plan), plan
+        results = exact_domain_rows(db,"example.org")
+        assert len(results) == 4 and results[0]["url"] == "https://example.org/"
+        assert {row["url"] for row in results} == set(urls[:4])
+        assert exact_domain_rows(db,"missing.org") == []
+        assert exact_domain_rows(db,"xn--e1afmkfd.xn--p1ai")[0]["url"] == urls[-1]
+    print("V217: 5 URL-key lookup checks passed")
 
 def words(value):
     return re.findall(r"[^\W_]+", value.casefold().replace("ё", "е"))
@@ -112,7 +171,13 @@ def archive_search(base, query):
         available += 1
         if kind == "article" and domain_query(query) and os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy":
             continue
-        for row in search(str(db), query, limit=20, read_only=True):
+        host = domain_query(query) if kind == "metadata" else None
+        rows = []
+        if host and os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy" and os.environ.get("SEYVEO_DOMAIN_LOOKUP") != "0":
+            rows = exact_domain_rows(db, host)
+        if not rows:
+            rows = search(str(db), query, limit=20, read_only=True)
+        for row in rows:
             p = urlsplit(row["url"])
             if not row.get("archive") or p.username or p.password:
                 continue
@@ -143,6 +208,7 @@ def archive_search(base, query):
 def selftest(base):
     import tempfile
     ranking_selftest()
+    domain_selftest()
     with tempfile.TemporaryDirectory() as empty:
         assert archive_search(empty, "test")["status"] == "unconfigured"
     wiki = archive_search(base, "Россия")
@@ -156,6 +222,7 @@ if __name__ == "__main__":
         base = Path(os.environ.get("LOCALAPPDATA") or str(Path.home()/".local"/"share"))/"SEYVEO"/"CommonCrawlPilot"
         if sys.argv[1:] == ["--rank-selftest"]:
             ranking_selftest()
+            domain_selftest()
             sys.exit(0)
         if sys.argv[1:] == ["--selftest"]:
             selftest(base)
@@ -166,6 +233,6 @@ if __name__ == "__main__":
         print(json.dumps(archive_search(base, query), ensure_ascii=False))
     except Exception as error:
         if sys.argv[1:] in (["--selftest"], ["--rank-selftest"]):
-            print("V216 self-test failed:", error, file=sys.stderr)
+            print("V217 self-test failed:", error, file=sys.stderr)
             sys.exit(1)
         print(json.dumps({"status":"unavailable","results":[]}))
