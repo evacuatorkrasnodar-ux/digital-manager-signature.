@@ -1863,14 +1863,14 @@ internal sealed class BrowserWindow : Form
             m.Result=(IntPtr)hit;
         }
     }
-    private readonly Panel glassRail = new() { BackColor=Color.FromArgb(221,235,232), AccessibleName="Вкладки браузера" };
-    private Rectangle GlassTabBounds(int index)
+    private readonly Panel tabRail = new() { BackColor=Color.FromArgb(221,235,232), AccessibleName="Вкладки браузера" };
+    private Rectangle TabBounds(int index)
     {
         int gap=Math.Max(4,DeviceDpi/24);
-        int width=Math.Max(28,Math.Min(tabs.ItemSize.Width,(glassRail.Width-add.Width-windowMin.Width-windowMax.Width-windowClose.Width-gap*4)/Math.Max(1,tabs.TabCount)-gap));
-        return new Rectangle(gap+index*(width+gap),gap,width,Math.Max(8,glassRail.Height-gap));
+        int width=Math.Max(28,Math.Min(tabs.ItemSize.Width,(tabRail.Width-add.Width-windowMin.Width-windowMax.Width-windowClose.Width-gap*4)/Math.Max(1,tabs.TabCount)-gap));
+        return new Rectangle(gap+index*(width+gap),gap,width,Math.Max(8,tabRail.Height-gap));
     }
-    private Rectangle GlassCloseBounds(Rectangle r)
+    private Rectangle TabCloseBounds(Rectangle r)
     {
         int size=Math.Min(r.Height,Math.Max(18,DeviceDpi/4));
         return new Rectangle(r.Right-size-3,r.Top+(r.Height-size)/2,size,size);
@@ -2427,14 +2427,14 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V232";
+        Text = "SEYVEO Browser — V233";
         FormBorderStyle=FormBorderStyle.None;
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 10);
-        BackColor = glassRail.BackColor;
+        BackColor = tabRail.BackColor;
         SyncFramePadding();
         var tools = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(6,2,2,2), BackColor = SignatureHome.Chrome };
         foreach (var b in new[] {add,close,more,diagnostics,eco,autoEcoButton,protection,consent}.Concat(modules.Select(m => m.Button)))
@@ -2462,39 +2462,39 @@ internal sealed class BrowserWindow : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.Controls.Add(tools, 0, 0);
         var tabHost = new Panel { Dock=DockStyle.Fill, Margin=Padding.Empty, BackColor=SignatureHome.Chrome };
-        glassRail.Controls.Add(add);
+        tabRail.Controls.Add(add);
         foreach(var b in new[]{windowMin,windowMax,windowClose})
         {
             b.FlatStyle=FlatStyle.Flat;
             b.FlatAppearance.BorderSize=0;
-            b.BackColor=glassRail.BackColor;
+            b.BackColor=tabRail.BackColor;
             b.ForeColor=SignatureHome.Ink;
             b.FlatAppearance.MouseOverBackColor=Color.FromArgb(200,225,219);
             b.Font=new Font("Segoe UI",13);
             b.Margin=Padding.Empty;
-            glassRail.Controls.Add(b);
+            tabRail.Controls.Add(b);
         }
         windowClose.FlatAppearance.MouseOverBackColor=Color.FromArgb(235,194,194);
         windowMin.Click+=(_,_)=>WindowState=FormWindowState.Minimized;
         windowMax.Click+=(_,_)=>ToggleWindowSize();
         windowClose.Click+=(_,_)=>Close();
         Resize+=(_,_)=>{ windowMax.SetGlyph(WindowState==FormWindowState.Maximized?"restore":"max"); SyncFramePadding(); };
-        add.BackColor=glassRail.BackColor;
+        add.BackColor=tabRail.BackColor;
         add.ForeColor=SignatureHome.Ink;
         add.FlatAppearance.MouseOverBackColor=Color.FromArgb(200,225,219);
         add.FlatAppearance.BorderSize=0;
-        glassRail.Paint += (_,e) =>
+        tabRail.Paint += (_,e) =>
         {
-            for(int i=0;i<tabs.TabCount;i++) PaintSignatureTab(e.Graphics,i,GlassTabBounds(i));
+            for(int i=0;i<tabs.TabCount;i++) PaintSignatureTab(e.Graphics,i,TabBounds(i));
         };
-        glassRail.MouseDown += (_,e) =>
+        tabRail.MouseDown += (_,e) =>
         {
             if(e.Button!=MouseButtons.Left) return;
             for(int i=0;i<tabs.TabCount;i++)
             {
-                var r=GlassTabBounds(i);
+                var r=TabBounds(i);
                 if(!r.Contains(e.Location)) continue;
-                if(GlassCloseBounds(r).Contains(e.Location)) CloseTab(tabs.TabPages[i]);
+                if(TabCloseBounds(r).Contains(e.Location)) CloseTab(tabs.TabPages[i]);
                 else tabs.SelectedIndex=i;
                 return;
             }
@@ -2507,10 +2507,10 @@ internal sealed class BrowserWindow : Form
         var pageViewport=new Panel { Dock=DockStyle.Fill, Margin=Padding.Empty, Padding=Padding.Empty, BackColor=SignatureHome.Chrome };
         tabs.Dock=DockStyle.None;
         pageViewport.Controls.Add(tabs);
-        glassRail.Dock=DockStyle.Top;
+        tabRail.Dock=DockStyle.Top;
         tabHost.Controls.Add(pageViewport);
-        tabHost.Controls.Add(glassRail);
-        glassRail.BringToFront();
+        tabHost.Controls.Add(tabRail);
+        tabRail.BringToFront();
         bool sizingViewport=false;
         void FitPage()
         {
@@ -2546,15 +2546,15 @@ internal sealed class BrowserWindow : Form
             int width=Math.Min(S(206),Math.Max(24,available/Math.Max(1,tabs.TabCount)-S(6)));
             tabs.ItemSize=new Size(width,tabHeight);
             int railHeight=tabHeight;
-            glassRail.Height=railHeight;
+            tabRail.Height=railHeight;
             FitPage();
-            windowClose.SetBounds(Math.Max(0,glassRail.Width-windowWidth),0,windowWidth,railHeight);
+            windowClose.SetBounds(Math.Max(0,tabRail.Width-windowWidth),0,windowWidth,railHeight);
             windowMax.SetBounds(Math.Max(0,windowClose.Left-windowWidth),0,windowWidth,railHeight);
             windowMin.SetBounds(Math.Max(0,windowMax.Left-windowWidth),0,windowWidth,railHeight);
-            int next=tabs.TabCount==0?S(4):GlassTabBounds(tabs.TabCount-1).Right+S(6);
+            int next=tabs.TabCount==0?S(4):TabBounds(tabs.TabCount-1).Right+S(6);
             add.SetBounds(Math.Max(0,Math.Min(next,windowMin.Left-actionWidth)),S(4),actionWidth,Math.Max(1,railHeight-S(4)));
-            glassRail.BringToFront();
-            glassRail.Invalidate();
+            tabRail.BringToFront();
+            tabRail.Invalidate();
             }
             finally { scalingChrome=false; }
         }
@@ -2603,7 +2603,7 @@ internal sealed class BrowserWindow : Form
             if (e.TabPage != null)
                 foreach (var pane in e.TabPage.Controls.OfType<BrowserPane>()) pane.SetForeground(false);
         };
-        tabs.SelectedIndexChanged += (_, _) => { glassRail.Invalidate(); SyncForeground(); SyncControls(); SelectedPane?.OnTabActivated(); };
+        tabs.SelectedIndexChanged += (_, _) => { tabRail.Invalidate(); SyncForeground(); SyncControls(); SelectedPane?.OnTabActivated(); };
         SyncControls();
         // V206: show the native search shell without waiting for WebView2.
         Shown += (_, _) => AddTab();
@@ -2648,7 +2648,7 @@ internal sealed class BrowserWindow : Form
             using var edge=new Pen(ink,Math.Max(1f,dpi));
             g.DrawPath(edge,shape);
         }
-        var closeRect=GlassCloseBounds(bounds);
+        var closeRect=TabCloseBounds(bounds);
         float markSize=Math.Min(r.Height*.48f,22*dpi);
         var mark=new RectangleF(r.Left+7*dpi,r.Top+(r.Height-markSize)/2,markSize,markSize);
         string glyph=tint.HasValue?(tint.Value.R==100?"▶":tint.Value.R==18?"W":tint.Value.R==201?"Я":"H"):"";
@@ -2713,8 +2713,8 @@ internal sealed class BrowserWindow : Form
         pane.SetRutubeCleanPreference(rutubeClean);
         pane.RutubeCleanPreferenceChanged += SetRutubeClean;
         page.Controls.Add(pane);
-        pane.CaptionChanged += caption => { if (!page.IsDisposed) { page.Text = caption; glassRail.Invalidate(); } };
-        pane.TabMaterialChanged += () => { if (!page.IsDisposed && !glassRail.IsDisposed) glassRail.Invalidate(); };
+        pane.CaptionChanged += caption => { if (!page.IsDisposed) { page.Text = caption; tabRail.Invalidate(); } };
+        pane.TabMaterialChanged += () => { if (!page.IsDisposed && !tabRail.IsDisposed) tabRail.Invalidate(); };
         pane.BrowserMenuRequested += ShowSignatureMenu;
         pane.OpenInNewTab += href => AddTab(href);
         pane.EcoChanged += SyncAutoEco;
