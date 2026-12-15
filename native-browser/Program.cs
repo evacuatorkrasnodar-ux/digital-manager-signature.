@@ -192,6 +192,88 @@ internal sealed class BrowserPane : UserControl
     private bool ready;
     private bool consentBusy;
     private long consentGeneration;
+    private bool autoConsentEnabled;
+    private long autoConsentHandled = -1;
+    private CancellationTokenSource? consentSchedule;
+    internal void SetAutoConsent(bool enabled)
+    {
+        if (autoConsentEnabled == enabled) return;
+        autoConsentEnabled = enabled;
+        CancelAutoConsent();
+        if (enabled)
+        {
+            autoConsentHandled = -1;
+            ScheduleAutoConsent();
+        }
+    }
+    private void CancelAutoConsent()
+    {
+        var old = consentSchedule;
+        consentSchedule = null;
+        old?.Cancel();
+    }
+    private void ScheduleAutoConsent()
+    {
+        if (!autoConsentEnabled || closing || !ready || !foreground || !Visible ||
+            navigating || showingResults || consentBusy || consentSchedule != null ||
+            autoConsentHandled == consentGeneration) return;
+        string expected;
+        try { expected = view.CoreWebView2.Source; }
+        catch { return; }
+        long generation = consentGeneration;
+        if (!ConsentCurrent(expected, generation)) return;
+        var owner = new CancellationTokenSource();
+        consentSchedule = owner;
+        _ = RunAutoConsentAsync(expected, generation, owner);
+    }
+    private bool AutoConsentCurrent(string expected, long generation, CancellationTokenSource owner) =>
+        autoConsentEnabled && consentSchedule == owner && !owner.IsCancellationRequested &&
+        ConsentCurrent(expected, generation);
+    private async Task RunAutoConsentAsync(string expected, long generation, CancellationTokenSource owner)
+    {
+        try
+        {
+            // Bounded probes only on the active page, no background polling or observers.
+            foreach (int delay in new[] { 600, 1500, 3000 })
+            {
+                await Task.Delay(delay, owner.Token);
+                if (!AutoConsentCurrent(expected, generation, owner)) return;
+                if (consentBusy) continue;
+                consentBusy = true;
+                try
+                {
+                    string result = await ProbeConsent(expected, generation);
+                    if (!AutoConsentCurrent(expected, generation, owner)) return;
+                    if (result is not ("supported-onetrust" or "supported-cookiebot")) continue;
+                    string action = result == "supported-onetrust" ? "reject-onetrust" : "reject-cookiebot";
+                    // Once dispatched, do not click again on this navigation.
+                    autoConsentHandled = generation;
+                    result = await ProbeConsent(expected, generation, action);
+                    if (!AutoConsentCurrent(expected, generation, owner)) return;
+                    if (result == "clicked")
+                    {
+                        await Task.Delay(500, owner.Token);
+                        if (!AutoConsentCurrent(expected, generation, owner)) return;
+                        result = await ProbeConsent(expected, generation);
+                        if (AutoConsentCurrent(expected, generation, owner))
+                            status.Text = result == "hidden"
+                                ? "Авто cookie: отказ отправлен, баннер скрыт сайтом. Состав cookie не проверен."
+                                : "Авто cookie: отказ отправлен; результат не подтверждён.";
+                    }
+                    return;
+                }
+                finally { consentBusy = false; }
+            }
+            if (AutoConsentCurrent(expected, generation, owner)) autoConsentHandled = generation;
+        }
+        catch (OperationCanceledException) { }
+        catch { /* Unknown or unavailable consent: leave the original page unchanged. */ }
+        finally
+        {
+            if (consentSchedule == owner) consentSchedule = null;
+            owner.Dispose();
+        }
+    }
     private bool ConsentCurrent(string expected, long generation)
     {
         try
@@ -214,6 +296,7 @@ internal sealed class BrowserPane : UserControl
     }
     internal async Task ShowConsentAsync()
     {
+        CancelAutoConsent();
         if (consentBusy || !ready || closing || !foreground || navigating || showingResults) return;
         consentBusy = true;
         try
@@ -221,6 +304,7 @@ internal sealed class BrowserPane : UserControl
             string expected = view.CoreWebView2.Source;
             long generation = consentGeneration;
             if (!ConsentCurrent(expected, generation)) return;
+            autoConsentHandled = generation;
             string result = await ProbeConsent(expected, generation);
             if (!ConsentCurrent(expected, generation)) return;
             if (result is not ("supported-onetrust" or "supported-cookiebot"))
@@ -378,6 +462,7 @@ internal sealed class BrowserPane : UserControl
         }
         if (!active)
         {
+            CancelAutoConsent();
             // Explicitly hide the control before its parent TabPage is hidden.
             view.Visible = false;
             return;
@@ -461,9 +546,11 @@ internal sealed class BrowserPane : UserControl
         searchResults.Visible = false;
         view.Visible = ready && foreground;
         SyncButtons();
+        ScheduleAutoConsent();
     }
     private void ShowResults()
     {
+        CancelAutoConsent();
         showingResults = true;
         if (autoEco) SetAutoEco(false);
         view.Visible = false;
@@ -597,6 +684,7 @@ internal sealed class BrowserPane : UserControl
         address.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; NavigateInput(); } };
         SyncButtons();
     }
+    internal void OnTabActivated() => ScheduleAutoConsent();
     internal void FocusAddress()
     {
         if (closing || IsDisposed) return;
@@ -621,6 +709,7 @@ internal sealed class BrowserPane : UserControl
         {
             closing = true;
             ready = false;
+            CancelAutoConsent();
             CancelSearch();
             searchClient.Dispose();
         }
@@ -655,6 +744,7 @@ internal sealed class BrowserPane : UserControl
                     status.Text = "Переход заблокирован: разрешены HTTPS-адреса сайтов.";
                     return;
                 }
+                CancelAutoConsent();
                 consentGeneration++;
                 navigating = true;
                 pageHost = new Uri(e.Uri).IdnHost.TrimEnd('.');
@@ -669,12 +759,15 @@ internal sealed class BrowserPane : UserControl
                 EcoChanged?.Invoke();
                 if (!showingResults) status.Text = e.IsSuccess ? "Страница загружена." : "Ошибка загрузки: " + e.WebErrorStatus;
                 SyncButtons();
+                if (e.IsSuccess) ScheduleAutoConsent();
             };
             core.SourceChanged += (_, _) =>
             {
+                CancelAutoConsent();
                 consentGeneration++;
                 if (autoEco) SetAutoEco(false);
                 if (!showingResults && AddressPolicy.Allowed(core.Source, out _)) address.Text = core.Source;
+                if (!navigating) ScheduleAutoConsent();
             };
             core.HistoryChanged += (_, _) => { if (!closing) SyncButtons(); };
             core.DocumentTitleChanged += (_, _) => { if (!closing && !showingResults) UpdateCaption(core.DocumentTitle); };
@@ -753,7 +846,44 @@ internal sealed class BrowserWindow : Form
     private bool closing;
     private bool ecoBusy;
     private bool autoBusy;
-    private readonly Button consent = new() { Text = "Cookie", Width = 85, Height = 34, AccessibleName = "SEYVEO Shield Consent" };
+    private readonly Button consent = new() { Text = "Cookie", Width = 85, Height = 34, AccessibleName = "Настройки cookie" };
+    private readonly ContextMenuStrip cookieMenu = new();
+    private readonly ToolStripMenuItem cookieAutoItem = new("Авто cookie") { CheckOnClick = false };
+    private bool cookieAuto;
+    private static string CookieSettingsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "SEYVEO", "NativeBrowserV178", "cookie-preference.txt");
+    private static bool LoadCookiePreference()
+    {
+        try
+        {
+            var file = new FileInfo(CookieSettingsPath);
+            return file.Exists && file.Length <= 16 && File.ReadAllText(file.FullName) == "reject";
+        }
+        catch { return false; }
+    }
+    private void ToggleCookieAuto()
+    {
+        bool next = !cookieAuto;
+        try
+        {
+            string path = CookieSettingsPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try { File.WriteAllText(temp, next ? "reject" : "off"); File.Move(temp, path, true); }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+        catch
+        {
+            // Always allow disabling in this session even if persistence fails.
+            if (next) { MessageBox.Show(this, "Не удалось сохранить настройку. Авто cookie не включён."); return; }
+            MessageBox.Show(this, "Авто cookie отключён в этой сессии, но сохранить настройку не удалось. При следующем запуске проверьте её.");
+        }
+        cookieAuto = next;
+        cookieAutoItem.Checked = cookieAuto;
+        consent.Text = cookieAuto ? "Cookie ✓" : "Cookie";
+        foreach (var pane in AllPanes()) pane.SetAutoConsent(cookieAuto);
+    }
     private readonly Button protection = new() { Text = "Shield", Width = 90, Height = 34, AccessibleName = "Настройка защиты выбранного сайта" };
     private readonly Button autoEcoButton = new() { Text = "Авто: выкл.", Width = 125, Height = 34, AccessibleName = "Автосон выбранной вкладки" };
     private readonly System.Windows.Forms.Timer autoTimer = new() { Interval = 15000 };
@@ -877,7 +1007,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V189";
+        Text = "SEYVEO Browser — V190";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -905,14 +1035,22 @@ internal sealed class BrowserWindow : Form
         eco.Click += async (_, _) => await SleepBackground();
         autoEcoButton.Click += (_, _) => ToggleAutoEco();
         protection.Click += (_, _) => SelectedPane?.ShowProtection();
-        consent.Click += async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ShowConsentAsync(); };
+        cookieAuto = LoadCookiePreference();
+        cookieAutoItem.Checked = cookieAuto;
+        consent.Text = cookieAuto ? "Cookie ✓" : "Cookie";
+        cookieAutoItem.ToolTipText = "Отклонять необязательные cookie на поддерживаемых баннерах. Неизвестные окна остаются.";
+        cookieAutoItem.Click += (_, _) => ToggleCookieAuto();
+        cookieMenu.Items.Add(cookieAutoItem);
+        cookieMenu.Items.Add(new ToolStripMenuItem("Проверить баннер вручную", null,
+            async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ShowConsentAsync(); }));
+        consent.Click += (_, _) => cookieMenu.Show(consent, new Point(0, consent.Height));
         autoTimer.Tick += async (_, _) => await AutoEcoTick();
         tabs.Deselecting += (_, e) =>
         {
             if (e.TabPage != null)
                 foreach (var pane in e.TabPage.Controls.OfType<BrowserPane>()) pane.SetForeground(false);
         };
-        tabs.SelectedIndexChanged += (_, _) => { SyncForeground(); SyncControls(); };
+        tabs.SelectedIndexChanged += (_, _) => { SyncForeground(); SyncControls(); SelectedPane?.OnTabActivated(); };
         SyncControls();
         Shown += async (_, _) => await Initialize();
     }
@@ -953,6 +1091,7 @@ internal sealed class BrowserWindow : Form
         }
         var page = new TabPage("Новая вкладка");
         var pane = new BrowserPane();
+        pane.SetAutoConsent(cookieAuto);
         page.Controls.Add(pane);
         pane.CaptionChanged += caption => { if (!page.IsDisposed) page.Text = caption; };
         pane.OpenInNewTab += href => AddTab(href);
@@ -986,7 +1125,7 @@ internal sealed class BrowserWindow : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
-        if (!e.Cancel) { closing = true; autoTimer.Stop(); autoTimer.Dispose(); }
+        if (!e.Cancel) { closing = true; autoTimer.Stop(); autoTimer.Dispose(); cookieMenu.Dispose(); }
     }
 }
 
