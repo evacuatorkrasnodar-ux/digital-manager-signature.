@@ -841,84 +841,6 @@ internal sealed class BrowserPane : UserControl
         "css-blocked" => "Сайт не позволил применить визуальное скрытие.",
         _ => "Структура баннера не распознана."
     };
-    // V212: user-requested, local read-only structural report; no HTML, URLs, text, or cookie values.
-    private const string RutubeStructureProbe = """
-        ((expected) => {
-          if (window.top !== window || location.origin !== "https://rutube.ru" || location.href !== expected) return "Страница изменилась.";
-          const norm = s => (s || "").trim().replace(/\s+/g," ").toLowerCase();
-          const compact = v => norm(v).replace(/[\s.,—:;!?\-\u200b\u200c\u200d\u2060\uFEFF\u2010-\u2015\u2212\u00ad]/g,"");
-          const body = "собираемcookieоставаясьнаrutubeвысоглашаетесьнаихобработкуотключитьможновнастройкахбраузера";
-          const vis = e => e.getClientRects().length > 0 && getComputedStyle(e).visibility === "visible" && getComputedStyle(e).display !== "none";
-          const all = document.querySelectorAll('button,[role="button"],input[type="button"]');
-          if (all.length > 2000) return "Слишком много кнопок.";
-          let buttons = Array.from(all).filter(b => vis(b) && ["ок","ok"].includes(compact(b.innerText || b.value)));
-          buttons = buttons.filter(b => !buttons.some(a => a !== b && a.contains(b)));
-          if (buttons.length > 30) return "Слишком много кнопок ОК.";
-          const lines = ["Экран: "+innerWidth+" × "+innerHeight, "Кнопок ОК: "+buttons.length];
-          const seen = new Set();
-          const safeTag = e => ["DIV","SPAN","BUTTON","A","P","SECTION","ASIDE","INPUT","DIALOG","ARTICLE","FOOTER"].includes(e.tagName) ? e.tagName : "OTHER";
-          for (const b of buttons) {
-            let e=b.parentElement;
-            for (let d=0; e && d<10 && e!==document.body && e!==document.documentElement; d++,e=e.parentElement) {
-              if (seen.has(e)) continue;
-              const t=norm(e.innerText);
-              if (t.length>450 || !t.includes("собираем cookie") || !t.includes("настройках браузера")) continue;
-              seen.add(e);
-              const p=compact(t), label=compact(b.innerText || b.value);
-              let exact=p===body;
-              for (let i=p.indexOf(label);i>=0;i=p.indexOf(label,i+1)) {
-                if (p.slice(0,i)+p.slice(i+label.length)===body) {exact=true;break;}
-              }
-              const r=e.getBoundingClientRect(), st=getComputedStyle(e);
-              const ctr=Array.from(e.querySelectorAll('button,[role="button"],input,select,textarea'));
-              const links=Array.from(e.querySelectorAll("a[href]"));
-              const pos=[];
-              let w=e;
-              for(let i=0;w && i<6 && w!==document.body && w!==document.documentElement;i++,w=w.parentElement)pos.push(getComputedStyle(w).position);
-              const flags=[...["video","audio","iframe","form","[contenteditable]","object","embed"].filter(q=>e.querySelector(q))].join(",") || "нет";
-              lines.push("— "+safeTag(e)+" глубина "+d+"; текст "+t.length+"; точный "+(exact?"да":"нет"),
-                "Размер "+Math.round(r.width)+"×"+Math.round(r.height)+"; Y "+Math.round(r.top)+".."+Math.round(r.bottom)+"; видим "+(vis(e)?"да":"нет"),
-                "Позиции: "+pos.join(" > "),
-                "Кнопки: "+ctr.length+"; "+ctr.slice(0,8).map(c=>safeTag(c)+(c===b?":OK":b.contains(c)?":внутри OK":":другая")).join(", "),
-                "Ссылки: "+links.length+"; ожидаемых "+links.filter(a=>compact(a.innerText)==="соглашаетесьнаихобработку").length+"; запрещённые: "+flags);
-              if (seen.size>=4) return lines.join("\n");
-            }
-          }
-          if (!seen.size) lines.push("Подходящие контейнеры не найдены.");
-          return lines.join("\n");
-        })
-        """;
-    internal async Task ShowRutubeStructureAsync()
-    {
-        if (consentBusy || !ready || closing || !foreground || navigating || showingResults) return;
-        CancelCleanSchedule();
-        CancelAutoConsent();
-        consentBusy = true;
-        try
-        {
-            string expected = view.CoreWebView2.Source;
-            long generation = consentGeneration;
-            if (!AddressPolicy.Allowed(expected, out var u) || !CleanPolicy.IsRutube(u) || !ConsentCurrent(expected, generation))
-            {
-                MessageBox.Show(this, "Откройте RUTUBE с видимым баннером.", "SEYVEO Shield");
-                return;
-            }
-            string raw = await view.CoreWebView2.ExecuteScriptAsync(RutubeStructureProbe + "(" + JsonSerializer.Serialize(expected) + ")").WaitAsync(TimeSpan.FromSeconds(3));
-            if (!ConsentCurrent(expected, generation)) return;
-            string report = raw.Length <= 8000 ? JsonSerializer.Deserialize<string>(raw) ?? "Нет результата." : "Результат слишком большой.";
-            using var dialog = new Form { Text = "SEYVEO — диагностика RUTUBE", StartPosition = FormStartPosition.CenterParent,
-                ClientSize = new Size(640, 470), MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false };
-            var box = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical,
-                Font = new Font("Segoe UI", 10), Text = report.Replace("\n", "\r\n") };
-            var close = new Button { Text = "Закрыть", Dock = DockStyle.Bottom, Height = 36, DialogResult = DialogResult.OK };
-            dialog.Controls.Add(box);
-            dialog.Controls.Add(close);
-            dialog.CancelButton = close;
-            dialog.ShowDialog(this);
-        }
-        catch (Exception ex) { if (!closing && !IsDisposed) status.Text = "Диагностика недоступна: " + ex.GetType().Name; }
-        finally { consentBusy = false; }
-    }
     internal async Task CleanBannerAsync(bool restore)
     {
         CancelCleanSchedule();
@@ -2169,7 +2091,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V213";
+        Text = "SEYVEO Browser — V214";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2216,8 +2138,6 @@ internal sealed class BrowserWindow : Form
         cookieMenu.Items.Add(new ToolStripSeparator());
         cookieMenu.Items.Add(bmwCleanItem);
         cookieMenu.Items.Add(rutubeCleanItem);
-        cookieMenu.Items.Add(new ToolStripMenuItem("Диагностика RUTUBE (временно)", null,
-            async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ShowRutubeStructureAsync(); }));
         cookieMenu.Items.Add(new ToolStripMenuItem("Свернуть баннер текущего сайта", null,
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(false); }));
         cookieMenu.Items.Add(new ToolStripMenuItem("Вернуть оригинальный баннер", null,
