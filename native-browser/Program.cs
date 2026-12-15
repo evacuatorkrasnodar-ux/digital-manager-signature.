@@ -1786,11 +1786,37 @@ internal sealed class BrowserPane : UserControl
 internal sealed class BrowserWindow : Form
 {
     internal const int MaxTabs = 8;
+    private readonly Button windowMin = new() { Text="−", AccessibleName="Свернуть окно" };
+    private readonly Button windowMax = new() { Text="□", AccessibleName="Развернуть или восстановить окно" };
+    private readonly Button windowClose = new() { Text="×", AccessibleName="Закрыть окно браузера" };
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hwnd,int message,IntPtr wParam,IntPtr lParam);
+    // Keep native resizable border, system menu and taskbar behavior, but no caption.
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp=base.CreateParams;
+            cp.Style=(cp.Style & ~0x00C00000) | 0x00040000 | 0x00080000 | 0x00020000 | 0x00010000;
+            return cp;
+        }
+    }
+    private void ToggleWindowSize()
+    {
+        if(WindowState==FormWindowState.Maximized) WindowState=FormWindowState.Normal;
+        else
+        {
+            MaximizedBounds=Screen.FromControl(this).WorkingArea;
+            WindowState=FormWindowState.Maximized;
+        }
+    }
     private readonly Panel glassRail = new() { BackColor=Color.FromArgb(8,27,25), AccessibleName="Вкладки браузера" };
     private Rectangle GlassTabBounds(int index)
     {
         int gap=Math.Max(4,DeviceDpi/24);
-        int width=Math.Max(28,Math.Min(tabs.ItemSize.Width,(glassRail.Width-add.Width-gap*3)/Math.Max(1,tabs.TabCount)-gap));
+        int width=Math.Max(28,Math.Min(tabs.ItemSize.Width,(glassRail.Width-add.Width-windowMin.Width-windowMax.Width-windowClose.Width-gap*4)/Math.Max(1,tabs.TabCount)-gap));
         return new Rectangle(gap+index*(width+gap),gap,width,Math.Max(8,glassRail.Height-gap));
     }
     private Rectangle GlassCloseBounds(Rectangle r)
@@ -2350,7 +2376,8 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V226";
+        Text = "SEYVEO Browser — V227";
+        FormBorderStyle=FormBorderStyle.None;
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2384,6 +2411,22 @@ internal sealed class BrowserWindow : Form
         layout.Controls.Add(tools, 0, 0);
         var tabHost = new Panel { Dock=DockStyle.Fill, Margin=Padding.Empty, BackColor=SignatureHome.Chrome };
         glassRail.Controls.Add(add);
+        foreach(var b in new[]{windowMin,windowMax,windowClose})
+        {
+            b.FlatStyle=FlatStyle.Flat;
+            b.FlatAppearance.BorderSize=0;
+            b.BackColor=glassRail.BackColor;
+            b.ForeColor=Color.FromArgb(230,241,237);
+            b.FlatAppearance.MouseOverBackColor=Color.FromArgb(38,63,59);
+            b.Font=new Font("Segoe UI",13);
+            b.Margin=Padding.Empty;
+            glassRail.Controls.Add(b);
+        }
+        windowClose.FlatAppearance.MouseOverBackColor=Color.FromArgb(150,39,45);
+        windowMin.Click+=(_,_)=>WindowState=FormWindowState.Minimized;
+        windowMax.Click+=(_,_)=>ToggleWindowSize();
+        windowClose.Click+=(_,_)=>Close();
+        Resize+=(_,_)=>windowMax.Text=WindowState==FormWindowState.Maximized?"❐":"□";
         add.BackColor=Color.FromArgb(17,38,35);
         add.ForeColor=Color.FromArgb(230,241,237);
         add.FlatAppearance.BorderSize=0;
@@ -2402,6 +2445,9 @@ internal sealed class BrowserWindow : Form
                 else tabs.SelectedIndex=i;
                 return;
             }
+            if(e.Clicks>=2) { ToggleWindowSize(); return; }
+            ReleaseCapture();
+            SendMessage(Handle,0x00A1,(IntPtr)2,IntPtr.Zero); // native title-bar dragging
         };
         tabHost.Controls.Add(tabs);
         tabHost.Controls.Add(glassRail);
@@ -2419,14 +2465,17 @@ internal sealed class BrowserWindow : Form
             int S(int n)=>Math.Max(1,(int)Math.Round(n*DeviceDpi/96f*v));
             bool optional=adaptiveMask!=0 || modules.Any(m=>m.Installed);
             layout.RowStyles[0].Height=optional?S(46):0;
-            int tabHeight=S(32), actionWidth=S(36);
-            int available=Math.Max(1,tabHost.ClientSize.Width-actionWidth-S(16));
-            int width=Math.Min(S(186),Math.Max(24,available/Math.Max(1,tabs.TabCount)-S(6)));
+            int tabHeight=S(38), actionWidth=S(38), windowWidth=S(43);
+            int available=Math.Max(1,tabHost.ClientSize.Width-actionWidth-3*windowWidth-S(16));
+            int width=Math.Min(S(206),Math.Max(24,available/Math.Max(1,tabs.TabCount)-S(6)));
             tabs.ItemSize=new Size(width,tabHeight);
             int railHeight=Math.Max(tabHeight,tabs.DisplayRectangle.Top);
             glassRail.SetBounds(0,0,tabHost.ClientSize.Width,railHeight);
+            windowClose.SetBounds(Math.Max(0,glassRail.Width-windowWidth),0,windowWidth,railHeight);
+            windowMax.SetBounds(Math.Max(0,windowClose.Left-windowWidth),0,windowWidth,railHeight);
+            windowMin.SetBounds(Math.Max(0,windowMax.Left-windowWidth),0,windowWidth,railHeight);
             int next=tabs.TabCount==0?S(4):GlassTabBounds(tabs.TabCount-1).Right+S(6);
-            add.SetBounds(Math.Max(0,Math.Min(next,glassRail.Width-actionWidth)),S(4),actionWidth,Math.Max(1,railHeight-S(4)));
+            add.SetBounds(Math.Max(0,Math.Min(next,windowMin.Left-actionWidth)),S(4),actionWidth,Math.Max(1,railHeight-S(4)));
             glassRail.BringToFront();
             glassRail.Invalidate();
             }
@@ -2494,14 +2543,15 @@ internal sealed class BrowserWindow : Form
         var r=new RectangleF(bounds.X,bounds.Y,bounds.Width-1,bounds.Height-1);
         if (r.Width<6 || r.Height<6) return;
         float dpi=DeviceDpi/96f;
-        float radius=Math.Min(6*dpi,Math.Min(r.Width,r.Height)/2f);
+        float radius=Math.Min(9*dpi,Math.Min(r.Width,r.Height)/2f);
         g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         using var shape=new System.Drawing.Drawing2D.GraphicsPath();
         float d=radius*2;
         shape.AddArc(r.Left,r.Top,d,d,180,90);
         shape.AddArc(r.Right-d,r.Top,d,d,270,90);
-        shape.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);
-        shape.AddArc(r.Left,r.Bottom-d,d,d,90,90);
+        shape.AddLine(r.Right,r.Top+radius,r.Right,r.Bottom);
+        shape.AddLine(r.Right,r.Bottom,r.Left,r.Bottom);
+        shape.AddLine(r.Left,r.Bottom,r.Left,r.Top+radius);
         shape.CloseFigure();
         var tint=tabs.TabPages[index].Controls.OfType<BrowserPane>().FirstOrDefault()?.SignatureSiteTint();
         // V225: flat solid site colors. No glass, gradient, glow or highlight.
