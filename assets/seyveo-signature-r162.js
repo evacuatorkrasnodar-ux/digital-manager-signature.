@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-premium-v15',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-premium-v16',ownScript.src).href;
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
