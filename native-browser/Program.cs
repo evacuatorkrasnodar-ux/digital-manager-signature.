@@ -180,6 +180,72 @@ internal static class ConsentPolicy
         Script + "(" + JsonSerializer.Serialize(expected) + "," + JsonSerializer.Serialize(action) + ")";
 }
 
+// V191: narrow, reversible cosmetic rule for the BMW RU accept-only notice.
+// Hiding a notice is not rejecting cookies and does not change consent state.
+internal static class CleanPolicy
+{
+    private const string CleanScript = """
+        ((expected, action) => {
+          if (window.top !== window || location.href !== expected ||
+              location.origin !== "https://www.bmw.ru") return "unsupported";
+          const marker = "data-seyveo-clean-bmw-v191";
+          const id = "seyveo-clean-bmw-v191";
+          const marked = document.querySelectorAll("[" + marker + "]");
+          const sheet = document.getElementById(id);
+          if (action === "restore") {
+            if (marked.length !== 1 || !sheet || sheet.tagName !== "STYLE") return "not-hidden";
+            marked[0].removeAttribute(marker);
+            sheet.remove();
+            return "restored";
+          }
+          if (action !== "hide" || marked.length || sheet) return "unknown";
+          const norm = s => (s || "").trim().replace(/\s+/g," ").toLowerCase();
+          const buttons = Array.from(document.querySelectorAll('button,[role="button"],input[type="button"]'));
+          if (buttons.length > 2000) return "unknown";
+          const visible = el => el.isConnected && el.getClientRects().length > 0 &&
+              getComputedStyle(el).visibility === "visible" &&
+              getComputedStyle(el).display !== "none";
+          const accepts = buttons.filter(b => visible(b) &&
+              norm(b.innerText || b.value) === "принять");
+          if (accepts.length !== 1) return "unknown";
+          let el = accepts[0].parentElement;
+          let candidate = null;
+          for (let depth = 0; el && depth < 10 && el !== document.body && el !== document.documentElement; depth++, el = el.parentElement) {
+            const t = norm(el.innerText);
+            if (t.length < 160 || t.length > 1500 ||
+                !t.includes("мы используем файлы cookie") ||
+                !t.includes("оставаясь на этом сайте") ||
+                !t.includes("третьим лицам") ||
+                !t.includes("читать полностью")) continue;
+            const controls = el.querySelectorAll('button,[role="button"],input,select,textarea');
+            if (controls.length !== 1 || controls[0] !== accepts[0]) continue;
+            const r = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            if (!visible(el) || r.width < 220 || r.height < 130 ||
+                r.width > window.innerWidth * 0.96 || r.height > window.innerHeight * 0.96 ||
+                !["fixed","absolute","sticky"].includes(style.position)) continue;
+            candidate = el;
+            break;
+          }
+          if (!candidate) return "unknown";
+          const css = document.createElement("style");
+          css.id = id;
+          css.textContent = "[" + marker + '="1"]{display:none!important}';
+          candidate.setAttribute(marker,"1");
+          try {
+            (document.head || document.documentElement).appendChild(css);
+            if (getComputedStyle(candidate).display === "none") return "hidden";
+          } catch {}
+          css.remove();
+          candidate.removeAttribute(marker);
+          return "unknown";
+        })
+        """;
+    internal static string Build(string expected, bool restore) =>
+        CleanScript + "(" + JsonSerializer.Serialize(expected) + "," +
+        JsonSerializer.Serialize(restore ? "restore" : "hide") + ")";
+}
+
 internal sealed class BrowserPane : UserControl
 {
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, Visible = false };
@@ -293,6 +359,39 @@ internal sealed class BrowserPane : UserControl
         if (raw.Length > 100) return "unknown";
         string? value = JsonSerializer.Deserialize<string>(raw);
         return value is "supported-onetrust" or "supported-cookiebot" or "hidden" or "unknown" or "changed" or "clicked" ? value : "unknown";
+    }
+    internal async Task CleanBannerAsync(bool restore)
+    {
+        CancelAutoConsent();
+        if (consentBusy || !ready || closing || !foreground || navigating || showingResults) return;
+        consentBusy = true;
+        try
+        {
+            string expected = view.CoreWebView2.Source;
+            long generation = consentGeneration;
+            if (!ConsentCurrent(expected, generation)) return;
+            if (new Uri(expected).GetLeftPart(UriPartial.Authority) != "https://www.bmw.ru")
+            {
+                MessageBox.Show(this, "Пробное сворачивание пока доступно только на www.bmw.ru.", "SEYVEO Shield Clean");
+                return;
+            }
+            if (!restore && MessageBox.Show(this,
+                "Свернуть уведомление BMW только визуально? Это не отказ от cookie. Сайт указывает, что дальнейшее использование означает согласие; Shield блокирует лишь известные запросы. Оригинал можно вернуть через меню Cookie.",
+                "SEYVEO Shield Clean", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+            if (!ConsentCurrent(expected, generation)) return;
+            autoConsentHandled = generation;
+            string raw = await view.CoreWebView2.ExecuteScriptAsync(CleanPolicy.Build(expected, restore));
+            if (!ConsentCurrent(expected, generation)) return;
+            string? result = raw.Length <= 100 ? JsonSerializer.Deserialize<string>(raw) : null;
+            status.Text = result switch {
+                "hidden" => "Shield Clean: баннер скрыт визуально. Согласие не отправлено. Вернуть: меню Cookie.",
+                "restored" => "Shield Clean: оригинальный баннер возвращён.",
+                "not-hidden" => "Shield Clean: скрытого баннера нет.",
+                _ => "Shield Clean: структура баннера не распознана. Страница не изменена."
+            };
+        }
+        catch (Exception ex) { if (!closing && !IsDisposed) status.Text = "Shield Clean недоступен: " + ex.GetType().Name; }
+        finally { consentBusy = false; }
     }
     internal async Task ShowConsentAsync()
     {
@@ -1014,7 +1113,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V190";
+        Text = "SEYVEO Browser — V191";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -1050,6 +1149,11 @@ internal sealed class BrowserWindow : Form
         cookieMenu.Items.Add(cookieAutoItem);
         cookieMenu.Items.Add(new ToolStripMenuItem("Проверить баннер вручную", null,
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ShowConsentAsync(); }));
+        cookieMenu.Items.Add(new ToolStripSeparator());
+        cookieMenu.Items.Add(new ToolStripMenuItem("Свернуть баннер BMW (без нажатия)", null,
+            async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(false); }));
+        cookieMenu.Items.Add(new ToolStripMenuItem("Вернуть оригинальный баннер", null,
+            async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(true); }));
         consent.Click += (_, _) => cookieMenu.Show(consent, new Point(0, consent.Height));
         autoTimer.Tick += async (_, _) => await AutoEcoTick();
         tabs.Deselecting += (_, e) =>
