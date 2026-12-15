@@ -359,8 +359,8 @@ internal sealed class SignatureHome : Control
         {
             originalDisposed=true;
             originalEnvironment=null;
-            CloseOriginalView();
             WallpaperChanged=null;
+            CloseOriginalView();
         }
         base.Dispose(disposing);
     }
