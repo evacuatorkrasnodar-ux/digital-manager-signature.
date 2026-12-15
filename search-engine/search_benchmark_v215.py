@@ -79,19 +79,25 @@ def summary(rows):
     good = [r for r in rows if r["status"] in ("ok","empty")]
     times = [r["ms"] for r in good]
     nav = [r for r in rows if "expected_top5" in r]
+    ordinary = [r for r in rows if r.get("group") != "domains" and r["top5"]]
+    def host_keys(row):
+        return [x["host"].lower().removeprefix("www.") for x in row["top5"]]
+    repeated = sum(len(set(host_keys(r))) < len(host_keys(r)) for r in ordinary)
+    over_two = sum(any(host_keys(r).count(h)>2 for h in set(host_keys(r))) for r in ordinary)
     return {"attempted":len(rows),"valid_responses":len(good),
         "status_counts":dict(Counter(r["status"] for r in rows)),
         "p50_ms":percentile(times,.5),"p95_ms":percentile(times,.95),"max_ms":max(times,default=None),
         "nonempty":sum(r["status"]=="ok" for r in rows),
         "metadata_hits":sum(r["metadata"]>0 for r in rows),
         "article_hits":sum(r["articles"]>0 for r in rows),
-        "navigation_top5_hits":sum(r["expected_top5"] for r in nav),"navigation_cases":len(nav)}
+        "navigation_top5_hits":sum(r["expected_top5"] for r in nav),"navigation_cases":len(nav),
+        "ordinary_nonempty":len(ordinary),"ordinary_top5_repeated_host":repeated,"ordinary_top5_host_over_two":over_two}
 
 def main():
     queries=[(group,q) for group,items in GROUPS.items() for q in items]
     assert len(queries)==100 and len({q for _,q in queries})==100
     assert percentile([1,2,3,4],.5)==2 and percentile([1,2,3,4],.95)==4
-    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217","V219") else "V215"
+    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217","V219","V220") else "V215"
     path=Path(__file__).resolve().parent.parent/f"SEYVEO_Search_{label}_audit.json"
     print(f"SEYVEO {label}: 100 local archive HTTP queries; no database changes.")
     print("Keep archive server running. Do not search in browser during test.")
