@@ -343,7 +343,7 @@ internal sealed class SignatureHome : Control
         {
             string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SEYVEO","NativeBrowserV178","home-render.log");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path,DateTime.Now.ToString("O")+" V238 "+reason);
+            File.WriteAllText(path,DateTime.Now.ToString("O")+" V239 "+reason);
         }
         catch { }
     }
