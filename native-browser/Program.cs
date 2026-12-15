@@ -1528,25 +1528,31 @@ internal sealed class BrowserPane : UserControl
         status.BackColor = SignatureHome.Chrome;
         status.ForeColor = SignatureHome.Ink;
         status.Padding = new Padding(10,0,6,0);
+        // Same cached Silver Orbit image continues behind the native bottom dock.
+        // On real websites/results the navigation strip remains a flat light surface.
+        dockHost.Paint+=(_,e)=>{if(home.Visible&&!SystemInformation.HighContrast)SignatureHome.DrawBackdropFor(e.Graphics,dockHost,this);};
+        bar.Paint+=(_,e)=>{if(home.Visible&&!SystemInformation.HighContrast)SignatureHome.DrawBackdropFor(e.Graphics,bar,this);};
         void SyncDockMaterial()
         {
-            bool dark=home.Visible && !SystemInformation.HighContrast;
-            Color surface=dark?SignatureHome.Velvet:SignatureHome.Chrome;
-            Color ink=dark?SignatureHome.Pearl:SignatureHome.Ink;
-            dockHost.BackColor=bar.BackColor=capsule.BackColor=status.BackColor=surface;
+            bool isHome=home.Visible&&!SystemInformation.HighContrast;
+            Color surface=SignatureHome.Chrome;
+            Color ink=SystemInformation.HighContrast?SystemColors.ControlText:SignatureHome.Ink;
+            dockHost.BackColor=bar.BackColor=status.BackColor=surface;
+            capsule.BackColor=isHome?Color.Transparent:surface;
             status.ForeColor=ink;
-            foreach (var b in new[]{back,forward,go,dockMenu})
+            foreach(var b in new[]{back,forward,go,dockMenu})
             {
-                b.BackColor=surface;
+                b.BackColor=isHome?Color.Transparent:surface;
                 b.ForeColor=ink;
-                b.FlatAppearance.MouseOverBackColor=dark?Color.FromArgb(22,67,61):Color.FromArgb(227,239,235);
-                b.FlatAppearance.MouseDownBackColor=dark?Color.FromArgb(15,54,49):Color.FromArgb(211,228,223);
+                b.FlatAppearance.MouseOverBackColor=Color.FromArgb(225,239,235);
+                b.FlatAppearance.MouseDownBackColor=Color.FromArgb(205,226,220);
+                b.Invalidate();
             }
-            reload.BackColor=Color.White;
-            reload.ForeColor=SignatureHome.Ink;
+            reload.BackColor=SystemInformation.HighContrast?SystemColors.Window:Color.White;
+            reload.ForeColor=ink;
             reload.FlatAppearance.MouseOverBackColor=Color.FromArgb(239,246,243);
             reload.FlatAppearance.MouseDownBackColor=Color.FromArgb(222,236,231);
-            capsule.Invalidate();
+            dockHost.Invalidate(true);
         }
         home.VisibleChanged += (_,_)=>SyncDockMaterial();
         VisibleChanged += (_,_)=>SyncDockMaterial();
@@ -1858,7 +1864,7 @@ internal sealed class BrowserWindow : Form
             m.Result=(IntPtr)hit;
         }
     }
-    private readonly Panel glassRail = new() { BackColor=Color.FromArgb(8,27,25), AccessibleName="Вкладки браузера" };
+    private readonly Panel glassRail = new() { BackColor=Color.FromArgb(221,235,232), AccessibleName="Вкладки браузера" };
     private Rectangle GlassTabBounds(int index)
     {
         int gap=Math.Max(4,DeviceDpi/24);
@@ -2422,7 +2428,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V228";
+        Text = "SEYVEO Browser — V229";
         FormBorderStyle=FormBorderStyle.None;
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
@@ -2463,19 +2469,20 @@ internal sealed class BrowserWindow : Form
             b.FlatStyle=FlatStyle.Flat;
             b.FlatAppearance.BorderSize=0;
             b.BackColor=glassRail.BackColor;
-            b.ForeColor=Color.FromArgb(230,241,237);
-            b.FlatAppearance.MouseOverBackColor=Color.FromArgb(38,63,59);
+            b.ForeColor=SignatureHome.Ink;
+            b.FlatAppearance.MouseOverBackColor=Color.FromArgb(200,225,219);
             b.Font=new Font("Segoe UI",13);
             b.Margin=Padding.Empty;
             glassRail.Controls.Add(b);
         }
-        windowClose.FlatAppearance.MouseOverBackColor=Color.FromArgb(150,39,45);
+        windowClose.FlatAppearance.MouseOverBackColor=Color.FromArgb(235,194,194);
         windowMin.Click+=(_,_)=>WindowState=FormWindowState.Minimized;
         windowMax.Click+=(_,_)=>ToggleWindowSize();
         windowClose.Click+=(_,_)=>Close();
         Resize+=(_,_)=>{ windowMax.SetGlyph(WindowState==FormWindowState.Maximized?"restore":"max"); SyncFramePadding(); };
-        add.BackColor=Color.FromArgb(17,38,35);
-        add.ForeColor=Color.FromArgb(230,241,237);
+        add.BackColor=glassRail.BackColor;
+        add.ForeColor=SignatureHome.Ink;
+        add.FlatAppearance.MouseOverBackColor=Color.FromArgb(200,225,219);
         add.FlatAppearance.BorderSize=0;
         glassRail.Paint += (_,e) =>
         {
@@ -2498,7 +2505,7 @@ internal sealed class BrowserWindow : Form
         };
         // Clip the native tab control's entire header and border out of the visible viewport.
         // Keep its selection/lifetime logic, but only display the actual page rectangle.
-        var pageViewport=new Panel { Dock=DockStyle.Fill, Margin=Padding.Empty, Padding=Padding.Empty, BackColor=SignatureHome.Velvet };
+        var pageViewport=new Panel { Dock=DockStyle.Fill, Margin=Padding.Empty, Padding=Padding.Empty, BackColor=SignatureHome.Chrome };
         tabs.Dock=DockStyle.None;
         pageViewport.Controls.Add(tabs);
         glassRail.Dock=DockStyle.Top;
@@ -2627,8 +2634,8 @@ internal sealed class BrowserWindow : Form
         var tint=tabs.TabPages[index].Controls.OfType<BrowserPane>().FirstOrDefault()?.SignatureSiteTint();
         // V225: flat solid site colors. No glass, gradient, glow or highlight.
         Color baseColor=tint.HasValue
-            ? (selected?tint.Value:MixTab(tint.Value,Color.FromArgb(8,27,25),.38f))
-            : (selected?SignatureHome.Accent:Color.FromArgb(23,43,40));
+            ? (selected?tint.Value:MixTab(tint.Value,Color.FromArgb(222,235,231),.20f))
+            : (selected?Color.FromArgb(249,252,251):Color.FromArgb(212,230,226));
         Color ink=baseColor.GetBrightness()>.57f?Color.FromArgb(16,39,36):Color.FromArgb(243,249,247);
         if(hc)
         {
