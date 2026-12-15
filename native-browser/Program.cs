@@ -138,6 +138,8 @@ internal static class TrackerPolicy
 }
 
 // V188: conservative, user-initiated consent adapter. No cookie writes or banner hiding.
+// Eight detection selectors adapted from Consent-O-Matic Rules.json blob 0b90a875245c4b3bd5bd8df55fcb16b5e7bf8f1a.
+// Upstream license is reproduced in native-browser/CONSENT-O-MATIC-LICENSE.txt.
 internal static class ConsentPolicy
 {
     private const string Script = """
@@ -146,36 +148,52 @@ internal static class ConsentPolicy
               location.protocol !== "https:") return "changed";
           const adapters = [
             ["onetrust", "#onetrust-banner-sdk", "button#onetrust-reject-all-handler"],
-            ["cookiebot", "#CybotCookiebotDialog", "button#CybotCookiebotDialogBodyLevelButtonLevelOptinDeclineAll"]
+            ["cookiebot", "#CybotCookiebotDialog", "button#CybotCookiebotDialogBodyLevelButtonLevelOptinDeclineAll"],
+            ["autodesk","#adsk-eprivacy-body",null],
+            ["evidon","#_evidon_banner",null],
+            ["cookielab","#cookieLab",null],
+            ["cookiebar","#cookie-law-info-bar",null],
+            ["ezcookie","#ez-cookie-dialog",null],
+            ["oil",".as-oil-content-overlay",null],
+            ["quantcast",".qc-cmp-ui-container.qc-cmp-showing",null],
+            ["wordpressgdpr",".wpgdprc-consent-bar",null]
           ];
-          const matches = adapters.flatMap(a => Array.from(document.querySelectorAll(a[1]), banner => ({a,banner})));
-          if (matches.length !== 1) return "unknown";
-          const {a,banner} = matches[0];
           const visible = el => {
             if (!el || !el.isConnected || !el.getClientRects().length) return false;
             const style = getComputedStyle(el);
             return style.visibility === "visible" && style.display !== "none" &&
               style.opacity !== "0" && !el.closest('[hidden],[inert],[aria-hidden="true"]');
           };
-          if (!visible(banner)) return "hidden";
-          const buttons = banner.querySelectorAll(a[2]);
-          if (buttons.length !== 1) return "unknown";
-          const button = buttons[0];
-          if (!visible(button) || button.disabled || button.getAttribute("aria-disabled") === "true")
-            return "unknown";
-          const label = (button.innerText || "").trim().replace(/\s+/g," ").toLowerCase();
+          const found = adapters.flatMap(a => Array.from(document.querySelectorAll(a[1]), banner => ({a,banner})));
+          const matches = found.filter(x => visible(x.banner));
+          if (!matches.length) return found.length ? "hidden" : "unknown";
+          if (matches.length !== 1) return "unknown";
+          const {a,banner} = matches[0];
+          const norm = s => (s || "").trim().replace(/\s+/g," ").toLowerCase();
           const allowed = ["reject all", "reject all cookies", "reject optional cookies",
             "decline all", "only necessary cookies", "necessary cookies only",
             "отклонить все", "отклонить всё", "отклонить все файлы cookie",
             "только необходимые", "только необходимые cookie",
             "alle ablehnen", "nur notwendige cookies"];
-          if (!allowed.includes(label)) return "unknown";
+          if (!a[2] && !/cookie|куки|файлы cookie|datenschutz|tracking|consent/i.test(banner.innerText || "")) return "unknown";
+          const buttons = Array.from(banner.querySelectorAll(a[2] || 'button,[role="button"],input[type="button"]'));
+          if (buttons.length > 100) return "unknown";
+          const rejects = buttons.filter(button => visible(button) && !button.disabled &&
+              button.getAttribute("aria-disabled") !== "true" &&
+              allowed.includes(norm(button.innerText || button.value)));
+          if (rejects.length !== 1) return "unknown";
+          const button = rejects[0];
           if (action === "probe") return "supported-" + a[0];
           if (action !== "reject-" + a[0]) return "unknown";
           button.click();
           return "clicked";
         })
         """;
+    private static readonly string[] AdapterIds = { "onetrust", "cookiebot", "autodesk", "evidon", "cookielab", "cookiebar", "ezcookie", "oil", "quantcast", "wordpressgdpr" };
+    internal static bool IsSupported(string? result) =>
+        result != null && AdapterIds.Any(id => result == "supported-" + id);
+    internal static string RejectAction(string result) => IsSupported(result)
+        ? "reject-" + result["supported-".Length..] : "invalid";
     internal static string Build(string expected, string action) =>
         Script + "(" + JsonSerializer.Serialize(expected) + "," + JsonSerializer.Serialize(action) + ")";
 }
@@ -400,8 +418,8 @@ internal sealed class BrowserPane : UserControl
                 {
                     string result = await ProbeConsent(expected, generation);
                     if (!AutoConsentCurrent(expected, generation, owner)) return;
-                    if (result is not ("supported-onetrust" or "supported-cookiebot")) continue;
-                    string action = result == "supported-onetrust" ? "reject-onetrust" : "reject-cookiebot";
+                    if (!ConsentPolicy.IsSupported(result)) continue;
+                    string action = ConsentPolicy.RejectAction(result);
                     // Once dispatched, do not click again on this navigation.
                     autoConsentHandled = generation;
                     result = await ProbeConsent(expected, generation, action);
@@ -448,7 +466,7 @@ internal sealed class BrowserPane : UserControl
         if (!ConsentCurrent(expected, generation)) return "changed";
         if (raw.Length > 100) return "unknown";
         string? value = JsonSerializer.Deserialize<string>(raw);
-        return value is "supported-onetrust" or "supported-cookiebot" or "hidden" or "unknown" or "changed" or "clicked" ? value : "unknown";
+        return ConsentPolicy.IsSupported(value) || value is "hidden" or "unknown" or "changed" or "clicked" ? value! : "unknown";
     }
     internal async Task ResetSiteCookiesAsync()
     {
@@ -560,14 +578,14 @@ internal sealed class BrowserPane : UserControl
             autoConsentHandled = generation;
             string result = await ProbeConsent(expected, generation);
             if (!ConsentCurrent(expected, generation)) return;
-            if (result is not ("supported-onetrust" or "supported-cookiebot"))
+            if (!ConsentPolicy.IsSupported(result))
             {
-                MessageBox.Show(this, "Поддерживаемая кнопка отказа не найдена (OneTrust / Cookiebot). Оригинальный баннер оставлен без изменений. Shield продолжает фильтровать известные рекламные запросы. Если сайт предлагает только принятие, отказ не имитируется.",
+                MessageBox.Show(this, "Поддерживаемая кнопка отказа не найдена. Оригинальный баннер оставлен без изменений. Shield продолжает фильтровать известные рекламные запросы. Если сайт предлагает только принятие, отказ не имитируется.",
                     "SEYVEO Shield Consent", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            string adapter = result == "supported-onetrust" ? "OneTrust" : "Cookiebot";
-            string rejectAction = result == "supported-onetrust" ? "reject-onetrust" : "reject-cookiebot";
+            string adapter = result["supported-".Length..];
+            string rejectAction = ConsentPolicy.RejectAction(result);
             string host = new Uri(expected).IdnHost;
             using var dialog = new Form {
                 Text = "SEYVEO Shield Consent", StartPosition = FormStartPosition.CenterParent,
@@ -1309,7 +1327,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V195";
+        Text = "SEYVEO Browser — V196";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
