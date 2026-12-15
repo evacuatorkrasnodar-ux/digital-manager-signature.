@@ -188,13 +188,14 @@ if(typeof document!=='undefined')(()=>{
    if(href&&localSuggestions&&library&&seyveoSavedAddress(href)){
     const star=document.createElement('button');star.type='button';star.className='result-bookmark';star.textContent='☆';
     star.setAttribute('aria-label','Добавить в закладки: '+label);
-    star.addEventListener('click',()=>{library.open=true;addBookmark(href)});
-    article.append(star);
+    star.dataset.bookmark=seyveoSavedAddress(href);
+    star.addEventListener('click',()=>toggleBookmark(href));
+    article.classList.add('has-bookmark');article.append(star);
    }
    fragment.append(article);
   }
   results.replaceChildren(fragment);results.hidden=!results.childElementCount;
-  renderedKey=key;
+  renderedKey=key;refreshLibrary();
   return results.childElementCount;
  }
  // V177: only the local shell offers this library; no server or sync requests.
@@ -217,6 +218,11 @@ if(typeof document!=='undefined')(()=>{
    historyToggle.setAttribute('aria-pressed',String(state.enabled));
    historyToggle.textContent=state.enabled?'История: вкл.':'История: выкл.';
    clearHistory.disabled=!state.history.length;
+   for(const star of results.querySelectorAll('.result-bookmark')){
+    const saved=state.bookmarks.includes(star.dataset.bookmark);
+    star.textContent=saved?'★':'☆';star.setAttribute('aria-pressed',String(saved));
+    star.setAttribute('aria-label',(saved?'Удалить закладку: ':'Добавить закладку: ')+star.dataset.bookmark);
+   }
    if(!library.open)return;
    bookmarkList.replaceChildren();historyList.replaceChildren();
    function line(parent,label,open,remove){
@@ -261,6 +267,14 @@ if(typeof document!=='undefined')(()=>{
    writeLibrary(state);if(library.open)refreshLibrary();
   }catch{libraryNotice('История не сохранена: хранилище недоступно.')}
  }
+ function toggleBookmark(value){
+  const href=seyveoSavedAddress(value);if(!href)return;
+  try{
+   const state=readLibrary();
+   if(state.bookmarks.includes(href)){state.bookmarks=state.bookmarks.filter(x=>x!==href);writeLibrary(state);refreshLibrary();libraryNotice('Закладка удалена.');}
+   else addBookmark(href);
+  }catch{library.open=true;libraryNotice('Не удалось изменить закладку.');}
+ }
  function addBookmark(value){
   const href=seyveoSavedAddress(value);
   if(!href){libraryNotice('Введите обычный HTTPS-адрес.');return}
@@ -268,7 +282,7 @@ if(typeof document!=='undefined')(()=>{
    const state=readLibrary();
    state.bookmarks=[href,...state.bookmarks.filter(x=>x!==href)].slice(0,100);
    writeLibrary(state);refreshLibrary();libraryNotice('Закладка сохранена без параметров и фрагмента.');
-  }catch{libraryNotice('Не удалось сохранить закладку.')}
+  }catch{library.open=true;libraryNotice('Не удалось сохранить закладку.')}
  }
  if(library&&localSuggestions){
   library.hidden=false;
