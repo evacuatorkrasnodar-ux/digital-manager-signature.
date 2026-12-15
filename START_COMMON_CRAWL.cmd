@@ -4,9 +4,9 @@ cd /d "%~dp0"
 set "PYTHONIOENCODING=utf-8"
 py -c "import sqlite3" >nul 2>nul
 if errorlevel 1 (set "PYTHON=python") else (set "PYTHON=py")
-"%PYTHON%" search-engine\fineweb_pilot.py
+"%PYTHON%" search-engine\fineweb_catalog.py
 set "CODE=%ERRORLEVEL%"
 echo Exit code: %CODE%
-echo Report: SEYVEO_Browser_V164_audit.json
+echo Report: SEYVEO_Browser_V165_audit.json
 pause
 exit /b %CODE%
