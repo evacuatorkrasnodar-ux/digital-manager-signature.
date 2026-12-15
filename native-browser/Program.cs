@@ -1473,64 +1473,72 @@ internal sealed class BrowserWindow : Form
     private Bitmap? switchOff;
     private int adaptiveMask;
     private const int AdaptiveAll = 31;
-    // V202: pinned, separately downloaded HTML/JS module; no arbitrary plug-in binaries.
-    private const string DevJsonUrl = "https://raw.githubusercontent.com/evacuatorkrasnodar-ux/digital-manager-signature./6395f0d2c135a8c199b50f10a557ec2dc70db6da/native-browser/modules/dev-json-v1.html";
-    private const string DevJsonHash = "d2058facacc734ba8d2850d70f1b2e2695d6a675e6530c3484531a178095a2d5";
+    // V203: independent modules share one verified downloader and lifecycle.
     private const int ModuleLimit = 65536;
-    private static string DevJsonPath => Path.Combine(AdaptiveFolder, "modules", "dev-json-v1.html");
-    private readonly ToolStripMenuItem devJsonItem = new("Для разработчиков · JSON");
-    private readonly ToolStripLabel moduleStatus = new("") { Visible = false, ForeColor = Color.DimGray };
-    private readonly Button devJsonButton = new() { Text = "JSON", Width = 70, Height = 34, AccessibleName = "Инструмент JSON", Visible = false };
+    private sealed class BrowserModule(string name, string title, string file, string revision, string hash)
+    {
+        internal readonly string Name = name, Title = title, FileName = file, Hash = hash;
+        internal readonly string Url = "https://raw.githubusercontent.com/evacuatorkrasnodar-ux/digital-manager-signature./" + revision + "/native-browser/modules/" + file;
+        internal string Path => System.IO.Path.Combine(AdaptiveFolder, "modules", FileName);
+        internal readonly ToolStripMenuItem Item = new(name);
+        internal readonly ToolStripLabel Status = new("") { Visible = false, ForeColor = Color.DimGray };
+        internal readonly Button Button = new() { Text = title, Width = 70, Height = 34, AccessibleName = name, Visible = false };
+        internal bool Installed, Busy;
+        internal Form? Window;
+    }
+    private readonly BrowserModule[] modules =
+    [
+        new("Для разработчиков · JSON", "JSON", "dev-json-v1.html", "6395f0d2c135a8c199b50f10a557ec2dc70db6da", "d2058facacc734ba8d2850d70f1b2e2695d6a675e6530c3484531a178095a2d5"),
+        new("Фото", "Фото", "photos-v1.html", "f7a138708466611e6a733853ec9151400e07e0b7", "58a1fad06d32a2b77f4690429a888a8d4d4b083307fe0d3351ca3aa672268df2")
+    ];
     private readonly CancellationTokenSource moduleLifetime = new();
-    private bool devJsonInstalled;
-    private bool moduleBusy;
-    private Form? devJsonWindow;
-    private static bool ValidDevJson(byte[] bytes) => bytes.Length > 0 && bytes.Length <= ModuleLimit &&
-        string.Equals(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)), DevJsonHash, StringComparison.OrdinalIgnoreCase);
-    private static byte[]? ReadDevJson()
+    private static bool ValidModule(BrowserModule module, byte[] bytes) => bytes.Length > 0 && bytes.Length <= ModuleLimit &&
+        string.Equals(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)), module.Hash, StringComparison.OrdinalIgnoreCase);
+    private static byte[]? ReadModule(BrowserModule module)
     {
         try
         {
-            var f = new FileInfo(DevJsonPath);
+            var f = new FileInfo(module.Path);
             if (!f.Exists || f.Length > ModuleLimit) return null;
             var bytes = File.ReadAllBytes(f.FullName);
-            return ValidDevJson(bytes) ? bytes : null;
+            return ValidModule(module, bytes) ? bytes : null;
         }
         catch { return null; }
     }
-    private void ModuleStatus(string message)
+    private void ModuleStatus(BrowserModule module, string message)
     {
-        moduleStatus.Text = message;
-        moduleStatus.Visible = message.Length > 0;
-        devJsonItem.ToolTipText = message;
+        module.Status.Text = message;
+        module.Status.Visible = message.Length > 0;
+        module.Item.ToolTipText = message;
     }
-    private void SyncDevJson()
+    private void SyncModule(BrowserModule module)
     {
-        devJsonItem.Image = devJsonInstalled ? switchOn : switchOff;
-        devJsonItem.AccessibleName = "Для разработчиков · JSON — " + (devJsonInstalled ? "подключён" : "отключён");
-        devJsonItem.Enabled = !moduleBusy && !closing;
-        devJsonButton.Visible = devJsonInstalled;
+        module.Item.Image = module.Installed ? switchOn : switchOff;
+        module.Item.AccessibleName = module.Name + " — " + (module.Installed ? "подключён" : "отключён");
+        module.Item.Enabled = !module.Busy && !closing;
+        module.Button.Visible = module.Installed;
+        module.Button.Enabled = !module.Busy && !closing;
     }
-    private async Task ToggleDevJson()
+    private async Task ToggleModule(BrowserModule module)
     {
-        if (closing || moduleBusy) return;
-        moduleBusy = true;
-        SyncDevJson();
+        if (closing || module.Busy) return;
+        module.Busy = true;
+        SyncModule(module);
         try
         {
-            if (devJsonInstalled)
+            if (module.Installed)
             {
-                devJsonWindow?.Close();
-                File.Delete(DevJsonPath);
-                devJsonInstalled = false;
-                ModuleStatus("");
+                module.Window?.Close();
+                File.Delete(module.Path);
+                module.Installed = false;
+                ModuleStatus(module, "");
                 return;
             }
-            ModuleStatus("Загрузка…");
+            ModuleStatus(module, "Загрузка…");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(moduleLifetime.Token);
             timeout.CancelAfter(TimeSpan.FromSeconds(25));
             using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
-            using var response = await client.GetAsync(DevJsonUrl, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            using var response = await client.GetAsync(module.Url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             response.EnsureSuccessStatusCode();
             if (response.Content.Headers.ContentLength > ModuleLimit) throw new InvalidDataException("Size");
             using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
@@ -1543,49 +1551,49 @@ internal sealed class BrowserWindow : Form
                 output.Write(buffer, 0, count);
             }
             byte[] bytes = output.ToArray();
-            if (!ValidDevJson(bytes)) throw new InvalidDataException("Hash");
+            if (!ValidModule(module, bytes)) throw new InvalidDataException("Hash");
             if (closing || IsDisposed) return;
-            Directory.CreateDirectory(Path.GetDirectoryName(DevJsonPath)!);
-            string temp = DevJsonPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try { File.WriteAllBytes(temp, bytes); File.Move(temp, DevJsonPath, true); }
+            Directory.CreateDirectory(Path.GetDirectoryName(module.Path)!);
+            string temp = module.Path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try { File.WriteAllBytes(temp, bytes); File.Move(temp, module.Path, true); }
             finally { if (File.Exists(temp)) File.Delete(temp); }
-            devJsonInstalled = true;
-            ModuleStatus("");
+            module.Installed = true;
+            ModuleStatus(module, "");
         }
         catch
         {
             if (!closing && !IsDisposed)
-                ModuleStatus(devJsonInstalled ? "Не удалось удалить модуль" : "Не удалось загрузить или проверить модуль");
+                ModuleStatus(module, module.Installed ? "Не удалось удалить модуль" : "Не удалось загрузить или проверить модуль");
         }
         finally
         {
-            moduleBusy = false;
-            if (!closing && !IsDisposed) SyncDevJson();
+            module.Busy = false;
+            if (!closing && !IsDisposed) SyncModule(module);
         }
     }
-    private async Task OpenDevJson()
+    private async Task OpenModule(BrowserModule module)
     {
-        if (closing || !devJsonInstalled || environment == null) return;
-        if (devJsonWindow is { IsDisposed: false }) { devJsonWindow.Activate(); return; }
-        byte[]? bytes = ReadDevJson();
+        if (closing || module.Busy || !module.Installed || environment == null) return;
+        if (module.Window is { IsDisposed: false }) { module.Window.Activate(); return; }
+        byte[]? bytes = ReadModule(module);
         if (bytes == null)
         {
-            devJsonInstalled = false;
-            SyncDevJson();
-            ModuleStatus("Модуль повреждён. Включите снова.");
+            module.Installed = false;
+            SyncModule(module);
+            ModuleStatus(module, "Модуль повреждён. Включите снова.");
             return;
         }
-        var window = new Form { Text = "SEYVEO · JSON", Size = new Size(760, 600), MinimumSize = new Size(360, 300),
+        var window = new Form { Text = "SEYVEO · " + module.Title, Size = new Size(760, 600), MinimumSize = new Size(360, 300),
             StartPosition = FormStartPosition.CenterParent, AutoScaleMode = AutoScaleMode.Dpi, ShowInTaskbar = false };
         var view = new WebView2 { Dock = DockStyle.Fill };
         window.Controls.Add(view);
-        devJsonWindow = window;
-        window.FormClosed += (_, _) => { if (devJsonWindow == window) devJsonWindow = null; window.Dispose(); };
+        module.Window = window;
+        window.FormClosed += (_, _) => { if (module.Window == window) module.Window = null; window.Dispose(); };
         try
         {
             window.Show(this);
             await view.EnsureCoreWebView2Async(environment);
-            if (closing || window.IsDisposed || !devJsonInstalled) return;
+            if (closing || window.IsDisposed || !module.Installed) return;
             var core = view.CoreWebView2;
             core.Settings.AreHostObjectsAllowed = false;
             core.Settings.IsWebMessageEnabled = false;
@@ -1602,7 +1610,7 @@ internal sealed class BrowserWindow : Form
         catch
         {
             if (!window.IsDisposed) window.Close();
-            if (!closing) ModuleStatus("Не удалось открыть JSON");
+            if (!closing) ModuleStatus(module, "Не удалось открыть модуль");
         }
     }
     private static string AdaptiveFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -1675,15 +1683,18 @@ internal sealed class BrowserWindow : Form
         AddSwitch("Управление Shield", protection, 8);
         AddSwitch("Настройки cookie", consent, 16);
         panelMenu.DropDownItems.Add(adaptiveError);
-        devJsonItem.ImageScaling = ToolStripItemImageScaling.None;
-        devJsonItem.Click += async (_, _) => await ToggleDevJson();
-        adaptiveMenu.Items.Add(devJsonItem);
-        adaptiveMenu.Items.Add(moduleStatus);
+        foreach (var module in modules)
+        {
+            module.Item.ImageScaling = ToolStripItemImageScaling.None;
+            module.Item.Click += async (_, _) => await ToggleModule(module);
+            adaptiveMenu.Items.Add(module.Item);
+            adaptiveMenu.Items.Add(module.Status);
+            module.Installed = ReadModule(module) != null;
+            SyncModule(module);
+            module.Button.Click += async (_, _) => await OpenModule(module);
+        }
         adaptiveMenu.Items.Add(new ToolStripSeparator());
         adaptiveMenu.Items.Add(panelMenu);
-        devJsonInstalled = ReadDevJson() != null;
-        SyncDevJson();
-        devJsonButton.Click += async (_, _) => await OpenDevJson();
         adaptiveMenu.Closing += (_, e) =>
         {
             if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked) e.Cancel = true;
@@ -1893,7 +1904,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V202";
+        Text = "SEYVEO Browser — V203";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -1903,7 +1914,7 @@ internal sealed class BrowserWindow : Form
         tools.Controls.Add(add);
         tools.Controls.Add(close);
         tools.Controls.Add(more);
-        tools.Controls.Add(devJsonButton);
+        foreach (var module in modules) tools.Controls.Add(module.Button);
         tools.Controls.Add(diagnostics);
         tools.Controls.Add(eco);
         tools.Controls.Add(autoEcoButton);
@@ -2028,7 +2039,7 @@ internal sealed class BrowserWindow : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
-        if (!e.Cancel) { closing = true; moduleLifetime.Cancel(); devJsonWindow?.Close(); autoTimer.Stop(); autoTimer.Dispose(); cookieMenu.Dispose(); adaptiveMenu.Dispose(); switchOn?.Dispose(); switchOff?.Dispose(); }
+        if (!e.Cancel) { closing = true; moduleLifetime.Cancel(); foreach (var module in modules) module.Window?.Close(); autoTimer.Stop(); autoTimer.Dispose(); cookieMenu.Dispose(); adaptiveMenu.Dispose(); switchOn?.Dispose(); switchOff?.Dispose(); }
     }
 }
 
