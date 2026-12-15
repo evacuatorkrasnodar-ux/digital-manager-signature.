@@ -217,12 +217,24 @@ try {
   const t=(y-refY)/refR,w=smooth((t-.72)/.14);
   return base*(1-w)+corrected(t)*w;
  }
+ // V28: lower contour registration against the supplied 1254px reference.
+ // Corrections are in disk-radius units, not latitude-width units.
+ // A single smooth spline removes the lower shoulder kink; both ends
+ // fade to zero so the existing circular rim joins remain intact.
+ const lowerLeftOffset=profile([[.65,0],[.70,0],[.75,.004],[.80,.019],[.85,.022],[.90,.027],[.94,.035],[.96,.034],[.975,.019],[.985,0],[1,0]],0);
+ const lowerRightOffset=profile([[.65,0],[.70,0],[.75,.003],[.80,.014],[.85,.016],[.90,.016],[.94,.019],[.96,.016],[.98,.006],[1,0]],0);
+ function lowerOffset(y,span,curve,isLeft){
+  const t=(y-refY)/refR;
+  if(t<=.65||span<1e-8||isLeft&&y>=bottomPetalY)return 0;
+  const end=isLeft?smooth((bottomPetalY-y)/5):smooth((1-t)/.018);
+  return curve(t)*refR/span*end;
+ }
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const a=clamp(bottomJoin(y,upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta),bottomRight),-.98,.98);
+  const a=clamp(bottomJoin(y,upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta),bottomRight)+lowerOffset(y,span,lowerRightOffset,false),-.98,.98);
   const departure=smooth((y-startP)/8);
-  const d=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft),-1,a-.012);
+  const d=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const c=d+Math.min(.045,gap*.14)*taper;
