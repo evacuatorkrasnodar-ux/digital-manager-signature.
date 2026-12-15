@@ -226,7 +226,7 @@ try {
  function lowerOffset(y,span,curve,isLeft){
   const t=(y-refY)/refR;
   if(t<=.65||span<1e-8||isLeft&&y>=bottomPetalY)return 0;
-  const end=isLeft?smooth((bottomPetalY-y)/5):smooth((1-t)/.018);
+  const end=isLeft?smooth((bottomPetalY-y)/24):smooth((1-t)/.055);
   return curve(t)*refR/span*end;
  }
  function referenceBounds(y){
@@ -448,7 +448,7 @@ try {
    for(let k=0;k<N;k++){
     const p=points[k],f=projected(p,1),b=projected(p,.932);
     // Fade the shoulder into the spherical rim and the pointed ends.
-    f[2]-=shoulderDepth[k]*smooth(f[2]/.32)*(part===2&&amount<0?1+amount:1);
+    f[2]-=shoulderDepth[k]*smooth(f[2]/.32)*(part===2?smooth((sphereY+ry-p[1])/75):1)*(part===2&&amount<0?1+amount:1);
     front.push(f);back.push(b);out.push(...f);
    }
    for(const p of back)out.push(...p);
