@@ -171,11 +171,15 @@ try {
  // mesh structure, animation, and light-flow attributes.
  const originalA=profile([[105,-.18],[131,-.43],[164,-.58],[197,-.605],[230,-.611],[263,-.591],[295,-.572],[328,-.529],[361,-.484],[394,-.417],[427,-.318],[459,-.174],[492,.060],[525,.274],[558,.404],[591,.493],[623,.558],[656,.607],[689,.645],[722,.679],[755,.699],[788,.723],[820,.744],[853,.767],[886,.782],[919,.79],[952,.78],[984,.75],[1017,.68],[1050,.57],[1085,.35]]);
  const originalD=profile([[165,-1],[197,-.992],[230,-.983],[263,-.967],[295,-.949],[328,-.93],[361,-.91],[394,-.885],[427,-.855],[459,-.833],[492,-.805],[525,-.763],[558,-.717],[591,-.652],[623,-.58],[656,-.479],[689,-.35],[722,-.159],[755,.034],[788,.177],[820,.27],[853,.33],[886,.377],[919,.41],[952,.422],[984,.425],[1017,.366],[1050,.195],[1085,.08]],0);
+ // V8: small contour correction measured against the high-resolution reference.
+ const lowerRefCorrection=profile([[105,0],[154,0.032],[203,0.032],[252,0.042],[301,0.033],[350,0.027],[399,0.024],[448,0.02],[497,0.033],[546,0.042],[595,0.05],[644,0.064],[693,0.093],[742,0.063],[791,0.03],[840,0.022],[889,-0.003],[938,-0.023],[987,-0.043],[1036,-0.027],[1085,0]]);
+ const upperRefCorrection=profile([[105,0],[154,0.062],[203,0.053],[252,0.039],[301,0.037],[350,0.028],[399,0.027],[448,0.043],[497,0.018],[546,0.019],[595,0.022],[644,0.023],[693,0.015],[742,0.011],[791,-0.005],[840,-0.023],[889,-0.034],[938,-0.035],[987,-0.01],[1036,0.028],[1085,0]]);
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const a=clamp(originalA(y),-.98,.98);
-  const d=y<=startP?-1:clamp(originalD(y),-1,a-.012);
+  const safeSpan=Math.max(span,1e-8);
+  const a=clamp(originalA(y)+upperRefCorrection(y)*refR/safeSpan,-.98,.98);
+  const d=y<=startP?-1:clamp(originalD(y)+lowerRefCorrection(y)*refR/safeSpan*smooth((y-startP)/80),-1,a-.012);
   const gap=Math.max(0,a-d);
   // Retain narrow recessed glass next to both shells, but eliminate
   // the former wide duplicate S-shaped channels.
@@ -735,41 +739,72 @@ try {
  const velvetRestGLSL=`
  vec2 svVelvetSeams(float y){
   float t=clamp((1.0-y)*0.5,0.0,1.0);
-  if(t<=0.0312500)return mix(vec2(0.0000000,0.0000000),vec2(-0.3479853,-0.1611643),clamp(t*32.0-0.0,0.0,1.0));
-  if(t<=0.0625000)return mix(vec2(-0.3479853,-0.1611643),vec2(-0.4841126,-0.2828194),clamp(t*32.0-1.0,0.0,1.0));
-  if(t<=0.0937500)return mix(vec2(-0.4841126,-0.2828194),vec2(-0.5783198,-0.3526723),clamp(t*32.0-2.0,0.0,1.0));
-  if(t<=0.1250000)return mix(vec2(-0.5783198,-0.3526723),vec2(-0.6507544,-0.4044320),clamp(t*32.0-3.0,0.0,1.0));
-  if(t<=0.1562500)return mix(vec2(-0.6507544,-0.4044320),vec2(-0.7041751,-0.4314941),clamp(t*32.0-4.0,0.0,1.0));
-  if(t<=0.1875000)return mix(vec2(-0.7041751,-0.4314941),vec2(-0.7435870,-0.4504375),clamp(t*32.0-5.0,0.0,1.0));
-  if(t<=0.2187500)return mix(vec2(-0.7435870,-0.4504375),vec2(-0.7730504,-0.4474753),clamp(t*32.0-6.0,0.0,1.0));
-  if(t<=0.2500000)return mix(vec2(-0.7730504,-0.4474753),vec2(-0.7941268,-0.4330238),clamp(t*32.0-7.0,0.0,1.0));
-  if(t<=0.2812500)return mix(vec2(-0.7941268,-0.4330238),vec2(-0.8057518,-0.4027027),clamp(t*32.0-8.0,0.0,1.0));
-  if(t<=0.3125000)return mix(vec2(-0.8057518,-0.4027027),vec2(-0.8055562,-0.3424805),clamp(t*32.0-9.0,0.0,1.0));
-  if(t<=0.3437500)return mix(vec2(-0.8055562,-0.3424805),vec2(-0.8019477,-0.2475657),clamp(t*32.0-10.0,0.0,1.0));
-  if(t<=0.3750000)return mix(vec2(-0.8019477,-0.2475657),vec2(-0.7970230,-0.0819555),clamp(t*32.0-11.0,0.0,1.0));
-  if(t<=0.4062500)return mix(vec2(-0.7970230,-0.0819555),vec2(-0.7777555,0.1373204),clamp(t*32.0-12.0,0.0,1.0));
-  if(t<=0.4375000)return mix(vec2(-0.7777555,0.1373204),vec2(-0.7457883,0.3133688),clamp(t*32.0-13.0,0.0,1.0));
-  if(t<=0.4687500)return mix(vec2(-0.7457883,0.3133688),vec2(-0.7044170,0.4223756),clamp(t*32.0-14.0,0.0,1.0));
-  if(t<=0.5000000)return mix(vec2(-0.7044170,0.4223756),vec2(-0.6436451,0.5021826),clamp(t*32.0-15.0,0.0,1.0));
-  if(t<=0.5312500)return mix(vec2(-0.6436451,0.5021826),vec2(-0.5718873,0.5614088),clamp(t*32.0-16.0,0.0,1.0));
-  if(t<=0.5625000)return mix(vec2(-0.5718873,0.5614088),vec2(-0.4744113,0.6025516),clamp(t*32.0-17.0,0.0,1.0));
-  if(t<=0.5937500)return mix(vec2(-0.4744113,0.6025516),vec2(-0.3538011,0.6312221),clamp(t*32.0-18.0,0.0,1.0));
-  if(t<=0.6250000)return mix(vec2(-0.3538011,0.6312221),vec2(-0.1809988,0.6537784),clamp(t*32.0-19.0,0.0,1.0));
-  if(t<=0.6562500)return mix(vec2(-0.1809988,0.6537784),vec2(-0.0028356,0.6601536),clamp(t*32.0-20.0,0.0,1.0));
-  if(t<=0.6875000)return mix(vec2(-0.0028356,0.6601536),vec2(0.1318610,0.6639101),clamp(t*32.0-21.0,0.0,1.0));
-  if(t<=0.7187500)return mix(vec2(0.1318610,0.6639101),vec2(0.2191047,0.6627267),clamp(t*32.0-22.0,0.0,1.0));
-  if(t<=0.7500000)return mix(vec2(0.2191047,0.6627267),vec2(0.2676666,0.6567761),clamp(t*32.0-23.0,0.0,1.0));
-  if(t<=0.7812500)return mix(vec2(0.2676666,0.6567761),vec2(0.2945315,0.6415269),clamp(t*32.0-24.0,0.0,1.0));
-  if(t<=0.8125000)return mix(vec2(0.2945315,0.6415269),vec2(0.3082131,0.6145059),clamp(t*32.0-25.0,0.0,1.0));
-  if(t<=0.8437500)return mix(vec2(0.3082131,0.6145059),vec2(0.3022925,0.5724542),clamp(t*32.0-26.0,0.0,1.0));
-  if(t<=0.8750000)return mix(vec2(0.3022925,0.5724542),vec2(0.2810040,0.5115177),clamp(t*32.0-27.0,0.0,1.0));
-  if(t<=0.9062500)return mix(vec2(0.2810040,0.5115177),vec2(0.2445689,0.4280192),clamp(t*32.0-28.0,0.0,1.0));
-  if(t<=0.9375000)return mix(vec2(0.2445689,0.4280192),vec2(0.1625727,0.3207894),clamp(t*32.0-29.0,0.0,1.0));
-  if(t<=0.9687500)return mix(vec2(0.1625727,0.3207894),vec2(0.0610179,0.1906411),clamp(t*32.0-30.0,0.0,1.0));
-  if(t<=1.0000000)return mix(vec2(0.0610179,0.1906411),vec2(0.0000000,0.0000000),clamp(t*32.0-31.0,0.0,1.0));
+  if(t<=0.0156250)return mix(vec2(0.0000000,0.0000000),vec2(-0.2480392,-0.0590150),clamp(t*64.0-0.0,0.0,1.0));
+  if(t<=0.0312500)return mix(vec2(-0.2480392,-0.0590150),vec2(-0.3479853,-0.1154071),clamp(t*64.0-1.0,0.0,1.0));
+  if(t<=0.0468750)return mix(vec2(-0.3479853,-0.1154071),vec2(-0.4227422,-0.1691493),clamp(t*64.0-2.0,0.0,1.0));
+  if(t<=0.0625000)return mix(vec2(-0.4227422,-0.1691493),vec2(-0.4840882,-0.2176403),clamp(t*64.0-3.0,0.0,1.0));
+  if(t<=0.0781250)return mix(vec2(-0.4840882,-0.2176403),vec2(-0.5315112,-0.2597065),clamp(t*64.0-4.0,0.0,1.0));
+  if(t<=0.0937500)return mix(vec2(-0.5315112,-0.2597065),vec2(-0.5671900,-0.2968154),clamp(t*64.0-5.0,0.0,1.0));
+  if(t<=0.1093750)return mix(vec2(-0.5671900,-0.2968154),vec2(-0.5956500,-0.3314663),clamp(t*64.0-6.0,0.0,1.0));
+  if(t<=0.1250000)return mix(vec2(-0.5956500,-0.3314663),vec2(-0.6181804,-0.3605384),clamp(t*64.0-7.0,0.0,1.0));
+  if(t<=0.1406250)return mix(vec2(-0.6181804,-0.3605384),vec2(-0.6389533,-0.3803417),clamp(t*64.0-8.0,0.0,1.0));
+  if(t<=0.1562500)return mix(vec2(-0.6389533,-0.3803417),vec2(-0.6621530,-0.3930335),clamp(t*64.0-9.0,0.0,1.0));
+  if(t<=0.1718750)return mix(vec2(-0.6621530,-0.3930335),vec2(-0.6853307,-0.4038596),clamp(t*64.0-10.0,0.0,1.0));
+  if(t<=0.1875000)return mix(vec2(-0.6853307,-0.4038596),vec2(-0.7074673,-0.4127646),clamp(t*64.0-11.0,0.0,1.0));
+  if(t<=0.2031250)return mix(vec2(-0.7074673,-0.4127646),vec2(-0.7271206,-0.4156301),clamp(t*64.0-12.0,0.0,1.0));
+  if(t<=0.2187500)return mix(vec2(-0.7271206,-0.4156301),vec2(-0.7433875,-0.4130600),clamp(t*64.0-13.0,0.0,1.0));
+  if(t<=0.2343750)return mix(vec2(-0.7433875,-0.4130600),vec2(-0.7566209,-0.4092951),clamp(t*64.0-14.0,0.0,1.0));
+  if(t<=0.2500000)return mix(vec2(-0.7566209,-0.4092951),vec2(-0.7671268,-0.4050238),clamp(t*64.0-15.0,0.0,1.0));
+  if(t<=0.2656250)return mix(vec2(-0.7671268,-0.4050238),vec2(-0.7749572,-0.3960796),clamp(t*64.0-16.0,0.0,1.0));
+  if(t<=0.2812500)return mix(vec2(-0.7749572,-0.3960796),vec2(-0.7801618,-0.3785299),clamp(t*64.0-17.0,0.0,1.0));
+  if(t<=0.2968750)return mix(vec2(-0.7801618,-0.3785299),vec2(-0.7827523,-0.3504309),clamp(t*64.0-18.0,0.0,1.0));
+  if(t<=0.3125000)return mix(vec2(-0.7827523,-0.3504309),vec2(-0.7832322,-0.3105446),clamp(t*64.0-19.0,0.0,1.0));
+  if(t<=0.3281250)return mix(vec2(-0.7832322,-0.3105446),vec2(-0.7829065,-0.2610890),clamp(t*64.0-20.0,0.0,1.0));
+  if(t<=0.3437500)return mix(vec2(-0.7829065,-0.2610890),vec2(-0.7823217,-0.2044677),clamp(t*64.0-21.0,0.0,1.0));
+  if(t<=0.3593750)return mix(vec2(-0.7823217,-0.2044677),vec2(-0.7791227,-0.1366708),clamp(t*64.0-22.0,0.0,1.0));
+  if(t<=0.3750000)return mix(vec2(-0.7791227,-0.1366708),vec2(-0.7715868,-0.0499283),clamp(t*64.0-23.0,0.0,1.0));
+  if(t<=0.3906250)return mix(vec2(-0.7715868,-0.0499283),vec2(-0.7595327,0.0505008),clamp(t*64.0-24.0,0.0,1.0));
+  if(t<=0.4062500)return mix(vec2(-0.7595327,0.0505008),vec2(-0.7431926,0.1535227),clamp(t*64.0-25.0,0.0,1.0));
+  if(t<=0.4218750)return mix(vec2(-0.7431926,0.1535227),vec2(-0.7245164,0.2500356),clamp(t*64.0-26.0,0.0,1.0));
+  if(t<=0.4375000)return mix(vec2(-0.7245164,0.2500356),vec2(-0.7056385,0.3303776),clamp(t*64.0-27.0,0.0,1.0));
+  if(t<=0.4531250)return mix(vec2(-0.7056385,0.3303776),vec2(-0.6852335,0.3927797),clamp(t*64.0-28.0,0.0,1.0));
+  if(t<=0.4687500)return mix(vec2(-0.6852335,0.3927797),vec2(-0.6593989,0.4431383),clamp(t*64.0-29.0,0.0,1.0));
+  if(t<=0.4843750)return mix(vec2(-0.6593989,0.4431383),vec2(-0.6277067,0.4864689),clamp(t*64.0-30.0,0.0,1.0));
+  if(t<=0.5000000)return mix(vec2(-0.6277067,0.4864689),vec2(-0.5936451,0.5241826),clamp(t*64.0-31.0,0.0,1.0));
+  if(t<=0.5156250)return mix(vec2(-0.5936451,0.5241826),vec2(-0.5581212,0.5571111),clamp(t*64.0-32.0,0.0,1.0));
+  if(t<=0.5312500)return mix(vec2(-0.5581212,0.5571111),vec2(-0.5160481,0.5849453),clamp(t*64.0-33.0,0.0,1.0));
+  if(t<=0.5468750)return mix(vec2(-0.5160481,0.5849453),vec2(-0.4634947,0.6072393),clamp(t*64.0-34.0,0.0,1.0));
+  if(t<=0.5625000)return mix(vec2(-0.4634947,0.6072393),vec2(-0.4018252,0.6239505),clamp(t*64.0-35.0,0.0,1.0));
+  if(t<=0.5781250)return mix(vec2(-0.4018252,0.6239505),vec2(-0.3351249,0.6363963),clamp(t*64.0-36.0,0.0,1.0));
+  if(t<=0.5937500)return mix(vec2(-0.3351249,0.6363963),vec2(-0.2619071,0.6470540),clamp(t*64.0-37.0,0.0,1.0));
+  if(t<=0.6093750)return mix(vec2(-0.2619071,0.6470540),vec2(-0.1807082,0.6579800),clamp(t*64.0-38.0,0.0,1.0));
+  if(t<=0.6250000)return mix(vec2(-0.1807082,0.6579800),vec2(-0.0971603,0.6671457),clamp(t*64.0-39.0,0.0,1.0));
+  if(t<=0.6406250)return mix(vec2(-0.0971603,0.6671457),vec2(-0.0174339,0.6709777),clamp(t*64.0-40.0,0.0,1.0));
+  if(t<=0.6562500)return mix(vec2(-0.0174339,0.6709777),vec2(0.0547635,0.6699043),clamp(t*64.0-41.0,0.0,1.0));
+  if(t<=0.6718750)return mix(vec2(0.0547635,0.6699043),vec2(0.1164472,0.6671488),clamp(t*64.0-42.0,0.0,1.0));
+  if(t<=0.6875000)return mix(vec2(0.1164472,0.6671488),vec2(0.1672243,0.6637588),clamp(t*64.0-43.0,0.0,1.0));
+  if(t<=0.7031250)return mix(vec2(0.1672243,0.6637588),vec2(0.2098242,0.6582252),clamp(t*64.0-44.0,0.0,1.0));
+  if(t<=0.7187500)return mix(vec2(0.2098242,0.6582252),vec2(0.2454994,0.6504768),clamp(t*64.0-45.0,0.0,1.0));
+  if(t<=0.7343750)return mix(vec2(0.2454994,0.6504768),vec2(0.2724846,0.6421741),clamp(t*64.0-46.0,0.0,1.0));
+  if(t<=0.7500000)return mix(vec2(0.2724846,0.6421741),vec2(0.2896666,0.6337761),clamp(t*64.0-47.0,0.0,1.0));
+  if(t<=0.7656250)return mix(vec2(0.2896666,0.6337761),vec2(0.2982717,0.6237041),clamp(t*64.0-48.0,0.0,1.0));
+  if(t<=0.7812500)return mix(vec2(0.2982717,0.6237041),vec2(0.3017232,0.6107982),clamp(t*64.0-49.0,0.0,1.0));
+  if(t<=0.7968750)return mix(vec2(0.3017232,0.6107982),vec2(0.3018539,0.5957007),clamp(t*64.0-50.0,0.0,1.0));
+  if(t<=0.8125000)return mix(vec2(0.3018539,0.5957007),vec2(0.2997388,0.5788581),clamp(t*64.0-51.0,0.0,1.0));
+  if(t<=0.8281250)return mix(vec2(0.2997388,0.5788581),vec2(0.2938196,0.5593687),clamp(t*64.0-52.0,0.0,1.0));
+  if(t<=0.8437500)return mix(vec2(0.2938196,0.5593687),vec2(0.2820149,0.5365165),clamp(t*64.0-53.0,0.0,1.0));
+  if(t<=0.8593750)return mix(vec2(0.2820149,0.5365165),vec2(0.2649518,0.5112719),clamp(t*64.0-54.0,0.0,1.0));
+  if(t<=0.8750000)return mix(vec2(0.2649518,0.5112719),vec2(0.2456184,0.4848041),clamp(t*64.0-55.0,0.0,1.0));
+  if(t<=0.8906250)return mix(vec2(0.2456184,0.4848041),vec2(0.2248076,0.4561348),clamp(t*64.0-56.0,0.0,1.0));
+  if(t<=0.9062500)return mix(vec2(0.2248076,0.4561348),vec2(0.2015261,0.4236418),clamp(t*64.0-57.0,0.0,1.0));
+  if(t<=0.9218750)return mix(vec2(0.2015261,0.4236418),vec2(0.1715227,0.3867363),clamp(t*64.0-58.0,0.0,1.0));
+  if(t<=0.9375000)return mix(vec2(0.1715227,0.3867363),vec2(0.1291808,0.3436917),clamp(t*64.0-59.0,0.0,1.0));
+  if(t<=0.9531250)return mix(vec2(0.1291808,0.3436917),vec2(0.0814283,0.2885549),clamp(t*64.0-60.0,0.0,1.0));
+  if(t<=0.9687500)return mix(vec2(0.0814283,0.2885549),vec2(0.0440265,0.2150576),clamp(t*64.0-61.0,0.0,1.0));
+  if(t<=0.9843750)return mix(vec2(0.0440265,0.2150576),vec2(0.0215403,0.1268442),clamp(t*64.0-62.0,0.0,1.0));
+  if(t<=1.0000000)return mix(vec2(0.0215403,0.1268442),vec2(0.0000000,0.0000000),clamp(t*64.0-63.0,0.0,1.0));
   return vec2(0.0);
  }
-
  // V6: robust smooth color fit from the high-resolution ceramic reference.
  // No raster, texture, additional draw pass, or geometry change.
  vec2 svFitSeams(float yy){
@@ -921,11 +956,14 @@ try {
   vec3 fallback=body*(1.0-clamp(seamShadow,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
   // The fitted pigment stays; strengthen the soft optical occlusion at
   // the actual ceramic seam, and a single broad satin studio reflection.
-  vec2 gleamDelta=(n.xy-vec2(-.59,.55))/vec2(.20,.29);
+  vec2 gleamDelta=(n.xy-vec2(-.59,.60))/vec2(.125,.22);
   float gleam=exp(-dot(gleamDelta,gleamDelta));
   vec3 fitted=svReferenceRadiance(localPos,0);
   fitted*=1.0-fade*(.26*exp(-rightGap/.044)+.19*exp(-leftGap/.040));
-  fitted+=vec3(.045,.100,.090)*gleam*fade;
+  // A narrower luminous core and darker surroundings mimic satin glass, not a flat glow.
+  vec2 broadDelta=(n.xy-vec2(-.57,.57))/vec2(.33,.35);
+  fitted*=1.0-.17*exp(-dot(broadDelta,broadDelta));
+  fitted+=vec3(.19,.31,.29)*gleam*fade;
   return mix(fallback,fitted,.94*smoothstep(.02,.17,abs(n.z)));
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
@@ -934,7 +972,11 @@ try {
   float fill=pow(max(dot(n,normalize(vec3(-.55,.02,.84))),0.0),2.1);
   float lowerKey=pow(max(dot(n,normalize(vec3(-.66,-.10,.75))),0.0),3.1);
   vec2 seam=svVelvetSeams(basePos.y);
-  float gap=abs(basePos.x-mix(seam.x,seam.y,upper));
+  float rawGap=abs(basePos.x-mix(seam.x,seam.y,upper));
+  vec2 seamAhead=svVelvetSeams(clamp(basePos.y+.005,-1.0,1.0));
+  vec2 seamBehind=svVelvetSeams(clamp(basePos.y-.005,-1.0,1.0));
+  float seamSlope=mix(seamAhead.x-seamBehind.x,seamAhead.y-seamBehind.y,upper)/.010;
+  float gap=rawGap*inversesqrt(1.0+seamSlope*seamSlope);
   float rim=exp(-pow(gap/.022,2.0))*smoothstep(.10,.32,abs(normalize(basePos).z));
   float shoulder=exp(-pow(gap/.085,2.0))*smoothstep(.05,.35,abs(n.z));
   vec3 top=vec3(.41,.50,.53)+vec3(1.40,1.43,1.46)*key+vec3(.17,.21,.23)*fill;
@@ -944,12 +986,14 @@ try {
   vec3 fallback=mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge;
   vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2),physical,.13);
   // A rounded porcelain shoulder, not a painted white outline.
-  vec2 glintDelta=(n.xy-vec2(.21,.62))/vec2(.37,.19);
+  vec2 glintDelta=(n.xy-vec2(.19,.70))/vec2(.30,.135);
   float glint=exp(-dot(glintDelta,glintDelta))*upper;
-  float roll=exp(-((gap-.015)/.035)*((gap-.015)/.035))*smoothstep(.10,.30,abs(n.z));
+  float rollOffset=(gap-.021)/.024;
+  float roll=exp(-rollOffset*rollOffset)*smoothstep(.10,.30,abs(n.z));
   float rimFade=smoothstep(.10,.30,abs(n.z));
-  calibrated+=vec3(.25,.27,.28)*roll+vec3(.085,.096,.10)*edge*rimFade;
-  calibrated+=vec3(.18,.19,.20)*glint;
+  calibrated*=1.0-(.13+.06*upper)*exp(-gap/.006)*rimFade;
+  calibrated+=vec3(.29,.31,.32)*roll+vec3(.045,.050,.055)*edge*rimFade;
+  calibrated+=vec3(.35,.36,.38)*glint;
   return mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
  }
  // Shared optical current: the entire visible S receives one light field.
@@ -1140,7 +1184,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-porcelain-v7';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-porcelain-v8';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1224,7 +1268,7 @@ try {
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
     '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.025);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-porcelain-v7-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-porcelain-v8-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
