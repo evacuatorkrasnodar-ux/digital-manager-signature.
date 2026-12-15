@@ -1314,15 +1314,19 @@ internal sealed class BrowserPane : UserControl
                     string url = Field(row, "url", 8192);
                     string kind = Field(row, "archive_kind", 40);
                     bool canOpen = AddressPolicy.Allowed(url, out var uri);
-                    if (archived && kind != "metadata" && kind != "article") continue;
+                    bool registered = archived && kind == "registered";
+                    if (archived && kind != "metadata" && kind != "article" && !registered) continue;
+                    if (registered && (!canOpen || Field(row, "registration_source", 40) != "curated_directory" ||
+                        !row.TryGetProperty("archive", out var archiveFlag) || archiveFlag.ValueKind != JsonValueKind.False)) continue;
                     if (!canOpen && !(archived && kind == "metadata" && Uri.TryCreate(url, UriKind.Absolute, out var oldUri) && oldUri.Scheme == "http" && oldUri.UserInfo.Length == 0)) continue;
                     string label = Field(row, "label", 300);
                     if (label.Length == 0) label = url;
-                    string source = archived ? (kind == "metadata" ? "Архивный адрес · без текста" : "Архивная статья") : "Локальный индекс";
+                    string source = registered ? "Зарегистрированный адрес · не архив" :
+                        archived ? (kind == "metadata" ? "Архивный адрес · без текста" : "Архивная статья") : "Локальный индекс";
                     if (archived)
                     {
                         if (kind == "article") source += " · 2023-11-01";
-                        else if (row.TryGetProperty("fetched_at", out var stamp) && stamp.ValueKind == JsonValueKind.Number &&
+                        else if (!registered && row.TryGetProperty("fetched_at", out var stamp) && stamp.ValueKind == JsonValueKind.Number &&
                                  stamp.TryGetInt64(out long seconds) && seconds > 0 && seconds <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
                             source += " · " + DateTimeOffset.FromUnixTimeSeconds(seconds).ToString("yyyy-MM-dd");
                         source += " · доступность не проверена";
@@ -2091,7 +2095,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V214";
+        Text = "SEYVEO Browser — V215";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
