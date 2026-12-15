@@ -1005,6 +1005,7 @@ internal sealed class BrowserPane : UserControl
     private bool autoEco;
     private bool autoAttempted;
     private long backgroundSince;
+    private long foregroundEpoch;
     internal event Action? EcoChanged;
     internal bool AutoEcoEnabled => autoEco;
     internal bool AutoEcoPending => autoEco && !autoAttempted && !foreground && !closing && ready;
@@ -1059,6 +1060,7 @@ internal sealed class BrowserPane : UserControl
         if (closing || IsDisposed) return;
         if (changed)
         {
+            foregroundEpoch++;
             backgroundSince = Stopwatch.GetTimestamp();
             autoAttempted = false;
         }
@@ -1126,18 +1128,19 @@ internal sealed class BrowserPane : UserControl
             var core = view.CoreWebView2;
             if (core.IsSuspended) return "Уже спит";
             if (core.IsDocumentPlayingAudio) return "Аудио";
+            long epoch = foregroundEpoch;
             stage = "скрытие WebView";
             view.Visible = false;
             // Allow pending visibility notifications to reach the controller.
             await Task.Delay(150);
             if (closing || IsDisposed) return "Закрыта";
-            if (foreground || Visible || navigating || activeSearch != null || (automatic && !autoEco)) return "Пропущена";
+            if (foreground || Visible || navigating || activeSearch != null || foregroundEpoch != epoch || (automatic && !autoEco)) return "Пропущена";
             stage = "проверка медиа";
             long generation = consentGeneration;
             string source = core.Source;
             string media = await CheckMediaAsync(core);
             if (closing || IsDisposed) return "Закрыта";
-            if (foreground || Visible || navigating || activeSearch != null || consentGeneration != generation ||
+            if (foreground || Visible || navigating || activeSearch != null || foregroundEpoch != epoch || consentGeneration != generation ||
                 core.Source != source || (automatic && !autoEco)) return "Пропущена";
             if (media.Length > 0) return media;
             if (core.IsDocumentPlayingAudio) return "Аудио";
@@ -1145,7 +1148,7 @@ internal sealed class BrowserPane : UserControl
             if (!await core.TrySuspendAsync()) return "Движок отказал";
             if (closing || IsDisposed) return "Закрыта";
             stage = "проверка после сна";
-            if (foreground || Visible || navigating || activeSearch != null || consentGeneration != generation ||
+            if (foreground || Visible || navigating || activeSearch != null || foregroundEpoch != epoch || consentGeneration != generation ||
                 core.Source != source || (automatic && !autoEco))
             {
                 core.Resume();
