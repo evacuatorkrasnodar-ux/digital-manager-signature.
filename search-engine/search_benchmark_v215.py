@@ -1,0 +1,124 @@
+"""V215 Search Benchmark: fixed synthetic queries against the local archive API.
+No crawling, no AI, no writes to the search databases. Only writes its JSON report.
+"""
+import json
+import math
+import os
+import time
+from pathlib import Path
+from collections import Counter
+from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+
+ORIGIN = "http://127.0.0.1:8791"
+ENDPOINT = ORIGIN + "/api/seyveo-archive-search"
+GROUPS = {
+    "domains": ["bmw.ru","rutube.ru","wikipedia.org","yandex.ru","google.com","vk.com","ozon.ru","avito.ru","rbc.ru","habr.com"],
+    "navigation": ["БМВ","Рутуб","Википедия","Яндекс","Гугл","ВКонтакте","Озон","Авито","РБК","Хабр"],
+    "technology": ["компьютер","Windows","Linux","Python","браузер","поисковая система","искусственный интеллект","оперативная память","настройка роутера","ремонт ноутбука"],
+    "audio": ["музыка","радио","наушники","акустика","эквалайзер","домашний кинотеатр","сабвуфер","настройка звука","усилитель звука","звуковая карта"],
+    "automotive": ["автомобиль","BMW X5","Mercedes","шины","автосервис","эвакуатор","ремонт двигателя","запчасти","расход топлива","электромобиль"],
+    "geography": ["Россия","Краснодар","Москва","Санкт-Петербург","Армения","Ереван","Сочи","Казань","Байкал","Чёрное море"],
+    "everyday": ["рецепты","ремонт квартиры","газовый котёл","дом","сад","погода","календарь","спорт","книги","магазин"],
+    "education": ["математика","физика","история России","русский язык","космос","Солнечная система","электричество","география","биология","программирование"],
+    "long_queries": ["как выбрать наушники для музыки","как подключить колонки к компьютеру","как настроить эквалайзер","как создать сайт","как работает поисковая система","как установить Python","как выбрать зимние шины","как ухаживать за садом","как сделать резервную копию","как работает газовый котёл"],
+    "variants": ["акустичиская система","краснадар","музка","bmw x5m","SEYVEO","C++","Wi-Fi","4K","фото видео","qzjxv 987654321"],
+}
+EXPECTED = dict(zip(GROUPS["domains"], GROUPS["domains"]))
+EXPECTED.update(zip(GROUPS["navigation"], GROUPS["domains"]))
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+OPENER = build_opener(ProxyHandler({}), NoRedirect())
+
+def ask(query):
+    payload = json.dumps({"message": query}, ensure_ascii=False).encode("utf-8")
+    req = Request(ENDPOINT, data=payload, headers={"Content-Type":"application/json","Origin":ORIGIN}, method="POST")
+    start = time.perf_counter()
+    row = {"query":query,"status":"error","count":0,"metadata":0,"articles":0,"top5":[]}
+    try:
+        with OPENER.open(req, timeout=15) as response:
+            raw = response.read(262145)
+        if len(raw) > 262144:
+            raise ValueError("response too large")
+        data = json.loads(raw)
+        results = data.get("results")
+        if not isinstance(results,list) or len(results)>20 or any(not isinstance(x,dict) for x in results):
+            raise ValueError("invalid results")
+        state = data.get("status")
+        if state not in ("ok","empty","unconfigured","unavailable","busy"):
+            raise ValueError("invalid status")
+        if (state=="ok" and not results) or (state=="empty" and results):
+            raise ValueError("inconsistent status")
+        row.update(status=state,count=len(results),metadata=sum(x.get("archive_kind")=="metadata" for x in results),articles=sum(x.get("archive_kind")=="article" for x in results))
+        for item in results[:5]:
+            p = urlsplit(str(item.get("url","")))
+            row["top5"].append({"label":str(item.get("label",""))[:300],"host":p.hostname or "","kind":item.get("archive_kind")})
+    except HTTPError as error:
+        row["status"] = "http_"+str(error.code)
+        error.close()
+    except (OSError,ValueError,TypeError) as error:
+        row["error_type"] = type(error).__name__
+    row["ms"] = round((time.perf_counter()-start)*1000,2)
+    if query in EXPECTED:
+        domain = EXPECTED[query]
+        row["expected_domain"] = domain
+        row["expected_top5"] = any(x["host"]==domain or x["host"].endswith("."+domain) for x in row["top5"])
+    return row
+
+def percentile(values, p):
+    if not values:
+        return None
+    return sorted(values)[max(0,math.ceil(p*len(values))-1)]
+
+def summary(rows):
+    good = [r for r in rows if r["status"] in ("ok","empty")]
+    times = [r["ms"] for r in good]
+    nav = [r for r in rows if "expected_top5" in r]
+    return {"attempted":len(rows),"valid_responses":len(good),
+        "status_counts":dict(Counter(r["status"] for r in rows)),
+        "p50_ms":percentile(times,.5),"p95_ms":percentile(times,.95),"max_ms":max(times,default=None),
+        "nonempty":sum(r["status"]=="ok" for r in rows),
+        "metadata_hits":sum(r["metadata"]>0 for r in rows),
+        "article_hits":sum(r["articles"]>0 for r in rows),
+        "navigation_top5_hits":sum(r["expected_top5"] for r in nav),"navigation_cases":len(nav)}
+
+def main():
+    queries=[(group,q) for group,items in GROUPS.items() for q in items]
+    assert len(queries)==100 and len({q for _,q in queries})==100
+    assert percentile([1,2,3,4],.5)==2 and percentile([1,2,3,4],.95)==4
+    path=Path(__file__).resolve().parent.parent/"SEYVEO_Search_V215_audit.json"
+    print("SEYVEO V215: 100 local archive HTTP queries; no database changes.")
+    print("Keep archive server running. Do not search in browser during test.")
+    first=ask("Россия")
+    print("Preflight:",first["status"],first["ms"],"ms")
+    rows=[]
+    if first["status"] in ("ok","empty"):
+        for i,(group,q) in enumerate(queries,1):
+            row=ask(q)
+            row["group"]=group
+            rows.append(row)
+            print(f"{i:3}/100  {row['ms']:8.2f} ms  {row['status']:12}  {row['count']:2}  {q}",flush=True)
+            if len(rows)>=5 and all(x["status"] not in ("ok","empty") for x in rows[-5:]):
+                print("Stopped after five consecutive failures.")
+                break
+            time.sleep(.15)
+    else:
+        print("Local archive API unavailable. Start START_ARCHIVE_BROWSER.cmd and retry.")
+    result={"version":"Search V215","endpoint":ENDPOINT,"preflight":first,"planned":100,"complete":len(rows)==100,
+        "method":"sequential HTTP, preflight excluded, nearest-rank percentiles of valid responses only; OS cache uncontrolled",
+        "summary":summary(rows),"groups":{g:summary([r for r in rows if r["group"]==g]) for g in GROUPS},
+        "limitations":["Metadata and article results are mixed by existing service.","No independent relevance labels; navigation top5 is a narrow proxy.","URL availability not checked.","Not an independent verification of catalog document count.","No cold-start or concurrent-load measurement."],
+        "rows":rows}
+    temp=path.with_suffix(".tmp")
+    temp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
+    os.replace(temp,path)
+    print(json.dumps(result["summary"],ensure_ascii=False,indent=2))
+    print("Report:",path)
+    return 0 if len(rows)==100 and result["summary"]["valid_responses"]==100 else 1
+
+if __name__=="__main__":
+    raise SystemExit(main())
