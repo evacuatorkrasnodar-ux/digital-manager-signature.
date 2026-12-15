@@ -56,12 +56,28 @@ def archive_search(base, query):
     return {"status": "ok" if result else "empty", "results": result,
             "archive_mode": True, "available_indexes": available}
 
+def selftest(base):
+    import tempfile
+    with tempfile.TemporaryDirectory() as empty:
+        assert archive_search(empty, "test")["status"] == "unconfigured"
+    wiki = archive_search(base, "Россия")
+    catalog = archive_search(base, "08.od.ua")
+    assert wiki["status"] == "ok" and any(r["archive_kind"] == "article" for r in wiki["results"]), "Wikipedia smoke test failed"
+    assert catalog["status"] == "ok" and any(r["archive_kind"] == "metadata" for r in catalog["results"]), "Catalog smoke test failed"
+    print("V167: 3 archive smoke checks passed")
+
 if __name__ == "__main__":
     try:
         base = Path(os.environ.get("LOCALAPPDATA") or str(Path.home()/".local"/"share"))/"SEYVEO"/"CommonCrawlPilot"
+        if sys.argv[1:] == ["--selftest"]:
+            selftest(base)
+            sys.exit(0)
         query = sys.argv[1].strip()
         if not query or len(query) > 400:
             raise ValueError("Invalid query")
         print(json.dumps(archive_search(base, query), ensure_ascii=False))
-    except Exception:
+    except Exception as error:
+        if sys.argv[1:] == ["--selftest"]:
+            print("V167 self-test failed:", error, file=sys.stderr)
+            sys.exit(1)
         print(json.dumps({"status":"unavailable","results":[]}))
