@@ -96,7 +96,7 @@ def cached_manifest(conn):
     value=setting(conn,"manifest:"+REV,None)
     if isinstance(value,dict):
         sources=value.get("sources",[])
-        if isinstance(sources,list) and sources and all(isinstance(s,str) and re.fullmatch(re.escape(PREFIX)+r"data/rus_Cyrl/train/[0-9]+_[0-9]+\\.parquet",s) for s in sources):
+        if isinstance(sources,list) and sources and all(isinstance(s,str) and re.fullmatch(re.escape(PREFIX)+r"data/rus_Cyrl/train/[0-9]+_[0-9]+\.parquet",s) for s in sources):
             return sources,bool(value.get("more")),True
     sources,more=manifest()
     save_setting(conn,"manifest:"+REV,{"sources":sources,"more":more})
@@ -242,6 +242,26 @@ if __name__=="__main__":
         report["errors"].append(type(exc).__name__+": "+str(exc))
         import traceback
         traceback.print_exc()
+    try:
+        if os.name=="nt":
+            import ctypes
+            from ctypes import wintypes
+            class Counters(ctypes.Structure):
+                _fields_=[("cb",wintypes.DWORD),("PageFaultCount",wintypes.DWORD)]+[(k,ctypes.c_size_t) for k in ("PeakWorkingSetSize","WorkingSetSize","QuotaPeakPagedPoolUsage","QuotaPagedPoolUsage","QuotaPeakNonPagedPoolUsage","QuotaNonPagedPoolUsage","PagefileUsage","PeakPagefileUsage")]
+            counters=Counters()
+            counters.cb=ctypes.sizeof(counters)
+            kernel=ctypes.WinDLL("kernel32",use_last_error=True)
+            kernel.GetCurrentProcess.restype=wintypes.HANDLE
+            fn=ctypes.WinDLL("psapi",use_last_error=True).GetProcessMemoryInfo
+            fn.argtypes=[wintypes.HANDLE,ctypes.POINTER(Counters),wintypes.DWORD]
+            fn.restype=wintypes.BOOL
+            if fn(kernel.GetCurrentProcess(),ctypes.byref(counters),counters.cb):
+                report["peak_process_working_set_bytes"]=counters.PeakWorkingSetSize
+        else:
+            import resource,sys
+            report["peak_process_working_set_bytes"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
+    except Exception as exc:
+        report["memory_measurement_error"]=str(exc)
     path=Path("SEYVEO_Browser_V181_audit.json")
     path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("Report: "+str(path.resolve()))
