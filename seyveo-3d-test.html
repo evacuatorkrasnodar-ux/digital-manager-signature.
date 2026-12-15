@@ -881,7 +881,7 @@ try {
   vec3 fallback=body*(1.0-clamp(seamShadow,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
   // The fitted pigment stays; strengthen the soft optical occlusion at
   // the actual ceramic seam, and a single broad satin studio reflection.
-  vec2 gleamDelta=(n.xy-vec2(-.61,.565))/vec2(.115,.155);
+  vec2 gleamDelta=(n.xy-vec2(-.625,.565))/vec2(.105,.14);
   float gleam=exp(-dot(gleamDelta,gleamDelta));
   vec3 fitted=svReferenceRadiance(localPos,0);
   // Stronger soft contact shadow beneath the upper porcelain wing.
@@ -893,7 +893,7 @@ try {
   fitted*=mix(vec3(1.0),vec3(.70,.82,.80),exp(-dot(broadDelta,broadDelta)));
   // Keep the upper highlight teal rather than milky-white; lift the lower curve.
   // Match the brighter, tighter upper reflection and the deeper lower glass.
-  fitted+=vec3(.24,1.03,.82)*gleam*fade;
+  fitted+=vec3(.17,1.16,.83)*gleam*fade;
   fitted+=vec3(.016,.095,.073)*lower*fade;
   return mix(fallback,fitted,.94*smoothstep(.02,.17,abs(n.z)));
  }
@@ -917,9 +917,11 @@ try {
   vec3 fallback=mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge;
   vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2),physical,.13);
   // A rounded porcelain shoulder, not a painted white outline.
-  vec2 glintDelta=(n.xy-vec2(.213,.764))/vec2(.27,.125);
+  vec2 glintDelta=n.xy-vec2(.28,.745);
+  glintDelta=vec2(.91*glintDelta.x-.414*glintDelta.y,.414*glintDelta.x+.91*glintDelta.y)/vec2(.29,.103);
   float glint=exp(-dot(glintDelta,glintDelta))*upper;
-  float rollOffset=(gap-mix(.021,.045,upper))/mix(.024,.024,upper);
+  float upperRoll=mix(.018,.035,smoothstep(-.30,.42,basePos.y));
+  float rollOffset=(gap-mix(.021,upperRoll,upper))/mix(.024,.020,upper);
   float roll=exp(-rollOffset*rollOffset)*smoothstep(.10,.30,abs(n.z));
   float rimFade=smoothstep(.10,.30,abs(n.z));
   // A soft ceramic roll and grazing light, without a separate outline.
@@ -927,15 +929,16 @@ try {
   // middle of the S; this is a shaded ceramic shoulder, not a dark outline.
   float upperTurn=upper*smoothstep(-.65,-.35,n.y)*(1.0-smoothstep(.40,.63,n.y));
   float lowerTurn=(1.0-upper)*smoothstep(-.65,-.30,n.y);
-  calibrated*=1.0-(.13+.15*upper)*exp(-gap/mix(.008,.013,upper))*rimFade;
+  calibrated*=1.0-(.13+.15*upper*smoothstep(-.55,.25,basePos.y))*exp(-gap/mix(.008,.013,upper))*rimFade;
   calibrated+=vec3(.29,.31,.32)*(mix(.68,1.0,upper+lowerTurn)+.40*upper-.85*upperTurn+.16*lowerTurn)*roll+vec3(.045,.050,.055)*edge*rimFade;
   // Smooth seam-following turnover, without the V15 horizontal band.
   // Local contrast follows the existing rounded edge and its normal distance.
   // Deepen the actual seam only. A smooth latitude envelope avoids a stripe across the crown.
   float lipLatitude=1.0-smoothstep(.22,.70,abs(basePos.y-.20));
-  calibrated*=1.0-(.27+.25*upperTurn+.32*lipLatitude)*upper*exp(-gap/.037)*rimFade;
-  calibrated*=1.0-.23*upper*edge*rimFade;
-  calibrated+=vec3(.13,.15,.16)*upper*roll*rimFade;
+  float shadeWeight=mix(.23,1.0,smoothstep(-.45,.30,basePos.y));
+  calibrated*=1.0-(.27+.25*upperTurn+.32*lipLatitude)*upper*shadeWeight*exp(-gap/.028)*rimFade;
+  calibrated*=1.0-.23*upper*edge*rimFade*shadeWeight;
+  calibrated+=vec3(.19,.21,.22)*upper*roll*rimFade;
   calibrated+=vec3(1.90,1.91,1.93)*glint;
   calibrated+=vec3(.018,.018,.016)*(1.0-upper);
   return mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
@@ -1129,7 +1132,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-premium-v17';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-premium-v18';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1214,7 +1217,7 @@ try {
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
     '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.025);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-premium-v17-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-premium-v18-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
