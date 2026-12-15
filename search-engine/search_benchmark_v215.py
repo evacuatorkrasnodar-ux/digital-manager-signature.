@@ -5,6 +5,7 @@ import json
 import math
 import os
 import time
+import sys
 from pathlib import Path
 from collections import Counter
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
@@ -90,8 +91,9 @@ def main():
     queries=[(group,q) for group,items in GROUPS.items() for q in items]
     assert len(queries)==100 and len({q for _,q in queries})==100
     assert percentile([1,2,3,4],.5)==2 and percentile([1,2,3,4],.95)==4
-    path=Path(__file__).resolve().parent.parent/"SEYVEO_Search_V215_audit.json"
-    print("SEYVEO V215: 100 local archive HTTP queries; no database changes.")
+    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216") else "V215"
+    path=Path(__file__).resolve().parent.parent/f"SEYVEO_Search_{label}_audit.json"
+    print(f"SEYVEO {label}: 100 local archive HTTP queries; no database changes.")
     print("Keep archive server running. Do not search in browser during test.")
     first=ask("Россия")
     print("Preflight:",first["status"],first["ms"],"ms")
@@ -108,7 +110,7 @@ def main():
             time.sleep(.15)
     else:
         print("Local archive API unavailable. Start START_ARCHIVE_BROWSER.cmd and retry.")
-    result={"version":"Search V215","endpoint":ENDPOINT,"preflight":first,"planned":100,"complete":len(rows)==100,
+    result={"version":"Search "+label,"endpoint":ENDPOINT,"preflight":first,"planned":100,"complete":len(rows)==100,
         "method":"sequential HTTP, preflight excluded, nearest-rank percentiles of valid responses only; OS cache uncontrolled",
         "summary":summary(rows),"groups":{g:summary([r for r in rows if r["group"]==g]) for g in GROUPS},
         "limitations":["Metadata and article results are mixed by existing service.","No independent relevance labels; navigation top5 is a narrow proxy.","URL availability not checked.","Not an independent verification of catalog document count.","No cold-start or concurrent-load measurement."],
