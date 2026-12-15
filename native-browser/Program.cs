@@ -83,6 +83,44 @@ internal sealed class BrowserPane : UserControl
     private readonly Button reload = MakeButton("↻", "Обновить");
     private readonly Button go = MakeButton("Перейти", "Открыть сайт или выполнить поиск");
     private bool ready;
+    private bool navigating;
+    private bool foreground = true;
+    private bool suspending;
+    internal bool Sleeping
+    {
+        get { try { return ready && !closing && view.CoreWebView2.IsSuspended; } catch { return false; } }
+    }
+    internal void SetForeground(bool active)
+    {
+        foreground = active;
+        if (active && ready && !closing)
+        {
+            try { if (view.CoreWebView2.IsSuspended) view.CoreWebView2.Resume(); }
+            catch { status.Text = "Не удалось возобновить вкладку."; }
+        }
+    }
+    internal async Task<string> SleepIfSafeAsync()
+    {
+        if (closing || !ready || foreground || Visible || navigating || initializing != null || activeSearch != null || suspending)
+            return "Пропущена";
+        suspending = true;
+        try
+        {
+            var core = view.CoreWebView2;
+            if (core.IsDocumentPlayingAudio) return "Аудио";
+            if (core.IsSuspended) return "Уже спит";
+            if (!await core.TrySuspendAsync()) return "Движок отказал";
+            if (closing || IsDisposed) return "Закрыта";
+            if (foreground || Visible || core.IsDocumentPlayingAudio)
+            {
+                core.Resume();
+                return "Возобновлена";
+            }
+            return "Сон";
+        }
+        catch { return "Недоступно"; }
+        finally { suspending = false; }
+    }
     private CoreWebView2Environment? paneEnvironment;
     private Task? initializing;
     private bool started;
@@ -309,10 +347,12 @@ internal sealed class BrowserPane : UserControl
                     status.Text = "Переход заблокирован: разрешены HTTPS-адреса сайтов.";
                     return;
                 }
+                navigating = true;
                 if (!showingResults) { address.Text = e.Uri; status.Text = "Загрузка…"; if (AddressPolicy.Allowed(e.Uri, out var uri)) UpdateCaption(uri.IdnHost); }
             };
             core.NavigationCompleted += (_, e) =>
             {
+                navigating = false;
                 if (!showingResults) status.Text = e.IsSuccess ? "Страница загружена." : "Ошибка загрузки: " + e.WebErrorStatus;
                 SyncButtons();
             };
@@ -391,8 +431,41 @@ internal sealed class BrowserWindow : Form
     private readonly Button close = new() { Text = "×", Width = 48, Height = 34, AccessibleName = "Закрыть активную вкладку" };
     private readonly Label info = new() { AutoSize = true, Padding = new Padding(6, 8, 0, 0) };
     private readonly Button diagnostics = new() { Text = "Ресурсы", Width = 100, Height = 34, AccessibleName = "Диагностика ресурсов" };
+    private readonly Button eco = new() { Text = "Эко", Width = 75, Height = 34, AccessibleName = "Приостановить фоновые вкладки" };
     private CoreWebView2Environment? environment;
     private bool closing;
+    private bool ecoBusy;
+    private void SyncForeground()
+    {
+        foreach (TabPage page in tabs.TabPages)
+            foreach (var pane in page.Controls.OfType<BrowserPane>())
+                pane.SetForeground(page == tabs.SelectedTab);
+    }
+    private async Task SleepBackground()
+    {
+        if (closing || ecoBusy) return;
+        var panes = tabs.TabPages.Cast<TabPage>().Where(p => p != tabs.SelectedTab)
+            .SelectMany(p => p.Controls.OfType<BrowserPane>()).ToArray();
+        if (panes.Length == 0) { MessageBox.Show(this, "Нет фоновых вкладок."); return; }
+        if (MessageBox.Show(this, "Приостановить фоновые вкладки? Сначала сохраните введённые данные. Звук проверяется, но фоновые задачи и беззвучное видео могут приостановиться. Активная вкладка останется рабочей.",
+            "SEYVEO — Эко", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+        ecoBusy = true;
+        eco.Enabled = false;
+        try
+        {
+            var results = new Dictionary<string, int>();
+            foreach (var pane in panes)
+            {
+                if (closing || IsDisposed) return;
+                string result = pane.IsDisposed ? "Закрыта" : await pane.SleepIfSafeAsync();
+                results[result] = results.GetValueOrDefault(result) + 1;
+            }
+            if (!closing && !IsDisposed)
+                MessageBox.Show(this, string.Join("\n", results.Select(r => r.Key + ": " + r.Value)) +
+                    "\n\nПри выборе вкладки движок возобновляется без принудительной перезагрузки.", "SEYVEO — Эко");
+        }
+        finally { ecoBusy = false; if (!closing && !IsDisposed) SyncControls(); }
+    }
     private async Task ShowDiagnostics()
     {
         if (closing || environment == null) return;
@@ -401,6 +474,7 @@ internal sealed class BrowserWindow : Form
         {
             var panes = tabs.TabPages.Cast<TabPage>().SelectMany(p => p.Controls.OfType<BrowserPane>()).ToArray();
             int engines = panes.Count(p => p.EngineStarted);
+            int sleeping = panes.Count(p => p.Sleeping);
             var ids = environment.GetProcessInfos().Select(p => p.ProcessId).Distinct().ToArray();
             using var self = Process.GetCurrentProcess();
             var samples = new Dictionary<int, (long bytes, TimeSpan cpu)>();
@@ -413,6 +487,7 @@ internal sealed class BrowserWindow : Form
             await Task.Delay(1000);
             if (closing || IsDisposed) return;
             long total = 0;
+            long privateBytes = 0;
             double cpuMs = 0;
             int measured = 0;
             foreach (var entry in samples)
@@ -421,6 +496,7 @@ internal sealed class BrowserWindow : Form
                 {
                     using var p = Process.GetProcessById(entry.Key);
                     total += p.WorkingSet64;
+                    privateBytes += p.PrivateMemorySize64;
                     cpuMs += Math.Max(0, (p.TotalProcessorTime - entry.Value.cpu).TotalMilliseconds);
                     measured++;
                 }
@@ -428,7 +504,7 @@ internal sealed class BrowserWindow : Form
             }
             double cpu = cpuMs / Math.Max(1, watch.Elapsed.TotalMilliseconds) / Environment.ProcessorCount * 100;
             MessageBox.Show(this,
-                $"Вкладок: {panes.Length}\nЗапущенных WebView: {engines}\nПроцессов измерено: {measured}/{samples.Count}\nСумма рабочих наборов RAM: {total / 1048576.0:F1} МиБ\nCPU за интервал ~1 с: {cpu:F1}%\n\nРабочие наборы могут включать общие страницы памяти. Поисковый сервер и загрузчик архива не входят в измерение.",
+                $"Вкладок: {panes.Length}\nЗапущенных WebView: {engines}\nСпящих WebView: {sleeping}\nПроцессов измерено: {measured}/{samples.Count}\nСумма рабочих наборов RAM: {total / 1048576.0:F1} МиБ\nЧастная выделенная память: {privateBytes / 1048576.0:F1} МиБ\nCPU за интервал ~1 с: {cpu:F1}%\n\nРабочие наборы могут включать общие страницы памяти. Частная выделенная память не равна физической RAM. Поисковый сервер и загрузчик архива не входят в измерение.",
                 "SEYVEO — диагностика", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
@@ -441,7 +517,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V183";
+        Text = "SEYVEO Browser — V184";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -452,6 +528,7 @@ internal sealed class BrowserWindow : Form
         tools.Controls.Add(close);
         tools.Controls.Add(info);
         tools.Controls.Add(diagnostics);
+        tools.Controls.Add(eco);
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
@@ -462,7 +539,8 @@ internal sealed class BrowserWindow : Form
         add.Click += (_, _) => AddTab();
         close.Click += (_, _) => CloseTab();
         diagnostics.Click += async (_, _) => await ShowDiagnostics();
-        tabs.SelectedIndexChanged += (_, _) => SyncControls();
+        eco.Click += async (_, _) => await SleepBackground();
+        tabs.SelectedIndexChanged += (_, _) => { SyncForeground(); SyncControls(); };
         SyncControls();
         Shown += async (_, _) => await Initialize();
     }
@@ -489,6 +567,7 @@ internal sealed class BrowserWindow : Form
     {
         add.Enabled = environment != null && tabs.TabCount < MaxTabs && !closing;
         close.Enabled = environment != null && tabs.TabCount > 0 && !closing;
+        eco.Enabled = environment != null && tabs.TabCount > 1 && !closing && !ecoBusy;
         if (environment != null) info.Text = "Вкладок: " + tabs.TabCount + " / " + MaxTabs;
     }
     private async void AddTab(string? initialAddress = null)
@@ -506,6 +585,7 @@ internal sealed class BrowserWindow : Form
         pane.OpenInNewTab += href => AddTab(href);
         tabs.TabPages.Add(page);
         tabs.SelectedTab = page;
+        SyncForeground();
         SyncControls();
         await pane.StartAsync(environment, initialAddress);
         if (!closing && !page.IsDisposed && tabs.SelectedTab == page) pane.FocusAddress();
