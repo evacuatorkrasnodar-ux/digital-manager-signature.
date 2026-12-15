@@ -500,8 +500,9 @@ internal sealed class ShieldNoticeForm : Form
 
 internal sealed class BrowserPane : UserControl
 {
+    private readonly SignatureHome home = new();
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, Visible = false };
-    private readonly TextBox address = new() { Dock = DockStyle.Fill, PlaceholderText = "Адрес сайта или запрос SEYVEO" };
+    private readonly TextBox address = new() { Dock = DockStyle.Fill, PlaceholderText = "Поиск или адрес" };
     private static bool smartKeyboard = true;
     private static string KeyboardPreferencePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "SEYVEO", "NativeBrowserV178", "smart-keyboard.txt");
@@ -580,7 +581,7 @@ internal sealed class BrowserPane : UserControl
     private readonly Button back = MakeButton("←", "Назад");
     private readonly Button forward = MakeButton("→", "Вперёд");
     private readonly Button reload = MakeButton("↻", "Обновить");
-    private readonly Button go = MakeButton("Перейти", "Открыть сайт или выполнить поиск");
+    private readonly Button go = MakeButton("→", "Открыть сайт или выполнить поиск");
     private bool ready;
     private bool consentBusy;
     private long consentGeneration;
@@ -1297,6 +1298,7 @@ internal sealed class BrowserPane : UserControl
         EcoChanged?.Invoke();
         if (ready && !closing) UpdateCaption(view.CoreWebView2.DocumentTitle);
         searchResults.Visible = false;
+        home.Visible = !ready;
         view.Visible = ready && foreground;
         SyncButtons();
         ScheduleAutoConsent();
@@ -1310,6 +1312,7 @@ internal sealed class BrowserPane : UserControl
         showingResults = true;
         if (autoEco) SetAutoEco(false);
         view.Visible = false;
+        home.Visible = false;
         searchResults.Visible = true;
         SyncButtons();
     }
@@ -1406,24 +1409,49 @@ internal sealed class BrowserPane : UserControl
         noticeTimer.Tick += (_, _) => NoticeTick();
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-        var bar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 1, Padding = new Padding(5) };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+        var bar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 1, Padding = new Padding(10,6,10,6), BackColor = SignatureHome.Chrome };
         for (int i = 0; i < 3; i++) bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
-        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 105));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95));
         bar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         bar.Controls.Add(back, 0, 0);
         bar.Controls.Add(forward, 1, 0);
         bar.Controls.Add(reload, 2, 0);
-        bar.Controls.Add(address, 3, 0);
+        var capsule = new SignatureAddress { Margin = new Padding(5,2,5,2) };
+        address.Dock = DockStyle.None;
+        address.BorderStyle = BorderStyle.None;
+        address.BackColor = SystemColors.Window;
+        address.ForeColor = SystemInformation.HighContrast ? SystemColors.WindowText : SignatureHome.Ink;
+        capsule.Controls.Add(address);
+        void LayoutAddress()
+        {
+            int pad = Math.Max(10, (int)Math.Round(16 * capsule.DeviceDpi / 96.0));
+            address.SetBounds(pad, Math.Max(0, (capsule.ClientSize.Height-address.PreferredHeight)/2),
+                Math.Max(1, capsule.ClientSize.Width-2*pad), address.PreferredHeight);
+        }
+        capsule.Resize += (_, _) => LayoutAddress();
+        capsule.DpiChangedAfterParent += (_, _) => LayoutAddress();
+        LayoutAddress();
+        capsule.Click += (_, _) => address.Focus();
+        bar.Controls.Add(capsule, 3, 0);
         bar.Controls.Add(go, 4, 0);
         bar.Controls.Add(archive, 5, 0);
         address.AccessibleName = "Адрес сайта";
-        address.Margin = new Padding(6, 8, 6, 4);
-        layout.Controls.Add(bar, 0, 0);
+        address.Margin = Padding.Empty;
+        foreach (var b in new[] {back,forward,reload,go})
+        {
+            b.FlatAppearance.BorderSize = 0;
+            b.BackColor = SignatureHome.Chrome;
+            b.ForeColor = SignatureHome.Ink;
+        }
+        status.BackColor = SignatureHome.Chrome;
+        status.ForeColor = SignatureHome.Ink;
+        status.Padding = new Padding(10,0,6,0);
+        layout.Controls.Add(bar, 0, 1);
         var content = new Panel { Dock = DockStyle.Fill };
         void ResizeResultRows() { searchResults.ItemHeight = Math.Min(255, Math.Max(1, (int)Math.Round(104 * searchResults.DeviceDpi / 96.0))); }
         searchResults.HandleCreated += (_, _) => ResizeResultRows();
@@ -1432,9 +1460,10 @@ internal sealed class BrowserPane : UserControl
         ResizeResultRows();
         searchResults.DoubleClick += (_, _) => OpenResult();
         searchResults.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OpenResult(); } };
+        content.Controls.Add(home);
         content.Controls.Add(view);
         content.Controls.Add(searchResults);
-        layout.Controls.Add(content, 0, 1);
+        layout.Controls.Add(content, 0, 0);
         layout.Controls.Add(status, 0, 2);
         Controls.Add(layout);
         back.Click += (_, _) => { if (showingResults) { ShowWeb(); address.Text = ready && AddressPolicy.Allowed(view.CoreWebView2.Source, out var u) ? u.AbsoluteUri : ""; status.Text = ready ? "Просмотр сайта." : "Новая вкладка."; } else if (ready && view.CoreWebView2.CanGoBack) view.CoreWebView2.GoBack(); };
@@ -1586,6 +1615,7 @@ internal sealed class BrowserPane : UserControl
             // No host bridge, local privileged pages or TLS bypass. Consent uses only a fixed, user-invoked script.
             // This prototype is not a network sandbox for arbitrary sites.
             ready = true;
+            home.Visible = false;
             view.Visible = foreground && !showingResults;
             SyncButtons();
             EcoChanged?.Invoke();
@@ -2136,13 +2166,22 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V216";
+        Text = "SEYVEO Browser — V217";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 10);
-        var tools = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(2) };
+        BackColor = SignatureHome.Chrome;
+        var tools = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(6,2,2,2), BackColor = SignatureHome.Chrome };
+        foreach (var b in new[] {add,close,more,diagnostics,eco,autoEcoButton,protection,consent}.Concat(modules.Select(m => m.Button)))
+        {
+            b.FlatStyle = FlatStyle.Flat;
+            b.FlatAppearance.BorderSize = 0;
+            b.BackColor = SignatureHome.Chrome;
+            b.ForeColor = SignatureHome.Ink;
+        }
+        info.ForeColor = SignatureHome.Ink;
         tools.Controls.Add(add);
         tools.Controls.Add(close);
         tools.Controls.Add(more);
