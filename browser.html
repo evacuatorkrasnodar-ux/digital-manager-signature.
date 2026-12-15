@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="description" content="SEYVEO Browser — самостоятельный бесплатный поисковый интерфейс.">
 <title>SEYVEO Browser</title>
-<link rel="stylesheet" href="assets/seyveo-browser-free.css?v=168">
-<script defer src="assets/seyveo-browser-free.js?v=176"></script>
+<link rel="stylesheet" href="assets/seyveo-browser-free.css?v=177">
+<script defer src="assets/seyveo-browser-free.js?v=177"></script>
 </head>
 <body>
 <main class="shell">
@@ -25,6 +25,19 @@
 </form>
 <button id="archive-toggle" class="privacy-toggle" type="button" aria-pressed="false" hidden>Архив: выкл.</button>
 <p id="status" role="status" aria-live="polite">Поиск по собственной базе SEYVEO. Предварительная версия.</p>
+<details id="browser-library" hidden>
+<summary>Закладки и история</summary>
+<div class="library-content">
+<p class="library-note">Данные сохраняются только в этом браузере на этом устройстве. История выключена по умолчанию. При включении сохраняются поисковые запросы и домены открываемых сайтов.</p>
+<div class="library-heading"><h2>Закладки</h2><button id="save-bookmark" type="button">Сохранить введённый адрес</button></div>
+<p class="library-note">HTTPS-адреса без параметров и фрагментов. До 100 записей.</p>
+<ul id="bookmark-list" class="library-list"></ul>
+<div class="library-heading"><h2>История SEYVEO</h2><button id="history-toggle" type="button" aria-pressed="false">История: выкл.</button></div>
+<button id="clear-history" type="button">Очистить историю</button>
+<ul id="history-list" class="library-list"></ul>
+<p id="library-message" role="status" aria-live="polite"></p>
+</div>
+</details>
 <section id="results" aria-label="Результаты поиска" hidden></section>
 <section id="free-ai" aria-label="Интеллект Сэйви" hidden>
 <button id="ask-ai" type="button">Спросить Сэйви</button>
