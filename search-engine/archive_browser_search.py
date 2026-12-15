@@ -122,6 +122,40 @@ def merge_results(query, articles, metadata):
     # Limit supporting articles to three, without inventing evidence for metadata.
     return (strong[:10] + metadata + supporting[:3] + strong[10:])[:20]
 
+
+def diversify_results(query, rows):
+    """V220: stable host diversity in top five, only among existing candidates."""
+    if domain_query(query) or len(rows) < 3:
+        return rows
+    first, deferred = [], []
+    counts = {}
+    for row in rows:
+        host = host_of(row)
+        key = host.removeprefix("www.")
+        if len(first) < 5 and counts.get(key, 0) < 2:
+            first.append(row)
+            counts[key] = counts.get(key, 0) + 1
+        else:
+            deferred.append(row)
+    # No result discarded; if alternatives are scarce, fill with prior matches.
+    return first + deferred
+
+def diversity_selftest():
+    def row(host, n):
+        return {"url": "https://" + host + "/" + str(n)}
+    a = [row("example.org", n) for n in range(5)]
+    b = row("other.org", 0)
+    c = row("third.org", 0)
+    d = row("fourth.org", 0)
+    rows = a + [b, c, d]
+    assert diversify_results("test", rows) == a[:2] + [b, c, d] + a[2:]
+    assert diversify_results("example.org", rows) == rows
+    assert diversify_results("test", a) == a
+    assert diversify_results("test", []) == []
+    assert diversify_results("test", a[:2] + [row("www.example.org", 5), b])[2] == b
+    assert len(diversify_results("test", rows)) == len(rows)
+    print("V220: 6 host diversity checks passed")
+
 def ranking_selftest():
     def row(url, label, snippet="", **kwargs):
         return dict(url=url,label=label,snippet=snippet,**kwargs)
@@ -202,6 +236,8 @@ def archive_search(base, query):
             result += articles[10:10 + 20 - len(result)]
     else:
         result = merge_results(query, articles, metadata)
+        if os.environ.get("SEYVEO_HOST_DIVERSITY") != "0":
+            result = diversify_results(query, result)
     return {"status": "ok" if result else "empty", "results": result,
             "archive_mode": True, "available_indexes": available}
 
@@ -209,6 +245,7 @@ def selftest(base):
     import tempfile
     ranking_selftest()
     domain_selftest()
+    diversity_selftest()
     with tempfile.TemporaryDirectory() as empty:
         assert archive_search(empty, "test")["status"] == "unconfigured"
     wiki = archive_search(base, "Россия")
@@ -249,6 +286,7 @@ if __name__ == "__main__":
         if sys.argv[1:] == ["--rank-selftest"]:
             ranking_selftest()
             domain_selftest()
+            diversity_selftest()
             sys.exit(0)
         if sys.argv[1:] == ["--selftest"]:
             selftest(base)
