@@ -7,7 +7,9 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-porcelain-v8',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-stable-v9',ownScript.src).href;
+const surfaceCap=matchMedia('(pointer:coarse)').matches?512:640;
+function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 const mountedCanvasCache=new WeakMap();
@@ -248,7 +250,7 @@ function rectFor(c){
  return b.width>=2&&b.height>=2&&b.bottom>0&&b.right>0&&b.top<innerHeight&&b.left<innerWidth?{left:b.left,top:b.top,width:b.width,height:b.height}:null;
 }
 function homeTarget(c,cssSide){
- const dpr=Math.max(1,window.devicePixelRatio||1),side=Math.max(1,Math.min(4096,Math.round(cssSide*dpr)));
+ const dpr=Math.max(1,window.devicePixelRatio||1),side=Math.max(1,Math.min(surfaceCap,Math.round(cssSide*dpr)));
  return {c,w:side,h:side,side,cssSide,x:0,y:0};
 }
 function markHomeArrived(){
@@ -385,9 +387,9 @@ function collect(){
  const dockMini=dockPresentation?.mode==='dock'?dockPresentation.mini:null;
  if(dockMini&&visible(dockMini))canvases.push(dockMini);
  const result=[...new Set(canvases)].filter(c=>c!==homeFlight?.c&&!(homeMode&&c.dataset.seyveoSignature==='dock')&&visible(c)).map(c=>{
-  const b=c.getBoundingClientRect(),dpr=Math.max(1,c.ownerDocument.defaultView.devicePixelRatio||1);
+  const b=c.getBoundingClientRect(),dpr=surfaceDensity(b.width,b.height,c.ownerDocument.defaultView.devicePixelRatio);
   const labHero=c.id==='orb'&&c.getRootNode()!==document;
-  const w=Math.max(1,Math.min(4096,Math.round(b.width*dpr))),h=Math.max(1,Math.min(4096,Math.round(b.height*dpr)));
+  const w=Math.max(1,Math.min(surfaceCap,Math.round(b.width*dpr))),h=Math.max(1,Math.min(surfaceCap,Math.round(b.height*dpr)));
   // Restore the pre-transfer Sound Lab paintOrb/paintLab composition.
   // Its visible radius was min(width*.44,height*.43)*.95*.80,
   // centred at 50% width / 45% height. R162 retains the same 1.105 camera margin.
@@ -408,8 +410,8 @@ function drawTarget(t,source,serial){
  // Do not copy a cached frame into a lab canvas that still has startup geometry.
  if(c.id==='orb'&&c.getRootNode()!==document){
   const host=c.getRootNode().host;if(host?.hasAttribute('data-sv-initializing'))return;
-  const b=c.getBoundingClientRect(),dpr=Math.max(1,c.ownerDocument.defaultView.devicePixelRatio||1);
-  if(w!==Math.max(1,Math.min(4096,Math.round(b.width*dpr)))||h!==Math.max(1,Math.min(4096,Math.round(b.height*dpr))))return;
+  const b=c.getBoundingClientRect(),dpr=surfaceDensity(b.width,b.height,c.ownerDocument.defaultView.devicePixelRatio);
+  if(w!==Math.max(1,Math.min(surfaceCap,Math.round(b.width*dpr)))||h!==Math.max(1,Math.min(surfaceCap,Math.round(b.height*dpr))))return;
  }
  // Never enlarge a dock-sized or motion-reduced source onto a hero canvas.
  // Retain the last sharp frame until the engine delivers native pixels.
@@ -448,7 +450,7 @@ function fail(reason){
  clearTimeout(loadTimer);loadTimer=0;ready=false;first=false;failed=true;
  frame?.remove();frame=null;engineSize=0;setMode(snapshot?'r162-recovering':'r162-error');
  console.warn('SEYVEO R162:',reason);
- if(retries<2){retries++;setTimeout(()=>{failed=false;wake()},1800);}
+ if(retries<1){retries++;setTimeout(()=>{failed=false;wake()},5000);}
 }
 window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
  ready(w){if(w!==frame?.contentWindow)return;ready=true;setMode('r162-ready');if(suspended){api()?.suspend(true);clearTimeout(loadTimer);loadTimer=0;}wake();},
@@ -460,7 +462,7 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    // Cache the actual incoming frame at its native resolution. Never shrink it
    // to the current dock thumbnail before painting a larger destination.
    // The presentation cache needs native display pixels, not a second supersampled framebuffer.
-   const n=Math.max(1,Math.min(source.width,Math.max(1,largestPixels),4096));
+   const n=Math.max(1,Math.min(source.width,Math.max(1,largestPixels),surfaceCap));
    if(snapshot.width!==n||snapshot.height!==n){snapshot.width=snapshot.height=n;}
    const g=qualityContext(snapshot);g.globalCompositeOperation='copy';g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(source,0,0,n,n);
    paintSerial++;lastInfo={...info,sourcePixels:source.width,snapshotPixels:n};
@@ -489,7 +491,7 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
 function referenceSize(size){
  // The old standalone stage was min(viewport minus 32px, 680px, 70svh).
  // Preserve that optical sampling density on large surfaces, not on the dock.
- return size>=160?Math.max(size,Math.min(680,Math.max(1,innerWidth-32),Math.max(1,innerHeight*.70))):0;
+ return size;
 }
 function ensureEngine(size,reference){
  if(!frame&&!failed){
@@ -548,7 +550,7 @@ function tick(){
  // Match the largest visible surface at native CSS size, bounded by 4K
  // physical pixels; do not inflate to a 16px bucket and rescale AA output.
  const dpr=Math.max(1,window.devicePixelRatio||1);
- const size=Math.max(64,Math.min(4096/dpr,largestPixels/dpr));
+ const size=Math.max(64,Math.min(surfaceCap/dpr,largestPixels/dpr));
  const reference=referenceSize(size);
  ensureEngine(size,reference);
  if(frame&&!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);
@@ -567,7 +569,7 @@ function tick(){
  const packet=sample(),now=performance.now();
  // Gentle idle breathing/turns do not need a full 60 GPU frames per second.
  // Keep 60 FPS for music and voice; retain the existing studio budget cap.
- const presentationRate=ambient?30:labOpen&&desktop&&budget>=66?30:(packet.state==='idle'?30:60);
+ const presentationRate=ambient||packet.state==='idle'?20:30;
  e?.setPresentationFrameRate?.(presentationRate);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  e?.setCareMode?.(careMode);
  redraw();
