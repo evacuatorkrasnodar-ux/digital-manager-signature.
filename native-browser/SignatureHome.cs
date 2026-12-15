@@ -35,10 +35,12 @@ internal sealed class SignatureHome : Control
         input.Position = 0;
         using var image = Image.FromStream(input,false,true);
         if (image.Width != w || image.Height != h) throw new InvalidDataException("Некорректный PNG.");
-        var copy = new Bitmap(w,h,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        int side=Math.Min(w,1024);
+        var copy = new Bitmap(side,side,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(copy);
         g.CompositingMode = CompositingMode.SourceCopy;
-        g.DrawImageUnscaled(image,0,0);
+        g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+        g.DrawImage(image,new Rectangle(0,0,side,side));
         return copy;
     }
     internal static void ImportOriginal(string path)
@@ -52,7 +54,7 @@ internal sealed class SignatureHome : Control
             verified.Save(tmp,System.Drawing.Imaging.ImageFormat.Png);
             File.Move(tmp,dest,true);
             var next=new Bitmap(verified);
-            var old=original; original=next; old?.Dispose();
+            var old=original; original=next; originalChecked=true; old?.Dispose();
         }
         finally { if (File.Exists(tmp)) File.Delete(tmp); }
     }
