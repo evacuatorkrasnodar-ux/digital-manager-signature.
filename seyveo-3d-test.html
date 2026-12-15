@@ -747,6 +747,19 @@ try {
   float lower=pow(max(dot(n,normalize(vec3(.24,-.58,.78))),0.0),3.0);
   float roundness=.86+.14*smoothstep(0.0,.62,abs(n.z));
   return (vec3(.033,.115,.107)+vec3(.045,.147,.138)*key+vec3(.008,.025,.023)*soft+vec3(.008,.024,.021)*lower)*roundness;
+ }
+ // Shared optical current: the entire visible S receives one light field.
+ vec3 svVelvetGlassLive(vec3 localPos,float voice,float music,float peak,float flow,vec3 tint,vec3 pearl){
+  vec3 n=normalize(localPos);
+  float energy=max(voice,music);
+  float p=clamp((1.0-n.y)*0.5,0.0,1.0);
+  float d=fract(p*0.65-flow/6.2831853+0.5)-0.5;
+  float wave=exp(-pow(d/0.18,2.0));
+  float core=exp(-pow(d/0.085,2.0));
+  float warm=smoothstep(0.35,0.72,peak);
+  vec3 cool=tint*(0.68*voice+0.92*music)*(1.0-warm);
+  vec3 hot=mix(vec3(1.25,0.20,0.010),vec3(1.35,0.018,0.012),smoothstep(0.76,0.96,peak));
+  return (cool*(0.10+0.57*wave)+pearl*energy*core*0.10*(1.0-warm)+hot*warm*wave*0.36)*smoothstep(0.0,0.24,abs(n.z));
  }`;
  // Broad, low-contrast satin scattering in the recessed mint glass.
  // This is a material-space approximation of diffuse subsurface light,
@@ -824,6 +837,7 @@ try {
    // Match the jade field before the existing voice/music effect is applied.
    outgoingLight=mix(svVelvetGlassRest(svLocal),outgoingLight,0.055);
    outgoingLight*=1.0-.09*clamp(svContactV,0.0,1.0);
+   vec3 svQuietGlass=outgoingLight;
    if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
    float svLiveMask=pow(clamp(svFrostV,0.0,1.0),0.55);
    // A finite traveling head and a longer fading tail. Actual centerline
@@ -915,11 +929,14 @@ try {
     outgoingLight=mix(outgoingLight,svPeakColor,clamp(mask*svWarm*(field+shine*0.25+dust*0.35)*0.92,0.0,1.0));
    }
    }
+   // Keep the original traveling styles, but blend them into the whole S.
+   outgoingLight=mix(svQuietGlass,outgoingLight,0.30);
+   outgoingLight+=svVelvetGlassLive(svLocal,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);
    #include <opaque_fragment>
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-velvet-v2';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-velvet-v3';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -933,7 +950,15 @@ try {
    shader.uniforms.svStudioUltra=studioUltraAmount;
    shader.fragmentShader='varying vec3 svVelvetPos;\nuniform float svStudioUltra;\n'+shader.fragmentShader;
    const jadeMatter=kind==='jade';
-   if(jadeMatter)shader.fragmentShader=velvetRestGLSL+'\n'+shader.fragmentShader;
+   if(jadeMatter){
+    shader.uniforms.svLiveVoice=liveLight.voice;
+    shader.uniforms.svLiveMusic=liveLight.music;
+    shader.uniforms.svLivePeak=liveLight.peak;
+    shader.uniforms.svLiveFlow=liveLight.flow;
+    shader.uniforms.svLiveTint=liveLight.tint;
+    shader.uniforms.svLivePearl=liveLight.pearl;
+    shader.fragmentShader=velvetRestGLSL+'\nuniform float svLiveVoice;\nuniform float svLiveMusic;\nuniform float svLivePeak;\nuniform float svLiveFlow;\nuniform vec3 svLiveTint;\nuniform vec3 svLivePearl;\n'+shader.fragmentShader;
+   }
    // Jade already declares the edge varying in internalGlow. The petals
    // use the very same geometric shoulder mask, not a separate outline.
    if(!jadeMatter){
@@ -992,9 +1017,9 @@ try {
     'float svStudioRound=smoothstep(0.0,0.80,abs(svStudioN.z));\n'+
     'float svStudioShape=(0.72+0.46*svStudioFace)*(0.88+0.12*svStudioRound);\n'+
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
-    '}\n'+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.055);\n':'')+'#include <opaque_fragment>');
+    '}\n'+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.055);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-velvet-v2-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-velvet-v3-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
