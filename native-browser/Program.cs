@@ -577,7 +577,7 @@ internal sealed class BrowserPane : UserControl
         status.Text = "Исправление раскладки отменено.";
         return true;
     }
-    private readonly Label status = new() { Dock = DockStyle.Fill, Text = "Введите адрес или поисковый запрос.", AutoEllipsis = true };
+    private readonly Label status = new() { Dock = DockStyle.Fill, Text = "", AutoEllipsis = true };
     private readonly Button back = MakeButton("←", "Назад");
     private readonly Button forward = MakeButton("→", "Вперёд");
     private readonly Button reload = MakeButton("↻", "Обновить");
@@ -1233,7 +1233,10 @@ internal sealed class BrowserPane : UserControl
         text = new string(text.Where(c => !char.IsControl(c)).ToArray()).Trim();
         CaptionChanged?.Invoke(text.Length > 42 ? text[..39] + "…" : text.Length == 0 ? "Новая вкладка" : text);
     }
-    private readonly CheckBox archive = new() { Text = "Архив", Checked = true, AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly CheckBox archive = new() { Text = "Архив", Checked = true, Visible = false, TabStop = false };
+    private readonly Button dockMenu = MakeButton("⋯", "Меню браузера");
+    internal bool ArchiveSearchEnabled { get => archive.Checked; set => archive.Checked = value; }
+    internal event Action<Control>? BrowserMenuRequested;
     private sealed record SearchResultRow(string Title, string Source, string Address, string Snippet, string? Href)
     {
         public override string ToString() => Title + " — " + Source + " — " + Address;
@@ -1382,7 +1385,7 @@ internal sealed class BrowserPane : UserControl
                 }
             }
             finally { searchResults.EndUpdate(); }
-            status.Text = "Результатов: " + searchResults.Items.Count + " · " + (archived ? "локальный архив" : "локальный индекс") + " · двойной щелчок для открытия HTTPS";
+            status.Text = "Найдено: " + searchResults.Items.Count + " · " + (archived ? "Архив" : "Локальный индекс");
         }
         catch (OperationCanceledException) { if (activeSearch == owner && !IsDisposed) status.Text = "Время поиска истекло. Повторите запрос."; }
         catch (Exception ex) { if (activeSearch == owner && !IsDisposed) status.Text = "Поиск недоступен. Запустите START_ARCHIVE_BROWSER.cmd. (" + ex.GetType().Name + ")"; }
@@ -1410,13 +1413,15 @@ internal sealed class BrowserPane : UserControl
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-        var bar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 1, Padding = new Padding(10,6,10,6), BackColor = SignatureHome.Chrome };
+        layout.Margin = Padding.Empty;
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+        var dockHost = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = SignatureHome.Chrome };
+        var bar = new TableLayoutPanel { ColumnCount = 6, RowCount = 1, Padding = new Padding(2), Margin = Padding.Empty, BackColor = SignatureHome.Chrome };
         for (int i = 0; i < 3; i++) bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
-        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
         bar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         bar.Controls.Add(back, 0, 0);
         bar.Controls.Add(forward, 1, 0);
@@ -1439,20 +1444,35 @@ internal sealed class BrowserPane : UserControl
         capsule.Click += (_, _) => address.Focus();
         bar.Controls.Add(capsule, 3, 0);
         bar.Controls.Add(go, 4, 0);
-        bar.Controls.Add(archive, 5, 0);
+        bar.Controls.Add(dockMenu, 5, 0);
+        dockHost.Controls.Add(archive);
+        dockHost.Controls.Add(bar);
         address.AccessibleName = "Адрес сайта";
         address.Margin = Padding.Empty;
-        foreach (var b in new[] {back,forward,reload,go})
+        foreach (var b in new[] {back,forward,reload,go,dockMenu})
         {
             b.FlatAppearance.BorderSize = 0;
             b.BackColor = SignatureHome.Chrome;
             b.ForeColor = SignatureHome.Ink;
+            b.Font = new Font("Segoe UI", 15);
+            b.Margin = new Padding(1,2,1,2);
         }
+        void LayoutDock()
+        {
+            int S(int n) => Math.Max(1, (int)Math.Round(n * dockHost.DeviceDpi / 96.0));
+            int width = Math.Max(1, Math.Min(S(760), dockHost.ClientSize.Width - S(24)));
+            int height = Math.Max(1, Math.Min(S(52), dockHost.ClientSize.Height));
+            bar.SetBounds((dockHost.ClientSize.Width-width)/2, (dockHost.ClientSize.Height-height)/2, width, height);
+        }
+        dockHost.Resize += (_, _) => LayoutDock();
+        dockHost.DpiChangedAfterParent += (_, _) => LayoutDock();
+        LayoutDock();
+        dockMenu.Click += (_, _) => BrowserMenuRequested?.Invoke(dockMenu);
         status.BackColor = SignatureHome.Chrome;
         status.ForeColor = SignatureHome.Ink;
         status.Padding = new Padding(10,0,6,0);
-        layout.Controls.Add(bar, 0, 1);
-        var content = new Panel { Dock = DockStyle.Fill };
+        layout.Controls.Add(dockHost, 0, 1);
+        var content = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         void ResizeResultRows() { searchResults.ItemHeight = Math.Min(255, Math.Max(1, (int)Math.Round(104 * searchResults.DeviceDpi / 96.0))); }
         searchResults.HandleCreated += (_, _) => ResizeResultRows();
         searchResults.DpiChangedAfterParent += (_, _) => ResizeResultRows();
@@ -1464,9 +1484,10 @@ internal sealed class BrowserPane : UserControl
         content.Controls.Add(view);
         content.Controls.Add(searchResults);
         layout.Controls.Add(content, 0, 0);
+        status.Margin = Padding.Empty;
         layout.Controls.Add(status, 0, 2);
         Controls.Add(layout);
-        back.Click += (_, _) => { if (showingResults) { ShowWeb(); address.Text = ready && AddressPolicy.Allowed(view.CoreWebView2.Source, out var u) ? u.AbsoluteUri : ""; status.Text = ready ? "Просмотр сайта." : "Новая вкладка."; } else if (ready && view.CoreWebView2.CanGoBack) view.CoreWebView2.GoBack(); };
+        back.Click += (_, _) => { if (showingResults) { ShowWeb(); address.Text = ready && AddressPolicy.Allowed(view.CoreWebView2.Source, out var u) ? u.AbsoluteUri : ""; status.Text = ready ? "Просмотр сайта." : ""; } else if (ready && view.CoreWebView2.CanGoBack) view.CoreWebView2.GoBack(); };
         forward.Click += (_, _) => { if (ready && view.CoreWebView2.CanGoForward) view.CoreWebView2.GoForward(); };
         reload.Click += async (_, _) => { if (showingResults) await RunSearch(lastSearch, lastArchive); else if (ready) view.CoreWebView2.Reload(); };
         go.Click += (_, _) => NavigateInput();
@@ -1667,7 +1688,7 @@ internal sealed class BrowserPane : UserControl
 internal sealed class BrowserWindow : Form
 {
     internal const int MaxTabs = 8;
-    private readonly TabControl tabs = new() { Dock = DockStyle.Fill, Multiline = false };
+    private readonly TabControl tabs = new() { Dock = DockStyle.Fill, Multiline = false, Margin = Padding.Empty, Appearance = TabAppearance.FlatButtons, DrawMode = TabDrawMode.OwnerDrawFixed, SizeMode = TabSizeMode.Fixed, ItemSize = new Size(164,30) };
     private readonly Button add = new() { Text = "+", Width = 48, Height = 34, AccessibleName = "Новая вкладка" };
     private readonly Button close = new() { Text = "×", Width = 48, Height = 34, AccessibleName = "Закрыть активную вкладку" };
     private readonly Label info = new() { AutoSize = true, Padding = new Padding(6, 8, 0, 0) };
@@ -1834,7 +1855,7 @@ internal sealed class BrowserWindow : Form
     }
     private static string AdaptiveFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "SEYVEO", "NativeBrowserV178");
-    private static string AdaptivePath => Path.Combine(AdaptiveFolder, "adaptive-panel-v201.txt");
+    private static string AdaptivePath => Path.Combine(AdaptiveFolder, "adaptive-panel-v218.txt");
     private static int LoadAdaptive()
     {
         try
@@ -1842,8 +1863,7 @@ internal sealed class BrowserWindow : Form
             var f = new FileInfo(AdaptivePath);
             if (f.Exists)
                 return f.Length <= 16 && int.TryParse(File.ReadAllText(f.FullName), out int n) && n >= 0 && n <= AdaptiveAll ? n : 0;
-            var old = new FileInfo(Path.Combine(AdaptiveFolder, "adaptive-panel-v200.txt"));
-            return old.Exists && old.Length <= 16 && File.ReadAllText(old.FullName) == "expanded" ? AdaptiveAll : 0;
+            return 0; // V218: compact toolbar default; previous display preferences retained on disk.
         }
         catch { return 0; }
     }
@@ -1897,8 +1917,45 @@ internal sealed class BrowserWindow : Form
         }
         catch { /* Optional legacy package is not loaded even if cleanup fails. */ }
     }
+    private Control? signatureMenuAnchor;
+    private void ShowSignatureMenu(Control anchor)
+    {
+        if (closing || anchor.IsDisposed) return;
+        signatureMenuAnchor = anchor;
+        adaptiveMenu.Show(anchor, new Point(0,0), ToolStripDropDownDirection.AboveRight);
+    }
     private void InitializeAdaptiveMenu()
     {
+        var archiveMode = new ToolStripMenuItem("Поиск по архиву");
+        var resourceAction = new ToolStripMenuItem("Ресурсы");
+        var ecoAction = new ToolStripMenuItem("Эко");
+        var autoAction = new ToolStripMenuItem("Автосон вкладки");
+        var shieldAction = new ToolStripMenuItem("Защита сайта");
+        var cookieAction = new ToolStripMenuItem("Настройки cookie");
+        adaptiveMenu.Items.AddRange(new ToolStripItem[] {archiveMode, resourceAction, ecoAction, autoAction, shieldAction, cookieAction, new ToolStripSeparator()});
+        adaptiveMenu.Opening += (_, _) =>
+        {
+            archiveMode.Enabled = SelectedPane != null;
+            archiveMode.Checked = SelectedPane?.ArchiveSearchEnabled == true;
+            resourceAction.Enabled = diagnostics.Enabled;
+            ecoAction.Enabled = eco.Enabled;
+            autoAction.Enabled = autoEcoButton.Enabled;
+            autoAction.Checked = SelectedPane?.AutoEcoEnabled == true;
+            shieldAction.Enabled = SelectedPane != null;
+            cookieAction.Checked = cookieAuto;
+        };
+        archiveMode.Click += (_, _) => { if (SelectedPane is BrowserPane p) p.ArchiveSearchEnabled = !p.ArchiveSearchEnabled; adaptiveMenu.Close(); };
+        resourceAction.Click += async (_, _) => { adaptiveMenu.Close(); await ShowDiagnostics(); };
+        ecoAction.Click += async (_, _) => { adaptiveMenu.Close(); await SleepBackground(); };
+        autoAction.Click += (_, _) => { adaptiveMenu.Close(); ToggleAutoEco(); };
+        shieldAction.Click += (_, _) => { adaptiveMenu.Close(); SelectedPane?.ShowProtection(); };
+        cookieAction.Click += (_, _) =>
+        {
+            adaptiveMenu.Close();
+            var anchor = signatureMenuAnchor;
+            if (anchor != null && !anchor.IsDisposed)
+                BeginInvoke(new Action(() => { if (!closing && !anchor.IsDisposed) cookieMenu.Show(anchor,new Point(0,0),ToolStripDropDownDirection.AboveRight); }));
+        };
         RetireLegacyModule("photos-v1.html", 4054, "58a1fad06d32a2b77f4690429a888a8d4d4b083307fe0d3351ca3aa672268df2");
         RetireLegacyModule("dev-json-v1.html", 1967, "d2058facacc734ba8d2850d70f1b2e2695d6a675e6530c3484531a178095a2d5");
         switchOn = DrawAdaptiveSwitch(true);
@@ -1935,7 +1992,7 @@ internal sealed class BrowserWindow : Form
         {
             if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked) e.Cancel = true;
         };
-        more.Click += (_, _) => adaptiveMenu.Show(more, new Point(0, more.Height));
+        more.Click += (_, _) => { signatureMenuAnchor = more; adaptiveMenu.Show(more, new Point(0, more.Height)); };
         ApplyAdaptive(LoadAdaptive(), false);
     }
     private readonly ToolStripMenuItem cookieAutoItem = new("Авто cookie — отклонять необязательные") { CheckOnClick = false };
@@ -2166,7 +2223,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V217";
+        Text = "SEYVEO Browser — V218";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2185,6 +2242,7 @@ internal sealed class BrowserWindow : Form
         tools.Controls.Add(add);
         tools.Controls.Add(close);
         tools.Controls.Add(more);
+        more.Visible = false;
         foreach (var module in modules) tools.Controls.Add(module.Button);
         tools.Controls.Add(diagnostics);
         tools.Controls.Add(eco);
@@ -2192,11 +2250,13 @@ internal sealed class BrowserWindow : Form
         tools.Controls.Add(protection);
         tools.Controls.Add(consent);
         tools.Controls.Add(info);
+        info.Visible = false;
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.Controls.Add(tools, 0, 0);
+        tabs.DrawItem += (_, e) => PaintSignatureTab(e);
         layout.Controls.Add(tabs, 0, 1);
         Controls.Add(layout);
         add.Click += (_, _) => AddTab();
@@ -2242,6 +2302,26 @@ internal sealed class BrowserWindow : Form
         // V206: show the native search shell without waiting for WebView2.
         Shown += (_, _) => AddTab();
     }
+    private void PaintSignatureTab(DrawItemEventArgs e)
+    {
+        if (e.Index < 0 || e.Index >= tabs.TabCount) return;
+        bool selected = e.Index == tabs.SelectedIndex;
+        bool hc = SystemInformation.HighContrast;
+        var bounds = tabs.GetTabRect(e.Index);
+        using var baseFill = new SolidBrush(hc ? SystemColors.Window : SignatureHome.Chrome);
+        e.Graphics.FillRectangle(baseFill, bounds);
+        var r = RectangleF.Inflate(bounds, -2,-3);
+        if (r.Width < 4 || r.Height < 4) return;
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        using var shape = SignatureHome.Capsule(r);
+        using var fill = new SolidBrush(hc ? (selected ? SystemColors.Highlight : SystemColors.Window) : selected ? Color.White : Color.FromArgb(230,240,237));
+        e.Graphics.FillPath(fill,shape);
+        var textBounds = Rectangle.Round(RectangleF.Inflate(r,-10,0));
+        TextRenderer.DrawText(e.Graphics,tabs.TabPages[e.Index].Text,tabs.Font,textBounds,
+            hc ? (selected ? SystemColors.HighlightText : SystemColors.WindowText) : SignatureHome.Ink,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        if ((e.State & DrawItemState.Focus) != 0) e.DrawFocusRectangle();
+    }
     private async Task<CoreWebView2Environment> GetEnvironmentAsync()
     {
         if (closing || IsDisposed) throw new ObjectDisposedException(nameof(BrowserWindow));
@@ -2278,7 +2358,7 @@ internal sealed class BrowserWindow : Form
             info.Text = "Лимит 8 вкладок. Закройте одну из них.";
             return;
         }
-        var page = new TabPage("Новая вкладка");
+        var page = new TabPage("Новая вкладка") { Padding = Padding.Empty, Margin = Padding.Empty, BackColor = SignatureHome.Chrome };
         var pane = new BrowserPane();
         pane.SetAutoConsent(cookieAuto);
         pane.SetBmwCleanPreference(bmwClean);
@@ -2286,7 +2366,8 @@ internal sealed class BrowserWindow : Form
         pane.SetRutubeCleanPreference(rutubeClean);
         pane.RutubeCleanPreferenceChanged += SetRutubeClean;
         page.Controls.Add(pane);
-        pane.CaptionChanged += caption => { if (!page.IsDisposed) page.Text = caption; };
+        pane.CaptionChanged += caption => { if (!page.IsDisposed) { page.Text = caption; tabs.Invalidate(); } };
+        pane.BrowserMenuRequested += ShowSignatureMenu;
         pane.OpenInNewTab += href => AddTab(href);
         pane.EcoChanged += SyncAutoEco;
         tabs.TabPages.Add(page);
