@@ -93,10 +93,21 @@ internal sealed class BrowserPane : UserControl
     internal void SetForeground(bool active)
     {
         foreground = active;
-        if (active && ready && !closing)
+        if (closing || IsDisposed) return;
+        if (!active)
         {
-            try { if (view.CoreWebView2.IsSuspended) view.CoreWebView2.Resume(); }
-            catch { status.Text = "Не удалось возобновить вкладку."; }
+            // Explicitly hide the control before its parent TabPage is hidden.
+            view.Visible = false;
+            return;
+        }
+        if (ready)
+        {
+            try
+            {
+                if (view.CoreWebView2.IsSuspended) view.CoreWebView2.Resume();
+                view.Visible = !showingResults;
+            }
+            catch (Exception ex) { status.Text = $"Не удалось возобновить вкладку: {ex.GetType().Name} (0x{ex.HResult:X8})"; }
         }
     }
     internal async Task<string> SleepIfSafeAsync()
@@ -104,21 +115,33 @@ internal sealed class BrowserPane : UserControl
         if (closing || !ready || foreground || Visible || navigating || initializing != null || activeSearch != null || suspending)
             return "Пропущена";
         suspending = true;
+        string stage = "проверка";
         try
         {
             var core = view.CoreWebView2;
-            if (core.IsDocumentPlayingAudio) return "Аудио";
             if (core.IsSuspended) return "Уже спит";
+            if (core.IsDocumentPlayingAudio) return "Аудио";
+            stage = "скрытие WebView";
+            view.Visible = false;
+            // Allow pending visibility notifications to reach the controller.
+            await Task.Delay(150);
+            if (closing || IsDisposed) return "Закрыта";
+            if (foreground || Visible || navigating || activeSearch != null) return "Пропущена";
+            stage = "проверка аудио";
+            if (core.IsDocumentPlayingAudio) return "Аудио";
+            stage = "TrySuspendAsync";
             if (!await core.TrySuspendAsync()) return "Движок отказал";
             if (closing || IsDisposed) return "Закрыта";
-            if (foreground || Visible || core.IsDocumentPlayingAudio)
+            stage = "проверка после сна";
+            if (foreground || Visible)
             {
                 core.Resume();
+                view.Visible = !showingResults;
                 return "Возобновлена";
             }
-            return "Сон";
+            return core.IsSuspended ? "Сон" : "Сон не подтверждён";
         }
-        catch { return "Недоступно"; }
+        catch (Exception ex) { return $"Недоступно ({stage}: {ex.GetType().Name}, 0x{ex.HResult:X8})"; }
         finally { suspending = false; }
     }
     private CoreWebView2Environment? paneEnvironment;
@@ -153,7 +176,7 @@ internal sealed class BrowserPane : UserControl
         showingResults = false;
         if (ready && !closing) UpdateCaption(view.CoreWebView2.DocumentTitle);
         searchResults.Visible = false;
-        view.Visible = ready;
+        view.Visible = ready && foreground;
         SyncButtons();
     }
     private void ShowResults()
@@ -378,7 +401,7 @@ internal sealed class BrowserPane : UserControl
             // No host bridge, script injection, local privileged pages or TLS bypass.
             // This prototype is not a network sandbox for arbitrary sites.
             ready = true;
-            view.Visible = !showingResults;
+            view.Visible = foreground && !showingResults;
             SyncButtons();
         }
         catch (Exception ex)
@@ -517,7 +540,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V184";
+        Text = "SEYVEO Browser — V184 FIX1";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -540,6 +563,11 @@ internal sealed class BrowserWindow : Form
         close.Click += (_, _) => CloseTab();
         diagnostics.Click += async (_, _) => await ShowDiagnostics();
         eco.Click += async (_, _) => await SleepBackground();
+        tabs.Deselecting += (_, e) =>
+        {
+            if (e.TabPage != null)
+                foreach (var pane in e.TabPage.Controls.OfType<BrowserPane>()) pane.SetForeground(false);
+        };
         tabs.SelectedIndexChanged += (_, _) => { SyncForeground(); SyncControls(); };
         SyncControls();
         Shown += async (_, _) => await Initialize();
