@@ -1786,6 +1786,18 @@ internal sealed class BrowserPane : UserControl
 internal sealed class BrowserWindow : Form
 {
     internal const int MaxTabs = 8;
+    private readonly Panel glassRail = new() { BackColor=Color.FromArgb(8,27,25), AccessibleName="Вкладки браузера" };
+    private Rectangle GlassTabBounds(int index)
+    {
+        int gap=Math.Max(4,DeviceDpi/24);
+        int width=Math.Max(28,Math.Min(tabs.ItemSize.Width,(glassRail.Width-add.Width-gap*3)/Math.Max(1,tabs.TabCount)-gap));
+        return new Rectangle(gap+index*(width+gap),gap,width,Math.Max(8,glassRail.Height-gap));
+    }
+    private Rectangle GlassCloseBounds(Rectangle r)
+    {
+        int size=Math.Min(r.Height,Math.Max(18,DeviceDpi/4));
+        return new Rectangle(r.Right-size-3,r.Top+(r.Height-size)/2,size,size);
+    }
     private readonly TabControl tabs = new() { Dock = DockStyle.Fill, Multiline = false, Margin = Padding.Empty, Appearance = TabAppearance.FlatButtons, DrawMode = TabDrawMode.OwnerDrawFixed, SizeMode = TabSizeMode.Fixed, ItemSize = new Size(164,30) };
     private readonly Button add = new() { Text = "+", Width = 48, Height = 34, AccessibleName = "Новая вкладка" };
     private readonly Button close = new() { Text = "×", Width = 48, Height = 34, AccessibleName = "Закрыть активную вкладку" };
@@ -2338,7 +2350,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V223";
+        Text = "SEYVEO Browser — V224";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2370,14 +2382,31 @@ internal sealed class BrowserWindow : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.Controls.Add(tools, 0, 0);
-        tabs.DrawItem += (_, e) => PaintSignatureTab(e);
         var tabHost = new Panel { Dock=DockStyle.Fill, Margin=Padding.Empty, BackColor=SignatureHome.Chrome };
-        var tabActions = new Panel { BackColor=SignatureHome.Chrome };
-        tabActions.Controls.Add(add);
-        tabActions.Controls.Add(close);
+        glassRail.Controls.Add(add);
+        add.BackColor=Color.FromArgb(17,38,35);
+        add.ForeColor=Color.FromArgb(230,241,237);
+        add.FlatAppearance.BorderSize=1;
+        add.FlatAppearance.BorderColor=Color.FromArgb(43,70,65);
+        glassRail.Paint += (_,e) =>
+        {
+            for(int i=0;i<tabs.TabCount;i++) PaintSignatureTab(e.Graphics,i,GlassTabBounds(i));
+        };
+        glassRail.MouseDown += (_,e) =>
+        {
+            if(e.Button!=MouseButtons.Left) return;
+            for(int i=0;i<tabs.TabCount;i++)
+            {
+                var r=GlassTabBounds(i);
+                if(!r.Contains(e.Location)) continue;
+                if(GlassCloseBounds(r).Contains(e.Location)) CloseTab(tabs.TabPages[i]);
+                else tabs.SelectedIndex=i;
+                return;
+            }
+        };
         tabHost.Controls.Add(tabs);
-        tabHost.Controls.Add(tabActions);
-        tabActions.BringToFront();
+        tabHost.Controls.Add(glassRail);
+        glassRail.BringToFront();
         layout.Controls.Add(tabHost, 0, 1);
         Controls.Add(layout);
         bool scalingChrome=false;
@@ -2392,13 +2421,15 @@ internal sealed class BrowserWindow : Form
             bool optional=adaptiveMask!=0 || modules.Any(m=>m.Installed);
             layout.RowStyles[0].Height=optional?S(46):0;
             int tabHeight=S(35), actionWidth=S(40);
-            tabActions.SetBounds(Math.Max(0,tabHost.ClientSize.Width-2*actionWidth-S(8)),0,2*actionWidth,tabHeight);
-            add.SetBounds(0,0,actionWidth,tabHeight);
-            close.SetBounds(actionWidth,0,actionWidth,tabHeight);
-            int available=Math.Max(1,tabActions.Left-S(16));
+            int available=Math.Max(1,tabHost.ClientSize.Width-actionWidth-S(16));
             int width=Math.Min(S(216),Math.Max(24,available/Math.Max(1,tabs.TabCount)-S(6)));
             tabs.ItemSize=new Size(width,tabHeight);
-            tabActions.BringToFront();
+            int railHeight=Math.Max(tabHeight,tabs.DisplayRectangle.Top);
+            glassRail.SetBounds(0,0,tabHost.ClientSize.Width,railHeight);
+            int next=tabs.TabCount==0?S(4):GlassTabBounds(tabs.TabCount-1).Right+S(6);
+            add.SetBounds(Math.Max(0,Math.Min(next,glassRail.Width-actionWidth)),S(4),actionWidth,Math.Max(1,railHeight-S(4)));
+            glassRail.BringToFront();
+            glassRail.Invalidate();
             }
             finally { scalingChrome=false; }
         }
@@ -2447,7 +2478,7 @@ internal sealed class BrowserWindow : Form
             if (e.TabPage != null)
                 foreach (var pane in e.TabPage.Controls.OfType<BrowserPane>()) pane.SetForeground(false);
         };
-        tabs.SelectedIndexChanged += (_, _) => { tabs.Invalidate(); SyncForeground(); SyncControls(); SelectedPane?.OnTabActivated(); };
+        tabs.SelectedIndexChanged += (_, _) => { glassRail.Invalidate(); SyncForeground(); SyncControls(); SelectedPane?.OnTabActivated(); };
         SyncControls();
         // V206: show the native search shell without waiting for WebView2.
         Shown += (_, _) => AddTab();
@@ -2456,19 +2487,16 @@ internal sealed class BrowserWindow : Form
         (int)Math.Round(a.R+(b.R-a.R)*t),
         (int)Math.Round(a.G+(b.G-a.G)*t),
         (int)Math.Round(a.B+(b.B-a.B)*t));
-    private void PaintSignatureTab(DrawItemEventArgs e)
+    private void PaintSignatureTab(Graphics g,int index,Rectangle bounds)
     {
-        if (e.Index < 0 || e.Index >= tabs.TabCount) return;
-        bool selected = e.Index == tabs.SelectedIndex;
-        bool hc = SystemInformation.HighContrast;
-        var bounds = tabs.GetTabRect(e.Index);
-        using var baseFill = new SolidBrush(hc ? SystemColors.Window : SignatureHome.Chrome);
-        e.Graphics.FillRectangle(baseFill,bounds);
-        var r = RectangleF.Inflate(bounds,-3,-3);
+        if(index<0 || index>=tabs.TabCount) return;
+        bool selected=index==tabs.SelectedIndex;
+        bool hc=SystemInformation.HighContrast;
+        var r=new RectangleF(bounds.X,bounds.Y,bounds.Width-1,bounds.Height-1);
         if (r.Width<6 || r.Height<6) return;
         float dpi=DeviceDpi/96f;
         float radius=Math.Min(11*dpi,Math.Min(r.Width,r.Height)/2f);
-        e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         using var shape=new System.Drawing.Drawing2D.GraphicsPath();
         float d=radius*2;
         shape.AddArc(r.Left,r.Top,d,d,180,90);
@@ -2476,22 +2504,20 @@ internal sealed class BrowserWindow : Form
         shape.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);
         shape.AddArc(r.Left,r.Bottom-d,d,d,90,90);
         shape.CloseFigure();
-        var tint=tabs.TabPages[e.Index].Controls.OfType<BrowserPane>().FirstOrDefault()?.SignatureSiteTint();
-        Color baseColor=tint ?? (selected ? Color.FromArgb(250,253,252) : Color.FromArgb(230,239,236));
-        if (tint.HasValue && !selected)
-            baseColor=MixTab(baseColor,SignatureHome.Chrome,.16f);
-        Color top=MixTab(baseColor,Color.White,selected ? .16f : .10f);
+        var tint=tabs.TabPages[index].Controls.OfType<BrowserPane>().FirstOrDefault()?.SignatureSiteTint();
+        Color baseColor=selected ? MixTab(Color.FromArgb(5,19,17),tint ?? SignatureHome.Accent,.65f) : Color.FromArgb(7,17,16);
+        Color top=MixTab(baseColor,Color.White,selected ? .08f : .025f);
         Color bottom=MixTab(baseColor,Color.Black,tint.HasValue ? .06f : 0f);
-        Color ink=baseColor.GetBrightness()<.43f?Color.FromArgb(250,253,252):SignatureHome.Ink;
+        Color ink=selected?Color.FromArgb(237,246,243):Color.FromArgb(183,195,191);
         if (hc)
         {
             top=bottom=selected?SystemColors.Highlight:SystemColors.Window;
             ink=selected?SystemColors.HighlightText:SystemColors.WindowText;
         }
         using var glass=new System.Drawing.Drawing2D.LinearGradientBrush(r,top,bottom,90f);
-        e.Graphics.FillPath(glass,shape);
-        using var edge=new Pen(hc?ink:MixTab(baseColor,Color.White,tint.HasValue ? .25f : .04f),Math.Max(1f,dpi));
-        e.Graphics.DrawPath(edge,shape);
+        g.FillPath(glass,shape);
+        using var edge=new Pen(hc?ink:MixTab(baseColor,selected?(tint ?? SignatureHome.Accent):Color.White,selected ? .65f : .12f),Math.Max(1f,dpi));
+        g.DrawPath(edge,shape);
         // V222: original under-glass site light, softened and clipped to the tab.
         // Static paint only; no timer, animation, GPU surface or outer neon halo.
         if (selected && !hc)
@@ -2502,10 +2528,10 @@ internal sealed class BrowserWindow : Form
                 : tint.Value.ToArgb() == Color.FromArgb(201,217,220).ToArgb() ? Color.FromArgb(244,212,118)
                 : Color.FromArgb(35,232,174))
                 : SignatureHome.Accent;
-            var saved=e.Graphics.Save();
+            var saved=g.Save();
             try
             {
-                e.Graphics.SetClip(shape,System.Drawing.Drawing2D.CombineMode.Intersect);
+                g.SetClip(shape,System.Drawing.Drawing2D.CombineMode.Intersect);
                 float glowHeight=Math.Min(r.Height,Math.Max(2f,14*dpi));
                 var glowArea=new RectangleF(r.Left,r.Bottom-glowHeight,r.Width,glowHeight);
                 using var glow=new System.Drawing.Drawing2D.LinearGradientBrush(glowArea,Color.FromArgb(0,light),Color.FromArgb(tint.HasValue?115:62,light),90f);
@@ -2513,29 +2539,44 @@ internal sealed class BrowserWindow : Form
                     Colors=[Color.FromArgb(0,light),Color.FromArgb(tint.HasValue?30:14,light),Color.FromArgb(tint.HasValue?115:62,light)],
                     Positions=[0f,.52f,1f]
                 };
-                e.Graphics.FillRectangle(glow,glowArea);
+                g.FillRectangle(glow,glowArea);
                 // Continuous light source beneath the glass, like the first prototype.
                 // Keep the band distinct from the soft reflected gradient above it.
                 float stripHeight=Math.Min(r.Height/4f,Math.Max(2f,3.5f*dpi));
                 using var strip=new SolidBrush(Color.FromArgb(tint.HasValue?205:150,light));
-                e.Graphics.FillRectangle(strip,r.Left,r.Bottom-stripHeight,r.Width,stripHeight);
+                g.FillRectangle(strip,r.Left,r.Bottom-stripHeight,r.Width,stripHeight);
                 float coreHeight=Math.Max(1f,dpi);
                 using var core=new SolidBrush(Color.FromArgb(tint.HasValue?215:160,MixTab(light,Color.White,.22f)));
-                e.Graphics.FillRectangle(core,r.Left,r.Bottom-stripHeight,r.Width,coreHeight);
+                g.FillRectangle(core,r.Left,r.Bottom-stripHeight,r.Width,coreHeight);
             }
-            finally { e.Graphics.Restore(saved); }
+            finally { g.Restore(saved); }
         }
         // Restrained upper glass highlight.
         if (!hc)
         {
             using var highlight=new Pen(Color.FromArgb(selected?88:46,255,255,255),Math.Max(1f,dpi));
-            e.Graphics.DrawLine(highlight,r.Left+radius,r.Top+1,r.Right-radius,r.Top+1);
+            g.DrawLine(highlight,r.Left+radius,r.Top+1,r.Right-radius,r.Top+1);
         }
-        var textBounds=Rectangle.Round(RectangleF.Inflate(r,-9*dpi,0));
+        var closeRect=GlassCloseBounds(bounds);
+        float markSize=Math.Min(r.Height*.48f,22*dpi);
+        var mark=new RectangleF(r.Left+7*dpi,r.Top+(r.Height-markSize)/2,markSize,markSize);
+        string glyph=tint.HasValue?(tint.Value.R==100?"▶":tint.Value.R==18?"W":tint.Value.R==201?"Я":"H"):"";
+        if(glyph.Length>0 && r.Width>80*dpi)
+        {
+            using var badge=new SolidBrush(glyph=="H"?Color.FromArgb(91,151,179):glyph=="▶"?Color.FromArgb(190,44,55):Color.FromArgb(44,63,60));
+            g.FillRectangle(badge,mark);
+            using var glyphFont=new Font("Segoe UI",10*SignatureHome.VisualScale(ClientSize.Width,ClientSize.Height,DeviceDpi),FontStyle.Bold);
+            TextRenderer.DrawText(g,glyph,glyphFont,Rectangle.Round(mark),Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
+        }
+        int left=(int)(glyph.Length>0&&r.Width>80*dpi?mark.Right+7*dpi:r.Left+7*dpi);
+        var textBounds=new Rectangle(left,bounds.Top,Math.Max(0,closeRect.Left-left),bounds.Height);
         using var tabFont=new Font("Segoe UI",11*SignatureHome.VisualScale(ClientSize.Width,ClientSize.Height,DeviceDpi));
-        TextRenderer.DrawText(e.Graphics,tabs.TabPages[e.Index].Text,tabFont,textBounds,ink,
-            TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
-        if ((e.State & DrawItemState.Focus)!=0) e.DrawFocusRectangle();
+        TextRenderer.DrawText(g,tabs.TabPages[index].Text,tabFont,textBounds,ink,
+            TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+        float cx=closeRect.Left+closeRect.Width/2f,cy=closeRect.Top+closeRect.Height/2f,k=Math.Max(3,4*dpi);
+        using var cross=new Pen(ink,Math.Max(1,dpi));
+        g.DrawLine(cross,cx-k,cy-k,cx+k,cy+k);
+        g.DrawLine(cross,cx-k,cy+k,cx+k,cy-k);
     }
     private async Task<CoreWebView2Environment> GetEnvironmentAsync()
     {
@@ -2581,8 +2622,8 @@ internal sealed class BrowserWindow : Form
         pane.SetRutubeCleanPreference(rutubeClean);
         pane.RutubeCleanPreferenceChanged += SetRutubeClean;
         page.Controls.Add(pane);
-        pane.CaptionChanged += caption => { if (!page.IsDisposed) { page.Text = caption; tabs.Invalidate(); } };
-        pane.TabMaterialChanged += () => { if (!page.IsDisposed && !tabs.IsDisposed) tabs.Invalidate(); };
+        pane.CaptionChanged += caption => { if (!page.IsDisposed) { page.Text = caption; glassRail.Invalidate(); } };
+        pane.TabMaterialChanged += () => { if (!page.IsDisposed && !glassRail.IsDisposed) glassRail.Invalidate(); };
         pane.BrowserMenuRequested += ShowSignatureMenu;
         pane.OpenInNewTab += href => AddTab(href);
         pane.EcoChanged += SyncAutoEco;
@@ -2594,9 +2635,11 @@ internal sealed class BrowserWindow : Form
         await pane.StartAsync(GetEnvironmentAsync, initialAddress);
         if (!closing && !page.IsDisposed && tabs.SelectedTab == page) pane.FocusAddress();
     }
-    private void CloseTab()
+    private void CloseTab() { if (tabs.SelectedTab is TabPage page) CloseTab(page); }
+    private void CloseTab(TabPage page)
     {
-        if (closing || tabs.SelectedTab is not TabPage page) return;
+        if (closing || !tabs.TabPages.Contains(page)) return;
+        var previous=tabs.SelectedTab;
         int selected = tabs.SelectedIndex;
         // Stop foreground work immediately, before tab selection changes.
         foreach (var pane in page.Controls.OfType<BrowserPane>()) pane.SetForeground(false);
@@ -2604,6 +2647,7 @@ internal sealed class BrowserWindow : Form
         page.Dispose();
         closedTabs++;
         if (tabs.TabCount == 0) AddTab();
+        else if (previous != page && previous != null && tabs.TabPages.Contains(previous)) tabs.SelectedTab=previous;
         else tabs.SelectedIndex = Math.Min(selected, tabs.TabCount - 1);
         SyncControls();
     }
