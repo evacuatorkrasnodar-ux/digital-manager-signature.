@@ -222,7 +222,7 @@ try {
  // A single smooth spline removes the lower shoulder kink; both ends
  // fade to zero so the existing circular rim joins remain intact.
  const lowerLeftOffset=()=>0;
- const lowerRightOffset=upperMonotoneProfile([[.65,0],[.70,.001],[.75,.007],[.80,.015],[.85,.023],[.90,.027],[.94,.024],[.96,.017],[.98,.007],[1,0]]);
+ const lowerRightOffset=upperMonotoneProfile([[.65,0],[.70,.001],[.75,.007],[.80,.015],[.85,.023],[.90,.027],[.94,.025],[.96,.020],[.98,.010],[.99,.004],[1,0]]);
  function lowerOffset(y,span,curve,isLeft){
   const t=(y-refY)/refR;
   if(t<=.65||span<1e-8||isLeft&&y>=bottomPetalY)return 0;
