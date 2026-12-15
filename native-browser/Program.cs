@@ -2442,7 +2442,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V239";
+        Text = "SEYVEO Browser — V240";
         FormBorderStyle=FormBorderStyle.None;
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
@@ -2783,7 +2783,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.SequenceEqual(new[] { "--selftest" })) return AddressPolicy.Test() == 0 && TrackerPolicy.Test() == 0 && ShieldNoticePolicy.Test() == 0 && SearchKeyboardPolicy.Test() == 0 && PressedSignature.Test() ? 0 : 1;
+        if (args.SequenceEqual(new[] { "--selftest" })) return AddressPolicy.Test() == 0 && TrackerPolicy.Test() == 0 && ShieldNoticePolicy.Test() == 0 && SearchKeyboardPolicy.Test() == 0 && PressedSignature.Test() && SilverMint.Test() ? 0 : 1;
         ApplicationConfiguration.Initialize();
         Application.Run(new BrowserWindow());
         return 0;
