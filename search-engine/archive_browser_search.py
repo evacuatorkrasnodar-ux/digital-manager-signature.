@@ -371,6 +371,57 @@ def ranking_selftest():
     assert domain_query("3.14") is None and domain_query("https://example.org") is None
     print("V216: 9 ranking checks passed")
 
+# V225: small explicit navigation directory, independent of the archive.
+# Registration is not crawling, a verified live page, or an archive capture.
+# Only exact names and domains match; never manufacture URLs from user input.
+_REGISTERED_SITES = (
+    ("https://telegram.org/", "Telegram", ("telegram", "телеграм", "telegram.org", "www.telegram.org")),
+    ("https://seyveo.com/", "SEYVEO · .com", ("seyveo", "сэйвео", "сейвео", "seyveo.com", "www.seyveo.com")),
+    ("https://seyveo.ru/", "SEYVEO · .ru", ("seyveo", "сэйвео", "сейвео", "seyveo.ru", "www.seyveo.ru")),
+)
+
+def registered_sites(query):
+    key = " ".join(query.casefold().split())
+    return [{"url":url, "label":label, "snippet":url,
+             "archive":False, "archive_kind":"registered", "partial":False,
+             "registration_source":"curated_directory"}
+            for url,label,aliases in _REGISTERED_SITES if key in aliases]
+
+def merge_registered(query, rows):
+    if os.environ.get("SEYVEO_REGISTERED_SITES") == "0":
+        return rows
+    registered = registered_sites(query)
+    if not registered:
+        return rows
+    # Prefer the directory card for the exact same root; retain other pages.
+    seen = {r["url"].rstrip("/") for r in registered}
+    return (registered + [r for r in rows if r["url"].rstrip("/") not in seen])[:20]
+
+def registered_selftest():
+    assert [r["url"] for r in registered_sites(" ТЕЛЕГРАМ ")] == ["https://telegram.org/"]
+    assert len(registered_sites("SEYVEO")) == 2
+    assert registered_sites("seyveo.ru")[0]["url"] == "https://seyveo.ru/"
+    assert registered_sites("telegram.org.evil.example") == []
+    assert registered_sites("telegram новости") == []
+    assert registered_sites("https://telegram.org/") == []
+    assert all(not r["archive"] and r["archive_kind"] == "registered" for r in registered_sites("seyveo"))
+    old = os.environ.pop("SEYVEO_REGISTERED_SITES", None)
+    try:
+        archived = {"url":"https://telegram.org/news","archive":True}
+        duplicate = {"url":"https://telegram.org","archive":True}
+        rows = merge_registered("telegram", [duplicate,archived])
+        assert len(rows) == 2 and rows[-1] == archived
+        assert merge_registered("обычный запрос", [archived]) == [archived]
+        assert len(merge_registered("seyveo", [{"url":f"https://example.org/{i}"} for i in range(20)])) == 20
+        os.environ["SEYVEO_REGISTERED_SITES"] = "0"
+        assert merge_registered("telegram", [archived]) == [archived]
+    finally:
+        if old is None:
+            os.environ.pop("SEYVEO_REGISTERED_SITES", None)
+        else:
+            os.environ["SEYVEO_REGISTERED_SITES"] = old
+    print("V225: 11 registered directory checks passed")
+
 def archive_search(base, query, *, allow_correction=True):
     base = Path(base)
     catalog = base / "FineWebCatalogV165" / "url-metadata.sqlite"
@@ -432,6 +483,8 @@ def archive_search(base, query, *, allow_correction=True):
             result = promote_navigation(query, result, lambda domain: archive_search(base, domain))
         if os.environ.get("SEYVEO_HOST_DIVERSITY") != "0":
             result = diversify_results(query, result)
+    if os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy":
+        result = merge_registered(query, result)
     response = {"status": "ok" if result else "empty", "results": result,
                 "archive_mode": True, "available_indexes": available}
     if allow_correction and os.environ.get("SEYVEO_ARCHIVE_CORRECTION") != "0" and os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy":
@@ -445,6 +498,7 @@ def selftest(base):
     diversity_selftest()
     navigation_selftest()
     correction_selftest()
+    registered_selftest()
     with tempfile.TemporaryDirectory() as empty:
         assert archive_search(empty, "test")["status"] == "unconfigured"
     wiki = archive_search(base, "Россия")
@@ -488,6 +542,7 @@ if __name__ == "__main__":
             diversity_selftest()
             navigation_selftest()
             correction_selftest()
+            registered_selftest()
             sys.exit(0)
         if sys.argv[1:] == ["--selftest"]:
             selftest(base)
