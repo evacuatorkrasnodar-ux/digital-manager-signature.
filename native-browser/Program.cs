@@ -198,7 +198,10 @@ internal static class CleanPolicy
             sheet.remove();
             return "restored";
           }
-          if (action !== "hide" || marked.length || sheet) return "unknown";
+          if (action !== "hide") return "unknown";
+          if (marked.length === 1 && sheet && sheet.tagName === "STYLE" &&
+              getComputedStyle(marked[0]).display === "none") return "hidden";
+          if (marked.length || sheet) return "unknown";
           const norm = s => (s || "").trim().replace(/\s+/g," ").toLowerCase();
           const buttons = Array.from(document.querySelectorAll('button,[role="button"],input[type="button"]'));
           if (buttons.length > 2000) return "unknown";
@@ -258,6 +261,75 @@ internal sealed class BrowserPane : UserControl
     private bool ready;
     private bool consentBusy;
     private long consentGeneration;
+    private bool rememberBmwClean;
+    private bool cleanWasHidden;
+    private CancellationTokenSource? cleanSchedule;
+    internal event Action<bool>? BmwCleanPreferenceChanged;
+    internal void SetBmwCleanPreference(bool enabled)
+    {
+        if (rememberBmwClean == enabled) return;
+        rememberBmwClean = enabled;
+        CancelCleanSchedule();
+        ScheduleClean();
+    }
+    private void CancelCleanSchedule()
+    {
+        var old = cleanSchedule;
+        cleanSchedule = null;
+        old?.Cancel();
+    }
+    private void ScheduleClean()
+    {
+        if ((!rememberBmwClean && !cleanWasHidden) || closing || !ready || !foreground ||
+            !Visible || navigating || showingResults || cleanSchedule != null) return;
+        string expected;
+        try { expected = view.CoreWebView2.Source; }
+        catch { return; }
+        if (!AddressPolicy.Allowed(expected, out var u) || u.GetLeftPart(UriPartial.Authority) != "https://www.bmw.ru") return;
+        long generation = consentGeneration;
+        var owner = new CancellationTokenSource();
+        cleanSchedule = owner;
+        _ = RunRememberedClean(expected, generation, owner);
+    }
+    private async Task RunRememberedClean(string expected, long generation, CancellationTokenSource owner)
+    {
+        bool restoreAfterCancel = false;
+        try
+        {
+            foreach (int delay in new[] { 350, 1000, 2000, 4000 })
+            {
+                await Task.Delay(delay, owner.Token);
+                if (cleanSchedule != owner || owner.IsCancellationRequested || !ConsentCurrent(expected, generation)) return;
+                if (consentBusy) continue;
+                bool restore = !rememberBmwClean;
+                consentBusy = true;
+                try
+                {
+                    string raw = await view.CoreWebView2.ExecuteScriptAsync(CleanPolicy.Build(expected, restore));
+                    if (!ConsentCurrent(expected, generation)) return;
+                    string? result = raw.Length <= 100 ? JsonSerializer.Deserialize<string>(raw) : null;
+                    if (result == "hidden") { cleanWasHidden = true; restoreAfterCancel = !rememberBmwClean; }
+                    if (result is "restored" or "not-hidden") cleanWasHidden = false;
+                    if (cleanSchedule != owner || owner.IsCancellationRequested) return;
+                    if (result == "hidden")
+                    {
+                        status.Text = "Shield Clean: баннер BMW свёрнут визуально.";
+                        return;
+                    }
+                    if (restore) return;
+                }
+                finally { consentBusy = false; }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch { /* Leave unrecognized pages intact. */ }
+        finally
+        {
+            if (cleanSchedule == owner) cleanSchedule = null;
+            owner.Dispose();
+            if (restoreAfterCancel && !rememberBmwClean && !closing) ScheduleClean();
+        }
+    }
     private bool autoConsentEnabled;
     private long autoConsentHandled = -1;
     private CancellationTokenSource? consentSchedule;
@@ -415,6 +487,7 @@ internal sealed class BrowserPane : UserControl
     }
     internal async Task CleanBannerAsync(bool restore)
     {
+        CancelCleanSchedule();
         CancelAutoConsent();
         if (consentBusy || !ready || closing || !foreground || navigating || showingResults) return;
         consentBusy = true;
@@ -429,13 +502,15 @@ internal sealed class BrowserPane : UserControl
                 return;
             }
             if (!restore && MessageBox.Show(this,
-                "Свернуть уведомление BMW только визуально? Это не отказ от cookie. Сайт указывает, что дальнейшее использование означает согласие; Shield блокирует лишь известные запросы. Оригинал можно вернуть через меню Cookie.",
+                "Свернуть уведомление BMW и запомнить выбор для всех страниц www.bmw.ru? Это только визуальное скрытие, не отказ от cookie. Сайт считает дальнейшее использование согласием. Отменить можно в меню Cookie.",
                 "SEYVEO Shield Clean", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
             if (!ConsentCurrent(expected, generation)) return;
             autoConsentHandled = generation;
             string raw = await view.CoreWebView2.ExecuteScriptAsync(CleanPolicy.Build(expected, restore));
             if (!ConsentCurrent(expected, generation)) return;
             string? result = raw.Length <= 100 ? JsonSerializer.Deserialize<string>(raw) : null;
+            if (result == "hidden") { cleanWasHidden = true; BmwCleanPreferenceChanged?.Invoke(true); }
+            if (restore) { if (result is "restored" or "not-hidden") cleanWasHidden = false; BmwCleanPreferenceChanged?.Invoke(false); }
             status.Text = result switch {
                 "hidden" => "Shield Clean: баннер скрыт визуально. Согласие не отправлено. Вернуть: меню Cookie.",
                 "restored" => "Shield Clean: оригинальный баннер возвращён.",
@@ -614,6 +689,7 @@ internal sealed class BrowserPane : UserControl
         }
         if (!active)
         {
+            CancelCleanSchedule();
             CancelAutoConsent();
             // Explicitly hide the control before its parent TabPage is hidden.
             view.Visible = false;
@@ -699,9 +775,11 @@ internal sealed class BrowserPane : UserControl
         view.Visible = ready && foreground;
         SyncButtons();
         ScheduleAutoConsent();
+        ScheduleClean();
     }
     private void ShowResults()
     {
+        CancelCleanSchedule();
         CancelAutoConsent();
         showingResults = true;
         if (autoEco) SetAutoEco(false);
@@ -836,7 +914,7 @@ internal sealed class BrowserPane : UserControl
         address.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; NavigateInput(); } };
         SyncButtons();
     }
-    internal void OnTabActivated() => ScheduleAutoConsent();
+    internal void OnTabActivated() { ScheduleAutoConsent(); ScheduleClean(); }
     internal void FocusAddress()
     {
         if (closing || IsDisposed) return;
@@ -861,6 +939,7 @@ internal sealed class BrowserPane : UserControl
         {
             closing = true;
             ready = false;
+            CancelCleanSchedule();
             CancelAutoConsent();
             CancelSearch();
             searchClient.Dispose();
@@ -896,6 +975,7 @@ internal sealed class BrowserPane : UserControl
                     status.Text = "Переход заблокирован: разрешены HTTPS-адреса сайтов.";
                     return;
                 }
+                CancelCleanSchedule();
                 CancelAutoConsent();
                 consentGeneration++;
                 navigating = true;
@@ -911,15 +991,16 @@ internal sealed class BrowserPane : UserControl
                 EcoChanged?.Invoke();
                 if (!showingResults) status.Text = e.IsSuccess ? "Страница загружена." : "Ошибка загрузки: " + e.WebErrorStatus;
                 SyncButtons();
-                if (e.IsSuccess) ScheduleAutoConsent();
+                if (e.IsSuccess) { ScheduleAutoConsent(); ScheduleClean(); }
             };
             core.SourceChanged += (_, _) =>
             {
+                CancelCleanSchedule();
                 CancelAutoConsent();
                 consentGeneration++;
                 if (autoEco) SetAutoEco(false);
                 if (!showingResults && AddressPolicy.Allowed(core.Source, out _)) address.Text = core.Source;
-                if (!navigating) ScheduleAutoConsent();
+                if (!navigating) { ScheduleAutoConsent(); ScheduleClean(); }
             };
             core.HistoryChanged += (_, _) => { if (!closing) SyncButtons(); };
             core.DocumentTitleChanged += (_, _) => { if (!closing && !showingResults) UpdateCaption(core.DocumentTitle); };
@@ -1002,6 +1083,42 @@ internal sealed class BrowserWindow : Form
     private readonly ContextMenuStrip cookieMenu = new();
     private readonly ToolStripMenuItem cookieAutoItem = new("Авто cookie — отклонять необязательные") { CheckOnClick = false };
     private bool cookieAuto;
+    private bool bmwClean;
+    private readonly ToolStripMenuItem bmwCleanItem = new("Автосворачивание BMW (визуально)");
+    private static string BmwCleanPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "SEYVEO", "NativeBrowserV178", "bmw-clean-preference.txt");
+    private static bool LoadBmwClean()
+    {
+        try
+        {
+            var f = new FileInfo(BmwCleanPath);
+            return f.Exists && f.Length <= 16 && File.ReadAllText(f.FullName) == "hide";
+        }
+        catch { return false; }
+    }
+    private void SetBmwClean(bool enabled)
+    {
+        bmwClean = enabled;
+        bmwCleanItem.Checked = enabled;
+        foreach (var pane in AllPanes()) pane.SetBmwCleanPreference(enabled);
+        try
+        {
+            string path = BmwCleanPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try { File.WriteAllText(temp, enabled ? "hide" : "off"); File.Move(temp, path, true); }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+        catch { MessageBox.Show(this, "Выбор действует в этой сессии, но сохранить его не удалось. При следующем запуске проверьте настройку."); }
+    }
+    private void ToggleBmwClean()
+    {
+        if (bmwClean) { SetBmwClean(false); return; }
+        if (MessageBox.Show(this, "Сворачивать баннеры www.bmw.ru при переходах? Это только внешний вид, не отказ от cookie. Сайт считает дальнейшее использование согласием.",
+            "SEYVEO Shield Clean", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == DialogResult.OK)
+            SetBmwClean(true);
+    }
     private static string CookieSettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "SEYVEO", "NativeBrowserV178", "cookie-preference.txt");
@@ -1166,7 +1283,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V192";
+        Text = "SEYVEO Browser — V193";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -1194,6 +1311,9 @@ internal sealed class BrowserWindow : Form
         eco.Click += async (_, _) => await SleepBackground();
         autoEcoButton.Click += (_, _) => ToggleAutoEco();
         protection.Click += (_, _) => SelectedPane?.ShowProtection();
+        bmwClean = LoadBmwClean();
+        bmwCleanItem.Checked = bmwClean;
+        bmwCleanItem.Click += (_, _) => ToggleBmwClean();
         cookieAuto = LoadCookiePreference();
         cookieAutoItem.Checked = cookieAuto;
         consent.Text = cookieAuto ? "Cookie ✓" : "Cookie";
@@ -1203,10 +1323,11 @@ internal sealed class BrowserWindow : Form
         cookieMenu.Items.Add(new ToolStripMenuItem("Проверить баннер вручную", null,
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ShowConsentAsync(); }));
         cookieMenu.Items.Add(new ToolStripSeparator());
+        cookieMenu.Items.Add(bmwCleanItem);
         cookieMenu.Items.Add(new ToolStripMenuItem("Свернуть баннер BMW (без нажатия)", null,
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(false); }));
         cookieMenu.Items.Add(new ToolStripMenuItem("Вернуть оригинальный баннер", null,
-            async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(true); }));
+            async (_, _) => { SetBmwClean(false); if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(true); }));
         cookieMenu.Items.Add(new ToolStripSeparator());
         cookieMenu.Items.Add(new ToolStripMenuItem("Сбросить cookie этого сайта", null,
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ResetSiteCookiesAsync(); }));
@@ -1259,6 +1380,8 @@ internal sealed class BrowserWindow : Form
         var page = new TabPage("Новая вкладка");
         var pane = new BrowserPane();
         pane.SetAutoConsent(cookieAuto);
+        pane.SetBmwCleanPreference(bmwClean);
+        pane.BmwCleanPreferenceChanged += SetBmwClean;
         page.Controls.Add(pane);
         pane.CaptionChanged += caption => { if (!page.IsDisposed) page.Text = caption; };
         pane.OpenInNewTab += href => AddTab(href);
