@@ -61,7 +61,7 @@
  window.addEventListener('pagehide',()=>{
   suggestionsOptIn=false;syncPrivacy();hideSuggestions();
   // V145: detach old owners before abort so late replies cannot update a restored page.
-  if(searchRequest){const old=searchRequest;searchRequest=null;old.abort();button.disabled=false;status.textContent='Поиск прерван. Повторите запрос.'}
+  if(searchRequest){const old=searchRequest;searchRequest=null;old.abort();button.disabled=false;if(homeButton)homeButton.disabled=false;status.textContent='Поиск прерван. Повторите запрос.'}
   capabilityDirty=true;pauseCapabilities();
   if(aiRequest){const old=aiRequest;aiRequest=null;old.abort();aiAnswer.textContent='Запрос прерван. Проверьте доступный лимит.';budgetKnown=false;syncAiButton()}
  });
@@ -93,7 +93,11 @@
  }
  // V142: retain unchanged result DOM, including focused links.
  // The snapshot includes only bounded, validated display fields.
+ const shell=document.querySelector('.shell'),homeButton=document.querySelector('#search-home');
  let renderedKey=null;
+ function setSearchLayout(active){
+  shell?.classList.toggle('is-searching',active);
+ }
  function render(rows,archivedMode=false){
   const view=[];
   for(const row of rows.slice(0,20)){
@@ -139,9 +143,19 @@
   if(archiveMode){aiPanel.hidden=true;aiAnswer.textContent='';aiSources.replaceChildren()}
   else{capabilityDirty=true;capabilities()}
  });
+ homeButton?.addEventListener('click',()=>{
+  if(button.disabled||aiRequest)return;
+  hideSuggestions();query.value='';render([]);setSearchLayout(false);
+  aiAnswer.textContent='';aiSources.replaceChildren();
+  status.textContent=archiveMode?'Архив: каталог адресов и сохранённые статьи.':'Поиск по собственной базе SEYVEO. Предварительная версия.';
+  window.scrollTo(0,0);query.focus();
+ });
  form.addEventListener('submit',async e=>{
   e.preventDefault();hideSuggestions();const q=query.value.trim();if(!q||button.disabled)return;
-  button.disabled=true;status.textContent='Поиск…'+(results.childElementCount?' Пока показаны предыдущие результаты.':'');
+  const wasSearching=shell?.classList.contains('is-searching');
+  setSearchLayout(true);
+  if(!wasSearching)window.scrollTo(0,0);
+  button.disabled=true;if(homeButton)homeButton.disabled=true;status.textContent='Поиск…'+(results.childElementCount?' Пока показаны предыдущие результаты.':'');
   let timedOut=false;
   const controller=new AbortController(),timer=setTimeout(()=>{timedOut=true;controller.abort()},8000);
   searchRequest=controller;
@@ -156,7 +170,7 @@
    }else if(response.ok&&data?.status==='empty'){render([]);status.textContent=messages.empty}
    else showSearchFailure(searchFailure(response.status,data?.status));
   }catch{if(searchRequest===controller&&(!controller.signal.aborted||timedOut))showSearchFailure(searchFailure(0,null,{timedOut,offline:!localSuggestions&&navigator.onLine===false}))}
-  finally{clearTimeout(timer);if(searchRequest===controller){searchRequest=null;button.disabled=false}}
+  finally{clearTimeout(timer);if(searchRequest===controller){searchRequest=null;button.disabled=false;if(homeButton)homeButton.disabled=false}}
  });
  const aiPanel=document.querySelector('#free-ai'),aiButton=document.querySelector('#ask-ai'),aiBudget=document.querySelector('#ai-budget'),aiAnswer=document.querySelector('#ai-answer'),aiSources=document.querySelector('#ai-sources');
  let budgetKnown=false,budgetRemaining=0;
