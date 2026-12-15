@@ -9,6 +9,7 @@ from index import search, _layout_candidate, _one_edit
 import archive_quality_v227 as quality
 from article_quality_v229 import ranked as deep_rank
 import article_index_v231 as deep231
+import result_quality_v232 as cleanup
 
 
 # V216: cross-corpus ordering uses visible lexical evidence, not incomparable BM25 scores.
@@ -596,6 +597,9 @@ def archive_search(base, query, *, allow_correction=True):
         metadata = quality.filter_explicit(query, metadata)
         if not domain_query(query):
             metadata = quality.rank_metadata(query, metadata)
+        if deep_mode and not domain_query(query) and not navigation_domain(query):
+            metadata = cleanup.rank_paths(query, metadata)
+            metadata = cleanup.cap_results(query, metadata)
         result = merge_results(query, articles, metadata)
         host = domain_query(query)
         if host:
@@ -606,6 +610,9 @@ def archive_search(base, query, *, allow_correction=True):
             result = diversify_results(query, result)
         if not host and not navigation_domain(query):
             result = quality.reserve_article(query, result, articles)
+            if deep_mode:
+                result = cleanup.prune_incidental(query, result)
+                result = cleanup.cap_results(query, result)
     if os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy":
         result = merge_registered(query, result)
     response = {"status": "ok" if result else "empty", "results": result,
@@ -627,6 +634,7 @@ def selftest(base):
     registered_selftest()
     url_evidence_selftest()
     quality.selftest()
+    cleanup.selftest()
     with tempfile.TemporaryDirectory() as empty:
         assert archive_search(empty, "test")["status"] == "unconfigured"
     wiki = archive_search(base, "Россия")
