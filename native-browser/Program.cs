@@ -848,7 +848,7 @@ internal sealed class BrowserWindow : Form
     private bool autoBusy;
     private readonly Button consent = new() { Text = "Cookie", Width = 85, Height = 34, AccessibleName = "Настройки cookie" };
     private readonly ContextMenuStrip cookieMenu = new();
-    private readonly ToolStripMenuItem cookieAutoItem = new("Авто cookie") { CheckOnClick = false };
+    private readonly ToolStripMenuItem cookieAutoItem = new("Авто cookie — отклонять необязательные") { CheckOnClick = false };
     private bool cookieAuto;
     private static string CookieSettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -865,6 +865,13 @@ internal sealed class BrowserWindow : Form
     private void ToggleCookieAuto()
     {
         bool next = !cookieAuto;
+        if (!next)
+        {
+            cookieAuto = false;
+            cookieAutoItem.Checked = false;
+            consent.Text = "Cookie";
+            foreach (var pane in AllPanes()) pane.SetAutoConsent(false);
+        }
         try
         {
             string path = CookieSettingsPath;
