@@ -337,8 +337,9 @@ internal static class CleanPolicy
           const visible = el => el.isConnected && el.getClientRects().length > 0 &&
               getComputedStyle(el).visibility === "visible" &&
               getComputedStyle(el).display !== "none";
-          const accepts = buttons.filter(b => visible(b) &&
+          let accepts = buttons.filter(b => visible(b) &&
               (norm(b.innerText || b.value) === rule.button || (rutube && norm(b.innerText || b.value) === "ok")));
+          if (rutube) accepts = accepts.filter(b => !accepts.some(other => other !== b && other.contains(b)));
           if (!accepts.length) return "no-button";
           if (!rutube && accepts.length !== 1) return "ambiguous";
           if (rutube && accepts.length > 30) return "ambiguous";
@@ -352,17 +353,28 @@ internal static class CleanPolicy
                 !rule.phrases.every(p => t.includes(p))) continue;
             if (rutube) rutubeStage = Math.max(rutubeStage, 1);
             const controls = el.querySelectorAll('button,[role="button"],input,select,textarea');
-            if (Array.from(controls).some(control => control !== accept &&
-                !(rutube && accept.contains(control) && !control.matches("input,select,textarea")))) continue;
-            if (rutube && el.querySelector("video,audio,iframe,form,[contenteditable=true]")) continue;
+            if (!rutube && Array.from(controls).some(control => control !== accept)) continue;
             if (rutube) {
-              // One known privacy link at most; no unrelated navigation.
-              const links = Array.from(el.querySelectorAll("a[href]"));
-              if (links.length > 1 || links.some(a => norm(a.innerText) !== "соглашаетесь на их обработку" &&
-                  norm(a.innerText) !== "соглашаетесь на их обработку.")) continue;
-              const plain = t.replace(/[.,—:;!?-]/g," ").replace(/\s+/g," ").trim();
-              if (!/^собираем cookie оставаясь на rutube вы соглашаетесь на их обработку отключить можно в настройках браузера (ок|ok)$/.test(plain)) continue;
+              // Match the exact notice text, independent of DOM ordering of its OK button.
+              const compact = v => norm(v).replace(/[\s.,—:;!?\-\u200b\u200c\u200d\u2060\uFEFF]/g,"");
+              const body = "собираемcookieоставаясьнаrutubeвысоглашаетесьнаихобработкуотключитьможновнастройкахбраузера";
+              const plain = compact(t);
+              const label = compact(accept.innerText || accept.value);
+              if (!["ок","ok"].includes(label)) continue;
+              let exact = plain === body && accept.matches('input[type="button"]');
+              for (let at = plain.indexOf(label); at >= 0; at = plain.indexOf(label, at+1)) {
+                if (plain.slice(0,at) + plain.slice(at+label.length) === body) { exact = true; break; }
+              }
+              if (!exact) continue;
               rutubeStage = Math.max(rutubeStage, 2);
+              if (el.querySelector("video,audio,iframe,form,[contenteditable],object,embed")) continue;
+              const privacy = a => compact(a.innerText) === "соглашаетесьнаихобработку";
+              const links = Array.from(el.querySelectorAll("a[href]"));
+              if (links.length > 1 || links.some(a => !privacy(a))) continue;
+              if (Array.from(controls).some(control => control !== accept &&
+                  !(accept.contains(control) && !control.matches("input,select,textarea")) &&
+                  !(control.matches('[role="button"]') && control.closest("a[href]") && privacy(control.closest("a[href]"))))) continue;
+              rutubeStage = Math.max(rutubeStage, 3);
             }
             if (shop && Array.from(el.querySelectorAll("a")).some(link =>
                 link !== accept && norm(link.innerText) !== "подробнее о cookie-файлах")) continue;
@@ -374,7 +386,7 @@ internal static class CleanPolicy
             if (rutube) {
               if (r.height > Math.min(220, window.innerHeight * 0.4) || r.bottom < window.innerHeight * 0.65 ||
                   r.top < window.innerHeight * 0.5 || r.bottom > window.innerHeight + 8) continue;
-              rutubeStage = Math.max(rutubeStage, 3);
+              rutubeStage = Math.max(rutubeStage, 4);
               // The visible card may be static inside a positioned overlay.
               // Never hide the positioning ancestor; hide only the exact card.
               let wrapper = el, positioned = false;
@@ -388,7 +400,7 @@ internal static class CleanPolicy
             break;
           }
           }
-          if (!candidate) return rutube ? ["rutube-text","rutube-controls","rutube-size","rutube-position"][rutubeStage] : "structure";
+          if (!candidate) return rutube ? ["rutube-text","rutube-order","rutube-controls","rutube-size","rutube-position"][rutubeStage] : "structure";
           const css = document.createElement("style");
           css.id = id;
           css.textContent = cssText;
@@ -651,7 +663,7 @@ internal sealed class BrowserPane : UserControl
         {
             if (cleanSchedule == owner && !owner.IsCancellationRequested &&
                 ConsentCurrent(expected, generation) && WantsClean(expected) &&
-                lastResult is "structure" or "ambiguous" or "css-blocked" or "rutube-text" or "rutube-controls" or "rutube-size" or "rutube-position")
+                lastResult is "structure" or "ambiguous" or "css-blocked" or "rutube-text" or "rutube-order" or "rutube-controls" or "rutube-size" or "rutube-position")
                 status.Text = "Shield Clean: " + CleanDiagnostic(lastResult);
             if (cleanSchedule == owner) cleanSchedule = null;
             owner.Dispose();
@@ -821,7 +833,8 @@ internal sealed class BrowserPane : UserControl
         "ambiguous" => "Неоднозначная структура; ничего не скрыто.",
         "structure" => "Кнопка найдена, но контейнер не распознан.",
         "rutube-text" => "RUTUBE: не совпал текст уведомления.",
-        "rutube-controls" => "RUTUBE: не совпал состав уведомления.",
+        "rutube-order" => "RUTUBE: полный текст карточки отличается от ожидаемого.",
+        "rutube-controls" => "RUTUBE: внутри карточки найдены дополнительные элементы.",
         "rutube-size" => "RUTUBE: не совпали размеры или положение карточки.",
         "rutube-position" => "RUTUBE: не найден позиционированный контейнер.",
         "css-blocked" => "Сайт не позволил применить визуальное скрытие.",
@@ -2077,7 +2090,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V210";
+        Text = "SEYVEO Browser — V211";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
