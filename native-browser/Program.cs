@@ -1120,6 +1120,7 @@ internal sealed class BrowserPane : UserControl
         bool changed = foreground != active;
         foreground = active;
         if (closing || IsDisposed) return;
+        home.SetOriginalForeground(active);
         if (changed)
         {
             foregroundEpoch++;
@@ -1261,7 +1262,7 @@ internal sealed class BrowserPane : UserControl
     internal bool IsArchiveSearchEnabled() => archive.Checked;
     internal void ToggleArchiveSearch() => archive.Checked = !archive.Checked;
     internal event Action<Control>? BrowserMenuRequested;
-    internal void RefreshSignatureHome() => home.Invalidate();
+    internal void RefreshSignatureHome() => home.ReloadOriginalFrame();
     private sealed record SearchResultRow(string Title, string Source, string Address, string Snippet, string? Href)
     {
         public override string ToString() => Title + " — " + Source + " — " + Address;
@@ -1528,21 +1529,17 @@ internal sealed class BrowserPane : UserControl
         status.BackColor = SignatureHome.Chrome;
         status.ForeColor = SignatureHome.Ink;
         status.Padding = new Padding(10,0,6,0);
-        // Same cached Silver Orbit image continues behind the native bottom dock.
-        // On real websites/results the navigation strip remains a flat light surface.
-        dockHost.Paint+=(_,e)=>{if(home.Visible&&!SystemInformation.HighContrast)SignatureHome.DrawBackdropFor(e.Graphics,dockHost,this);};
-        bar.Paint+=(_,e)=>{if(home.Visible&&!SystemInformation.HighContrast)SignatureHome.DrawBackdropFor(e.Graphics,bar,this);};
+        // The original CSS is rendered by the local home view; the native dock stays light.
         void SyncDockMaterial()
         {
-            bool isHome=home.Visible&&!SystemInformation.HighContrast;
             Color surface=SignatureHome.Chrome;
             Color ink=SystemInformation.HighContrast?SystemColors.ControlText:SignatureHome.Ink;
             dockHost.BackColor=bar.BackColor=status.BackColor=surface;
-            capsule.BackColor=isHome?Color.Transparent:surface;
+            capsule.BackColor=surface;
             status.ForeColor=ink;
             foreach(var b in new[]{back,forward,go,dockMenu})
             {
-                b.BackColor=isHome?Color.Transparent:surface;
+                b.BackColor=surface;
                 b.ForeColor=ink;
                 b.FlatAppearance.MouseOverBackColor=Color.FromArgb(225,239,235);
                 b.FlatAppearance.MouseDownBackColor=Color.FromArgb(205,226,220);
@@ -1614,6 +1611,7 @@ internal sealed class BrowserPane : UserControl
         started = true;
         getEnvironment = environmentProvider;
         SyncButtons();
+        if(initialAddress==null)home.ConfigureOriginal(environmentProvider);
         if (initialAddress != null && AddressPolicy.Allowed(initialAddress, out var uri))
         {
             address.Text = uri.AbsoluteUri;
@@ -1761,6 +1759,7 @@ internal sealed class BrowserPane : UserControl
     private async Task NavigateSite(Uri uri)
     {
         if (closing || getEnvironment == null || initializing != null) return;
+        home.SetOriginalForeground(false);
         ShowWeb();
         if (!ready)
         {
@@ -2428,7 +2427,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V230";
+        Text = "SEYVEO Browser — V231";
         FormBorderStyle=FormBorderStyle.None;
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
