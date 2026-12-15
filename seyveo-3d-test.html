@@ -779,9 +779,9 @@ try {
   vec2 seam=svVelvetSeams(localPos.y);
   float rightGap=abs(seam.y-localPos.x),leftGap=abs(localPos.x-seam.x);
   float fade=smoothstep(.02,.24,abs(n.z));
-  float cast=fade*(.53*exp(-rightGap/.075)+.22*exp(-leftGap/.052));
+  float seamShadow=fade*(.53*exp(-rightGap/.075)+.22*exp(-leftGap/.052));
   vec3 body=vec3(.024,.105,.093)+vec3(.17,.33,.31)*key+vec3(.010,.060,.053)*soft+vec3(.030,.120,.105)*lower;
-  return body*(1.0-clamp(cast,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
+  return body*(1.0-clamp(seamShadow,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
   vec3 n=normalize(localPos);
@@ -986,7 +986,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-depth-v5';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-depth-v5-fix1';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1070,7 +1070,7 @@ try {
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
     '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.09);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-depth-v5-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-depth-v5-fix1-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
