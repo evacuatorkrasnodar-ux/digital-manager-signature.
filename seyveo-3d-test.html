@@ -235,11 +235,12 @@ try {
   const a=clamp(bottomJoin(y,upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta),bottomRight)+lowerOffset(y,span,lowerRightOffset,false),-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
-  const d=-1+(rawD+1)*smooth((bottomPetalY-y)/18);
+  const d=-1+(rawD+1)*smooth((bottomPetalY-y)/32);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
-  const c=d+Math.min(.045,gap*.14)*taper;
-  const b=a-Math.min(.050,gap*.14);
+  const lowerLip=1-.65*smooth(((y-refY)/refR-.60)/.38);
+  const c=d+Math.min(.045,gap*.14)*taper*lowerLip;
+  const b=a-Math.min(.050,gap*.14)*lowerLip;
   return [lo,toX(d),toX(c),toX(b),toX(a),hi];
  }
  // Validate actual cubic profiles before generating the meshes.
