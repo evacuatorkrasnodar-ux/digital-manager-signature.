@@ -133,7 +133,7 @@ def members(blob, stats):
         rest=decoder.unused_data
         yield raw
 
-def metadata(h):
+def metadata(h, allow_http=False):
     if h.get("warc-type")!="conversion" or "warc-truncated" in h:
         return None
     url=h.get("warc-target-uri","")
@@ -141,7 +141,7 @@ def metadata(h):
         return None
     try:
         p=urlsplit(url)
-        if p.scheme!="https" or not p.hostname or p.username or p.password or p.query or p.fragment or p.port not in (443,None):
+        if p.scheme not in (("http","https") if allow_http else ("https",)) or not p.hostname or p.username or p.password or p.query or p.fragment or p.port not in ((80,None) if p.scheme=="http" else (443,None)):
             return None
         # Avoid common private/account endpoints and opaque identifier paths.
         path=unquote(p.path)
@@ -193,7 +193,7 @@ def scan(blob,path,urls,texts):
         stats["error"]=str(exc)
     return stats
 
-def save(folder,name,rows):
+def save(folder,name,rows,allow_http_archive_metadata=False):
     if not rows:
         return {"documents":0}
     source=folder/(name+".jsonl")
@@ -201,7 +201,7 @@ def save(folder,name,rows):
         for row in rows.values():
             f.write(json.dumps(row,ensure_ascii=False)+"\n")
     db=folder/(name+".sqlite")
-    build(str(db),source)
+    build(str(db),source,allow_http_archive_metadata=allow_http_archive_metadata)
     with closing(sqlite3.connect(db)) as conn:
         assert conn.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
         assert conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0]==len(rows)
