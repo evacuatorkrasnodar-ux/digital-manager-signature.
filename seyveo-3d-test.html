@@ -769,6 +769,143 @@ try {
   if(t<=1.0000000)return mix(vec2(0.0610179,0.1906411),vec2(0.0000000,0.0000000),clamp(t*32.0-31.0,0.0,1.0));
   return vec2(0.0);
  }
+
+ // V6: robust smooth color fit from the high-resolution ceramic reference.
+ // No raster, texture, additional draw pass, or geometry change.
+ vec2 svFitSeams(float yy){
+  float t=clamp((1.0-yy)*.5,0.0,1.0);
+  if(t<=0.02153)return mix(vec2(0.00000,0.00000),vec2(-0.25598,-0.03589),clamp((t-0.00000)/0.02153,0.0,1.0));
+  if(t<=0.05742)return mix(vec2(-0.25598,-0.03589),vec2(-0.42584,-0.20574),clamp((t-0.02153)/0.03589,0.0,1.0));
+  if(t<=0.10526)return mix(vec2(-0.42584,-0.20574),vec2(-0.56459,-0.33014),clamp((t-0.05742)/0.04785,0.0,1.0));
+  if(t<=0.15311)return mix(vec2(-0.56459,-0.33014),vec2(-0.66029,-0.39713),clamp((t-0.10526)/0.04785,0.0,1.0));
+  if(t<=0.21292)return mix(vec2(-0.66029,-0.39713),vec2(-0.73445,-0.42584),clamp((t-0.15311)/0.05981,0.0,1.0));
+  if(t<=0.27273)return mix(vec2(-0.73445,-0.42584),vec2(-0.77033,-0.38756),clamp((t-0.21292)/0.05981,0.0,1.0));
+  if(t<=0.33254)return mix(vec2(-0.77033,-0.38756),vec2(-0.77512,-0.26077),clamp((t-0.27273)/0.05981,0.0,1.0));
+  if(t<=0.39234)return mix(vec2(-0.77512,-0.26077),vec2(-0.74402,0.02153),clamp((t-0.33254)/0.05981,0.0,1.0));
+  if(t<=0.45215)return mix(vec2(-0.74402,0.02153),vec2(-0.67225,0.36364),clamp((t-0.39234)/0.05981,0.0,1.0));
+  if(t<=0.50000)return mix(vec2(-0.67225,0.36364),vec2(-0.57895,0.49761),clamp((t-0.45215)/0.04785,0.0,1.0));
+  if(t<=0.57177)return mix(vec2(-0.57895,0.49761),vec2(-0.33971,0.60766),clamp((t-0.50000)/0.07177,0.0,1.0));
+  if(t<=0.63158)return mix(vec2(-0.33971,0.60766),vec2(-0.01675,0.64833),clamp((t-0.57177)/0.05981,0.0,1.0));
+  if(t<=0.69139)return mix(vec2(-0.01675,0.64833),vec2(0.19856,0.64593),clamp((t-0.63158)/0.05981,0.0,1.0));
+  if(t<=0.75120)return mix(vec2(0.19856,0.64593),vec2(0.28469,0.61962),clamp((t-0.69139)/0.05981,0.0,1.0));
+  if(t<=0.81100)return mix(vec2(0.28469,0.61962),vec2(0.29187,0.56459),clamp((t-0.75120)/0.05981,0.0,1.0));
+  if(t<=0.87081)return mix(vec2(0.29187,0.56459),vec2(0.25359,0.48086),clamp((t-0.81100)/0.05981,0.0,1.0));
+  if(t<=0.93062)return mix(vec2(0.25359,0.48086),vec2(0.15789,0.33493),clamp((t-0.87081)/0.05981,0.0,1.0));
+  if(t<=0.96651)return mix(vec2(0.15789,0.33493),vec2(0.02871,0.19617),clamp((t-0.93062)/0.03589,0.0,1.0));
+  if(t<=1.00000)return mix(vec2(0.02871,0.19617),vec2(0.00000,0.00000),clamp((t-0.96651)/0.03349,0.0,1.0));
+  return vec2(0.0);
+ }
+ vec3 svFitModel(float x,float y,float z,float d1,float d2,int regionId){
+  vec2 q0=vec2(x,y)-vec2(-0.60000,0.55000); float g0=exp(-dot(q0,q0)/.14);
+  vec2 q1=vec2(x,y)-vec2(-0.15000,0.66000); float g1=exp(-dot(q1,q1)/.14);
+  vec2 q2=vec2(x,y)-vec2(0.35000,0.55000); float g2=exp(-dot(q2,q2)/.14);
+  vec2 q3=vec2(x,y)-vec2(-0.52000,-0.12000); float g3=exp(-dot(q3,q3)/.14);
+  vec2 q4=vec2(x,y)-vec2(0.02000,0.02000); float g4=exp(-dot(q4,q4)/.14);
+  vec2 q5=vec2(x,y)-vec2(0.54000,-0.54000); float g5=exp(-dot(q5,q5)/.14);
+  vec2 q6=vec2(x,y)-vec2(-0.33000,-0.60000); float g6=exp(-dot(q6,q6)/.14);
+  if(regionId==0) return vec3(-0.11348,-0.00513,-0.00498)*(1.0)
+   +vec3(0.27248,0.30013,0.27366)*(x)
+   +vec3(-0.01490,-0.25268,-0.19941)*(y)
+   +vec3(0.00756,0.10437,0.11043)*(z)
+   +vec3(0.22133,0.45821,0.40339)*(x*x)
+   +vec3(0.08514,0.07541,0.07450)*(x*y)
+   +vec3(0.36416,0.55276,0.52512)*(y*y)
+   +vec3(-0.04660,0.00396,-0.02333)*(x*z)
+   +vec3(0.29292,0.31709,0.29371)*(y*z)
+   +vec3(-0.09263,-0.29801,-0.23084)*(x*x*x)
+   +vec3(0.06847,-0.26614,-0.18396)*(x*x*y)
+   +vec3(0.11045,0.02325,0.03863)*(x*y*y)
+   +vec3(0.18948,0.42475,0.37783)*(y*y*y)
+   +vec3(0.51021,0.68130,0.61191)*(g0)
+   +vec3(-0.30644,-0.23348,-0.26463)*(g1)
+   +vec3(-0.14765,-0.16656,-0.21574)*(g2)
+   +vec3(0.24425,0.41958,0.35282)*(g3)
+   +vec3(0.14062,0.23075,0.21120)*(g4)
+   +vec3(0.23392,0.24352,0.22353)*(g5)
+   +vec3(1.06365,1.38395,1.21348)*(g6)
+   +vec3(-0.00809,0.00186,0.01500)*(exp(-d1/.024))
+   +vec3(-0.15123,-0.24664,-0.23411)*(exp(-d1/.075))
+   +vec3(-0.09187,-0.16370,-0.14806)*(exp(-d2/.024))
+   +vec3(-0.05757,-0.07154,-0.07305)*(exp(-d2/.075));
+  if(regionId==1) return vec3(0.41956,0.58987,0.61243)*(1.0)
+   +vec3(0.12257,0.11943,0.08612)*(x)
+   +vec3(-0.29542,-0.26737,-0.25810)*(y)
+   +vec3(0.56060,0.36787,0.35390)*(z)
+   +vec3(0.13540,0.11939,0.13056)*(x*x)
+   +vec3(0.30473,0.24440,0.25233)*(x*y)
+   +vec3(0.23539,0.14651,0.13168)*(y*y)
+   +vec3(-0.48624,-0.43277,-0.41129)*(x*z)
+   +vec3(0.41238,0.42240,0.39581)*(y*z)
+   +vec3(-0.00735,-0.06645,-0.07194)*(x*x*x)
+   +vec3(0.04108,0.00804,0.01763)*(x*x*y)
+   +vec3(-0.27441,-0.24989,-0.25547)*(x*y*y)
+   +vec3(0.31525,0.27213,0.27294)*(y*y*y)
+   +vec3(-0.07455,-0.06198,-0.08199)*(g0)
+   +vec3(-0.15817,-0.14132,-0.12929)*(g1)
+   +vec3(0.04299,0.03576,0.04931)*(g2)
+   +vec3(0.08488,0.05057,0.04979)*(g3)
+   +vec3(-0.15088,-0.11330,-0.11900)*(g4)
+   +vec3(0.17859,0.15172,0.15279)*(g5)
+   +vec3(0.06266,0.06889,0.06956)*(g6)
+   +vec3(0.03647,0.05787,0.05333)*(exp(-d1/.024))
+   +vec3(0.02366,0.03233,0.03050)*(exp(-d1/.075));
+  return vec3(0.44776,0.56239,0.56233)*(1.0)
+   +vec3(-0.24427,-0.23989,-0.21804)*(x)
+   +vec3(0.18699,0.13657,0.12844)*(y)
+   +vec3(0.40631,0.28823,0.27940)*(z)
+   +vec3(0.34383,0.32775,0.36210)*(x*x)
+   +vec3(-0.41558,-0.44171,-0.44357)*(x*y)
+   +vec3(0.05395,0.00837,0.00746)*(y*y)
+   +vec3(0.34087,0.34605,0.30977)*(x*z)
+   +vec3(-0.05512,-0.05492,-0.07423)*(y*z)
+   +vec3(0.21142,0.24268,0.25617)*(x*x*x)
+   +vec3(-0.39355,-0.39707,-0.37495)*(x*x*y)
+   +vec3(-0.23417,-0.22971,-0.23095)*(x*y*y)
+   +vec3(-0.03022,-0.03885,-0.00956)*(y*y*y)
+   +vec3(-0.20855,-0.20082,-0.21143)*(g0)
+   +vec3(-0.13581,-0.16181,-0.16033)*(g1)
+   +vec3(0.00939,0.00623,0.00788)*(g2)
+   +vec3(0.06808,0.07183,0.06988)*(g3)
+   +vec3(-0.06461,-0.03592,-0.01881)*(g4)
+   +vec3(-0.28974,-0.28085,-0.28785)*(g5)
+   +vec3(0.10719,0.09713,0.09918)*(g6)
+   +vec3(-0.41613,-0.35127,-0.35276)*(exp(-d1/.024))
+   +vec3(0.31945,0.30099,0.30153)*(exp(-d1/.075));
+ }
+ vec3 svFitToRadiance(vec3 rgb){
+  // Inverse Three r160 ACES (default exposure 1.04) and sRGB transfer.
+  // Fits are in display space; convert back before normal renderer tonemapping.
+  rgb=clamp(rgb,vec3(.008),vec3(.974));
+  vec3 lin=mix(rgb/12.92,pow((rgb+vec3(.055))/1.055,vec3(2.4)),step(vec3(.04045),rgb));
+  vec3 yy=clamp(mat3(.64303825,.05926869,.00596190,.31118675,.93143649,.06392902,.04577546,.00929492,.93011838)*lin,vec3(0.0),vec3(.975));
+  vec3 aa=vec3(1.0)-.983729*yy,bb=vec3(.0245786)-.432951*yy,cc=vec3(-.000090537)-.238081*yy;
+  vec3 hdr=(-bb+sqrt(max(bb*bb-4.0*aa*cc,vec3(0.0))))/(2.0*aa);
+  return max(mat3(1.76474097,-.14702785,-.03633683,-.67577768,1.16025151,-.16243644,-.08896329,-.01322366,1.19877327)*hdr*(.6/1.04),vec3(0.0));
+ }
+ vec3 svReferenceRadiance(vec3 localPos,int regionId){
+  float y=clamp(localPos.y,-.999,.999);
+  float span=sqrt(max(1.0-y*y,.000001));
+  vec2 actual=clamp(svVelvetSeams(y),vec2(-span),vec2(span));
+  vec2 target=clamp(svFitSeams(y),vec2(-span),vec2(span));
+  float x=localPos.x;
+  float u;
+  if(regionId==0){
+   u=clamp((x-actual.x)/max(.0001,actual.y-actual.x),0.0,1.0);
+   x=mix(target.x,target.y,u);
+  }else if(regionId==1){
+   u=clamp((x-actual.y)/max(.0001,span-actual.y),0.0,1.0);
+   x=mix(target.y,span,u);
+  }else{
+   u=clamp((x+span)/max(.0001,actual.x+span),0.0,1.0);
+   x=mix(-span,target.x,u);
+  }
+  float z=sqrt(max(0.0,1.0-x*x-y*y));
+  float d1=regionId==0?max(0.0,x-target.x):regionId==1?max(0.0,x-target.y):max(0.0,target.x-x);
+  float d2=regionId==0?max(0.0,target.y-x):4.0;
+  vec3 rgb=svFitModel(x,y,z,d1,d2,regionId);
+  rgb=regionId==0?clamp(rgb,vec3(.018,.19,.16),vec3(.68,.85,.82)):clamp(rgb,vec3(.52,.56,.56),vec3(.974));
+  return svFitToRadiance(rgb);
+ }
  vec3 svVelvetGlassRest(vec3 localPos){
   vec3 n=normalize(localPos);
   vec2 keyDelta=(n.xy-vec2(-.56,.54))/vec2(.34,.38);
@@ -781,7 +918,8 @@ try {
   float fade=smoothstep(.02,.24,abs(n.z));
   float seamShadow=fade*(.53*exp(-rightGap/.075)+.22*exp(-leftGap/.052));
   vec3 body=vec3(.024,.105,.093)+vec3(.17,.33,.31)*key+vec3(.010,.060,.053)*soft+vec3(.030,.120,.105)*lower;
-  return body*(1.0-clamp(seamShadow,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
+  vec3 fallback=body*(1.0-clamp(seamShadow,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
+  return mix(fallback,svReferenceRadiance(localPos,0),.94*smoothstep(.02,.17,abs(n.z)));
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
   vec3 n=normalize(localPos);
@@ -796,7 +934,9 @@ try {
   vec3 bottom=vec3(.34,.45,.46)+vec3(.94,1.04,1.06)*lowerKey+vec3(.18,.22,.24)*fill;
   vec3 pearl=mix(bottom,top,upper);
   pearl+=vec3(.30,.36,.38)*rim+vec3(.08,.095,.105)*shoulder;
-  return mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge;
+  vec3 fallback=mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge;
+  vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2),physical,.075);
+  return mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
  }
  // Shared optical current: the entire visible S receives one light field.
  vec3 svVelvetGlassLive(vec3 localPos,float voice,float music,float peak,float flow,vec3 tint,vec3 pearl){
@@ -885,7 +1025,7 @@ try {
    // Quiet internal light remains visible in the actual glass at rest.
    outgoingLight+=vec3(.013,.051,.044)*pow(clamp(svFrostV,0.0,1.0),1.25);
    // Match the jade field before the existing voice/music effect is applied.
-   outgoingLight=mix(svVelvetGlassRest(svLocal),outgoingLight,0.09);
+   outgoingLight=mix(svVelvetGlassRest(svLocal),outgoingLight,0.025);
    outgoingLight*=1.0-.09*clamp(svContactV,0.0,1.0);
    vec3 svQuietGlass=outgoingLight;
    if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
@@ -986,7 +1126,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-depth-v5-fix1';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-calibrated-v6';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1068,9 +1208,9 @@ try {
     'float svStudioRound=smoothstep(0.0,0.80,abs(svStudioN.z));\n'+
     'float svStudioShape=(0.72+0.46*svStudioFace)*(0.88+0.12*svStudioRound);\n'+
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
-    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.09);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
+    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.025);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-depth-v5-fix1-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-calibrated-v6-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
