@@ -1235,7 +1235,8 @@ internal sealed class BrowserPane : UserControl
     }
     private readonly CheckBox archive = new() { Text = "Архив", Checked = true, Visible = false, TabStop = false };
     private readonly Button dockMenu = MakeButton("⋯", "Меню браузера");
-    internal bool ArchiveSearchEnabled { get => archive.Checked; set => archive.Checked = value; }
+    internal bool IsArchiveSearchEnabled() => archive.Checked;
+    internal void ToggleArchiveSearch() => archive.Checked = !archive.Checked;
     internal event Action<Control>? BrowserMenuRequested;
     private sealed record SearchResultRow(string Title, string Source, string Address, string Snippet, string? Href)
     {
@@ -1936,7 +1937,7 @@ internal sealed class BrowserWindow : Form
         adaptiveMenu.Opening += (_, _) =>
         {
             archiveMode.Enabled = SelectedPane != null;
-            archiveMode.Checked = SelectedPane?.ArchiveSearchEnabled == true;
+            archiveMode.Checked = SelectedPane?.IsArchiveSearchEnabled() == true;
             resourceAction.Enabled = diagnostics.Enabled;
             ecoAction.Enabled = eco.Enabled;
             autoAction.Enabled = autoEcoButton.Enabled;
@@ -1944,7 +1945,7 @@ internal sealed class BrowserWindow : Form
             shieldAction.Enabled = SelectedPane != null;
             cookieAction.Checked = cookieAuto;
         };
-        archiveMode.Click += (_, _) => { if (SelectedPane is BrowserPane p) p.ArchiveSearchEnabled = !p.ArchiveSearchEnabled; adaptiveMenu.Close(); };
+        archiveMode.Click += (_, _) => { if (SelectedPane is BrowserPane p) p.ToggleArchiveSearch(); adaptiveMenu.Close(); };
         resourceAction.Click += async (_, _) => { adaptiveMenu.Close(); await ShowDiagnostics(); };
         ecoAction.Click += async (_, _) => { adaptiveMenu.Close(); await SleepBackground(); };
         autoAction.Click += (_, _) => { adaptiveMenu.Close(); ToggleAutoEco(); };
