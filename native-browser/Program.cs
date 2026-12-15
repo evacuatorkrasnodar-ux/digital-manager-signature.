@@ -196,26 +196,33 @@ internal static class CleanPolicy
           const marker = "data-seyveo-clean-bmw-v191";
           const id = "seyveo-clean-bmw-v191";
           const marked = document.querySelectorAll("[" + marker + "]");
-          const sheet = document.getElementById(id);
+          let sheet = document.getElementById(id);
+          const cssText = "[" + marker + '="1"]{display:none!important}';
+          const ownSheet = () => sheet && sheet.tagName === "STYLE" && sheet.textContent === cssText;
           if (action === "restore") {
-            if (marked.length !== 1 || !sheet || sheet.tagName !== "STYLE") return "not-hidden";
-            marked[0].removeAttribute(marker);
+            if (!ownSheet()) return "not-hidden";
+            if (marked.length > 1) return "ambiguous";
+            if (marked.length === 1) marked[0].removeAttribute(marker);
             sheet.remove();
             return "restored";
           }
           if (action !== "hide") return "unknown";
-          if (marked.length === 1 && sheet && sheet.tagName === "STYLE" &&
+          if (marked.length === 1 && ownSheet() &&
               getComputedStyle(marked[0]).display === "none") return "hidden";
-          if (marked.length || sheet) return "unknown";
-          const norm = s => (s || "").trim().replace(/\s+/g," ").toLowerCase();
-          const buttons = Array.from(document.querySelectorAll('button,[role="button"],input[type="button"]'));
+          // A single-page application may remove the banner but leave our style behind.
+          if (!marked.length && ownSheet()) { sheet.remove(); sheet = null; }
+          if (marked.length || sheet) return "ambiguous";
+          const norm = s => (s || "").replace(/\u00ad/g,"").replace(/[\u2010-\u2015\u2212]/g,"-").trim().replace(/\s+/g," ").toLowerCase();
+          const shop = location.origin === "https://shop.bmw.ru";
+          const buttons = Array.from(document.querySelectorAll(shop ? 'button,[role="button"],input[type="button"],a' : 'button,[role="button"],input[type="button"]'));
           if (buttons.length > 2000) return "unknown";
           const visible = el => el.isConnected && el.getClientRects().length > 0 &&
               getComputedStyle(el).visibility === "visible" &&
               getComputedStyle(el).display !== "none";
           const accepts = buttons.filter(b => visible(b) &&
               norm(b.innerText || b.value) === rule.button);
-          if (accepts.length !== 1) return "unknown";
+          if (!accepts.length) return "no-button";
+          if (accepts.length !== 1) return "ambiguous";
           let el = accepts[0].parentElement;
           let candidate = null;
           for (let depth = 0; el && depth < 10 && el !== document.body && el !== document.documentElement; depth++, el = el.parentElement) {
@@ -223,7 +230,9 @@ internal static class CleanPolicy
             if (t.length < 160 || t.length > 1500 ||
                 !rule.phrases.every(p => t.includes(p))) continue;
             const controls = el.querySelectorAll('button,[role="button"],input,select,textarea');
-            if (controls.length !== 1 || controls[0] !== accepts[0]) continue;
+            if (Array.from(controls).some(control => control !== accepts[0])) continue;
+            if (shop && Array.from(el.querySelectorAll("a")).some(link =>
+                link !== accepts[0] && norm(link.innerText) !== "подробнее о cookie-файлах")) continue;
             const r = el.getBoundingClientRect();
             const style = getComputedStyle(el);
             if (!visible(el) || r.width < 220 || r.height < 130 ||
@@ -232,10 +241,10 @@ internal static class CleanPolicy
             candidate = el;
             break;
           }
-          if (!candidate) return "unknown";
+          if (!candidate) return "structure";
           const css = document.createElement("style");
           css.id = id;
-          css.textContent = "[" + marker + '="1"]{display:none!important}';
+          css.textContent = cssText;
           candidate.setAttribute(marker,"1");
           try {
             (document.head || document.documentElement).appendChild(css);
@@ -243,7 +252,7 @@ internal static class CleanPolicy
           } catch {}
           css.remove();
           candidate.removeAttribute(marker);
-          return "unknown";
+          return "css-blocked";
         })
         """;
     internal static bool Supports(Uri uri) =>
@@ -298,6 +307,7 @@ internal sealed class BrowserPane : UserControl
     private async Task RunRememberedClean(string expected, long generation, CancellationTokenSource owner)
     {
         bool restoreAfterCancel = false;
+        string? lastResult = null;
         try
         {
             foreach (int delay in new[] { 350, 1000, 2000, 4000 })
@@ -315,10 +325,10 @@ internal sealed class BrowserPane : UserControl
                     if (result == "hidden") { cleanWasHidden = true; restoreAfterCancel = !rememberBmwClean; }
                     if (result is "restored" or "not-hidden") cleanWasHidden = false;
                     if (cleanSchedule != owner || owner.IsCancellationRequested) return;
+                    lastResult = result;
                     if (result == "hidden")
                     {
                         status.Text = "Shield Clean: баннер BMW свёрнут визуально.";
-                        return;
                     }
                     if (restore) return;
                 }
@@ -329,6 +339,10 @@ internal sealed class BrowserPane : UserControl
         catch { /* Leave unrecognized pages intact. */ }
         finally
         {
+            if (cleanSchedule == owner && !owner.IsCancellationRequested &&
+                ConsentCurrent(expected, generation) && rememberBmwClean &&
+                lastResult is "structure" or "ambiguous" or "css-blocked")
+                status.Text = "Shield Clean: " + CleanDiagnostic(lastResult);
             if (cleanSchedule == owner) cleanSchedule = null;
             owner.Dispose();
             if (restoreAfterCancel && !rememberBmwClean && !closing) ScheduleClean();
@@ -489,6 +503,14 @@ internal sealed class BrowserPane : UserControl
         }
         finally { consentBusy = false; }
     }
+    private static string CleanDiagnostic(string? result) => result switch
+    {
+        "no-button" => "Кнопка уведомления не найдена.",
+        "ambiguous" => "Неоднозначная структура; ничего не скрыто.",
+        "structure" => "Кнопка найдена, но контейнер не распознан.",
+        "css-blocked" => "Сайт не позволил применить визуальное скрытие.",
+        _ => "Структура баннера не распознана."
+    };
     internal async Task CleanBannerAsync(bool restore)
     {
         CancelCleanSchedule();
@@ -519,7 +541,7 @@ internal sealed class BrowserPane : UserControl
                 "hidden" => "Shield Clean: баннер скрыт визуально. Согласие не отправлено. Вернуть: меню Cookie.",
                 "restored" => "Shield Clean: оригинальный баннер возвращён.",
                 "not-hidden" => "Shield Clean: скрытого баннера нет.",
-                _ => "Shield Clean: структура баннера не распознана. Страница не изменена."
+                _ => "Shield Clean: " + CleanDiagnostic(result)
             };
         }
         catch (Exception ex) { if (!closing && !IsDisposed) status.Text = "Shield Clean недоступен: " + ex.GetType().Name; }
@@ -1287,7 +1309,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V194";
+        Text = "SEYVEO Browser — V195";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
