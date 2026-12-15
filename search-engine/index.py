@@ -251,7 +251,7 @@ def rank_mode(db):
 _CPP_MATCH = '"c" OR "cpp" OR "cplusplus" OR "cppreference"'
 _CPP_EVIDENCE = re.compile(r'(?<!\w)(?:c\+\+(?!\+)|cpp|cplusplus|cppreference)(?!\w)', re.I)
 
-def search(db, query, limit=20, *, read_only=False):
+def search(db, query, limit=20, *, read_only=False, time_budget=None):
     cpp_query = query.strip().casefold() == "c++" and os.environ.get("SEYVEO_TECHNICAL_QUERY") != "0"
     original = list(dict.fromkeys(_words(query[:400])))
     terms = [t for t in original if t not in _QUERY_FILLERS][:12] or original[:12]
@@ -273,6 +273,12 @@ def search(db, query, limit=20, *, read_only=False):
     else:
         connection = sqlite3.connect(db)
     with closing(connection) as conn, conn:
+        # Optional SQLite VM deadline for experimental article searches only.
+        # Existing callers keep their previous behavior.
+        if time_budget is not None:
+            import time
+            deadline=time.monotonic()+max(0.01,float(time_budget))
+            conn.set_progress_handler(lambda: int(time.monotonic()>=deadline), 1000)
         has_meta = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='page_meta'").fetchone()
         stamp = "m.fetched_at" if has_meta else "NULL"
         archived = "m.archive" if has_meta and "archive" in {row[1] for row in conn.execute("PRAGMA table_info(page_meta)")} else "NULL"
