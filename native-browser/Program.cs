@@ -1037,7 +1037,13 @@ internal sealed class BrowserPane : UserControl
             }
             if (Stopwatch.GetElapsedTime(backgroundSince) < TimeSpan.FromMinutes(5)) return;
             autoAttempted = true;
-            await SleepIfSafeAsync(automatic: true);
+            string result = await SleepIfSafeAsync(automatic: true);
+            // Do not repeatedly probe unknown players. Active media gets a new grace period.
+            if (!closing && autoEco && !foreground && (result is "Аудио" or "Видео / медиа"))
+            {
+                autoAttempted = false;
+                backgroundSince = Stopwatch.GetTimestamp();
+            }
         }
         catch { autoAttempted = true; }
         finally { EcoChanged?.Invoke(); }
@@ -1075,6 +1081,40 @@ internal sealed class BrowserPane : UserControl
             catch (Exception ex) { status.Text = $"Не удалось возобновить вкладку: {ex.GetType().Name} (0x{ex.HResult:X8})"; }
         }
     }
+    // V208: read-only, on-demand probe. No polling, page listeners, or media commands.
+    // Embedded frames and custom players can hide media from the top document.
+    private const string MediaProbe = """
+        (() => {
+          try {
+            if (document.readyState !== 'complete') return 'unknown';
+            const media = document.querySelectorAll('video,audio');
+            if (media.length > 100) return 'unknown';
+            for (const m of media) {
+              if ((!m.paused && !m.ended) || m.seeking || (m.autoplay && !m.ended && m.readyState < 3))
+                return 'playing';
+            }
+            if (document.querySelector('iframe,frame,embed,object')) return 'unknown';
+            return 'idle';
+          } catch { return 'unknown'; }
+        })()
+        """;
+    private async Task<string> CheckMediaAsync(CoreWebView2 core)
+    {
+        try
+        {
+            if (core.IsDocumentPlayingAudio) return "Аудио";
+            string raw = await core.ExecuteScriptAsync(MediaProbe).WaitAsync(TimeSpan.FromSeconds(2));
+            if (closing || IsDisposed) return "Закрыта";
+            if (core.IsDocumentPlayingAudio) return "Аудио";
+            return raw switch
+            {
+                "\"playing\"" => "Видео / медиа",
+                "\"idle\"" => "",
+                _ => "Медиа не проверено"
+            };
+        }
+        catch { return "Медиа не проверено"; }
+    }
     internal async Task<string> SleepIfSafeAsync(bool automatic = false)
     {
         if (closing || !ready || foreground || Visible || navigating || initializing != null || activeSearch != null || suspending || (automatic && !autoEco))
@@ -1092,13 +1132,21 @@ internal sealed class BrowserPane : UserControl
             await Task.Delay(150);
             if (closing || IsDisposed) return "Закрыта";
             if (foreground || Visible || navigating || activeSearch != null || (automatic && !autoEco)) return "Пропущена";
-            stage = "проверка аудио";
+            stage = "проверка медиа";
+            long generation = consentGeneration;
+            string source = core.Source;
+            string media = await CheckMediaAsync(core);
+            if (closing || IsDisposed) return "Закрыта";
+            if (foreground || Visible || navigating || activeSearch != null || consentGeneration != generation ||
+                core.Source != source || (automatic && !autoEco)) return "Пропущена";
+            if (media.Length > 0) return media;
             if (core.IsDocumentPlayingAudio) return "Аудио";
             stage = "TrySuspendAsync";
             if (!await core.TrySuspendAsync()) return "Движок отказал";
             if (closing || IsDisposed) return "Закрыта";
             stage = "проверка после сна";
-            if (foreground || Visible || (automatic && !autoEco))
+            if (foreground || Visible || navigating || activeSearch != null || consentGeneration != generation ||
+                core.Source != source || (automatic && !autoEco))
             {
                 core.Resume();
                 view.Visible = foreground && !showingResults;
@@ -1850,7 +1898,7 @@ internal sealed class BrowserWindow : Form
         if (pane.AutoEcoEnabled) { pane.SetAutoEco(false); return; }
         string? approvedPage = pane.AutoEcoPage;
         if (approvedPage == null) return;
-        if (MessageBox.Show(this, "Разрешить автосон только этой страницы через 5 минут в фоне? Сохраните данные. Фоновые задачи, беззвучное видео и будущие звуки могут приостановиться. При переходе на другую страницу разрешение сбрасывается.",
+        if (MessageBox.Show(this, "Разрешить автосон только этой страницы через 5 минут в фоне? Сохраните данные. Браузер пропускает обнаруженное активное медиа и неопределённые плееры. Скрытые плееры и фоновые задачи всё же могут приостановиться. При переходе на другую страницу разрешение сбрасывается.",
             "SEYVEO — Авто Эко", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == DialogResult.OK &&
             !closing && !pane.IsDisposed && pane == SelectedPane && pane.AutoEcoPage == approvedPage)
             pane.SetAutoEco(true);
@@ -1881,7 +1929,7 @@ internal sealed class BrowserWindow : Form
         var panes = tabs.TabPages.Cast<TabPage>().Where(p => p != tabs.SelectedTab)
             .SelectMany(p => p.Controls.OfType<BrowserPane>()).ToArray();
         if (panes.Length == 0) { MessageBox.Show(this, "Нет фоновых вкладок."); return; }
-        if (MessageBox.Show(this, "Приостановить фоновые вкладки? Сначала сохраните введённые данные. Звук проверяется, но фоновые задачи и беззвучное видео могут приостановиться. Активная вкладка останется рабочей.",
+        if (MessageBox.Show(this, "Приостановить фоновые вкладки? Сначала сохраните введённые данные. Браузер пропускает обнаруженное активное медиа и неопределённые плееры. Скрытые плееры и фоновые задачи всё же могут приостановиться. Активная вкладка останется рабочей.",
             "SEYVEO — Эко", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
         ecoBusy = true;
         eco.Enabled = false;
@@ -1955,7 +2003,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V207";
+        Text = "SEYVEO Browser — V208";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
