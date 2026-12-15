@@ -97,7 +97,7 @@ def main():
     queries=[(group,q) for group,items in GROUPS.items() for q in items]
     assert len(queries)==100 and len({q for _,q in queries})==100
     assert percentile([1,2,3,4],.5)==2 and percentile([1,2,3,4],.95)==4
-    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217","V219","V220") else "V215"
+    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217","V219","V220","V221") else "V215"
     path=Path(__file__).resolve().parent.parent/f"SEYVEO_Search_{label}_audit.json"
     print(f"SEYVEO {label}: 100 local archive HTTP queries; no database changes.")
     print("Keep archive server running. Do not search in browser during test.")
@@ -121,6 +121,25 @@ def main():
         "summary":summary(rows),"groups":{g:summary([r for r in rows if r["group"]==g]) for g in GROUPS},
         "limitations":["Metadata and article results are mixed by existing service.","No independent relevance labels; navigation top5 is a narrow proxy.","URL availability not checked.","Not an independent verification of catalog document count.","No cold-start or concurrent-load measurement."],
         "rows":rows}
+    if label=="V221" and len(rows)==100 and result["summary"]["valid_responses"]==100:
+        # Keep the original hundred unchanged. These additional cases exercise
+        # curated aliases outside the original ten names, not an unseen relevance test.
+        additional={"Гитхаб":"github.com","Ютуб":"youtube.com","Телеграм":"telegram.org",
+                    "Майкрософт":"microsoft.com","Эпл":"apple.com","Мозилла":"mozilla.org",
+                    "Stack Overflow":"stackoverflow.com","Почта России":"pochta.ru",
+                    "Сбербанк":"sberbank.ru","Вайлдберриз":"wildberries.ru",
+                    "BMW":"bmw.ru","В контакте":"vk.com"}
+        checks=[]
+        for q,domain in additional.items():
+            row=ask(q)
+            row["expected_domain"]=domain
+            row["expected_top5"]=any(x["host"]==domain or x["host"].endswith("."+domain) for x in row["top5"])
+            checks.append(row)
+            print("Alias:",q,row["status"],row["expected_top5"],flush=True)
+            time.sleep(.15)
+        result["additional_alias_checks"]={"summary":summary(checks),"rows":checks,
+            "note":"Separate curated-alias coverage checks; archive may not contain the expected domain."}
+        print("Additional aliases:",result["additional_alias_checks"]["summary"]["navigation_top5_hits"],"/",len(checks))
     temp=path.with_suffix(".tmp")
     temp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     os.replace(temp,path)
