@@ -733,13 +733,68 @@ try {
  // The physical lighting is retained as a small contribution, while the shared
  // rest field prevents the optical channels reading as two separate mint lamps.
  const velvetRestGLSL=`
+ vec2 svVelvetSeams(float y){
+  float t=clamp((1.0-y)*0.5,0.0,1.0);
+  if(t<=0.0312500)return mix(vec2(0.0000000,0.0000000),vec2(-0.3479853,-0.1611643),clamp(t*32.0-0.0,0.0,1.0));
+  if(t<=0.0625000)return mix(vec2(-0.3479853,-0.1611643),vec2(-0.4841126,-0.2828194),clamp(t*32.0-1.0,0.0,1.0));
+  if(t<=0.0937500)return mix(vec2(-0.4841126,-0.2828194),vec2(-0.5783198,-0.3526723),clamp(t*32.0-2.0,0.0,1.0));
+  if(t<=0.1250000)return mix(vec2(-0.5783198,-0.3526723),vec2(-0.6507544,-0.4044320),clamp(t*32.0-3.0,0.0,1.0));
+  if(t<=0.1562500)return mix(vec2(-0.6507544,-0.4044320),vec2(-0.7041751,-0.4314941),clamp(t*32.0-4.0,0.0,1.0));
+  if(t<=0.1875000)return mix(vec2(-0.7041751,-0.4314941),vec2(-0.7435870,-0.4504375),clamp(t*32.0-5.0,0.0,1.0));
+  if(t<=0.2187500)return mix(vec2(-0.7435870,-0.4504375),vec2(-0.7730504,-0.4474753),clamp(t*32.0-6.0,0.0,1.0));
+  if(t<=0.2500000)return mix(vec2(-0.7730504,-0.4474753),vec2(-0.7941268,-0.4330238),clamp(t*32.0-7.0,0.0,1.0));
+  if(t<=0.2812500)return mix(vec2(-0.7941268,-0.4330238),vec2(-0.8057518,-0.4027027),clamp(t*32.0-8.0,0.0,1.0));
+  if(t<=0.3125000)return mix(vec2(-0.8057518,-0.4027027),vec2(-0.8055562,-0.3424805),clamp(t*32.0-9.0,0.0,1.0));
+  if(t<=0.3437500)return mix(vec2(-0.8055562,-0.3424805),vec2(-0.8019477,-0.2475657),clamp(t*32.0-10.0,0.0,1.0));
+  if(t<=0.3750000)return mix(vec2(-0.8019477,-0.2475657),vec2(-0.7970230,-0.0819555),clamp(t*32.0-11.0,0.0,1.0));
+  if(t<=0.4062500)return mix(vec2(-0.7970230,-0.0819555),vec2(-0.7777555,0.1373204),clamp(t*32.0-12.0,0.0,1.0));
+  if(t<=0.4375000)return mix(vec2(-0.7777555,0.1373204),vec2(-0.7457883,0.3133688),clamp(t*32.0-13.0,0.0,1.0));
+  if(t<=0.4687500)return mix(vec2(-0.7457883,0.3133688),vec2(-0.7044170,0.4223756),clamp(t*32.0-14.0,0.0,1.0));
+  if(t<=0.5000000)return mix(vec2(-0.7044170,0.4223756),vec2(-0.6436451,0.5021826),clamp(t*32.0-15.0,0.0,1.0));
+  if(t<=0.5312500)return mix(vec2(-0.6436451,0.5021826),vec2(-0.5718873,0.5614088),clamp(t*32.0-16.0,0.0,1.0));
+  if(t<=0.5625000)return mix(vec2(-0.5718873,0.5614088),vec2(-0.4744113,0.6025516),clamp(t*32.0-17.0,0.0,1.0));
+  if(t<=0.5937500)return mix(vec2(-0.4744113,0.6025516),vec2(-0.3538011,0.6312221),clamp(t*32.0-18.0,0.0,1.0));
+  if(t<=0.6250000)return mix(vec2(-0.3538011,0.6312221),vec2(-0.1809988,0.6537784),clamp(t*32.0-19.0,0.0,1.0));
+  if(t<=0.6562500)return mix(vec2(-0.1809988,0.6537784),vec2(-0.0028356,0.6601536),clamp(t*32.0-20.0,0.0,1.0));
+  if(t<=0.6875000)return mix(vec2(-0.0028356,0.6601536),vec2(0.1318610,0.6639101),clamp(t*32.0-21.0,0.0,1.0));
+  if(t<=0.7187500)return mix(vec2(0.1318610,0.6639101),vec2(0.2191047,0.6627267),clamp(t*32.0-22.0,0.0,1.0));
+  if(t<=0.7500000)return mix(vec2(0.2191047,0.6627267),vec2(0.2676666,0.6567761),clamp(t*32.0-23.0,0.0,1.0));
+  if(t<=0.7812500)return mix(vec2(0.2676666,0.6567761),vec2(0.2945315,0.6415269),clamp(t*32.0-24.0,0.0,1.0));
+  if(t<=0.8125000)return mix(vec2(0.2945315,0.6415269),vec2(0.3082131,0.6145059),clamp(t*32.0-25.0,0.0,1.0));
+  if(t<=0.8437500)return mix(vec2(0.3082131,0.6145059),vec2(0.3022925,0.5724542),clamp(t*32.0-26.0,0.0,1.0));
+  if(t<=0.8750000)return mix(vec2(0.3022925,0.5724542),vec2(0.2810040,0.5115177),clamp(t*32.0-27.0,0.0,1.0));
+  if(t<=0.9062500)return mix(vec2(0.2810040,0.5115177),vec2(0.2445689,0.4280192),clamp(t*32.0-28.0,0.0,1.0));
+  if(t<=0.9375000)return mix(vec2(0.2445689,0.4280192),vec2(0.1625727,0.3207894),clamp(t*32.0-29.0,0.0,1.0));
+  if(t<=0.9687500)return mix(vec2(0.1625727,0.3207894),vec2(0.0610179,0.1906411),clamp(t*32.0-30.0,0.0,1.0));
+  if(t<=1.0000000)return mix(vec2(0.0610179,0.1906411),vec2(0.0000000,0.0000000),clamp(t*32.0-31.0,0.0,1.0));
+  return vec2(0.0);
+ }
  vec3 svVelvetGlassRest(vec3 localPos){
   vec3 n=normalize(localPos);
-  float key=pow(max(dot(n,normalize(vec3(-.60,.53,.72))),0.0),3.2);
-  float soft=pow(max(dot(n,normalize(vec3(-.22,.14,.97))),0.0),2.0);
-  float lower=pow(max(dot(n,normalize(vec3(.24,-.58,.78))),0.0),3.0);
-  float roundness=.86+.14*smoothstep(0.0,.62,abs(n.z));
-  return (vec3(.041,.135,.126)+vec3(.105,.205,.190)*key+vec3(.012,.035,.032)*soft+vec3(.008,.028,.025)*lower)*roundness;
+  float key=exp(-pow((n.x+.56)/.34,2.0)-pow((n.y-.54)/.38,2.0));
+  float soft=pow(max(dot(n,normalize(vec3(-.42,.26,.87))),0.0),2.6);
+  float lower=exp(-pow((n.x-.59)/.34,2.0)-pow((n.y+.56)/.42,2.0));
+  vec2 seam=svVelvetSeams(localPos.y);
+  float rightGap=abs(seam.y-localPos.x),leftGap=abs(localPos.x-seam.x);
+  float fade=smoothstep(.02,.24,abs(n.z));
+  float cast=fade*(.53*exp(-rightGap/.075)+.22*exp(-leftGap/.052));
+  vec3 body=vec3(.024,.105,.093)+vec3(.17,.33,.31)*key+vec3(.010,.060,.053)*soft+vec3(.030,.120,.105)*lower;
+  return body*(1.0-clamp(cast,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
+ }
+ vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
+  vec3 n=normalize(localPos);
+  float key=pow(max(dot(n,normalize(vec3(-.34,.59,.78))),0.0),3.7);
+  float fill=pow(max(dot(n,normalize(vec3(-.55,.02,.84))),0.0),2.1);
+  float lowerKey=pow(max(dot(n,normalize(vec3(-.66,-.10,.75))),0.0),3.1);
+  vec2 seam=svVelvetSeams(basePos.y);
+  float gap=abs(basePos.x-mix(seam.x,seam.y,upper));
+  float rim=exp(-pow(gap/.022,2.0))*smoothstep(.10,.32,abs(normalize(basePos).z));
+  float shoulder=exp(-pow(gap/.085,2.0))*smoothstep(.05,.35,abs(n.z));
+  vec3 top=vec3(.41,.50,.53)+vec3(1.40,1.43,1.46)*key+vec3(.17,.21,.23)*fill;
+  vec3 bottom=vec3(.34,.45,.46)+vec3(.94,1.04,1.06)*lowerKey+vec3(.18,.22,.24)*fill;
+  vec3 pearl=mix(bottom,top,upper);
+  pearl+=vec3(.30,.36,.38)*rim+vec3(.08,.095,.105)*shoulder;
+  return mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge;
  }
  // Shared optical current: the entire visible S receives one light field.
  vec3 svVelvetGlassLive(vec3 localPos,float voice,float music,float peak,float flow,vec3 tint,vec3 pearl){
@@ -828,7 +883,7 @@ try {
    // Quiet internal light remains visible in the actual glass at rest.
    outgoingLight+=vec3(.013,.051,.044)*pow(clamp(svFrostV,0.0,1.0),1.25);
    // Match the jade field before the existing voice/music effect is applied.
-   outgoingLight=mix(svVelvetGlassRest(svLocal),outgoingLight,0.055);
+   outgoingLight=mix(svVelvetGlassRest(svLocal),outgoingLight,0.09);
    outgoingLight*=1.0-.09*clamp(svContactV,0.0,1.0);
    vec3 svQuietGlass=outgoingLight;
    if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
@@ -929,7 +984,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-reference-v4';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-depth-v5';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -938,11 +993,12 @@ try {
   const priorKey=material.customProgramCacheKey();
   material.onBeforeCompile=shader=>{
    previous(shader);
-   shader.vertexShader='varying vec3 svVelvetPos;\n'+shader.vertexShader;
-   shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','svVelvetPos=transformed;\n#include <project_vertex>');
+   shader.vertexShader='varying vec3 svVelvetPos;\nvarying vec3 svVelvetBase;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','svVelvetPos=transformed;\nsvVelvetBase=position;\n#include <project_vertex>');
    shader.uniforms.svStudioUltra=studioUltraAmount;
-   shader.fragmentShader='varying vec3 svVelvetPos;\nuniform float svStudioUltra;\n'+shader.fragmentShader;
+   shader.fragmentShader='varying vec3 svVelvetPos;\nvarying vec3 svVelvetBase;\nuniform float svStudioUltra;\n'+shader.fragmentShader;
    const jadeMatter=kind==='jade';
+   if(!jadeMatter)shader.fragmentShader=velvetRestGLSL+'\n'+shader.fragmentShader;
    if(jadeMatter){
     shader.uniforms.svLiveVoice=liveLight.voice;
     shader.uniforms.svLiveMusic=liveLight.music;
@@ -1010,9 +1066,9 @@ try {
     'float svStudioRound=smoothstep(0.0,0.80,abs(svStudioN.z));\n'+
     'float svStudioShape=(0.72+0.46*svStudioFace)*(0.88+0.12*svStudioRound);\n'+
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
-    '}\n'+(!jadeMatter?'vec3 svCeramicN=normalize(svVelvetPos);\nfloat svCeramicKey=pow(max(dot(svCeramicN,normalize(vec3(-.44,.55,.80))),0.0),2.3);\nfloat svCeramicSoft=pow(max(dot(svCeramicN,normalize(vec3(-.45,-.08,.89))),0.0),2.0);\nvec3 svCeramic=vec3(.42,.51,.53)+vec3(.97,.98,.98)*svCeramicKey+vec3(.20,.24,.25)*svCeramicSoft;\noutgoingLight=mix(outgoingLight,svCeramic,0.42);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.055);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
+    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.09);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-reference-v4-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-depth-v5-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
