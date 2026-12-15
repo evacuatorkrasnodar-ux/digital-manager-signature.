@@ -771,9 +771,11 @@ try {
  }
  vec3 svVelvetGlassRest(vec3 localPos){
   vec3 n=normalize(localPos);
-  float key=exp(-pow((n.x+.56)/.34,2.0)-pow((n.y-.54)/.38,2.0));
+  vec2 keyDelta=(n.xy-vec2(-.56,.54))/vec2(.34,.38);
+  float key=exp(-dot(keyDelta,keyDelta));
   float soft=pow(max(dot(n,normalize(vec3(-.42,.26,.87))),0.0),2.6);
-  float lower=exp(-pow((n.x-.59)/.34,2.0)-pow((n.y+.56)/.42,2.0));
+  vec2 lowDelta=(n.xy-vec2(.59,-.56))/vec2(.34,.42);
+  float lower=exp(-dot(lowDelta,lowDelta));
   vec2 seam=svVelvetSeams(localPos.y);
   float rightGap=abs(seam.y-localPos.x),leftGap=abs(localPos.x-seam.x);
   float fade=smoothstep(.02,.24,abs(n.z));
