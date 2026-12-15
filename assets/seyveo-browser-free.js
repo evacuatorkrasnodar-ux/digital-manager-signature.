@@ -27,6 +27,33 @@ function seyveoClassifyAddress(value, archiveMode=false){
  }catch{return {kind:'blocked'}}
 }
 
+// V177: bounded, local-only navigation library. Never persist credentials, URL query or fragment.
+const SEYVEO_LIBRARY_KEY='seyveo.browser.library.v177';
+function seyveoSavedAddress(value){
+ const action=seyveoClassifyAddress(value);
+ if(action.kind!=='address')return null;
+ const u=new URL(action.href);
+ u.search='';u.hash='';
+ return u.href.length<=400?u.href:null;
+}
+function seyveoLibraryState(value){
+ const state={enabled:false,bookmarks:[],history:[]};
+ if(!value||typeof value!=='object')return state;
+ state.enabled=value.enabled===true;
+ for(const raw of (Array.isArray(value.bookmarks)?value.bookmarks:[]).slice(0,100)){
+  const url=typeof raw==='string'?seyveoSavedAddress(raw):null;
+  if(url&&!state.bookmarks.includes(url))state.bookmarks.push(url);
+ }
+ if(state.enabled)for(const row of (Array.isArray(value.history)?value.history:[]).slice(0,100)){
+  if(!row||typeof row.value!=='string'||row.value.length>400||!row.value.trim())continue;
+  if(row.kind==='site'){
+   const url=seyveoSavedAddress(row.value);
+   if(url)state.history.push({kind:'site',value:new URL(url).origin});
+  }else if(row.kind==='search')state.history.push({kind:'search',value:row.value,archive:row.archive===true});
+ }
+ return state;
+}
+
 if(typeof document!=='undefined')(()=>{
  'use strict';
  const form=document.querySelector('#search'),query=document.querySelector('#query'),status=document.querySelector('#status'),results=document.querySelector('#results'),button=form.querySelector('button');
@@ -153,14 +180,111 @@ if(typeof document!=='undefined')(()=>{
   const fragment=document.createDocumentFragment();
   for(const [href,label,details,snippet] of view){
    const article=document.createElement('article'),link=document.createElement(href?'a':'strong'),meta=document.createElement('small'),excerpt=document.createElement('p');
-   if(href){link.href=href;link.target='_blank';link.rel='noopener noreferrer'}
+   if(href){link.href=href;link.target='_blank';link.rel='noopener noreferrer';
+    link.addEventListener('click',()=>{const address=seyveoSavedAddress(href);if(address)remember({kind:'site',value:new URL(address).origin})});
+   }
    link.textContent=label;meta.textContent=details;excerpt.textContent=snippet;
-   article.append(link,meta,excerpt);fragment.append(article);
+   article.append(link,meta,excerpt);
+   if(href&&localSuggestions&&library&&seyveoSavedAddress(href)){
+    const star=document.createElement('button');star.type='button';star.className='result-bookmark';star.textContent='☆';
+    star.setAttribute('aria-label','Добавить в закладки: '+label);
+    star.addEventListener('click',()=>{library.open=true;addBookmark(href)});
+    article.append(star);
+   }
+   fragment.append(article);
   }
   results.replaceChildren(fragment);results.hidden=!results.childElementCount;
   renderedKey=key;
   return results.childElementCount;
  }
+ // V177: only the local shell offers this library; no server or sync requests.
+ const library=document.querySelector('#browser-library'),libraryMessage=document.querySelector('#library-message'),
+  historyToggle=document.querySelector('#history-toggle'),bookmarkList=document.querySelector('#bookmark-list'),
+  historyList=document.querySelector('#history-list'),saveBookmark=document.querySelector('#save-bookmark'),
+  clearHistory=document.querySelector('#clear-history');
+ function readLibrary(){
+  const raw=localStorage.getItem(SEYVEO_LIBRARY_KEY);
+  return seyveoLibraryState(raw?JSON.parse(raw):null);
+ }
+ function writeLibrary(state){
+  localStorage.setItem(SEYVEO_LIBRARY_KEY,JSON.stringify(seyveoLibraryState(state)));
+ }
+ function libraryNotice(text){if(libraryMessage)libraryMessage.textContent=text}
+ function refreshLibrary(){
+  if(!library||!localSuggestions)return;
+  try{
+   const state=readLibrary();
+   historyToggle.setAttribute('aria-pressed',String(state.enabled));
+   historyToggle.textContent=state.enabled?'История: вкл.':'История: выкл.';
+   clearHistory.disabled=!state.history.length;
+   if(!library.open)return;
+   bookmarkList.replaceChildren();historyList.replaceChildren();
+   function line(parent,label,open,remove){
+    const row=document.createElement('li'),item=document.createElement('button'),del=document.createElement('button');
+    item.type=del.type='button';item.textContent=label;item.className='library-item';item.addEventListener('click',open);
+    del.textContent='×';del.setAttribute('aria-label','Удалить '+label);del.addEventListener('click',remove);
+    row.append(item,del);parent.append(row);
+   }
+   function remove(type,entry){
+    try{
+     const fresh=readLibrary();
+     fresh[type]=fresh[type].filter(x=>JSON.stringify(x)!==JSON.stringify(entry));
+     writeLibrary(fresh);refreshLibrary();libraryNotice('Удалено.');
+    }catch{libraryNotice('Не удалось изменить локальное хранилище.')}
+   }
+   function openSite(address){
+    const href=seyveoSavedAddress(address);if(!href)return;
+    const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.click();
+    remember({kind:'site',value:new URL(href).origin});
+   }
+   for(const address of state.bookmarks)line(bookmarkList,address,()=>openSite(address),()=>remove('bookmarks',address));
+   for(const entry of state.history)line(historyList,entry.value+(entry.archive?' · архив':''),()=>{
+    if(entry.kind==='site'){openSite(entry.value);return}
+    if(button.disabled||aiRequest)return;
+    if(archiveMode!==entry.archive){
+     if(!archiveToggle||archiveToggle.hidden){libraryNotice('Нужный режим поиска недоступен.');return}
+     archiveToggle.click();
+    }
+    const value=entry.archive?entry.value:'?'+entry.value;
+    if(value.length>400){libraryNotice('Запрос слишком длинный для повторного ввода.');return}
+    query.value=value;library.open=false;query.focus();hideSuggestions();
+   },()=>remove('history',entry));
+   if(!state.bookmarks.length)bookmarkList.textContent='Нет закладок.';
+   if(!state.history.length)historyList.textContent=state.enabled?'Нет записей.':'Сохранение истории отключено.';
+  }catch{libraryNotice('Локальное хранилище недоступно.')}
+ }
+ function remember(entry){
+  if(!localSuggestions||!library)return;
+  try{
+   const state=readLibrary();if(!state.enabled)return;
+   state.history=[entry,...state.history.filter(x=>JSON.stringify(x)!==JSON.stringify(entry))].slice(0,100);
+   writeLibrary(state);if(library.open)refreshLibrary();
+  }catch{libraryNotice('История не сохранена: хранилище недоступно.')}
+ }
+ function addBookmark(value){
+  const href=seyveoSavedAddress(value);
+  if(!href){libraryNotice('Введите обычный HTTPS-адрес.');return}
+  try{
+   const state=readLibrary();
+   state.bookmarks=[href,...state.bookmarks.filter(x=>x!==href)].slice(0,100);
+   writeLibrary(state);refreshLibrary();libraryNotice('Закладка сохранена без параметров и фрагмента.');
+  }catch{libraryNotice('Не удалось сохранить закладку.')}
+ }
+ if(library&&localSuggestions){
+  library.hidden=false;
+  library.addEventListener('toggle',()=>{if(library.open)refreshLibrary()});
+  historyToggle.addEventListener('click',()=>{
+   try{const state=readLibrary();state.enabled=!state.enabled;if(!state.enabled)state.history=[];writeLibrary(state);refreshLibrary();libraryNotice(state.enabled?'История включена на этом устройстве.':'История выключена и очищена.')}
+   catch{libraryNotice('Не удалось изменить настройку.')}
+  });
+  clearHistory.addEventListener('click',()=>{
+   try{const state=readLibrary();state.history=[];writeLibrary(state);refreshLibrary();libraryNotice('История очищена.')}
+   catch{libraryNotice('Не удалось очистить историю.')}
+  });
+  saveBookmark.addEventListener('click',()=>addBookmark(query.value));
+  window.addEventListener('storage',e=>{if(e.key===SEYVEO_LIBRARY_KEY||e.key===null)refreshLibrary()});
+ }
+
  function syncArchive(){
   if(!archiveToggle)return;
   archiveToggle.setAttribute('aria-pressed',String(archiveMode));
@@ -195,6 +319,7 @@ if(typeof document!=='undefined')(()=>{
    link.textContent=action.host;
    status.replaceChildren(document.createTextNode('Открыть сайт в новой вкладке: '),link);
    link.click();
+   remember({kind:'site',value:new URL(action.href).origin});
    return;
   }
   const q=action.query;
@@ -212,8 +337,9 @@ if(typeof document!=='undefined')(()=>{
    if(searchRequest!==controller)return;
    if(controller.signal.aborted){if(timedOut)showSearchFailure('timeout');return}
    if(data?.status==='ok'&&response.ok&&Array.isArray(data.results)){
+    remember({kind:'search',value:q,archive:archiveMode});
     const count=render(data.results,archiveMode),corrected=data.results.find(row=>typeof row?.corrected_query==='string')?.corrected_query?.slice(0,400);status.textContent=count?(corrected?'Показаны результаты для «'+corrected+'» · ':'')+'Результатов: '+count+(archiveMode?' · локальный архив':' · локальный индекс'):messages.empty;
-   }else if(response.ok&&data?.status==='empty'){render([]);status.textContent=messages.empty}
+   }else if(response.ok&&data?.status==='empty'){remember({kind:'search',value:q,archive:archiveMode});render([]);status.textContent=messages.empty}
    else showSearchFailure(searchFailure(response.status,data?.status));
   }catch{if(searchRequest===controller&&(!controller.signal.aborted||timedOut))showSearchFailure(searchFailure(0,null,{timedOut,offline:!localSuggestions&&navigator.onLine===false}))}
   finally{clearTimeout(timer);if(searchRequest===controller){searchRequest=null;button.disabled=false;if(homeButton)homeButton.disabled=false}}
