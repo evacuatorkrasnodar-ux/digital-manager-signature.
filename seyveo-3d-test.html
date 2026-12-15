@@ -210,8 +210,8 @@ try {
  // V27: independent lower petal joins. Interpolate the normalized
  // latitude contours monotonically, without the old oscillating tip knots.
  // The lower ceramic wing ends tangentially on the circular rim.
- const bottomPetalY=1080;
- const bottomLeft=upperMonotoneProfile([[.70,.397],[.75,.376],[.80,.337],[.85,.278],[.88,.230],[.90,.183],[.93,.085],[.95,-.015],[.965,-.130],[.975,-.250],[.985,-.450],[.99,-.700],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
+ const bottomPetalY=1078;
+ const bottomLeft=upperMonotoneProfile([[.70,.397],[.75,.376],[.80,.337],[.85,.278],[.88,.230],[.90,.183],[.93,.085],[.95,-.035],[.965,-.190],[.975,-.380],[.98,-.550],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
  const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.735],[.80,.720],[.85,.700],[.90,.675],[.93,.645],[.95,.610],[.97,.555],[.98,.485],[.99,.375],[.996,.210],[1,.140]]);
  function bottomJoin(y,base,corrected){
   const t=(y-refY)/refR,w=smooth((t-.72)/.14);
@@ -235,7 +235,7 @@ try {
   const a=clamp(bottomJoin(y,upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta),bottomRight)+lowerOffset(y,span,lowerRightOffset,false),-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
-  const d=-1+(rawD+1)*smooth((bottomPetalY-y)/8);
+  const d=rawD;
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const lowerLip=1-.65*smooth(((y-refY)/refR-.60)/.38);
