@@ -145,6 +145,10 @@ internal sealed class SignatureHome : Control
         using (var line = new Pen(Color.FromArgb(40,150,210,187),1f))
             g.DrawBezier(line,w*.56f,h*1.06f,w*.71f,h*.92f,w*.92f,h*.91f,w*1.03f,h*.79f);
 
+        // Match the native dock's base color at the lower edge, avoiding a light seam.
+        var lower = new Rectangle(0,Math.Max(0,h-(int)(h*.12f)),w,Math.Max(1,(int)(h*.12f)));
+        using (var blend = new LinearGradientBrush(lower,Color.FromArgb(0,Velvet),Velvet,90f))
+            g.FillRectangle(blend,lower);
         float scale = Math.Min(DeviceDpi/96f*VisualScale(w,h,DeviceDpi), Math.Max(.45f,h/285f));
         float cx=w/2f, d=128*scale, cy=h*.46f-60*scale;
         float y=h*.46f-40*scale;
