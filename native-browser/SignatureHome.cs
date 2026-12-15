@@ -79,6 +79,8 @@ internal sealed class SignatureHome : Control
         TabStop = false;
         AccessibleName = "SEYVEO Browser. Pure Intelligent Performance.";
         BackColor = Chrome;
+        geometryTimer.Tick+=(_,_)=>{geometryTimer.Stop();if(WantsOriginal()&&BackdropSize()!=renderSize)ReloadOriginalFrame();};
+        Resize+=(_,_)=>QueueGeometry();
     }
 
     private static void CenterText(Graphics g, string value, Font font, Color color,
@@ -112,6 +114,22 @@ internal sealed class SignatureHome : Control
     private const string WallpaperUri="https://seyveo-home.invalid/wallpaper.png";
     internal const int HomeDockHeight=66;
     private byte[]? activeWallpaper;
+    private readonly System.Windows.Forms.Timer geometryTimer=new(){Interval=320};
+    private CancellationTokenSource? renderCancel;
+    private Size renderSize;
+    private int dockHeight;
+    private Size BackdropSize()=>new(ClientSize.Width,ClientSize.Height+dockHeight);
+    internal void SetBackdropGeometry(int height)
+    {
+        if(dockHeight!=height){dockHeight=Math.Max(0,height);QueueGeometry();}
+    }
+    private void QueueGeometry()
+    {
+        if(originalDisposed||IsDisposed||geometryTimer==null||!WantsOriginal())return;
+        if(originalView==null){SyncOriginalView();return;}
+        geometryTimer.Stop();
+        if(BackdropSize()!=renderSize)geometryTimer.Start();
+    }
     private Bitmap? dockStrip;
     private Size dockStripSize;
     private int dockContentHeight;
@@ -135,11 +153,7 @@ internal sealed class SignatureHome : Control
                 using var input=new MemoryStream(activeWallpaper!,false);
                 using var source=Image.FromStream(input,false,true);
                 int fullHeight=contentHeight+size.Height;
-                double scale=Math.Max(size.Width/(double)source.Width,fullHeight/(double)source.Height);
-                double cropW=size.Width/scale,cropH=fullHeight/scale;
-                var crop=new RectangleF((float)((source.Width-cropW)/2),
-                    (float)((source.Height-cropH)/2+contentHeight/scale),
-                    (float)cropW,(float)(size.Height/scale));
+                var crop=new RectangleF(0,source.Height*(contentHeight/(float)fullHeight),source.Width,source.Height*(size.Height/(float)fullHeight));
                 var next=new Bitmap(size.Width,size.Height,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
                 try
                 {
@@ -148,7 +162,8 @@ internal sealed class SignatureHome : Control
                     paint.PixelOffsetMode=PixelOffsetMode.HighQuality;
                     using var attrs=new System.Drawing.Imaging.ImageAttributes();
                     attrs.SetWrapMode(WrapMode.TileFlipXY);
-                    paint.DrawImage(source,new Rectangle(0,0,size.Width,size.Height),crop.X,crop.Y,crop.Width,crop.Height,GraphicsUnit.Pixel,attrs);
+                    if(source.Width==size.Width&&source.Height==fullHeight)paint.DrawImageUnscaled(source,0,-contentHeight);
+                    else paint.DrawImage(source,new Rectangle(0,0,size.Width,size.Height),crop.X,crop.Y,crop.Width,crop.Height,GraphicsUnit.Pixel,attrs);
                 }
                 catch{next.Dispose();throw;}
                 var old=dockStrip;dockStrip=next;dockStripSize=size;dockContentHeight=contentHeight;old?.Dispose();
@@ -156,19 +171,6 @@ internal sealed class SignatureHome : Control
             catch { return; }
         }
         g.DrawImageUnscaled(dockStrip!,0,0);
-    }
-    private static byte[]? LoadWallpaper()
-    {
-        string path=Path.Combine(Path.GetDirectoryName(OriginalPath)!,"mint-emerald-4k.png");
-        if(!File.Exists(path))return null;
-        var file=new FileInfo(path);
-        if(file.Length<33||file.Length>16*1024*1024)throw new InvalidDataException("Invalid 4K wallpaper size.");
-        byte[] bytes=File.ReadAllBytes(path);
-        if(!bytes.AsSpan(0,8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10})||!bytes.AsSpan(12,4).SequenceEqual("IHDR"u8)||
-            System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(16,4))!=3840||
-            System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(20,4))!=2160)
-            throw new InvalidDataException("Expected 3840 × 2160 PNG.");
-        return bytes;
     }
     internal void ConfigureOriginal(Func<Task<CoreWebView2Environment>> provider)
     {
@@ -191,14 +193,17 @@ internal sealed class SignatureHome : Control
     private void CloseOriginalView()
     {
         originalGeneration++;
+        if(!originalDisposed)geometryTimer.Stop();
+        renderCancel?.Cancel();renderCancel=null;
+        renderSize=Size.Empty;
         var old=originalView;
         originalView=null;
         if(old!=null){Controls.Remove(old);old.Dispose();}
         if(activeWallpaper!=null||dockStrip!=null)SetWallpaper(null);
     }
     private bool WantsOriginal()=>!originalDisposed&&!IsDisposed&&!Disposing&&originalForeground&&Visible&&IsHandleCreated&&
-        originalEnvironment!=null&&!SystemInformation.HighContrast;
-    private static string OriginalHtml(bool wallpaper)
+        originalEnvironment!=null&&ClientSize.Width>0&&ClientSize.Height>0&&!SystemInformation.HighContrast;
+    private static string OriginalHtml(double dockPercent)
     {
         var path=AppContext.BaseDirectory;
         string css=File.ReadAllText(Path.Combine(path,"seyveo-browser.css"));
@@ -227,7 +232,7 @@ internal sealed class SignatureHome : Control
             svg=svg.Replace("<circle cx=\"32\" cy=\"32\" r=\"31\" fill=\"#0959bc\"/>","",StringComparison.Ordinal);
             image="data:image/svg+xml;base64,"+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg));
         }
-        return """
+        return ("""
             <!doctype html><html lang="ru"><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https://seyveo-home.invalid/wallpaper.png; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -235,11 +240,9 @@ internal sealed class SignatureHome : Control
             html,body{margin:0;width:100%;height:100%;overflow:hidden}
             """+css+"""
             #seyveoBrowser:not([hidden]){animation:none}
-            """+(wallpaper?"""
             #seyveoBrowser{background:#216d68}
-            #seyveoBrowser::before{display:block!important;content:""!important;inset:0 0 -66px;width:auto;height:auto;transform:none;border:0;border-radius:0;background:url('https://seyveo-home.invalid/wallpaper.png') center center / cover no-repeat}
+            #seyveoBrowser::before{display:block!important;content:""!important;inset:0 0 -DOCK_PERCENT%;width:auto;height:auto;transform:none;border:0;border-radius:0;background:url('https://seyveo-home.invalid/wallpaper.png') center center / 100% 100% no-repeat}
             #seyveoBrowser::after{display:none!important;content:none!important}
-            """:"")+"""
             #seyveoBrowser .browser-sayvi-avatar img{width:100%;height:100%;object-fit:contain;display:block}
             #seyveoBrowser .browser-sayvi-avatar{width:76%;height:76%}
             </style></head><body>
@@ -252,13 +255,16 @@ internal sealed class SignatureHome : Control
                 <div class="seyveo-browser-hero"><h2>SEYVEO</h2><p>Pure Intelligent Performance.</p></div>
               </div>
             </div></body></html>
-            """;
+            """).Replace("DOCK_PERCENT",dockPercent.ToString("0.########",System.Globalization.CultureInfo.InvariantCulture),StringComparison.Ordinal);
     }
     private async void SyncOriginalView()
     {
         if(!WantsOriginal()){if(originalView!=null)CloseOriginalView();return;}
         if(originalView!=null||originalFailed)return;
         int generation=++originalGeneration;
+        var cancel=new CancellationTokenSource();renderCancel=cancel;
+        renderSize=BackdropSize();
+        double dockPercent=100d*dockHeight/Math.Max(1,ClientSize.Height);
         var local=new WebView2{Dock=DockStyle.Fill,Visible=true,TabStop=false,DefaultBackgroundColor=Chrome};
         originalView=local;
         Controls.Add(local);
@@ -266,8 +272,10 @@ internal sealed class SignatureHome : Control
         string stage="HTML";
         try
         {
-            byte[]? wallpaper=LoadWallpaper();
-            string html=OriginalHtml(wallpaper!=null);
+            stage="native pixel render";
+            byte[] wallpaper=await PressedSignature.RenderAsync(renderSize,cancel.Token);
+            if(generation!=originalGeneration||!WantsOriginal())return;
+            string html=OriginalHtml(dockPercent);
             stage="environment";
             var env=await originalEnvironment!();
             if(generation!=originalGeneration||!WantsOriginal())return;
@@ -296,7 +304,7 @@ internal sealed class SignatureHome : Control
                 string uri=e.Request.Uri;
                 if(uri==HomeUri && e.ResourceContext==CoreWebView2WebResourceContext.Document)
                     e.Response=env.CreateWebResourceResponse(new MemoryStream(document,false),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
-                else if(uri==WallpaperUri && wallpaper!=null && e.ResourceContext==CoreWebView2WebResourceContext.Image)
+                else if(uri==WallpaperUri && e.ResourceContext==CoreWebView2WebResourceContext.Image)
                     e.Response=env.CreateWebResourceResponse(new MemoryStream(wallpaper,false),200,"OK","Content-Type: image/png\r\nCache-Control: no-store");
                 else if(!uri.StartsWith("data:",StringComparison.OrdinalIgnoreCase))
                     e.Response=env.CreateWebResourceResponse(new MemoryStream(),403,"Forbidden","Content-Type: text/plain");
@@ -319,10 +327,12 @@ internal sealed class SignatureHome : Control
             stage="navigation";
             core.Navigate(HomeUri);
         }
+        catch(OperationCanceledException) when(cancel.IsCancellationRequested) { }
         catch(Exception ex)
         {
             if(generation==originalGeneration)FailOriginal(stage+": "+ex.GetType().Name+" (0x"+ex.HResult.ToString("X8")+")");
         }
+        finally { if(ReferenceEquals(renderCancel,cancel))renderCancel=null;cancel.Dispose(); }
     }
 
     private void FailOriginal(string reason)
@@ -333,7 +343,7 @@ internal sealed class SignatureHome : Control
         {
             string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SEYVEO","NativeBrowserV178","home-render.log");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path,DateTime.Now.ToString("O")+" V237 "+reason);
+            File.WriteAllText(path,DateTime.Now.ToString("O")+" V238 "+reason);
         }
         catch { }
     }
@@ -357,10 +367,12 @@ internal sealed class SignatureHome : Control
     {
         if(disposing&&!originalDisposed)
         {
+            geometryTimer.Stop();
             originalDisposed=true;
             originalEnvironment=null;
             WallpaperChanged=null;
             CloseOriginalView();
+            geometryTimer.Dispose();
         }
         base.Dispose(disposing);
     }
