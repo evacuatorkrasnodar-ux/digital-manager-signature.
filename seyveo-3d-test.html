@@ -655,8 +655,8 @@ try {
  const group=new T.Group();scene.add(group);
  // Silver Mint Velvet Glass: cool pearl wings around a deep satin teal core. Material-only polish; original animated meshes and timing remain intact.
  // Approved pearl-white pigment: identical in the laboratory and shared Signature engine.
- const silver=new T.MeshPhysicalMaterial({color:0xf1f5f4,metalness:0,roughness:.35,ior:1.42,specularIntensity:.54,clearcoat:.035,clearcoatRoughness:.48,sheen:.10,sheenColor:new T.Color(0xe5eeee),sheenRoughness:.72,envMapIntensity:.80,side:T.FrontSide});
- const lowerSilver=silver.clone();lowerSilver.color.setHex(0xe6efee);
+ const silver=new T.MeshPhysicalMaterial({color:0xfafbf9,metalness:0,roughness:.28,ior:1.44,specularIntensity:.59,clearcoat:.15,clearcoatRoughness:.34,sheen:.07,sheenColor:new T.Color(0xeef3f2),sheenRoughness:.72,envMapIntensity:.84,side:T.FrontSide});
+ const lowerSilver=silver.clone();lowerSilver.color.setHex(0xf2f5f4);
  const jade=new T.MeshPhysicalMaterial({color:0x286860,metalness:0,roughness:.36,ior:1.46,specularIntensity:.55,clearcoat:.065,clearcoatRoughness:.44,sheen:.10,sheenColor:new T.Color(0x76b8ae),sheenRoughness:.70,envMapIntensity:.78,side:T.FrontSide});
  // R150: velvet-satin frosted interior glass; retain mint tint and transmitted light.
  const glass=new T.MeshPhysicalMaterial({color:0x91c3b9,metalness:0,roughness:.40,transmission:.53,thickness:.36,ior:1.42,attenuationColor:new T.Color(0xa2d3c9),attenuationDistance:1.05,specularIntensity:.49,clearcoat:0,envMapIntensity:.77,emissive:0x2d5750,emissiveIntensity:.052});
@@ -736,6 +736,18 @@ try {
   material.customProgramCacheKey=()=> 'signature-r150-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.23);internalGlow(jade,.15,true);
+ // One continuous velvet-teal optical field for the solid S and both recessed channels.
+ // The physical lighting is retained as a small contribution, while the shared
+ // rest field prevents the optical channels reading as two separate mint lamps.
+ const velvetRestGLSL=`
+ vec3 svVelvetGlassRest(vec3 localPos){
+  vec3 n=normalize(localPos);
+  float key=pow(max(dot(n,normalize(vec3(-.60,.53,.72))),0.0),3.2);
+  float soft=pow(max(dot(n,normalize(vec3(-.22,.14,.97))),0.0),2.0);
+  float lower=pow(max(dot(n,normalize(vec3(.24,-.58,.78))),0.0),3.0);
+  float roundness=.86+.14*smoothstep(0.0,.62,abs(n.z));
+  return (vec3(.033,.115,.107)+vec3(.045,.147,.138)*key+vec3(.008,.025,.023)*soft+vec3(.008,.024,.021)*lower)*roundness;
+ }`;
  // Broad, low-contrast satin scattering in the recessed mint glass.
  // This is a material-space approximation of diffuse subsurface light,
  // not a texture overlay, and introduces no noise or additional meshes.
@@ -744,6 +756,7 @@ try {
  const originalGlassCompile=glass.onBeforeCompile;
  glass.onBeforeCompile=shader=>{
   originalGlassCompile(shader);
+  shader.fragmentShader=velvetRestGLSL+'\n'+shader.fragmentShader;
   // Three r160 chooses its transmission mip level as log2(textureWidth)
   // times roughness. In normalized coordinates that changes the apparent
   // blur radius whenever the optical target changes size. Compensate only
@@ -808,6 +821,9 @@ try {
    // Identical idle shading: every live term is exactly zero in these pixels.
    // Quiet internal light remains visible in the actual glass at rest.
    outgoingLight+=vec3(.013,.051,.044)*pow(clamp(svFrostV,0.0,1.0),1.25);
+   // Match the jade field before the existing voice/music effect is applied.
+   outgoingLight=mix(svVelvetGlassRest(svLocal),outgoingLight,0.055);
+   outgoingLight*=1.0-.09*clamp(svContactV,0.0,1.0);
    if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
    float svLiveMask=pow(clamp(svFrostV,0.0,1.0),0.55);
    // A finite traveling head and a longer fading tail. Actual centerline
@@ -903,7 +919,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-velvet-v1';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-velvet-v2';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -917,6 +933,7 @@ try {
    shader.uniforms.svStudioUltra=studioUltraAmount;
    shader.fragmentShader='varying vec3 svVelvetPos;\nuniform float svStudioUltra;\n'+shader.fragmentShader;
    const jadeMatter=kind==='jade';
+   if(jadeMatter)shader.fragmentShader=velvetRestGLSL+'\n'+shader.fragmentShader;
    // Jade already declares the edge varying in internalGlow. The petals
    // use the very same geometric shoulder mask, not a separate outline.
    if(!jadeMatter){
@@ -924,7 +941,7 @@ try {
     shader.vertexShader=shader.vertexShader.replace('svVelvetPos=transformed;','svVelvetPos=transformed;\nsvEdgeV=svEdge;');
     shader.fragmentShader='varying float svEdgeV;\n'+shader.fragmentShader;
     // Controlled satin reflection on the actual machined shoulder.
-    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.34,clamp(svEdgeV,0.0,1.0));');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.32,clamp(svEdgeV,0.0,1.0));');
    }
    const lightDir=kind==='upper'?'vec3(-.24,.49,.84)':kind==='lower'?'vec3(-.55,.16,.82)':'vec3(-.58,.48,.66)';
    const spread=jadeMatter?'3.6':'3.8';
@@ -975,9 +992,9 @@ try {
     'float svStudioRound=smoothstep(0.0,0.80,abs(svStudioN.z));\n'+
     'float svStudioShape=(0.72+0.46*svStudioFace)*(0.88+0.12*svStudioRound);\n'+
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
-    '}\n#include <opaque_fragment>');
+    '}\n'+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.055);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-velvet-v1-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-velvet-v2-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
