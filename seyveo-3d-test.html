@@ -136,7 +136,7 @@ try {
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
  status.textContent='Построение точных сферических оболочек…';
  const mobile=matchMedia('(pointer:coarse)').matches;
- const segments=sharedEmbed?(mobile?32:44):(mobile?56:80),rowStep=mobile?4:3;
+ const segments=mobile?56:80,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
  // R150: reference-traced cubic Bezier seams, using the same normalized
@@ -195,7 +195,7 @@ try {
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
- const latitudeCount=sharedEmbed?(mobile?128:176):(mobile?220:300);
+ const latitudeCount=mobile?220:300;
  const commonY=[...Array.from({length:latitudeCount+1},(_,i)=>refTop+(refBottom-refTop)*(.5-.5*Math.cos(Math.PI*i/latitudeCount))),startJ,startP,108.5,112,137,upperBlendEnd,1035,1065,1080,1082]
   .sort((a,b)=>a-b).filter((y,i,arr)=>!i||y-arr[i-1]>1e-7);
  function sectionRows(part){
@@ -657,7 +657,7 @@ try {
  const jade=new T.MeshPhysicalMaterial({color:0x286860,metalness:0,roughness:.36,ior:1.46,specularIntensity:.55,clearcoat:.065,clearcoatRoughness:.44,sheen:.10,sheenColor:new T.Color(0x76b8ae),sheenRoughness:.70,envMapIntensity:.78,side:T.FrontSide});
  // R150: velvet-satin frosted interior glass; retain mint tint and transmitted light.
  const glass=new T.MeshPhysicalMaterial({color:0x91c3b9,metalness:0,roughness:.40,transmission:sharedEmbed?0:.53,thickness:.36,ior:1.42,attenuationColor:new T.Color(0xa2d3c9),attenuationDistance:1.05,specularIntensity:.49,clearcoat:0,envMapIntensity:.77,emissive:0x2d5750,emissiveIntensity:.052});
- const glassGeometry=new T.SphereGeometry(1,sharedEmbed?64:mobile?96:160,sharedEmbed?40:mobile?64:96);
+ const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
  for(let i=0;i<gp.count;i++){
   const x=gp.getX(i),y=gp.getY(i),z=gp.getZ(i);
@@ -1110,7 +1110,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-stable-v9';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-premium-v10';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1195,7 +1195,7 @@ try {
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
     '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.025);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-stable-v9-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-premium-v10-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
@@ -1206,7 +1206,7 @@ try {
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
  function channelGeometry(part){
-  const cols=sharedEmbed?(mobile?24:32):(mobile?40:56),stations=sectionRows(part+3);
+  const cols=mobile?40:56,stations=sectionRows(part+3);
   const points=[],normals=[],indices=[],rows=[],frostDepth=[],contact=[],flowPath=[],flowAcross=[];
   // Projected centerline length gives a uniform visible travel speed.
   const lengths=[0];
@@ -1593,6 +1593,14 @@ try {
  let lightScale=0.68,lightSlow=0,lightFast=0,lightQualityCheck=0,lightRecoveryAfter=0;
  let frameRequest=0,framesRendered=0,lastQualityCheck=0,nextFrameAt=0;
  let framePeriod=1000/30;
+ // Premium native detail; reduce only after sustained measured frame pressure.
+ const sharedMax=mobile?1024:1440;
+ let sharedMotionScale=1,sharedSlow=0,sharedFast=0,sharedBudgetCheck=0,sharedRecoverAt=0;
+ function nextSharedScale(current,rate,goal,slow,fast,canRecover){
+  if(rate<goal*.76&&slow>=2)return Math.max(.60,Math.round(current*.84*100)/100);
+  if(rate>=goal*.94&&fast>=3&&canRecover)return Math.min(1,Math.round((current+.12)*100)/100);
+  return current;
+ }
  let presentedAmount=NaN,presentedClose=NaN,presentedYaw=NaN,presentedPitch=NaN,heldFrame=false,identicalFramesSkipped=0;
  function clearPresentationStamp(){presentedAmount=presentedClose=presentedYaw=presentedPitch=NaN;heldFrame=false;}
  let gpuTimer=null,gpuQuery=null,gpuMs=0,cpuMs=0,profileFrames=0,queryAge=0;
@@ -1666,8 +1674,12 @@ try {
   return bits.every(b=>Number.isInteger(b)&&b>0)?(bits.every(b=>b===bits[0])?bits[0]+' бит/канал':bits.join('/')+' бит RGB'):'разрядность не определена';
  }
  function qualityPixels(size,dpr,isMobile,limit,mode,qualityScale,isMoving=false){
-  // Daily app: one fixed native-size framebuffer, no 4K supersampling.
-  if(sharedEmbed)return Math.max(1,Math.min(limit,isMobile?512:640,Math.max(64,Math.round(size*dpr),sharedPresentationPixels)));
+  // Native-size moving frames; a single supersampled still frame when at rest.
+  if(sharedEmbed){
+   const native=Math.max(64,Math.round(size*dpr),sharedPresentationPixels);
+   const density=moving?sharedMotionScale:(native>=160?1.5:1);
+   return Math.max(1,Math.min(limit,sharedMax,Math.round(native*density)));
+  }
   if(mode==='auto')limit=Math.min(limit,isMobile?768:1024);
   // Premium static image, full device density during motion when possible.
   // Limit framebuffer allocation on mobile; retain explicit 4K on desktop.
@@ -1690,7 +1702,7 @@ try {
   // never exceed the idle buffer, and restore the exact idle size at rest.
   // Explicit 4K mode remains the full-quality comparison/reference.
   const floor=Math.min(full,Math.ceil(size*dpr*1.25));
-  const pixels=lightMoving&&!geometryMoving&&fastEligible()?Math.min(full,Math.max(1,aaScreenPixels())):lightMoving&&!geometryMoving&&qualityMode==='auto'?Math.min(full,Math.max(floor,Math.round(full*lightScale))):full;
+  const pixels=sharedEmbed?full:lightMoving&&!geometryMoving&&fastEligible()?Math.min(full,Math.max(1,aaScreenPixels())):lightMoving&&!geometryMoving&&qualityMode==='auto'?Math.min(full,Math.max(floor,Math.round(full*lightScale))):full;
   if(pixels===lastPixels)return;
   // The renderer has pixel ratio 1 from creation. setPixelRatio would resize
   // the previous framebuffer as well, causing a second allocation.
@@ -2446,13 +2458,20 @@ try {
    }
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
-   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
+   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,adaptiveScale:sharedMotionScale,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
    presentedAmount=amount;presentedClose=careClose;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }
+  if(sharedEmbed&&moving&&!hold&&fps>0&&t-motionStarted>=1500&&t-sharedBudgetCheck>=1500){
+   sharedBudgetCheck=t;
+   const goal=1000/framePeriod;
+   if(fps<goal*.76){sharedSlow++;sharedFast=0;}else if(fps>=goal*.94){sharedFast++;sharedSlow=0;}else{sharedSlow=sharedFast=0;}
+   const next=nextSharedScale(sharedMotionScale,fps,goal,sharedSlow,sharedFast,t>=sharedRecoverAt);
+   if(next!==sharedMotionScale){sharedMotionScale=next;sharedSlow=sharedFast=0;sharedRecoverAt=t+5000;resize();}
+  }
   // Start at premium density and adapt only after measured frame pressure.
   // Keep the learned scale across short breaths; idle is always full quality.
-  if(geometryMoving&&!hold&&fps>0&&t-motionStarted>=1100&&t-lastQualityCheck>=1100){
+  if(!sharedEmbed&&geometryMoving&&!hold&&fps>0&&t-motionStarted>=1100&&t-lastQualityCheck>=1100){
    lastQualityCheck=t;
    if(fps<53){slow++;fast=0}else if(fps>=58){fast++;slow=0}else{slow=fast=0}
    const previousScale=scale;
@@ -2467,7 +2486,7 @@ try {
   }
   // Separate light budget, with hysteresis and a physical-pixel floor.
   // Never adapt static frames or the explicitly selected 4K light test.
-  if(lightMoving&&!geometryMoving&&!fastEligible()&&qualityMode==='auto'&&fps>0&&t-lightQualityCheck>=500){
+  if(!sharedEmbed&&lightMoving&&!geometryMoving&&!fastEligible()&&qualityMode==='auto'&&fps>0&&t-lightQualityCheck>=500){
    lightQualityCheck=t;
    if(fps<50){lightSlow++;lightFast=0;}else if(fps>=58){lightFast++;lightSlow=0;}else{lightSlow=lightFast=0;}
    const oldScale=lightScale;
@@ -2528,13 +2547,13 @@ try {
  if(sharedEmbed){
   window.SEYVEO_SIGNATURE_ENGINE=Object.freeze({
    setActivity,setCareMode,
-   setPresentationFrameRate(value){const next=1000/(Number(value)<=20?20:30);if(next!==framePeriod){framePeriod=next;nextFrameAt=0;invalidate();}},
+   setPresentationFrameRate(value){const rate=Number(value)||30;const next=1000/(rate<=20?20:rate<=30?30:60);if(next!==framePeriod){framePeriod=next;nextFrameAt=0;invalidate();}},
    setPresentationReference(value){
     const next=Math.max(0,Math.min(4096,Number(value)||0));
     if(next!==sharedReferenceCSS){sharedReferenceCSS=next;resize();invalidate();}
    },
    setPresentationPixels(value){
-    const next=Math.max(1,Math.min(gpuLimit,mobile?512:640,Math.round(Number(value)||1)));
+    const next=Math.max(1,Math.min(gpuLimit,sharedMax,Math.round(Number(value)||1)));
     if(next!==sharedPresentationPixels){sharedPresentationPixels=next;resize();invalidate();}
    },
    pulse(){if(canAutoMove()){breathStart=performance.now();invalidate();return true;}return false;},
