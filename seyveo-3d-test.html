@@ -235,7 +235,11 @@ try {
   const a=clamp(bottomJoin(y,upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta),bottomRight)+lowerOffset(y,span,lowerRightOffset,false),-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
-  const d=rawD;
+  // Smooth projected lower arc, tangent to the circular rim at its end.
+  const t=(y-refY)/refR, end=(bottomPetalY-refY)/refR;
+  const u=clamp((t-.72)/(end-.72),0,1);
+  const target=-1+1.39*Math.pow(1-u,.82);
+  const d=y>=bottomPetalY?-1:clamp(rawD*(1-smooth((t-.72)/.10))+target*smooth((t-.72)/.10),-1,a-.012);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const lowerLip=1-.65*smooth(((y-refY)/refR-.60)/.38);
