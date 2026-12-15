@@ -9,6 +9,60 @@ internal sealed class SignatureHome : Control
     internal static readonly Color Ink = Color.FromArgb(33, 69, 66);
     internal static readonly Color Accent = Color.FromArgb(33, 109, 104);
     internal static readonly Color Chrome = Color.FromArgb(244, 248, 247);
+    internal static readonly Color Velvet = Color.FromArgb(8, 43, 39);
+    internal static readonly Color Pearl = Color.FromArgb(231, 244, 239);
+    private static Bitmap? original;
+    private static string OriginalPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "SEYVEO", "NativeBrowserV178", "signature-original.png");
+
+    // The true R162 engine already exports PNG. Use only a user-selected static
+    // frame, never start a second WebGL renderer or use the old substitute sphere.
+    private static Bitmap ReadOriginal(string path)
+    {
+        var info = new FileInfo(path);
+        if (!info.Exists || info.Length < 33 || info.Length > 16*1024*1024)
+            throw new InvalidDataException("Допустим PNG до 16 МБ.");
+        using var input = File.OpenRead(path);
+        Span<byte> header = stackalloc byte[24];
+        input.ReadExactly(header);
+        if (!header[..8].SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}) ||
+            !header.Slice(12,4).SequenceEqual("IHDR"u8))
+            throw new InvalidDataException("Требуется исходный PNG.");
+        int w = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header.Slice(16,4));
+        int h = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header.Slice(20,4));
+        if (w < 64 || h < 64 || w > 4096 || h > 4096 || w != h)
+            throw new InvalidDataException("Нужен квадратный PNG 64–4096 пикселей.");
+        input.Position = 0;
+        using var image = Image.FromStream(input,false,true);
+        if (image.Width != w || image.Height != h) throw new InvalidDataException("Некорректный PNG.");
+        var copy = new Bitmap(w,h,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        using var g = Graphics.FromImage(copy);
+        g.CompositingMode = CompositingMode.SourceCopy;
+        g.DrawImageUnscaled(image,0,0);
+        return copy;
+    }
+    internal static void ImportOriginal(string path)
+    {
+        using var verified = ReadOriginal(path);
+        string dest=OriginalPath;
+        Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+        string tmp=dest+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try
+        {
+            verified.Save(tmp,System.Drawing.Imaging.ImageFormat.Png);
+            File.Move(tmp,dest,true);
+            var next=new Bitmap(verified);
+            var old=original; original=next; old?.Dispose();
+        }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); }
+    }
+    private static bool originalChecked;
+    private static void EnsureOriginal()
+    {
+        if (originalChecked) return;
+        originalChecked=true;
+        try { original=ReadOriginal(OriginalPath); } catch { }
+    }
 
     // Scale relative to usable window size, in logical pixels; DPI is applied once.
     internal static float VisualScale(int width,int height,int dpi)
@@ -53,6 +107,7 @@ internal sealed class SignatureHome : Control
         if (w < 2 || h < 2) return;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        EnsureOriginal();
         if (SystemInformation.HighContrast)
         {
             g.Clear(SystemColors.Window);
@@ -60,86 +115,50 @@ internal sealed class SignatureHome : Control
             CenterText(g, "SEYVEO Browser", f, SystemColors.WindowText, w/2f, h/2f-30, w, 60);
             return;
         }
-        using (var bg = new LinearGradientBrush(ClientRectangle, Color.White, Color.FromArgb(121,179,174), 5f))
+        using (var bg = new LinearGradientBrush(ClientRectangle, Velvet, Color.FromArgb(3,25,23), 25f))
         {
             bg.InterpolationColors = new ColorBlend {
-                Colors = [Color.FromArgb(233,240,240), Color.White, Color.FromArgb(199,226,223), Color.FromArgb(112,172,166)],
-                Positions = [0f,.34f,.69f,1f]
+                Colors = [Color.FromArgb(19,80,70), Color.FromArgb(12,58,51), Color.FromArgb(5,35,31), Color.FromArgb(4,26,24)],
+                Positions = [0f,.24f,.68f,1f]
             };
             g.FillRectangle(bg, ClientRectangle);
+        }
+        using (var lightShape = new GraphicsPath())
+        {
+            lightShape.AddEllipse(-w*.26f,-h*.75f,w*1.25f,h*1.65f);
+            using var light = new PathGradientBrush(lightShape);
+            light.CenterColor = Color.FromArgb(70,43,122,103);
+            light.SurroundColors = [Color.FromArgb(0,43,122,103)];
+            g.FillPath(light,lightShape);
         }
         using (var wave = new GraphicsPath())
         {
             wave.StartFigure();
             wave.AddBezier(-w*.1f,h*1.02f,w*.25f,h*.89f,w*.64f,h*.75f,w*1.08f,h*.68f);
             wave.AddLine(w*1.08f,h*.68f,w*1.08f,h*1.1f); wave.AddLine(w*1.08f,h*1.1f,-w*.1f,h*1.1f); wave.CloseFigure();
-            using var wash = new SolidBrush(Color.FromArgb(82,255,255,255));
-            using var line = new Pen(Color.FromArgb(145,255,255,255),1f);
+            using var wash = new SolidBrush(Color.FromArgb(31,81,151,134));
+            using var line = new Pen(Color.FromArgb(65,150,210,187),1f);
             g.FillPath(wash,wave); g.DrawPath(line,wave);
         }
-        using (var line = new Pen(Color.FromArgb(110,255,255,255),1f))
+        using (var line = new Pen(Color.FromArgb(40,150,210,187),1f))
             g.DrawBezier(line,w*.56f,h*1.06f,w*.71f,h*.92f,w*.92f,h*.91f,w*1.03f,h*.79f);
 
         float scale = Math.Min(DeviceDpi/96f*VisualScale(w,h,DeviceDpi), Math.Max(.45f,h/285f));
-        float d = 84*scale, cx=w/2f;
-        // Center the entire brand group rather than just the sphere.
-        float cy=h*.48f-70*scale;
-        var orb = new RectangleF(cx-d/2,cy-d/2,d,d);
-        using (var shape = new GraphicsPath())
+        float cx=w/2f, d=128*scale, cy=h*.46f-60*scale;
+        float y=h*.46f-40*scale;
+        if (original!=null)
         {
-            shape.AddEllipse(orb);
-            using (var shadowShape = new GraphicsPath())
-            {
-                shadowShape.AddEllipse(orb.X-5*scale,orb.Y+5*scale,orb.Width+10*scale,orb.Height+8*scale);
-                using var shadow = new PathGradientBrush(shadowShape);
-                shadow.CenterColor = Color.FromArgb(80,21,66,63);
-                shadow.SurroundColors = [Color.FromArgb(0,21,66,63)];
-                g.FillPath(shadow,shadowShape);
-            }
-            using var pearl = new PathGradientBrush(shape);
-            pearl.CenterPoint = new PointF(orb.X+d*.64f,orb.Y+d*.19f);
-            pearl.CenterColor = Color.White;
-            pearl.SurroundColors = [Color.FromArgb(114,151,145)];
-            pearl.FocusScales = new PointF(.23f,.23f);
-            g.FillPath(pearl,shape);
-            var state=g.Save();
-            g.SetClip(shape,CombineMode.Intersect);
-            // Flowing green S ribbon, reconstructed as native vector artwork.
-            using var ribbon = new GraphicsPath();
-            ribbon.AddBezier(orb.X+d*.62f,orb.Y-d*.06f,orb.X+d*.04f,orb.Y+d*.05f,
-                orb.X+d*.09f,orb.Y+d*.43f,orb.X+d*.44f,orb.Y+d*.53f);
-            ribbon.AddBezier(orb.X+d*.44f,orb.Y+d*.53f,orb.X+d*.83f,orb.Y+d*.64f,
-                orb.X+d*.73f,orb.Y+d*.83f,orb.X+d*.48f,orb.Y+d*1.05f);
-            ribbon.AddBezier(orb.X+d*.48f,orb.Y+d*1.05f,orb.X+d*1.03f,orb.Y+d*.94f,
-                orb.X+d*.96f,orb.Y+d*.49f,orb.X+d*.55f,orb.Y+d*.39f);
-            ribbon.AddBezier(orb.X+d*.55f,orb.Y+d*.39f,orb.X+d*.22f,orb.Y+d*.30f,
-                orb.X+d*.28f,orb.Y+d*.12f,orb.X+d*.62f,orb.Y-d*.06f);
-            ribbon.CloseFigure();
-            using var green = new LinearGradientBrush(orb,Color.FromArgb(16,71,66),Color.FromArgb(77,156,145),45f);
-            green.InterpolationColors = new ColorBlend {
-                Colors = [Color.FromArgb(12,61,57), Color.FromArgb(43,119,108), Color.FromArgb(18,76,70)],
-                Positions = [0f,.48f,1f]
-            };
-            g.FillPath(green,ribbon);
-            using (var glint = new GraphicsPath())
-            {
-                glint.AddEllipse(orb.X+d*.40f,orb.Y+d*.06f,d*.46f,d*.34f);
-                using var shine = new PathGradientBrush(glint);
-                shine.CenterColor = Color.FromArgb(125,255,255,255);
-                shine.SurroundColors = [Color.FromArgb(0,255,255,255)];
-                g.FillPath(shine,glint);
-            }
-            g.Restore(state);
-            using var rim = new Pen(Color.FromArgb(130,255,255,255),Math.Max(1f,scale));
-            g.DrawEllipse(rim,orb);
+            var orb=new RectangleF(cx-d/2,cy-d/2,d,d);
+            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            g.DrawImage(original,orb);
+            y=orb.Bottom+12*scale;
         }
-        using var brand = new Font("Segoe UI Light", 26*scale, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var browser = new Font("Segoe UI Light", 32*scale, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var brand = new Font("Segoe UI Light", 30*scale, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var browser = new Font("Segoe UI Light", 34*scale, FontStyle.Regular, GraphicsUnit.Pixel);
         using var motto = new Font("Segoe UI", 15*scale, FontStyle.Regular, GraphicsUnit.Pixel);
-        float y=orb.Bottom+20*scale;
-        CenterText(g,"S E Y V E O",brand,Ink,cx,y,w,32*scale);
-        CenterText(g,"Browser",browser,Ink,cx,y+39*scale,w,40*scale);
-        CenterText(g,"Pure Intelligent Performance.",motto,Ink,cx,y+91*scale,w,22*scale);
+        CenterText(g,"S E Y V E O",brand,Pearl,cx,y,w,38*scale);
+        CenterText(g,"Browser",browser,Pearl,cx,y+43*scale,w,44*scale);
+        CenterText(g,"Pure Intelligent Performance.",motto,Pearl,cx,y+99*scale,w,24*scale);
     }
 }
 
