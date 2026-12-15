@@ -79,3 +79,20 @@ html::-webkit-scrollbar{display:none}
 @media(max-width:360px){.is-searching .brand{gap:8px}.is-searching h1{font-size:16px;letter-spacing:.09em}.is-searching h1 span{font-size:11px}}
 /* Keep the user's accessibility overrides usable. */
 @media(forced-colors:active){html{scrollbar-width:auto}html::-webkit-scrollbar{display:initial}}
+
+/* V177 — tools open only on demand. */
+#browser-library[hidden]{display:none}
+#browser-library{margin:0 5px 8px;font-size:13px}
+#browser-library summary{min-height:44px;line-height:44px;cursor:pointer;color:#216d68;list-style-position:inside}
+#browser-library summary:focus-visible{outline:2px solid #216d68;outline-offset:3px}
+.library-content{padding:0 0 12px;border-bottom:1px solid #c7d9d4}
+.library-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.library-heading h2{font-size:15px;margin:10px 0;font-weight:600}
+.library-content button{font:inherit;border-radius:12px;padding:0 8px}
+.library-note,#library-message{font-size:12px;line-height:1.55;color:#46605d;margin:6px 0}
+.library-list{list-style:none;padding:0;margin:6px 0 10px;overflow-wrap:anywhere;max-height:260px;overflow:auto}
+.library-list li{display:flex;align-items:center;gap:8px;border-bottom:1px solid #dceae6}
+.library-list .library-item{flex:1;min-width:0;text-align:left;justify-items:start;overflow-wrap:anywhere;color:inherit}
+#results article{position:relative}
+#results article.has-bookmark{padding-right:44px}
+.result-bookmark{position:absolute;right:0;top:7px;font:24px system-ui,sans-serif}
