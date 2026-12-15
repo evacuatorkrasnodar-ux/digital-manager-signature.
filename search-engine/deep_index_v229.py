@@ -176,6 +176,17 @@ def pilot(base):
         index=wiki.rebuild(conn,root)
         documents=wiki.count(conn)
         tested=exam(root/"articles.sqlite",conn) if documents else None
+        # The marker means the build and exam completed, not release approval.
+        # Browser access remains opt-in and is refused during writer activity.
+        ready=root/"EXPERIMENT_READY.json"
+        if documents>=TARGET and index.get("documents")==documents and tested:
+            st=(root/"articles.sqlite").stat()
+            temp=ready.with_suffix(".tmp")
+            temp.write_text(json.dumps({"version":"V229","documents":documents,
+                "index_bytes":st.st_size,"mtime_ns":st.st_mtime_ns,"snapshot_date":"2023-11-01"}),encoding="utf-8")
+            os.replace(temp,ready)
+        else:
+            ready.unlink(missing_ok=True)
         return {"version":"V229 Deep Index","dataset":DATASET,"config":CONFIG,
                 "snapshot_date":"2023-11-01","license_note":LICENSE,
                 "source_action":seed,"before":before,"added":documents-before,
