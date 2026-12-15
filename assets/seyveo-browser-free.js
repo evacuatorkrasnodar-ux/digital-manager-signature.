@@ -7,9 +7,10 @@
  suggestions.setAttribute('role','group');suggestions.setAttribute('aria-label','Поисковые подсказки');
  form.append(suggestions);
  let suggestionTimer=null,suggestionRequest=null,suggestionVersion=0,canSuggest=false,suggestionsOptIn=false;
- const privacyToggle=document.querySelector('#local-suggestions-toggle');
- function syncPrivacy(){if(!privacyToggle)return;privacyToggle.hidden=!canSuggest;privacyToggle.setAttribute('aria-pressed',String(suggestionsOptIn&&canSuggest));privacyToggle.textContent=suggestionsOptIn&&canSuggest?'Локальные подсказки: вкл.':'Локальные подсказки: выкл.';}
- privacyToggle?.addEventListener('click',()=>{if(!canSuggest)return;suggestionsOptIn=!suggestionsOptIn;hideSuggestions();syncPrivacy();});
+ const privacyToggle=document.querySelector('#local-suggestions-toggle'),archiveToggle=document.querySelector('#archive-toggle');
+ let archiveMode=false;
+ function syncPrivacy(){if(!privacyToggle)return;privacyToggle.hidden=!canSuggest||archiveMode;privacyToggle.setAttribute('aria-pressed',String(suggestionsOptIn&&canSuggest));privacyToggle.textContent=suggestionsOptIn&&canSuggest?'Локальные подсказки: вкл.':'Локальные подсказки: выкл.';}
+ privacyToggle?.addEventListener('click',()=>{if(!canSuggest||archiveMode)return;suggestionsOptIn=!suggestionsOptIn;hideSuggestions();syncPrivacy();});
  let searchRequest=null,capabilityRequest=null,aiRequest=null,capabilityDirty=true;
  // V141: suspend only speculative work; explicit search/AI can finish in a hidden tab.
  function pauseCapabilities(){
@@ -28,11 +29,11 @@
  function requestSuggestions(){
   hideSuggestions();
   const q=query.value.trim(),last=q.split(' ').pop();
-  if(document.hidden||!canSuggest||!suggestionsOptIn||button.disabled||aiRequest||q.length>120||!last||last.length<3||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q))return;
+  if(document.hidden||archiveMode||!canSuggest||!suggestionsOptIn||button.disabled||aiRequest||q.length>120||!last||last.length<3||! /^[a-zа-яё]+(?: [a-zа-яё]+){0,3}$/i.test(q))return;
   const version=suggestionVersion;
   suggestionTimer=setTimeout(async()=>{
    suggestionTimer=null;
-   if(document.hidden||!canSuggest||!suggestionsOptIn||version!==suggestionVersion||document.activeElement!==query||query.value.trim()!==q||button.disabled||aiRequest)return;
+   if(document.hidden||archiveMode||!canSuggest||!suggestionsOptIn||version!==suggestionVersion||document.activeElement!==query||query.value.trim()!==q||button.disabled||aiRequest)return;
    lastSuggestionAt=performance.now();
    const controller=new AbortController();suggestionRequest=controller;
    let timedOut=false;
@@ -41,7 +42,7 @@
     const response=await fetch('/api/seyveo-web-index-suggestions',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,body:JSON.stringify({message:q})});
     if(!response.ok){if(version===suggestionVersion)suggestionBackoffUntil=performance.now()+5000;return}
     const data=await response.json();
-    if(document.hidden||!canSuggest||!suggestionsOptIn||aiRequest||version!==suggestionVersion||controller.signal.aborted||query.value.trim()!==q||document.activeElement!==query||button.disabled||!Array.isArray(data.suggestions))return;
+    if(document.hidden||archiveMode||!canSuggest||!suggestionsOptIn||aiRequest||version!==suggestionVersion||controller.signal.aborted||query.value.trim()!==q||document.activeElement!==query||button.disabled||!Array.isArray(data.suggestions))return;
     const rows=[...new Set(data.suggestions)].filter(x=>typeof x==='string'&&x.length<=160&&x.toLowerCase()!==q.toLowerCase()).slice(0,5);
     for(const word of rows){
      const choice=document.createElement('button');choice.type='button';choice.textContent=word;
@@ -93,22 +94,32 @@
  // V142: retain unchanged result DOM, including focused links.
  // The snapshot includes only bounded, validated display fields.
  let renderedKey=null;
- function render(rows){
+ function render(rows,archivedMode=false){
   const view=[];
   for(const row of rows.slice(0,20)){
    if(!row||typeof row.url!=='string'||row.url.length>8192)continue;
    let url;try{url=new URL(row.url)}catch{continue}
-   if(url.protocol!=='https:'||url.username||url.password)continue;
-   view.push([url.href,String(row.label||url.hostname).slice(0,300),
-    url.hostname+(row.archive?' · Архивная копия':'')+(row.partial?' · Частичное совпадение':''),
-    String(row.snippet||'').slice(0,600)]);
+   if(url.username||url.password)continue;
+   if(archivedMode){
+    const kind=row.archive_kind;
+    if(!row.archive||!['metadata','article'].includes(kind))continue;
+    if(url.protocol!=='https:'&&!(kind==='metadata'&&url.protocol==='http:'))continue;
+    const stamp=kind==='article'?'2023-11-01':(Number.isFinite(row.fetched_at)&&row.fetched_at>0&&row.fetched_at<=Date.now()/1000?new Date(row.fetched_at*1000).toISOString().slice(0,10):'');
+    const details=(kind==='article'?'Wikipedia · Полнотекстовый архив · снимок базы':'FineWeb2 · Архивный адрес · текст не сохранён')+(stamp?' · '+stamp:'')+(row.partial?' · Частичное совпадение':'')+' · Доступность не проверена';
+    view.push([url.protocol==='https:'?url.href:null,String(row.label||url.hostname).slice(0,300),details,kind==='metadata'?url.href:String(row.snippet||'').slice(0,600)]);
+   }else{
+    if(url.protocol!=='https:')continue;
+    view.push([url.href,String(row.label||url.hostname).slice(0,300),
+     url.hostname+(row.archive?' · Архивная копия':'')+(row.partial?' · Частичное совпадение':''),
+     String(row.snippet||'').slice(0,600)]);
+   }
   }
   const key=JSON.stringify(view);
   if(key===renderedKey)return results.childElementCount;
   const fragment=document.createDocumentFragment();
   for(const [href,label,details,snippet] of view){
-   const article=document.createElement('article'),link=document.createElement('a'),meta=document.createElement('small'),excerpt=document.createElement('p');
-   link.href=href;link.target='_blank';link.rel='noopener noreferrer';
+   const article=document.createElement('article'),link=document.createElement(href?'a':'strong'),meta=document.createElement('small'),excerpt=document.createElement('p');
+   if(href){link.href=href;link.target='_blank';link.rel='noopener noreferrer'}
    link.textContent=label;meta.textContent=details;excerpt.textContent=snippet;
    article.append(link,meta,excerpt);fragment.append(article);
   }
@@ -116,6 +127,18 @@
   renderedKey=key;
   return results.childElementCount;
  }
+ function syncArchive(){
+  if(!archiveToggle)return;
+  archiveToggle.setAttribute('aria-pressed',String(archiveMode));
+  archiveToggle.textContent=archiveMode?'Архив: вкл.':'Архив: выкл.';
+ }
+ archiveToggle?.addEventListener('click',()=>{
+  if(button.disabled||aiRequest||archiveToggle.hidden)return;
+  archiveMode=!archiveMode;syncArchive();hideSuggestions();syncPrivacy();render([]);
+  status.textContent=archiveMode?'Архив: каталог адресов и сохранённые статьи.':'Введите поисковый запрос.';
+  if(archiveMode){aiPanel.hidden=true;aiAnswer.textContent='';aiSources.replaceChildren()}
+  else{capabilityDirty=true;capabilities()}
+ });
  form.addEventListener('submit',async e=>{
   e.preventDefault();hideSuggestions();const q=query.value.trim();if(!q||button.disabled)return;
   button.disabled=true;status.textContent='Поиск…'+(results.childElementCount?' Пока показаны предыдущие результаты.':'');
@@ -123,13 +146,13 @@
   const controller=new AbortController(),timer=setTimeout(()=>{timedOut=true;controller.abort()},8000);
   searchRequest=controller;
   try{
-   const response=await fetch('/api/seyveo-web-index-search',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,body:JSON.stringify({message:q})});
+   const response=await fetch(archiveMode?'/api/seyveo-archive-search':'/api/seyveo-web-index-search',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,body:JSON.stringify({message:q})});
    let data=null;
    try{data=await response.json()}catch(error){if(controller.signal.aborted)throw error}
    if(searchRequest!==controller)return;
    if(controller.signal.aborted){if(timedOut)showSearchFailure('timeout');return}
    if(data?.status==='ok'&&response.ok&&Array.isArray(data.results)){
-    const count=render(data.results),corrected=data.results.find(row=>typeof row?.corrected_query==='string')?.corrected_query?.slice(0,400);status.textContent=count?(corrected?'Показаны результаты для «'+corrected+'» · ':'')+'Результатов: '+count+' · локальный индекс':messages.empty;
+    const count=render(data.results,archiveMode),corrected=data.results.find(row=>typeof row?.corrected_query==='string')?.corrected_query?.slice(0,400);status.textContent=count?(corrected?'Показаны результаты для «'+corrected+'» · ':'')+'Результатов: '+count+(archiveMode?' · локальный архив':' · локальный индекс'):messages.empty;
    }else if(response.ok&&data?.status==='empty'){render([]);status.textContent=messages.empty}
    else showSearchFailure(searchFailure(response.status,data?.status));
   }catch{if(searchRequest===controller&&(!controller.signal.aborted||timedOut))showSearchFailure(searchFailure(0,null,{timedOut,offline:!localSuggestions&&navigator.onLine===false}))}
@@ -160,15 +183,16 @@
    if(!response.ok)return;
    const data=await response.json();
    if(limit.signal.aborted||document.hidden||capabilityRequest!==limit.controller)return;
+   if(archiveToggle){archiveToggle.hidden=!(localSuggestions&&data.archive===true);if(archiveToggle.hidden&&archiveMode&&!searchRequest){archiveMode=false;render([]);status.textContent='Архивный режим недоступен.'}syncArchive()}
    canSuggest=localSuggestions&&data.suggestions===true;
    if(!canSuggest){suggestionsOptIn=false;hideSuggestions()}syncPrivacy();
-   if(data.ai===true&&data.budget){aiPanel.hidden=false;updateBudget(data.budget)}
+   if(!archiveMode&&data.ai===true&&data.budget){aiPanel.hidden=false;updateBudget(data.budget)}
    else{aiPanel.hidden=true;budgetKnown=false;syncAiButton()}
   }catch{}finally{limit.dispose();if(capabilityRequest===limit.controller)capabilityRequest=null}
  }
  aiButton.addEventListener('click',async()=>{
   const q=query.value.trim();
-  if(!q||aiButton.disabled||aiRequest||!budgetKnown||budgetRemaining<=0)return;
+  if(archiveMode||!q||aiButton.disabled||aiRequest||!budgetKnown||budgetRemaining<=0)return;
   hideSuggestions();pauseCapabilities();
   const limit=deadline(120000);aiRequest=limit.controller;
   budgetKnown=false;syncAiButton();aiAnswer.textContent='Сэйви изучает материалы…';aiSources.replaceChildren();
