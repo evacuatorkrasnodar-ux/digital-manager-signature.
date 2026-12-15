@@ -370,7 +370,8 @@ internal static class CleanPolicy
               if (el.querySelector("video,audio,iframe,form,[contenteditable],object,embed")) continue;
               const privacy = a => compact(a.innerText) === "соглашаетесьнаихобработку";
               const links = Array.from(el.querySelectorAll("a[href]"));
-              if (links.length > 1 || links.some(a => !privacy(a))) continue;
+              // V213: live RUTUBE card contains two copies of the same privacy link.
+              if (links.length > 2 || links.some(a => !privacy(a))) continue;
               if (Array.from(controls).some(control => control !== accept &&
                   !(accept.contains(control) && !control.matches("input,select,textarea")) &&
                   !(control.matches('[role="button"]') && control.closest("a[href]") && privacy(control.closest("a[href]"))))) continue;
@@ -2168,7 +2169,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V212";
+        Text = "SEYVEO Browser — V213";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
