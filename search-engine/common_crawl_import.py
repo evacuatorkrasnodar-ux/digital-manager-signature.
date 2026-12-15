@@ -41,9 +41,14 @@ def records(stream, scan_limit=MAX_SCAN):
                 raise ValueError("invalid WARC header")
             key, value = row.split(b":", 1)
             key = key.decode("ascii").lower()
+            decoded = value.strip().decode("utf-8")
             if key in headers:
-                raise ValueError("duplicate WARC header")
-            headers[key] = value.strip().decode("utf-8")
+                # Common Crawl repeats WARC-Protocol for HTTP and TLS.
+                # Keep the first value of these unused repeatable fields only.
+                if key in ("warc-protocol", "warc-concurrent-to"):
+                    continue
+                raise ValueError("duplicate WARC header: " + key)
+            headers[key] = decoded
         else:
             raise ValueError("too many WARC headers")
         length = headers.get("content-length", "")
