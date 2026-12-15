@@ -73,21 +73,33 @@ internal static class AddressPolicy
     }
 }
 
-// V186: deliberately small, auditable list of documented analytics/ad endpoints.
+// V187 SEYVEO Shield: independently authored, categorized domain rules.
 internal static class TrackerPolicy
 {
-    internal static readonly string[] Domains = { "google-analytics.com", "analytics.google.com", "doubleclick.net" };
+    private static readonly (string Domain, string Kind)[] Rules = {
+        ("google-analytics.com","tracker"), ("analytics.google.com","tracker"),
+        ("mc.yandex.ru","tracker"), ("mc.yandex.com","tracker"),
+        ("doubleclick.net","ad"), ("googlesyndication.com","ad"),
+        ("googleadservices.com","ad"), ("syndicatedsearch.goog","ad"),
+        ("an.yandex.ru","ad"), ("ads.adfox.ru","ad")
+    };
+    internal static IEnumerable<string> Domains => Rules.Select(r => r.Domain);
     internal static bool Matches(string host, string domain) =>
         host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
         host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase);
-    internal static bool ShouldBlock(string? pageHost, string request, bool document)
+    internal static string? MatchKind(string? pageHost, string request, bool document)
     {
         if (document || string.IsNullOrEmpty(pageHost) ||
             !Uri.TryCreate(request, UriKind.Absolute, out var u) ||
-            (u.Scheme != "https" && u.Scheme != "http")) return false;
+            (u.Scheme != "https" && u.Scheme != "http")) return null;
         string host = u.IdnHost.TrimEnd('.');
-        return Domains.Any(d => Matches(host,d) && !Matches(pageHost,d));
+        foreach (var rule in Rules)
+            if (Matches(host, rule.Domain) && !Matches(pageHost.TrimEnd('.'), rule.Domain))
+                return rule.Kind;
+        return null;
     }
+    internal static bool ShouldBlock(string? pageHost, string request, bool document) =>
+        MatchKind(pageHost, request, document) != null;
     internal static int Test()
     {
         var cases = new (string?,string,bool,bool)[] {
@@ -104,7 +116,24 @@ internal static class TrackerPolicy
             ("example.org","https://www.youtube.com/a",false,false),
             ("example.org","file:///tmp/test",false,false)
         };
-        return cases.All(c => ShouldBlock(c.Item1,c.Item2,c.Item3)==c.Item4) ? 0 : 1;
+        var kinds = new (string,string,string?)[] {
+            ("example.org","https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js","ad"),
+            ("example.org","https://www.googleadservices.com/pagead/a","ad"),
+            ("example.org","https://syndicatedsearch.goog/a","ad"),
+            ("example.org","https://an.yandex.ru/a","ad"),
+            ("example.org","https://ads.adfox.ru/a","ad"),
+            ("example.org","https://mc.yandex.ru/watch/1","tracker"),
+            ("example.org","https://mc.yandex.com/watch/1","tracker"),
+            ("example.org","https://www.google-analytics.com/a","tracker"),
+            ("example.org","https://accounts.google.com/a",null),
+            ("example.org","https://yastatic.net/a",null),
+            ("example.org","https://www.bmw.ru/a",null),
+            ("example.org","https://mc.yandex.ru.example.org/a",null),
+            ("mc.yandex.ru","https://mc.yandex.ru/a",null),
+            ("example.org","https://googleadservices.com./a","ad")
+        };
+        return cases.All(c => ShouldBlock(c.Item1,c.Item2,c.Item3)==c.Item4) &&
+            kinds.All(c => MatchKind(c.Item1,c.Item2,false)==c.Item3) ? 0 : 1;
     }
 }
 
@@ -118,9 +147,11 @@ internal sealed class BrowserPane : UserControl
     private readonly Button reload = MakeButton("↻", "Обновить");
     private readonly Button go = MakeButton("Перейти", "Открыть сайт или выполнить поиск");
     private bool ready;
-    private readonly HashSet<string> protectedHosts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> exemptHosts = new(StringComparer.OrdinalIgnoreCase);
     private string? pageHost;
-    private long blockedRequests;
+    private long blockedAds;
+    private long blockedTrackers;
+    private long filterErrors;
     private bool protectionAvailable;
     internal void ShowProtection()
     {
@@ -131,13 +162,13 @@ internal sealed class BrowserPane : UserControl
             return;
         }
         string host = uri.IdnHost.TrimEnd('.');
-        bool enabled = protectedHosts.Contains(host);
-        string message = $"Сайт: {host}\nФильтр: {(enabled ? "включён" : "выключен")}\nЗаблокировано запросов в этой вкладке: {blockedRequests}\n\nЭкспериментальный фильтр трёх групп аналитических и рекламных доменов. Не является полной блокировкой рекламы. Настройка действует до закрытия вкладки.\n\n{(enabled ? "Отключить фильтр для этого сайта?" : "Включить фильтр для этого сайта?")}";
+        bool enabled = !exemptHosts.Contains(host);
+        string message = $"Сайт: {host}\nSEYVEO Shield: {(enabled ? "включён" : "выключен")}\nРекламных запросов заблокировано: {blockedAds}\nЗапросов трекеров заблокировано: {blockedTrackers}\nОшибок фильтра: {filterErrors}\n\nСчётчики за жизнь вкладки. 10 групп доменов, без записи URL. Фильтр экспериментальный, исключения действуют до закрытия вкладки.\n\n{(enabled ? "Отключить фильтр для этого сайта?" : "Включить фильтр для этого сайта?")}";
         if (MessageBox.Show(this, message, "SEYVEO — Защита", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
         if (closing || !ready || navigating || showingResults || !AddressPolicy.Allowed(view.CoreWebView2.Source, out var current) ||
             !host.Equals(current.IdnHost.TrimEnd('.'),StringComparison.OrdinalIgnoreCase)) return;
-        if (enabled) protectedHosts.Remove(host);
-        else if (protectedHosts.Count < 100) protectedHosts.Add(host);
+        if (!enabled) exemptHosts.Remove(host);
+        else if (exemptHosts.Count < 100) exemptHosts.Add(host);
         else { status.Text = "Лимит настроек сайтов в этой вкладке."; return; }
         status.Text = "Настройка изменена. Для проверки обновите страницу вручную.";
     }
@@ -153,14 +184,15 @@ internal sealed class BrowserPane : UserControl
                             CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.Document);
             core.WebResourceRequested += (_, e) =>
             {
-                if (closing || pageHost == null || !protectedHosts.Contains(pageHost)) return;
+                if (closing || !protectionAvailable || pageHost == null || exemptHosts.Contains(pageHost)) return;
                 try
                 {
-                    if (!TrackerPolicy.ShouldBlock(pageHost, e.Request.Uri, e.ResourceContext == CoreWebView2WebResourceContext.Document)) return;
+                    string? kind = TrackerPolicy.MatchKind(pageHost, e.Request.Uri, e.ResourceContext == CoreWebView2WebResourceContext.Document);
+                    if (kind == null) return;
                     e.Response = environment.CreateWebResourceResponse(null, 403, "Blocked", "Cache-Control: no-store\r\nContent-Type: text/plain\r\n");
-                    blockedRequests++;
+                    if (kind == "ad") blockedAds++; else blockedTrackers++;
                 }
-                catch { /* Fail open; do not interrupt normal browsing on filter errors. */ }
+                catch { filterErrors++; /* Fail open; do not interrupt normal browsing on filter errors. */ }
             };
             protectionAvailable = true;
         }
@@ -598,7 +630,7 @@ internal sealed class BrowserWindow : Form
     private bool closing;
     private bool ecoBusy;
     private bool autoBusy;
-    private readonly Button protection = new() { Text = "Защита", Width = 90, Height = 34, AccessibleName = "Настройка защиты выбранного сайта" };
+    private readonly Button protection = new() { Text = "Shield", Width = 90, Height = 34, AccessibleName = "Настройка защиты выбранного сайта" };
     private readonly Button autoEcoButton = new() { Text = "Авто: выкл.", Width = 125, Height = 34, AccessibleName = "Автосон выбранной вкладки" };
     private readonly System.Windows.Forms.Timer autoTimer = new() { Interval = 15000 };
     private BrowserPane[] AllPanes() => tabs.TabPages.Cast<TabPage>().SelectMany(p => p.Controls.OfType<BrowserPane>()).ToArray();
@@ -721,7 +753,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V186";
+        Text = "SEYVEO Browser — V187";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
