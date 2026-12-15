@@ -3,9 +3,8 @@ using System.Runtime.InteropServices;
 
 namespace Seyveo.Browser;
 
-// Direct port of the approved /tmp/seyveo_render.py Pressed Signature.
- // No pre-rendered wallpaper, GPU loop or network access. The palette and four
- // Bezier curves below are unchanged. Evaluate at physical output pixel centers.
+// V239 Silk Relief. Sampled reference colors, existing mathematical geometry.
+// No pre-rendered wallpaper, GPU loop or network access.
 internal static class PressedSignature
 {
     private readonly record struct Rgb(double R,double G,double B)
@@ -20,17 +19,19 @@ internal static class PressedSignature
     private static double Smooth(double x){x=Clamp(x);return x*x*(3-2*x);}
     private static readonly double[] X=[0,.16,.34,.52,.70,.86,1];
     private static readonly double[] Y=[0,.25,.5,.75,1];
+    // RGB knots sampled from the user's original "Изысканные мятные волны" PNG.
+    // The geometry and relief are independent of that reference's white lines.
     private static readonly Rgb[][] Base=[
-        [new(194,225,222),new(181,219,214),new(185,222,216),new(167,213,205),new(132,191,180),new(94,165,153),new(65,143,131)],
-        [new(198,230,226),new(215,239,236),new(221,242,239),new(198,233,226),new(151,207,197),new(103,177,164),new(64,143,130)],
-        [new(203,233,228),new(216,240,236),new(219,241,237),new(195,231,223),new(151,204,194),new(104,176,163),new(66,144,131)],
-        [new(196,230,224),new(210,238,233),new(209,237,231),new(185,224,216),new(141,198,187),new(99,170,157),new(65,141,129)],
-        [new(185,224,217),new(195,230,224),new(191,227,220),new(169,215,205),new(128,190,179),new(88,163,151),new(59,136,124)]
+        [new(224,239,238),new(189,219,216),new(179,213,210),new(159,202,199),new(150,193,190),new(127,176,173),new(103,158,154)],
+        [new(215,234,233),new(214,234,234),new(213,233,233),new(207,232,229),new(182,217,214),new(140,189,185),new(104,162,156)],
+        [new(209,232,233),new(229,242,242),new(228,242,241),new(200,227,224),new(168,208,204),new(155,199,193),new(138,187,183)],
+        [new(211,233,233),new(225,240,239),new(215,236,234),new(216,237,236),new(204,230,227),new(185,220,215),new(164,206,202)],
+        [new(211,233,232),new(225,240,240),new(215,236,236),new(216,237,236),new(204,230,227),new(185,220,215),new(164,206,202)]
     ];
-    private static readonly Rgb[] MidTop=[new(164,215,207),new(161,213,205),new(155,210,201),new(143,202,192),new(122,188,177),new(105,174,162),new(94,165,153)];
-    private static readonly Rgb[] MidBottom=[new(190,229,224),new(198,234,228),new(202,235,229),new(201,235,229),new(185,227,219),new(157,211,202),new(128,190,179)];
-    private static readonly Rgb[] LowTop=[new(169,220,212),new(165,218,210),new(159,213,204),new(147,205,195),new(128,191,179),new(113,180,167),new(106,175,161)];
-    private static readonly Rgb[] LowBottom=[new(146,202,192),new(126,190,178),new(103,177,165),new(86,165,153),new(73,153,140),new(67,146,134),new(62,140,127)];
+    private static readonly Rgb[] MidTop=[new(211,233,232),new(225,240,240),new(214,235,234),new(193,223,221),new(169,208,205),new(151,196,190),new(137,187,183)];
+    private static readonly Rgb[] MidBottom=[new(214,236,235),new(230,244,243),new(221,239,239),new(226,243,242),new(212,235,233),new(194,225,221),new(172,211,208)];
+    private static readonly Rgb[] LowTop=[new(184,218,216),new(177,214,211),new(173,211,207),new(169,210,206),new(172,212,208),new(152,195,191),new(128,178,175)];
+    private static readonly Rgb[] LowBottom=[new(180,216,214),new(153,198,196),new(132,180,177),new(105,157,156),new(92,146,145),new(82,136,135),new(73,127,126)];
 
     // SciPy CubicSpline's not-a-knot boundary conditions, solved for second
     // derivatives. This is not a linear gradient or a new color approximation.
@@ -113,12 +114,20 @@ internal static class PressedSignature
     private static readonly Curve Right=new(new(1.035,.15),new(.98,.45),new(.89,.73),new(.73,1.085),true);
     private static readonly Spline[] BaseX=Base.Select(row=>new Spline(X,row)).ToArray();
     private static readonly Spline MT=new(X,MidTop),MB=new(X,MidBottom),LT=new(X,LowTop),LB=new(X,LowBottom);
-    private static readonly Spline RR=new([0,.30,.55,.72,1],[new(68,148,136),new(80,158,146),new(133,200,189),new(110,182,170),new(68,149,136)]);
-    private static Rgb Seam(Rgb c,double d,double strength)
+    private static readonly Spline RR=new([0,.30,.55,.72,1],[new(103,158,155),new(112,168,162),new(150,197,193),new(107,160,158),new(73,127,127)]);
+    // Narrow pearl rim followed by an asymmetric recessed shadow.
+    // Three subpixel quadrature samples maintain the rim at oblique angles.
+    private static Rgb Seam(Rgb c,double d,double strength,double depth,double unit)
     {
-        if(Math.Abs(d)>30)return c;
+        if(d < -14*unit-1 || d > 170*unit+1)return c;
         static double G(double x)=>Math.Exp(-.5*x*x);
-        double shade=(-.16*G((d+.65)/.85)+.105*G((d-1.10)/.75)-.025*G((d+2.5)/2.8))*strength;
+        double Profile(double offset)
+        {
+            double z=(d+offset)/unit;
+            return .88*G((z+1.15)/1.12)+.10*G((z+2.6)/1.5)
+                -.22*G((z-2.15)/1.55)-depth*.16*Smooth(z/2)*Math.Exp(-Math.Max(z,0)/17);
+        }
+        double shade=Math.Clamp((5*Profile(-.3872983346)+8*Profile(0)+5*Profile(.3872983346))/18*strength,-1,1);
         return c+(shade>=0?new Rgb(255,255,255)-c:c)*shade;
     }
     private sealed class Column
@@ -146,19 +155,21 @@ internal static class PressedSignature
     }
     private static Rgb Pixel(Column x,Row y,int w,int h)
     {
+        double unit=Math.Max(.65,Math.Min(w/3840d,h/2160d));
         Rgb c=x.Field.At(y.V);
         double dlft=(y.LeftX-x.U)*w/y.LeftNorm;
         var leftColor=c+new Rgb(-9,-5,-4)+new Rgb(10,8,7)*Clamp(dlft/260);
-        c=Seam(Mix(c,leftColor,Smooth(dlft+.5)),dlft,.72);
+        c=Seam(Mix(c,leftColor,Smooth(dlft+.5)),-dlft,.95,1,unit);
         double dm=(y.V-x.MainY)*h/x.MainNorm;
         var mid=Mix(x.Mt,x.Mb,Smooth((y.V-x.MainY)/Math.Max(.05,x.LowerY-x.MainY)));
-        c=Seam(Mix(c,mid,Smooth(dm+.5)),dm,.88);
+        c=Seam(Mix(c,mid,Smooth(dm+.5)),dm,1,1,unit);
         double dl=(y.V-x.LowerY)*h/x.LowerNorm;
         var bottom=Mix(x.Lt,x.Lb,Smooth((y.V-x.LowerY)/Math.Max(.05,1-x.LowerY)));
-        c=Seam(Mix(c,bottom,Smooth(dl+.5)),dl,.68);
+        c=Seam(Mix(c,bottom,Smooth(dl+.5)),dl,.83,.30,unit);
+        c=Mix(c,Seam(c,dm,.72,.48,unit),Smooth(dl/8));
         double dr=(x.U-y.RightX)*w/y.RightNorm;
         var rc=y.RightColor+new Rgb(-9,-5,-4)*Clamp(dr/430);
-        return Seam(Mix(c,rc,Smooth(dr+.5)),dr,.75);
+        return Seam(Mix(c,rc,Smooth(dr+.5)),dr,.96,.65,unit);
     }
     private static int DitherIndex(int x,int y)
     {
@@ -210,23 +221,24 @@ internal static class PressedSignature
         using var output=new MemoryStream();bitmap.Save(output,ImageFormat.Png);return output.ToArray();
     }
 
-    // Reference samples are from the actual approved first 3840x2160 PNG.
-    // Small float/dither differences are allowed, a palette or curve change isn't.
+    // Samples from the independently rendered V239 3840x2160 preview.
+    // Allow small numerical differences between the renderers.
     internal static bool Test()
     {
         (int x,int y,int r,int g,int b)[] probes=[
-        (0,0,194,227,224),(3839,0,65,143,131),(0,2159,164,216,207),(3839,2159,59,144,132),
-        (1920,1080,198,233,225),(600,700,216,240,237),(3200,1500,115,181,168),(1300,1950,157,211,202),
-        (600,2119,145,204,194),(600,2121,144,203,192),(600,2123,143,202,192),
-        (600,2061,183,214,208),(600,2063,165,217,209),(600,2065,166,219,211),
-        (1300,1677,192,219,213),(1300,1679,169,204,197),(1300,1681,161,213,205),
-        (1300,1920,195,228,222),(1300,1922,179,209,203),(1300,1924,164,215,206),
-        (2500,1132,146,190,181),(2500,1134,126,188,178),(2500,1136,130,193,183),
-        (2500,1626,179,215,208),(2500,1628,140,194,184),(2500,1630,136,196,185),
-        (3500,944,85,159,146),(3500,946,78,144,132),(3500,948,109,175,163),
-        (3500,1440,120,190,179),(3500,1442,120,190,179),(3500,1444,120,190,178),
-        (568,150,182,218,215),(145,700,188,219,216),(3834,700,82,156,145),
-        (3474,1400,123,189,178),(3068,2000,66,144,132)];
+        (0,0,224,241,240),(3839,0,103,158,154),(0,2159,183,217,215),
+        (3839,2159,64,122,123),(1920,1080,203,229,226),(600,700,220,237,237),
+        (3200,1500,153,195,191),(1300,1950,170,208,204),(600,2119,222,237,236),
+        (600,2121,188,219,217),(600,2123,135,170,168),(600,2061,247,251,251),
+        (600,2063,191,222,219),(600,2065,141,170,168),(1300,1677,247,251,251),
+        (1300,1679,235,246,245),(1300,1681,153,168,167),(1300,1920,237,246,246),
+        (1300,1922,240,248,248),(1300,1924,149,181,178),(2500,1132,244,249,249),
+        (2500,1134,195,222,220),(2500,1136,115,139,137),(2500,1626,243,249,249),
+        (2500,1628,204,229,226),(2500,1630,138,170,167),(3500,944,209,229,226),
+        (3500,946,214,232,229),(3500,948,103,137,132),(3500,1440,122,173,170),
+        (3500,1442,122,173,170),(3500,1444,122,172,170),(568,150,229,241,241),
+        (145,700,233,243,244),(3834,700,155,195,191),(3474,1400,165,201,199),
+        (3068,2000,117,159,159)];
         int failures=0;
         foreach(var p in probes)
         {
