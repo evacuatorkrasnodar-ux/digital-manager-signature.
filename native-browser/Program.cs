@@ -1506,16 +1506,16 @@ internal sealed class BrowserPane : UserControl
             {
                 visualScale = v;
                 previousDpi = DeviceDpi;
-                layout.RowStyles[1].Height = S(68);
-                layout.RowStyles[2].Height = S(22);
+                layout.RowStyles[1].Height = S(58);
+                layout.RowStyles[2].Height = S(20);
                 foreach (int i in new[]{0,1,3,4}) bar.ColumnStyles[i].Width = S(44);
                 // Fonts owned by this control; replace and release only fonts created here.
-                SetSignatureFont(address, 12*v);
+                SetSignatureFont(address, 11*v);
                 SetSignatureFont(status, 9*v);
-                foreach (var b in new[]{back,forward,reload,go,dockMenu}) SetSignatureFont(b,17*v);
+                foreach (var b in new[]{back,forward,reload,go,dockMenu}) SetSignatureFont(b,15*v);
             }
-            int width = Math.Max(1, Math.Min(S(850), dockHost.ClientSize.Width - S(24)));
-            int height = Math.Max(1, Math.Min(S(54), dockHost.ClientSize.Height));
+            int width = Math.Max(1, Math.Min(S(720), dockHost.ClientSize.Width - S(24)));
+            int height = Math.Max(1, Math.Min(S(46), dockHost.ClientSize.Height));
             bar.SetBounds((dockHost.ClientSize.Width-width)/2, (dockHost.ClientSize.Height-height)/2, width, height);
             LayoutAddress();
         }
@@ -2350,7 +2350,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V225";
+        Text = "SEYVEO Browser — V226";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2419,9 +2419,9 @@ internal sealed class BrowserWindow : Form
             int S(int n)=>Math.Max(1,(int)Math.Round(n*DeviceDpi/96f*v));
             bool optional=adaptiveMask!=0 || modules.Any(m=>m.Installed);
             layout.RowStyles[0].Height=optional?S(46):0;
-            int tabHeight=S(35), actionWidth=S(40);
+            int tabHeight=S(32), actionWidth=S(36);
             int available=Math.Max(1,tabHost.ClientSize.Width-actionWidth-S(16));
-            int width=Math.Min(S(216),Math.Max(24,available/Math.Max(1,tabs.TabCount)-S(6)));
+            int width=Math.Min(S(186),Math.Max(24,available/Math.Max(1,tabs.TabCount)-S(6)));
             tabs.ItemSize=new Size(width,tabHeight);
             int railHeight=Math.Max(tabHeight,tabs.DisplayRectangle.Top);
             glassRail.SetBounds(0,0,tabHost.ClientSize.Width,railHeight);
