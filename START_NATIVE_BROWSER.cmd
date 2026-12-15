@@ -15,7 +15,7 @@ copy /y "native-browser\SignatureHome.cs" "%BUILD%\SignatureHome.cs" >nul
 if errorlevel 1 goto failed
 copy /y "native-browser\PressedSignature.cs" "%BUILD%\PressedSignature.cs" >nul
 if errorlevel 1 goto failed
-echo Building SEYVEO Browser V239...
+echo Building SEYVEO Browser V240...
 dotnet build "%BUILD%\SEYVEO.Browser.csproj" -c Release -o "%BUILD%\out" --source https://api.nuget.org/v3/index.json
 if errorlevel 1 goto failed
 copy /y "native-browser\CONSENT-O-MATIC-LICENSE.txt" "%BUILD%\out\CONSENT-O-MATIC-LICENSE.txt" >nul
@@ -26,7 +26,7 @@ copy /y "assets\seyveo-tab-sayvi-color.svg" "%BUILD%\out\seyveo-tab-sayvi-color.
 if errorlevel 1 goto failed
 dotnet "%BUILD%\out\SEYVEO.Browser.dll" --selftest
 if errorlevel 1 goto failed
-echo V239: 81 policy checks and 37 Pressed Signature reference probes passed.
+echo V240: 81 policy checks, legacy reference probes and Silver Mint SVG checks passed.
 echo Opening standalone Windows browser...
 dotnet "%BUILD%\out\SEYVEO.Browser.dll"
 if errorlevel 1 goto failed
@@ -37,6 +37,6 @@ echo https://dotnet.microsoft.com/download/dotnet/10.0
 pause
 exit /b 1
 :failed
-echo V239 failed. Please send a screenshot of this window.
+echo V240 failed. Please send a screenshot of this window.
 pause
 exit /b 1
