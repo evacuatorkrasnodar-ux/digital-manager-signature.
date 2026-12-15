@@ -217,9 +217,35 @@ def selftest(base):
     assert catalog["status"] == "ok" and any(r["archive_kind"] == "metadata" for r in catalog["results"]), "Catalog smoke test failed"
     print("V167: 3 archive smoke checks passed")
 
+
+def serve_archive(base):
+    """Private UTF-8 line protocol, one request at a time; no listener or writes."""
+    stream = sys.stdin.buffer
+    while True:
+        line = stream.readline(8193)
+        if not line:
+            return
+        if len(line) > 8192 or not line.endswith(b"\n"):
+            return
+        try:
+            q = json.loads(line.decode("utf-8"))
+            if not isinstance(q, str) or not q.strip() or len(q) > 400:
+                raise ValueError("Invalid query")
+            result = archive_search(base, q.strip())
+            payload = json.dumps(result, ensure_ascii=False).encode("utf-8")
+            if len(payload) > 65536:
+                raise ValueError("Oversize response")
+        except Exception:
+            payload = b'{"status":"unavailable","results":[]}'
+        sys.stdout.buffer.write(payload + b"\n")
+        sys.stdout.buffer.flush()
+
 if __name__ == "__main__":
     try:
         base = Path(os.environ.get("LOCALAPPDATA") or str(Path.home()/".local"/"share"))/"SEYVEO"/"CommonCrawlPilot"
+        if sys.argv[1:] == ["--serve"]:
+            serve_archive(base)
+            sys.exit(0)
         if sys.argv[1:] == ["--rank-selftest"]:
             ranking_selftest()
             domain_selftest()
