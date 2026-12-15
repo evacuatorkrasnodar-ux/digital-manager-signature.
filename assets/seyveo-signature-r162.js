@@ -7,7 +7,8 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-premium-v16',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-premium-v16-polish',ownScript.src).href;
+const SEYVEO_POLISH_MODE=true; // Temporary: disable only ordinary Home sphere motion.
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
@@ -561,7 +562,8 @@ function tick(){
  garageHoldUntil=desktopLab?garageHoldDeadline(nowClock,studio?.host?.dataset.svGaragePriority==='true',garageHoldUntil):0;
  // V376: keep calm automatic gestures on desktop too, except while the garage
  // owns the GPU or the measured visual budget indicates heavy load.
- e?.setAutoMotion?.(!carePresentation&&!homeCareActive&&(!desktopLab||(nowClock>=garageHoldUntil&&budget<66)));
+ const polish=SEYVEO_POLISH_MODE&&!ambient&&!carePresentation&&!homeCareActive&&!labOpen&&targets.some(t=>t.c.dataset.seyveoSignature==='home');
+ e?.setAutoMotion?.(!polish&&!carePresentation&&!homeCareActive&&(!desktopLab||(nowClock>=garageHoldUntil&&budget<66)));
  if(e&&first&&snapshot&&desktopLab&&nowClock<garageHoldUntil&&!document.getElementById('seyveoPersistentChat')?.open){
   // V97: keep the full-quality cached image for the complete garage motion,
   // including a short recovery window; never oscillate based on transient FPS.
@@ -573,11 +575,13 @@ function tick(){
  const presentationRate=ambient?20:carePresentation||packet.state==='idle'||labOpen&&desktop&&budget>=66?30:60;
  e?.setPresentationFrameRate?.(presentationRate);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  e?.setCareMode?.(careMode);
+ e?.setPolishMode?.(polish);
  redraw();
  // The cached frame is only a temporary resize/handoff preview. Ask for
  // a fresh native frame even if the largest surface did not change size.
  if(layoutChanged&&e&&ready&&!suspended)e.refresh?.();
  if(carePresentation||homeCareActive){lastState='';schedule(ambient?1000:120);return;}
+ if(polish){pulseUntil=0;lastState='idle';schedule(1000);return;}
  if(e&&(packet.state!==lastState||now-lastSample>=100)){
   if(packet.state==='idle'){if(lastState!=='idle')e.idle();}
   else e.setActivity(packet);
