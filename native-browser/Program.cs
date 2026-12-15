@@ -1238,6 +1238,7 @@ internal sealed class BrowserPane : UserControl
     internal bool IsArchiveSearchEnabled() => archive.Checked;
     internal void ToggleArchiveSearch() => archive.Checked = !archive.Checked;
     internal event Action<Control>? BrowserMenuRequested;
+    internal void RefreshSignatureHome() => home.Invalidate();
     private sealed record SearchResultRow(string Title, string Source, string Address, string Snippet, string? Href)
     {
         public override string ToString() => Title + " — " + Source + " — " + Address;
@@ -1427,34 +1428,37 @@ internal sealed class BrowserPane : UserControl
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
         var dockHost = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = SignatureHome.Chrome };
-        var bar = new TableLayoutPanel { ColumnCount = 6, RowCount = 1, Padding = new Padding(2), Margin = Padding.Empty, BackColor = SignatureHome.Chrome };
-        for (int i = 0; i < 3; i++) bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
+        var bar = new TableLayoutPanel { ColumnCount = 5, RowCount = 1, Padding = new Padding(2), Margin = Padding.Empty, BackColor = SignatureHome.Chrome };
+        for (int i = 0; i < 2; i++) bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
         bar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         bar.Controls.Add(back, 0, 0);
         bar.Controls.Add(forward, 1, 0);
-        bar.Controls.Add(reload, 2, 0);
         var capsule = new SignatureAddress { Margin = new Padding(5,2,5,2) };
         address.Dock = DockStyle.None;
         address.BorderStyle = BorderStyle.None;
         address.BackColor = SystemColors.Window;
         address.ForeColor = SystemInformation.HighContrast ? SystemColors.WindowText : SignatureHome.Ink;
         capsule.Controls.Add(address);
+        capsule.Controls.Add(reload);
+        reload.Dock = DockStyle.None;
         void LayoutAddress()
         {
             int pad = Math.Max(10, (int)Math.Round(16 * capsule.DeviceDpi / 96.0));
+            int button = Math.Max(1, Math.Min(capsule.ClientSize.Height-8, (int)Math.Round(42*capsule.DeviceDpi/96f)));
+            reload.SetBounds(Math.Max(0,capsule.ClientSize.Width-button-pad/2),Math.Max(0,(capsule.ClientSize.Height-button)/2),button,button);
             address.SetBounds(pad, Math.Max(0, (capsule.ClientSize.Height-address.PreferredHeight)/2),
-                Math.Max(1, capsule.ClientSize.Width-2*pad), address.PreferredHeight);
+                Math.Max(1, reload.Left-pad-4), address.PreferredHeight);
         }
         capsule.Resize += (_, _) => LayoutAddress();
         capsule.DpiChangedAfterParent += (_, _) => LayoutAddress();
         LayoutAddress();
         capsule.Click += (_, _) => address.Focus();
-        bar.Controls.Add(capsule, 3, 0);
-        bar.Controls.Add(go, 4, 0);
-        bar.Controls.Add(dockMenu, 5, 0);
+        bar.Controls.Add(capsule, 2, 0);
+        bar.Controls.Add(go, 3, 0);
+        bar.Controls.Add(dockMenu, 4, 0);
         dockHost.Controls.Add(archive);
         dockHost.Controls.Add(bar);
         address.AccessibleName = "Адрес сайта";
@@ -1479,7 +1483,7 @@ internal sealed class BrowserPane : UserControl
                 previousDpi = DeviceDpi;
                 layout.RowStyles[1].Height = S(68);
                 layout.RowStyles[2].Height = S(22);
-                foreach (int i in new[]{0,1,2,4,5}) bar.ColumnStyles[i].Width = S(44);
+                foreach (int i in new[]{0,1,3,4}) bar.ColumnStyles[i].Width = S(44);
                 // Fonts owned by this control; replace and release only fonts created here.
                 SetSignatureFont(address, 12*v);
                 SetSignatureFont(status, 9*v);
@@ -1498,6 +1502,29 @@ internal sealed class BrowserPane : UserControl
         status.BackColor = SignatureHome.Chrome;
         status.ForeColor = SignatureHome.Ink;
         status.Padding = new Padding(10,0,6,0);
+        void SyncDockMaterial()
+        {
+            bool dark=home.Visible && !SystemInformation.HighContrast;
+            Color surface=dark?SignatureHome.Velvet:SignatureHome.Chrome;
+            Color ink=dark?SignatureHome.Pearl:SignatureHome.Ink;
+            dockHost.BackColor=bar.BackColor=capsule.BackColor=status.BackColor=surface;
+            status.ForeColor=ink;
+            foreach (var b in new[]{back,forward,go,dockMenu})
+            {
+                b.BackColor=surface;
+                b.ForeColor=ink;
+                b.FlatAppearance.MouseOverBackColor=dark?Color.FromArgb(22,67,61):Color.FromArgb(227,239,235);
+                b.FlatAppearance.MouseDownBackColor=dark?Color.FromArgb(15,54,49):Color.FromArgb(211,228,223);
+            }
+            reload.BackColor=Color.White;
+            reload.ForeColor=SignatureHome.Ink;
+            reload.FlatAppearance.MouseOverBackColor=Color.FromArgb(239,246,243);
+            reload.FlatAppearance.MouseDownBackColor=Color.FromArgb(222,236,231);
+            capsule.Invalidate();
+        }
+        home.VisibleChanged += (_,_)=>SyncDockMaterial();
+        VisibleChanged += (_,_)=>SyncDockMaterial();
+        SyncDockMaterial();
         layout.Controls.Add(dockHost, 0, 1);
         var content = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         void ResizeResultRows() { searchResults.ItemHeight = Math.Min(255, Math.Max(1, (int)Math.Round(104 * searchResults.DeviceDpi / 96.0))); }
@@ -1754,6 +1781,7 @@ internal sealed class BrowserWindow : Form
     private Bitmap? switchOn;
     private Bitmap? switchOff;
     private int adaptiveMask;
+    private Action? signatureToolbarChanged;
     private const int AdaptiveAll = 31;
     // V204: ordinary web browsing and media stay in the core; only advanced tools are optional.
     private const int ModuleLimit = 65536;
@@ -1799,6 +1827,7 @@ internal sealed class BrowserWindow : Form
         module.Item.Enabled = !module.Busy && !closing;
         module.Button.Visible = module.Installed;
         module.Button.Enabled = !module.Busy && !closing;
+        signatureToolbarChanged?.Invoke();
     }
     private async Task ToggleModule(BrowserModule module)
     {
@@ -1933,6 +1962,7 @@ internal sealed class BrowserWindow : Form
             entry.Item.Image = enabled ? switchOn : switchOff;
             entry.Item.AccessibleName = entry.Name + (enabled ? " — показано" : " — скрыто");
         }
+        signatureToolbarChanged?.Invoke();
         if (!save) return;
         try
         {
@@ -1967,15 +1997,29 @@ internal sealed class BrowserWindow : Form
         signatureMenuAnchor = anchor;
         adaptiveMenu.Show(anchor, new Point(0,0), ToolStripDropDownDirection.AboveRight);
     }
+    private void ImportSignatureFrame()
+    {
+        using var picker=new OpenFileDialog { Title="Выберите оригинальный PNG из SEYVEO Signature R162",
+            Filter="PNG (*.png)|*.png", CheckFileExists=true, Multiselect=false, RestoreDirectory=true };
+        if (picker.ShowDialog(this)!=DialogResult.OK) return;
+        try
+        {
+            SignatureHome.ImportOriginal(picker.FileName);
+            foreach (var pane in AllPanes()) pane.RefreshSignatureHome();
+        }
+        catch (Exception ex) { MessageBox.Show(this,"Не удалось импортировать PNG. "+ex.Message,"SEYVEO"); }
+    }
     private void InitializeAdaptiveMenu()
     {
+        var originalOrb = new ToolStripMenuItem("Оригинальная Сэйви · импорт PNG");
+        originalOrb.Click += (_,_) => { adaptiveMenu.Close(); ImportSignatureFrame(); };
         var archiveMode = new ToolStripMenuItem("Поиск по архиву");
         var resourceAction = new ToolStripMenuItem("Ресурсы");
         var ecoAction = new ToolStripMenuItem("Эко");
         var autoAction = new ToolStripMenuItem("Автосон вкладки");
         var shieldAction = new ToolStripMenuItem("Защита сайта");
         var cookieAction = new ToolStripMenuItem("Настройки cookie");
-        adaptiveMenu.Items.AddRange(new ToolStripItem[] {archiveMode, resourceAction, ecoAction, autoAction, shieldAction, cookieAction, new ToolStripSeparator()});
+        adaptiveMenu.Items.AddRange(new ToolStripItem[] {archiveMode, resourceAction, ecoAction, autoAction, shieldAction, cookieAction, originalOrb, new ToolStripSeparator()});
         adaptiveMenu.Opening += (_, _) =>
         {
             archiveMode.Enabled = SelectedPane != null;
@@ -2266,7 +2310,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V219";
+        Text = "SEYVEO Browser — V220";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2283,8 +2327,6 @@ internal sealed class BrowserWindow : Form
         }
         info.ForeColor = SignatureHome.Ink;
         add.Font = close.Font = new Font("Segoe UI",16);
-        tools.Controls.Add(add);
-        tools.Controls.Add(close);
         tools.Controls.Add(more);
         more.Visible = false;
         foreach (var module in modules) tools.Controls.Add(module.Button);
@@ -2301,19 +2343,34 @@ internal sealed class BrowserWindow : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.Controls.Add(tools, 0, 0);
         tabs.DrawItem += (_, e) => PaintSignatureTab(e);
-        layout.Controls.Add(tabs, 0, 1);
+        var tabHost = new Panel { Dock=DockStyle.Fill, Margin=Padding.Empty, BackColor=SignatureHome.Chrome };
+        var tabActions = new Panel { BackColor=SignatureHome.Chrome };
+        tabActions.Controls.Add(add);
+        tabActions.Controls.Add(close);
+        tabHost.Controls.Add(tabs);
+        tabHost.Controls.Add(tabActions);
+        tabActions.BringToFront();
+        layout.Controls.Add(tabHost, 0, 1);
         Controls.Add(layout);
         void ScaleChrome()
         {
             float v=SignatureHome.VisualScale(ClientSize.Width,ClientSize.Height,DeviceDpi);
             int S(int n)=>Math.Max(1,(int)Math.Round(n*DeviceDpi/96f*v));
-            layout.RowStyles[0].Height=S(46);
-            add.Width=close.Width=S(46);
-            add.Height=close.Height=S(38);
-            tabs.ItemSize=new Size(Math.Min(S(216),Math.Max(S(112),tabs.Width/Math.Max(1,Math.Min(5,tabs.TabCount))-8)),S(35));
+            bool optional=adaptiveMask!=0 || modules.Any(m=>m.Installed);
+            layout.RowStyles[0].Height=optional?S(46):0;
+            int tabHeight=S(35), actionWidth=S(40);
+            tabActions.SetBounds(Math.Max(0,tabHost.ClientSize.Width-2*actionWidth-S(8)),0,2*actionWidth,tabHeight);
+            add.SetBounds(0,0,actionWidth,tabHeight);
+            close.SetBounds(actionWidth,0,actionWidth,tabHeight);
+            int available=Math.Max(1,tabActions.Left-S(16));
+            int width=Math.Min(S(216),Math.Max(24,available/Math.Max(1,tabs.TabCount)-S(6)));
+            tabs.ItemSize=new Size(width,tabHeight);
+            tabActions.BringToFront();
         }
         Resize += (_,_)=>ScaleChrome();
         DpiChanged += (_,_)=>ScaleChrome();
+        tabHost.Resize += (_,_)=>ScaleChrome();
+        signatureToolbarChanged=ScaleChrome;
         tabs.ControlAdded += (_,_)=>ScaleChrome();
         tabs.ControlRemoved += (_,_)=>ScaleChrome();
         ScaleChrome();
