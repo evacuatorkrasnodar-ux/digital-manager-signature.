@@ -6,6 +6,9 @@ No automatic promotion into the running browser's index.
 import argparse
 import json
 import math
+import os
+import hashlib
+import unicodedata
 import shutil
 import sqlite3
 from contextlib import closing
@@ -49,6 +52,27 @@ def validate_snapshot(path, origin):
     return urls
 
 
+def deduplicate_snapshot(snapshot, destination):
+    """Deduplicate a NEW index only; retain all captures for future refresh."""
+    def normalized(value):
+        return unicodedata.normalize("NFC", " ".join(value.split()))
+    seen, aliases, kept = {}, [], set()
+    with Path(snapshot).open(encoding="utf-8") as source, Path(destination).open("x", encoding="utf-8") as out:
+        for line in source:
+            row = json.loads(line)
+            parsed = urlsplit(row["url"])
+            key = (parsed.scheme, parsed.netloc, parsed.query, bool(row.get("archive")),
+                   hashlib.sha256(json.dumps([normalized(row["title"]), normalized(row["text"])],
+                                             ensure_ascii=False).encode("utf-8")).digest())
+            if key in seen:
+                aliases.append({"duplicate": row["url"], "kept": seen[key]})
+            else:
+                seen[key] = row["url"]
+                kept.add(row["url"])
+                out.write(line)
+    return kept, aliases
+
+
 def run(seed, output_dir, previous_dir=None, max_pages=30, delay=2, min_age=0):
     origin = urlsplit(seed)
     if origin.scheme != "https" or not origin.hostname or origin.username or origin.password:
@@ -72,7 +96,16 @@ def run(seed, output_dir, previous_dir=None, max_pages=30, delay=2, min_age=0):
         else:
             stats = refresh(seed, previous, snapshot, max_pages, delay, min_age=min_age)
         urls = validate_snapshot(snapshot, origin)
-        build(str(db), snapshot)
+        captured_count = len(urls)
+        quality = os.environ.get("SEYVEO_SEARCH_QUALITY") == "1"
+        aliases = []
+        if quality:
+            index_source = out/"indexed-pages.jsonl"
+            urls, aliases = deduplicate_snapshot(snapshot, index_source)
+            build(str(db), index_source)
+            index_source.unlink()
+        else:
+            build(str(db), snapshot)
         with closing(sqlite3.connect(db)) as conn:
             actual = {row[0] for row in conn.execute("SELECT url FROM pages")}
             count = conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0]
@@ -86,6 +119,8 @@ def run(seed, output_dir, previous_dir=None, max_pages=30, delay=2, min_age=0):
                   "documents":count,"database_bytes":db.stat().st_size,
                   "integrity":"ok","refresh":stats,"production_changed":False,
                   "notes":"Separate snapshot and rebuilt index; retained captures may be stale."}
+        if quality:
+            report.update({"quality_mode":True,"captured_documents":captured_count,"aliases":aliases})
         (out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         return report
     except BaseException:
