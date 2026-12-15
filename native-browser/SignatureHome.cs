@@ -4,8 +4,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace Seyveo.Browser;
 
-// Native port of the original mobile Browser+ Silver Orbit style.
-// Cached backdrop, with the original short motto shimmer only on visible active Home.
+// Original mobile Browser+ stylesheet rendered directly on the selected Home.
+// A simple native fallback remains available if the local renderer cannot start.
 internal sealed class SignatureHome : Control
 {
     internal static readonly Color Ink = Color.FromArgb(33, 69, 66);
@@ -148,7 +148,16 @@ internal sealed class SignatureHome : Control
         if(original!=null)
         {
             using var png=new MemoryStream();
-            original.Save(png,System.Drawing.Imaging.ImageFormat.Png);
+            // The local WebView2 NavigateToString payload has a 2 MiB limit.
+            // A 512px source is sufficient for the original 112px mobile scene.
+            using var frame=new Bitmap(512,512,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using(var g=Graphics.FromImage(frame))
+            {
+                g.CompositingMode=CompositingMode.SourceCopy;
+                g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                g.DrawImage(original,new Rectangle(0,0,512,512));
+            }
+            frame.Save(png,System.Drawing.Imaging.ImageFormat.Png);
             image="data:image/png;base64,"+Convert.ToBase64String(png.ToArray());
         }
         else
