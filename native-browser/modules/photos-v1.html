@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEYVEO · Фото</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;font:15px 'Segoe UI',sans-serif;color:#202729;background:#fafbfb}header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:22px;font-weight:600;margin:0;margin-right:auto}button,label.pick{border:0;border-radius:12px;background:#216d68;color:white;padding:10px 14px;font:inherit;cursor:pointer}button{background:#e7efed;color:#216d68}button:disabled{opacity:.4;cursor:default}input{position:absolute;width:1px;height:1px;opacity:0}input:focus-visible+span{outline:2px solid #202729;outline-offset:3px}#stage{margin-top:16px;height:65vh;min-height:180px;display:grid;place-items:center;overflow:auto;background:white;border-radius:16px;border:1px solid #e1e7e5}#photo{display:block;max-width:100%;max-height:100%;object-fit:contain}#photo[hidden]{display:none}#photo.zoom{max-width:none;max-height:none}#hint,#status{color:#697475;overflow-wrap:anywhere}#status{display:block;margin-top:12px}
+</style></head><body>
+<header><h1>SEYVEO · Фото</h1><label class="pick"><input id="files" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" multiple><span>Открыть фото</span></label><button id="prev" aria-label="Предыдущее фото" disabled>‹</button><button id="next" aria-label="Следующее фото" disabled>›</button><button id="zoom" disabled>100%</button></header>
+<div id="stage"><span id="hint">Выберите фотографии на устройстве</span><img id="photo" hidden alt="Выбранная фотография"></div>
+<output id="status" role="status" aria-live="polite">Локальный просмотр · без отправки файлов</output>
+<script>
+const input=document.getElementById('files'),photo=document.getElementById('photo'),hint=document.getElementById('hint'),status=document.getElementById('status'),prev=document.getElementById('prev'),next=document.getElementById('next'),zoom=document.getElementById('zoom'),stage=document.getElementById('stage');
+let files=[],index=0,url=null;
+const allowed=new Set(['image/jpeg','image/png','image/webp','image/gif','image/bmp']);
+function release(){photo.removeAttribute('src');if(url){URL.revokeObjectURL(url);url=null;}photo.hidden=true;photo.classList.remove('zoom');zoom.textContent='100%';}
+function show(){release();hint.hidden=false;prev.disabled=index<=0;next.disabled=index>=files.length-1;zoom.disabled=true;if(!files.length){hint.textContent='Нет подходящих изображений';status.textContent='JPEG, PNG, WebP, GIF, BMP; до 30 МиБ на файл.';return;}const f=files[index];url=URL.createObjectURL(f);photo.src=url;status.textContent=(index+1)+' / '+files.length+' · '+f.name;}
+photo.onload=()=>{photo.hidden=false;hint.hidden=true;zoom.disabled=false;stage.scrollTop=stage.scrollLeft=0;status.textContent=(index+1)+' / '+files.length+' · '+files[index].name+' · '+photo.naturalWidth+' × '+photo.naturalHeight;};
+photo.onerror=()=>{release();hint.hidden=false;hint.textContent='Не удалось открыть изображение';};
+input.onchange=()=>{files=Array.from(input.files).filter(f=>allowed.has(f.type)&&f.size<=30*1024*1024).slice(0,100);index=0;input.value='';show();};
+prev.onclick=()=>{if(index>0){index--;show();}};next.onclick=()=>{if(index+1<files.length){index++;show();}};
+zoom.onclick=()=>{const z=photo.classList.toggle('zoom');zoom.textContent=z?'Вписать':'100%';};
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'&&!prev.disabled)prev.click();if(e.key==='ArrowRight'&&!next.disabled)next.click();});
+window.addEventListener('pagehide',release);
+</script></body></html>
