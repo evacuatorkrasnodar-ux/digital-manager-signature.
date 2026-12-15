@@ -360,6 +360,59 @@ internal sealed class BrowserPane : UserControl
         string? value = JsonSerializer.Deserialize<string>(raw);
         return value is "supported-onetrust" or "supported-cookiebot" or "hidden" or "unknown" or "changed" or "clicked" ? value : "unknown";
     }
+    internal async Task ResetSiteCookiesAsync()
+    {
+        CancelAutoConsent();
+        if (consentBusy || !ready || closing || !foreground || navigating || showingResults) return;
+        consentBusy = true;
+        int deleted = 0;
+        try
+        {
+            string expected = view.CoreWebView2.Source;
+            long generation = consentGeneration;
+            if (!ConsentCurrent(expected, generation)) return;
+            var uri = new Uri(expected);
+            string host = uri.IdnHost.TrimEnd('.');
+            if (MessageBox.Show(this,
+                $"Сбросить cookie и локальное хранилище сайта {host}?\n\nВозможен выход из аккаунта и сброс настроек. Общие cookie родительского домена могут затронуть его поддомены в других вкладках. Весь профиль не очищается.\n\nДля проверки баннера сначала выключите Авто cookie, затем после сброса обновите страницу вручную.",
+                "SEYVEO — Сброс cookie", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            if (!ConsentCurrent(expected, generation)) return;
+            autoConsentHandled = generation;
+            var manager = view.CoreWebView2.CookieManager;
+            var cookies = await manager.GetCookiesAsync(expected);
+            if (!ConsentCurrent(expected, generation)) return;
+            foreach (var cookie in cookies)
+            {
+                string domain = cookie.Domain.TrimStart('.').TrimEnd('.');
+                if (domain.Length == 0) continue;
+                if (!host.Equals(domain, StringComparison.OrdinalIgnoreCase) &&
+                    !(cookie.Domain.StartsWith('.') && host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase))) continue;
+                manager.DeleteCookie(cookie);
+                deleted++;
+            }
+            if (!ConsentCurrent(expected, generation)) return;
+            const string script = """
+                ((expected) => {
+                  if (window.top !== window || location.href !== expected ||
+                      location.protocol !== "https:") return "changed";
+                  let cleared = 0;
+                  try { localStorage.clear(); cleared++; } catch {}
+                  try { sessionStorage.clear(); cleared++; } catch {}
+                  return cleared;
+                })
+                """;
+            string result = await view.CoreWebView2.ExecuteScriptAsync(script + "(" + JsonSerializer.Serialize(expected) + ")");
+            if (!ConsentCurrent(expected, generation)) return;
+            status.Text = $"Сброс сайта: запросов удаления cookie — {deleted}; очищено хранилищ — {(result is "0" or "1" or "2" ? result : "?")}/2. Обновите страницу.";
+            MessageBox.Show(this, status.Text + "\n\nIndexedDB и кэш не очищались. Сайт может создать cookie заново.",
+                "SEYVEO — Сброс cookie", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            if (!closing && !IsDisposed) status.Text = $"Сброс не завершён: {ex.GetType().Name}. Запросов удаления cookie: {deleted}.";
+        }
+        finally { consentBusy = false; }
+    }
     internal async Task CleanBannerAsync(bool restore)
     {
         CancelAutoConsent();
@@ -1113,7 +1166,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V191";
+        Text = "SEYVEO Browser — V192";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -1154,6 +1207,9 @@ internal sealed class BrowserWindow : Form
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(false); }));
         cookieMenu.Items.Add(new ToolStripMenuItem("Вернуть оригинальный баннер", null,
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(true); }));
+        cookieMenu.Items.Add(new ToolStripSeparator());
+        cookieMenu.Items.Add(new ToolStripMenuItem("Сбросить cookie этого сайта", null,
+            async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ResetSiteCookiesAsync(); }));
         consent.Click += (_, _) => cookieMenu.Show(consent, new Point(0, consent.Height));
         autoTimer.Tick += async (_, _) => await AutoEcoTick();
         tabs.Deselecting += (_, e) =>
