@@ -123,6 +123,71 @@ def merge_results(query, articles, metadata):
     return (strong[:10] + metadata + supporting[:3] + strong[10:])[:20]
 
 
+
+# V221: small curated navigation hints, never generated URLs or automatic redirects.
+# Exact aliases only; ordinary text results are retained even for ambiguous names.
+NAVIGATION_ALIASES = {
+    "бмв": "bmw.ru", "bmw": "bmw.ru",
+    "рутуб": "rutube.ru", "rutube": "rutube.ru",
+    "википедия": "wikipedia.org", "wikipedia": "wikipedia.org",
+    "яндекс": "yandex.ru", "yandex": "yandex.ru",
+    "гугл": "google.com", "google": "google.com",
+    "вконтакте": "vk.com", "в контакте": "vk.com", "vk": "vk.com",
+    "озон": "ozon.ru", "ozon": "ozon.ru",
+    "авито": "avito.ru", "avito": "avito.ru",
+    "рбк": "rbc.ru", "rbc": "rbc.ru",
+    "хабр": "habr.com", "habr": "habr.com",
+    "гитхаб": "github.com", "github": "github.com",
+    "ютуб": "youtube.com", "youtube": "youtube.com",
+    "телеграм": "telegram.org", "telegram": "telegram.org",
+    "майкрософт": "microsoft.com", "microsoft": "microsoft.com",
+    "эпл": "apple.com", "apple": "apple.com",
+    "мозилла": "mozilla.org", "mozilla": "mozilla.org",
+    "стек оверфлоу": "stackoverflow.com", "stack overflow": "stackoverflow.com",
+    "почта россии": "pochta.ru",
+    "сбербанк": "sberbank.ru", "sberbank": "sberbank.ru",
+    "вайлдберриз": "wildberries.ru", "wildberries": "wildberries.ru",
+}
+
+def navigation_domain(query):
+    return NAVIGATION_ALIASES.get(" ".join(query.casefold().split()))
+
+def promote_navigation(query, rows, lookup):
+    domain = navigation_domain(query)
+    if not domain:
+        return rows
+    try:
+        candidates = lookup(domain).get("results", [])
+        matched = [r for r in candidates if r.get("archive_kind") == "metadata"
+                   and r.get("archive") and (host_of(r) == domain or host_of(r).endswith("." + domain))]
+        if not matched:
+            return rows
+        first = next((r for r in matched if urlsplit(r["url"]).scheme == "https"), matched[0])
+    except Exception:
+        # A failed optional hint must not replace the ordinary search result.
+        return rows
+    return ([first] + [r for r in rows if r["url"] != first["url"]])[:20]
+
+def navigation_selftest():
+    candidate = {"url":"https://github.com/archive", "archive_kind":"metadata", "archive":True}
+    wrong = {"url":"https://github.com.evil.example/", "archive_kind":"metadata", "archive":True}
+    normal = {"url":"https://example.org/article", "archive_kind":"metadata", "archive":True}
+    calls = []
+    def lookup(domain):
+        calls.append(domain)
+        return {"results":[wrong,candidate]}
+    assert promote_navigation(" ГИТХАБ ", [normal], lookup) == [candidate,normal]
+    assert calls == ["github.com"]
+    assert promote_navigation("github", [normal,candidate], lookup) == [candidate,normal]
+    assert promote_navigation("github issues", [normal], lookup) == [normal]
+    assert len(calls) == 2
+    assert promote_navigation("github", [normal], lambda d: {"results":[wrong]}) == [normal]
+    assert promote_navigation("github", [normal], lambda d: {"results":[]}) == [normal]
+    assert navigation_domain("ПОЧТА   РОССИИ") == "pochta.ru"
+    assert navigation_domain("озон в атмосфере") is None
+    assert navigation_domain("bmw.ru") is None
+    print("V221: 10 navigation hint checks passed")
+
 def diversify_results(query, rows):
     """V220: stable host diversity in top five, only among existing candidates."""
     if domain_query(query) or len(rows) < 3:
@@ -236,6 +301,8 @@ def archive_search(base, query):
             result += articles[10:10 + 20 - len(result)]
     else:
         result = merge_results(query, articles, metadata)
+        if os.environ.get("SEYVEO_NAVIGATION_HINTS") != "0":
+            result = promote_navigation(query, result, lambda domain: archive_search(base, domain))
         if os.environ.get("SEYVEO_HOST_DIVERSITY") != "0":
             result = diversify_results(query, result)
     return {"status": "ok" if result else "empty", "results": result,
@@ -246,6 +313,7 @@ def selftest(base):
     ranking_selftest()
     domain_selftest()
     diversity_selftest()
+    navigation_selftest()
     with tempfile.TemporaryDirectory() as empty:
         assert archive_search(empty, "test")["status"] == "unconfigured"
     wiki = archive_search(base, "Россия")
@@ -287,6 +355,7 @@ if __name__ == "__main__":
             ranking_selftest()
             domain_selftest()
             diversity_selftest()
+            navigation_selftest()
             sys.exit(0)
         if sys.argv[1:] == ["--selftest"]:
             selftest(base)
