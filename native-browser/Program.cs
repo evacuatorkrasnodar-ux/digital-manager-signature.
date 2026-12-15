@@ -86,14 +86,51 @@ internal sealed class BrowserPane : UserControl
     private bool navigating;
     private bool foreground = true;
     private bool suspending;
+    private bool autoEco;
+    private bool autoAttempted;
+    private long backgroundSince;
+    internal event Action? EcoChanged;
+    internal bool AutoEcoEnabled => autoEco;
+    internal bool AutoEcoPending => autoEco && !autoAttempted && !foreground && !closing && ready;
+    internal bool CanEnableAutoEco => ready && !closing && !navigating && !showingResults && AddressPolicy.Allowed(view.CoreWebView2.Source, out _);
+    internal void SetAutoEco(bool enabled)
+    {
+        autoEco = enabled && CanEnableAutoEco;
+        autoAttempted = false;
+        backgroundSince = Stopwatch.GetTimestamp();
+        EcoChanged?.Invoke();
+    }
+    internal async Task CheckAutoEcoAsync()
+    {
+        if (!AutoEcoPending || navigating || activeSearch != null || suspending || Visible || Sleeping) return;
+        try
+        {
+            if (view.CoreWebView2.IsDocumentPlayingAudio)
+            {
+                backgroundSince = Stopwatch.GetTimestamp();
+                return;
+            }
+            if (Stopwatch.GetElapsedTime(backgroundSince) < TimeSpan.FromMinutes(5)) return;
+            autoAttempted = true;
+            await SleepIfSafeAsync(automatic: true);
+        }
+        catch { autoAttempted = true; }
+        finally { EcoChanged?.Invoke(); }
+    }
     internal bool Sleeping
     {
         get { try { return ready && !closing && view.CoreWebView2.IsSuspended; } catch { return false; } }
     }
     internal void SetForeground(bool active)
     {
+        bool changed = foreground != active;
         foreground = active;
         if (closing || IsDisposed) return;
+        if (changed)
+        {
+            backgroundSince = Stopwatch.GetTimestamp();
+            autoAttempted = false;
+        }
         if (!active)
         {
             // Explicitly hide the control before its parent TabPage is hidden.
@@ -110,9 +147,9 @@ internal sealed class BrowserPane : UserControl
             catch (Exception ex) { status.Text = $"Не удалось возобновить вкладку: {ex.GetType().Name} (0x{ex.HResult:X8})"; }
         }
     }
-    internal async Task<string> SleepIfSafeAsync()
+    internal async Task<string> SleepIfSafeAsync(bool automatic = false)
     {
-        if (closing || !ready || foreground || Visible || navigating || initializing != null || activeSearch != null || suspending)
+        if (closing || !ready || foreground || Visible || navigating || initializing != null || activeSearch != null || suspending || (automatic && !autoEco))
             return "Пропущена";
         suspending = true;
         string stage = "проверка";
@@ -126,17 +163,17 @@ internal sealed class BrowserPane : UserControl
             // Allow pending visibility notifications to reach the controller.
             await Task.Delay(150);
             if (closing || IsDisposed) return "Закрыта";
-            if (foreground || Visible || navigating || activeSearch != null) return "Пропущена";
+            if (foreground || Visible || navigating || activeSearch != null || (automatic && !autoEco)) return "Пропущена";
             stage = "проверка аудио";
             if (core.IsDocumentPlayingAudio) return "Аудио";
             stage = "TrySuspendAsync";
             if (!await core.TrySuspendAsync()) return "Движок отказал";
             if (closing || IsDisposed) return "Закрыта";
             stage = "проверка после сна";
-            if (foreground || Visible)
+            if (foreground || Visible || (automatic && !autoEco))
             {
                 core.Resume();
-                view.Visible = !showingResults;
+                view.Visible = foreground && !showingResults;
                 return "Возобновлена";
             }
             return core.IsSuspended ? "Сон" : "Сон не подтверждён";
@@ -174,6 +211,7 @@ internal sealed class BrowserPane : UserControl
     {
         CancelSearch();
         showingResults = false;
+        EcoChanged?.Invoke();
         if (ready && !closing) UpdateCaption(view.CoreWebView2.DocumentTitle);
         searchResults.Visible = false;
         view.Visible = ready && foreground;
@@ -182,6 +220,7 @@ internal sealed class BrowserPane : UserControl
     private void ShowResults()
     {
         showingResults = true;
+        if (autoEco) SetAutoEco(false);
         view.Visible = false;
         searchResults.Visible = true;
         SyncButtons();
@@ -371,16 +410,20 @@ internal sealed class BrowserPane : UserControl
                     return;
                 }
                 navigating = true;
+                if (autoEco) SetAutoEco(false);
+                EcoChanged?.Invoke();
                 if (!showingResults) { address.Text = e.Uri; status.Text = "Загрузка…"; if (AddressPolicy.Allowed(e.Uri, out var uri)) UpdateCaption(uri.IdnHost); }
             };
             core.NavigationCompleted += (_, e) =>
             {
                 navigating = false;
+                EcoChanged?.Invoke();
                 if (!showingResults) status.Text = e.IsSuccess ? "Страница загружена." : "Ошибка загрузки: " + e.WebErrorStatus;
                 SyncButtons();
             };
             core.SourceChanged += (_, _) =>
             {
+                if (autoEco) SetAutoEco(false);
                 if (!showingResults && AddressPolicy.Allowed(core.Source, out _)) address.Text = core.Source;
             };
             core.HistoryChanged += (_, _) => { if (!closing) SyncButtons(); };
@@ -458,6 +501,45 @@ internal sealed class BrowserWindow : Form
     private CoreWebView2Environment? environment;
     private bool closing;
     private bool ecoBusy;
+    private bool autoBusy;
+    private readonly Button autoEcoButton = new() { Text = "Авто: выкл.", Width = 125, Height = 34, AccessibleName = "Автосон выбранной вкладки" };
+    private readonly System.Windows.Forms.Timer autoTimer = new() { Interval = 15000 };
+    private BrowserPane[] AllPanes() => tabs.TabPages.Cast<TabPage>().SelectMany(p => p.Controls.OfType<BrowserPane>()).ToArray();
+    private void SyncAutoEco()
+    {
+        if (closing || IsDisposed) return;
+        var pane = SelectedPane;
+        autoEcoButton.Enabled = pane != null && (pane.AutoEcoEnabled || pane.CanEnableAutoEco);
+        autoEcoButton.Text = pane?.AutoEcoEnabled == true ? "Авто: вкл." : "Авто: выкл.";
+        bool needed = AllPanes().Any(p => p.AutoEcoPending);
+        if (needed && !autoTimer.Enabled) autoTimer.Start();
+        else if (!needed && autoTimer.Enabled) autoTimer.Stop();
+    }
+    private void ToggleAutoEco()
+    {
+        var pane = SelectedPane;
+        if (pane == null) return;
+        if (pane.AutoEcoEnabled) { pane.SetAutoEco(false); return; }
+        if (!pane.CanEnableAutoEco) return;
+        if (MessageBox.Show(this, "Разрешить автосон только этой страницы через 5 минут в фоне? Сохраните данные. Фоновые задачи, беззвучное видео и будущие звуки могут приостановиться. При переходе на другую страницу разрешение сбрасывается.",
+            "SEYVEO — Авто Эко", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == DialogResult.OK &&
+            !closing && !pane.IsDisposed && pane == SelectedPane)
+            pane.SetAutoEco(true);
+    }
+    private async Task AutoEcoTick()
+    {
+        if (closing || ecoBusy || autoBusy) return;
+        autoBusy = true;
+        try
+        {
+            foreach (var pane in AllPanes())
+            {
+                if (closing || IsDisposed || ecoBusy) break;
+                if (!pane.IsDisposed && pane.AutoEcoPending) await pane.CheckAutoEcoAsync();
+            }
+        }
+        finally { autoBusy = false; if (!closing) SyncAutoEco(); }
+    }
     private void SyncForeground()
     {
         foreach (TabPage page in tabs.TabPages)
@@ -498,6 +580,7 @@ internal sealed class BrowserWindow : Form
             var panes = tabs.TabPages.Cast<TabPage>().SelectMany(p => p.Controls.OfType<BrowserPane>()).ToArray();
             int engines = panes.Count(p => p.EngineStarted);
             int sleeping = panes.Count(p => p.Sleeping);
+            int autoEnabled = panes.Count(p => p.AutoEcoEnabled);
             var ids = environment.GetProcessInfos().Select(p => p.ProcessId).Distinct().ToArray();
             using var self = Process.GetCurrentProcess();
             var samples = new Dictionary<int, (long bytes, TimeSpan cpu)>();
@@ -527,7 +610,7 @@ internal sealed class BrowserWindow : Form
             }
             double cpu = cpuMs / Math.Max(1, watch.Elapsed.TotalMilliseconds) / Environment.ProcessorCount * 100;
             MessageBox.Show(this,
-                $"Вкладок: {panes.Length}\nЗапущенных WebView: {engines}\nСпящих WebView: {sleeping}\nПроцессов измерено: {measured}/{samples.Count}\nСумма рабочих наборов RAM: {total / 1048576.0:F1} МиБ\nЧастная выделенная память: {privateBytes / 1048576.0:F1} МиБ\nCPU за интервал ~1 с: {cpu:F1}%\n\nРабочие наборы могут включать общие страницы памяти. Частная выделенная память не равна физической RAM. Поисковый сервер и загрузчик архива не входят в измерение.",
+                $"Вкладок: {panes.Length}\nЗапущенных WebView: {engines}\nСпящих WebView: {sleeping}\nРазрешён автосон: {autoEnabled}\nПроцессов измерено: {measured}/{samples.Count}\nСумма рабочих наборов RAM: {total / 1048576.0:F1} МиБ\nЧастная выделенная память: {privateBytes / 1048576.0:F1} МиБ\nCPU за интервал ~1 с: {cpu:F1}%\n\nРабочие наборы могут включать общие страницы памяти. Частная выделенная память не равна физической RAM. Поисковый сервер и загрузчик архива не входят в измерение.",
                 "SEYVEO — диагностика", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
@@ -540,7 +623,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V184 FIX1";
+        Text = "SEYVEO Browser — V185";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -552,6 +635,7 @@ internal sealed class BrowserWindow : Form
         tools.Controls.Add(info);
         tools.Controls.Add(diagnostics);
         tools.Controls.Add(eco);
+        tools.Controls.Add(autoEcoButton);
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
@@ -563,6 +647,8 @@ internal sealed class BrowserWindow : Form
         close.Click += (_, _) => CloseTab();
         diagnostics.Click += async (_, _) => await ShowDiagnostics();
         eco.Click += async (_, _) => await SleepBackground();
+        autoEcoButton.Click += (_, _) => ToggleAutoEco();
+        autoTimer.Tick += async (_, _) => await AutoEcoTick();
         tabs.Deselecting += (_, e) =>
         {
             if (e.TabPage != null)
@@ -597,6 +683,7 @@ internal sealed class BrowserWindow : Form
         close.Enabled = environment != null && tabs.TabCount > 0 && !closing;
         eco.Enabled = environment != null && tabs.TabCount > 1 && !closing && !ecoBusy;
         if (environment != null) info.Text = "Вкладок: " + tabs.TabCount + " / " + MaxTabs;
+        SyncAutoEco();
     }
     private async void AddTab(string? initialAddress = null)
     {
@@ -611,6 +698,7 @@ internal sealed class BrowserWindow : Form
         page.Controls.Add(pane);
         pane.CaptionChanged += caption => { if (!page.IsDisposed) page.Text = caption; };
         pane.OpenInNewTab += href => AddTab(href);
+        pane.EcoChanged += SyncAutoEco;
         tabs.TabPages.Add(page);
         tabs.SelectedTab = page;
         SyncForeground();
@@ -640,7 +728,7 @@ internal sealed class BrowserWindow : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
-        if (!e.Cancel) closing = true;
+        if (!e.Cancel) { closing = true; autoTimer.Stop(); autoTimer.Dispose(); }
     }
 }
 
