@@ -2,6 +2,10 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Net;
 using System.Diagnostics;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Seyveo.Browser;
 
@@ -50,13 +54,113 @@ internal static class AddressPolicy
 internal sealed class BrowserWindow : Form
 {
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, Visible = false };
-    private readonly TextBox address = new() { Dock = DockStyle.Fill, PlaceholderText = "HTTPS-адрес сайта" };
+    private readonly TextBox address = new() { Dock = DockStyle.Fill, PlaceholderText = "Адрес сайта или запрос SEYVEO" };
     private readonly Label status = new() { Dock = DockStyle.Fill, Text = "Инициализация WebView2…", AutoEllipsis = true };
     private readonly Button back = MakeButton("←", "Назад");
     private readonly Button forward = MakeButton("→", "Вперёд");
     private readonly Button reload = MakeButton("↻", "Обновить");
-    private readonly Button go = MakeButton("Открыть", "Открыть сайт");
+    private readonly Button go = MakeButton("Перейти", "Открыть сайт или выполнить поиск");
     private bool ready;
+    private readonly CheckBox archive = new() { Text = "Архив", Checked = true, AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly ListView searchResults = new() { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = false, Visible = false, HideSelection = false };
+    private readonly HttpClient searchClient = new(new HttpClientHandler {
+        AllowAutoRedirect = false, UseProxy = false, UseCookies = false
+    }) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 262144 };
+    private CancellationTokenSource? activeSearch;
+    private bool showingResults;
+    private string lastSearch = "";
+    private bool lastArchive;
+    private void CancelSearch()
+    {
+        var old = activeSearch;
+        activeSearch = null;
+        old?.Cancel();
+    }
+    private void ShowWeb()
+    {
+        CancelSearch();
+        showingResults = false;
+        searchResults.Visible = false;
+        view.Visible = true;
+        SyncButtons();
+    }
+    private void ShowResults()
+    {
+        showingResults = true;
+        view.Visible = false;
+        searchResults.Visible = true;
+        SyncButtons();
+    }
+    private static string Field(JsonElement row, string name, int max)
+    {
+        if (!row.TryGetProperty(name, out var item) || item.ValueKind != JsonValueKind.String) return "";
+        string s = item.GetString() ?? "";
+        return s.Length > max ? s[..max] : s;
+    }
+    private async Task RunSearch(string query, bool archived)
+    {
+        CancelSearch();
+        var owner = new CancellationTokenSource();
+        activeSearch = owner;
+        lastSearch = query;
+        lastArchive = archived;
+        ShowResults();
+        searchResults.Items.Clear();
+        status.Text = "Поиск SEYVEO…";
+        try
+        {
+            string endpoint = archived ? "seyveo-archive-search" : "seyveo-web-index-search";
+            using var request = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:8791/api/" + endpoint);
+            request.Headers.Add("Origin", "http://127.0.0.1:8791");
+            request.Content = new StringContent(JsonSerializer.Serialize(new { message = query }), Encoding.UTF8, "application/json");
+            using var response = await searchClient.SendAsync(request, owner.Token);
+            if (activeSearch != owner || IsDisposed) return;
+            if (response.StatusCode == HttpStatusCode.TooManyRequests) { status.Text = "Поиск занят. Повторите запрос."; return; }
+            if (!response.IsSuccessStatusCode) { status.Text = "Поиск недоступен: HTTP " + (int)response.StatusCode + ". Проверьте локальный сервер."; return; }
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(owner.Token));
+            if (activeSearch != owner || IsDisposed) return;
+            var root = json.RootElement;
+            string state = Field(root, "status", 40);
+            if (state == "empty") { status.Text = "Ничего не найдено."; return; }
+            if (state != "ok" || !root.TryGetProperty("results", out var rows) || rows.ValueKind != JsonValueKind.Array)
+            { status.Text = "Поисковая база недоступна: " + state; return; }
+            searchResults.BeginUpdate();
+            try
+            {
+                foreach (var row in rows.EnumerateArray().Take(20))
+                {
+                    if (row.ValueKind != JsonValueKind.Object) continue;
+                    string url = Field(row, "url", 8192);
+                    string kind = Field(row, "archive_kind", 40);
+                    bool canOpen = AddressPolicy.Allowed(url, out var uri);
+                    if (archived && kind != "metadata" && kind != "article") continue;
+                    if (!canOpen && !(archived && kind == "metadata" && Uri.TryCreate(url, UriKind.Absolute, out var oldUri) && oldUri.Scheme == "http" && oldUri.UserInfo.Length == 0)) continue;
+                    string label = Field(row, "label", 300);
+                    if (label.Length == 0) label = url;
+                    string source = archived ? (kind == "metadata" ? "Архивный адрес · без текста" : "Архивная статья") : "Локальный индекс";
+                    string snippet = archived && kind == "metadata" ? url : Field(row, "snippet", 600);
+                    var item = new ListViewItem(label);
+                    item.SubItems.Add(source);
+                    item.SubItems.Add(snippet);
+                    item.Tag = canOpen ? uri.AbsoluteUri : null;
+                    searchResults.Items.Add(item);
+                }
+            }
+            finally { searchResults.EndUpdate(); }
+            status.Text = "Результатов: " + searchResults.Items.Count + " · " + (archived ? "локальный архив" : "локальный индекс") + " · двойной щелчок для открытия HTTPS";
+        }
+        catch (OperationCanceledException) { if (activeSearch == owner && !IsDisposed) status.Text = "Время поиска истекло. Повторите запрос."; }
+        catch (Exception ex) { if (activeSearch == owner && !IsDisposed) status.Text = "Поиск недоступен. Запустите START_ARCHIVE_BROWSER.cmd. (" + ex.GetType().Name + ")"; }
+        finally { if (activeSearch == owner) activeSearch = null; owner.Dispose(); }
+    }
+    private void OpenResult()
+    {
+        if (!ready || searchResults.SelectedItems.Count != 1) return;
+        if (searchResults.SelectedItems[0].Tag is not string href || !AddressPolicy.Allowed(href, out var uri))
+        { status.Text = "Архивный HTTP-адрес. Открытие в этом прототипе отключено."; return; }
+        ShowWeb();
+        view.CoreWebView2.Navigate(uri.AbsoluteUri);
+    }
     private static Button MakeButton(string caption, string accessible) => new()
     {
         Text = caption, AccessibleName = accessible, Dock = DockStyle.Fill,
@@ -64,7 +168,7 @@ internal sealed class BrowserWindow : Form
     };
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V178";
+        Text = "SEYVEO Browser — V180";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -76,29 +180,40 @@ internal sealed class BrowserWindow : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-        var bar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1, Padding = new Padding(5) };
+        var bar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 1, Padding = new Padding(5) };
         for (int i = 0; i < 3; i++) bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 105));
         bar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         bar.Controls.Add(back, 0, 0);
         bar.Controls.Add(forward, 1, 0);
         bar.Controls.Add(reload, 2, 0);
         bar.Controls.Add(address, 3, 0);
         bar.Controls.Add(go, 4, 0);
+        bar.Controls.Add(archive, 5, 0);
         address.AccessibleName = "Адрес сайта";
         address.Margin = new Padding(6, 8, 6, 4);
         layout.Controls.Add(bar, 0, 0);
-        layout.Controls.Add(view, 0, 1);
+        var content = new Panel { Dock = DockStyle.Fill };
+        searchResults.Columns.Add("Результат", 300);
+        searchResults.Columns.Add("Источник", 220);
+        searchResults.Columns.Add("Описание / адрес", 600);
+        searchResults.DoubleClick += (_, _) => OpenResult();
+        searchResults.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OpenResult(); } };
+        content.Controls.Add(view);
+        content.Controls.Add(searchResults);
+        layout.Controls.Add(content, 0, 1);
         layout.Controls.Add(status, 0, 2);
         Controls.Add(layout);
-        back.Click += (_, _) => { if (ready && view.CoreWebView2.CanGoBack) view.CoreWebView2.GoBack(); };
+        back.Click += (_, _) => { if (showingResults) { ShowWeb(); address.Text = view.CoreWebView2.Source; status.Text = "Просмотр сайта."; } else if (ready && view.CoreWebView2.CanGoBack) view.CoreWebView2.GoBack(); };
         forward.Click += (_, _) => { if (ready && view.CoreWebView2.CanGoForward) view.CoreWebView2.GoForward(); };
-        reload.Click += (_, _) => { if (ready) view.CoreWebView2.Reload(); };
+        reload.Click += async (_, _) => { if (showingResults) await RunSearch(lastSearch, lastArchive); else if (ready) view.CoreWebView2.Reload(); };
         go.Click += (_, _) => NavigateInput();
         address.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; NavigateInput(); } };
         KeyPreview = true;
         KeyDown += (_, e) => { if (e.Control && e.KeyCode == Keys.L) { address.Focus(); address.SelectAll(); e.SuppressKeyPress = true; } };
+        FormClosed += (_, _) => { CancelSearch(); searchClient.Dispose(); };
         SyncButtons();
         Shown += async (_, _) => await Initialize();
     }
@@ -106,8 +221,8 @@ internal sealed class BrowserWindow : Form
     {
         go.Enabled = ready;
         reload.Enabled = ready;
-        back.Enabled = ready && view.CoreWebView2.CanGoBack;
-        forward.Enabled = ready && view.CoreWebView2.CanGoForward;
+        back.Enabled = ready && (showingResults || view.CoreWebView2.CanGoBack);
+        forward.Enabled = ready && !showingResults && view.CoreWebView2.CanGoForward;
     }
     private async Task Initialize()
     {
@@ -133,17 +248,16 @@ internal sealed class BrowserWindow : Form
                     status.Text = "Переход заблокирован: разрешены HTTPS-адреса сайтов.";
                     return;
                 }
-                address.Text = e.Uri;
-                status.Text = "Загрузка…";
+                if (!showingResults) { address.Text = e.Uri; status.Text = "Загрузка…"; }
             };
             core.NavigationCompleted += (_, e) =>
             {
-                status.Text = e.IsSuccess ? "Страница загружена." : "Ошибка загрузки: " + e.WebErrorStatus;
+                if (!showingResults) status.Text = e.IsSuccess ? "Страница загружена." : "Ошибка загрузки: " + e.WebErrorStatus;
                 SyncButtons();
             };
             core.SourceChanged += (_, _) =>
             {
-                if (AddressPolicy.Allowed(core.Source, out _)) address.Text = core.Source;
+                if (!showingResults && AddressPolicy.Allowed(core.Source, out _)) address.Text = core.Source;
             };
             core.HistoryChanged += (_, _) => SyncButtons();
             core.NewWindowRequested += (_, e) => { e.Handled = true; status.Text = "Новые окна пока отключены."; };
@@ -154,7 +268,7 @@ internal sealed class BrowserWindow : Form
             // This prototype is not a network sandbox for arbitrary sites.
             ready = true;
             view.Visible = true;
-            status.Text = "Введите HTTPS-адрес, например seyveo.com. Профиль хранится локально.";
+            status.Text = "Введите адрес сайта или запрос. Поиск: локальный SEYVEO.";
             SyncButtons();
             address.Focus();
         }
@@ -166,16 +280,25 @@ internal sealed class BrowserWindow : Form
                 "SEYVEO Browser", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
-    private void NavigateInput()
+    private async void NavigateInput()
     {
         if (!ready) return;
-        if (!AddressPolicy.Parse(address.Text, out var uri))
+        string input = address.Text.Trim();
+        if (input.Length == 0) return;
+        bool forceSearch = input.StartsWith('?');
+        if (!forceSearch && AddressPolicy.Parse(input, out var uri))
         {
-            status.Text = "Введите HTTPS-адрес сайта. Поиск пока работает в прежнем окне SEYVEO.";
+            ShowWeb();
+            try { view.CoreWebView2.Navigate(uri.AbsoluteUri); }
+            catch (Exception ex) { status.Text = "Ошибка перехода: " + ex.GetType().Name; }
             return;
         }
-        try { view.CoreWebView2.Navigate(uri.AbsoluteUri); }
-        catch (Exception ex) { status.Text = "Ошибка перехода: " + ex.GetType().Name; }
+        if (!forceSearch && (Regex.IsMatch(input, @"^[a-zA-Z][a-zA-Z0-9+.-]*:") || input.StartsWith("//") || input.Contains("://")))
+        { status.Text = "Неподдерживаемый адрес. Разрешены HTTPS-сайты."; return; }
+        string query = forceSearch ? input[1..].Trim() : input;
+        if (query.Length == 0 || query.Length > 400 || query.Any(char.IsControl))
+        { status.Text = "Введите поисковый запрос длиной до 400 символов."; return; }
+        await RunSearch(query, archive.Checked);
     }
 }
 
