@@ -1877,7 +1877,7 @@ internal sealed class BrowserWindow : Form
             m.Result=(IntPtr)hit;
         }
     }
-    private readonly Panel tabRail = new() { BackColor=Color.FromArgb(39,112,101), AccessibleName="Вкладки браузера" };
+    private readonly Panel tabRail = new() { BackColor=Color.FromArgb(192,225,219), AccessibleName="Вкладки браузера" };
     private Rectangle TabBounds(int index)
     {
         int gap=Math.Max(4,DeviceDpi/24);
@@ -2441,7 +2441,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V236";
+        Text = "SEYVEO Browser — V237";
         FormBorderStyle=FormBorderStyle.None;
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
@@ -2481,24 +2481,29 @@ internal sealed class BrowserWindow : Form
         {
             b.FlatStyle=FlatStyle.Flat;
             b.FlatAppearance.BorderSize=0;
-            b.BackColor=tabRail.BackColor;
-            b.ForeColor=Color.FromArgb(239,249,245);
-            b.FlatAppearance.MouseOverBackColor=Color.FromArgb(65,139,125);
+            b.BackColor=Color.Transparent;
+            b.ForeColor=SignatureHome.Ink;
+            b.FlatAppearance.MouseOverBackColor=Color.FromArgb(172,210,201);
             b.Font=new Font("Segoe UI",13);
             b.Margin=Padding.Empty;
             tabRail.Controls.Add(b);
         }
-        windowClose.FlatAppearance.MouseOverBackColor=Color.FromArgb(156,56,60);
+        windowClose.FlatAppearance.MouseOverBackColor=Color.FromArgb(229,173,173);
         windowMin.Click+=(_,_)=>WindowState=FormWindowState.Minimized;
         windowMax.Click+=(_,_)=>ToggleWindowSize();
         windowClose.Click+=(_,_)=>Close();
         Resize+=(_,_)=>{ windowMax.SetGlyph(WindowState==FormWindowState.Maximized?"restore":"max"); SyncFramePadding(); };
-        add.BackColor=tabRail.BackColor;
-        add.ForeColor=Color.FromArgb(239,249,245);
-        add.FlatAppearance.MouseOverBackColor=Color.FromArgb(65,139,125);
+        add.BackColor=Color.Transparent;
+        add.ForeColor=SignatureHome.Ink;
+        add.FlatAppearance.MouseOverBackColor=Color.FromArgb(172,210,201);
         add.FlatAppearance.BorderSize=0;
         tabRail.Paint += (_,e) =>
         {
+            if(!SystemInformation.HighContrast && tabRail.Width>0 && tabRail.Height>0)
+            {
+                using var material=new System.Drawing.Drawing2D.LinearGradientBrush(tabRail.ClientRectangle,Color.FromArgb(207,233,229),Color.FromArgb(139,192,181),0f);
+                e.Graphics.FillRectangle(material,tabRail.ClientRectangle);
+            }
             for(int i=0;i<tabs.TabCount;i++) PaintSignatureTab(e.Graphics,i,TabBounds(i));
         };
         tabRail.MouseDown += (_,e) =>
@@ -2648,7 +2653,7 @@ internal sealed class BrowserWindow : Form
         // V225: flat solid site colors. No glass, gradient, glow or highlight.
         Color baseColor=tint.HasValue
             ? (selected?tint.Value:MixTab(tint.Value,Color.FromArgb(222,235,231),.20f))
-            : (selected?Color.FromArgb(212,237,226):Color.FromArgb(55,128,115));
+            : (selected?Color.FromArgb(232,246,242):Color.FromArgb(185,221,213));
         Color ink=baseColor.GetBrightness()>.57f?Color.FromArgb(16,39,36):Color.FromArgb(243,249,247);
         if(hc)
         {
