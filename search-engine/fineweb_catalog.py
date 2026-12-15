@@ -12,10 +12,10 @@ from urllib.parse import urlsplit
 from fineweb_pilot import DATASET, BATCH, convert, fetch, selftest as previous_selftest
 from index import build, search
 
-TARGET=1000
-MAX_REQUESTS=24
-MAX_BYTES=24*1024*1024
-MAX_OFFSET=10000
+TARGET=10000
+MAX_REQUESTS=80
+MAX_BYTES=64*1024*1024
+MAX_OFFSET=20000
 
 @contextmanager
 def locked(root):
@@ -128,6 +128,7 @@ def rebuild(conn,root):
             "hosts":len({urlsplit(url).hostname for url, in conn.execute("SELECT url FROM captures")})}
 
 def pilot(base):
+    # Keep the existing V165 directory and checkpoint, not a new empty catalog.
     root=base/"FineWebCatalogV165"
     with locked(root),closing(sqlite3.connect(root/"catalog.sqlite")) as conn:
         seeded=initialize(conn,base)
@@ -196,17 +197,49 @@ def selftest():
             "reopen checkpoint","duplicate suppression","verified index rebuild","search"]}
 
 if __name__=="__main__":
-    report={"version":"V165","ok":False,"production_changed":False,"errors":[]}
+    report={"version":"V166","ok":False,"production_changed":False,"errors":[]}
     try:
+        import wiki_text_pilot as wiki
         report["offline"]=selftest()
-        base=Path(os.environ.get("LOCALAPPDATA") or str(Path.home()/".local"/"share"))
-        report["archive"]=pilot(base/"SEYVEO"/"CommonCrawlPilot")
-        report["ok"]=report["archive"]["metadata_documents"]>0
+        report["offline"]["wiki_text"]=wiki.selftest()
+        base=Path(os.environ.get("LOCALAPPDATA") or str(Path.home()/".local"/"share"))/"SEYVEO"/"CommonCrawlPilot"
+        report["archive"]=pilot(base)
+        report["ok"]=report["archive"]["target_reached"] or report["archive"]["added"]>0
+        if not any("error" in a for a in report["archive"]["attempts"]):
+            try:
+                print("Separate Russian Wikipedia text sample.",flush=True)
+                report["wiki_text"]=wiki.pilot(base)
+            except Exception as exc:
+                report["wiki_text"]={"documents":0,"error":type(exc).__name__+": "+str(exc)}
+        else:
+            report["wiki_text"]={"deferred":True,"reason":"Catalog request failed; avoid additional requests this run"}
+        try:
+            if os.name=="nt":
+                import ctypes
+                from ctypes import wintypes
+                class Counters(ctypes.Structure):
+                    _fields_=[("cb",wintypes.DWORD),("PageFaultCount",wintypes.DWORD)]+[(k,ctypes.c_size_t) for k in ("PeakWorkingSetSize","WorkingSetSize","QuotaPeakPagedPoolUsage","QuotaPagedPoolUsage","QuotaPeakNonPagedPoolUsage","QuotaNonPagedPoolUsage","PagefileUsage","PeakPagefileUsage")]
+                counters=Counters()
+                counters.cb=ctypes.sizeof(counters)
+                kernel=ctypes.WinDLL("kernel32",use_last_error=True)
+                kernel.GetCurrentProcess.restype=wintypes.HANDLE
+                psapi=ctypes.WinDLL("psapi",use_last_error=True)
+                fn=psapi.GetProcessMemoryInfo
+                fn.argtypes=[wintypes.HANDLE,ctypes.POINTER(Counters),wintypes.DWORD]
+                fn.restype=wintypes.BOOL
+                if fn(kernel.GetCurrentProcess(),ctypes.byref(counters),counters.cb):
+                    report["peak_process_working_set_bytes"]=counters.PeakWorkingSetSize
+            else:
+                import resource
+                import sys
+                report["peak_process_working_set_bytes"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
+        except Exception as exc:
+            report["memory_measurement_error"]=str(exc)
     except Exception as exc:
         report["errors"].append(type(exc).__name__+": "+str(exc))
         import traceback
         traceback.print_exc()
-    path=Path("SEYVEO_Browser_V165_audit.json")
+    path=Path("SEYVEO_Browser_V166_audit.json")
     path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("Report: "+str(path.resolve()))
     raise SystemExit(0 if report["ok"] else 1)
