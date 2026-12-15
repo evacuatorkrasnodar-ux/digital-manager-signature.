@@ -58,7 +58,7 @@ def ask(query):
         row["corrected_query"] = data.get("corrected_query") or next((x.get("corrected_query") for x in results if x.get("corrected_query")), None)
         for item in results[:5]:
             p = urlsplit(str(item.get("url","")))
-            row["top5"].append({"label":str(item.get("label",""))[:300],"host":p.hostname or "","kind":item.get("archive_kind")})
+            row["top5"].append({"label":str(item.get("label",""))[:300],"host":p.hostname or "","kind":item.get("archive_kind"),"url":str(item.get("url",""))[:8192]})
     except HTTPError as error:
         row["status"] = "http_"+str(error.code)
         error.close()
@@ -130,11 +130,73 @@ def catalog_domain_audit():
     return {"status":status,"counts":counts,"seconds":round(time.monotonic()-start,3),
             "note":"Archived URL rows with exact host or subdomain; no live URL checks. Incomplete counts are lower bounds."}
 
+# V226: separate expanded coverage and repeatability test. These are synthetic
+# queries, not independent human relevance labels. No changes to the archive.
+EXPANDED_TOPICS = {
+    "computing": ("видеокарта", "твердотельный накопитель", "локальная сеть", "файловая система", "виртуальная машина", "резервное копирование", "беспроводная клавиатура", "сетевой адаптер", "система охлаждения процессора", "блок питания компьютера"),
+    "audio": ("акустическая система", "активный сабвуфер", "цифровой усилитель", "ламповый усилитель", "параметрический эквалайзер", "студийный монитор", "аналоговый микшер", "цифроаналоговый преобразователь", "акустическая панель", "беспроводные наушники"),
+    "automotive": ("автоматическая коробка передач", "тормозная система", "система впрыска топлива", "турбокомпрессор", "автомобильный аккумулятор", "система охлаждения двигателя", "система стабилизации", "датчик давления шин", "электроусилитель руля", "автомобильный кондиционер"),
+    "home": ("двухконтурный котёл", "газовая горелка", "тепловой насос", "циркуляционный насос", "умный термостат", "система вентиляции", "водяной тёплый пол", "солнечный коллектор", "фильтр воды", "система капельного полива"),
+    "web": ("протокол HTTPS", "доменное имя", "поисковый индекс", "сертификат TLS", "кэш браузера", "веб сервер", "расширение браузера", "локальный сервер", "система управления контентом", "прогрессивное веб приложение"),
+    "programming": ("язык JavaScript", "язык Rust", "база данных SQLite", "система контроля версий", "контейнер Docker", "регулярное выражение", "структура данных", "алгоритм сортировки", "асинхронная функция", "интерфейс API"),
+    "science": ("магнитное поле", "электромагнитная волна", "гравитационное поле", "квантовая механика", "теплопроводность", "оптическая линза", "электрический ток", "звуковая волна", "спектральный анализ", "атмосферное давление"),
+    "media": ("формат FLAC", "формат AAC", "формат WAV", "кодек H265", "контейнер MP4", "формат WebP", "растровая графика", "векторная графика", "цветовой профиль", "частота дискретизации"),
+    "electronics": ("литий ионный аккумулятор", "сенсорный экран", "оптический датчик", "пьезоэлектрический датчик", "цифровой осциллограф", "импульсный блок питания", "светодиодная лампа", "сверхпроводник", "полевой транзистор", "контроллер заряда"),
+    "ai": ("языковая модель", "нейронная сеть", "векторное представление", "обработка естественного языка", "машинное обучение", "распознавание речи", "синтез речи", "компьютерное зрение", "квантование модели", "поиск по документам"),
+}
+
+def expanded_exam(baseline):
+    queries = [(group,q) for group,topics in EXPANDED_TOPICS.items()
+               for topic in topics for q in (topic, "что такое "+topic, topic+" принцип работы")]
+    assert len(queries)==300
+    assert len({q.casefold() for _,q in queries})==300
+    assert not ({q.casefold() for _,q in queries} & {r["query"].casefold() for r in baseline})
+    # Deterministic shuffled order avoids repeating all variants consecutively.
+    import random
+    random.Random(226).shuffle(queries)
+    repeats = [(r["group"],r["query"]) for r in baseline]
+    random.Random(227).shuffle(repeats)
+    rows, repeated = [], []
+    original = {r["query"]:r for r in baseline}
+    consecutive = 0
+    start = time.monotonic()
+    stop = None
+    for stage, cases, destination in (("expanded",queries,rows),("repeat",repeats,repeated)):
+        for group,q in cases:
+            if time.monotonic()-start > 900:
+                stop="time_budget"
+                break
+            row=ask(q)
+            row["group"]=group
+            if stage=="repeat":
+                prev=original[q]
+                row["same_status"]=prev["status"]==row["status"]
+                row["same_top5_urls"]=[x["url"] for x in prev["top5"]]==[x["url"] for x in row["top5"]]
+            destination.append(row)
+            consecutive=0 if row["status"] in ("ok","empty") else consecutive+1
+            if (len(rows)+len(repeated))%10==0 or consecutive:
+                print("V226 extra:",len(rows)+len(repeated),"/ 400",stage,row["status"],flush=True)
+            if consecutive>=5:
+                stop="five_failures"
+                break
+            time.sleep(.15)
+        if stop:
+            break
+    return {"planned":400,"complete":len(rows)==300 and len(repeated)==100,
+            "stop_reason":stop,"elapsed_seconds":round(time.monotonic()-start,2),
+            "expanded_summary":summary(rows),
+            "expanded_groups":{g:summary([r for r in rows if r["group"]==g]) for g in EXPANDED_TOPICS},
+            "repeat_summary":summary(repeated),
+            "same_status":sum(r["same_status"] for r in repeated),
+            "same_top5_urls":sum(r["same_top5_urls"] for r in repeated),
+            "expanded_rows":rows,"repeat_rows":repeated,
+            "note":"300 synthetic queries from 100 topics, then repeat the original 100. URL order stability is not relevance; cache and system load uncontrolled."}
+
 def main():
     queries=[(group,q) for group,items in GROUPS.items() for q in items]
     assert len(queries)==100 and len({q for _,q in queries})==100
     assert percentile([1,2,3,4],.5)==2 and percentile([1,2,3,4],.95)==4
-    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217","V219","V220","V221","V222","V223","V224","V225") else "V215"
+    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217","V219","V220","V221","V222","V223","V224","V225","V226") else "V215"
     path=Path(__file__).resolve().parent.parent/f"SEYVEO_Search_{label}_audit.json"
     print(f"SEYVEO {label}: 100 local archive HTTP queries; no database changes.")
     print("Keep archive server running. Do not search in browser during test.")
@@ -158,7 +220,7 @@ def main():
         "summary":summary(rows),"groups":{g:summary([r for r in rows if r["group"]==g]) for g in GROUPS},
         "limitations":["Metadata and article results are mixed by existing service.","No independent relevance labels; navigation top5 is a narrow proxy.","URL availability not checked.","Not an independent verification of catalog document count.","No cold-start or concurrent-load measurement."],
         "rows":rows}
-    if label in ("V221","V222","V223","V224","V225") and len(rows)==100 and result["summary"]["valid_responses"]==100:
+    if label in ("V221","V222","V223","V224","V225","V226") and len(rows)==100 and result["summary"]["valid_responses"]==100:
         # Keep the original hundred unchanged. These additional cases exercise
         # curated aliases outside the original ten names, not an unseen relevance test.
         additional={"Гитхаб":"github.com","Ютуб":"youtube.com","Телеграм":"telegram.org",
@@ -177,12 +239,12 @@ def main():
         result["additional_alias_checks"]={"summary":summary(checks),"rows":checks,
             "note":"Separate curated-alias coverage checks; archive may not contain the expected domain."}
         print("Additional aliases:",result["additional_alias_checks"]["summary"]["navigation_top5_hits"],"/",len(checks))
-    if label in ("V222","V223","V224","V225") and len(rows)==100 and result["summary"]["valid_responses"]==100:
+    if label in ("V222","V223","V224","V225","V226") and len(rows)==100 and result["summary"]["valid_responses"]==100:
         cases = {"краснадар":"краснодар","музка":"музыка",
                  "vepsrf":"музыка","rfktylfhm":"календарь",
                  "ноутбку":"ноутбук","gjujlf":"погода",
                  "rf r":"", "qzjxv 987654321":""}
-        if label in ("V224","V225"):
+        if label in ("V224","V225","V226"):
             cases["акустичиская система"] = "акустическая система"
         checks=[]
         for q,expected in cases.items():
@@ -197,11 +259,11 @@ def main():
         result["telegram_domain_diagnostic"]=ask("telegram.org")
         print("Correction checks:",result["correction_checks"]["matched"],"/",len(checks))
         print("Telegram domain:",result["telegram_domain_diagnostic"]["status"],result["telegram_domain_diagnostic"]["count"])
-    if label in ("V224","V225") and len(rows)==100 and result["summary"]["valid_responses"]==100:
+    if label in ("V224","V225","V226") and len(rows)==100 and result["summary"]["valid_responses"]==100:
         print("Read-only catalog domain audit...",flush=True)
         result["catalog_domain_audit"] = catalog_domain_audit()
         print("Catalog domain audit:",result["catalog_domain_audit"],flush=True)
-    if label == "V225" and len(rows)==100 and result["summary"]["valid_responses"]==100:
+    if label in ("V225","V226") and len(rows)==100 and result["summary"]["valid_responses"]==100:
         checks=[]
         for q, expected in (("Телеграм",{"telegram.org"}),("telegram.org",{"telegram.org"}),
                             ("SEYVEO",set()),("Сэйвео",set()),("seyveo.com",set()),
@@ -214,12 +276,17 @@ def main():
         result["registered_site_checks"]={"matched":sum(r["passed"] for r in checks),"cases":len(checks),"rows":checks,
             "note":"Directory entries are curated addresses, not archive or live indexed documents."}
         print("Registered directory:",result["registered_site_checks"]["matched"],"/",len(checks),flush=True)
+    if label == "V226" and len(rows)==100 and result["summary"]["valid_responses"]==100:
+        print("V226 expanded exam: 300 new queries + 100 repeats",flush=True)
+        result["expanded_exam"]=expanded_exam(rows)
     temp=path.with_suffix(".tmp")
     temp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     os.replace(temp,path)
     print(json.dumps(result["summary"],ensure_ascii=False,indent=2))
     print("Report:",path)
-    return 0 if len(rows)==100 and result["summary"]["valid_responses"]==100 else 1
+    expanded=result.get("expanded_exam",{})
+    expanded_ok=(label!="V226" or (expanded.get("complete") and expanded["expanded_summary"]["valid_responses"]==300 and expanded["repeat_summary"]["valid_responses"]==100))
+    return 0 if len(rows)==100 and result["summary"]["valid_responses"]==100 and expanded_ok else 1
 
 if __name__=="__main__":
     raise SystemExit(main())
