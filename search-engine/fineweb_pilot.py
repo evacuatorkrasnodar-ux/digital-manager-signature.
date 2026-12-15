@@ -76,9 +76,11 @@ def convert(row,diagnostics=None):
                 full["content_kind"]="selected_text"
     return meta,full
 
-def fetch(offset,remaining,info):
+def fetch(offset,remaining,info,*,batch=BATCH):
+    if not 1<=batch<=100:
+        raise ValueError('Invalid batch size')
     params=urlencode({"dataset":DATASET,"config":"rus_Cyrl","split":"train",
-                      "offset":offset,"length":BATCH})
+                      "offset":offset,"length":batch})
     url=ENDPOINT+"?"+params
     info["offset"]=offset
     info["received_bytes"]=0
@@ -102,7 +104,7 @@ def fetch(offset,remaining,info):
         if len(buf)>=cap:
             raise ValueError("Response reached byte cap")
     data=json.loads(buf)
-    if not isinstance(data,dict) or not isinstance(data.get("rows"),list) or len(data["rows"])>BATCH:
+    if not isinstance(data,dict) or not isinstance(data.get("rows"),list) or len(data["rows"])>batch:
         raise ValueError("Unexpected rows response")
     info["rows"]=len(data["rows"])
     return data["rows"]
