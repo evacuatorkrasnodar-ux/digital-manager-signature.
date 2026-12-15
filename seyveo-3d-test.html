@@ -311,10 +311,10 @@ try {
   // Narrow only the lower platinum bevel; keep its lip height and crown.
   // Match the jade S to the delicate lower platinum lip.
   // A little more roll on the jade lip, without shifting its contour.
-  const shoulderWidth=part===0?5:4;
-  const crownHeight=part===0?.003:.006;
+  const shoulderWidth=part===0?5:12;
+  const crownHeight=part===0?.003:.018;
   // Reduce the lower lip relief as well as its width, avoiding a steep bright ridge.
-  const shoulderAmplitude=part===0?.0048:.003;
+  const shoulderAmplitude=part===0?.0048:.014;
   function softShoulder(dist){
    const u=clamp(dist/shoulderWidth,0,1);
    // Soft quartic roll: zero curvature at the lip and a C2 join to the crown.
@@ -533,7 +533,7 @@ try {
     // Keep the subtle accent within the new fine bevel, rather than
     // lighting the broad crown with the older 5.5-unit edge mask.
     for(const k of rowIndices[i]){
-     const dist=shoulderDistance[k],maskWidth=4,u=clamp(dist/maskWidth,0,1);
+     const dist=shoulderDistance[k],maskWidth=part===0?4:10,u=clamp(dist/maskWidth,0,1);
      const radial=Math.hypot(ps.getX(k),ps.getY(k));
      const fade=smooth((1-radial)/.075);
      edgeMask[k]=Math.exp(-((dist/(maskWidth*.65))**2))*(1-smooth(u))*fade;
@@ -919,7 +919,14 @@ try {
   float seamShadow=fade*(.53*exp(-rightGap/.075)+.22*exp(-leftGap/.052));
   vec3 body=vec3(.024,.105,.093)+vec3(.17,.33,.31)*key+vec3(.010,.060,.053)*soft+vec3(.030,.120,.105)*lower;
   vec3 fallback=body*(1.0-clamp(seamShadow,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
-  return mix(fallback,svReferenceRadiance(localPos,0),.94*smoothstep(.02,.17,abs(n.z)));
+  // The fitted pigment stays; strengthen the soft optical occlusion at
+  // the actual ceramic seam, and a single broad satin studio reflection.
+  vec2 gleamDelta=(n.xy-vec2(-.59,.55))/vec2(.20,.29);
+  float gleam=exp(-dot(gleamDelta,gleamDelta));
+  vec3 fitted=svReferenceRadiance(localPos,0);
+  fitted*=1.0-fade*(.26*exp(-rightGap/.044)+.19*exp(-leftGap/.040));
+  fitted+=vec3(.045,.100,.090)*gleam*fade;
+  return mix(fallback,fitted,.94*smoothstep(.02,.17,abs(n.z)));
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
   vec3 n=normalize(localPos);
@@ -935,7 +942,14 @@ try {
   vec3 pearl=mix(bottom,top,upper);
   pearl+=vec3(.30,.36,.38)*rim+vec3(.08,.095,.105)*shoulder;
   vec3 fallback=mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge;
-  vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2),physical,.075);
+  vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2),physical,.13);
+  // A rounded porcelain shoulder, not a painted white outline.
+  vec2 glintDelta=(n.xy-vec2(.21,.62))/vec2(.37,.19);
+  float glint=exp(-dot(glintDelta,glintDelta))*upper;
+  float roll=exp(-((gap-.015)/.035)*((gap-.015)/.035))*smoothstep(.10,.30,abs(n.z));
+  float rimFade=smoothstep(.10,.30,abs(n.z));
+  calibrated+=vec3(.25,.27,.28)*roll+vec3(.085,.096,.10)*edge*rimFade;
+  calibrated+=vec3(.18,.19,.20)*glint;
   return mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
  }
  // Shared optical current: the entire visible S receives one light field.
@@ -1126,7 +1140,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-calibrated-v6';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-porcelain-v7';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1210,7 +1224,7 @@ try {
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
     '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.025);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-calibrated-v6-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-porcelain-v7-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
