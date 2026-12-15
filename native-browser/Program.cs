@@ -1497,7 +1497,7 @@ internal sealed class BrowserPane : UserControl
             b.ForeColor = SignatureHome.Ink;
             b.Margin = new Padding(1,2,1,2);
         }
-        // V219: cap visual scaling and keep enough space for the editable address.
+        // Compact native dock, with one clipped capsule rather than a full-width white surface.
         float visualScale = 0;
         int previousDpi = 0;
         void LayoutDock()
@@ -1508,7 +1508,7 @@ internal sealed class BrowserPane : UserControl
             {
                 visualScale = v;
                 previousDpi = DeviceDpi;
-                layout.RowStyles[1].Height = S(66);
+                layout.RowStyles[1].Height = S(SignatureHome.HomeDockHeight);
                 layout.RowStyles[2].Height = string.IsNullOrWhiteSpace(status.Text)?0:S(20);
                 foreach (int i in new[]{0,1,3,4}) bar.ColumnStyles[i].Width = S(44);
                 // Fonts owned by this control; replace and release only fonts created here.
@@ -1516,9 +1516,16 @@ internal sealed class BrowserPane : UserControl
                 SetSignatureFont(status, 9*v);
                 foreach (var b in new[]{back,forward,reload,go,dockMenu}) SetSignatureFont(b,15*v);
             }
-            int width = Math.Max(1, Math.Min(S(820), dockHost.ClientSize.Width - S(24)));
-            int height = Math.Max(1, Math.Min(S(52), dockHost.ClientSize.Height));
+            int width = Math.Max(1, Math.Min(S(660), dockHost.ClientSize.Width - S(24)));
+            int height = Math.Max(1, Math.Min(S(50), dockHost.ClientSize.Height));
             bar.SetBounds((dockHost.ClientSize.Width-width)/2, (dockHost.ClientSize.Height-height)/2, width, height);
+            using(var shape=SignatureHome.Capsule(new RectangleF(0,0,width,height)))
+            {
+                var old=bar.Region;
+                bar.Region=new Region(shape);
+                old?.Dispose();
+            }
+            dockHost.Invalidate();
             LayoutAddress();
         }
         dockHost.Resize += (_, _) => LayoutDock();
@@ -1529,12 +1536,14 @@ internal sealed class BrowserPane : UserControl
         status.BackColor = SignatureHome.Chrome;
         status.ForeColor = SignatureHome.Ink;
         status.Padding = new Padding(10,0,6,0);
-        // The original CSS is rendered by the local home view; the native dock stays light.
+        // The wallpaper continues behind the native dock only on Home.
         void SyncDockMaterial()
         {
-            Color surface=SignatureHome.Chrome;
+            bool onWallpaper=home.Visible&&home.HasWallpaper();
+            Color surface=SystemInformation.HighContrast?SystemColors.Control:onWallpaper?Color.FromArgb(220,241,232):SignatureHome.Chrome;
             Color ink=SystemInformation.HighContrast?SystemColors.ControlText:SignatureHome.Ink;
-            dockHost.BackColor=bar.BackColor=status.BackColor=surface;
+            dockHost.BackColor=onWallpaper?Color.FromArgb(10,108,93):surface;
+            bar.BackColor=status.BackColor=surface;
             capsule.BackColor=surface;
             status.ForeColor=ink;
             foreach(var b in new[]{back,forward,go,dockMenu})
@@ -1551,7 +1560,10 @@ internal sealed class BrowserPane : UserControl
             reload.FlatAppearance.MouseDownBackColor=Color.FromArgb(222,236,231);
             dockHost.Invalidate(true);
         }
+        dockHost.Paint+=(_,e)=>{if(home.Visible)home.PaintDockBackdrop(e.Graphics,dockHost.ClientSize,home.ClientSize.Height);};
+        home.WallpaperChanged+=SyncDockMaterial;
         home.VisibleChanged += (_,_)=>SyncDockMaterial();
+        home.Resize+=(_,_)=>dockHost.Invalidate();
         VisibleChanged += (_,_)=>SyncDockMaterial();
         SyncDockMaterial();
         layout.Controls.Add(dockHost, 0, 1);
@@ -1832,7 +1844,8 @@ internal sealed class BrowserWindow : Form
         // Windows 11: suppress the system's visible perimeter; older Windows ignores it.
         try
         {
-            uint border=0xfffffffe,corner=1;
+            uint border=0xfffffffe,corner=1,nonClient=1;
+            DwmSetWindowAttribute(Handle,2,ref nonClient,4);
             DwmSetWindowAttribute(Handle,34,ref border,4);
             DwmSetWindowAttribute(Handle,33,ref corner,4);
         }
@@ -1841,6 +1854,7 @@ internal sealed class BrowserWindow : Form
     protected override void WndProc(ref Message m)
     {
         if(m.Msg==0x0083) { m.Result=IntPtr.Zero; return; } // WM_NCCALCSIZE: no nonclient frame
+        if(m.Msg==0x0085 && WindowState==FormWindowState.Maximized) { m.Result=IntPtr.Zero; return; } // no painted maximized perimeter
         if(m.Msg==0x0024 && m.LParam!=IntPtr.Zero) // WM_GETMINMAXINFO
         {
             base.WndProc(ref m);
@@ -1863,7 +1877,7 @@ internal sealed class BrowserWindow : Form
             m.Result=(IntPtr)hit;
         }
     }
-    private readonly Panel tabRail = new() { BackColor=Color.FromArgb(221,235,232), AccessibleName="Вкладки браузера" };
+    private readonly Panel tabRail = new() { BackColor=Color.FromArgb(39,112,101), AccessibleName="Вкладки браузера" };
     private Rectangle TabBounds(int index)
     {
         int gap=Math.Max(4,DeviceDpi/24);
@@ -2427,7 +2441,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V235";
+        Text = "SEYVEO Browser — V236";
         FormBorderStyle=FormBorderStyle.None;
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
@@ -2468,20 +2482,20 @@ internal sealed class BrowserWindow : Form
             b.FlatStyle=FlatStyle.Flat;
             b.FlatAppearance.BorderSize=0;
             b.BackColor=tabRail.BackColor;
-            b.ForeColor=SignatureHome.Ink;
-            b.FlatAppearance.MouseOverBackColor=Color.FromArgb(200,225,219);
+            b.ForeColor=Color.FromArgb(239,249,245);
+            b.FlatAppearance.MouseOverBackColor=Color.FromArgb(65,139,125);
             b.Font=new Font("Segoe UI",13);
             b.Margin=Padding.Empty;
             tabRail.Controls.Add(b);
         }
-        windowClose.FlatAppearance.MouseOverBackColor=Color.FromArgb(235,194,194);
+        windowClose.FlatAppearance.MouseOverBackColor=Color.FromArgb(156,56,60);
         windowMin.Click+=(_,_)=>WindowState=FormWindowState.Minimized;
         windowMax.Click+=(_,_)=>ToggleWindowSize();
         windowClose.Click+=(_,_)=>Close();
         Resize+=(_,_)=>{ windowMax.SetGlyph(WindowState==FormWindowState.Maximized?"restore":"max"); SyncFramePadding(); };
         add.BackColor=tabRail.BackColor;
-        add.ForeColor=SignatureHome.Ink;
-        add.FlatAppearance.MouseOverBackColor=Color.FromArgb(200,225,219);
+        add.ForeColor=Color.FromArgb(239,249,245);
+        add.FlatAppearance.MouseOverBackColor=Color.FromArgb(65,139,125);
         add.FlatAppearance.BorderSize=0;
         tabRail.Paint += (_,e) =>
         {
@@ -2634,7 +2648,7 @@ internal sealed class BrowserWindow : Form
         // V225: flat solid site colors. No glass, gradient, glow or highlight.
         Color baseColor=tint.HasValue
             ? (selected?tint.Value:MixTab(tint.Value,Color.FromArgb(222,235,231),.20f))
-            : (selected?Color.FromArgb(249,252,251):Color.FromArgb(212,230,226));
+            : (selected?Color.FromArgb(212,237,226):Color.FromArgb(55,128,115));
         Color ink=baseColor.GetBrightness()>.57f?Color.FromArgb(16,39,36):Color.FromArgb(243,249,247);
         if(hc)
         {
