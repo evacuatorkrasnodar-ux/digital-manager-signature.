@@ -210,8 +210,8 @@ try {
  // V27: independent lower petal joins. Interpolate the normalized
  // latitude contours monotonically, without the old oscillating tip knots.
  // The lower ceramic wing ends tangentially on the circular rim.
- const bottomPetalY=1077;
- const bottomLeft=upperMonotoneProfile([[.70,.397],[.75,.376],[.80,.337],[.85,.278],[.88,.239],[.90,.178],[.93,.040],[.95,-.112],[.965,-.330],[.975,-.570],[.98,-.790],[(bottomPetalY-refY)/refR,-1],[.995,-1],[1,-1]]);
+ const bottomPetalY=1080;
+ const bottomLeft=upperMonotoneProfile([[.70,.397],[.75,.376],[.80,.337],[.85,.278],[.88,.225],[.90,.160],[.93,.025],[.95,-.115],[.965,-.275],[.975,-.430],[.985,-.690],[(bottomPetalY-refY)/refR,-1],[.995,-1],[1,-1]]);
  const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.727],[.80,.705],[.85,.683],[.90,.657],[.93,.627],[.95,.591],[.97,.553],[.98,.485],[.99,.340],[.996,.210],[1,.140]]);
  function bottomJoin(y,base,corrected){
   const t=(y-refY)/refR,w=smooth((t-.72)/.14);
@@ -221,8 +221,8 @@ try {
  // Corrections are in disk-radius units, not latitude-width units.
  // A single smooth spline removes the lower shoulder kink; both ends
  // fade to zero so the existing circular rim joins remain intact.
- const lowerLeftOffset=profile([[.65,0],[.70,.004],[.75,.016],[.80,.035],[.85,.048],[.90,.055],[.94,.058],[.96,.047],[.975,.024],[.985,0],[1,0]],0);
- const lowerRightOffset=profile([[.65,0],[.70,.005],[.75,.018],[.80,.038],[.85,.050],[.90,.057],[.94,.058],[.96,.047],[.98,.018],[1,0]],0);
+ const lowerLeftOffset=profile([[.65,0],[.70,0],[.75,.008],[.80,.014],[.85,.018],[.90,.019],[.94,.016],[.96,.010],[.975,.004],[.985,0],[1,0]],0);
+ const lowerRightOffset=profile([[.65,0],[.70,0],[.75,.005],[.80,.010],[.85,.014],[.90,.016],[.94,.014],[.96,.009],[.98,.003],[1,0]],0);
  function lowerOffset(y,span,curve,isLeft){
   const t=(y-refY)/refR;
   if(t<=.65||span<1e-8||isLeft&&y>=bottomPetalY)return 0;
