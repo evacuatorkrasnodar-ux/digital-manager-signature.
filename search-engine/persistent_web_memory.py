@@ -3,6 +3,7 @@ Only use with authorized HTTPS sources. Not the browser's production index.
 """
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -60,10 +61,12 @@ def status(store):
     now=time.time()
     sites=[]
     for seed,path in sources(store):
+        count=fresh=0
         with path.open(encoding="utf-8") as f:
-            rows=[json.loads(line) for line in f]
-        sites.append({"seed":seed,"captured":len(rows),
-                      "fresh_24h":sum(fresh_capture(row,now,86400) for row in rows)})
+            for line in f:
+                count+=1
+                fresh+=fresh_capture(json.loads(line),now,86400)
+        sites.append({"seed":seed,"captured":count,"fresh_24h":fresh})
     return {"generation":db.parent.name,"documents":report["documents"],"sites":sites,
             "generation_count":len(generations(store)),
             "stored_bytes":sum(p.stat().st_size for g in generations(store)
@@ -82,17 +85,22 @@ def initialize(store, inputs):
         return publish(root,inputs)
 
 def refresh_site(store, seed, max_pages=30, min_age=86400):
+    if type(max_pages) is not int or not 1<=max_pages<=1000 or not math.isfinite(min_age) or not 0<=min_age<=30*86400:
+        raise ValueError("Invalid refresh limits")
     with writer(store) as root:
         old=sources(root)
         matches=[i for i,(s,_) in enumerate(old) if s==seed]
         if len(matches)!=1:
             raise ValueError("Choose an existing exact seed from status")
         i=matches[0]
-        with old[i][1].open(encoding="utf-8") as f:
-            rows=[json.loads(line) for line in f]
         now=time.time()
-        if all(fresh_capture(row,now,min_age) for row in rows):
-            return {"changed":False,"reason":"all captures fresh","documents":len(rows)}
+        count=fresh=0
+        with old[i][1].open(encoding="utf-8") as f:
+            for line in f:
+                count+=1
+                fresh+=fresh_capture(json.loads(line),now,min_age)
+        if count==fresh:
+            return {"changed":False,"reason":"all captures fresh","documents":count}
         if len(generations(root))>=MAX_GENERATIONS:
             raise RuntimeError("Backup limit reached; run explicit offline prune first")
         with tempfile.TemporaryDirectory(prefix="seyveo-refresh-") as tmp:
