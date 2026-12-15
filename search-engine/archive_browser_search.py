@@ -1,4 +1,4 @@
-"""V167: read-only local archive search, no network and no AI."""
+"""V216: read-only local archive search with intent-aware ordering."""
 import json
 import os
 import re
@@ -6,6 +6,85 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 from index import search
+
+
+# V216: cross-corpus ordering uses visible lexical evidence, not incomparable BM25 scores.
+# A domain query is navigation intent; only matching hosts are returned.
+def domain_query(query):
+    q = query.strip().casefold().rstrip(".")
+    if len(q) > 253 or not re.fullmatch(r"[a-z0-9\u0400-\u04ff-]+(?:\.[a-z0-9\u0400-\u04ff-]+)+", q):
+        return None
+    try:
+        labels = q.encode("idna").decode("ascii").split(".")
+    except UnicodeError:
+        return None
+    if not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", x) for x in labels):
+        return None
+    if not (labels[-1].isalpha() and len(labels[-1]) >= 2 or labels[-1].startswith("xn--")):
+        return None
+    return ".".join(labels)
+
+def host_of(row):
+    try:
+        return (urlsplit(row["url"]).hostname or "").rstrip(".").encode("idna").decode("ascii").lower()
+    except (ValueError, UnicodeError):
+        return ""
+
+def words(value):
+    return re.findall(r"[^\W_]+", value.casefold().replace("ё", "е"))
+
+_FILLERS = frozenset("как что где когда какой какая какие такое пожалуйста расскажи покажи найди поищи в на и для по о об с из the a an how to what is".split())
+
+def merge_results(query, articles, metadata):
+    host = domain_query(query)
+    if host:
+        matched = [row for row in metadata if host_of(row) == host or host_of(row).endswith("." + host)]
+        # Keep exact host and www first; within each tier preserve existing lexical order.
+        return sorted(matched, key=lambda row: host_of(row) not in (host, "www." + host))[:20]
+
+    terms = [w for w in dict.fromkeys(words(query)) if w not in _FILLERS][:12] or words(query)[:12]
+    if not terms:
+        return []
+    def covers(tokens):
+        # Exact token or sufficiently long prefix; do not treat short fragments as evidence.
+        return all(any(w == t or (len(t) >= 5 and w.startswith(t)) for w in tokens) for t in terms)
+    strong, supporting = [], []
+    for row in articles:
+        if row.get("partial") or row.get("corrected_query"):
+            continue
+        title = words(str(row.get("label", "")))
+        snippet = words(str(row.get("snippet", "")))
+        if covers(title):
+            strong.append(row)
+        elif covers(title + snippet):
+            supporting.append(row)
+    # Exact title matches lead; archive addresses are not pushed below incidental
+    # mentions in full-text articles. Weak/partial article hits are omitted.
+    # Limit supporting articles to three, without inventing evidence for metadata.
+    return (strong[:10] + metadata + supporting[:3] + strong[10:])[:20]
+
+def ranking_selftest():
+    def row(url, label, snippet="", **kwargs):
+        return dict(url=url,label=label,snippet=snippet,**kwargs)
+    unrelated = row("https://ru.wikipedia.org/wiki/a","Киевская Русь","Россия")
+    relevant = row("https://ru.wikipedia.org/wiki/b","Россия","Государство")
+    mention = row("https://ru.wikipedia.org/wiki/c","Школа","музыка")
+    partial = row("https://ru.wikipedia.org/wiki/d","Музыка",partial=True)
+    exact = row("https://example.org/","example.org")
+    www = row("https://www.example.org/","www.example.org")
+    sub = row("https://shop.example.org/","shop.example.org")
+    wrong = row("https://notexample.org/","notexample.org")
+    spoof = row("https://example.org.evil.net/","example.org.evil.net")
+    assert merge_results("example.org",[unrelated],[wrong,sub,spoof,exact,www]) == [exact,www,sub]
+    assert merge_results("EXAMPLE.ORG.",[unrelated],[wrong,spoof]) == []
+    assert merge_results("Россия",[unrelated,relevant],[exact])[0] == relevant
+    assert merge_results("музыка",[mention,partial,unrelated],[exact]) == [exact,mention]
+    assert merge_results("настройка звука",[unrelated],[exact]) == [exact]
+    assert merge_results("музыка",[partial,unrelated],[]) == []
+    assert len(merge_results("музыка",[],[exact]*25)) == 20
+    assert domain_query("пример.рф") == "xn--e1afmkfd.xn--p1ai"
+    assert domain_query("3.14") is None and domain_query("https://example.org") is None
+    print("V216: 9 ranking checks passed")
 
 def archive_search(base, query):
     base = Path(base)
@@ -31,6 +110,8 @@ def archive_search(base, query):
         if not db.resolve().is_relative_to(base.resolve()):
             return {"status": "unavailable", "results": []}
         available += 1
+        if kind == "article" and domain_query(query) and os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy":
+            continue
         for row in search(str(db), query, limit=20, read_only=True):
             p = urlsplit(row["url"])
             if not row.get("archive") or p.username or p.password:
@@ -50,14 +131,18 @@ def archive_search(base, query):
     # Rank independently; reserve space for both source types, never compare
     # lexical scores from different corpora.
     articles, metadata = groups["article"], groups["metadata"]
-    result = articles[:10] + metadata[:20 - min(10, len(articles))]
-    if len(result) < 20:
-        result += articles[10:10 + 20 - len(result)]
+    if os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") == "legacy":
+        result = articles[:10] + metadata[:20 - min(10, len(articles))]
+        if len(result) < 20:
+            result += articles[10:10 + 20 - len(result)]
+    else:
+        result = merge_results(query, articles, metadata)
     return {"status": "ok" if result else "empty", "results": result,
             "archive_mode": True, "available_indexes": available}
 
 def selftest(base):
     import tempfile
+    ranking_selftest()
     with tempfile.TemporaryDirectory() as empty:
         assert archive_search(empty, "test")["status"] == "unconfigured"
     wiki = archive_search(base, "Россия")
@@ -69,6 +154,9 @@ def selftest(base):
 if __name__ == "__main__":
     try:
         base = Path(os.environ.get("LOCALAPPDATA") or str(Path.home()/".local"/"share"))/"SEYVEO"/"CommonCrawlPilot"
+        if sys.argv[1:] == ["--rank-selftest"]:
+            ranking_selftest()
+            sys.exit(0)
         if sys.argv[1:] == ["--selftest"]:
             selftest(base)
             sys.exit(0)
@@ -77,7 +165,7 @@ if __name__ == "__main__":
             raise ValueError("Invalid query")
         print(json.dumps(archive_search(base, query), ensure_ascii=False))
     except Exception as error:
-        if sys.argv[1:] == ["--selftest"]:
-            print("V167 self-test failed:", error, file=sys.stderr)
+        if sys.argv[1:] in (["--selftest"], ["--rank-selftest"]):
+            print("V216 self-test failed:", error, file=sys.stderr)
             sys.exit(1)
         print(json.dumps({"status":"unavailable","results":[]}))
