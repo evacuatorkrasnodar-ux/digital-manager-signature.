@@ -86,8 +86,11 @@ def lookup(net,target):
     out=[]
     for line in data.splitlines():
         obj=json.loads(line)
-        if isinstance(obj,dict) and obj.get("status")=="200" and key(obj.get("url",""))==key(target):
-            out.append(obj)
+        try:
+            if isinstance(obj,dict) and obj.get("status")=="200" and key(obj.get("url",""))==key(target):
+                out.append(obj)
+        except (ValueError,TypeError):
+            continue
     return out[:3]
 
 def inflate(blob):
@@ -153,7 +156,7 @@ def download(net,meta,target):
     offset,length=int(meta["offset"]),int(meta["length"])
     if not 0<=offset<10**13 or not 1<=length<=MAX_COMPRESSED:
         raise ValueError("Invalid or oversized WARC range")
-    if meta.get("truncated"):
+    if str(meta.get("truncated","")).lower() not in ("","false","0","none"):
         return None
     data=net.read("https://data.commoncrawl.org/"+filename,length,
                   str(offset)+"-"+str(offset+length-1))
@@ -169,6 +172,8 @@ def download(net,meta,target):
 def pilot(base):
     base=Path(base)
     base.mkdir(parents=True,exist_ok=True)
+    if len(list(base.glob("archive-*")))>=3:
+        raise ValueError("Pilot already has three saved archives; review them before importing more")
     net=Network()
     rows,results=[],[]
     for target in TARGETS:
