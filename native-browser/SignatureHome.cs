@@ -99,76 +99,98 @@ internal sealed class SignatureHome : Control
         return path;
     }
 
-    // Port of assets/seyveo-browser.css: the original Silver Orbit gradients and ellipses.
-    // One bounded, shared background bitmap; regenerate only when the aspect changes.
+    // V230: reference-matched color field at physical pixel resolution up to 4K.
+    // Store only one shared raster. Draw the fine orbit contours separately at native DPI.
     private static Bitmap? backdrop;
     private static Size backdropSize;
-    private static Color Lerp(Color a,Color b,float t)
+    private static readonly int[,] ReferenceColors = {
+        {0xdce5eb,0xe8eff1,0xdbe8e6,0xb4d1cb,0x86b9ae,0x6da79d},
+        {0xe1e9ed,0xeaf0f2,0xd4e5e2,0x9cc4bc,0x65a79b,0x387f79},
+        {0xe7eeef,0xeaf1f1,0xdfeae7,0xa7cec4,0x79b2a7,0x65a59b},
+        {0xeaf0f0,0xeff4f3,0xe5efeb,0xbad8d0,0xa0c9bf,0x8dbfb3},
+        {0xe8efef,0xebf2f0,0xd5e6e1,0xafd0c7,0x94bfb4,0x87b8ac},
+        {0xe5eeee,0xe6efed,0xcbdeda,0xa3c9c0,0x7fb1a7,0x78aaa0}
+    };
+    private static float Smooth(float t)=>t*t*(3-2*t);
+    private static int Channel(int rgb,int shift)=>(rgb>>shift)&255;
+    private static float Blend(float a,float b,float t)=>a+(b-a)*t;
+    private static int Quantize(float v,int x,int y)
     {
-        t=Math.Clamp(t,0f,1f);
-        return Color.FromArgb((int)Math.Round(a.R+(b.R-a.R)*t),(int)Math.Round(a.G+(b.G-a.G)*t),(int)Math.Round(a.B+(b.B-a.B)*t));
-    }
-    private static Color Radial(Color behind,float x,float y,float cx,float cy,float middle,float end,Color mid)
-    {
-        float rx=Math.Max(cx,1-cx)*1.41421356f,ry=Math.Max(cy,1-cy)*1.41421356f;
-        float dx=(x-cx)/rx,dy=(y-cy)/ry,t=MathF.Sqrt(dx*dx+dy*dy);
-        if(t>=end)return behind;
-        if(t<=middle)return Lerp(Accent,mid,t/middle);
-        return Lerp(mid,behind,(t-middle)/(end-middle));
+        // Tiny deterministic ordered dither, below one SDR code value.
+        int pattern=((x&1)<<1)|(y&1);
+        return Math.Clamp((int)MathF.Floor(v+(pattern switch{0=>.125f,1=>.625f,2=>.875f,_=>.375f})),0,255);
     }
     private static Bitmap BuildBackdrop(int w,int h)
     {
         var bitmap=new Bitmap(w,h,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-        var pixels=new int[w*h];
-        Color first=Color.FromArgb(220,229,235),last=Color.FromArgb(216,230,226);
-        Color top=Color.FromArgb(108,169,157),bottom=Color.FromArgb(134,184,172);
-        float dx=MathF.Sin(145*MathF.PI/180)*w,dy=-MathF.Cos(145*MathF.PI/180)*h,total=dx+dy;
-        for(int y=0;y<h;y++)for(int x=0;x<w;x++)
-        {
-            float u=(x+.5f)/w,v=(y+.5f)/h,t=(u*dx+v*dy)/total;
-            var c=t<.48f?Lerp(first,Color.White,t/.48f):Lerp(Color.White,last,(t-.48f)/.52f);
-            c=Radial(c,u,v,.85f,1.10f,.23f,.52f,bottom);
-            c=Radial(c,u,v,1.05f,.22f,.18f,.49f,top);
-            pixels[y*w+x]=c.ToArgb();
-        }
+        var row=new int[w];
         var bits=bitmap.LockBits(new Rectangle(0,0,w,h),System.Drawing.Imaging.ImageLockMode.WriteOnly,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
         try
         {
-            for(int y=0;y<h;y++)System.Runtime.InteropServices.Marshal.Copy(pixels,y*w,IntPtr.Add(bits.Scan0,y*bits.Stride),w);
+            for(int y=0;y<h;y++)
+            {
+                float v=5f*y/Math.Max(1,h-1);
+                int iy=Math.Min(4,(int)v);
+                float fy=Smooth(v-iy);
+                for(int x=0;x<w;x++)
+                {
+                    float u=5f*x/Math.Max(1,w-1);
+                    int ix=Math.Min(4,(int)u);
+                    float fx=Smooth(u-ix);
+                    int a=ReferenceColors[iy,ix],b=ReferenceColors[iy,ix+1],c=ReferenceColors[iy+1,ix],d=ReferenceColors[iy+1,ix+1];
+                    float R(int shift)=>Blend(Blend(Channel(a,shift),Channel(b,shift),fx),Blend(Channel(c,shift),Channel(d,shift),fx),fy);
+                    row[x]=unchecked((int)0xff000000)|(Quantize(R(16),x,y)<<16)|(Quantize(R(8),x,y)<<8)|Quantize(R(0),x,y);
+                }
+                System.Runtime.InteropServices.Marshal.Copy(row,0,IntPtr.Add(bits.Scan0,y*bits.Stride),w);
+            }
         }
         finally{bitmap.UnlockBits(bits);}
-        using var g=Graphics.FromImage(bitmap);
-        g.SmoothingMode=SmoothingMode.AntiAlias;
-        float vmax=Math.Max(w,h);
-        void Orbit(float cx,float cy,float ew,float eh,float rotation,float angle,Color start,Color finish,bool firstOrbit)
-        {
-            var state=g.Save();
-            g.TranslateTransform(cx,cy);g.RotateTransform(rotation);
-            var ellipse=new RectangleF(-ew/2,-eh/2,ew,eh);
-            using var brush=new LinearGradientBrush(ellipse,start,finish,angle);
-            if(firstOrbit)brush.InterpolationColors=new ColorBlend{Colors=[start,Color.Transparent,finish],Positions=[0f,.55f,1f]};
-            g.FillEllipse(brush,ellipse);
-            using var edge=new Pen(Color.FromArgb(209,255,255,255),Math.Max(.65f,vmax/1800f));
-            g.DrawEllipse(edge,ellipse);
-            g.Restore(state);
-        }
-        Orbit(w*.5f,h*.42f,vmax*.85f,vmax*1.45f,35,30,Color.FromArgb(153,255,255,255),Color.FromArgb(24,33,109,104),true);
-        Orbit(w*.55f,h*.94f+vmax*.75f*.35f,vmax*1.45f,vmax*.75f,-32,70,Color.FromArgb(170,255,255,255),Color.FromArgb(37,33,109,104),false);
         return bitmap;
+    }
+    private static void DrawOrbits(Graphics g,int w,int h)
+    {
+        // Fine vector curves: no enlargement of rasterized one-pixel lines.
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        g.PixelOffsetMode=PixelOffsetMode.HighQuality;
+        using var wash=new SolidBrush(Color.FromArgb(22,255,255,255));
+        using var edge=new Pen(Color.FromArgb(145,255,255,255),1.25f);
+        using var broad=new GraphicsPath();
+        broad.AddBezier(-.08f*w,1.14f*h,.35f*w,.52f*h,.74f*w,.37f*h,1.08f*w,.52f*h);
+        broad.AddLine(1.08f*w,.52f*h,1.08f*w,1.14f*h);
+        broad.CloseFigure();
+        g.FillPath(wash,broad);
+        g.DrawBezier(edge,-.08f*w,1.14f*h,.35f*w,.52f*h,.74f*w,.37f*h,1.08f*w,.52f*h);
+        using var faint=new Pen(Color.FromArgb(100,255,255,255),1.1f);
+        g.DrawBezier(faint,-.02f*w,.52f*h,.045f*w,.25f*h,.085f*w,.10f*h,.14f*w,-.03f*h);
+        g.DrawBezier(faint,.79f*w,1.05f*h,.90f*w,.78f*h,.97f*w,.51f*h,1.02f*w,.20f*h);
     }
     internal static void DrawBackdropFor(Graphics g,Control surface,Control root)
     {
-        if(root.ClientSize.Width<2||root.ClientSize.Height<2)return;
-        float scale=Math.Min(1f,1440f/Math.Max(root.ClientSize.Width,root.ClientSize.Height));
-        var size=new Size(Math.Max(2,(int)Math.Round(root.ClientSize.Width*scale)),Math.Max(2,(int)Math.Round(root.ClientSize.Height*scale)));
+        int w=root.ClientSize.Width,h=root.ClientSize.Height;
+        if(w<2||h<2)return;
+        // 4K is rendered 1:1 (about 32 MiB), even with the maximized work area.
+        // On larger displays cap the color field; the curves remain full resolution.
+        float scale=Math.Min(1f,Math.Min(4096f/Math.Max(w,h),MathF.Sqrt(9000000f/((float)w*h))));
+        var size=new Size(Math.Max(2,(int)Math.Round(w*scale)),Math.Max(2,(int)Math.Round(h*scale)));
         if(backdrop==null||backdropSize!=size)
         {
             var next=BuildBackdrop(size.Width,size.Height);
             var old=backdrop;backdrop=next;backdropSize=size;old?.Dispose();
         }
         Point offset=surface==root?Point.Empty:root.PointToClient(surface.PointToScreen(Point.Empty));
-        g.InterpolationMode=InterpolationMode.HighQualityBilinear;
-        g.DrawImage(backdrop!,new Rectangle(-offset.X,-offset.Y,root.ClientSize.Width,root.ClientSize.Height));
+        var state=g.Save();
+        try
+        {
+            g.TranslateTransform(-offset.X,-offset.Y);
+            if(size.Width==w&&size.Height==h)g.DrawImageUnscaled(backdrop!,0,0);
+            else
+            {
+                g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                g.DrawImage(backdrop!,new Rectangle(0,0,w,h));
+            }
+            DrawOrbits(g,w,h);
+        }
+        finally{g.Restore(state);}
     }
 
     private readonly System.Windows.Forms.Timer shimmerTimer=new(){Interval=8000};
