@@ -884,11 +884,14 @@ try {
   vec2 gleamDelta=(n.xy-vec2(-.59,.60))/vec2(.125,.22);
   float gleam=exp(-dot(gleamDelta,gleamDelta));
   vec3 fitted=svReferenceRadiance(localPos,0);
-  fitted*=1.0-fade*(.26*exp(-rightGap/.044)+.19*exp(-leftGap/.040));
+  // Stronger soft contact shadow beneath the upper porcelain wing.
+  fitted*=1.0-fade*(.40*exp(-rightGap/.065)+.19*exp(-leftGap/.040));
   // A narrower luminous core and darker surroundings mimic satin glass, not a flat glow.
   vec2 broadDelta=(n.xy-vec2(-.57,.57))/vec2(.33,.35);
   fitted*=1.0-.17*exp(-dot(broadDelta,broadDelta));
-  fitted+=vec3(.19,.31,.29)*gleam*fade;
+  // Keep the upper highlight teal rather than milky-white; lift the lower curve.
+  fitted+=vec3(.095,.33,.275)*gleam*fade;
+  fitted+=vec3(.023,.055,.041)*lower*fade;
   return mix(fallback,fitted,.94*smoothstep(.02,.17,abs(n.z)));
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
@@ -913,12 +916,14 @@ try {
   // A rounded porcelain shoulder, not a painted white outline.
   vec2 glintDelta=(n.xy-vec2(.19,.70))/vec2(.30,.135);
   float glint=exp(-dot(glintDelta,glintDelta))*upper;
-  float rollOffset=(gap-.021)/.024;
+  float rollOffset=(gap-mix(.021,.027,upper))/mix(.024,.034,upper);
   float roll=exp(-rollOffset*rollOffset)*smoothstep(.10,.30,abs(n.z));
   float rimFade=smoothstep(.10,.30,abs(n.z));
-  calibrated*=1.0-(.13+.06*upper)*exp(-gap/.006)*rimFade;
-  calibrated+=vec3(.29,.31,.32)*roll+vec3(.045,.050,.055)*edge*rimFade;
-  calibrated+=vec3(.35,.36,.38)*glint;
+  // A soft ceramic roll and grazing light, without a separate outline.
+  calibrated*=1.0-(.13+.10*upper)*exp(-gap/.008)*rimFade;
+  calibrated+=vec3(.29,.31,.32)*(1.0+.40*upper)*roll+vec3(.045,.050,.055)*edge*rimFade;
+  calibrated+=vec3(.45,.46,.48)*glint;
+  calibrated+=vec3(.025,.025,.023)*(1.0-upper);
   return mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
  }
  // Shared optical current: the entire visible S receives one light field.
@@ -1110,7 +1115,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-premium-v10';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-premium-v11';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1195,7 +1200,7 @@ try {
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
     '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.025);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-silver-mint-premium-v10-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-premium-v11-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
