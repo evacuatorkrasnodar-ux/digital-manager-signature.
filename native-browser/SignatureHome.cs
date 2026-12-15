@@ -2,8 +2,8 @@ using System.Drawing.Drawing2D;
 
 namespace Seyveo.Browser;
 
-// Static native artwork adapted from the SEYVEO mobile landing-screen reference.
-// No bitmap download, WebView, timer, or animation loop.
+// Native port of the original mobile Browser+ Silver Orbit style.
+// Cached backdrop, with the original short motto shimmer only on visible active Home.
 internal sealed class SignatureHome : Control
 {
     internal static readonly Color Ink = Color.FromArgb(33, 69, 66);
@@ -77,6 +77,7 @@ internal sealed class SignatureHome : Control
         TabStop = false;
         AccessibleName = "SEYVEO Browser. Pure Intelligent Performance.";
         BackColor = Chrome;
+        shimmerTimer.Tick+=ShimmerTick;
     }
 
     private static void CenterText(Graphics g, string value, Font font, Color color,
@@ -98,69 +99,224 @@ internal sealed class SignatureHome : Control
         return path;
     }
 
+    // Port of assets/seyveo-browser.css: the original Silver Orbit gradients and ellipses.
+    // One bounded, shared background bitmap; regenerate only when the aspect changes.
+    private static Bitmap? backdrop;
+    private static Size backdropSize;
+    private static Color Lerp(Color a,Color b,float t)
+    {
+        t=Math.Clamp(t,0f,1f);
+        return Color.FromArgb((int)Math.Round(a.R+(b.R-a.R)*t),(int)Math.Round(a.G+(b.G-a.G)*t),(int)Math.Round(a.B+(b.B-a.B)*t));
+    }
+    private static Color Radial(Color behind,float x,float y,float cx,float cy,float middle,float end,Color mid)
+    {
+        float rx=Math.Max(cx,1-cx)*1.41421356f,ry=Math.Max(cy,1-cy)*1.41421356f;
+        float dx=(x-cx)/rx,dy=(y-cy)/ry,t=MathF.Sqrt(dx*dx+dy*dy);
+        if(t>=end)return behind;
+        if(t<=middle)return Lerp(Accent,mid,t/middle);
+        return Lerp(mid,behind,(t-middle)/(end-middle));
+    }
+    private static Bitmap BuildBackdrop(int w,int h)
+    {
+        var bitmap=new Bitmap(w,h,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        var pixels=new int[w*h];
+        Color first=Color.FromArgb(220,229,235),last=Color.FromArgb(216,230,226);
+        Color top=Color.FromArgb(108,169,157),bottom=Color.FromArgb(134,184,172);
+        float dx=MathF.Sin(145*MathF.PI/180)*w,dy=-MathF.Cos(145*MathF.PI/180)*h,total=dx+dy;
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+        {
+            float u=(x+.5f)/w,v=(y+.5f)/h,t=(u*dx+v*dy)/total;
+            var c=t<.48f?Lerp(first,Color.White,t/.48f):Lerp(Color.White,last,(t-.48f)/.52f);
+            c=Radial(c,u,v,.85f,1.10f,.23f,.52f,bottom);
+            c=Radial(c,u,v,1.05f,.22f,.18f,.49f,top);
+            pixels[y*w+x]=c.ToArgb();
+        }
+        var bits=bitmap.LockBits(new Rectangle(0,0,w,h),System.Drawing.Imaging.ImageLockMode.WriteOnly,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        try
+        {
+            for(int y=0;y<h;y++)System.Runtime.InteropServices.Marshal.Copy(pixels,y*w,IntPtr.Add(bits.Scan0,y*bits.Stride),w);
+        }
+        finally{bitmap.UnlockBits(bits);}
+        using var g=Graphics.FromImage(bitmap);
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        float vmax=Math.Max(w,h);
+        void Orbit(float cx,float cy,float ew,float eh,float rotation,float angle,Color start,Color finish,bool firstOrbit)
+        {
+            var state=g.Save();
+            g.TranslateTransform(cx,cy);g.RotateTransform(rotation);
+            var ellipse=new RectangleF(-ew/2,-eh/2,ew,eh);
+            using var brush=new LinearGradientBrush(ellipse,start,finish,angle);
+            if(firstOrbit)brush.InterpolationColors=new ColorBlend{Colors=[start,Color.Transparent,finish],Positions=[0f,.55f,1f]};
+            g.FillEllipse(brush,ellipse);
+            using var edge=new Pen(Color.FromArgb(209,255,255,255),Math.Max(.65f,vmax/1800f));
+            g.DrawEllipse(edge,ellipse);
+            g.Restore(state);
+        }
+        Orbit(w*.5f,h*.42f,vmax*.85f,vmax*1.45f,35,30,Color.FromArgb(153,255,255,255),Color.FromArgb(24,33,109,104),true);
+        Orbit(w*.55f,h*.94f+vmax*.75f*.35f,vmax*1.45f,vmax*.75f,-32,70,Color.FromArgb(170,255,255,255),Color.FromArgb(37,33,109,104),false);
+        return bitmap;
+    }
+    internal static void DrawBackdropFor(Graphics g,Control surface,Control root)
+    {
+        if(root.ClientSize.Width<2||root.ClientSize.Height<2)return;
+        float scale=Math.Min(1f,1440f/Math.Max(root.ClientSize.Width,root.ClientSize.Height));
+        var size=new Size(Math.Max(2,(int)Math.Round(root.ClientSize.Width*scale)),Math.Max(2,(int)Math.Round(root.ClientSize.Height*scale)));
+        if(backdrop==null||backdropSize!=size)
+        {
+            var next=BuildBackdrop(size.Width,size.Height);
+            var old=backdrop;backdrop=next;backdropSize=size;old?.Dispose();
+        }
+        Point offset=surface==root?Point.Empty:root.PointToClient(surface.PointToScreen(Point.Empty));
+        g.InterpolationMode=InterpolationMode.HighQualityBilinear;
+        g.DrawImage(backdrop!,new Rectangle(-offset.X,-offset.Y,root.ClientSize.Width,root.ClientSize.Height));
+    }
+
+    private readonly System.Windows.Forms.Timer shimmerTimer=new(){Interval=8000};
+    private Form? shimmerOwner;
+    private long shimmerStart;
+    private float shimmer=-1;
+    private Rectangle mottoBounds;
+    private bool CanShimmer()=>Visible&&IsHandleCreated&&!IsDisposed&&shimmerOwner!=null&&
+        shimmerOwner.WindowState!=FormWindowState.Minimized&&Form.ActiveForm==shimmerOwner&&
+        !SystemInformation.HighContrast&&SystemInformation.IsMenuAnimationEnabled;
+    private void SyncShimmer()
+    {
+        if(CanShimmer())
+        {
+            if(!shimmerTimer.Enabled){shimmerStart=Environment.TickCount64;shimmerTimer.Interval=40;shimmerTimer.Start();}
+        }
+        else
+        {
+            shimmerTimer.Stop();
+            if(shimmer>=0){shimmer=-1;Invalidate(mottoBounds);}
+        }
+    }
+    private void ShimmerTick(object? sender,EventArgs e)
+    {
+        if(!CanShimmer()){SyncShimmer();return;}
+        long elapsed=(Environment.TickCount64-shimmerStart)%8000;
+        if(elapsed<1650)
+        {
+            shimmer=(float)elapsed/1650;
+            shimmerTimer.Interval=40;
+        }
+        else
+        {
+            shimmer=-1;
+            shimmerTimer.Interval=(int)Math.Max(40,8000-elapsed);
+        }
+        if(!mottoBounds.IsEmpty)Invalidate(mottoBounds);
+    }
+    private void OwnerChanged(object? sender,EventArgs e)=>SyncShimmer();
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        shimmerOwner=FindForm();
+        if(shimmerOwner!=null){shimmerOwner.Activated+=OwnerChanged;shimmerOwner.Deactivate+=OwnerChanged;shimmerOwner.Resize+=OwnerChanged;}
+        SyncShimmer();
+    }
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        shimmerTimer.Stop();
+        if(shimmerOwner!=null){shimmerOwner.Activated-=OwnerChanged;shimmerOwner.Deactivate-=OwnerChanged;shimmerOwner.Resize-=OwnerChanged;shimmerOwner=null;}
+        base.OnHandleDestroyed(e);
+    }
+    protected override void OnVisibleChanged(EventArgs e){base.OnVisibleChanged(e);if(shimmerTimer!=null)SyncShimmer();}
+    protected override void Dispose(bool disposing)
+    {
+        if(disposing){shimmerTimer.Stop();if(shimmerOwner!=null){shimmerOwner.Activated-=OwnerChanged;shimmerOwner.Deactivate-=OwnerChanged;shimmerOwner.Resize-=OwnerChanged;shimmerOwner=null;}}
+        base.Dispose(disposing);
+        if(disposing)shimmerTimer.Dispose();
+    }
+
+    private static GraphicsPath TrackedText(Graphics g,string value,Font font,float spacing,float cx,float cy)
+    {
+        using var fmt=(StringFormat)StringFormat.GenericTypographic.Clone();
+        fmt.FormatFlags|=StringFormatFlags.MeasureTrailingSpaces;
+        var path=new GraphicsPath();
+        float x=0;
+        foreach(char ch in value)
+        {
+            string glyph=ch.ToString();
+            if(!char.IsWhiteSpace(ch))path.AddString(glyph,font.FontFamily,(int)font.Style,font.Size,new PointF(x,0),fmt);
+            x+=g.MeasureString(glyph,font,PointF.Empty,fmt).Width+spacing;
+        }
+        if(path.PointCount>0)
+        {
+            var r=path.GetBounds();
+            using var matrix=new Matrix();
+            matrix.Translate(cx-r.X-r.Width/2,cy-r.Y-r.Height/2);
+            path.Transform(matrix);
+        }
+        return path;
+    }
+    private static void DrawLettering(Graphics g,GraphicsPath path,Color ink,float scale)
+    {
+        var state=g.Save();
+        g.TranslateTransform(0,.8f*scale);
+        using(var white=new SolidBrush(Color.FromArgb(158,255,255,255)))g.FillPath(white,path);
+        g.Restore(state);
+        state=g.Save();g.TranslateTransform(0,-.5f*scale);
+        using(var dark=new SolidBrush(Color.FromArgb(70,12,44,41)))g.FillPath(dark,path);
+        g.Restore(state);
+        using var fill=new SolidBrush(ink);g.FillPath(fill,path);
+    }
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        int w = ClientSize.Width, h = ClientSize.Height;
-        if (w < 2 || h < 2) return;
-        var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
+        int w=ClientSize.Width,h=ClientSize.Height;
+        if(w<2||h<2)return;
+        var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
         EnsureOriginal();
-        if (SystemInformation.HighContrast)
+        if(SystemInformation.HighContrast)
         {
             g.Clear(SystemColors.Window);
-            using var f = new Font("Segoe UI", 22, FontStyle.Regular);
-            CenterText(g, "SEYVEO Browser", f, SystemColors.WindowText, w/2f, h/2f-30, w, 60);
+            using var f=new Font("Segoe UI",22);
+            CenterText(g,"SEYVEO Browser",f,SystemColors.WindowText,w/2f,h/2f-30,w,60);
             return;
         }
-        using (var bg = new LinearGradientBrush(ClientRectangle, Velvet, Color.FromArgb(3,25,23), 25f))
+        Control root=this;
+        for(Control? p=Parent;p!=null;p=p.Parent)if(p is BrowserPane){root=p;break;}
+        DrawBackdropFor(g,this,root);
+        float scale=Math.Min(DeviceDpi/96f,Math.Max(.45f,h/310f));
+        float cx=w/2f,cy=h*.46f;
+        // Mobile source: 36px weight 300, .24em; Browser 1.15em/.045em;
+        // motto 12px weight 400/.10em. No manual spaces in the wordmark.
+        float d=112*scale;
+        float y=cy-35*scale;
+        if(original!=null)
         {
-            bg.InterpolationColors = new ColorBlend {
-                Colors = [Color.FromArgb(19,80,70), Color.FromArgb(12,58,51), Color.FromArgb(5,35,31), Color.FromArgb(4,26,24)],
-                Positions = [0f,.24f,.68f,1f]
-            };
-            g.FillRectangle(bg, ClientRectangle);
-        }
-        using (var lightShape = new GraphicsPath())
-        {
-            lightShape.AddEllipse(-w*.26f,-h*.75f,w*1.25f,h*1.65f);
-            using var light = new PathGradientBrush(lightShape);
-            light.CenterColor = Color.FromArgb(70,43,122,103);
-            light.SurroundColors = [Color.FromArgb(0,43,122,103)];
-            g.FillPath(light,lightShape);
-        }
-        using (var wave = new GraphicsPath())
-        {
-            wave.StartFigure();
-            wave.AddBezier(-w*.1f,h*1.02f,w*.25f,h*.89f,w*.64f,h*.75f,w*1.08f,h*.68f);
-            wave.AddLine(w*1.08f,h*.68f,w*1.08f,h*1.1f); wave.AddLine(w*1.08f,h*1.1f,-w*.1f,h*1.1f); wave.CloseFigure();
-            using var wash = new SolidBrush(Color.FromArgb(31,81,151,134));
-            using var line = new Pen(Color.FromArgb(65,150,210,187),1f);
-            g.FillPath(wash,wave); g.DrawPath(line,wave);
-        }
-        using (var line = new Pen(Color.FromArgb(40,150,210,187),1f))
-            g.DrawBezier(line,w*.56f,h*1.06f,w*.71f,h*.92f,w*.92f,h*.91f,w*1.03f,h*.79f);
-
-        // Match the native dock's base color at the lower edge, avoiding a light seam.
-        var lower = new Rectangle(0,Math.Max(0,h-(int)(h*.12f)),w,Math.Max(1,(int)(h*.12f)));
-        using (var blend = new LinearGradientBrush(lower,Color.FromArgb(0,Velvet),Velvet,90f))
-            g.FillRectangle(blend,lower);
-        float scale = Math.Min(DeviceDpi/96f*VisualScale(w,h,DeviceDpi), Math.Max(.45f,h/285f));
-        float cx=w/2f, d=128*scale, cy=h*.46f-60*scale;
-        float y=h*.46f-40*scale;
-        if (original!=null)
-        {
-            var orb=new RectangleF(cx-d/2,cy-d/2,d,d);
+            var orb=new RectangleF(cx-d/2,cy-158*scale,d,d);
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             g.DrawImage(original,orb);
-            y=orb.Bottom+12*scale;
         }
-        using var brand = new Font("Segoe UI Light", 30*scale, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var browser = new Font("Segoe UI Light", 34*scale, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var motto = new Font("Segoe UI", 15*scale, FontStyle.Regular, GraphicsUnit.Pixel);
-        CenterText(g,"S E Y V E O",brand,Pearl,cx,y,w,38*scale);
-        CenterText(g,"Browser",browser,Pearl,cx,y+43*scale,w,44*scale);
-        CenterText(g,"Pure Intelligent Performance.",motto,Pearl,cx,y+99*scale,w,24*scale);
+        using var brand=new Font("Segoe UI Light",36*scale,FontStyle.Regular,GraphicsUnit.Pixel);
+        using var browser=new Font("Segoe UI Light",41.4f*scale,FontStyle.Regular,GraphicsUnit.Pixel);
+        using var motto=new Font("Segoe UI",12*scale,FontStyle.Regular,GraphicsUnit.Pixel);
+        using var namePath=TrackedText(g,"SEYVEO",brand,brand.Size*.24f,cx,y);
+        using var browserPath=TrackedText(g,"Browser",browser,browser.Size*.045f,cx,y+52*scale);
+        using var mottoPath=TrackedText(g,"Pure Intelligent Performance.",motto,motto.Size*.10f,cx,y+103*scale);
+        DrawLettering(g,namePath,Color.FromArgb(23,74,70),scale);
+        DrawLettering(g,browserPath,Color.FromArgb(23,74,70),scale);
+        DrawLettering(g,mottoPath,Color.FromArgb(36,75,71),scale);
+        var m=mottoPath.GetBounds();
+        mottoBounds=Rectangle.Ceiling(RectangleF.Inflate(m,4*scale,4*scale));
+        if(shimmer>=0&&m.Width>1)
+        {
+            float width=m.Width*.46f,left=m.Left-width+(m.Width+width)*shimmer;
+            var band=new RectangleF(left,m.Top-2,width,m.Height+4);
+            var state=g.Save();
+            try
+            {
+                g.SetClip(mottoPath,CombineMode.Intersect);
+                float fade=Math.Clamp(Math.Min(shimmer/.12f,(1-shimmer)/.13f),0f,1f);
+                Color C(int a,int v)=>Color.FromArgb((int)(a*fade),v,v,Math.Min(255,v+3));
+                using var shine=new LinearGradientBrush(band,Color.Transparent,Color.Transparent,15f);
+                shine.InterpolationColors=new ColorBlend{Colors=[C(0,95),C(36,99),C(235,155),C(250,250),C(235,155),C(36,99),C(0,95)],Positions=[0f,.2f,.34f,.5f,.66f,.8f,1f]};
+                g.FillRectangle(shine,band);
+            }
+            finally{g.Restore(state);}
+        }
     }
 }
 
