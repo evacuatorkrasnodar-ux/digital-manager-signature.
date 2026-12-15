@@ -2338,7 +2338,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V222";
+        Text = "SEYVEO Browser — V223";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2514,15 +2514,14 @@ internal sealed class BrowserWindow : Form
                     Positions=[0f,.52f,1f]
                 };
                 e.Graphics.FillRectangle(glow,glowArea);
-                float edgeHeight=Math.Max(1f,1.5f*dpi);
-                using var edgeLight=new System.Drawing.Drawing2D.LinearGradientBrush(
-                    new RectangleF(r.Left,r.Bottom-edgeHeight,r.Width,edgeHeight),
-                    Color.FromArgb(0,light),Color.FromArgb(tint.HasValue?165:90,light),0f);
-                edgeLight.InterpolationColors=new System.Drawing.Drawing2D.ColorBlend {
-                    Colors=[Color.FromArgb(0,light),Color.FromArgb(tint.HasValue?165:90,light),Color.FromArgb(0,light)],
-                    Positions=[0f,.5f,1f]
-                };
-                e.Graphics.FillRectangle(edgeLight,r.Left,r.Bottom-edgeHeight,r.Width,edgeHeight);
+                // Continuous light source beneath the glass, like the first prototype.
+                // Keep the band distinct from the soft reflected gradient above it.
+                float stripHeight=Math.Min(r.Height/4f,Math.Max(2f,3.5f*dpi));
+                using var strip=new SolidBrush(Color.FromArgb(tint.HasValue?205:150,light));
+                e.Graphics.FillRectangle(strip,r.Left,r.Bottom-stripHeight,r.Width,stripHeight);
+                float coreHeight=Math.Max(1f,dpi);
+                using var core=new SolidBrush(Color.FromArgb(tint.HasValue?215:160,MixTab(light,Color.White,.22f)));
+                e.Graphics.FillRectangle(core,r.Left,r.Bottom-stripHeight,r.Width,coreHeight);
             }
             finally { e.Graphics.Restore(saved); }
         }
