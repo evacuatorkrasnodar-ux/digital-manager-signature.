@@ -314,6 +314,81 @@ internal static class CleanPolicy
         JsonSerializer.Serialize(restore ? "restore" : "hide") + ")";
 }
 
+// V198: native, non-activating feedback. Only observed operations are described.
+internal static class ShieldNoticePolicy
+{
+    internal static string? Body(long ads, long trackers, bool rejected, bool collapsed)
+    {
+        var lines = new List<string>();
+        if (ads > 0) lines.Add($"Рекламных запросов заблокировано: {ads}");
+        if (trackers > 0) lines.Add($"Запросов трекеров заблокировано: {trackers}");
+        if (rejected) lines.Add("Отправлен отказ от необязательных cookie.");
+        if (collapsed) lines.Add("Cookie-баннер свёрнут визуально.");
+        return lines.Count == 0 ? null : string.Join("\n", lines);
+    }
+    internal static int Test()
+    {
+        return Body(0,0,false,false) == null &&
+            Body(2,0,false,false) == "Рекламных запросов заблокировано: 2" &&
+            Body(0,3,false,false) == "Запросов трекеров заблокировано: 3" &&
+            Body(0,0,true,false) == "Отправлен отказ от необязательных cookie." &&
+            Body(0,0,false,true) == "Cookie-баннер свёрнут визуально." &&
+            Body(1,2,true,true)!.Split('\n').Length == 4 &&
+            Body(-1,-1,false,false) == null ? 0 : 1;
+    }
+}
+
+internal sealed class ShieldNoticeForm : Form
+{
+    protected override bool ShowWithoutActivation => true;
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.ExStyle |= 0x08000000 | 0x00000080; // NOACTIVATE | TOOLWINDOW
+            return cp;
+        }
+    }
+    internal ShieldNoticeForm(string message, int dpi)
+    {
+        int S(int value) => (int)Math.Round(value * Math.Max(96, dpi) / 96.0);
+        AutoScaleMode = AutoScaleMode.None;
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.Manual;
+        BackColor = Color.White;
+        AccessibleName = "Сэйви — Shield";
+        ClientSize = new Size(S(356), S(55 + 21 * message.Split('\n').Length));
+        var heading = new Label { Text = "Сэйви · Shield", Location = new Point(S(49), S(10)),
+            Size = new Size(S(290), S(23)), Font = new Font("Segoe UI Semibold", 11), ForeColor = Color.FromArgb(33,109,104) };
+        var body = new Label { Text = message, Location = new Point(S(49), S(35)),
+            Size = new Size(S(296), ClientSize.Height - S(40)), Font = new Font("Segoe UI", 9),
+            ForeColor = Color.FromArgb(35,45,46), AutoEllipsis = false };
+        var icon = new Panel { Location = new Point(S(12), S(13)), Size = new Size(S(28), S(28)) };
+        icon.Paint += (_, e) =>
+        {
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var brush = new SolidBrush(Color.FromArgb(33,109,104));
+            e.Graphics.FillEllipse(brush, 1, 1, icon.Width - 2, icon.Height - 2);
+            using var pen = new Pen(Color.White, S(2)) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round };
+            e.Graphics.DrawLines(pen, new[] { new Point(S(7),S(14)), new Point(S(12),S(19)), new Point(S(21),S(10)) });
+        };
+        Controls.Add(heading); Controls.Add(body); Controls.Add(icon);
+        using var shape = new System.Drawing.Drawing2D.GraphicsPath();
+        int d = S(20), w = ClientSize.Width, h = ClientSize.Height;
+        shape.AddArc(0,0,d,d,180,90); shape.AddArc(w-d-1,0,d,d,270,90);
+        shape.AddArc(w-d-1,h-d-1,d,d,0,90); shape.AddArc(0,h-d-1,d,d,90,90); shape.CloseFigure();
+        Region = new Region(shape);
+        Paint += (_, e) => { e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var pen = new Pen(Color.FromArgb(219,226,225));
+            if (Region != null) { using var border = new System.Drawing.Drawing2D.GraphicsPath();
+                border.AddArc(0,0,d,d,180,90); border.AddArc(w-d-1,0,d,d,270,90);
+                border.AddArc(w-d-1,h-d-1,d,d,0,90); border.AddArc(0,h-d-1,d,d,90,90);
+                border.CloseFigure(); e.Graphics.DrawPath(pen,border); } };
+    }
+}
+
 internal sealed class BrowserPane : UserControl
 {
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, Visible = false };
@@ -381,6 +456,8 @@ internal sealed class BrowserPane : UserControl
                     if (result == "hidden")
                     {
                         status.Text = "Shield Clean: баннер BMW свёрнут визуально.";
+                        noticeCollapsed = true;
+                        QueueShieldNotice();
                     }
                     if (restore) return;
                 }
@@ -460,6 +537,8 @@ internal sealed class BrowserPane : UserControl
                     if (!AutoConsentCurrent(expected, generation, owner)) return;
                     if (result == "clicked")
                     {
+                        noticeRejected = true;
+                        QueueShieldNotice();
                         await Task.Delay(500, owner.Token);
                         if (!AutoConsentCurrent(expected, generation, owner)) return;
                         result = await ProbeConsent(expected, generation);
@@ -660,6 +739,77 @@ internal sealed class BrowserPane : UserControl
     private readonly HashSet<string> exemptHosts = new(StringComparer.OrdinalIgnoreCase);
     private string? pageHost;
     private long blockedAds;
+    private long noticeAds;
+    private long noticeTrackers;
+    private bool noticeRejected;
+    private bool noticeCollapsed;
+    private bool noticeShown;
+    private bool noticePageReady;
+    private static long lastNotice;
+    private readonly System.Windows.Forms.Timer noticeTimer = new();
+    private ShieldNoticeForm? noticeForm;
+    private Form? noticeOwner;
+    private void HideNotice()
+    {
+        noticeTimer.Stop();
+        if (noticeOwner != null)
+        {
+            noticeOwner.Deactivate -= NoticeOwnerChanged;
+            noticeOwner.LocationChanged -= NoticeOwnerChanged;
+            noticeOwner.SizeChanged -= NoticeOwnerChanged;
+            noticeOwner = null;
+        }
+        var old = noticeForm;
+        noticeForm = null;
+        if (old != null) old.Dispose();
+    }
+    private void NoticeOwnerChanged(object? sender, EventArgs e) => HideNotice();
+    private void ResetNotice()
+    {
+        HideNotice();
+        noticeAds = noticeTrackers = 0;
+        noticeRejected = noticeCollapsed = noticeShown = noticePageReady = false;
+    }
+    private void QueueShieldNotice()
+    {
+        if (closing || !ready || !foreground || !Visible || showingResults ||
+            navigating || !noticePageReady || noticeShown || noticeTimer.Enabled) return;
+        if (ShieldNoticePolicy.Body(noticeAds, noticeTrackers, noticeRejected, noticeCollapsed) == null) return;
+        noticeTimer.Interval = 900;
+        noticeTimer.Start();
+    }
+    private void NoticeTick()
+    {
+        noticeTimer.Stop();
+        if (noticeForm != null) { HideNotice(); return; }
+        if (closing || !ready || !foreground || !Visible || showingResults || navigating || !noticePageReady || noticeShown) return;
+        var owner = FindForm();
+        if (owner == null || owner.IsDisposed || owner.WindowState == FormWindowState.Minimized || Form.ActiveForm != owner) return;
+        if (lastNotice != 0 && Stopwatch.GetElapsedTime(lastNotice) < TimeSpan.FromSeconds(15))
+        { noticeShown = true; return; }
+        var message = ShieldNoticePolicy.Body(noticeAds, noticeTrackers, noticeRejected, noticeCollapsed);
+        if (message == null) return;
+        try
+        {
+            var popup = new ShieldNoticeForm(message, DeviceDpi);
+            noticeForm = popup;
+            var corner = view.PointToScreen(new Point(view.ClientSize.Width, 0));
+            int margin = Math.Max(12, DeviceDpi * 16 / 96);
+            var work = Screen.FromControl(owner).WorkingArea;
+            popup.Location = new Point(Math.Max(work.Left, Math.Min(corner.X - popup.Width - margin, work.Right - popup.Width)),
+                Math.Max(work.Top, Math.Min(corner.Y + margin, work.Bottom - popup.Height)));
+            noticeOwner = owner;
+            owner.Deactivate += NoticeOwnerChanged;
+            owner.LocationChanged += NoticeOwnerChanged;
+            owner.SizeChanged += NoticeOwnerChanged;
+            popup.Show(owner);
+            noticeShown = true;
+            lastNotice = Stopwatch.GetTimestamp();
+            noticeTimer.Interval = 4200;
+            noticeTimer.Start();
+        }
+        catch { HideNotice(); }
+    }
     private long blockedTrackers;
     private long filterErrors;
     private bool protectionAvailable;
@@ -700,9 +850,10 @@ internal sealed class BrowserPane : UserControl
                     string? kind = TrackerPolicy.MatchKind(pageHost, e.Request.Uri, e.ResourceContext == CoreWebView2WebResourceContext.Document);
                     if (kind == null) return;
                     e.Response = environment.CreateWebResourceResponse(null, 403, "Blocked", "Cache-Control: no-store\r\nContent-Type: text/plain\r\n");
-                    if (kind == "ad") blockedAds++; else blockedTrackers++;
+                    if (kind == "ad") { blockedAds++; noticeAds++; } else { blockedTrackers++; noticeTrackers++; }
                 }
                 catch { filterErrors++; /* Fail open; do not interrupt normal browsing on filter errors. */ }
+                try { QueueShieldNotice(); } catch { /* Feedback must never affect filtering. */ }
             };
             protectionAvailable = true;
         }
@@ -767,6 +918,7 @@ internal sealed class BrowserPane : UserControl
         }
         if (!active)
         {
+            HideNotice();
             CancelCleanSchedule();
             CancelAutoConsent();
             // Explicitly hide the control before its parent TabPage is hidden.
@@ -857,6 +1009,7 @@ internal sealed class BrowserPane : UserControl
     }
     private void ShowResults()
     {
+        HideNotice();
         CancelCleanSchedule();
         CancelAutoConsent();
         showingResults = true;
@@ -954,6 +1107,7 @@ internal sealed class BrowserPane : UserControl
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 10);
         BackColor = Color.White;
+        noticeTimer.Tick += (_, _) => NoticeTick();
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
@@ -1017,6 +1171,8 @@ internal sealed class BrowserPane : UserControl
         {
             closing = true;
             ready = false;
+            HideNotice();
+            noticeTimer.Dispose();
             CancelCleanSchedule();
             CancelAutoConsent();
             CancelSearch();
@@ -1056,6 +1212,7 @@ internal sealed class BrowserPane : UserControl
                 CancelCleanSchedule();
                 CancelAutoConsent();
                 consentGeneration++;
+                ResetNotice();
                 navigating = true;
                 pageHost = new Uri(e.Uri).IdnHost.TrimEnd('.');
                 if (autoEco) SetAutoEco(false);
@@ -1069,13 +1226,15 @@ internal sealed class BrowserPane : UserControl
                 EcoChanged?.Invoke();
                 if (!showingResults) status.Text = e.IsSuccess ? "Страница загружена." : "Ошибка загрузки: " + e.WebErrorStatus;
                 SyncButtons();
-                if (e.IsSuccess) { ScheduleAutoConsent(); ScheduleClean(); }
+                noticePageReady = e.IsSuccess;
+                if (e.IsSuccess) { ScheduleAutoConsent(); ScheduleClean(); QueueShieldNotice(); }
             };
             core.SourceChanged += (_, _) =>
             {
                 CancelCleanSchedule();
                 CancelAutoConsent();
                 consentGeneration++;
+                if (!navigating) { ResetNotice(); noticePageReady = true; }
                 if (autoEco) SetAutoEco(false);
                 if (!showingResults && AddressPolicy.Allowed(core.Source, out _)) address.Text = core.Source;
                 if (!navigating) { ScheduleAutoConsent(); ScheduleClean(); }
@@ -1361,7 +1520,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V197";
+        Text = "SEYVEO Browser — V198";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -1502,7 +1661,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.SequenceEqual(new[] { "--selftest" })) return AddressPolicy.Test() == 0 && TrackerPolicy.Test() == 0 ? 0 : 1;
+        if (args.SequenceEqual(new[] { "--selftest" })) return AddressPolicy.Test() == 0 && TrackerPolicy.Test() == 0 && ShieldNoticePolicy.Test() == 0 ? 0 : 1;
         ApplicationConfiguration.Initialize();
         Application.Run(new BrowserWindow());
         return 0;
