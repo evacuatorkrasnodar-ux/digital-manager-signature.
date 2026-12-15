@@ -4,7 +4,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, unquote
 from index import search, _layout_candidate, _one_edit
 
 
@@ -94,6 +94,69 @@ def words(value):
 
 _FILLERS = frozenset("как что где когда какой какая какие такое пожалуйста расскажи покажи найди поищи в на и для по о об с из the a an how to what is".split())
 
+# V226: bounded lexical reranking of existing URL candidates, not page content.
+def rank_url_evidence(query, rows):
+    if (os.environ.get("SEYVEO_URL_EVIDENCE") == "0" or domain_query(query)
+            or not re.fullmatch(r"[a-zA-Zа-яА-ЯёЁ0-9 -]{1,160}", query)):
+        return rows
+    terms = list(dict.fromkeys(w for w in words(query) if w not in _FILLERS))
+    # Restrict to multi-term queries. Avoid overconfidence on a single token.
+    if not 2 <= len(terms) <= 12 or not any(len(t) >= 4 for t in terms):
+        return rows
+    def key(row):
+        # Corrections and partial matches retain their status; do not score
+        # corrected results against the wrong input. Query params aren't evidence.
+        if row.get("corrected_query"):
+            return (int(not row.get("partial")), 0, 0)
+        try:
+            p = urlsplit(row["url"])
+            host = p.hostname or ""
+            try:
+                host = host.encode("ascii").decode("idna")
+            except (UnicodeError, ValueError):
+                pass
+            tokens = words(host + " " + unquote(p.path[:8192]))
+        except (ValueError, KeyError, TypeError):
+            return (0, 0, 0)
+        exact = sum(t in tokens for t in terms)
+        covered = sum(any(w == t or (len(t) >= 5 and w.startswith(t)) for w in tokens) for t in terms)
+        # Promote only when all terms are visibly represented. Otherwise preserve
+        # the previous order, except for partial results with different coverage.
+        return (int(not row.get("partial")), int(covered == len(terms)), exact if covered == len(terms) else (covered if row.get("partial") else 0))
+    if any(r.get("corrected_query") for r in rows):
+        return rows
+    return sorted(rows, key=key, reverse=True)
+
+def url_evidence_selftest():
+    def row(url, **kw):
+        return dict(url=url, **kw)
+    a = row("https://example.org/other")
+    b = row("https://example.net/настройка-звука")
+    c = row("https://example.com/?q=настройка-звука")
+    d = row("https://example.org/%D0%BD%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B9%D0%BA%D0%B0-%D0%B7%D0%B2%D1%83%D0%BA%D0%B0")
+    e = row("https://example.org/настройка", partial=True)
+    p = row("https://example.net/настройка-звука", partial=True)
+    old = os.environ.pop("SEYVEO_URL_EVIDENCE", None)
+    try:
+        assert rank_url_evidence("настройка звука", [a,b,c]) == [b,a,c]
+        assert rank_url_evidence("как настроить звук", [a,b]) == [a,b]
+        assert rank_url_evidence("настройка звука", [a,d]) == [d,a]
+        assert rank_url_evidence("настройка звука", [p,a,e]) == [a,p,e]
+        assert rank_url_evidence("настройка звука", [c,a]) == [c,a]
+        assert rank_url_evidence("example.org", [a,b]) == [a,b]
+        assert rank_url_evidence("C++", [a,b]) == [a,b]
+        assert rank_url_evidence("музыка", [a,b]) == [a,b]
+        assert rank_url_evidence("настройка звука", [a,dict(b,corrected_query="настройка звука")])[0] == a
+        assert rank_url_evidence("настройка звука", []) == []
+        os.environ["SEYVEO_URL_EVIDENCE"] = "0"
+        assert rank_url_evidence("настройка звука", [a,b]) == [a,b]
+    finally:
+        if old is None:
+            os.environ.pop("SEYVEO_URL_EVIDENCE", None)
+        else:
+            os.environ["SEYVEO_URL_EVIDENCE"] = old
+    print("V226: 11 URL evidence checks passed")
+
 def merge_results(query, articles, metadata):
     host = domain_query(query)
     if host:
@@ -120,6 +183,7 @@ def merge_results(query, articles, metadata):
     # Exact title matches lead; archive addresses are not pushed below incidental
     # mentions in full-text articles. Weak/partial article hits are omitted.
     # Limit supporting articles to three, without inventing evidence for metadata.
+    metadata = rank_url_evidence(query, metadata)
     return (strong[:10] + metadata + supporting[:3] + strong[10:])[:20]
 
 
@@ -499,6 +563,7 @@ def selftest(base):
     navigation_selftest()
     correction_selftest()
     registered_selftest()
+    url_evidence_selftest()
     with tempfile.TemporaryDirectory() as empty:
         assert archive_search(empty, "test")["status"] == "unconfigured"
     wiki = archive_search(base, "Россия")
@@ -543,6 +608,7 @@ if __name__ == "__main__":
             navigation_selftest()
             correction_selftest()
             registered_selftest()
+            url_evidence_selftest()
             sys.exit(0)
         if sys.argv[1:] == ["--selftest"]:
             selftest(base)
