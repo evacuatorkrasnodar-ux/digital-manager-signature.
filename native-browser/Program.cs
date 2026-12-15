@@ -77,12 +77,14 @@ internal sealed class BrowserPane : UserControl
 {
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, Visible = false };
     private readonly TextBox address = new() { Dock = DockStyle.Fill, PlaceholderText = "Адрес сайта или запрос SEYVEO" };
-    private readonly Label status = new() { Dock = DockStyle.Fill, Text = "Инициализация WebView2…", AutoEllipsis = true };
+    private readonly Label status = new() { Dock = DockStyle.Fill, Text = "Введите адрес или поисковый запрос.", AutoEllipsis = true };
     private readonly Button back = MakeButton("←", "Назад");
     private readonly Button forward = MakeButton("→", "Вперёд");
     private readonly Button reload = MakeButton("↻", "Обновить");
     private readonly Button go = MakeButton("Перейти", "Открыть сайт или выполнить поиск");
     private bool ready;
+    private CoreWebView2Environment? paneEnvironment;
+    private Task? initializing;
     private bool started;
     private bool closing;
     internal event Action<string>? CaptionChanged;
@@ -113,7 +115,7 @@ internal sealed class BrowserPane : UserControl
         showingResults = false;
         if (ready && !closing) UpdateCaption(view.CoreWebView2.DocumentTitle);
         searchResults.Visible = false;
-        view.Visible = true;
+        view.Visible = ready;
         SyncButtons();
     }
     private void ShowResults()
@@ -194,14 +196,12 @@ internal sealed class BrowserPane : UserControl
         catch (Exception ex) { if (activeSearch == owner && !IsDisposed) status.Text = "Поиск недоступен. Запустите START_ARCHIVE_BROWSER.cmd. (" + ex.GetType().Name + ")"; }
         finally { if (activeSearch == owner) activeSearch = null; owner.Dispose(); }
     }
-    private void OpenResult()
+    private async void OpenResult()
     {
-        if (!ready || searchResults.SelectedItems.Count != 1) return;
+        if (closing || searchResults.SelectedItems.Count != 1) return;
         if (searchResults.SelectedItems[0].Tag is not string href || !AddressPolicy.Allowed(href, out var uri))
         { status.Text = "Архивный HTTP-адрес. Открытие в этом прототипе отключено."; return; }
-        ShowWeb();
-        try { view.CoreWebView2.Navigate(uri.AbsoluteUri); }
-        catch (Exception ex) { status.Text = "Ошибка перехода: " + ex.GetType().Name; }
+        await NavigateSite(uri);
     }
     private static Button MakeButton(string caption, string accessible) => new()
     {
@@ -245,7 +245,7 @@ internal sealed class BrowserPane : UserControl
         layout.Controls.Add(content, 0, 1);
         layout.Controls.Add(status, 0, 2);
         Controls.Add(layout);
-        back.Click += (_, _) => { if (showingResults) { ShowWeb(); address.Text = view.CoreWebView2.Source; status.Text = "Просмотр сайта."; } else if (ready && view.CoreWebView2.CanGoBack) view.CoreWebView2.GoBack(); };
+        back.Click += (_, _) => { if (showingResults) { ShowWeb(); address.Text = ready && AddressPolicy.Allowed(view.CoreWebView2.Source, out var u) ? u.AbsoluteUri : ""; status.Text = ready ? "Просмотр сайта." : "Новая вкладка."; } else if (ready && view.CoreWebView2.CanGoBack) view.CoreWebView2.GoBack(); };
         forward.Click += (_, _) => { if (ready && view.CoreWebView2.CanGoForward) view.CoreWebView2.GoForward(); };
         reload.Click += async (_, _) => { if (showingResults) await RunSearch(lastSearch, lastArchive); else if (ready) view.CoreWebView2.Reload(); };
         go.Click += (_, _) => NavigateInput();
@@ -262,12 +262,12 @@ internal sealed class BrowserPane : UserControl
     {
         if (started || closing || IsDisposed) return;
         started = true;
-        await Initialize(environment);
-        if (!ready || closing || IsDisposed) return;
+        paneEnvironment = environment;
+        SyncButtons();
         if (initialAddress != null && AddressPolicy.Allowed(initialAddress, out var uri))
         {
             address.Text = uri.AbsoluteUri;
-            NavigateInput();
+            await NavigateSite(uri);
         }
     }
     protected override void Dispose(bool disposing)
@@ -283,9 +283,9 @@ internal sealed class BrowserPane : UserControl
     }
     private void SyncButtons()
     {
-        go.Enabled = ready;
-        reload.Enabled = ready;
-        back.Enabled = ready && (showingResults || view.CoreWebView2.CanGoBack);
+        go.Enabled = started && !closing && initializing == null;
+        reload.Enabled = !closing && (showingResults || ready);
+        back.Enabled = !closing && (showingResults || (ready && view.CoreWebView2.CanGoBack));
         forward.Enabled = ready && !showingResults && view.CoreWebView2.CanGoForward;
     }
     private async Task Initialize(CoreWebView2Environment environment)
@@ -338,10 +338,8 @@ internal sealed class BrowserPane : UserControl
             // No host bridge, script injection, local privileged pages or TLS bypass.
             // This prototype is not a network sandbox for arbitrary sites.
             ready = true;
-            view.Visible = true;
-            status.Text = "Введите адрес сайта или запрос. Поиск: локальный SEYVEO.";
+            view.Visible = !showingResults;
             SyncButtons();
-            if (Visible) address.Focus();
         }
         catch (Exception ex)
         {
@@ -351,15 +349,30 @@ internal sealed class BrowserPane : UserControl
                 "SEYVEO Browser", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
+    internal bool EngineStarted => ready;
+    private async Task NavigateSite(Uri uri)
+    {
+        if (closing || paneEnvironment == null || initializing != null) return;
+        ShowWeb();
+        if (!ready)
+        {
+            status.Text = "Запуск движка…";
+            initializing = Initialize(paneEnvironment);
+            SyncButtons();
+            try { await initializing; }
+            finally { initializing = null; if (!closing) SyncButtons(); }
+        }
+        if (!ready || closing || IsDisposed || showingResults) return;
+        try { view.CoreWebView2.Navigate(uri.AbsoluteUri); }
+        catch (Exception ex) { status.Text = "Ошибка перехода: " + ex.GetType().Name; }
+    }
     private async void NavigateInput()
     {
-        if (!ready) return;
+        if (!started || closing || initializing != null) return;
         string kind = AddressPolicy.Classify(address.Text, out var uri, out var query);
         if (kind == "address" && uri != null)
         {
-            ShowWeb();
-            try { view.CoreWebView2.Navigate(uri.AbsoluteUri); }
-            catch (Exception ex) { status.Text = "Ошибка перехода: " + ex.GetType().Name; }
+            await NavigateSite(uri);
             return;
         }
         if (kind == "blocked") { status.Text = "Неподдерживаемый адрес. Разрешены HTTPS-сайты."; return; }
@@ -377,13 +390,58 @@ internal sealed class BrowserWindow : Form
     private readonly Button add = new() { Text = "+", Width = 48, Height = 34, AccessibleName = "Новая вкладка" };
     private readonly Button close = new() { Text = "×", Width = 48, Height = 34, AccessibleName = "Закрыть активную вкладку" };
     private readonly Label info = new() { AutoSize = true, Padding = new Padding(6, 8, 0, 0) };
+    private readonly Button diagnostics = new() { Text = "Ресурсы", Width = 100, Height = 34, AccessibleName = "Диагностика ресурсов" };
     private CoreWebView2Environment? environment;
     private bool closing;
+    private async Task ShowDiagnostics()
+    {
+        if (closing || environment == null) return;
+        diagnostics.Enabled = false;
+        try
+        {
+            var panes = tabs.TabPages.Cast<TabPage>().SelectMany(p => p.Controls.OfType<BrowserPane>()).ToArray();
+            int engines = panes.Count(p => p.EngineStarted);
+            var ids = environment.GetProcessInfos().Select(p => p.ProcessId).Distinct().ToArray();
+            using var self = Process.GetCurrentProcess();
+            var samples = new Dictionary<int, (long bytes, TimeSpan cpu)>();
+            foreach (int id in ids.Append(self.Id).Distinct())
+            {
+                try { using var p = Process.GetProcessById(id); samples[id] = (p.WorkingSet64, p.TotalProcessorTime); }
+                catch (Exception) { }
+            }
+            var watch = Stopwatch.StartNew();
+            await Task.Delay(1000);
+            if (closing || IsDisposed) return;
+            long total = 0;
+            double cpuMs = 0;
+            int measured = 0;
+            foreach (var entry in samples)
+            {
+                try
+                {
+                    using var p = Process.GetProcessById(entry.Key);
+                    total += p.WorkingSet64;
+                    cpuMs += Math.Max(0, (p.TotalProcessorTime - entry.Value.cpu).TotalMilliseconds);
+                    measured++;
+                }
+                catch (Exception) { }
+            }
+            double cpu = cpuMs / Math.Max(1, watch.Elapsed.TotalMilliseconds) / Environment.ProcessorCount * 100;
+            MessageBox.Show(this,
+                $"Вкладок: {panes.Length}\nЗапущенных WebView: {engines}\nПроцессов измерено: {measured}/{samples.Count}\nСумма рабочих наборов RAM: {total / 1048576.0:F1} МиБ\nCPU за интервал ~1 с: {cpu:F1}%\n\nРабочие наборы могут включать общие страницы памяти. Поисковый сервер и загрузчик архива не входят в измерение.",
+                "SEYVEO — диагностика", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            if (!closing && !IsDisposed) MessageBox.Show(this, "Диагностика недоступна: " + ex.GetType().Name);
+        }
+        finally { if (!closing && !IsDisposed) diagnostics.Enabled = true; }
+    }
     private BrowserPane? SelectedPane => tabs.SelectedTab?.Controls.OfType<BrowserPane>().FirstOrDefault();
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V182";
+        Text = "SEYVEO Browser — V183";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -393,6 +451,7 @@ internal sealed class BrowserWindow : Form
         tools.Controls.Add(add);
         tools.Controls.Add(close);
         tools.Controls.Add(info);
+        tools.Controls.Add(diagnostics);
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
@@ -402,6 +461,7 @@ internal sealed class BrowserWindow : Form
         Controls.Add(layout);
         add.Click += (_, _) => AddTab();
         close.Click += (_, _) => CloseTab();
+        diagnostics.Click += async (_, _) => await ShowDiagnostics();
         tabs.SelectedIndexChanged += (_, _) => SyncControls();
         SyncControls();
         Shown += async (_, _) => await Initialize();
