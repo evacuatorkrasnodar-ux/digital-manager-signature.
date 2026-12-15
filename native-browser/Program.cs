@@ -144,9 +144,13 @@ internal static class ConsentPolicy
         ((expected, action) => {
           if (window.top !== window || location.href !== expected ||
               location.protocol !== "https:") return "changed";
-          const banners = document.querySelectorAll("#onetrust-banner-sdk");
-          if (banners.length !== 1) return "unknown";
-          const banner = banners[0];
+          const adapters = [
+            ["onetrust", "#onetrust-banner-sdk", "button#onetrust-reject-all-handler"],
+            ["cookiebot", "#CybotCookiebotDialog", "button#CybotCookiebotDialogBodyLevelButtonLevelOptinDeclineAll"]
+          ];
+          const matches = adapters.flatMap(a => Array.from(document.querySelectorAll(a[1]), banner => ({a,banner})));
+          if (matches.length !== 1) return "unknown";
+          const {a,banner} = matches[0];
           const visible = el => {
             if (!el || !el.isConnected || !el.getClientRects().length) return false;
             const style = getComputedStyle(el);
@@ -154,7 +158,7 @@ internal static class ConsentPolicy
               style.opacity !== "0" && !el.closest('[hidden],[inert],[aria-hidden="true"]');
           };
           if (!visible(banner)) return "hidden";
-          const buttons = banner.querySelectorAll("button#onetrust-reject-all-handler");
+          const buttons = banner.querySelectorAll(a[2]);
           if (buttons.length !== 1) return "unknown";
           const button = buttons[0];
           if (!visible(button) || button.disabled || button.getAttribute("aria-disabled") === "true")
@@ -166,15 +170,14 @@ internal static class ConsentPolicy
             "только необходимые", "только необходимые cookie",
             "alle ablehnen", "nur notwendige cookies"];
           if (!allowed.includes(label)) return "unknown";
-          if (action === "probe") return "supported";
-          if (action !== "reject") return "unknown";
+          if (action === "probe") return "supported-" + a[0];
+          if (action !== "reject-" + a[0]) return "unknown";
           button.click();
           return "clicked";
         })
         """;
-    internal static string Build(string expected, bool reject) =>
-        Script + "(" + JsonSerializer.Serialize(expected) + "," +
-        JsonSerializer.Serialize(reject ? "reject" : "probe") + ")";
+    internal static string Build(string expected, string action) =>
+        Script + "(" + JsonSerializer.Serialize(expected) + "," + JsonSerializer.Serialize(action) + ")";
 }
 
 internal sealed class BrowserPane : UserControl
@@ -200,14 +203,14 @@ internal sealed class BrowserPane : UserControl
         }
         catch { return false; }
     }
-    private async Task<string> ProbeConsent(string expected, long generation, bool reject = false)
+    private async Task<string> ProbeConsent(string expected, long generation, string action = "probe")
     {
         if (!ConsentCurrent(expected, generation)) return "changed";
-        string raw = await view.CoreWebView2.ExecuteScriptAsync(ConsentPolicy.Build(expected, reject));
+        string raw = await view.CoreWebView2.ExecuteScriptAsync(ConsentPolicy.Build(expected, action));
         if (!ConsentCurrent(expected, generation)) return "changed";
         if (raw.Length > 100) return "unknown";
         string? value = JsonSerializer.Deserialize<string>(raw);
-        return value is "supported" or "hidden" or "unknown" or "changed" or "clicked" ? value : "unknown";
+        return value is "supported-onetrust" or "supported-cookiebot" or "hidden" or "unknown" or "changed" or "clicked" ? value : "unknown";
     }
     internal async Task ShowConsentAsync()
     {
@@ -220,12 +223,14 @@ internal sealed class BrowserPane : UserControl
             if (!ConsentCurrent(expected, generation)) return;
             string result = await ProbeConsent(expected, generation);
             if (!ConsentCurrent(expected, generation)) return;
-            if (result != "supported")
+            if (result is not ("supported-onetrust" or "supported-cookiebot"))
             {
-                MessageBox.Show(this, "Поддерживаемая кнопка отказа не найдена. Оригинальный баннер оставлен без изменений. Если баннер ещё загружается, повторите проверку позже.",
+                MessageBox.Show(this, "Поддерживаемая кнопка отказа не найдена (OneTrust / Cookiebot). Оригинальный баннер оставлен без изменений. Shield продолжает фильтровать известные рекламные запросы. Если сайт предлагает только принятие, отказ не имитируется.",
                     "SEYVEO Shield Consent", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+            string adapter = result == "supported-onetrust" ? "OneTrust" : "Cookiebot";
+            string rejectAction = result == "supported-onetrust" ? "reject-onetrust" : "reject-cookiebot";
             string host = new Uri(expected).IdnHost;
             using var dialog = new Form {
                 Text = "SEYVEO Shield Consent", StartPosition = FormStartPosition.CenterParent,
@@ -235,7 +240,7 @@ internal sealed class BrowserPane : UserControl
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 2 };
             layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute,42));
-            layout.Controls.Add(new Label { Text = $"Cookie на {host}\nОбнаружена кнопка отказа OneTrust. Использовать её?", Dock = DockStyle.Fill, AutoEllipsis = true },0,0);
+            layout.Controls.Add(new Label { Text = $"Cookie на {host}\nОбнаружена кнопка отказа {adapter}. Использовать её?", Dock = DockStyle.Fill, AutoEllipsis = true },0,0);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
             var original = new Button { Text = "Оригинал", DialogResult = DialogResult.Cancel, Width = 96, Height = 34 };
             var reject = new Button { Text = "Только необходимые", DialogResult = DialogResult.OK, Width = 205, Height = 34 };
@@ -245,7 +250,7 @@ internal sealed class BrowserPane : UserControl
             dialog.Controls.Add(layout);
             dialog.CancelButton = original;
             if (dialog.ShowDialog(this) != DialogResult.OK || !ConsentCurrent(expected, generation)) return;
-            result = await ProbeConsent(expected, generation, reject: true);
+            result = await ProbeConsent(expected, generation, rejectAction);
             if (!ConsentCurrent(expected, generation)) return;
             if (result != "clicked")
             {
@@ -872,7 +877,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V188";
+        Text = "SEYVEO Browser — V189";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
