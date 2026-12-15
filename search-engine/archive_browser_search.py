@@ -8,6 +8,7 @@ from urllib.parse import urlsplit, unquote
 from index import search, _layout_candidate, _one_edit
 import archive_quality_v227 as quality
 from article_quality_v229 import ranked as deep_rank
+import article_index_v231 as deep231
 
 
 # V216: cross-corpus ordering uses visible lexical evidence, not incomparable BM25 scores.
@@ -500,7 +501,10 @@ def registered_selftest():
     print("V225: 11 registered directory checks passed")
 
 def experimental_deep_index(base):
-    if os.environ.get("SEYVEO_DEEP_INDEX") != "1":
+    mode=os.environ.get("SEYVEO_DEEP_INDEX")
+    if mode=="231":
+        return deep231.ready(base)
+    if mode!="1":
         return None
     root = base / "DeepIndexV229"
     db = root / "articles.sqlite"
@@ -529,6 +533,8 @@ def archive_search(base, query, *, allow_correction=True):
     databases = [(catalog, "metadata")]
     pointer = wiki / "CURRENT.json"
     deep = experimental_deep_index(base)
+    deep_mode = deep is not None and os.environ.get("SEYVEO_DEEP_INDEX")=="231"
+    article_lookup_mode = "not_requested"
     if deep is not None:
         databases.append((deep, "article"))
     elif pointer.is_file():
@@ -555,9 +561,11 @@ def archive_search(base, query, *, allow_correction=True):
         rows = []
         if host and os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy" and os.environ.get("SEYVEO_DOMAIN_LOOKUP") != "0":
             rows = exact_domain_rows(db, host)
-        if not rows:
+        if kind == "article" and deep_mode and db == deep:
+            rows, article_lookup_mode = deep231.article_lookup(base, query)
+        elif not rows:
             rows = search(str(db), query, limit=20, read_only=True)
-        if kind == "article" and db == deep:
+        if kind == "article" and db == deep and not deep_mode:
             rows = deep_rank(query, rows)
         for row in rows:
             p = urlsplit(row["url"])
@@ -602,7 +610,9 @@ def archive_search(base, query, *, allow_correction=True):
         result = merge_registered(query, result)
     response = {"status": "ok" if result else "empty", "results": result,
                 "archive_mode": True, "available_indexes": available,
-                "experimental_deep_index": deep is not None}
+                "experimental_deep_index": deep is not None,
+                "deep_index_version": "V231" if deep_mode else ("V229" if deep is not None else None),
+                "article_lookup_mode": article_lookup_mode}
     if allow_correction and os.environ.get("SEYVEO_ARCHIVE_CORRECTION") != "0" and os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy":
         return recover_empty_query(query, response, lambda q: archive_search(base, q, allow_correction=False))
     return response
