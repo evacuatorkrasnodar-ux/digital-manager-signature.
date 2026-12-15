@@ -308,10 +308,11 @@ internal static class CleanPolicy
             "https://www.bmw.ru": { button: "принять", phrases: ["мы используем файлы cookie", "оставаясь на этом сайте", "третьим лицам", "читать полностью"] },
             "https://shop.bmw.ru": { button: "продолжить", phrases: ["мы используем cookie", "на сайте shop.bmw.ru используются cookie-файлы", "вы не возражаете против", "подробнее о cookie-файлах"] }
           };
-          const rule = rules[location.origin];
+          const rutube = location.origin === "https://rutube.ru";
+          const rule = rutube ? { button: "ок", phrases: ["собираем cookie", "оставаясь на rutube", "соглашаетесь на их обработку", "отключить можно в настройках браузера"] } : rules[location.origin];
           if (!rule) return "unsupported";
-          const marker = "data-seyveo-clean-bmw-v191";
-          const id = "seyveo-clean-bmw-v191";
+          const id = rutube ? "seyveo-clean-rutube-v209" : "seyveo-clean-bmw-v191";
+          const marker = "data-" + id;
           const marked = document.querySelectorAll("[" + marker + "]");
           let sheet = document.getElementById(id);
           const cssText = "[" + marker + '="1"]{display:none!important}';
@@ -337,26 +338,32 @@ internal static class CleanPolicy
               getComputedStyle(el).visibility === "visible" &&
               getComputedStyle(el).display !== "none";
           const accepts = buttons.filter(b => visible(b) &&
-              norm(b.innerText || b.value) === rule.button);
+              (norm(b.innerText || b.value) === rule.button || (rutube && norm(b.innerText || b.value) === "ok")));
           if (!accepts.length) return "no-button";
-          if (accepts.length !== 1) return "ambiguous";
-          let el = accepts[0].parentElement;
+          if (!rutube && accepts.length !== 1) return "ambiguous";
+          if (rutube && accepts.length > 30) return "ambiguous";
           let candidate = null;
+          for (const accept of accepts) {
+          let el = accept.parentElement;
           for (let depth = 0; el && depth < 10 && el !== document.body && el !== document.documentElement; depth++, el = el.parentElement) {
             const t = norm(el.innerText);
-            if (t.length < 160 || t.length > 1500 ||
+            if (t.length < (rutube ? 75 : 160) || t.length > (rutube ? 450 : 1500) ||
                 !rule.phrases.every(p => t.includes(p))) continue;
             const controls = el.querySelectorAll('button,[role="button"],input,select,textarea');
-            if (Array.from(controls).some(control => control !== accepts[0])) continue;
+            if (Array.from(controls).some(control => control !== accept)) continue;
+            if (rutube && el.querySelector("video,audio,iframe,form,[contenteditable=true]")) continue;
             if (shop && Array.from(el.querySelectorAll("a")).some(link =>
-                link !== accepts[0] && norm(link.innerText) !== "подробнее о cookie-файлах")) continue;
+                link !== accept && norm(link.innerText) !== "подробнее о cookie-файлах")) continue;
             const r = el.getBoundingClientRect();
             const style = getComputedStyle(el);
-            if (!visible(el) || r.width < 220 || r.height < 130 ||
+            if (!visible(el) || r.width < 220 || r.height < (rutube ? 32 : 130) ||
                 r.width > window.innerWidth * 0.96 || r.height > window.innerHeight * 0.96 ||
                 !["fixed","absolute","sticky"].includes(style.position)) continue;
+            if (rutube && (r.height > Math.min(220, window.innerHeight * 0.4) || r.bottom < window.innerHeight * 0.65)) continue;
+            if (candidate && candidate !== el) return "ambiguous";
             candidate = el;
             break;
+          }
           }
           if (!candidate) return "structure";
           const css = document.createElement("style");
@@ -372,8 +379,9 @@ internal static class CleanPolicy
           return "css-blocked";
         })
         """;
+    internal static bool IsRutube(Uri uri) => uri.GetLeftPart(UriPartial.Authority) == "https://rutube.ru";
     internal static bool Supports(Uri uri) =>
-        uri.GetLeftPart(UriPartial.Authority) is "https://www.bmw.ru" or "https://shop.bmw.ru";
+        IsRutube(uri) || uri.GetLeftPart(UriPartial.Authority) is "https://www.bmw.ru" or "https://shop.bmw.ru";
     internal static string Build(string expected, bool restore) =>
         CleanScript + "(" + JsonSerializer.Serialize(expected) + "," +
         JsonSerializer.Serialize(restore ? "restore" : "hide") + ")";
@@ -541,7 +549,18 @@ internal sealed class BrowserPane : UserControl
     private bool consentBusy;
     private long consentGeneration;
     private bool rememberBmwClean;
+    private bool rememberRutubeClean;
     private bool cleanWasHidden;
+    private bool WantsClean(string expected) => Uri.TryCreate(expected, UriKind.Absolute, out var u) &&
+        CleanPolicy.Supports(u) && (CleanPolicy.IsRutube(u) ? rememberRutubeClean : rememberBmwClean);
+    internal event Action<bool>? RutubeCleanPreferenceChanged;
+    internal void SetRutubeCleanPreference(bool enabled)
+    {
+        if (rememberRutubeClean == enabled) return;
+        rememberRutubeClean = enabled;
+        CancelCleanSchedule();
+        ScheduleClean();
+    }
     private CancellationTokenSource? cleanSchedule;
     internal event Action<bool>? BmwCleanPreferenceChanged;
     internal void SetBmwCleanPreference(bool enabled)
@@ -559,12 +578,12 @@ internal sealed class BrowserPane : UserControl
     }
     private void ScheduleClean()
     {
-        if ((!rememberBmwClean && !cleanWasHidden) || closing || !ready || !foreground ||
+        if ((!rememberBmwClean && !rememberRutubeClean && !cleanWasHidden) || closing || !ready || !foreground ||
             !Visible || navigating || showingResults || cleanSchedule != null) return;
         string expected;
         try { expected = view.CoreWebView2.Source; }
         catch { return; }
-        if (!AddressPolicy.Allowed(expected, out var u) || !CleanPolicy.Supports(u)) return;
+        if (!AddressPolicy.Allowed(expected, out var u) || !CleanPolicy.Supports(u) || (!WantsClean(expected) && !cleanWasHidden)) return;
         long generation = consentGeneration;
         var owner = new CancellationTokenSource();
         cleanSchedule = owner;
@@ -581,20 +600,20 @@ internal sealed class BrowserPane : UserControl
                 await Task.Delay(delay, owner.Token);
                 if (cleanSchedule != owner || owner.IsCancellationRequested || !ConsentCurrent(expected, generation)) return;
                 if (consentBusy) continue;
-                bool restore = !rememberBmwClean;
+                bool restore = !WantsClean(expected);
                 consentBusy = true;
                 try
                 {
                     string raw = await view.CoreWebView2.ExecuteScriptAsync(CleanPolicy.Build(expected, restore));
                     if (!ConsentCurrent(expected, generation)) return;
                     string? result = raw.Length <= 100 ? JsonSerializer.Deserialize<string>(raw) : null;
-                    if (result == "hidden") { cleanWasHidden = true; restoreAfterCancel = !rememberBmwClean; }
+                    if (result == "hidden") { cleanWasHidden = true; restoreAfterCancel = !WantsClean(expected); }
                     if (result is "restored" or "not-hidden") cleanWasHidden = false;
                     if (cleanSchedule != owner || owner.IsCancellationRequested) return;
                     lastResult = result;
                     if (result == "hidden")
                     {
-                        status.Text = "Shield Clean: баннер BMW свёрнут визуально.";
+                        status.Text = "Shield Clean: cookie-баннер свёрнут визуально (не отказ).";
                         noticeCollapsed = true;
                         QueueShieldNotice();
                     }
@@ -608,12 +627,12 @@ internal sealed class BrowserPane : UserControl
         finally
         {
             if (cleanSchedule == owner && !owner.IsCancellationRequested &&
-                ConsentCurrent(expected, generation) && rememberBmwClean &&
+                ConsentCurrent(expected, generation) && WantsClean(expected) &&
                 lastResult is "structure" or "ambiguous" or "css-blocked")
                 status.Text = "Shield Clean: " + CleanDiagnostic(lastResult);
             if (cleanSchedule == owner) cleanSchedule = null;
             owner.Dispose();
-            if (restoreAfterCancel && !rememberBmwClean && !closing) ScheduleClean();
+            if (restoreAfterCancel && !WantsClean(expected) && !closing) ScheduleClean();
         }
     }
     private bool autoConsentEnabled;
@@ -794,19 +813,20 @@ internal sealed class BrowserPane : UserControl
             if (!ConsentCurrent(expected, generation)) return;
             if (!CleanPolicy.Supports(new Uri(expected)))
             {
-                MessageBox.Show(this, "Сворачивание пока доступно на www.bmw.ru и shop.bmw.ru.", "SEYVEO Shield Clean");
+                MessageBox.Show(this, "Сворачивание пока доступно на BMW и rutube.ru.", "SEYVEO Shield Clean");
                 return;
             }
             if (!restore && MessageBox.Show(this,
-                "Свернуть уведомление BMW и запомнить выбор для www.bmw.ru и shop.bmw.ru? Это только визуальное скрытие, не отказ от cookie. Сайт считает дальнейшее использование согласием. Отменить можно в меню Cookie.",
+                "Свернуть уведомление текущего поддерживаемого сайта и запомнить выбор? Это только визуальное скрытие, не отказ от cookie. Сайт считает дальнейшее использование согласием. Отменить можно в меню Cookie.",
                 "SEYVEO Shield Clean", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
             if (!ConsentCurrent(expected, generation)) return;
             autoConsentHandled = generation;
             string raw = await view.CoreWebView2.ExecuteScriptAsync(CleanPolicy.Build(expected, restore));
             if (!ConsentCurrent(expected, generation)) return;
             string? result = raw.Length <= 100 ? JsonSerializer.Deserialize<string>(raw) : null;
-            if (result == "hidden") { cleanWasHidden = true; BmwCleanPreferenceChanged?.Invoke(true); }
-            if (restore) { if (result is "restored" or "not-hidden") cleanWasHidden = false; BmwCleanPreferenceChanged?.Invoke(false); }
+            bool rutube = CleanPolicy.IsRutube(new Uri(expected));
+            if (result == "hidden") { cleanWasHidden = true; if (rutube) RutubeCleanPreferenceChanged?.Invoke(true); else BmwCleanPreferenceChanged?.Invoke(true); }
+            if (restore) { if (result is "restored" or "not-hidden") cleanWasHidden = false; if (rutube) RutubeCleanPreferenceChanged?.Invoke(false); else BmwCleanPreferenceChanged?.Invoke(false); }
             status.Text = result switch {
                 "hidden" => "Shield Clean: баннер скрыт визуально. Согласие не отправлено. Вернуть: меню Cookie.",
                 "restored" => "Shield Clean: оригинальный баннер возвращён.",
@@ -1376,6 +1396,7 @@ internal sealed class BrowserPane : UserControl
             OpenInNewTab = null;
             EcoChanged = null;
             BmwCleanPreferenceChanged = null;
+            RutubeCleanPreferenceChanged = null;
             CancelCleanSchedule();
             CancelAutoConsent();
             CancelSearch();
@@ -1804,6 +1825,29 @@ internal sealed class BrowserWindow : Form
     private readonly ToolStripMenuItem cookieAutoItem = new("Авто cookie — отклонять необязательные") { CheckOnClick = false };
     private bool cookieAuto;
     private bool bmwClean;
+    private bool rutubeClean;
+    private readonly ToolStripMenuItem rutubeCleanItem = new("RUTUBE — скрывать cookie-баннер (не отказ)") { ToolTipText = "Только внешний вид. Сайт может считать дальнейшее использование согласием." };
+    private static string RutubeCleanPath => Path.Combine(AdaptiveFolder, "rutube-clean-v209-preference.txt");
+    private static bool LoadRutubeClean()
+    {
+        try { var f = new FileInfo(RutubeCleanPath); return f.Exists && f.Length <= 16 && File.ReadAllText(f.FullName) == "hide"; }
+        catch { return false; }
+    }
+    private void SetRutubeClean(bool enabled)
+    {
+        rutubeClean = enabled;
+        rutubeCleanItem.Checked = enabled;
+        foreach (var pane in AllPanes()) pane.SetRutubeCleanPreference(enabled);
+        try
+        {
+            string path = RutubeCleanPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try { File.WriteAllText(temp, enabled ? "hide" : "off"); File.Move(temp, path, true); }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+        catch { rutubeCleanItem.ToolTipText = "Выбор действует в сеансе; сохранение не удалось."; }
+    }
     private readonly ToolStripMenuItem bmwCleanItem = new("Автосворачивание BMW (визуально)");
     private static string BmwCleanPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -2006,7 +2050,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V208";
+        Text = "SEYVEO Browser — V209";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2039,6 +2083,9 @@ internal sealed class BrowserWindow : Form
         bmwClean = LoadBmwClean();
         bmwCleanItem.Checked = bmwClean;
         bmwCleanItem.Click += (_, _) => ToggleBmwClean();
+        rutubeClean = LoadRutubeClean();
+        rutubeCleanItem.Checked = rutubeClean;
+        rutubeCleanItem.Click += (_, _) => SetRutubeClean(!rutubeClean);
         cookieAuto = LoadCookiePreference();
         cookieAutoItem.Checked = cookieAuto;
         consent.Text = cookieAuto ? "Cookie ✓" : "Cookie";
@@ -2049,10 +2096,11 @@ internal sealed class BrowserWindow : Form
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ShowConsentAsync(); }));
         cookieMenu.Items.Add(new ToolStripSeparator());
         cookieMenu.Items.Add(bmwCleanItem);
-        cookieMenu.Items.Add(new ToolStripMenuItem("Свернуть баннер BMW (без нажатия)", null,
+        cookieMenu.Items.Add(rutubeCleanItem);
+        cookieMenu.Items.Add(new ToolStripMenuItem("Свернуть баннер текущего сайта", null,
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(false); }));
         cookieMenu.Items.Add(new ToolStripMenuItem("Вернуть оригинальный баннер", null,
-            async (_, _) => { SetBmwClean(false); if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(true); }));
+            async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.CleanBannerAsync(true); }));
         cookieMenu.Items.Add(new ToolStripSeparator());
         cookieMenu.Items.Add(new ToolStripMenuItem("Сбросить cookie этого сайта", null,
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ResetSiteCookiesAsync(); }));
@@ -2110,6 +2158,8 @@ internal sealed class BrowserWindow : Form
         pane.SetAutoConsent(cookieAuto);
         pane.SetBmwCleanPreference(bmwClean);
         pane.BmwCleanPreferenceChanged += SetBmwClean;
+        pane.SetRutubeCleanPreference(rutubeClean);
+        pane.RutubeCleanPreferenceChanged += SetRutubeClean;
         page.Controls.Add(pane);
         pane.CaptionChanged += caption => { if (!page.IsDisposed) page.Text = caption; };
         pane.OpenInNewTab += href => AddTab(href);
