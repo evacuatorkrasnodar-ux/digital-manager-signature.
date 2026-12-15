@@ -165,8 +165,8 @@ def import_run(base):
             try:
                 with closing(duckdb.connect(":memory:",config={"threads":1,"memory_limit":"256MB","preserve_insertion_order":True})) as remote:
                     remote.execute("LOAD httpfs")
-                    for setting in ("force_download=false","auto_fallback_to_full_download=false","http_retries=0","http_timeout=60","enable_curl_server_cert_verification=true"):
-                        remote.execute("SET "+setting)
+                    for option in ("force_download=false","auto_fallback_to_full_download=false","http_retries=0","http_timeout=60","enable_curl_server_cert_verification=true"):
+                        remote.execute("SET "+option)
                     for source in sources:
                         if saved>=TARGET or scanned>=RUN_LIMIT or len(attempts)>=MAX_FILES:
                             break
@@ -228,6 +228,22 @@ def selftest():
         assert apply(conn,second,[a],0,1,Counter())==(1,1)
         assert checkpoint(conn,second)==1 and checkpoint(conn,FIRST)==86185
         assert count(conn)==1
+    # Exercise the actual import startup and persisted cooldown without network.
+    with tempfile.TemporaryDirectory() as tmp:
+        base=Path(tmp)
+        root=base/"FineWebCatalogV165"
+        with locked(root),closing(sqlite3.connect(root/"catalog.sqlite")) as conn:
+            initialize(conn,base)
+            with conn:
+                conn.execute("CREATE TABLE bulk_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
+            save_setting(conn,"retry_at",time.time()+3600)
+            assert setting(conn,"retry_at",0)>time.time()
+            save_setting(conn,"manifest:"+REV,{"sources":[FIRST],"more":True})
+            assert cached_manifest(conn)==([FIRST],True,True)
+        result=import_run(base)
+        assert result["scanned"]==0 and result["attempts"]==[]
+        assert result["manifest_error"]=="Rate limit cooldown active; no requests made"
+        assert result["retry_after_seconds"]>0
     return True
 
 if __name__=="__main__":
