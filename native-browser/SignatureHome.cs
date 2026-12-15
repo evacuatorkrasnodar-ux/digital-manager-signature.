@@ -110,6 +110,53 @@ internal sealed class SignatureHome : Control
     private string? originalError;
     private const string HomeUri="https://seyveo-home.invalid/index.html";
     private const string WallpaperUri="https://seyveo-home.invalid/wallpaper.png";
+    internal const int HomeDockHeight=66;
+    private byte[]? activeWallpaper;
+    private Bitmap? dockStrip;
+    private Size dockStripSize;
+    private int dockContentHeight;
+    internal event Action? WallpaperChanged;
+    internal bool HasWallpaper()=>activeWallpaper!=null&&!SystemInformation.HighContrast;
+    private void SetWallpaper(byte[]? bytes)
+    {
+        activeWallpaper=bytes;
+        dockStrip?.Dispose();dockStrip=null;
+        WallpaperChanged?.Invoke();
+    }
+    // Render only the small native dock strip. Its crop matches the CSS cover
+    // rectangle, which extends behind the 66 logical pixel dock.
+    internal void PaintDockBackdrop(Graphics g,Size size,int contentHeight)
+    {
+        if(!HasWallpaper()||size.Width<1||size.Height<1||contentHeight<1)return;
+        if(dockStrip==null||dockStripSize!=size||dockContentHeight!=contentHeight)
+        {
+            try
+            {
+                using var input=new MemoryStream(activeWallpaper!,false);
+                using var source=Image.FromStream(input,false,true);
+                int fullHeight=contentHeight+size.Height;
+                double scale=Math.Max(size.Width/(double)source.Width,fullHeight/(double)source.Height);
+                double cropW=size.Width/scale,cropH=fullHeight/scale;
+                var crop=new RectangleF((float)((source.Width-cropW)/2),
+                    (float)((source.Height-cropH)/2+contentHeight/scale),
+                    (float)cropW,(float)(size.Height/scale));
+                var next=new Bitmap(size.Width,size.Height,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                try
+                {
+                    using var paint=Graphics.FromImage(next);
+                    paint.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                    paint.PixelOffsetMode=PixelOffsetMode.HighQuality;
+                    using var attrs=new System.Drawing.Imaging.ImageAttributes();
+                    attrs.SetWrapMode(WrapMode.TileFlipXY);
+                    paint.DrawImage(source,new Rectangle(0,0,size.Width,size.Height),crop.X,crop.Y,crop.Width,crop.Height,GraphicsUnit.Pixel,attrs);
+                }
+                catch{next.Dispose();throw;}
+                var old=dockStrip;dockStrip=next;dockStripSize=size;dockContentHeight=contentHeight;old?.Dispose();
+            }
+            catch { return; }
+        }
+        g.DrawImageUnscaled(dockStrip!,0,0);
+    }
     private static byte[]? LoadWallpaper()
     {
         string path=Path.Combine(Path.GetDirectoryName(OriginalPath)!,"mint-emerald-4k.png");
@@ -147,6 +194,7 @@ internal sealed class SignatureHome : Control
         var old=originalView;
         originalView=null;
         if(old!=null){Controls.Remove(old);old.Dispose();}
+        if(activeWallpaper!=null||dockStrip!=null)SetWallpaper(null);
     }
     private bool WantsOriginal()=>!originalDisposed&&!IsDisposed&&!Disposing&&originalForeground&&Visible&&IsHandleCreated&&
         originalEnvironment!=null&&!SystemInformation.HighContrast;
@@ -188,11 +236,12 @@ internal sealed class SignatureHome : Control
             """+css+"""
             #seyveoBrowser:not([hidden]){animation:none}
             """+(wallpaper?"""
-            #seyveoBrowser{background:#216d68 url('https://seyveo-home.invalid/wallpaper.png') center center / cover no-repeat}
-            #seyveoBrowser::before,#seyveoBrowser::after{display:none!important;content:none!important}
+            #seyveoBrowser{background:#216d68}
+            #seyveoBrowser::before{display:block!important;content:""!important;inset:0 0 -66px;width:auto;height:auto;transform:none;border:0;border-radius:0;background:url('https://seyveo-home.invalid/wallpaper.png') center center / cover no-repeat}
+            #seyveoBrowser::after{display:none!important;content:none!important}
             """:"")+"""
             #seyveoBrowser .browser-sayvi-avatar img{width:100%;height:100%;object-fit:contain;display:block}
-            #seyveoBrowser .browser-sayvi-avatar{width:52%;height:52%}
+            #seyveoBrowser .browser-sayvi-avatar{width:76%;height:76%}
             </style></head><body>
             <div id="seyveoBrowser" class="seyveo-browser is-browser-home">
               <div class="seyveo-browser-home">
@@ -264,6 +313,7 @@ internal sealed class SignatureHome : Control
                 if(!e.IsSuccess){FailOriginal("navigation: "+e.WebErrorStatus);return;}
                 local.Visible=true;
                 local.BringToFront();
+                SetWallpaper(wallpaper);
                 Invalidate();
             };
             stage="navigation";
@@ -283,7 +333,7 @@ internal sealed class SignatureHome : Control
         {
             string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SEYVEO","NativeBrowserV178","home-render.log");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path,DateTime.Now.ToString("O")+" V235 "+reason);
+            File.WriteAllText(path,DateTime.Now.ToString("O")+" V236 "+reason);
         }
         catch { }
     }
@@ -310,6 +360,7 @@ internal sealed class SignatureHome : Control
             originalDisposed=true;
             originalEnvironment=null;
             CloseOriginalView();
+            WallpaperChanged=null;
         }
         base.Dispose(disposing);
     }
