@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from index import search, _layout_candidate, _one_edit
+import archive_quality_v227 as quality
 
 
 # V216: cross-corpus ordering uses visible lexical evidence, not incomparable BM25 scores.
@@ -440,6 +441,17 @@ def ranking_selftest():
 # Only exact names and domains match; never manufacture URLs from user input.
 _REGISTERED_SITES = (
     ("https://telegram.org/", "Telegram", ("telegram", "телеграм", "telegram.org", "www.telegram.org")),
+    # Curated canonical entry points, not fetched or verified live.
+    ("https://www.python.org/", "Python · официальный сайт", ("python", "python.org", "www.python.org")),
+    ("https://sqlite.org/", "SQLite · официальный сайт", ("sqlite", "sqlite.org", "база данных sqlite")),
+    ("https://www.microsoft.com/windows/", "Windows · Microsoft", ("windows", "microsoft windows")),
+    ("https://github.com/", "GitHub · официальный сайт", ("github", "гитхаб", "github.com")),
+    ("https://www.mozilla.org/", "Mozilla · официальный сайт", ("mozilla", "мозилла", "mozilla.org", "www.mozilla.org")),
+    ("https://www.docker.com/", "Docker · официальный сайт", ("docker", "docker.com", "контейнер docker", "www.docker.com")),
+    ("https://www.rust-lang.org/", "Rust · официальный сайт языка", ("rust-lang.org", "язык rust", "www.rust-lang.org")),
+    ("https://git-scm.com/", "Git · официальный сайт", ("git", "git-scm.com")),
+    ("https://www.google.com/", "Google · официальный сайт", ("google", "гугл", "google.com", "www.google.com")),
+    ("https://ru.wikipedia.org/", "Википедия · главная страница", ("википедия", "wikipedia", "wikipedia.org", "ru.wikipedia.org")),
     # SEYVEO domains are not published yet. Add entries only after deployment
     # and successful HTTPS availability checks.
 )
@@ -542,11 +554,21 @@ def archive_search(base, query, *, allow_correction=True):
         if len(result) < 20:
             result += articles[10:10 + 20 - len(result)]
     else:
+        # Filter URL hints before ranking, with no change to stored records.
+        articles = quality.filter_explicit(query, articles)
+        metadata = quality.filter_explicit(query, metadata)
+        if not domain_query(query):
+            metadata = quality.rank_metadata(query, metadata)
         result = merge_results(query, articles, metadata)
+        host = domain_query(query)
+        if host:
+            result = quality.rank_domain(result, host, host_of)
         if os.environ.get("SEYVEO_NAVIGATION_HINTS") != "0":
             result = promote_navigation(query, result, lambda domain: archive_search(base, domain))
         if os.environ.get("SEYVEO_HOST_DIVERSITY") != "0":
             result = diversify_results(query, result)
+        if not host and not navigation_domain(query):
+            result = quality.reserve_article(query, result, articles)
     if os.environ.get("SEYVEO_ARCHIVE_RANK_MODE") != "legacy":
         result = merge_registered(query, result)
     response = {"status": "ok" if result else "empty", "results": result,
@@ -564,6 +586,7 @@ def selftest(base):
     correction_selftest()
     registered_selftest()
     url_evidence_selftest()
+    quality.selftest()
     with tempfile.TemporaryDirectory() as empty:
         assert archive_search(empty, "test")["status"] == "unconfigured"
     wiki = archive_search(base, "Россия")
@@ -609,6 +632,7 @@ if __name__ == "__main__":
             correction_selftest()
             registered_selftest()
             url_evidence_selftest()
+            quality.selftest()
             sys.exit(0)
         if sys.argv[1:] == ["--selftest"]:
             selftest(base)
