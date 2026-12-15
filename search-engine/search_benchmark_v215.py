@@ -91,7 +91,7 @@ def main():
     queries=[(group,q) for group,items in GROUPS.items() for q in items]
     assert len(queries)==100 and len({q for _,q in queries})==100
     assert percentile([1,2,3,4],.5)==2 and percentile([1,2,3,4],.95)==4
-    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216") else "V215"
+    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217") else "V215"
     path=Path(__file__).resolve().parent.parent/f"SEYVEO_Search_{label}_audit.json"
     print(f"SEYVEO {label}: 100 local archive HTTP queries; no database changes.")
     print("Keep archive server running. Do not search in browser during test.")
