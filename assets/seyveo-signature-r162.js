@@ -7,8 +7,8 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-stable-v9',ownScript.src).href;
-const surfaceCap=matchMedia('(pointer:coarse)').matches?512:640;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-premium-v10',ownScript.src).href;
+const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
@@ -419,7 +419,8 @@ function drawTarget(t,source,serial){
  // The native iOS watch surface may receive a slightly undersized AA frame.
  // Show the real pose immediately rather than leaving the whole face blank;
  // never replace an already sharper same-size watch frame with a smaller one.
- if(side>=160&&sourceSide<side&&(!c.classList.contains('sw-native-signature')||(c.hasAttribute('data-signature-painted')&&old?.w===w&&old?.h===h&&old?.sourceSide>sourceSide)))return;
+ const adaptiveFrame=lastInfo?.moving&&Number(lastInfo?.adaptiveScale)<1;
+ if(side>=160&&sourceSide<side&&!adaptiveFrame&&(!c.classList.contains('sw-native-signature')||(c.hasAttribute('data-signature-painted')&&old?.w===w&&old?.h===h&&old?.sourceSide>sourceSide)))return;
  if(c.hasAttribute('data-signature-painted')&&old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h)return;
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  const g=qualityContext(c);if(!g)return;
@@ -569,7 +570,7 @@ function tick(){
  const packet=sample(),now=performance.now();
  // Gentle idle breathing/turns do not need a full 60 GPU frames per second.
  // Keep 60 FPS for music and voice; retain the existing studio budget cap.
- const presentationRate=ambient||packet.state==='idle'?20:30;
+ const presentationRate=ambient?20:carePresentation||packet.state==='idle'||labOpen&&desktop&&budget>=66?30:60;
  e?.setPresentationFrameRate?.(presentationRate);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  e?.setCareMode?.(careMode);
  redraw();
