@@ -212,7 +212,7 @@ try {
  // The lower ceramic wing ends tangentially on the circular rim.
  const bottomPetalY=1078;
  const bottomLeft=upperMonotoneProfile([[.60,.390],[.65,.397],[.70,.390],[.75,.370],[.80,.330],[.85,.250],[.90,.125],[.93,-.005],[.95,-.150],[.965,-.310],[.975,-.490],[.98,-.625],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
- const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.735],[.80,.725],[.85,.700],[.90,.650],[.93,.590],[.95,.525],[.97,.415],[.98,.315],[.99,.150],[.996,-.075],[1,-.350]]);
+ const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.735],[.80,.725],[.85,.700],[.90,.650],[.93,.590],[.95,.525],[.97,.385],[.98,.235],[.99,-.030],[.996,-.480],[.999,-.850],[1,-.980]]);
  function bottomJoin(y,base,corrected){
   const t=(y-refY)/refR,w=smooth((t-.72)/.14);
   return base*(1-w)+corrected(t)*w;
