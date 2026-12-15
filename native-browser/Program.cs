@@ -2442,7 +2442,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V238";
+        Text = "SEYVEO Browser — V239";
         FormBorderStyle=FormBorderStyle.None;
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
