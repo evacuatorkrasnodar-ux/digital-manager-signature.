@@ -73,6 +73,41 @@ internal static class AddressPolicy
     }
 }
 
+// V186: deliberately small, auditable list of documented analytics/ad endpoints.
+internal static class TrackerPolicy
+{
+    internal static readonly string[] Domains = { "google-analytics.com", "analytics.google.com", "doubleclick.net" };
+    internal static bool Matches(string host, string domain) =>
+        host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
+        host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase);
+    internal static bool ShouldBlock(string? pageHost, string request, bool document)
+    {
+        if (document || string.IsNullOrEmpty(pageHost) ||
+            !Uri.TryCreate(request, UriKind.Absolute, out var u) ||
+            (u.Scheme != "https" && u.Scheme != "http")) return false;
+        string host = u.IdnHost.TrimEnd('.');
+        return Domains.Any(d => Matches(host,d) && !Matches(pageHost,d));
+    }
+    internal static int Test()
+    {
+        var cases = new (string?,string,bool,bool)[] {
+            ("example.org","https://www.google-analytics.com/g/collect",false,true),
+            ("example.org","https://analytics.google.com/g/collect",false,true),
+            ("example.org","https://ad.doubleclick.net/a",false,true),
+            ("example.org","http://doubleclick.net/a",false,true),
+            ("example.org","https://doubleclick.net.evil.org/a",false,false),
+            ("example.org","https://notdoubleclick.net/a",false,false),
+            ("example.org","https://example.org/doubleclick.net",false,false),
+            ("example.org","https://doubleclick.net/a",true,false),
+            ("doubleclick.net","https://ad.doubleclick.net/a",false,false),
+            (null,"https://doubleclick.net/a",false,false),
+            ("example.org","https://www.youtube.com/a",false,false),
+            ("example.org","file:///tmp/test",false,false)
+        };
+        return cases.All(c => ShouldBlock(c.Item1,c.Item2,c.Item3)==c.Item4) ? 0 : 1;
+    }
+}
+
 internal sealed class BrowserPane : UserControl
 {
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, Visible = false };
@@ -83,6 +118,54 @@ internal sealed class BrowserPane : UserControl
     private readonly Button reload = MakeButton("↻", "Обновить");
     private readonly Button go = MakeButton("Перейти", "Открыть сайт или выполнить поиск");
     private bool ready;
+    private readonly HashSet<string> protectedHosts = new(StringComparer.OrdinalIgnoreCase);
+    private string? pageHost;
+    private long blockedRequests;
+    private bool protectionAvailable;
+    internal void ShowProtection()
+    {
+        if (closing || !ready || !protectionAvailable || navigating || showingResults ||
+            !AddressPolicy.Allowed(view.CoreWebView2.Source, out var uri))
+        {
+            MessageBox.Show(this, "Откройте сайт и дождитесь окончания загрузки. Если фильтрация недоступна, она не применяется.", "SEYVEO — Защита");
+            return;
+        }
+        string host = uri.IdnHost.TrimEnd('.');
+        bool enabled = protectedHosts.Contains(host);
+        string message = $"Сайт: {host}\nФильтр: {(enabled ? "включён" : "выключен")}\nЗаблокировано запросов в этой вкладке: {blockedRequests}\n\nЭкспериментальный фильтр трёх групп аналитических и рекламных доменов. Не является полной блокировкой рекламы. Настройка действует до закрытия вкладки.\n\n{(enabled ? "Отключить фильтр для этого сайта?" : "Включить фильтр для этого сайта?")}";
+        if (MessageBox.Show(this, message, "SEYVEO — Защита", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
+        if (closing || !ready || navigating || showingResults || !AddressPolicy.Allowed(view.CoreWebView2.Source, out var current) ||
+            !host.Equals(current.IdnHost.TrimEnd('.'),StringComparison.OrdinalIgnoreCase)) return;
+        if (enabled) protectedHosts.Remove(host);
+        else if (protectedHosts.Count < 100) protectedHosts.Add(host);
+        else { status.Text = "Лимит настроек сайтов в этой вкладке."; return; }
+        status.Text = "Настройка изменена. Для проверки обновите страницу вручную.";
+    }
+    private void InstallProtection(CoreWebView2 core, CoreWebView2Environment environment)
+    {
+        try
+        {
+            // Narrow filters avoid dispatching every ordinary resource into the UI thread.
+            foreach (string domain in TrackerPolicy.Domains)
+                foreach (string scheme in new[] { "https", "http" })
+                    foreach (string host in new[] { domain, "*." + domain })
+                        core.AddWebResourceRequestedFilter(scheme + "://" + host + "/*",
+                            CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.Document);
+            core.WebResourceRequested += (_, e) =>
+            {
+                if (closing || pageHost == null || !protectedHosts.Contains(pageHost)) return;
+                try
+                {
+                    if (!TrackerPolicy.ShouldBlock(pageHost, e.Request.Uri, e.ResourceContext == CoreWebView2WebResourceContext.Document)) return;
+                    e.Response = environment.CreateWebResourceResponse(null, 403, "Blocked", "Cache-Control: no-store\r\nContent-Type: text/plain\r\n");
+                    blockedRequests++;
+                }
+                catch { /* Fail open; do not interrupt normal browsing on filter errors. */ }
+            };
+            protectionAvailable = true;
+        }
+        catch { protectionAvailable = false; }
+    }
     private bool navigating;
     private bool foreground = true;
     private bool suspending;
@@ -410,6 +493,7 @@ internal sealed class BrowserPane : UserControl
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsPasswordAutosaveEnabled = false;
             core.Settings.IsGeneralAutofillEnabled = false;
+            InstallProtection(core, environment);
             core.NavigationStarting += (sender, e) =>
             {
                 if (!AddressPolicy.Allowed(e.Uri, out _))
@@ -419,6 +503,7 @@ internal sealed class BrowserPane : UserControl
                     return;
                 }
                 navigating = true;
+                pageHost = new Uri(e.Uri).IdnHost.TrimEnd('.');
                 if (autoEco) SetAutoEco(false);
                 EcoChanged?.Invoke();
                 if (!showingResults) { address.Text = e.Uri; status.Text = "Загрузка…"; if (AddressPolicy.Allowed(e.Uri, out var uri)) UpdateCaption(uri.IdnHost); }
@@ -426,6 +511,7 @@ internal sealed class BrowserPane : UserControl
             core.NavigationCompleted += (_, e) =>
             {
                 navigating = false;
+                pageHost = AddressPolicy.Allowed(core.Source, out var loaded) ? loaded.IdnHost.TrimEnd('.') : null;
                 EcoChanged?.Invoke();
                 if (!showingResults) status.Text = e.IsSuccess ? "Страница загружена." : "Ошибка загрузки: " + e.WebErrorStatus;
                 SyncButtons();
@@ -512,6 +598,7 @@ internal sealed class BrowserWindow : Form
     private bool closing;
     private bool ecoBusy;
     private bool autoBusy;
+    private readonly Button protection = new() { Text = "Защита", Width = 90, Height = 34, AccessibleName = "Настройка защиты выбранного сайта" };
     private readonly Button autoEcoButton = new() { Text = "Авто: выкл.", Width = 125, Height = 34, AccessibleName = "Автосон выбранной вкладки" };
     private readonly System.Windows.Forms.Timer autoTimer = new() { Interval = 15000 };
     private BrowserPane[] AllPanes() => tabs.TabPages.Cast<TabPage>().SelectMany(p => p.Controls.OfType<BrowserPane>()).ToArray();
@@ -634,7 +721,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V185";
+        Text = "SEYVEO Browser — V186";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -647,6 +734,7 @@ internal sealed class BrowserWindow : Form
         tools.Controls.Add(diagnostics);
         tools.Controls.Add(eco);
         tools.Controls.Add(autoEcoButton);
+        tools.Controls.Add(protection);
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
@@ -659,6 +747,7 @@ internal sealed class BrowserWindow : Form
         diagnostics.Click += async (_, _) => await ShowDiagnostics();
         eco.Click += async (_, _) => await SleepBackground();
         autoEcoButton.Click += (_, _) => ToggleAutoEco();
+        protection.Click += (_, _) => SelectedPane?.ShowProtection();
         autoTimer.Tick += async (_, _) => await AutoEcoTick();
         tabs.Deselecting += (_, e) =>
         {
@@ -748,7 +837,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.SequenceEqual(new[] { "--selftest" })) return AddressPolicy.Test();
+        if (args.SequenceEqual(new[] { "--selftest" })) return AddressPolicy.Test() == 0 && TrackerPolicy.Test() == 0 ? 0 : 1;
         ApplicationConfiguration.Initialize();
         Application.Run(new BrowserWindow());
         return 0;
