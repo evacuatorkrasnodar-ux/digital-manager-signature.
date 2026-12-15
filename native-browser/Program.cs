@@ -581,7 +581,7 @@ internal sealed class BrowserPane : UserControl
     private readonly Button back = MakeButton("←", "Назад");
     private readonly Button forward = MakeButton("→", "Вперёд");
     private readonly Button reload = MakeButton("↻", "Обновить");
-    private readonly Button go = MakeButton("→", "Открыть сайт или выполнить поиск");
+    private readonly Button go = MakeButton("↵", "Открыть сайт или выполнить поиск");
     private bool ready;
     private bool consentBusy;
     private long consentGeneration;
@@ -1399,6 +1399,15 @@ internal sealed class BrowserPane : UserControl
         { status.Text = "Архивный HTTP-адрес. Открытие в этом прототипе отключено."; return; }
         await NavigateSite(uri);
     }
+    private readonly Dictionary<Control,Font> signatureFonts = new();
+    private void SetSignatureFont(Control target,float size)
+    {
+        if (target.IsDisposed) return;
+        var font = new Font("Segoe UI",size,FontStyle.Regular);
+        target.Font = font;
+        if (signatureFonts.Remove(target,out var old)) old.Dispose();
+        signatureFonts[target]=font;
+    }
     private static Button MakeButton(string caption, string accessible) => new()
     {
         Text = caption, AccessibleName = accessible, Dock = DockStyle.Fill,
@@ -1455,18 +1464,35 @@ internal sealed class BrowserPane : UserControl
             b.FlatAppearance.BorderSize = 0;
             b.BackColor = SignatureHome.Chrome;
             b.ForeColor = SignatureHome.Ink;
-            b.Font = new Font("Segoe UI", 15);
             b.Margin = new Padding(1,2,1,2);
         }
+        // V219: cap visual scaling and keep enough space for the editable address.
+        float visualScale = 0;
+        int previousDpi = 0;
         void LayoutDock()
         {
-            int S(int n) => Math.Max(1, (int)Math.Round(n * dockHost.DeviceDpi / 96.0));
-            int width = Math.Max(1, Math.Min(S(760), dockHost.ClientSize.Width - S(24)));
-            int height = Math.Max(1, Math.Min(S(52), dockHost.ClientSize.Height));
+            float v = SignatureHome.VisualScale(ClientSize.Width, ClientSize.Height, DeviceDpi);
+            int S(int n) => Math.Max(1, (int)Math.Round(n * dockHost.DeviceDpi / 96.0 * v));
+            if (Math.Abs(v-visualScale)>.025f || previousDpi!=DeviceDpi)
+            {
+                visualScale = v;
+                previousDpi = DeviceDpi;
+                layout.RowStyles[1].Height = S(68);
+                layout.RowStyles[2].Height = S(22);
+                foreach (int i in new[]{0,1,2,4,5}) bar.ColumnStyles[i].Width = S(44);
+                // Fonts owned by this control; replace and release only fonts created here.
+                SetSignatureFont(address, 12*v);
+                SetSignatureFont(status, 9*v);
+                foreach (var b in new[]{back,forward,reload,go,dockMenu}) SetSignatureFont(b,17*v);
+            }
+            int width = Math.Max(1, Math.Min(S(850), dockHost.ClientSize.Width - S(24)));
+            int height = Math.Max(1, Math.Min(S(54), dockHost.ClientSize.Height));
             bar.SetBounds((dockHost.ClientSize.Width-width)/2, (dockHost.ClientSize.Height-height)/2, width, height);
+            LayoutAddress();
         }
         dockHost.Resize += (_, _) => LayoutDock();
         dockHost.DpiChangedAfterParent += (_, _) => LayoutDock();
+        Resize += (_, _) => LayoutDock();
         LayoutDock();
         dockMenu.Click += (_, _) => BrowserMenuRequested?.Invoke(dockMenu);
         status.BackColor = SignatureHome.Chrome;
@@ -1479,7 +1505,21 @@ internal sealed class BrowserPane : UserControl
         searchResults.DpiChangedAfterParent += (_, _) => ResizeResultRows();
         searchResults.DrawItem += PaintSearchResult;
         ResizeResultRows();
-        searchResults.DoubleClick += (_, _) => OpenResult();
+        searchResults.MouseClick += (_, e) =>
+        {
+            if (e.Button != MouseButtons.Left) return;
+            int index=searchResults.IndexFromPoint(e.Location);
+            if (index >= 0 && searchResults.GetItemRectangle(index).Contains(e.Location))
+            {
+                searchResults.SelectedIndex=index;
+                OpenResult();
+            }
+        };
+        searchResults.MouseMove += (_, e) =>
+        {
+            int index=searchResults.IndexFromPoint(e.Location);
+            searchResults.Cursor = index >= 0 && searchResults.Items[index] is SearchResultRow r && r.Href != null ? Cursors.Hand : Cursors.Default;
+        };
         searchResults.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OpenResult(); } };
         content.Controls.Add(home);
         content.Controls.Add(view);
@@ -1541,6 +1581,8 @@ internal sealed class BrowserPane : UserControl
             noticeTimer.Dispose();
             addressMenu.Dispose();
             searchClient?.Dispose();
+            foreach (var entry in signatureFonts) { entry.Key.Font = Font; entry.Value.Dispose(); }
+            signatureFonts.Clear();
             searchClient = null;
             getEnvironment = null;
             if (hadEngine)
@@ -2224,7 +2266,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V218";
+        Text = "SEYVEO Browser — V219";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2240,6 +2282,7 @@ internal sealed class BrowserWindow : Form
             b.ForeColor = SignatureHome.Ink;
         }
         info.ForeColor = SignatureHome.Ink;
+        add.Font = close.Font = new Font("Segoe UI",16);
         tools.Controls.Add(add);
         tools.Controls.Add(close);
         tools.Controls.Add(more);
@@ -2260,6 +2303,20 @@ internal sealed class BrowserWindow : Form
         tabs.DrawItem += (_, e) => PaintSignatureTab(e);
         layout.Controls.Add(tabs, 0, 1);
         Controls.Add(layout);
+        void ScaleChrome()
+        {
+            float v=SignatureHome.VisualScale(ClientSize.Width,ClientSize.Height,DeviceDpi);
+            int S(int n)=>Math.Max(1,(int)Math.Round(n*DeviceDpi/96f*v));
+            layout.RowStyles[0].Height=S(46);
+            add.Width=close.Width=S(46);
+            add.Height=close.Height=S(38);
+            tabs.ItemSize=new Size(Math.Min(S(216),Math.Max(S(112),tabs.Width/Math.Max(1,Math.Min(5,tabs.TabCount))-8)),S(35));
+        }
+        Resize += (_,_)=>ScaleChrome();
+        DpiChanged += (_,_)=>ScaleChrome();
+        tabs.ControlAdded += (_,_)=>ScaleChrome();
+        tabs.ControlRemoved += (_,_)=>ScaleChrome();
+        ScaleChrome();
         add.Click += (_, _) => AddTab();
         close.Click += (_, _) => CloseTab();
         diagnostics.Click += async (_, _) => await ShowDiagnostics();
@@ -2318,7 +2375,8 @@ internal sealed class BrowserWindow : Form
         using var fill = new SolidBrush(hc ? (selected ? SystemColors.Highlight : SystemColors.Window) : selected ? Color.White : Color.FromArgb(230,240,237));
         e.Graphics.FillPath(fill,shape);
         var textBounds = Rectangle.Round(RectangleF.Inflate(r,-10,0));
-        TextRenderer.DrawText(e.Graphics,tabs.TabPages[e.Index].Text,tabs.Font,textBounds,
+        using var tabFont=new Font("Segoe UI",11*SignatureHome.VisualScale(ClientSize.Width,ClientSize.Height,DeviceDpi));
+        TextRenderer.DrawText(e.Graphics,tabs.TabPages[e.Index].Text,tabFont,textBounds,
             hc ? (selected ? SystemColors.HighlightText : SystemColors.WindowText) : SignatureHome.Ink,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
         if ((e.State & DrawItemState.Focus) != 0) e.DrawFocusRectangle();
