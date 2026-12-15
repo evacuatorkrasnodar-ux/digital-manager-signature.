@@ -55,6 +55,7 @@ def ask(query):
         if (state=="ok" and not results) or (state=="empty" and results):
             raise ValueError("inconsistent status")
         row.update(status=state,count=len(results),metadata=sum(x.get("archive_kind")=="metadata" for x in results),articles=sum(x.get("archive_kind")=="article" for x in results))
+        row["corrected_query"] = data.get("corrected_query") or next((x.get("corrected_query") for x in results if x.get("corrected_query")), None)
         for item in results[:5]:
             p = urlsplit(str(item.get("url","")))
             row["top5"].append({"label":str(item.get("label",""))[:300],"host":p.hostname or "","kind":item.get("archive_kind")})
@@ -97,7 +98,7 @@ def main():
     queries=[(group,q) for group,items in GROUPS.items() for q in items]
     assert len(queries)==100 and len({q for _,q in queries})==100
     assert percentile([1,2,3,4],.5)==2 and percentile([1,2,3,4],.95)==4
-    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217","V219","V220","V221") else "V215"
+    label = sys.argv[1] if len(sys.argv) == 2 and sys.argv[1] in ("V215","V216","V217","V219","V220","V221","V222") else "V215"
     path=Path(__file__).resolve().parent.parent/f"SEYVEO_Search_{label}_audit.json"
     print(f"SEYVEO {label}: 100 local archive HTTP queries; no database changes.")
     print("Keep archive server running. Do not search in browser during test.")
@@ -121,7 +122,7 @@ def main():
         "summary":summary(rows),"groups":{g:summary([r for r in rows if r["group"]==g]) for g in GROUPS},
         "limitations":["Metadata and article results are mixed by existing service.","No independent relevance labels; navigation top5 is a narrow proxy.","URL availability not checked.","Not an independent verification of catalog document count.","No cold-start or concurrent-load measurement."],
         "rows":rows}
-    if label=="V221" and len(rows)==100 and result["summary"]["valid_responses"]==100:
+    if label in ("V221","V222") and len(rows)==100 and result["summary"]["valid_responses"]==100:
         # Keep the original hundred unchanged. These additional cases exercise
         # curated aliases outside the original ten names, not an unseen relevance test.
         additional={"Гитхаб":"github.com","Ютуб":"youtube.com","Телеграм":"telegram.org",
@@ -140,6 +141,24 @@ def main():
         result["additional_alias_checks"]={"summary":summary(checks),"rows":checks,
             "note":"Separate curated-alias coverage checks; archive may not contain the expected domain."}
         print("Additional aliases:",result["additional_alias_checks"]["summary"]["navigation_top5_hits"],"/",len(checks))
+    if label=="V222" and len(rows)==100 and result["summary"]["valid_responses"]==100:
+        cases = {"краснадар":"краснодар","музка":"музыка",
+                 "vepsrf":"музыка","rfktylfhm":"календарь",
+                 "ноутбку":"ноутбук","gjujlf":"погода",
+                 "rf r":"", "qzjxv 987654321":""}
+        checks=[]
+        for q,expected in cases.items():
+            row=ask(q)
+            row["expected_correction"]=expected or None
+            row["correction_matches"]=(row.get("corrected_query")==expected and row["status"]=="ok") if expected else (not row.get("corrected_query") and row["status"] in ("ok","empty"))
+            checks.append(row)
+            print("Correction:",q,row["status"],row.get("corrected_query"),row["correction_matches"],flush=True)
+            time.sleep(.15)
+        result["correction_checks"]={"matched":sum(r["correction_matches"] for r in checks),"cases":len(checks),"rows":checks,
+            "note":"Checks reported correction metadata, not human relevance. Original nonempty results can legitimately prevent fallback."}
+        result["telegram_domain_diagnostic"]=ask("telegram.org")
+        print("Correction checks:",result["correction_checks"]["matched"],"/",len(checks))
+        print("Telegram domain:",result["telegram_domain_diagnostic"]["status"],result["telegram_domain_diagnostic"]["count"])
     temp=path.with_suffix(".tmp")
     temp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     os.replace(temp,path)
