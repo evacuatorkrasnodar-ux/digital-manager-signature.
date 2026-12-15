@@ -10,6 +10,13 @@ internal sealed class SignatureHome : Control
     internal static readonly Color Accent = Color.FromArgb(33, 109, 104);
     internal static readonly Color Chrome = Color.FromArgb(244, 248, 247);
 
+    // Scale relative to usable window size, in logical pixels; DPI is applied once.
+    internal static float VisualScale(int width,int height,int dpi)
+    {
+        float d=Math.Max(1f,dpi/96f);
+        return Math.Clamp(Math.Min(width/d/1250f,height/d/730f),1f,1.65f);
+    }
+
     public SignatureHome()
     {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
@@ -73,9 +80,10 @@ internal sealed class SignatureHome : Control
         using (var line = new Pen(Color.FromArgb(110,255,255,255),1f))
             g.DrawBezier(line,w*.56f,h*1.06f,w*.71f,h*.92f,w*.92f,h*.91f,w*1.03f,h*.79f);
 
-        float scale = Math.Min(DeviceDpi/96f, Math.Max(.5f,h/300f));
-        float d = 72*scale, cx=w/2f;
-        float cy=h*.43f;
+        float scale = Math.Min(DeviceDpi/96f*VisualScale(w,h,DeviceDpi), Math.Max(.45f,h/285f));
+        float d = 84*scale, cx=w/2f;
+        // Center the entire brand group rather than just the sphere.
+        float cy=h*.48f-70*scale;
         var orb = new RectangleF(cx-d/2,cy-d/2,d,d);
         using (var shape = new GraphicsPath())
         {
@@ -125,9 +133,9 @@ internal sealed class SignatureHome : Control
             using var rim = new Pen(Color.FromArgb(130,255,255,255),Math.Max(1f,scale));
             g.DrawEllipse(rim,orb);
         }
-        using var brand = new Font("Segoe UI Light", 23*scale, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var browser = new Font("Segoe UI Light", 30*scale, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var motto = new Font("Segoe UI", 14*scale, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var brand = new Font("Segoe UI Light", 26*scale, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var browser = new Font("Segoe UI Light", 32*scale, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var motto = new Font("Segoe UI", 15*scale, FontStyle.Regular, GraphicsUnit.Pixel);
         float y=orb.Bottom+20*scale;
         CenterText(g,"S E Y V E O",brand,Ink,cx,y,w,32*scale);
         CenterText(g,"Browser",browser,Ink,cx,y+39*scale,w,40*scale);
@@ -151,7 +159,7 @@ internal sealed class SignatureAddress : Panel
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         using var path = SignatureHome.Capsule(new RectangleF(1,1,Width-2,Height-2));
         using var fill = new SolidBrush(SystemInformation.HighContrast ? SystemColors.Window : Color.White);
-        using var pen = new Pen(SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(211,226,222));
+        using var pen = new Pen(SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(216,230,226));
         e.Graphics.FillPath(fill,path);
         e.Graphics.DrawPath(pen,path);
     }
