@@ -2338,7 +2338,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V221";
+        Text = "SEYVEO Browser — V222";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2447,7 +2447,7 @@ internal sealed class BrowserWindow : Form
             if (e.TabPage != null)
                 foreach (var pane in e.TabPage.Controls.OfType<BrowserPane>()) pane.SetForeground(false);
         };
-        tabs.SelectedIndexChanged += (_, _) => { SyncForeground(); SyncControls(); SelectedPane?.OnTabActivated(); };
+        tabs.SelectedIndexChanged += (_, _) => { tabs.Invalidate(); SyncForeground(); SyncControls(); SelectedPane?.OnTabActivated(); };
         SyncControls();
         // V206: show the native search shell without waiting for WebView2.
         Shown += (_, _) => AddTab();
@@ -2492,7 +2492,41 @@ internal sealed class BrowserWindow : Form
         e.Graphics.FillPath(glass,shape);
         using var edge=new Pen(hc?ink:MixTab(baseColor,Color.White,tint.HasValue ? .25f : .04f),Math.Max(1f,dpi));
         e.Graphics.DrawPath(edge,shape);
-        // Flat polished glass: restrained inner highlight, no LED or outer glow.
+        // V222: original under-glass site light, softened and clipped to the tab.
+        // Static paint only; no timer, animation, GPU surface or outer neon halo.
+        if (selected && !hc)
+        {
+            Color light = tint.HasValue
+                ? (tint.Value.ToArgb() == Color.FromArgb(100,25,35).ToArgb() ? Color.FromArgb(255,75,98)
+                : tint.Value.ToArgb() == Color.FromArgb(18,22,27).ToArgb() ? Color.FromArgb(243,247,255)
+                : tint.Value.ToArgb() == Color.FromArgb(201,217,220).ToArgb() ? Color.FromArgb(244,212,118)
+                : Color.FromArgb(35,232,174))
+                : SignatureHome.Accent;
+            var saved=e.Graphics.Save();
+            try
+            {
+                e.Graphics.SetClip(shape,System.Drawing.Drawing2D.CombineMode.Intersect);
+                float glowHeight=Math.Min(r.Height,Math.Max(2f,14*dpi));
+                var glowArea=new RectangleF(r.Left,r.Bottom-glowHeight,r.Width,glowHeight);
+                using var glow=new System.Drawing.Drawing2D.LinearGradientBrush(glowArea,Color.FromArgb(0,light),Color.FromArgb(tint.HasValue?115:62,light),90f);
+                glow.InterpolationColors=new System.Drawing.Drawing2D.ColorBlend {
+                    Colors=[Color.FromArgb(0,light),Color.FromArgb(tint.HasValue?30:14,light),Color.FromArgb(tint.HasValue?115:62,light)],
+                    Positions=[0f,.52f,1f]
+                };
+                e.Graphics.FillRectangle(glow,glowArea);
+                float edgeHeight=Math.Max(1f,1.5f*dpi);
+                using var edgeLight=new System.Drawing.Drawing2D.LinearGradientBrush(
+                    new RectangleF(r.Left,r.Bottom-edgeHeight,r.Width,edgeHeight),
+                    Color.FromArgb(0,light),Color.FromArgb(tint.HasValue?165:90,light),0f);
+                edgeLight.InterpolationColors=new System.Drawing.Drawing2D.ColorBlend {
+                    Colors=[Color.FromArgb(0,light),Color.FromArgb(tint.HasValue?165:90,light),Color.FromArgb(0,light)],
+                    Positions=[0f,.5f,1f]
+                };
+                e.Graphics.FillRectangle(edgeLight,r.Left,r.Bottom-edgeHeight,r.Width,edgeHeight);
+            }
+            finally { e.Graphics.Restore(saved); }
+        }
+        // Restrained upper glass highlight.
         if (!hc)
         {
             using var highlight=new Pen(Color.FromArgb(selected?88:46,255,255,255),Math.Max(1f,dpi));
