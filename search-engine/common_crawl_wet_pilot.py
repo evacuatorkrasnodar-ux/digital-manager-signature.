@@ -17,11 +17,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from common_crawl_import import records, candidate, MAX_RECORD
-from common_crawl_pilot import Network
+from common_crawl_pilot import EXAMPLE, opener
+from urllib.request import Request
+from urllib.error import HTTPError, URLError
 from index import build, search
 
-COLLECTION="CC-MAIN-2026-39"
-PREFIX=4*1024*1024
+COLLECTION="CC-MAIN-2025-43"
+PREFIX=1024*1024
 MANIFEST_LIMIT=2*1024*1024
 MAX_SCAN=64*1024*1024
 MAX_URLS=1000
@@ -32,6 +34,65 @@ HOSTS=frozenset(
     +["docs.python.org","developer.mozilla.org","www.gnu.org"]
 )
 ROOT="https://data.commoncrawl.org/"
+MIRROR="https://ds5q9oxwqwsfj.cloudfront.net/"
+# Derived candidate from the documented WARC example that V162 downloaded.
+# Existence is checked by the actual HTTPS response, not assumed.
+DIRECT=EXAMPLE["filename"].replace("/warc/","/wet/").replace(".warc.gz",".warc.wet.gz")
+
+class Network:
+    def __init__(self):
+        self.bytes=0
+        self.requests=0
+        self.attempts=[]
+    def read(self,url,limit,byte_range=None):
+        if not url.startswith(ROOT):
+            raise ValueError("Unexpected source")
+        last=None
+        for base in (ROOT,MIRROR):
+            if self.requests>=8 or self.bytes+limit>16*1024*1024:
+                raise ValueError("Pilot request or byte budget exhausted")
+            endpoint=base+url[len(ROOT):]
+            info={"url":endpoint,"received_bytes":0}
+            self.attempts.append(info)
+            if self.requests:
+                time.sleep(2)
+            self.requests+=1
+            print("GET",endpoint,flush=True)
+            headers={"User-Agent":"SEYVEO-ArchivePilot/0.1","Accept-Encoding":"identity"}
+            if byte_range:
+                headers["Range"]="bytes="+byte_range
+            try:
+                with opener.open(Request(endpoint,headers=headers),timeout=45) as response:
+                    info["status"]=response.status
+                    if byte_range and (response.status!=206 or not re.fullmatch("bytes "+re.escape(byte_range)+r"/[0-9]+",response.headers.get("Content-Range",""))):
+                        raise ValueError("Expected exact partial response")
+                    if not byte_range and response.status!=200:
+                        raise ValueError("Expected HTTP 200")
+                    chunks=[]
+                    start=time.monotonic()
+                    while True:
+                        if time.monotonic()-start>120:
+                            raise TimeoutError("Transfer deadline exceeded")
+                        remaining=limit-info["received_bytes"]
+                        chunk=response.read(min(65536,remaining+1))
+                        if not chunk:
+                            break
+                        self.bytes+=len(chunk)
+                        info["received_bytes"]+=len(chunk)
+                        if info["received_bytes"]>limit:
+                            raise ValueError("Response exceeds byte cap")
+                        chunks.append(chunk)
+                    if byte_range and info["received_bytes"]!=limit:
+                        raise ValueError("Incomplete byte range")
+                    info["ok"]=True
+                    return b"".join(chunks)
+            except (HTTPError,URLError,OSError,ValueError) as exc:
+                last=exc
+                info["error"]=type(exc).__name__+": "+str(exc)
+                print(info["error"],flush=True)
+                if getattr(exc,"code",None) in (429,503):
+                    raise
+        raise last
 
 def manifest(net):
     compressed=net.read(ROOT+"crawl-data/"+COLLECTION+"/wet.paths.gz",MANIFEST_LIMIT)
@@ -157,11 +218,11 @@ def pilot(base):
     if len(list(base.glob("wet-*")))>=3:
         raise ValueError("Three samples already saved; review before adding more")
     net=Network()
-    paths=manifest(net)
     urls,texts={},{}
     stats=[]
-    for i in (0,len(paths)//2,len(paths)-1):
-        path=paths[i]
+    paths=[]
+    manifest_error=None
+    def sample(path):
         print("WET prefix:",path,flush=True)
         try:
             blob=net.read(ROOT+path,PREFIX,"0-"+str(PREFIX-1))
@@ -170,10 +231,22 @@ def pilot(base):
         except Exception as exc:
             stats.append({"path":path,"error":type(exc).__name__+": "+str(exc)})
             if getattr(exc,"code",None) in (429,503):
-                break
-        if len(urls)>=MAX_URLS and len(texts)>=MAX_TEXT:
-            break
+                return False
+        return True
+    proceed=sample(DIRECT)
+    if proceed and len(urls)<MAX_URLS:
+        try:
+            paths=manifest(net)
+        except Exception as exc:
+            manifest_error=type(exc).__name__+": "+str(exc)
+        if paths:
+            for path in dict.fromkeys((paths[0],paths[len(paths)//2],paths[-1])):
+                if path==DIRECT:
+                    continue
+                if not sample(path) or len(urls)>=MAX_URLS:
+                    break
     result={"collection":COLLECTION,"manifest_paths":len(paths),
+            "manifest_error":manifest_error,"attempts":net.attempts,
             "downloaded_body_bytes":net.bytes,"requests":net.requests,"files":stats,
             "metadata_documents":len(urls),"text_documents":len(texts),
             "published_to_browser":False,"rights_reviewed":False}
@@ -208,7 +281,7 @@ def selftest():
     return True
 
 if __name__=="__main__":
-    report={"version":"V163","ok":False,"production_changed":False,"errors":[]}
+    report={"version":"V163-FIX1","ok":False,"production_changed":False,"errors":[]}
     try:
         report["offline"]=selftest()
         base=Path(os.environ.get("LOCALAPPDATA") or str(Path.home()/".local"/"share"))
