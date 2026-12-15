@@ -12,9 +12,9 @@ if errorlevel 1 (
   "%ENV%\Scripts\python.exe" -m pip install --only-binary=:all: duckdb==2.0.1
   if errorlevel 1 (pause & exit /b 1)
 )
-"%ENV%\Scripts\python.exe" search-engine\parquet_bulk_v173.py
+"%ENV%\Scripts\python.exe" search-engine\parquet_bulk_v174.py
 set "CODE=%ERRORLEVEL%"
 echo Exit code: %CODE%
-echo Report: SEYVEO_Browser_V173_audit.json
+echo Report: SEYVEO_Browser_V174_audit.json
 pause
 exit /b %CODE%
