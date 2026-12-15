@@ -5,7 +5,8 @@ import {gzip} from 'node:zlib';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {open,realpath} from 'node:fs/promises';
-import {resolve,dirname,join} from 'node:path';
+import {resolve,dirname,join,isAbsolute} from 'node:path';
+import {createAdaptiveRunner} from './seyveo-adaptive-runner.mjs';
 import {fileURLToPath} from 'node:url';
 import {homedir} from 'node:os';
 import {searchWebIndex} from './seyveo-web-index.mjs';
@@ -55,6 +56,45 @@ async function lookupArchive(query,root){
  const result=JSON.parse(stdout);
  if(!['ok','empty','unconfigured','unavailable'].includes(result.status)||!Array.isArray(result.results)||result.results.length>20)throw Error('invalid archive result');
  return result;
+}
+// V219: private, lazy archive worker, independent from regular search and AI.
+export function createArchiveLookup({enabled=process.env.SEYVEO_ARCHIVE_RESIDENT!=='0',
+ runner=createAdaptiveRunner({archive:true,idleMs:30000}),runProcess=run}={}){
+ let executable=null,closed=false, resolving=null, shutdown=null;
+ const options={windowsHide:true,encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}};
+ async function interpreter(){
+  if(executable)return executable;
+  if(resolving)return resolving;
+  const exe=process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3');
+  resolving=(async()=>{
+   if(isAbsolute(exe))return exe;
+   const {stdout}=await runProcess(exe,['-c','import sys; print(sys.executable)'],{...options,timeout:1500,maxBuffer:8192});
+   const path=stdout.trim();
+   if(!isAbsolute(path)||/[\r\n\0]/.test(path))throw Error('invalid archive interpreter');
+   return path;
+  })();
+  try{executable=await resolving;return executable}finally{resolving=null}
+ }
+ async function lookup(query,root){
+  if(closed)throw Error('archive closed');
+  if(!enabled)return lookupArchive(query,root);
+  if(shutdown)throw Error('archive worker stopping');
+  const started=Date.now();
+  try{
+   const exe=await interpreter();
+   const remaining=5000-(Date.now()-started);
+   if(closed||remaining<=0)throw Error('archive unavailable');
+   const {stdout}=await runner.run(exe,[join(root,'search-engine','archive_browser_search.py'),query],{...options,timeout:remaining});
+   return JSON.parse(stdout);
+  }catch(error){
+   // No overlapping retries or long duplicate searches on timeout.
+   if(!shutdown){
+    shutdown=Promise.resolve().then(()=>runner.close()).then(()=>{shutdown=null},()=>{});
+   }
+   throw error;
+  }
+ }
+ return {lookup,close:async()=>{closed=true;await runner.close()},stats:runner.stats};
 }
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const files=new Map([['/',['browser.html','text/html']],['/browser.html',['browser.html','text/html']],['/assets/seyveo-browser-free.css',['assets/seyveo-browser-free.css','text/css']],['/assets/seyveo-browser-free.js',['assets/seyveo-browser-free.js','text/javascript']]]);
@@ -171,7 +211,8 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  // V149: only the standalone local browser uses the adaptive search runner.
  const {createLocalBrowserLookup}=await import('./seyveo-local-browser-lookup.mjs');
  const engine=createLocalBrowserLookup();
- const server=createFreeBrowserServer({ai,lookup:engine.lookup,archive:process.env.SEYVEO_ARCHIVE_SEARCH==='1'?lookupArchive:null});
- server.once('close',()=>{void engine.close()});
+ const archiveEngine=process.env.SEYVEO_ARCHIVE_SEARCH==='1'?createArchiveLookup():null;
+ const server=createFreeBrowserServer({ai,lookup:engine.lookup,archive:archiveEngine?.lookup||null});
+ server.once('close',()=>{void engine.close();void archiveEngine?.close()});
  server.listen(8791,'127.0.0.1',()=>{console.log('SEYVEO Browser Free: http://127.0.0.1:8791/');void engine.prepare()});
 }
