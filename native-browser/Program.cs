@@ -1473,7 +1473,7 @@ internal sealed class BrowserWindow : Form
     private Bitmap? switchOff;
     private int adaptiveMask;
     private const int AdaptiveAll = 31;
-    // V203: independent modules share one verified downloader and lifecycle.
+    // V204: ordinary web browsing and media stay in the core; only advanced tools are optional.
     private const int ModuleLimit = 65536;
     private sealed class BrowserModule(string name, string title, string file, string revision, string hash)
     {
@@ -1488,8 +1488,7 @@ internal sealed class BrowserWindow : Form
     }
     private readonly BrowserModule[] modules =
     [
-        new("Для разработчиков · JSON", "JSON", "dev-json-v1.html", "6395f0d2c135a8c199b50f10a557ec2dc70db6da", "d2058facacc734ba8d2850d70f1b2e2695d6a675e6530c3484531a178095a2d5"),
-        new("Фото", "Фото", "photos-v1.html", "f7a138708466611e6a733853ec9151400e07e0b7", "58a1fad06d32a2b77f4690429a888a8d4d4b083307fe0d3351ca3aa672268df2")
+        new("Для разработчиков · JSON", "JSON", "dev-json-v1.html", "6395f0d2c135a8c199b50f10a557ec2dc70db6da", "d2058facacc734ba8d2850d70f1b2e2695d6a675e6530c3484531a178095a2d5")
     ];
     private readonly CancellationTokenSource moduleLifetime = new();
     private static bool ValidModule(BrowserModule module, byte[] bytes) => bytes.Length > 0 && bytes.Length <= ModuleLimit &&
@@ -1663,8 +1662,24 @@ internal sealed class BrowserWindow : Form
         }
         catch { adaptiveError.Visible = true; }
     }
+    private static void RetirePhotoPilot()
+    {
+        // Remove only the exact old downloaded package, never user photos or unknown files.
+        try
+        {
+            string path = Path.Combine(AdaptiveFolder, "modules", "photos-v1.html");
+            var f = new FileInfo(path);
+            if (!f.Exists || f.Length != 4054 || (f.Attributes & FileAttributes.ReparsePoint) != 0) return;
+            var bytes = File.ReadAllBytes(path);
+            if (string.Equals(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)),
+                "58a1fad06d32a2b77f4690429a888a8d4d4b083307fe0d3351ca3aa672268df2", StringComparison.OrdinalIgnoreCase))
+                File.Delete(path);
+        }
+        catch { /* Optional legacy package is not loaded even if cleanup fails. */ }
+    }
     private void InitializeAdaptiveMenu()
     {
+        RetirePhotoPilot();
         switchOn = DrawAdaptiveSwitch(true);
         switchOff = DrawAdaptiveSwitch(false);
         adaptiveMenu.ImageScalingSize = new Size(38, 22);
@@ -1904,7 +1919,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V203";
+        Text = "SEYVEO Browser — V204";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
