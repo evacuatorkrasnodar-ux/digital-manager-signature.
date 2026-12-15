@@ -1,4 +1,6 @@
 using System.Drawing.Drawing2D;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 
 namespace Seyveo.Browser;
 
@@ -99,98 +101,144 @@ internal sealed class SignatureHome : Control
         return path;
     }
 
-    // V230: reference-matched color field at physical pixel resolution up to 4K.
-    // Store only one shared raster. Draw the fine orbit contours separately at native DPI.
-    private static Bitmap? backdrop;
-    private static Size backdropSize;
-    private static readonly int[,] ReferenceColors = {
-        {0xdce5eb,0xe8eff1,0xdbe8e6,0xb4d1cb,0x86b9ae,0x6da79d},
-        {0xe1e9ed,0xeaf0f2,0xd4e5e2,0x9cc4bc,0x65a79b,0x387f79},
-        {0xe7eeef,0xeaf1f1,0xdfeae7,0xa7cec4,0x79b2a7,0x65a59b},
-        {0xeaf0f0,0xeff4f3,0xe5efeb,0xbad8d0,0xa0c9bf,0x8dbfb3},
-        {0xe8efef,0xebf2f0,0xd5e6e1,0xafd0c7,0x94bfb4,0x87b8ac},
-        {0xe5eeee,0xe6efed,0xcbdeda,0xa3c9c0,0x7fb1a7,0x78aaa0}
-    };
-    private static float Smooth(float t)=>t*t*(3-2*t);
-    private static int Channel(int rgb,int shift)=>(rgb>>shift)&255;
-    private static float Blend(float a,float b,float t)=>a+(b-a)*t;
-    private static int Quantize(float v,int x,int y)
+    // V231: directly render the original application's CSS, not a reconstruction.
+    // The local home is read-only and has no script, bridge, external network or browsing access.
+    private Func<Task<CoreWebView2Environment>>? originalEnvironment;
+    private WebView2? originalView;
+    private bool originalForeground=true,originalReady,originalFailed;
+    private bool originalDisposed;
+    private int originalGeneration;
+    internal event Action? OriginalMaterialChanged;
+    internal bool IsOriginalRendered()=>originalReady;
+    internal void ConfigureOriginal(Func<Task<CoreWebView2Environment>> provider)
     {
-        // Tiny deterministic ordered dither, below one SDR code value.
-        int pattern=((x&1)<<1)|(y&1);
-        return Math.Clamp((int)MathF.Floor(v+(pattern switch{0=>.125f,1=>.625f,2=>.875f,_=>.375f})),0,255);
+        originalEnvironment=provider;
+        SyncOriginalView();
     }
-    private static Bitmap BuildBackdrop(int w,int h)
+    internal void SetOriginalForeground(bool active)
     {
-        var bitmap=new Bitmap(w,h,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-        var row=new int[w];
-        var bits=bitmap.LockBits(new Rectangle(0,0,w,h),System.Drawing.Imaging.ImageLockMode.WriteOnly,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        originalForeground=active;
+        if(!active)CloseOriginalView();
+        else SyncOriginalView();
+    }
+    internal void ReloadOriginalFrame()
+    {
+        originalFailed=false;
+        CloseOriginalView();
+        SyncOriginalView();
+        Invalidate();
+    }
+    private void CloseOriginalView()
+    {
+        originalGeneration++;
+        var old=originalView;
+        originalView=null;
+        if(old!=null){Controls.Remove(old);old.Dispose();}
+        if(originalReady){originalReady=false;OriginalMaterialChanged?.Invoke();}
+    }
+    private bool WantsOriginal()=>!originalDisposed&&!IsDisposed&&!Disposing&&originalForeground&&Visible&&IsHandleCreated&&
+        originalEnvironment!=null&&!SystemInformation.HighContrast;
+    private static string OriginalHtml()
+    {
+        var path=AppContext.BaseDirectory;
+        string css=File.ReadAllText(Path.Combine(path,"seyveo-browser.css"));
+        if(css.Length>200000||css.Contains("</style",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Invalid local browser style.");
+        EnsureOriginal();
+        string image;
+        if(original!=null)
+        {
+            using var png=new MemoryStream();
+            original.Save(png,System.Drawing.Imaging.ImageFormat.Png);
+            image="data:image/png;base64,"+Convert.ToBase64String(png.ToArray());
+        }
+        else
+        {
+            var svg=File.ReadAllBytes(Path.Combine(path,"seyveo-tab-sayvi-color.svg"));
+            if(svg.Length>256000)throw new InvalidDataException("Invalid local signature image.");
+            image="data:image/svg+xml;base64,"+Convert.ToBase64String(svg);
+        }
+        return """
+            <!doctype html><html lang="ru"><head><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+            <style>
+            html,body{margin:0;width:100%;height:100%;overflow:hidden}
+            """+css+"""
+            /* Desktop host adaptation only: remove entrance transition and hide native-app grab handle.
+               Original background, orbits, wordmark, spacing, colors and letter-light are unmodified. */
+            #seyveoBrowser:not([hidden]){animation:none}
+            #seyveoBrowser .browser-sayvi-avatar img{width:100%;height:100%;object-fit:contain;display:block}
+            #seyveoBrowser .browser-sayvi-avatar{width:52%;height:52%}
+            </style></head><body>
+            <div id="seyveoBrowser" class="seyveo-browser is-browser-home">
+              <div class="seyveo-browser-home">
+                <div class="seyveo-browser-scene" aria-hidden="true">
+                  <div class="seyveo-browser-sphere"><span class="sv-sayvi-avatar browser-sayvi-avatar"><img alt="" src="
+            """+image+"""
+            "></span></div></div>
+                <div class="seyveo-browser-hero"><h2>SEYVEO</h2><p>Pure Intelligent Performance.</p></div>
+              </div>
+            </div></body></html>
+            """;
+    }
+    private async void SyncOriginalView()
+    {
+        if(!WantsOriginal()){if(originalView!=null)CloseOriginalView();return;}
+        if(originalView!=null||originalFailed)return;
+        int generation=++originalGeneration;
+        var local=new WebView2{Dock=DockStyle.Fill,Visible=false,TabStop=false};
+        originalView=local;
+        Controls.Add(local);
+        local.BringToFront();
         try
         {
-            for(int y=0;y<h;y++)
+            string html=OriginalHtml();
+            var env=await originalEnvironment!();
+            if(generation!=originalGeneration||!WantsOriginal())return;
+            await local.EnsureCoreWebView2Async(env);
+            if(generation!=originalGeneration||!WantsOriginal())return;
+            var core=local.CoreWebView2;
+            core.Settings.AreHostObjectsAllowed=false;
+            core.Settings.IsWebMessageEnabled=false;
+            core.Settings.IsScriptEnabled=false;
+            core.Settings.AreDevToolsEnabled=false;
+            core.Settings.AreDefaultContextMenusEnabled=false;
+            core.Settings.IsStatusBarEnabled=false;
+            core.Settings.IsZoomControlEnabled=false;
+            core.Settings.IsPasswordAutosaveEnabled=false;
+            core.Settings.IsGeneralAutofillEnabled=false;
+            foreach(string scheme in new[]{"http://*","https://*","file://*"})
+                core.AddWebResourceRequestedFilter(scheme,CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested+=(_,e)=>e.Response=env.CreateWebResourceResponse(new MemoryStream(),403,"Forbidden","Content-Type: text/plain");
+            bool loading=true;
+            core.NavigationStarting+=(_,e)=>{if(!loading||e.Uri!="about:blank")e.Cancel=true;};
+            core.NewWindowRequested+=(_,e)=>e.Handled=true;
+            core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
+            core.DownloadStarting+=(_,e)=>e.Cancel=true;
+            core.NavigationCompleted+=(_,e)=>
             {
-                float v=5f*y/Math.Max(1,h-1);
-                int iy=Math.Min(4,(int)v);
-                float fy=Smooth(v-iy);
-                for(int x=0;x<w;x++)
-                {
-                    float u=5f*x/Math.Max(1,w-1);
-                    int ix=Math.Min(4,(int)u);
-                    float fx=Smooth(u-ix);
-                    int a=ReferenceColors[iy,ix],b=ReferenceColors[iy,ix+1],c=ReferenceColors[iy+1,ix],d=ReferenceColors[iy+1,ix+1];
-                    float R(int shift)=>Blend(Blend(Channel(a,shift),Channel(b,shift),fx),Blend(Channel(c,shift),Channel(d,shift),fx),fy);
-                    row[x]=unchecked((int)0xff000000)|(Quantize(R(16),x,y)<<16)|(Quantize(R(8),x,y)<<8)|Quantize(R(0),x,y);
-                }
-                System.Runtime.InteropServices.Marshal.Copy(row,0,IntPtr.Add(bits.Scan0,y*bits.Stride),w);
-            }
+                if(generation!=originalGeneration||!WantsOriginal())return;
+                loading=false;
+                if(!e.IsSuccess){originalFailed=true;CloseOriginalView();return;}
+                originalReady=true;
+                local.Visible=true;
+                local.BringToFront();
+                SyncShimmer();
+                OriginalMaterialChanged?.Invoke();
+            };
+            core.NavigateToString(html);
         }
-        finally{bitmap.UnlockBits(bits);}
-        return bitmap;
+        catch
+        {
+            if(generation==originalGeneration){originalFailed=true;CloseOriginalView();}
+        }
     }
-    private static void DrawOrbits(Graphics g,int w,int h)
-    {
-        // Fine vector curves: no enlargement of rasterized one-pixel lines.
-        g.SmoothingMode=SmoothingMode.AntiAlias;
-        g.PixelOffsetMode=PixelOffsetMode.HighQuality;
-        using var wash=new SolidBrush(Color.FromArgb(22,255,255,255));
-        using var edge=new Pen(Color.FromArgb(145,255,255,255),1.25f);
-        using var broad=new GraphicsPath();
-        broad.AddBezier(-.08f*w,1.14f*h,.35f*w,.52f*h,.74f*w,.37f*h,1.08f*w,.52f*h);
-        broad.AddLine(1.08f*w,.52f*h,1.08f*w,1.14f*h);
-        broad.CloseFigure();
-        g.FillPath(wash,broad);
-        g.DrawBezier(edge,-.08f*w,1.14f*h,.35f*w,.52f*h,.74f*w,.37f*h,1.08f*w,.52f*h);
-        using var faint=new Pen(Color.FromArgb(100,255,255,255),1.1f);
-        g.DrawBezier(faint,-.02f*w,.52f*h,.045f*w,.25f*h,.085f*w,.10f*h,.14f*w,-.03f*h);
-        g.DrawBezier(faint,.79f*w,1.05f*h,.90f*w,.78f*h,.97f*w,.51f*h,1.02f*w,.20f*h);
-    }
+
+    // Only the simple emergency fallback uses native drawing.
     internal static void DrawBackdropFor(Graphics g,Control surface,Control root)
     {
-        int w=root.ClientSize.Width,h=root.ClientSize.Height;
-        if(w<2||h<2)return;
-        // 4K is rendered 1:1 (about 32 MiB), even with the maximized work area.
-        // On larger displays cap the color field; the curves remain full resolution.
-        float scale=Math.Min(1f,Math.Min(4096f/Math.Max(w,h),MathF.Sqrt(9000000f/((float)w*h))));
-        var size=new Size(Math.Max(2,(int)Math.Round(w*scale)),Math.Max(2,(int)Math.Round(h*scale)));
-        if(backdrop==null||backdropSize!=size)
-        {
-            var next=BuildBackdrop(size.Width,size.Height);
-            var old=backdrop;backdrop=next;backdropSize=size;old?.Dispose();
-        }
-        Point offset=surface==root?Point.Empty:root.PointToClient(surface.PointToScreen(Point.Empty));
-        var state=g.Save();
-        try
-        {
-            g.TranslateTransform(-offset.X,-offset.Y);
-            if(size.Width==w&&size.Height==h)g.DrawImageUnscaled(backdrop!,0,0);
-            else
-            {
-                g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-                g.DrawImage(backdrop!,new Rectangle(0,0,w,h));
-            }
-            DrawOrbits(g,w,h);
-        }
-        finally{g.Restore(state);}
+        using var fill=new SolidBrush(Chrome);
+        g.FillRectangle(fill,surface.ClientRectangle);
     }
 
     private readonly System.Windows.Forms.Timer shimmerTimer=new(){Interval=8000};
@@ -199,7 +247,7 @@ internal sealed class SignatureHome : Control
     private long shimmerStart;
     private float shimmer=-1;
     private Rectangle mottoBounds;
-    private bool CanShimmer()=>Visible&&IsHandleCreated&&!IsDisposed&&shimmerOwner!=null&&
+    private bool CanShimmer()=>!originalReady&&Visible&&IsHandleCreated&&!IsDisposed&&shimmerOwner!=null&&
         shimmerOwner.WindowState!=FormWindowState.Minimized&&Form.ActiveForm==shimmerOwner&&
         !SystemInformation.HighContrast&&SystemInformation.IsMenuAnimationEnabled;
     private void SyncShimmer()
@@ -238,16 +286,19 @@ internal sealed class SignatureHome : Control
         shimmerOwner=FindForm();
         if(shimmerOwner!=null){shimmerOwner.Activated+=OwnerChanged;shimmerOwner.Deactivate+=OwnerChanged;shimmerOwner.Resize+=OwnerChanged;}
         SyncShimmer();
+        SyncOriginalView();
     }
     protected override void OnHandleDestroyed(EventArgs e)
     {
+        CloseOriginalView();
         if(!shimmerDisposed)shimmerTimer.Stop();
         if(shimmerOwner!=null){shimmerOwner.Activated-=OwnerChanged;shimmerOwner.Deactivate-=OwnerChanged;shimmerOwner.Resize-=OwnerChanged;shimmerOwner=null;}
         base.OnHandleDestroyed(e);
     }
-    protected override void OnVisibleChanged(EventArgs e){base.OnVisibleChanged(e);if(shimmerTimer!=null)SyncShimmer();}
+    protected override void OnVisibleChanged(EventArgs e){base.OnVisibleChanged(e);if(shimmerTimer!=null){SyncShimmer();SyncOriginalView();}}
     protected override void Dispose(bool disposing)
     {
+        if(disposing&&!originalDisposed){originalDisposed=true;CloseOriginalView();OriginalMaterialChanged=null;}
         if(disposing&&!shimmerDisposed){shimmerDisposed=true;shimmerTimer.Stop();if(shimmerOwner!=null){shimmerOwner.Activated-=OwnerChanged;shimmerOwner.Deactivate-=OwnerChanged;shimmerOwner.Resize-=OwnerChanged;shimmerOwner=null;}shimmerTimer.Dispose();}
         base.Dispose(disposing);
     }
