@@ -210,8 +210,8 @@ try {
  // V27: independent lower petal joins. Interpolate the normalized
  // latitude contours monotonically, without the old oscillating tip knots.
  // The lower ceramic wing ends tangentially on the circular rim.
- const bottomPetalY=1080;
- const bottomLeft=upperMonotoneProfile([[.70,.397],[.75,.376],[.80,.337],[.85,.278],[.88,.225],[.90,.160],[.93,.025],[.95,-.115],[.965,-.275],[.975,-.430],[.985,-.690],[(bottomPetalY-refY)/refR,-1],[.995,-1],[1,-1]]);
+ const bottomPetalY=1082;
+ const bottomLeft=upperMonotoneProfile([[.70,.397],[.75,.376],[.80,.337],[.85,.278],[.88,.218],[.90,.153],[.93,.020],[.95,-.100],[.965,-.245],[.975,-.400],[.985,-.600],[.99,-.780],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
  const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.727],[.80,.705],[.85,.683],[.90,.657],[.93,.627],[.95,.591],[.97,.553],[.98,.485],[.99,.340],[.996,.210],[1,.140]]);
  function bottomJoin(y,base,corrected){
   const t=(y-refY)/refR,w=smooth((t-.72)/.14);
@@ -368,10 +368,10 @@ try {
   // Narrow only the lower platinum bevel; keep its lip height and crown.
   // Match the jade S to the delicate lower platinum lip.
   // A little more roll on the jade lip, without shifting its contour.
-  const shoulderWidth=part===0?5:part===1?23:20;
+  const shoulderWidth=part===0?5:part===1?23:27;
   const crownHeight=part===0?.003:part===1?.027:.023;
   // Reduce the lower lip relief as well as its width, avoiding a steep bright ridge.
-  const shoulderAmplitude=part===0?.0048:part===1?.026:.022;
+  const shoulderAmplitude=part===0?.0048:part===1?.026:.019;
   function softShoulder(dist){
    const u=clamp(dist/shoulderWidth,0,1);
    // Soft quartic roll: zero curvature at the lip and a C2 join to the crown.
