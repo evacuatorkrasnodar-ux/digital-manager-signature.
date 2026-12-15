@@ -502,7 +502,7 @@ try {
     // Upper petal only: soften the dark reflected band on its inner
     // right-hand turn. Keep the rounded geometry and perimeter fixed;
     // taper the normal correction continuously into the original face.
-    const softRight=part===1?.55*smooth((px-.30)/.22)*smooth((.25-py)/.25)*smooth((py+.92)/.20)*smooth(gx/.40):0;
+    const softRight=part===1?.42*smooth(z/.28)*smooth(Math.hypot(gx,gy)/.35):0;
     const lipSlope=dp*(1-softRight);
     const nx=px*factor+lipSlope*fade*gx*rx*z;
     const ny=py*factor-lipSlope*fade*gy*ry*z;
