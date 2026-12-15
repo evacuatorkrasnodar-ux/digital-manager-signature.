@@ -62,7 +62,8 @@ def assemble(store, sources):
                     raise RuntimeError("Invalid merged URL set")
                 expected.update(kept)
                 with cleaned.open("rb") as stream:
-                    shutil.copyfileobj(stream,target,length=65536)
+                    for line in stream:
+                        target.write(line.rstrip(b"\r\n")+b"\n")
                 cleaned.unlink()
                 sites.append({"origin":origin.netloc,"captured":len(captured),
                               "indexed":len(kept),"aliases":aliases})
