@@ -166,15 +166,49 @@ internal static class ConsentPolicy
           };
           const found = adapters.flatMap(a => Array.from(document.querySelectorAll(a[1]), banner => ({a,banner})));
           const matches = found.filter(x => visible(x.banner));
-          if (!matches.length) return found.length ? "hidden" : "unknown";
-          if (matches.length !== 1) return "unknown";
-          const {a,banner} = matches[0];
+          if (matches.length > 1) return "unknown";
           const norm = s => (s || "").trim().replace(/\s+/g," ").toLowerCase();
           const allowed = ["reject all", "reject all cookies", "reject optional cookies",
             "decline all", "only necessary cookies", "necessary cookies only",
             "отклонить все", "отклонить всё", "отклонить все файлы cookie",
             "только необходимые", "только необходимые cookie",
             "alle ablehnen", "nur notwendige cookies"];
+          // V197: bounded local heuristic, never consults an AI service or reads form values.
+          if (!matches.length) {
+            const candidates = document.querySelectorAll('dialog,[role="dialog"],[aria-modal="true"],[id*="cookie" i],[class*="cookie" i]');
+            if (candidates.length > 120) return "unknown";
+            const eligible = new Set();
+            const acceptLabels = ["accept all", "accept all cookies", "allow all", "allow all cookies",
+              "принять все", "принять всё", "принять все cookie", "принять все файлы cookie",
+              "alle akzeptieren", "alle cookies akzeptieren"];
+            for (const candidate of candidates) {
+              if (candidate === document.body || candidate === document.documentElement ||
+                  !visible(candidate) || candidate.closest("form")) continue;
+              const style = getComputedStyle(candidate);
+              if (!["fixed","sticky"].includes(style.position) &&
+                  !candidate.matches('dialog,[role="dialog"],[aria-modal="true"]')) continue;
+              const text = norm(candidate.innerText);
+              if (text.length < 45 || text.length > 1600 ||
+                  !/\bcookies?\b|куки|куки-файл/.test(text) ||
+                  !/privacy|consent|tracking|optional|necessary|конфиденциальност|согласие|согласия|необязательн|необходим|datenschutz|einwilligung|notwendig/.test(text)) continue;
+              if (candidate.querySelector('input,textarea,select,form,[contenteditable="true"]')) continue;
+              const controls = Array.from(candidate.querySelectorAll('button'));
+              if (controls.length < 2 || controls.length > 12) continue;
+              const safe = controls.filter(b => visible(b) && !b.disabled && !b.form &&
+                b.getAttribute("type")?.toLowerCase() === "button" &&
+                b.getAttribute("aria-disabled") !== "true");
+              const reject = safe.filter(b => allowed.includes(norm(b.innerText)));
+              const accept = safe.filter(b => acceptLabels.includes(norm(b.innerText)));
+              if (reject.length === 1 && accept.length === 1) eligible.add(reject[0]);
+              if (eligible.size > 1) return "unknown";
+            }
+            if (eligible.size !== 1) return found.length ? "hidden" : "unknown";
+            if (action === "probe") return "supported-localheuristic";
+            if (action !== "reject-localheuristic") return "unknown";
+            eligible.values().next().value.click();
+            return "clicked";
+          }
+          const {a,banner} = matches[0];
           if (!a[2] && !/cookie|куки|файлы cookie|datenschutz|tracking|consent/i.test(banner.innerText || "")) return "unknown";
           const buttons = Array.from(banner.querySelectorAll(a[2] || 'button,[role="button"],input[type="button"]'));
           if (buttons.length > 100 || (a[2] && buttons.length !== 1)) return "unknown";
@@ -189,7 +223,7 @@ internal static class ConsentPolicy
           return "clicked";
         })
         """;
-    private static readonly string[] AdapterIds = { "onetrust", "cookiebot", "autodesk", "evidon", "cookielab", "cookiebar", "ezcookie", "oil", "quantcast", "wordpressgdpr" };
+    private static readonly string[] AdapterIds = { "onetrust", "cookiebot", "autodesk", "evidon", "cookielab", "cookiebar", "ezcookie", "oil", "quantcast", "wordpressgdpr", "localheuristic" };
     internal static bool IsSupported(string? result) =>
         result != null && AdapterIds.Any(id => result == "supported-" + id);
     internal static string RejectAction(string result) => IsSupported(result)
@@ -584,7 +618,7 @@ internal sealed class BrowserPane : UserControl
                     "SEYVEO Shield Consent", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            string adapter = result["supported-".Length..];
+            string adapter = result == "supported-localheuristic" ? "локального анализатора Сэйви" : result["supported-".Length..];
             string rejectAction = ConsentPolicy.RejectAction(result);
             string host = new Uri(expected).IdnHost;
             using var dialog = new Form {
@@ -1327,7 +1361,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V196";
+        Text = "SEYVEO Browser — V197";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
