@@ -137,6 +137,46 @@ internal static class TrackerPolicy
     }
 }
 
+// V188: conservative, user-initiated consent adapter. No cookie writes or banner hiding.
+internal static class ConsentPolicy
+{
+    private const string Script = """
+        ((expected, action) => {
+          if (window.top !== window || location.href !== expected ||
+              location.protocol !== "https:") return "changed";
+          const banners = document.querySelectorAll("#onetrust-banner-sdk");
+          if (banners.length !== 1) return "unknown";
+          const banner = banners[0];
+          const visible = el => {
+            if (!el || !el.isConnected || !el.getClientRects().length) return false;
+            const style = getComputedStyle(el);
+            return style.visibility === "visible" && style.display !== "none" &&
+              style.opacity !== "0" && !el.closest('[hidden],[inert],[aria-hidden="true"]');
+          };
+          if (!visible(banner)) return "hidden";
+          const buttons = banner.querySelectorAll("button#onetrust-reject-all-handler");
+          if (buttons.length !== 1) return "unknown";
+          const button = buttons[0];
+          if (!visible(button) || button.disabled || button.getAttribute("aria-disabled") === "true")
+            return "unknown";
+          const label = (button.innerText || "").trim().replace(/\s+/g," ").toLowerCase();
+          const allowed = ["reject all", "reject all cookies", "reject optional cookies",
+            "decline all", "only necessary cookies", "necessary cookies only",
+            "отклонить все", "отклонить всё", "отклонить все файлы cookie",
+            "только необходимые", "только необходимые cookie",
+            "alle ablehnen", "nur notwendige cookies"];
+          if (!allowed.includes(label)) return "unknown";
+          if (action === "probe") return "supported";
+          if (action !== "reject") return "unknown";
+          button.click();
+          return "clicked";
+        })
+        """;
+    internal static string Build(string expected, bool reject) =>
+        Script + "(" + JsonSerializer.Serialize(expected) + "," +
+        JsonSerializer.Serialize(reject ? "reject" : "probe") + ")";
+}
+
 internal sealed class BrowserPane : UserControl
 {
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, Visible = false };
@@ -147,6 +187,82 @@ internal sealed class BrowserPane : UserControl
     private readonly Button reload = MakeButton("↻", "Обновить");
     private readonly Button go = MakeButton("Перейти", "Открыть сайт или выполнить поиск");
     private bool ready;
+    private bool consentBusy;
+    private long consentGeneration;
+    private bool ConsentCurrent(string expected, long generation)
+    {
+        try
+        {
+            return !closing && !IsDisposed && ready && foreground && Visible &&
+                !navigating && !showingResults && !Sleeping && consentGeneration == generation &&
+                AddressPolicy.Allowed(view.CoreWebView2.Source, out _) &&
+                string.Equals(view.CoreWebView2.Source, expected, StringComparison.Ordinal);
+        }
+        catch { return false; }
+    }
+    private async Task<string> ProbeConsent(string expected, long generation, bool reject = false)
+    {
+        if (!ConsentCurrent(expected, generation)) return "changed";
+        string raw = await view.CoreWebView2.ExecuteScriptAsync(ConsentPolicy.Build(expected, reject));
+        if (!ConsentCurrent(expected, generation)) return "changed";
+        if (raw.Length > 100) return "unknown";
+        string? value = JsonSerializer.Deserialize<string>(raw);
+        return value is "supported" or "hidden" or "unknown" or "changed" or "clicked" ? value : "unknown";
+    }
+    internal async Task ShowConsentAsync()
+    {
+        if (consentBusy || !ready || closing || !foreground || navigating || showingResults) return;
+        consentBusy = true;
+        try
+        {
+            string expected = view.CoreWebView2.Source;
+            long generation = consentGeneration;
+            if (!ConsentCurrent(expected, generation)) return;
+            string result = await ProbeConsent(expected, generation);
+            if (!ConsentCurrent(expected, generation)) return;
+            if (result != "supported")
+            {
+                MessageBox.Show(this, "Поддерживаемая кнопка отказа не найдена. Оригинальный баннер оставлен без изменений. Если баннер ещё загружается, повторите проверку позже.",
+                    "SEYVEO Shield Consent", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            string host = new Uri(expected).IdnHost;
+            using var dialog = new Form {
+                Text = "SEYVEO Shield Consent", StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
+                ShowInTaskbar = false, ClientSize = new Size(410, 148), Font = new Font("Segoe UI", 10)
+            };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 2 };
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute,42));
+            layout.Controls.Add(new Label { Text = $"Cookie на {host}\nОбнаружена кнопка отказа OneTrust. Использовать её?", Dock = DockStyle.Fill, AutoEllipsis = true },0,0);
+            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
+            var original = new Button { Text = "Оригинал", DialogResult = DialogResult.Cancel, Width = 96, Height = 34 };
+            var reject = new Button { Text = "Только необходимые", DialogResult = DialogResult.OK, Width = 205, Height = 34 };
+            actions.Controls.Add(original);
+            actions.Controls.Add(reject);
+            layout.Controls.Add(actions,0,1);
+            dialog.Controls.Add(layout);
+            dialog.CancelButton = original;
+            if (dialog.ShowDialog(this) != DialogResult.OK || !ConsentCurrent(expected, generation)) return;
+            result = await ProbeConsent(expected, generation, reject: true);
+            if (!ConsentCurrent(expected, generation)) return;
+            if (result != "clicked")
+            {
+                status.Text = "Consent: кнопка отказа изменилась. Действие отменено.";
+                return;
+            }
+            await Task.Delay(500);
+            if (!ConsentCurrent(expected, generation)) return;
+            result = await ProbeConsent(expected, generation);
+            if (ConsentCurrent(expected, generation))
+                status.Text = result == "hidden"
+                    ? "Consent: баннер скрыт самим сайтом после отказа. Состав cookie не проверен."
+                    : "Consent: отказ отправлен; результат не подтверждён. Проверьте настройки сайта.";
+        }
+        catch (Exception ex) { if (!closing && !IsDisposed) status.Text = "Consent недоступен: " + ex.GetType().Name; }
+        finally { consentBusy = false; }
+    }
     private readonly HashSet<string> exemptHosts = new(StringComparer.OrdinalIgnoreCase);
     private string? pageHost;
     private long blockedAds;
@@ -534,6 +650,7 @@ internal sealed class BrowserPane : UserControl
                     status.Text = "Переход заблокирован: разрешены HTTPS-адреса сайтов.";
                     return;
                 }
+                consentGeneration++;
                 navigating = true;
                 pageHost = new Uri(e.Uri).IdnHost.TrimEnd('.');
                 if (autoEco) SetAutoEco(false);
@@ -550,6 +667,7 @@ internal sealed class BrowserPane : UserControl
             };
             core.SourceChanged += (_, _) =>
             {
+                consentGeneration++;
                 if (autoEco) SetAutoEco(false);
                 if (!showingResults && AddressPolicy.Allowed(core.Source, out _)) address.Text = core.Source;
             };
@@ -568,7 +686,7 @@ internal sealed class BrowserPane : UserControl
             core.PermissionRequested += (_, e) => { e.State = CoreWebView2PermissionState.Deny; };
             core.DownloadStarting += (_, e) => { e.Cancel = true; status.Text = "Загрузки появятся в следующем этапе."; };
             core.LaunchingExternalUriScheme += (_, e) => { e.Cancel = true; };
-            // No host bridge, script injection, local privileged pages or TLS bypass.
+            // No host bridge, local privileged pages or TLS bypass. Consent uses only a fixed, user-invoked script.
             // This prototype is not a network sandbox for arbitrary sites.
             ready = true;
             view.Visible = foreground && !showingResults;
@@ -630,6 +748,7 @@ internal sealed class BrowserWindow : Form
     private bool closing;
     private bool ecoBusy;
     private bool autoBusy;
+    private readonly Button consent = new() { Text = "Cookie", Width = 85, Height = 34, AccessibleName = "SEYVEO Shield Consent" };
     private readonly Button protection = new() { Text = "Shield", Width = 90, Height = 34, AccessibleName = "Настройка защиты выбранного сайта" };
     private readonly Button autoEcoButton = new() { Text = "Авто: выкл.", Width = 125, Height = 34, AccessibleName = "Автосон выбранной вкладки" };
     private readonly System.Windows.Forms.Timer autoTimer = new() { Interval = 15000 };
@@ -753,7 +872,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V187";
+        Text = "SEYVEO Browser — V188";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -767,6 +886,7 @@ internal sealed class BrowserWindow : Form
         tools.Controls.Add(eco);
         tools.Controls.Add(autoEcoButton);
         tools.Controls.Add(protection);
+        tools.Controls.Add(consent);
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
@@ -780,6 +900,7 @@ internal sealed class BrowserWindow : Form
         eco.Click += async (_, _) => await SleepBackground();
         autoEcoButton.Click += (_, _) => ToggleAutoEco();
         protection.Click += (_, _) => SelectedPane?.ShowProtection();
+        consent.Click += async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ShowConsentAsync(); };
         autoTimer.Tick += async (_, _) => await AutoEcoTick();
         tabs.Deselecting += (_, e) =>
         {
