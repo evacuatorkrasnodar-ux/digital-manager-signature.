@@ -374,7 +374,7 @@ try {
   const shoulderWidth=part===0?5:part===1?29:34;
   const crownHeight=part===0?.003:part===1?.027:.018;
   // Reduce the lower lip relief as well as its width, avoiding a steep bright ridge.
-  const shoulderAmplitude=part===0?.0048:part===1?.030:.010;
+  const shoulderAmplitude=part===0?.0048:part===1?.036:.010;
   function softShoulder(dist){
    const u=clamp(dist/shoulderWidth,0,1);
    // Soft quartic roll: zero curvature at the lip and a C2 join to the crown.
