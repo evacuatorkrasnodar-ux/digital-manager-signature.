@@ -191,7 +191,7 @@ def navigation_selftest():
 
 # V222: conservative archive-only fallback using the existing edit/layout helpers.
 # A small explicit lexicon is not a general spellchecker. Never change URLs or
-# identifiers, never replace a nonempty ordinary result, and try only one query.
+# identifiers; V224 permits a single retry for partial-only or singleton layout hits.
 _CORRECTION_WORDS = frozenset("""
 автомобиль автомобили двигатель ремонт запчасти колесо колеса шины тормоза
 акустика акустическая акустический система музыка музыкальный песня песни
@@ -240,11 +240,24 @@ def correction_candidate(query):
     return " ".join(tokens)
 
 def recover_empty_query(query, result, lookup):
-    if result.get("status") != "empty":
+    status = result.get("status")
+    if status not in ("ok", "empty"):
         return result
     candidate = correction_candidate(query)
     if not candidate:
         return result
+    original = result.get("results", [])
+    if status == "ok":
+        if os.environ.get("SEYVEO_WEAK_CORRECTION") == "0":
+            return result
+        # A nonempty full-match result normally wins. Allow a retry only for
+        # partial-only results or a singleton hit with a known EN->RU layout.
+        layout = _layout_candidate(query)
+        singleton_layout = (len(original) == 1 and layout == candidate
+                            and bool(re.fullmatch(r"[a-z ]+", query.strip().lower()))
+                            and bool(re.fullmatch(r"[а-яё ]+", candidate)))
+        if not original or not (all(r.get("partial") for r in original) or singleton_layout):
+            return result
     alternative = lookup(candidate)
     if alternative.get("status") != "ok":
         return result
@@ -252,7 +265,15 @@ def recover_empty_query(query, result, lookup):
             if not r.get("partial") and r.get("corrected_query", candidate) == candidate]
     if not rows:
         return result
-    return dict(alternative, results=rows, corrected_query=candidate)
+    # Keep unmatched original results separately available in the returned list,
+    # after corrected results. The correction label remains explicit.
+    seen = {r["url"] for r in rows if "url" in r}
+    if status == "ok":
+        # Reserve one slot for an original hit when it differs.
+        originals = [r for r in original if r.get("url") not in seen]
+        if originals:
+            rows = rows[:19] + originals[:max(1,20-len(rows[:19]))]
+    return dict(alternative, results=rows[:20], corrected_query=candidate)
 
 def correction_selftest():
     assert correction_candidate("краснадар") == "краснодар"
@@ -272,6 +293,27 @@ def correction_selftest():
     assert recover_empty_query("музка", empty, lambda q: normal)["results"][0]["corrected_query"] == "музыка"
     assert recover_empty_query("музка", empty, lambda q: {"status":"ok","results":[{"partial":True}]}) is empty
     print("V222: 14 correction checks passed")
+    old = os.environ.pop("SEYVEO_WEAK_CORRECTION", None)
+    try:
+        partial = {"status":"ok","results":[{"url":"https://old.example/", "partial":True}]}
+        assert recover_empty_query("акустичиская система", partial, lambda q: normal)["corrected_query"] == "акустическая система"
+        assert recover_empty_query("gjujlf", normal, lambda q: normal)["corrected_query"] == "погода"
+        assert recover_empty_query("gjujlf", normal, lambda q: empty) is normal
+        assert recover_empty_query("музка", normal, lambda q: normal) is normal
+        two = {"status":"ok","results":normal["results"]*2}
+        assert recover_empty_query("gjujlf", two, lambda q: normal) is two
+        assert recover_empty_query("gjujlf", {"status":"unavailable"}, lambda q: normal)["status"] == "unavailable"
+        assert recover_empty_query("gjujlf", normal, lambda q: {"status":"ok","results":[{"partial":True}]}) is normal
+        kept = recover_empty_query("акустичиская система", partial, lambda q: normal)
+        assert kept["results"][-1] == partial["results"][0]
+        os.environ["SEYVEO_WEAK_CORRECTION"] = "0"
+        assert recover_empty_query("gjujlf", normal, lambda q: normal) is normal
+    finally:
+        if old is None:
+            os.environ.pop("SEYVEO_WEAK_CORRECTION", None)
+        else:
+            os.environ["SEYVEO_WEAK_CORRECTION"] = old
+    print("V224: 9 weak-result correction checks passed")
 
 def diversify_results(query, rows):
     """V220: stable host diversity in top five, only among existing candidates."""
