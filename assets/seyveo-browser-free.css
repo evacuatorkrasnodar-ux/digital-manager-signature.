@@ -47,3 +47,9 @@ article p{font-size:14px;line-height:1.55;margin:7px 0 0}
 .discover .privacy-toggle[hidden]{display:none}
 .discover .privacy-toggle[aria-pressed="true"]{background:#e2eeea;color:#164e49}
 .discover p{margin:0 0 8px}
+
+/* V167: archive control uses the existing restrained capsule style. */
+#archive-toggle{align-self:flex-start;border-radius:22px;border:1px solid #c1d5cf;padding:0 12px;font:inherit;font-size:13px;margin:12px 5px 0}
+#archive-toggle[hidden]{display:none}
+#archive-toggle[aria-pressed=true]{background:#e2eeea;color:#164e49}
+article strong{font-size:17px;font-weight:550;color:#214542}
