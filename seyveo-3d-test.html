@@ -145,7 +145,7 @@ try {
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
  // Original brand mark: measured 50% alpha boundaries, normalized
  // to the current spherical disk. Continuous cubic spline contours.
- const startJ=112,startP=122,upperStart=refTop,upperBlendEnd=205;
+ const startJ=106.5,startP=108.5,upperStart=refTop,upperBlendEnd=205;
  // Keep the measured lower platinum contour all the way to its tip.
  // The former forced seal made the last few rows protrude into the S.
  function petalBounds(y,lo,d,c){return [lo,d];}
@@ -173,12 +173,36 @@ try {
  // Smooth measured target-minus-render displacements; preserve the polar joins and materials.
  const originalA=profile([[105,0.25],[109.9,0.21056],[114.8,0.101263],[119.7,-0.003815],[129.5,-0.197352],[154,-0.380376],[178.5,-0.493734],[203,-0.537768],[227.5,-0.549294],[252,-0.550646],[276.5,-0.546196],[301,-0.532523],[325.5,-0.508568],[350,-0.475259],[374.5,-0.431064],[399,-0.374907],[423.5,-0.292735],[448,-0.185836],[472.5,-0.057776],[497,0.100481],[521.5,0.261632],[546,0.384302],[570.5,0.468028],[595,0.528708],[619.5,0.572238],[644,0.606896],[668.5,0.636223],[693,0.66511],[717.5,0.685338],[742,0.701393],[766.5,0.715547],[791,0.725129],[815.5,0.731954],[840,0.738907],[864.5,0.74536],[889,0.747835],[913.5,0.746596],[938,0.74622],[962.5,0.74811],[987,0.736681],[1011.5,0.712929],[1026.2,0.716903],[1036,0.701074],[1045.8,0.657149],[1055.6,0.619255],[1060.5,0.598582],[1065.4,0.598333],[1070.3,0.583649],[1075.2,0.523695],[1080.1,0.32192],[1085,0.14]]);
  const originalD=profile([[105,-1],[122.003,-0.953472],[129.5,-0.900122],[203,-0.932966],[227.5,-0.924998],[252,-0.920874],[276.5,-0.9188],[301,-0.909987],[325.5,-0.900142],[350,-0.891915],[374.5,-0.875257],[399,-0.859685],[423.5,-0.842638],[448,-0.821538],[472.5,-0.795976],[497,-0.768621],[521.5,-0.737113],[546,-0.697533],[570.5,-0.652938],[595,-0.600402],[619.5,-0.535133],[644,-0.45419],[668.5,-0.349237],[693,-0.217422],[717.5,-0.085317],[742,0.04484],[766.5,0.155121],[791,0.233167],[815.5,0.291717],[840,0.333202],[864.5,0.363312],[889,0.383402],[913.5,0.38993],[938,0.391235],[962.5,0.383631],[987,0.352391],[1011.5,0.296152],[1026.2,0.25615],[1036,0.21066],[1045.8,0.136326],[1055.6,0.023266],[1060.5,-0.052009],[1065.4,-0.152215],[1070.3,-0.319716],[1075.2,-0.533293],[1080.1,-0.749867],[1085,-0.85]],0);
+ // V25: independent, shape-preserving Hermite curves for the two upper
+ // joins. No cubic overshoot near the pole; match the reference's wide
+ // jade tip on the right and its uninterrupted slender ceramic rim on the left.
+ function upperMonotoneProfile(knots){
+  const n=knots.length,h=[],m=[],k=[];
+  for(let i=0;i<n-1;i++){h[i]=knots[i+1][0]-knots[i][0];m[i]=(knots[i+1][1]-knots[i][1])/h[i];}
+  k[0]=m[0];k[n-1]=m[n-2];
+  for(let i=1;i<n-1;i++){
+   if(m[i-1]*m[i]<=0)k[i]=0;
+   else{const a=2*h[i]+h[i-1],b=h[i]+2*h[i-1];k[i]=(a+b)/(a/m[i-1]+b/m[i]);}
+  }
+  return y=>{
+   if(y<=knots[0][0])return knots[0][1];if(y>=knots[n-1][0])return knots[n-1][1];
+   let i=0;while(i<n-2&&y>knots[i+1][0])i++;
+   const t=(y-knots[i][0])/h[i],t2=t*t,t3=t2*t;
+   return (2*t3-3*t2+1)*knots[i][1]+(t3-2*t2+t)*h[i]*k[i]+(-2*t3+3*t2)*knots[i+1][1]+(t3-t2)*h[i]*k[i+1];
+  };
+ }
+ const topRight=upperMonotoneProfile([[105,.975],[108.5,.975],[110,.970],[111,.83],[113.2,.49],[115.55,.28],[119.07,.10],[122.58,-.035],[124.93,-.09],[130.79,-.20],[136.65,-.27],[142.51,-.31],[148.37,-.355],[160.1,-.41],[171.82,-.445],[183.54,-.470],[195.26,-.49],[206.99,-.507],[230.43,-.526],[253.88,-.535],[280,-.545]]);
+ const topLeft=upperMonotoneProfile([[105,-1],[108.5,-1],[112,-.985],[118,-.965],[125,-.953],[136,-.953],[150,-.955],[175,-.954],[203,-.95],[230,-.94],[255,-.93],[280,-.92]]);
+ function upperJoin(y,base,corrected){
+  const w=smooth((280-y)/75);
+  return base(y)*(1-w)+corrected(y)*w;
+ }
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const a=clamp(originalA(y),-.98,.98);
-  const departure=smooth((y-startP)/32);
-  const d=y<=startP?-1:clamp(-1+(1+originalD(y))*departure,-1,a-.012);
+  const a=clamp(upperJoin(y,originalA,topRight),-.98,.98);
+  const departure=smooth((y-startP)/8);
+  const d=y<=startP?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft))*departure,-1,a-.012);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const c=d+Math.min(.045,gap*.14)*taper;
@@ -193,7 +217,7 @@ try {
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
  const latitudeCount=mobile?220:300;
- const commonY=[...Array.from({length:latitudeCount+1},(_,i)=>refTop+(refBottom-refTop)*(.5-.5*Math.cos(Math.PI*i/latitudeCount))),startJ,startP,108.5,112,137,upperBlendEnd,1035,1065,1080,1082]
+ const commonY=[...Array.from({length:latitudeCount+1},(_,i)=>refTop+(refBottom-refTop)*(.5-.5*Math.cos(Math.PI*i/latitudeCount))),startJ,startP,110,111,113.2,115.55,119.07,122.58,124.93,130.79,137,upperBlendEnd,280,1035,1065,1080,1082]
   .sort((a,b)=>a-b).filter((y,i,arr)=>!i||y-arr[i-1]>1e-7);
  function sectionRows(part){
   const first=part===1?upperStart:part===2?startP:part===4?startJ:refTop,last=refBottom,result=[];
