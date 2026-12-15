@@ -27,7 +27,7 @@ def current(store):
         raise FileNotFoundError("Current generation is missing")
     return path
 
-def assemble(store, sources):
+def assemble(store, sources, retain_sources=False, max_generation_bytes=None):
     """Build new generation, verify, then atomically replace CURRENT pointer.
     sources: [(authorized HTTPS origin URL, path to pages.jsonl), ...].
     All source snapshots remain untouched. Caller supplies complete source list.
@@ -55,6 +55,10 @@ def assemble(store, sources):
                     raise ValueError("Distinct authorized HTTPS origins required")
                 domains.add(origin.netloc)
                 source = Path(source)
+                if retain_sources:
+                    saved = generation/("source-"+str(i)+".jsonl")
+                    shutil.copyfile(source,saved)
+                    source = saved
                 captured = validate_snapshot(source,origin)
                 cleaned = generation/("site-"+str(i)+".jsonl")
                 kept,aliases = deduplicate_snapshot(source,cleaned)
@@ -67,6 +71,8 @@ def assemble(store, sources):
                 cleaned.unlink()
                 sites.append({"origin":origin.netloc,"captured":len(captured),
                               "indexed":len(kept),"aliases":aliases})
+                if retain_sources:
+                    sites[-1].update({"seed":seed,"snapshot":source.name})
         db=generation/"seyveo-index.sqlite"
         build(str(db),merged)
         with closing(sqlite3.connect(db)) as conn:
@@ -85,6 +91,9 @@ def assemble(store, sources):
             json.dump(report,f,ensure_ascii=False,indent=2)
             f.flush()
             os.fsync(f.fileno())
+        if max_generation_bytes is not None:
+            if sum(p.stat().st_size for p in generation.iterdir() if p.is_file()) > max_generation_bytes:
+                raise ValueError("Generation exceeds configured disk budget")
         fd,name=tempfile.mkstemp(prefix=".current-",dir=store)
         pointer_tmp=Path(name)
         with os.fdopen(fd,"w",encoding="utf-8") as f:
