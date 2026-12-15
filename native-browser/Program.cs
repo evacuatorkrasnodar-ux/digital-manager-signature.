@@ -1233,7 +1233,49 @@ internal sealed class BrowserPane : UserControl
         CaptionChanged?.Invoke(text.Length > 42 ? text[..39] + "…" : text.Length == 0 ? "Новая вкладка" : text);
     }
     private readonly CheckBox archive = new() { Text = "Архив", Checked = true, AutoSize = true, Anchor = AnchorStyles.Left };
-    private readonly ListView searchResults = new() { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = false, Visible = false, HideSelection = false };
+    private sealed record SearchResultRow(string Title, string Source, string Address, string Snippet, string? Href)
+    {
+        public override string ToString() => Title + " — " + Source + " — " + Address;
+    }
+    // V216: native, single-column results. No WebView or extra process needed.
+    private readonly ListBox searchResults = new() { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed,
+        IntegralHeight = false, SelectionMode = SelectionMode.One, HorizontalScrollbar = false,
+        BorderStyle = BorderStyle.None, BackColor = Color.White, Visible = false, AccessibleName = "Результаты поиска SEYVEO" };
+    private static string CleanResultText(string value) =>
+        Regex.Replace(new string(value.Where(c => !char.IsControl(c) || char.IsWhiteSpace(c)).Where(c =>
+            char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format).ToArray()), @"\s+", " ").Trim();
+    private static string DisplaySearchAddress(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return "";
+        // Keep the host separate from decoded path text; never use the display string to navigate.
+        string host = u.IdnHost;
+        if (!u.IsDefaultPort) host += ":" + u.Port;
+        string path = Uri.UnescapeDataString(u.AbsolutePath);
+        return CleanResultText(host + path + u.Query);
+    }
+    private void PaintSearchResult(object? sender, DrawItemEventArgs e)
+    {
+        if (e.Index < 0 || e.Index >= searchResults.Items.Count || searchResults.Items[e.Index] is not SearchResultRow row) return;
+        bool selected = (e.State & DrawItemState.Selected) != 0;
+        bool contrast = SystemInformation.HighContrast;
+        var ink = contrast ? (selected ? SystemColors.HighlightText : SystemColors.WindowText) : Color.FromArgb(32, 38, 40);
+        var accent = contrast ? ink : Color.FromArgb(33, 109, 104);
+        var muted = contrast ? ink : Color.FromArgb(87, 97, 100);
+        int S(int n) => Math.Max(1, (int)Math.Round(n * searchResults.DeviceDpi / 96.0));
+        using var fill = new SolidBrush(contrast ? (selected ? SystemColors.Highlight : SystemColors.Window) :
+            selected ? Color.FromArgb(237, 247, 245) : Color.White);
+        e.Graphics.FillRectangle(fill, e.Bounds);
+        int x = e.Bounds.Left + S(18), w = Math.Max(1, e.Bounds.Width - S(36)), y = e.Bounds.Top + S(9);
+        var flags = TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter;
+        using var titleFont = new Font(searchResults.Font, FontStyle.Bold);
+        TextRenderer.DrawText(e.Graphics, row.Title, titleFont, new Rectangle(x,y,w,S(22)), row.Href == null ? ink : accent, flags);
+        TextRenderer.DrawText(e.Graphics, row.Source, searchResults.Font, new Rectangle(x,y+S(23),w,S(19)), muted, flags);
+        TextRenderer.DrawText(e.Graphics, row.Address, searchResults.Font, new Rectangle(x,y+S(43),w,S(19)), muted, flags);
+        TextRenderer.DrawText(e.Graphics, row.Snippet, searchResults.Font, new Rectangle(x,y+S(63),w,S(24)), ink, flags);
+        using var line = new Pen(contrast ? SystemColors.WindowText : Color.FromArgb(231, 236, 235));
+        e.Graphics.DrawLine(line, x, e.Bounds.Bottom-1, x+w, e.Bounds.Bottom-1);
+        if ((e.State & DrawItemState.Focus) != 0) e.DrawFocusRectangle();
+    }
     private HttpClient? searchClient;
     private HttpClient GetSearchClient() => searchClient ??= new HttpClient(new HttpClientHandler {
         AllowAutoRedirect = false, UseProxy = false, UseCookies = false
@@ -1331,12 +1373,9 @@ internal sealed class BrowserPane : UserControl
                             source += " · " + DateTimeOffset.FromUnixTimeSeconds(seconds).ToString("yyyy-MM-dd");
                         source += " · доступность не проверена";
                     }
-                    string snippet = archived && kind == "metadata" ? url : Field(row, "snippet", 600);
-                    var item = new ListViewItem(label);
-                    item.SubItems.Add(source);
-                    item.SubItems.Add(snippet);
-                    item.Tag = canOpen ? uri.AbsoluteUri : null;
-                    searchResults.Items.Add(item);
+                    string snippet = archived && kind == "metadata" ? "Содержимое страницы не индексировалось." : Field(row, "snippet", 600);
+                    searchResults.Items.Add(new SearchResultRow(CleanResultText(label), CleanResultText(source),
+                        DisplaySearchAddress(url), CleanResultText(snippet), canOpen ? uri.AbsoluteUri : null));
                 }
             }
             finally { searchResults.EndUpdate(); }
@@ -1348,8 +1387,8 @@ internal sealed class BrowserPane : UserControl
     }
     private async void OpenResult()
     {
-        if (closing || searchResults.SelectedItems.Count != 1) return;
-        if (searchResults.SelectedItems[0].Tag is not string href || !AddressPolicy.Allowed(href, out var uri))
+        if (closing || searchResults.SelectedItem is not SearchResultRow row) return;
+        if (row.Href is not string href || !AddressPolicy.Allowed(href, out var uri))
         { status.Text = "Архивный HTTP-адрес. Открытие в этом прототипе отключено."; return; }
         await NavigateSite(uri);
     }
@@ -1386,9 +1425,11 @@ internal sealed class BrowserPane : UserControl
         address.Margin = new Padding(6, 8, 6, 4);
         layout.Controls.Add(bar, 0, 0);
         var content = new Panel { Dock = DockStyle.Fill };
-        searchResults.Columns.Add("Результат", 300);
-        searchResults.Columns.Add("Источник", 340);
-        searchResults.Columns.Add("Описание / адрес", 600);
+        void ResizeResultRows() { searchResults.ItemHeight = Math.Min(255, Math.Max(1, (int)Math.Round(104 * searchResults.DeviceDpi / 96.0))); }
+        searchResults.HandleCreated += (_, _) => ResizeResultRows();
+        searchResults.DpiChangedAfterParent += (_, _) => ResizeResultRows();
+        searchResults.DrawItem += PaintSearchResult;
+        ResizeResultRows();
         searchResults.DoubleClick += (_, _) => OpenResult();
         searchResults.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OpenResult(); } };
         content.Controls.Add(view);
@@ -2095,7 +2136,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V215";
+        Text = "SEYVEO Browser — V216";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
