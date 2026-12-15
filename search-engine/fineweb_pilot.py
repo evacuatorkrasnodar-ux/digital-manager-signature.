@@ -8,6 +8,7 @@ import re
 import shutil
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request
@@ -22,20 +23,41 @@ MAX_BYTES=12*1024*1024
 BATCH=50
 MAX_REQUESTS=4
 
-def convert(row):
-    if not isinstance(row,dict) or row.get("language")!="rus":
+def convert(row,diagnostics=None):
+    def reject(reason):
+        if diagnostics is not None:
+            diagnostics[reason]+=1
         return None,None
+    if not isinstance(row,dict):
+        return reject("invalid_row")
+    if row.get("language") not in ("rus","rus_Cyrl") or row.get("language_script","Cyrl")!="Cyrl":
+        return reject("language_mismatch")
     dump=row.get("dump","")
     if not isinstance(dump,str) or not re.fullmatch(r"CC-MAIN-\d{4}-\d{2}",dump):
-        return None,None
+        return reject("invalid_dump")
     url,date=row.get("url",""),row.get("date","")
     if not isinstance(url,str) or not isinstance(date,str):
-        return None,None
+        return reject("invalid_url_or_date_type")
+    url=url.strip()
+    if url.startswith("<") and url.endswith(">"):
+        url=url[1:-1]
+    try:
+        parsed=urlsplit(url)
+    except ValueError:
+        return reject("invalid_url")
+    if diagnostics is not None:
+        diagnostics["scheme_"+(parsed.scheme if parsed.scheme in ("http","https") else "other")]+=1
+    if parsed.scheme not in ("http","https"):
+        return reject("unsupported_scheme")
+    if parsed.query or parsed.fragment:
+        return reject("query_or_fragment")
     h={"warc-type":"conversion","warc-target-uri":url,"warc-date":date,
        "content-type":"text/plain"}
-    meta=metadata(h)
+    meta=metadata(h,allow_http=True)
     if not meta:
-        return None,None
+        return reject("metadata_safety_or_date_filter")
+    if diagnostics is not None:
+        diagnostics["accepted_"+parsed.scheme]+=1
     provenance={"source":"Common Crawl via FineWeb2","collection":dump,
                 "dataset":DATASET,"language":"rus","approved":False}
     meta.update(provenance)
@@ -92,6 +114,7 @@ def pilot(base):
         raise ValueError("Three samples already saved; review before adding more")
     urls,texts={},{}
     attempts=[]
+    diagnostics=Counter()
     total=0
     for i in range(MAX_REQUESTS):
         if total>=MAX_BYTES:
@@ -105,7 +128,7 @@ def pilot(base):
             for item in rows:
                 if not isinstance(item,dict):
                     continue
-                meta,full=convert(item.get("row"))
+                meta,full=convert(item.get("row"),diagnostics)
                 if meta:
                     urls.setdefault(meta["url"],meta)
                 if full:
@@ -118,13 +141,13 @@ def pilot(base):
         finally:
             total+=info.get("received_bytes",0)
     report={"dataset":DATASET,"config":"rus_Cyrl","attempts":attempts,
-            "downloaded_body_bytes":total,"metadata_documents":len(urls),
+            "downloaded_body_bytes":total,"diagnostics":dict(diagnostics),"metadata_documents":len(urls),
             "text_documents":len(texts),"published_to_browser":False,"rights_reviewed":False}
     if not urls:
         return report
     folder=Path(tempfile.mkdtemp(prefix="fineweb-",dir=base))
     try:
-        report.update({"directory":str(folder),"metadata_index":save(folder,"url-metadata",urls),
+        report.update({"directory":str(folder),"metadata_index":save(folder,"url-metadata",urls,allow_http_archive_metadata=True),
                        "text_index":save(folder,"selected-text",texts)})
         (folder/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     except BaseException:
@@ -143,10 +166,25 @@ def selftest():
     assert a and b is None
     assert convert(dict(row,url="https://example.org/account/private"))==(None,None)
     assert convert(dict(row,language="eng"))==(None,None)
+    legacy,_=convert(dict(row,url="http://example.org/public/sound"))
+    assert legacy and legacy["url"]=="http://example.org/public/sound"
+    assert convert(dict(row,url="http://example.org/public?secret=1"))==(None,None)
+    assert convert(dict(row,url="<https://example.org/public/sound>"))[0]
+    with tempfile.TemporaryDirectory() as tmp:
+        folder=Path(tmp)
+        result=save(folder,"http-test",{legacy["url"]:legacy},allow_http_archive_metadata=True)
+        assert result["documents"]==1
+        from index import build
+        import sqlite3
+        from contextlib import closing
+        db=folder/"default.sqlite"
+        build(str(db),folder/"http-test.jsonl")
+        with closing(sqlite3.connect(db)) as conn:
+            assert conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0]==0
     return True
 
 if __name__=="__main__":
-    report={"version":"V164","ok":False,"production_changed":False,"errors":[]}
+    report={"version":"V164-FIX1","ok":False,"production_changed":False,"errors":[]}
     try:
         report["offline"]=selftest()
         base=Path(os.environ.get("LOCALAPPDATA") or str(Path.home()/".local"/"share"))
