@@ -653,13 +653,13 @@ try {
  const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromEquirectangular(tex);
  scene.environment=env.texture;pmrem.dispose();tex.dispose();
  const group=new T.Group();scene.add(group);
- // Cosmic Velvet: nonmetallic pearlescent matter, with broad soft sheen instead of mirror reflections.
+ // Silver Mint Velvet Glass: cool pearl wings around a deep satin teal core. Material-only polish; original animated meshes and timing remain intact.
  // Approved pearl-white pigment: identical in the laboratory and shared Signature engine.
- const silver=new T.MeshPhysicalMaterial({color:0xf2f3ef,metalness:0,roughness:.39,ior:1.38,specularIntensity:.52,clearcoat:0,sheen:.12,sheenColor:new T.Color(0xe4ecec),sheenRoughness:.72,envMapIntensity:.78,side:T.FrontSide});
- const lowerSilver=silver.clone();lowerSilver.color.setHex(0xeff1ee);
- const jade=new T.MeshPhysicalMaterial({color:0x285652,metalness:0,roughness:.43,ior:1.38,specularIntensity:.47,clearcoat:0,sheen:.11,sheenColor:new T.Color(0x72a59b),sheenRoughness:.74,envMapIntensity:.73,side:T.FrontSide});
+ const silver=new T.MeshPhysicalMaterial({color:0xf1f5f4,metalness:0,roughness:.35,ior:1.42,specularIntensity:.54,clearcoat:.035,clearcoatRoughness:.48,sheen:.10,sheenColor:new T.Color(0xe5eeee),sheenRoughness:.72,envMapIntensity:.80,side:T.FrontSide});
+ const lowerSilver=silver.clone();lowerSilver.color.setHex(0xe6efee);
+ const jade=new T.MeshPhysicalMaterial({color:0x286860,metalness:0,roughness:.36,ior:1.46,specularIntensity:.55,clearcoat:.065,clearcoatRoughness:.44,sheen:.10,sheenColor:new T.Color(0x76b8ae),sheenRoughness:.70,envMapIntensity:.78,side:T.FrontSide});
  // R150: velvet-satin frosted interior glass; retain mint tint and transmitted light.
- const glass=new T.MeshPhysicalMaterial({color:0xb0d5ce,metalness:0,roughness:.46,transmission:.53,thickness:.30,ior:1.42,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.44,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.052});
+ const glass=new T.MeshPhysicalMaterial({color:0x91c3b9,metalness:0,roughness:.40,transmission:.53,thickness:.36,ior:1.42,attenuationColor:new T.Color(0xa2d3c9),attenuationDistance:1.05,specularIntensity:.49,clearcoat:0,envMapIntensity:.77,emissive:0x2d5750,emissiveIntensity:.052});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
  for(let i=0;i<gp.count;i++){
@@ -720,22 +720,22 @@ try {
     // Polish only the existing rounded jade lip. Preserve the broad
     // satin face and all emissive lighting. The mask fades into the crown.
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
-     '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.36,clamp(svEdgeV,0.0,1.0));');
+     '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.31,clamp(svEdgeV,0.0,1.0));');
     // Small reflected accents follow the actual cut surface and the
     // studio direction. No separate rim geometry or silhouette change.
     shader.fragmentShader=shader.fragmentShader.replace('totalEmissiveRadiance+=vec3(.025,.19,.15)*svGlow*(svCenterGlow+mix(.8,.52,svJade)*svLowerGlow+.47*svSweepGlow);',
      'totalEmissiveRadiance+=vec3(.025,.19,.15)*svGlow*(svCenterGlow+mix(.8,.52,svJade)*svLowerGlow+.47*svSweepGlow);\n'+
      'float svRimLight=.12+.48*max(dot(svGlowDir,normalize(vec3(-.55,-.35,.76))),0.);\n'+
-     'totalEmissiveRadiance+=vec3(.035,.12,.105)*svEdgeV*svRimLight;\n'+
+     'totalEmissiveRadiance+=vec3(.023,.078,.068)*svEdgeV*svRimLight;\n'+
      // A subdued, neutral mint edge accent on the right-hand turn.
      // Only the existing narrow bevel mask receives this accent.
      'float svRightLip=pow(max(dot(svGlowDir,normalize(vec3(.64,-.25,.72))),0.),6.0);\n'+
-     'totalEmissiveRadiance+=vec3(.045,.065,.060)*svEdgeV*svRightLip;');
+     'totalEmissiveRadiance+=vec3(.027,.047,.044)*svEdgeV*svRightLip;');
    };
   }
   material.customProgramCacheKey=()=> 'signature-r150-glow-'+strength+'-'+isJade;
  }
- internalGlow(glass,.28);internalGlow(jade,.20,true);
+ internalGlow(glass,.23);internalGlow(jade,.15,true);
  // Broad, low-contrast satin scattering in the recessed mint glass.
  // This is a material-space approximation of diffuse subsurface light,
  // not a texture overlay, and introduces no noise or additional meshes.
@@ -780,34 +780,34 @@ try {
    // Optical depth follows the actual channel cross-section. The center
    // receives slightly more diffuse light than the recessed shoulders.
    float svOpticalCore=sqrt(clamp(svFrostV,0.0,1.0));
-   diffuseColor.rgb*=svSatinDepth*(0.96+0.12*svSatinSweep)*(0.94+0.10*svOpticalCore);
+   diffuseColor.rgb*=svSatinDepth*(0.88+0.20*svSatinSweep)*(0.92+0.14*svOpticalCore);
   `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
    vec3 svScatterDir=normalize(svLocal);
    float svScatterBroad=pow(max(dot(svScatterDir,normalize(vec3(-.35,.20,.91))),0.0),3.0);
    float svScatterLow=pow(max(dot(svScatterDir,normalize(vec3(.30,-.64,.71))),0.0),5.0);
-   totalEmissiveRadiance+=vec3(.035,.105,.093)*(.70*svScatterBroad+.30*svScatterLow)*0.66;
+   totalEmissiveRadiance+=vec3(.030,.088,.078)*(.82*svScatterBroad+.18*svScatterLow)*0.60;
    // Concentrate the small diffuse interior glow in the optical core,
    // not on the surface or the polished solid lips. Taper at both tips.
    float svFrostCore=clamp(svFrostV,0.0,1.0);
    float svFrostLight=0.30+0.45*svScatterBroad+0.25*svScatterLow;
-   totalEmissiveRadiance+=vec3(.050,.145,.132)*svFrostCore*svFrostLight*1.65;
+   totalEmissiveRadiance+=vec3(.041,.125,.110)*svFrostCore*svFrostLight*1.45;
    // R150: activity is added after optical transmission/contact shading,
    // so the visible light is not swallowed by the frosted material.
   `);
   // A satin optical face with slightly softer reflection at the recessed wall.
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
-   '#include <roughnessmap_fragment>\nroughnessFactor=mix(0.36,0.52,clamp(svContactV,0.0,1.0));');
+   '#include <roughnessmap_fragment>\nroughnessFactor=mix(0.34,0.53,clamp(svContactV,0.0,1.0));');
   // Subtle contact occlusion of the final light, including transmission.
   // Neutral multiplier retains the original mint pigment.
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-   `outgoingLight*=1.0-mix(0.46,0.70,svStudioUltra)*pow(clamp(svContactV,0.0,1.0),mix(1.35,0.95,svStudioUltra));
+   `outgoingLight*=1.0-mix(0.53,0.70,svStudioUltra)*pow(clamp(svContactV,0.0,1.0),mix(1.25,0.95,svStudioUltra));
    // Only the two recessed channels carry nonzero frost depth. The mask
    // is broad inside the glass, fades to zero at the lips and stays off
    // the solid S, outer silhouette and backing sphere.
    // Identical idle shading: every live term is exactly zero in these pixels.
    // Quiet internal light remains visible in the actual glass at rest.
-   outgoingLight+=vec3(.018,.068,.060)*pow(clamp(svFrostV,0.0,1.0),1.25);
+   outgoingLight+=vec3(.013,.051,.044)*pow(clamp(svFrostV,0.0,1.0),1.25);
    if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
    float svLiveMask=pow(clamp(svFrostV,0.0,1.0),0.55);
    // A finite traveling head and a longer fading tail. Actual centerline
@@ -903,7 +903,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-optical-polish-v346';
+ glass.customProgramCacheKey=()=> 'signature-r162-silver-mint-velvet-v1';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -926,36 +926,36 @@ try {
     // Controlled satin reflection on the actual machined shoulder.
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.34,clamp(svEdgeV,0.0,1.0));');
    }
-   const lightDir=kind==='upper'?'vec3(.27,.48,.83)':kind==='lower'?'vec3(-.48,-.63,.61)':'vec3(-.55,.39,.73)';
-   const spread=jadeMatter?'3.0':'4.2';
+   const lightDir=kind==='upper'?'vec3(-.24,.49,.84)':kind==='lower'?'vec3(-.55,.16,.82)':'vec3(-.58,.48,.66)';
+   const spread=jadeMatter?'3.6':'3.8';
    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n'+
     'vec3 svVDir=normalize(svVelvetPos);\n'+
     'float svVKey=pow(clamp(dot(svVDir,normalize('+lightDir+')),0.0,1.0),'+spread+');\n'+
     'float svVSoft=pow(clamp(dot(svVDir,normalize(vec3(-.16,.14,.97))),0.0,1.0),2.0);\n'+
     'float svVRound=0.78+0.22*smoothstep(0.0,0.65,abs(svVDir.z));\n'+
     (jadeMatter?
-    'diffuseColor.rgb*=(0.53+0.67*svVKey+0.12*svVSoft)*svVRound;\n':
-    (kind==='upper'?'diffuseColor.rgb*=(0.66+0.54*svVKey+0.07*svVSoft)*svVRound;\n':'diffuseColor.rgb*=(0.76+0.48*svVKey+0.10*svVSoft)*svVRound;\n')));
+    'diffuseColor.rgb*=(0.47+0.81*svVKey+0.10*svVSoft)*svVRound;\n':
+    (kind==='upper'?'diffuseColor.rgb*=(0.65+0.62*svVKey+0.07*svVSoft)*svVRound;\n':'diffuseColor.rgb*=(0.69+0.49*svVKey+0.08*svVSoft)*svVRound;\n')));
    if(!jadeMatter){
     // A broad, low-energy pearlescent lift, strongest on the lower petal
     // which otherwise receives less of the studio key light.
-    const lift=kind==='lower'?'0.095':'0.035';
+    const lift=kind==='lower'?'0.060':'0.035';
     shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
      '#include <emissivemap_fragment>\n'+
      'totalEmissiveRadiance+=vec3(.88,.94,1.0)*'+lift+'*svVKey;\n');
    }else{
     shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
      '#include <emissivemap_fragment>\n'+
-     'totalEmissiveRadiance+=vec3(.035,.13,.115)*0.25*svVKey;\n');
+     'totalEmissiveRadiance+=vec3(.036,.16,.139)*0.28*svVKey;\n');
    }
    // R150: broad object-space pigment calibration from the opaque portions
    // of the original brand mark. This changes neither the bevel nor the
    // glass contact shadow. No texture, noise, metallic or gloss effects.
    const paletteField=kind==='upper'?
-    '0.74+0.90*svPaletteLobe(svPaletteXY,vec2(.13,.39),.34)-0.16*svPaletteLobe(svPaletteXY,vec2(.55,.35),.24)+0.43*svPaletteLobe(svPaletteXY,vec2(.66,-.48),.29)':
+    '0.80+0.77*svPaletteLobe(svPaletteXY,vec2(-.04,.45),.40)-0.17*svPaletteLobe(svPaletteXY,vec2(.68,.05),.38)+0.25*svPaletteLobe(svPaletteXY,vec2(.55,-.48),.34)':
     kind==='lower'?
-    '0.88+0.44*svPaletteLobe(svPaletteXY,vec2(-.56,-.56),.30)-0.22*svPaletteLobe(svPaletteXY,vec2(-.15,-.79),.30)':
-    '0.97+0.36*svPaletteLobe(svPaletteXY,vec2(-.73,.46),.32)-0.14*svPaletteLobe(svPaletteXY,vec2(-.22,-.03),.48)+0.15*svPaletteLobe(svPaletteXY,vec2(.40,-.62),.38)';
+    '0.90+0.44*svPaletteLobe(svPaletteXY,vec2(-.60,-.20),.40)-0.20*svPaletteLobe(svPaletteXY,vec2(-.12,-.79),.35)':
+    '0.92+0.48*svPaletteLobe(svPaletteXY,vec2(-.63,.42),.34)-0.16*svPaletteLobe(svPaletteXY,vec2(.15,-.05),.49)+0.12*svPaletteLobe(svPaletteXY,vec2(.44,-.64),.33)';
    shader.fragmentShader='float svPaletteLobe(vec2 p,vec2 c,float w){vec2 d=(p-c)/w;return exp(-dot(d,d));}\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
     'vec2 svPaletteXY=svVelvetPos.xy;\n'+
@@ -963,7 +963,7 @@ try {
    // A subdued diffuse pearl lift on the existing bevel. The light is
    // directional and fades continuously into the velvet face and tips.
    // Preserve roughness, metalness and the separate glass contact shadow.
-   const lipTint=jadeMatter?'vec3(.070,.101,.095)':'vec3(.133,.145,.151)';
+   const lipTint=jadeMatter?'vec3(.044,.075,.069)':'vec3(.125,.138,.145)';
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
     'float svLipSoft=pow(clamp(svEdgeV,0.0,1.0),2.05)*(0.20+0.80*pow(max(dot(normalize(svVelvetPos),normalize(vec3(-.25,.25,.94))),0.0),2.0));\n'+
     'outgoingLight+='+lipTint+'*svLipSoft;\n'+
@@ -977,7 +977,7 @@ try {
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
     '}\n#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-r150-cosmic-velvet-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-silver-mint-velvet-v1-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
@@ -1107,16 +1107,16 @@ try {
  // A/B: same geometry, pigment, reflection environment and shaders.
  // Only the studio lighting changes; no new rendering pass.
  function setStudioLight(enabled,ultra=false){
-  fill.intensity=enabled?.27:.55;
+  fill.intensity=enabled?.29:.55;
   fill.color.setHex(enabled?0xf0f6f7:0xe4faf7);
   fill.groundColor.setHex(0x263e42);
-  keyLight.intensity=enabled?1.10:.48;
+  keyLight.intensity=enabled?1.08:.48;
   keyLight.color.setHex(enabled?0xfffdfb:0xfffcf6);
-  keyLight.position.set(enabled?3:-3,4,5);
-  sideLight.intensity=enabled?.29:.25;
+  keyLight.position.set(enabled?-3.2:-3,4.4,5.5);
+  sideLight.intensity=enabled?.24:.25;
   sideLight.color.setHex(enabled?0xd9fff4:0xc9f9ee);
-  sideLight.position.set(enabled?-3:3,1,4);
-  lowerLight.intensity=enabled?.21:0;
+  sideLight.position.set(enabled?3.5:3,1.2,4.2);
+  lowerLight.intensity=enabled?.18:0;
   studioUltraAmount.value=ultra?1:0;
   if(ultra){
    // Pronounced directional studio key and restrained neutral fill.
