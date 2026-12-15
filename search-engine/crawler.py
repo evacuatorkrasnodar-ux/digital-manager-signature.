@@ -3,6 +3,7 @@ import argparse
 import collections
 import json
 import math
+import os
 import time
 import urllib.parse as u
 import urllib.request as req
@@ -29,8 +30,9 @@ class Page(HTMLParser):
     INVISIBLE = frozenset(("script", "style", "noscript", "template"))
     MAX_DEPTH = 512
 
-    def __init__(self):
+    def __init__(self, clean=False):
         super().__init__()
+        self.clean = clean
         self.title, self.links = [], []
         self._visible, self._main = [], []
         self._stack = []
@@ -46,6 +48,10 @@ class Page(HTMLParser):
         role = (attrs.get("role") or "").strip().lower()
         hidden = hidden or tag in self.INVISIBLE or "hidden" in attrs or (attrs.get("aria-hidden") or "").strip().lower() == "true"
         chrome = chrome or tag == "nav" or role in ("navigation", "search")
+        if self.clean:
+            classes = set((attrs.get("class") or "").lower().split())
+            ident = (attrs.get("id") or "").lower()
+            chrome = chrome or role in {"complementary", "banner", "contentinfo"} or bool(classes & {"side_categories", "breadcrumb", "site-navigation", "site-footer", "site-header", "advertisement"}) or ident in {"site-navigation", "site-footer", "site-header"}
         main = main or tag == "main" or role == "main"
         head = head or tag == "head"
         title = title or tag == "title"
@@ -126,11 +132,19 @@ def load_policy(origin, delay):
     return policy, delay
 
 def page_record(url, raw, stamps):
-    page = Page()
+    clean = os.environ.get("SEYVEO_SEARCH_QUALITY") == "1"
+    page = Page(clean=clean)
     page.feed(raw)
     page.close()
-    record = {"url": url, "title": " ".join(page.title)[:300],
-              "text": " ".join(page.body)[:100000], "fetched_at": time.time()}
+    if clean and not " ".join(page.body).strip():
+        page = Page()
+        page.feed(raw)
+        page.close()
+    title, text = " ".join(page.title), " ".join(page.body)
+    if clean:
+        title, text = " ".join(title.split()), " ".join(text.split())
+    record = {"url": url, "title": title[:300],
+              "text": text[:100000], "fetched_at": time.time()}
     record.update(stamps)
     return record, page.links
 
