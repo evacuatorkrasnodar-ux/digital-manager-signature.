@@ -15,7 +15,7 @@ internal sealed class SignatureHome : Control
     internal static readonly Color Pearl = Color.FromArgb(231, 244, 239);
     private static Bitmap? original;
     private static string OriginalPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "SEYVEO", "NativeBrowserV178", "signature-original.png");
+        "SEYVEO", "NativeBrowserV178", "signature-silver-mint-original.png");
 
     // The true R162 engine already exports PNG. Use only a user-selected static
     // frame, never start a second WebGL renderer or use the old substitute sphere.
@@ -202,6 +202,27 @@ internal sealed class SignatureHome : Control
     }
     private bool WantsOriginal()=>!originalDisposed&&!IsDisposed&&!Disposing&&originalForeground&&Visible&&IsHandleCreated&&
         originalEnvironment!=null&&ClientSize.Width>0&&ClientSize.Height>0&&!SystemInformation.HighContrast;
+    // Right-hand pearl/teal sphere reference; static vector, no external assets.
+    private const string SilverMintSphere = """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 5 184 190"><defs>
+<clipPath id="ball"><circle cx="100" cy="96" r="82"/></clipPath>
+<radialGradient id="teal" cx=".28" cy=".2" r=".95" fx=".22" fy=".2"><stop stop-color="#90c8c0"/><stop offset=".37" stop-color="#539e96"/><stop offset=".67" stop-color="#287c75"/><stop offset="1" stop-color="#124943"/></radialGradient>
+<radialGradient id="pearlTop" cx=".28" cy=".13" r="1.02"><stop stop-color="#fff"/><stop offset=".27" stop-color="#f6f9f8"/><stop offset=".58" stop-color="#dce6e5"/><stop offset=".86" stop-color="#b2c4c4"/><stop offset="1" stop-color="#879fa0"/></radialGradient>
+<radialGradient id="pearlBottom" cx=".1" cy=".12" r="1.1"><stop stop-color="#fff"/><stop offset=".32" stop-color="#f1f7f5"/><stop offset=".67" stop-color="#cfdedc"/><stop offset="1" stop-color="#9db5b2"/></radialGradient>
+<radialGradient id="sheen" cx=".32" cy=".13" r=".95"><stop stop-color="#fff" stop-opacity=".16"/><stop offset=".54" stop-color="#fff" stop-opacity="0"/><stop offset=".86" stop-color="#173f3e" stop-opacity=".03"/><stop offset="1" stop-color="#173f3e" stop-opacity=".19"/></radialGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".8"/><stop offset=".46" stop-color="#edf8f4" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+<radialGradient id="ground"><stop stop-color="#254f4a" stop-opacity=".24"/><stop offset=".5" stop-color="#335b55" stop-opacity=".12"/><stop offset="1" stop-color="#335b55" stop-opacity="0"/></radialGradient>
+<filter id="soft" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.5"/></filter>
+</defs><ellipse cx="104" cy="180" rx="76" ry="12" fill="url(#ground)"/>
+<g clip-path="url(#ball)"><circle cx="100" cy="96" r="82" fill="url(#teal)"/>
+<path d="M111 14 C83 13 68 33 71 52 C74 70 94 77 119 83 C146 90 163 106 159 130 C155 151 137 171 112 178 C157 172 184 140 184 95 C184 48 151 13 111 14 Z" transform="translate(-1 2)" fill="#164b45" opacity=".23" filter="url(#soft)"/>
+<path d="M111 14 C83 13 68 33 71 52 C74 70 94 77 119 83 C146 90 163 106 159 130 C155 151 137 171 112 178 C157 172 184 140 184 95 C184 48 151 13 111 14 Z" fill="url(#pearlTop)"/>
+<path d="M83 16 C52 27 34 47 33 74 C31 101 49 117 74 126 C101 136 123 143 122 159 C121 174 106 181 86 178 C46 172 17 141 17 95 C17 55 42 24 83 16 Z" transform="translate(2 2)" fill="#164b45" opacity=".22" filter="url(#soft)"/>
+<path d="M83 16 C52 27 34 47 33 74 C31 101 49 117 74 126 C101 136 123 143 122 159 C121 174 106 181 86 178 C46 172 17 141 17 95 C17 55 42 24 83 16 Z" fill="url(#pearlBottom)"/>
+<path d="M111 14 C83 13 68 33 71 52 C74 70 94 77 119 83 C146 90 163 106 159 130 C155 151 137 171 112 178 M83 16 C52 27 34 47 33 74 C31 101 49 117 74 126 C101 136 123 143 122 159 C121 174 106 181 86 178" stroke="url(#edge)" stroke-width=".85" fill="none"/>
+<circle cx="100" cy="96" r="82" fill="url(#sheen)"/></g></svg>
+""";
+
     private static string OriginalHtml(double dockPercent)
     {
         var path=AppContext.BaseDirectory;
@@ -225,10 +246,8 @@ internal sealed class SignatureHome : Control
         }
         else
         {
-            string svg=File.ReadAllText(Path.Combine(path,"seyveo-tab-sayvi-color.svg"));
-            if(svg.Length>256000)throw new InvalidDataException("Invalid local signature image.");
-            // Use the existing embedded artwork without the blue favicon backing disk.
-            svg=svg.Replace("<circle cx=\"32\" cy=\"32\" r=\"31\" fill=\"#0959bc\"/>","",StringComparison.Ordinal);
+            // Dedicated browser-home vector sphere; do not change shared tab icons.
+            string svg=SilverMintSphere;
             image="data:image/svg+xml;base64,"+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg));
         }
         return ("""
