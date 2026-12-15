@@ -221,8 +221,8 @@ try {
  // Corrections are in disk-radius units, not latitude-width units.
  // A single smooth spline removes the lower shoulder kink; both ends
  // fade to zero so the existing circular rim joins remain intact.
- const lowerLeftOffset=profile([[.65,0],[.70,0],[.75,.004],[.80,.019],[.85,.022],[.90,.027],[.94,.035],[.96,.034],[.975,.019],[.985,0],[1,0]],0);
- const lowerRightOffset=profile([[.65,0],[.70,0],[.75,.003],[.80,.014],[.85,.016],[.90,.016],[.94,.019],[.96,.016],[.98,.006],[1,0]],0);
+ const lowerLeftOffset=profile([[.65,0],[.70,.004],[.75,.016],[.80,.035],[.85,.048],[.90,.055],[.94,.058],[.96,.047],[.975,.024],[.985,0],[1,0]],0);
+ const lowerRightOffset=profile([[.65,0],[.70,.005],[.75,.018],[.80,.038],[.85,.050],[.90,.057],[.94,.058],[.96,.047],[.98,.018],[1,0]],0);
  function lowerOffset(y,span,curve,isLeft){
   const t=(y-refY)/refR;
   if(t<=.65||span<1e-8||isLeft&&y>=bottomPetalY)return 0;
