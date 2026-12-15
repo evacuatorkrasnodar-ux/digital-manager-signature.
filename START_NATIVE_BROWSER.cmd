@@ -13,7 +13,7 @@ copy /y "native-browser\Program.cs" "%BUILD%\Program.cs" >nul
 if errorlevel 1 goto failed
 copy /y "native-browser\SignatureHome.cs" "%BUILD%\SignatureHome.cs" >nul
 if errorlevel 1 goto failed
-echo Building SEYVEO Browser V234...
+echo Building SEYVEO Browser V235...
 dotnet build "%BUILD%\SEYVEO.Browser.csproj" -c Release -o "%BUILD%\out" --source https://api.nuget.org/v3/index.json
 if errorlevel 1 goto failed
 copy /y "native-browser\CONSENT-O-MATIC-LICENSE.txt" "%BUILD%\out\CONSENT-O-MATIC-LICENSE.txt" >nul
@@ -24,7 +24,7 @@ copy /y "assets\seyveo-tab-sayvi-color.svg" "%BUILD%\out\seyveo-tab-sayvi-color.
 if errorlevel 1 goto failed
 dotnet "%BUILD%\out\SEYVEO.Browser.dll" --selftest
 if errorlevel 1 goto failed
-echo V234: 81 address, search routing, Shield, notification and keyboard policy checks passed.
+echo V235: 81 address, search routing, Shield, notification and keyboard policy checks passed.
 echo Opening standalone Windows browser...
 dotnet "%BUILD%\out\SEYVEO.Browser.dll"
 if errorlevel 1 goto failed
@@ -35,6 +35,6 @@ echo https://dotnet.microsoft.com/download/dotnet/10.0
 pause
 exit /b 1
 :failed
-echo V234 failed. Please send a screenshot of this window.
+echo V235 failed. Please send a screenshot of this window.
 pause
 exit /b 1
