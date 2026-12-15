@@ -80,12 +80,19 @@ internal sealed class SignatureHome : Control
         using (var shape = new GraphicsPath())
         {
             shape.AddEllipse(orb);
-            using var shadow = new SolidBrush(Color.FromArgb(35,21,66,63));
-            g.FillEllipse(shadow,orb.X+3*scale,orb.Y+6*scale,orb.Width,orb.Height);
+            using (var shadowShape = new GraphicsPath())
+            {
+                shadowShape.AddEllipse(orb.X-5*scale,orb.Y+5*scale,orb.Width+10*scale,orb.Height+8*scale);
+                using var shadow = new PathGradientBrush(shadowShape);
+                shadow.CenterColor = Color.FromArgb(80,21,66,63);
+                shadow.SurroundColors = [Color.FromArgb(0,21,66,63)];
+                g.FillPath(shadow,shadowShape);
+            }
             using var pearl = new PathGradientBrush(shape);
-            pearl.CenterPoint = new PointF(orb.X+d*.58f,orb.Y+d*.24f);
+            pearl.CenterPoint = new PointF(orb.X+d*.64f,orb.Y+d*.19f);
             pearl.CenterColor = Color.White;
-            pearl.SurroundColors = [Color.FromArgb(151,184,179)];
+            pearl.SurroundColors = [Color.FromArgb(114,151,145)];
+            pearl.FocusScales = new PointF(.23f,.23f);
             g.FillPath(pearl,shape);
             var state=g.Save();
             g.SetClip(shape,CombineMode.Intersect);
@@ -101,7 +108,19 @@ internal sealed class SignatureHome : Control
                 orb.X+d*.28f,orb.Y+d*.12f,orb.X+d*.62f,orb.Y-d*.06f);
             ribbon.CloseFigure();
             using var green = new LinearGradientBrush(orb,Color.FromArgb(16,71,66),Color.FromArgb(77,156,145),45f);
+            green.InterpolationColors = new ColorBlend {
+                Colors = [Color.FromArgb(12,61,57), Color.FromArgb(43,119,108), Color.FromArgb(18,76,70)],
+                Positions = [0f,.48f,1f]
+            };
             g.FillPath(green,ribbon);
+            using (var glint = new GraphicsPath())
+            {
+                glint.AddEllipse(orb.X+d*.40f,orb.Y+d*.06f,d*.46f,d*.34f);
+                using var shine = new PathGradientBrush(glint);
+                shine.CenterColor = Color.FromArgb(125,255,255,255);
+                shine.SurroundColors = [Color.FromArgb(0,255,255,255)];
+                g.FillPath(shine,glint);
+            }
             g.Restore(state);
             using var rim = new Pen(Color.FromArgb(130,255,255,255),Math.Max(1f,scale));
             g.DrawEllipse(rim,orb);
