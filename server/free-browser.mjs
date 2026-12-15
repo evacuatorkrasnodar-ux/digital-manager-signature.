@@ -48,12 +48,20 @@ async function lookupSuggestions(query,root,{signal}={}){
  const rows=JSON.parse(stdout);
  return Array.isArray(rows)?rows.filter(x=>typeof x==='string'&&x.length<=160).slice(0,5):[];
 }
+async function lookupArchive(query,root){
+ const {stdout}=await run(process.env.SEYVEO_SEARCH_PYTHON||(process.platform==='win32'?'python':'python3'),
+  [join(root,'search-engine','archive_browser_search.py'),query],
+  {timeout:5000,maxBuffer:65536,windowsHide:true,encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+ const result=JSON.parse(stdout);
+ if(!['ok','empty','unconfigured','unavailable'].includes(result.status)||!Array.isArray(result.results)||result.results.length>20)throw Error('invalid archive result');
+ return result;
+}
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const files=new Map([['/',['browser.html','text/html']],['/browser.html',['browser.html','text/html']],['/assets/seyveo-browser-free.css',['assets/seyveo-browser-free.css','text/css']],['/assets/seyveo-browser-free.js',['assets/seyveo-browser-free.js','text/javascript']]]);
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
-export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest=lookupSuggestions,port=8791,ai=null}={}){
+export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest=lookupSuggestions,port=8791,ai=null,archive=null}={}){
  const hosts=new Set(['127.0.0.1:'+port,'localhost:'+port]);
- let pending=0,aiBusy=false,suggestionBusy=false,staticPending=0;
+ let pending=0,aiBusy=false,suggestionBusy=false,archiveBusy=false,staticPending=0;
  const MAX_STATIC_BYTES=128*1024,MAX_STATIC_PENDING=4;
  function json(res,status,data){res.writeHead(status,{...headers,'content-type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))}
  const server=createServer(async(req,res)=>{
@@ -96,19 +104,21 @@ export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest
    return;
   }
   if(req.method==='GET'&&path==='/api/free-capabilities'){
-   try{json(res,200,{ai:!!ai,budget:ai?ai.budget.status():null,suggestions:true})}
+   try{json(res,200,{ai:!!ai,budget:ai?ai.budget.status():null,suggestions:true,archive:!!archive})}
    catch{json(res,200,{ai:false,budget:null})}
    return;
   }
   const wantsAI=path==='/api/seyveo-web-index-answer'&&!!ai;
   const wantsSuggestions=path==='/api/seyveo-web-index-suggestions';
-  if(req.method!=='POST'||(path!=='/api/seyveo-web-index-search'&&!wantsAI&&!wantsSuggestions)){json(res,404,{status:'not-found'});return}
+  const wantsArchive=path==='/api/seyveo-archive-search'&&!!archive;
+  if(req.method!=='POST'||(path!=='/api/seyveo-web-index-search'&&!wantsAI&&!wantsSuggestions&&!wantsArchive)){json(res,404,{status:'not-found'});return}
   if(req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site'){json(res,403,{status:'forbidden'});return}
   if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){json(res,415,{status:'invalid'});return}
   if(wantsSuggestions&&(suggestionBusy||pending>0)){json(res,429,{status:'busy',suggestions:[]});req.resume();return}
-  if(pending>=4){json(res,429,{status:'busy',results:[]});req.resume();return}
+  if(archiveBusy||(wantsArchive&&pending>0)||pending>=4){json(res,429,{status:'busy',results:[]});req.resume();return}
   pending++;
   if(wantsSuggestions)suggestionBusy=true;
+  if(wantsArchive)archiveBusy=true;
   try{
    let size=0;const chunks=[];
    for await(const chunk of req){size+=chunk.length;if(size>4096){json(res,413,{status:'invalid'});return}chunks.push(chunk)}
@@ -140,10 +150,10 @@ export function createFreeBrowserServer({root=ROOT,lookup=searchWebIndex,suggest
     finally{aiBusy=false}
     return;
    }
-   const result=await lookup(data.message.trim(),root);
+   const result=await (wantsArchive?archive:lookup)(data.message.trim(),root);
    json(res,result.status==='busy'?429:result.status==='unavailable'?503:200,{...result,external:false});
   }catch{if(!res.headersSent&&!res.destroyed)json(res,503,{status:'unavailable',results:[]})}
-  finally{pending--;if(wantsSuggestions)suggestionBusy=false}
+  finally{pending--;if(wantsSuggestions)suggestionBusy=false;if(wantsArchive)archiveBusy=false}
  });
  server.requestTimeout=15000;
  server.headersTimeout=10000;
@@ -161,7 +171,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  // V149: only the standalone local browser uses the adaptive search runner.
  const {createLocalBrowserLookup}=await import('./seyveo-local-browser-lookup.mjs');
  const engine=createLocalBrowserLookup();
- const server=createFreeBrowserServer({ai,lookup:engine.lookup});
+ const server=createFreeBrowserServer({ai,lookup:engine.lookup,archive:process.env.SEYVEO_ARCHIVE_SEARCH==='1'?lookupArchive:null});
  server.once('close',()=>{void engine.close()});
  server.listen(8791,'127.0.0.1',()=>{console.log('SEYVEO Browser Free: http://127.0.0.1:8791/');void engine.prepare()});
 }
