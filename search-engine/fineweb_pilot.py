@@ -90,7 +90,7 @@ def fetch(offset,remaining,info,*,batch=BATCH):
         info["http_status"]=response.status
         if response.status!=200:
             raise ValueError("Unexpected status")
-        cap=min(remaining,4*1024*1024)
+        cap=min(remaining,(8 if batch>50 else 4)*1024*1024)
         buf=bytearray()
         start=time.monotonic()
         while len(buf)<cap:
