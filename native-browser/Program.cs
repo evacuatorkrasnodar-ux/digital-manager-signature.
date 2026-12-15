@@ -1464,6 +1464,64 @@ internal sealed class BrowserWindow : Form
     private bool autoBusy;
     private readonly Button consent = new() { Text = "Cookie", Width = 85, Height = 34, AccessibleName = "Настройки cookie" };
     private readonly ContextMenuStrip cookieMenu = new();
+    // V200 Adaptive Core pilot: presentation only; security and navigation stay in the core.
+    private readonly Button more = new() { Text = "⋯", Width = 48, Height = 34, AccessibleName = "Меню браузера" };
+    private readonly ContextMenuStrip adaptiveMenu = new();
+    private readonly ToolStripMenuItem expandedItem = new("Расширенная панель");
+    private readonly ToolStripMenuItem resourcesItem = new("Ресурсы");
+    private readonly ToolStripMenuItem ecoItem = new("Эко — фоновые вкладки");
+    private readonly ToolStripMenuItem autoEcoItem = new("Автосон вкладки");
+    private readonly ToolStripMenuItem protectionItem = new("Shield — защита сайта");
+    private readonly ToolStripMenuItem consentItem = new("Cookie — настройки");
+    private bool expanded;
+    private static string AdaptivePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "SEYVEO", "NativeBrowserV178", "adaptive-panel-v200.txt");
+    private static bool LoadExpanded()
+    {
+        try { var f = new FileInfo(AdaptivePath); return f.Exists && f.Length <= 16 && File.ReadAllText(f.FullName) == "expanded"; }
+        catch { return false; }
+    }
+    private void ApplyExpanded(bool value, bool save)
+    {
+        expanded = value;
+        expandedItem.Checked = value;
+        foreach (var button in new[] { diagnostics, eco, autoEcoButton, protection, consent }) button.Visible = value;
+        if (!save) return;
+        try
+        {
+            var path = AdaptivePath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try { File.WriteAllText(temp, value ? "expanded" : "compact"); File.Move(temp, path, true); }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+        catch { MessageBox.Show(this, "Вид панели изменён, но сохранить выбор не удалось."); }
+    }
+    private void InitializeAdaptiveMenu()
+    {
+        expandedItem.Click += (_, _) => ApplyExpanded(!expanded, true);
+        resourcesItem.Click += async (_, _) => await ShowDiagnostics();
+        ecoItem.Click += async (_, _) => await SleepBackground();
+        autoEcoItem.Click += (_, _) => ToggleAutoEco();
+        protectionItem.Click += (_, _) => SelectedPane?.ShowProtection();
+        consentItem.Click += (_, _) =>
+        {
+            if (!closing) cookieMenu.Show(more, new Point(0, more.Height));
+        };
+        adaptiveMenu.Items.AddRange(new ToolStripItem[] { expandedItem, new ToolStripSeparator(), resourcesItem, ecoItem, autoEcoItem, protectionItem, consentItem });
+        adaptiveMenu.Opening += (_, _) =>
+        {
+            resourcesItem.Enabled = environment != null && !closing && diagnostics.Enabled;
+            ecoItem.Enabled = eco.Enabled;
+            autoEcoItem.Enabled = autoEcoButton.Enabled;
+            autoEcoItem.Checked = SelectedPane?.AutoEcoEnabled == true;
+            protectionItem.Enabled = SelectedPane != null && !closing;
+            consentItem.Enabled = !closing;
+            consentItem.Checked = cookieAuto;
+        };
+        more.Click += (_, _) => adaptiveMenu.Show(more, new Point(0, more.Height));
+        ApplyExpanded(LoadExpanded(), false);
+    }
     private readonly ToolStripMenuItem cookieAutoItem = new("Авто cookie — отклонять необязательные") { CheckOnClick = false };
     private bool cookieAuto;
     private bool bmwClean;
@@ -1666,7 +1724,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V199";
+        Text = "SEYVEO Browser — V200";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -1675,6 +1733,7 @@ internal sealed class BrowserWindow : Form
         var tools = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(2) };
         tools.Controls.Add(add);
         tools.Controls.Add(close);
+        tools.Controls.Add(more);
         tools.Controls.Add(info);
         tools.Controls.Add(diagnostics);
         tools.Controls.Add(eco);
@@ -1715,6 +1774,7 @@ internal sealed class BrowserWindow : Form
         cookieMenu.Items.Add(new ToolStripMenuItem("Сбросить cookie этого сайта", null,
             async (_, _) => { if (SelectedPane is BrowserPane pane) await pane.ResetSiteCookiesAsync(); }));
         consent.Click += (_, _) => cookieMenu.Show(consent, new Point(0, consent.Height));
+        InitializeAdaptiveMenu();
         autoTimer.Tick += async (_, _) => await AutoEcoTick();
         tabs.Deselecting += (_, e) =>
         {
@@ -1798,7 +1858,7 @@ internal sealed class BrowserWindow : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
-        if (!e.Cancel) { closing = true; autoTimer.Stop(); autoTimer.Dispose(); cookieMenu.Dispose(); }
+        if (!e.Cancel) { closing = true; autoTimer.Stop(); autoTimer.Dispose(); cookieMenu.Dispose(); adaptiveMenu.Dispose(); }
     }
 }
 
