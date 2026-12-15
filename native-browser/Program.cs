@@ -177,7 +177,7 @@ internal static class ConsentPolicy
             "alle ablehnen", "nur notwendige cookies"];
           if (!a[2] && !/cookie|куки|файлы cookie|datenschutz|tracking|consent/i.test(banner.innerText || "")) return "unknown";
           const buttons = Array.from(banner.querySelectorAll(a[2] || 'button,[role="button"],input[type="button"]'));
-          if (buttons.length > 100) return "unknown";
+          if (buttons.length > 100 || (a[2] && buttons.length !== 1)) return "unknown";
           const rejects = buttons.filter(button => visible(button) && !button.disabled &&
               button.getAttribute("aria-disabled") !== "true" &&
               allowed.includes(norm(button.innerText || button.value)));
