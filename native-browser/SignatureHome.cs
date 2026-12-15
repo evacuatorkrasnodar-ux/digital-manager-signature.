@@ -79,7 +79,6 @@ internal sealed class SignatureHome : Control
         TabStop = false;
         AccessibleName = "SEYVEO Browser. Pure Intelligent Performance.";
         BackColor = Chrome;
-        shimmerTimer.Tick+=ShimmerTick;
     }
 
     private static void CenterText(Graphics g, string value, Font font, Color color,
@@ -105,13 +104,11 @@ internal sealed class SignatureHome : Control
     // The local home is read-only and has no script, bridge, external network or browsing access.
     private Func<Task<CoreWebView2Environment>>? originalEnvironment;
     private WebView2? originalView;
-    private bool originalForeground=true,originalReady,originalFailed;
+    private bool originalForeground=true,originalFailed;
     private bool originalDisposed;
     private int originalGeneration;
     private string? originalError;
     private const string HomeUri="https://seyveo-home.invalid/index.html";
-    internal event Action? OriginalMaterialChanged;
-    internal bool IsOriginalRendered()=>originalReady;
     internal void ConfigureOriginal(Func<Task<CoreWebView2Environment>> provider)
     {
         originalEnvironment=provider;
@@ -136,7 +133,6 @@ internal sealed class SignatureHome : Control
         var old=originalView;
         originalView=null;
         if(old!=null){Controls.Remove(old);old.Dispose();}
-        if(originalReady){originalReady=false;OriginalMaterialChanged?.Invoke();}
     }
     private bool WantsOriginal()=>!originalDisposed&&!IsDisposed&&!Disposing&&originalForeground&&Visible&&IsHandleCreated&&
         originalEnvironment!=null&&!SystemInformation.HighContrast;
@@ -246,11 +242,9 @@ internal sealed class SignatureHome : Control
                 if(generation!=originalGeneration||!WantsOriginal())return;
                 loading=false;
                 if(!e.IsSuccess){FailOriginal("navigation: "+e.WebErrorStatus);return;}
-                originalReady=true;
                 local.Visible=true;
                 local.BringToFront();
-                SyncShimmer();
-                OriginalMaterialChanged?.Invoke();
+                Invalidate();
             };
             stage="navigation";
             core.Navigate(HomeUri);
@@ -269,173 +263,54 @@ internal sealed class SignatureHome : Control
         {
             string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SEYVEO","NativeBrowserV178","home-render.log");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path,DateTime.Now.ToString("O")+" V232 "+reason);
+            File.WriteAllText(path,DateTime.Now.ToString("O")+" V233 "+reason);
         }
         catch { }
     }
 
-    // Only the simple emergency fallback uses native drawing.
-    internal static void DrawBackdropFor(Graphics g,Control surface,Control root)
-    {
-        using var fill=new SolidBrush(Chrome);
-        g.FillRectangle(fill,surface.ClientRectangle);
-    }
-
-    private readonly System.Windows.Forms.Timer shimmerTimer=new(){Interval=8000};
-    private Form? shimmerOwner;
-    private bool shimmerDisposed;
-    private long shimmerStart;
-    private float shimmer=-1;
-    private Rectangle mottoBounds;
-    private bool CanShimmer()=>!originalReady&&Visible&&IsHandleCreated&&!IsDisposed&&shimmerOwner!=null&&
-        shimmerOwner.WindowState!=FormWindowState.Minimized&&Form.ActiveForm==shimmerOwner&&
-        !SystemInformation.HighContrast&&SystemInformation.IsMenuAnimationEnabled;
-    private void SyncShimmer()
-    {
-        if(shimmerDisposed)return;
-        if(CanShimmer())
-        {
-            if(!shimmerTimer.Enabled){shimmerStart=Environment.TickCount64;shimmerTimer.Interval=40;shimmerTimer.Start();}
-        }
-        else
-        {
-            shimmerTimer.Stop();
-            if(shimmer>=0){shimmer=-1;Invalidate(mottoBounds);}
-        }
-    }
-    private void ShimmerTick(object? sender,EventArgs e)
-    {
-        if(!CanShimmer()){SyncShimmer();return;}
-        long elapsed=(Environment.TickCount64-shimmerStart)%8000;
-        if(elapsed<1650)
-        {
-            shimmer=(float)elapsed/1650;
-            shimmerTimer.Interval=40;
-        }
-        else
-        {
-            shimmer=-1;
-            shimmerTimer.Interval=(int)Math.Max(40,8000-elapsed);
-        }
-        if(!mottoBounds.IsEmpty)Invalidate(mottoBounds);
-    }
-    private void OwnerChanged(object? sender,EventArgs e)=>SyncShimmer();
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        shimmerOwner=FindForm();
-        if(shimmerOwner!=null){shimmerOwner.Activated+=OwnerChanged;shimmerOwner.Deactivate+=OwnerChanged;shimmerOwner.Resize+=OwnerChanged;}
-        SyncShimmer();
         SyncOriginalView();
     }
     protected override void OnHandleDestroyed(EventArgs e)
     {
         CloseOriginalView();
-        if(!shimmerDisposed)shimmerTimer.Stop();
-        if(shimmerOwner!=null){shimmerOwner.Activated-=OwnerChanged;shimmerOwner.Deactivate-=OwnerChanged;shimmerOwner.Resize-=OwnerChanged;shimmerOwner=null;}
         base.OnHandleDestroyed(e);
     }
-    protected override void OnVisibleChanged(EventArgs e){base.OnVisibleChanged(e);if(shimmerTimer!=null){SyncShimmer();SyncOriginalView();}}
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        SyncOriginalView();
+    }
     protected override void Dispose(bool disposing)
     {
-        if(disposing&&!originalDisposed){originalDisposed=true;CloseOriginalView();OriginalMaterialChanged=null;}
-        if(disposing&&!shimmerDisposed){shimmerDisposed=true;shimmerTimer.Stop();if(shimmerOwner!=null){shimmerOwner.Activated-=OwnerChanged;shimmerOwner.Deactivate-=OwnerChanged;shimmerOwner.Resize-=OwnerChanged;shimmerOwner=null;}shimmerTimer.Dispose();}
+        if(disposing&&!originalDisposed)
+        {
+            originalDisposed=true;
+            originalEnvironment=null;
+            CloseOriginalView();
+        }
         base.Dispose(disposing);
     }
 
-    private static GraphicsPath TrackedText(Graphics g,string value,Font font,float spacing,float cx,float cy)
-    {
-        using var fmt=(StringFormat)StringFormat.GenericTypographic.Clone();
-        fmt.FormatFlags|=StringFormatFlags.MeasureTrailingSpaces;
-        var path=new GraphicsPath();
-        float x=0;
-        foreach(char ch in value)
-        {
-            string glyph=ch.ToString();
-            if(!char.IsWhiteSpace(ch))path.AddString(glyph,font.FontFamily,(int)font.Style,font.Size,new PointF(x,0),fmt);
-            x+=g.MeasureString(glyph,font,PointF.Empty,fmt).Width+spacing;
-        }
-        if(path.PointCount>0)
-        {
-            var r=path.GetBounds();
-            using var matrix=new Matrix();
-            matrix.Translate(cx-r.X-r.Width/2,cy-r.Y-r.Height/2);
-            path.Transform(matrix);
-        }
-        return path;
-    }
-    private static void DrawLettering(Graphics g,GraphicsPath path,Color ink,float scale)
-    {
-        var state=g.Save();
-        g.TranslateTransform(0,.8f*scale);
-        using(var white=new SolidBrush(Color.FromArgb(158,255,255,255)))g.FillPath(white,path);
-        g.Restore(state);
-        state=g.Save();g.TranslateTransform(0,-.5f*scale);
-        using(var dark=new SolidBrush(Color.FromArgb(70,12,44,41)))g.FillPath(dark,path);
-        g.Restore(state);
-        using var fill=new SolidBrush(ink);g.FillPath(fill,path);
-    }
+    // Plain diagnostic fallback only. All branding and effects live in the original CSS.
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
         int w=ClientSize.Width,h=ClientSize.Height;
         if(w<2||h<2)return;
-        var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-        EnsureOriginal();
-        if(SystemInformation.HighContrast)
-        {
-            g.Clear(SystemColors.Window);
-            using var f=new Font("Segoe UI",22);
-            CenterText(g,"SEYVEO Browser",f,SystemColors.WindowText,w/2f,h/2f-30,w,60);
-            return;
-        }
-        Control root=this;
-        for(Control? p=Parent;p!=null;p=p.Parent)if(p is BrowserPane){root=p;break;}
-        DrawBackdropFor(g,this,root);
-        float scale=Math.Min(DeviceDpi/96f,Math.Max(.45f,h/310f));
-        float cx=w/2f,cy=h*.46f;
-        // Mobile source: 36px weight 300, .24em; Browser 1.15em/.045em;
-        // motto 12px weight 400/.10em. No manual spaces in the wordmark.
-        float d=112*scale;
-        float y=cy-35*scale;
-        if(original!=null)
-        {
-            var orb=new RectangleF(cx-d/2,cy-158*scale,d,d);
-            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-            g.DrawImage(original,orb);
-        }
-        using var brand=new Font("Segoe UI Light",36*scale,FontStyle.Regular,GraphicsUnit.Pixel);
-        using var browser=new Font("Segoe UI Light",41.4f*scale,FontStyle.Regular,GraphicsUnit.Pixel);
-        using var motto=new Font("Segoe UI",12*scale,FontStyle.Regular,GraphicsUnit.Pixel);
-        using var namePath=TrackedText(g,"SEYVEO",brand,brand.Size*.24f,cx,y);
-        using var browserPath=TrackedText(g,"Browser",browser,browser.Size*.045f,cx,y+52*scale);
-        using var mottoPath=TrackedText(g,"Pure Intelligent Performance.",motto,motto.Size*.10f,cx,y+103*scale);
-        DrawLettering(g,namePath,Color.FromArgb(23,74,70),scale);
-        DrawLettering(g,browserPath,Color.FromArgb(23,74,70),scale);
-        DrawLettering(g,mottoPath,Color.FromArgb(36,75,71),scale);
+        var g=e.Graphics;
+        bool hc=SystemInformation.HighContrast;
+        g.Clear(hc?SystemColors.Window:Chrome);
+        float scale=DeviceDpi/96f;
+        using var title=new Font("Segoe UI",22,FontStyle.Regular);
+        using var detail=new Font("Segoe UI",11,FontStyle.Regular);
+        CenterText(g,"SEYVEO Browser",title,hc?SystemColors.WindowText:Ink,w/2f,h/2f-48*scale,w,42*scale);
         if(originalError!=null)
-        {
-            using var errorFont=new Font("Segoe UI",12*scale,FontStyle.Regular,GraphicsUnit.Pixel);
-            CenterText(g,"Ошибка оригинальной заставки: "+originalError,errorFont,Color.Maroon,cx,y+135*scale,w,30*scale);
-        }
-        var m=mottoPath.GetBounds();
-        mottoBounds=Rectangle.Ceiling(RectangleF.Inflate(m,4*scale,4*scale));
-        if(shimmer>=0&&m.Width>1)
-        {
-            float width=m.Width*.46f,left=m.Left-width+(m.Width+width)*shimmer;
-            var band=new RectangleF(left,m.Top-2,width,m.Height+4);
-            var state=g.Save();
-            try
-            {
-                g.SetClip(mottoPath,CombineMode.Intersect);
-                float fade=Math.Clamp(Math.Min(shimmer/.12f,(1-shimmer)/.13f),0f,1f);
-                Color C(int a,int v)=>Color.FromArgb((int)(a*fade),v,v,Math.Min(255,v+3));
-                using var shine=new LinearGradientBrush(band,Color.Transparent,Color.Transparent,15f);
-                shine.InterpolationColors=new ColorBlend{Colors=[C(0,95),C(36,99),C(235,155),C(250,250),C(235,155),C(36,99),C(0,95)],Positions=[0f,.2f,.34f,.5f,.66f,.8f,1f]};
-                g.FillRectangle(shine,band);
-            }
-            finally{g.Restore(state);}
-        }
+            CenterText(g,"Ошибка оригинальной заставки: "+originalError,detail,hc?SystemColors.WindowText:Color.Maroon,w/2f,h/2f+8*scale,w,40*scale);
+        else if(!hc)
+            CenterText(g,"Загрузка оформления…",detail,Ink,w/2f,h/2f+8*scale,w,30*scale);
     }
 }
 
