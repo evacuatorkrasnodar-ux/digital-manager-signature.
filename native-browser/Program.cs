@@ -1525,6 +1525,7 @@ internal sealed class BrowserPane : UserControl
                 bar.Region=new Region(shape);
                 old?.Dispose();
             }
+            home.SetBackdropGeometry(dockHost.ClientSize.Height);
             dockHost.Invalidate();
             LayoutAddress();
         }
@@ -1563,7 +1564,7 @@ internal sealed class BrowserPane : UserControl
         dockHost.Paint+=(_,e)=>{if(home.Visible)home.PaintDockBackdrop(e.Graphics,dockHost.ClientSize,home.ClientSize.Height);};
         home.WallpaperChanged+=SyncDockMaterial;
         home.VisibleChanged += (_,_)=>SyncDockMaterial();
-        home.Resize+=(_,_)=>dockHost.Invalidate();
+        home.Resize+=(_,_)=>{home.SetBackdropGeometry(dockHost.ClientSize.Height);dockHost.Invalidate();};
         VisibleChanged += (_,_)=>SyncDockMaterial();
         SyncDockMaterial();
         layout.Controls.Add(dockHost, 0, 1);
@@ -2441,7 +2442,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V237";
+        Text = "SEYVEO Browser — V238";
         FormBorderStyle=FormBorderStyle.None;
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
@@ -2782,7 +2783,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.SequenceEqual(new[] { "--selftest" })) return AddressPolicy.Test() == 0 && TrackerPolicy.Test() == 0 && ShieldNoticePolicy.Test() == 0 && SearchKeyboardPolicy.Test() == 0 ? 0 : 1;
+        if (args.SequenceEqual(new[] { "--selftest" })) return AddressPolicy.Test() == 0 && TrackerPolicy.Test() == 0 && ShieldNoticePolicy.Test() == 0 && SearchKeyboardPolicy.Test() == 0 && PressedSignature.Test() ? 0 : 1;
         ApplicationConfiguration.Initialize();
         Application.Run(new BrowserWindow());
         return 0;
