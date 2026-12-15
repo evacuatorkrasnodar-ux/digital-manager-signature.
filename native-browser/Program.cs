@@ -954,7 +954,8 @@ internal sealed class BrowserPane : UserControl
     private bool protectionAvailable;
     internal void ShowProtection()
     {
-        if (closing || !ready || !protectionAvailable || navigating || showingResults ||
+        if (closing || IsDisposed) return;
+        if (!ready || !protectionAvailable || navigating || showingResults ||
             !AddressPolicy.Allowed(view.CoreWebView2.Source, out var uri))
         {
             MessageBox.Show(this, "Откройте сайт и дождитесь окончания загрузки. Если фильтрация недоступна, она не применяется.", "SEYVEO — Защита");
@@ -1315,15 +1316,33 @@ internal sealed class BrowserPane : UserControl
     {
         if (disposing && !closing)
         {
+            // V207: cancel work before releasing the browser controller and native controls.
             closing = true;
+            bool hadEngine = ready;
             ready = false;
-            HideNotice();
-            noticeTimer.Dispose();
-            addressMenu.Dispose();
+            consentGeneration++;
+            CaptionChanged = null;
+            OpenInNewTab = null;
+            EcoChanged = null;
+            BmwCleanPreferenceChanged = null;
             CancelCleanSchedule();
             CancelAutoConsent();
             CancelSearch();
+            HideNotice();
+            noticeTimer.Dispose();
+            addressMenu.Dispose();
             searchClient?.Dispose();
+            searchClient = null;
+            getEnvironment = null;
+            if (hadEngine)
+            {
+                try { view.CoreWebView2?.Stop(); }
+                catch { /* A stopped or crashed renderer may no longer be reachable. */ }
+            }
+            // The parent also disposes its children; remove this one first to release
+            // the WebView controller explicitly and avoid a second child disposal.
+            view.Parent?.Controls.Remove(view);
+            view.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -1352,6 +1371,7 @@ internal sealed class BrowserPane : UserControl
             InstallProtection(core, environment);
             core.NavigationStarting += (sender, e) =>
             {
+                if (closing || IsDisposed) { e.Cancel = true; return; }
                 if (!AddressPolicy.Allowed(e.Uri, out _))
                 {
                     e.Cancel = true;
@@ -1370,6 +1390,7 @@ internal sealed class BrowserPane : UserControl
             };
             core.NavigationCompleted += (_, e) =>
             {
+                if (closing || IsDisposed) return;
                 navigating = false;
                 pageHost = AddressPolicy.Allowed(core.Source, out var loaded) ? loaded.IdnHost.TrimEnd('.') : null;
                 EcoChanged?.Invoke();
@@ -1380,6 +1401,7 @@ internal sealed class BrowserPane : UserControl
             };
             core.SourceChanged += (_, _) =>
             {
+                if (closing || IsDisposed) return;
                 CancelCleanSchedule();
                 CancelAutoConsent();
                 consentGeneration++;
@@ -1401,7 +1423,7 @@ internal sealed class BrowserPane : UserControl
                 else if (!closing) status.Text = "Всплывающее окно заблокировано.";
             };
             core.PermissionRequested += (_, e) => { e.State = CoreWebView2PermissionState.Deny; };
-            core.DownloadStarting += (_, e) => { e.Cancel = true; status.Text = "Загрузки появятся в следующем этапе."; };
+            core.DownloadStarting += (_, e) => { e.Cancel = true; if (!closing) status.Text = "Загрузки появятся в следующем этапе."; };
             core.LaunchingExternalUriScheme += (_, e) => { e.Cancel = true; };
             // No host bridge, local privileged pages or TLS bypass. Consent uses only a fixed, user-invoked script.
             // This prototype is not a network sandbox for arbitrary sites.
@@ -1419,6 +1441,8 @@ internal sealed class BrowserPane : UserControl
         }
     }
     internal bool EngineStarted => ready;
+    internal bool EngineStarting => !closing && initializing != null;
+    internal bool SearchPending => !closing && activeSearch != null;
     private async Task NavigateSite(Uri uri)
     {
         if (closing || getEnvironment == null || initializing != null) return;
@@ -1466,6 +1490,8 @@ internal sealed class BrowserWindow : Form
     private bool closing;
     private bool ecoBusy;
     private bool autoBusy;
+    private int closedTabs;
+    private int peakTabs;
     private readonly Button consent = new() { Text = "Cookie", Width = 78, Height = 34, AccessibleName = "Настройки cookie" };
     private readonly ContextMenuStrip cookieMenu = new();
     // V201: one compact menu with independent display switches; security is not disabled.
@@ -1884,6 +1910,9 @@ internal sealed class BrowserWindow : Form
             int engines = panes.Count(p => p.EngineStarted);
             int sleeping = panes.Count(p => p.Sleeping);
             int autoEnabled = panes.Count(p => p.AutoEcoEnabled);
+            int starting = panes.Count(p => p.EngineStarting);
+            int searching = panes.Count(p => p.SearchPending);
+            int closed = closedTabs, peak = peakTabs;
             var ids = environment == null ? Array.Empty<int>() : environment.GetProcessInfos().Select(p => p.ProcessId).Distinct().ToArray();
             using var self = Process.GetCurrentProcess();
             var samples = new Dictionary<int, (long bytes, TimeSpan cpu)>();
@@ -1913,7 +1942,7 @@ internal sealed class BrowserWindow : Form
             }
             double cpu = cpuMs / Math.Max(1, watch.Elapsed.TotalMilliseconds) / Environment.ProcessorCount * 100;
             MessageBox.Show(this,
-                $"Вкладок: {panes.Length}\nЗапущенных WebView: {engines}\nСпящих WebView: {sleeping}\nРазрешён автосон: {autoEnabled}\nПроцессов измерено: {measured}/{samples.Count}\nСумма рабочих наборов RAM: {total / 1048576.0:F1} МиБ\nЧастная выделенная память: {privateBytes / 1048576.0:F1} МиБ\nCPU за интервал ~1 с: {cpu:F1}%\n\nРабочие наборы могут включать общие страницы памяти. Частная выделенная память не равна физической RAM. Поисковый сервер и загрузчик архива не входят в измерение.",
+                $"Вкладок: {panes.Length} · максимум за сеанс: {peak}\nЗакрыто вкладок за сеанс: {closed}\nЗапущенных WebView: {engines} · запуск: {starting}\nСпящих WebView: {sleeping}\nРазрешён автосон: {autoEnabled}\nАктивных запросов поиска: {searching}\nПроцессов измерено: {measured}/{samples.Count}\nСумма рабочих наборов RAM: {total / 1048576.0:F1} МиБ\nЧастная выделенная память: {privateBytes / 1048576.0:F1} МиБ\nCPU за интервал ~1 с: {cpu:F1}%\n\nРабочие наборы могут включать общие страницы памяти. Частная выделенная память не равна физической RAM. Поисковый сервер и загрузчик архива не входят в измерение.",
                 "SEYVEO — диагностика", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
@@ -1926,7 +1955,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V206";
+        Text = "SEYVEO Browser — V207";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2035,6 +2064,7 @@ internal sealed class BrowserWindow : Form
         pane.OpenInNewTab += href => AddTab(href);
         pane.EcoChanged += SyncAutoEco;
         tabs.TabPages.Add(page);
+        peakTabs = Math.Max(peakTabs, tabs.TabCount);
         tabs.SelectedTab = page;
         SyncForeground();
         SyncControls();
@@ -2045,8 +2075,11 @@ internal sealed class BrowserWindow : Form
     {
         if (closing || tabs.SelectedTab is not TabPage page) return;
         int selected = tabs.SelectedIndex;
+        // Stop foreground work immediately, before tab selection changes.
+        foreach (var pane in page.Controls.OfType<BrowserPane>()) pane.SetForeground(false);
         tabs.TabPages.Remove(page);
-        page.Dispose(); // Disposes the pane and its WebView; pending search is cancelled.
+        page.Dispose();
+        closedTabs++;
         if (tabs.TabCount == 0) AddTab();
         else tabs.SelectedIndex = Math.Min(selected, tabs.TabCount - 1);
         SyncControls();
