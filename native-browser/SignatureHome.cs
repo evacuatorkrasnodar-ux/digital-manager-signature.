@@ -108,6 +108,8 @@ internal sealed class SignatureHome : Control
     private bool originalForeground=true,originalReady,originalFailed;
     private bool originalDisposed;
     private int originalGeneration;
+    private string? originalError;
+    private const string HomeUri="https://seyveo-home.invalid/index.html";
     internal event Action? OriginalMaterialChanged;
     internal bool IsOriginalRendered()=>originalReady;
     internal void ConfigureOriginal(Func<Task<CoreWebView2Environment>> provider)
@@ -123,7 +125,7 @@ internal sealed class SignatureHome : Control
     }
     internal void ReloadOriginalFrame()
     {
-        originalFailed=false;
+        originalFailed=false;originalError=null;
         CloseOriginalView();
         SyncOriginalView();
         Invalidate();
@@ -195,17 +197,22 @@ internal sealed class SignatureHome : Control
         if(!WantsOriginal()){if(originalView!=null)CloseOriginalView();return;}
         if(originalView!=null||originalFailed)return;
         int generation=++originalGeneration;
-        var local=new WebView2{Dock=DockStyle.Fill,Visible=false,TabStop=false};
+        var local=new WebView2{Dock=DockStyle.Fill,Visible=true,TabStop=false,DefaultBackgroundColor=Chrome};
         originalView=local;
         Controls.Add(local);
         local.BringToFront();
+        string stage="HTML";
         try
         {
             string html=OriginalHtml();
+            stage="environment";
             var env=await originalEnvironment!();
             if(generation!=originalGeneration||!WantsOriginal())return;
+            stage="controller";
+            local.CreateControl();
             await local.EnsureCoreWebView2Async(env);
             if(generation!=originalGeneration||!WantsOriginal())return;
+            stage="settings";
             var core=local.CoreWebView2;
             core.Settings.AreHostObjectsAllowed=false;
             core.Settings.IsWebMessageEnabled=false;
@@ -216,11 +223,21 @@ internal sealed class SignatureHome : Control
             core.Settings.IsZoomControlEnabled=false;
             core.Settings.IsPasswordAutosaveEnabled=false;
             core.Settings.IsGeneralAutofillEnabled=false;
-            foreach(string scheme in new[]{"http://*","https://*","file://*"})
-                core.AddWebResourceRequestedFilter(scheme,CoreWebView2WebResourceContext.All);
-            core.WebResourceRequested+=(_,e)=>e.Response=env.CreateWebResourceResponse(new MemoryStream(),403,"Forbidden","Content-Type: text/plain");
+            stage="resource filters";
+            byte[] document=System.Text.Encoding.UTF8.GetBytes(html);
+            // Fulfill a single synthetic HTTPS document in memory; no DNS/server or file mapping.
+            // Every other HTTP(S) or file request is blocked. No scripts or host bridge.
+            core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested+=(_,e)=>
+            {
+                string uri=e.Request.Uri;
+                if(uri==HomeUri && e.ResourceContext==CoreWebView2WebResourceContext.Document)
+                    e.Response=env.CreateWebResourceResponse(new MemoryStream(document,false),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
+                else if(!uri.StartsWith("data:",StringComparison.OrdinalIgnoreCase))
+                    e.Response=env.CreateWebResourceResponse(new MemoryStream(),403,"Forbidden","Content-Type: text/plain");
+            };
             bool loading=true;
-            core.NavigationStarting+=(_,e)=>{if(!loading||e.Uri!="about:blank")e.Cancel=true;};
+            core.NavigationStarting+=(_,e)=>{if(!loading||e.Uri!=HomeUri)e.Cancel=true;};
             core.NewWindowRequested+=(_,e)=>e.Handled=true;
             core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
             core.DownloadStarting+=(_,e)=>e.Cancel=true;
@@ -228,19 +245,33 @@ internal sealed class SignatureHome : Control
             {
                 if(generation!=originalGeneration||!WantsOriginal())return;
                 loading=false;
-                if(!e.IsSuccess){originalFailed=true;CloseOriginalView();return;}
+                if(!e.IsSuccess){FailOriginal("navigation: "+e.WebErrorStatus);return;}
                 originalReady=true;
                 local.Visible=true;
                 local.BringToFront();
                 SyncShimmer();
                 OriginalMaterialChanged?.Invoke();
             };
-            core.NavigateToString(html);
+            stage="navigation";
+            core.Navigate(HomeUri);
         }
-        catch
+        catch(Exception ex)
         {
-            if(generation==originalGeneration){originalFailed=true;CloseOriginalView();}
+            if(generation==originalGeneration)FailOriginal(stage+": "+ex.GetType().Name+" (0x"+ex.HResult.ToString("X8")+")");
         }
+    }
+
+    private void FailOriginal(string reason)
+    {
+        originalFailed=true;originalError=reason;
+        CloseOriginalView();Invalidate();
+        try
+        {
+            string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SEYVEO","NativeBrowserV178","home-render.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path,DateTime.Now.ToString("O")+" V232 "+reason);
+        }
+        catch { }
     }
 
     // Only the simple emergency fallback uses native drawing.
@@ -382,6 +413,11 @@ internal sealed class SignatureHome : Control
         DrawLettering(g,namePath,Color.FromArgb(23,74,70),scale);
         DrawLettering(g,browserPath,Color.FromArgb(23,74,70),scale);
         DrawLettering(g,mottoPath,Color.FromArgb(36,75,71),scale);
+        if(originalError!=null)
+        {
+            using var errorFont=new Font("Segoe UI",12*scale,FontStyle.Regular,GraphicsUnit.Pixel);
+            CenterText(g,"Ошибка оригинальной заставки: "+originalError,errorFont,Color.Maroon,cx,y+135*scale,w,30*scale);
+        }
         var m=mottoPath.GetBounds();
         mottoBounds=Rectangle.Ceiling(RectangleF.Inflate(m,4*scale,4*scale));
         if(shimmer>=0&&m.Width>1)
