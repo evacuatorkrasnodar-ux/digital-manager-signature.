@@ -376,8 +376,8 @@ def ranking_selftest():
 # Only exact names and domains match; never manufacture URLs from user input.
 _REGISTERED_SITES = (
     ("https://telegram.org/", "Telegram", ("telegram", "телеграм", "telegram.org", "www.telegram.org")),
-    ("https://seyveo.com/", "SEYVEO · .com", ("seyveo", "сэйвео", "сейвео", "seyveo.com", "www.seyveo.com")),
-    ("https://seyveo.ru/", "SEYVEO · .ru", ("seyveo", "сэйвео", "сейвео", "seyveo.ru", "www.seyveo.ru")),
+    # SEYVEO domains are not published yet. Add entries only after deployment
+    # and successful HTTPS availability checks.
 )
 
 def registered_sites(query):
@@ -399,12 +399,12 @@ def merge_registered(query, rows):
 
 def registered_selftest():
     assert [r["url"] for r in registered_sites(" ТЕЛЕГРАМ ")] == ["https://telegram.org/"]
-    assert len(registered_sites("SEYVEO")) == 2
-    assert registered_sites("seyveo.ru")[0]["url"] == "https://seyveo.ru/"
+    assert registered_sites("SEYVEO") == [] and registered_sites("Сэйвео") == []
+    assert all(registered_sites(q) == [] for q in ("seyveo.ru", "seyveo.com", "www.seyveo.ru", "www.seyveo.com", "сейвео"))
     assert registered_sites("telegram.org.evil.example") == []
     assert registered_sites("telegram новости") == []
     assert registered_sites("https://telegram.org/") == []
-    assert all(not r["archive"] and r["archive_kind"] == "registered" for r in registered_sites("seyveo"))
+    assert all(not r["archive"] and r["archive_kind"] == "registered" for r in registered_sites("telegram"))
     old = os.environ.pop("SEYVEO_REGISTERED_SITES", None)
     try:
         archived = {"url":"https://telegram.org/news","archive":True}
@@ -412,7 +412,7 @@ def registered_selftest():
         rows = merge_registered("telegram", [duplicate,archived])
         assert len(rows) == 2 and rows[-1] == archived
         assert merge_registered("обычный запрос", [archived]) == [archived]
-        assert len(merge_registered("seyveo", [{"url":f"https://example.org/{i}"} for i in range(20)])) == 20
+        assert len(merge_registered("telegram", [{"url":f"https://example.org/{i}"} for i in range(20)])) == 20
         os.environ["SEYVEO_REGISTERED_SITES"] = "0"
         assert merge_registered("telegram", [archived]) == [archived]
     finally:
