@@ -82,20 +82,23 @@ def initialize(conn,base):
             conn.execute("INSERT INTO progress VALUES(1,?,?)",(offset,len(rows)))
     return conn.execute("SELECT seeded FROM progress WHERE id=1").fetchone()[0]
 
-def advance(conn,rows,offset,diagnostics):
+def advance(conn,rows,offset,diagnostics,*,target=TARGET,batch=BATCH):
     if cursor(conn)!=offset:
         raise RuntimeError("Checkpoint changed")
-    if len(rows)!=BATCH or any(not isinstance(item,dict) or item.get("row_idx")!=offset+i
+    if len(rows)!=batch or any(not isinstance(item,dict) or item.get("row_idx")!=offset+i
                               or not isinstance(item.get("row"),dict) for i,item in enumerate(rows)):
         raise ValueError("Incomplete or unexpected row sequence; checkpoint unchanged")
     with conn:
+        saved=count(conn)
         for i,item in enumerate(rows):
-            if count(conn)>=TARGET:
+            if saved>=target:
                 conn.execute("UPDATE progress SET next_offset=? WHERE id=1",(offset+i,))
                 return
             meta,_=convert(item["row"],diagnostics)
             if meta:
+                changes=conn.total_changes
                 put(conn,meta)
+                saved+=conn.total_changes-changes
         conn.execute("UPDATE progress SET next_offset=? WHERE id=1",(offset+len(rows),))
 
 def rebuild(conn,root):
@@ -127,7 +130,7 @@ def rebuild(conn,root):
             "build_ms":ms,"sample_search_ms":elapsed,"sample_query":q,"sample_results":len(found),
             "hosts":len({urlsplit(url).hostname for url, in conn.execute("SELECT url FROM captures")})}
 
-def pilot(base):
+def pilot(base,*,target=TARGET,batch=BATCH,max_requests=MAX_REQUESTS,max_bytes=MAX_BYTES,max_offset=MAX_OFFSET):
     # Keep the existing V165 directory and checkpoint, not a new empty catalog.
     root=base/"FineWebCatalogV165"
     with locked(root),closing(sqlite3.connect(root/"catalog.sqlite")) as conn:
@@ -137,19 +140,19 @@ def pilot(base):
         attempts=[]
         diagnostics=Counter()
         total=0
-        for i in range(MAX_REQUESTS):
+        for i in range(max_requests):
             offset=cursor(conn)
-            if count(conn)>=TARGET or offset>=MAX_OFFSET or total>=MAX_BYTES:
+            if count(conn)>=target or offset>=max_offset or total>=max_bytes:
                 break
             if i:
                 time.sleep(3)
             info={}
             attempts.append(info)
             try:
-                rows=fetch(offset,MAX_BYTES-total,info)
-                advance(conn,rows,offset,diagnostics)
+                rows=fetch(offset,max_bytes-total,info,batch=batch)
+                advance(conn,rows,offset,diagnostics,target=target,batch=batch)
                 info["saved_total"]=count(conn)
-                print("Saved",count(conn),"/",TARGET,flush=True)
+                print("Saved",count(conn),"/",target,flush=True)
             except (OSError,ValueError,TypeError,KeyError) as exc:
                 info["error"]=type(exc).__name__+": "+str(exc)
                 print(info["error"],flush=True)
@@ -157,9 +160,9 @@ def pilot(base):
             finally:
                 total+=info.get("received_bytes",0)
         index=rebuild(conn,root)
-        return {"dataset":DATASET,"target":TARGET,"seeded_from_v164":seeded,
+        return {"dataset":DATASET,"target":target,"seeded_from_v164":seeded,
                 "before":before,"added":count(conn)-before,"metadata_documents":count(conn),
-                "start_offset":initial_offset,"next_offset":cursor(conn),"target_reached":count(conn)>=TARGET,
+                "start_offset":initial_offset,"next_offset":cursor(conn),"target_reached":count(conn)>=target,
                 "attempts":attempts,"diagnostics":dict(diagnostics),"downloaded_body_bytes":total,
                 "catalog_bytes":(root/"catalog.sqlite").stat().st_size,"index":index,
                 "directory":str(root),"text_documents":0,"published_to_browser":False}
