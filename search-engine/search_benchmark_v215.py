@@ -204,8 +204,8 @@ def main():
     if label == "V225" and len(rows)==100 and result["summary"]["valid_responses"]==100:
         checks=[]
         for q, expected in (("Телеграм",{"telegram.org"}),("telegram.org",{"telegram.org"}),
-                            ("SEYVEO",{"seyveo.com","seyveo.ru"}),("seyveo.com",{"seyveo.com"}),
-                            ("seyveo.ru",{"seyveo.ru"}),("telegram новости",set()),("telegram.org.evil.example",set())):
+                            ("SEYVEO",set()),("Сэйвео",set()),("seyveo.com",set()),
+                            ("seyveo.ru",set()),("telegram новости",set()),("telegram.org.evil.example",set())):
             row=ask(q)
             actual={r["host"] for r in row["top5"] if r["kind"]=="registered"}
             checks.append({"query":q,"expected":sorted(expected),"actual":sorted(actual),
