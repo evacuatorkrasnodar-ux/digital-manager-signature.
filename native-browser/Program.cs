@@ -186,8 +186,13 @@ internal static class CleanPolicy
 {
     private const string CleanScript = """
         ((expected, action) => {
-          if (window.top !== window || location.href !== expected ||
-              location.origin !== "https://www.bmw.ru") return "unsupported";
+          if (window.top !== window || location.href !== expected) return "unsupported";
+          const rules = {
+            "https://www.bmw.ru": { button: "принять", phrases: ["мы используем файлы cookie", "оставаясь на этом сайте", "третьим лицам", "читать полностью"] },
+            "https://shop.bmw.ru": { button: "продолжить", phrases: ["мы используем cookie", "на сайте shop.bmw.ru используются cookie-файлы", "вы не возражаете против", "подробнее о cookie-файлах"] }
+          };
+          const rule = rules[location.origin];
+          if (!rule) return "unsupported";
           const marker = "data-seyveo-clean-bmw-v191";
           const id = "seyveo-clean-bmw-v191";
           const marked = document.querySelectorAll("[" + marker + "]");
@@ -209,17 +214,14 @@ internal static class CleanPolicy
               getComputedStyle(el).visibility === "visible" &&
               getComputedStyle(el).display !== "none";
           const accepts = buttons.filter(b => visible(b) &&
-              norm(b.innerText || b.value) === "принять");
+              norm(b.innerText || b.value) === rule.button);
           if (accepts.length !== 1) return "unknown";
           let el = accepts[0].parentElement;
           let candidate = null;
           for (let depth = 0; el && depth < 10 && el !== document.body && el !== document.documentElement; depth++, el = el.parentElement) {
             const t = norm(el.innerText);
             if (t.length < 160 || t.length > 1500 ||
-                !t.includes("мы используем файлы cookie") ||
-                !t.includes("оставаясь на этом сайте") ||
-                !t.includes("третьим лицам") ||
-                !t.includes("читать полностью")) continue;
+                !rule.phrases.every(p => t.includes(p))) continue;
             const controls = el.querySelectorAll('button,[role="button"],input,select,textarea');
             if (controls.length !== 1 || controls[0] !== accepts[0]) continue;
             const r = el.getBoundingClientRect();
@@ -244,6 +246,8 @@ internal static class CleanPolicy
           return "unknown";
         })
         """;
+    internal static bool Supports(Uri uri) =>
+        uri.GetLeftPart(UriPartial.Authority) is "https://www.bmw.ru" or "https://shop.bmw.ru";
     internal static string Build(string expected, bool restore) =>
         CleanScript + "(" + JsonSerializer.Serialize(expected) + "," +
         JsonSerializer.Serialize(restore ? "restore" : "hide") + ")";
@@ -285,7 +289,7 @@ internal sealed class BrowserPane : UserControl
         string expected;
         try { expected = view.CoreWebView2.Source; }
         catch { return; }
-        if (!AddressPolicy.Allowed(expected, out var u) || u.GetLeftPart(UriPartial.Authority) != "https://www.bmw.ru") return;
+        if (!AddressPolicy.Allowed(expected, out var u) || !CleanPolicy.Supports(u)) return;
         long generation = consentGeneration;
         var owner = new CancellationTokenSource();
         cleanSchedule = owner;
@@ -496,13 +500,13 @@ internal sealed class BrowserPane : UserControl
             string expected = view.CoreWebView2.Source;
             long generation = consentGeneration;
             if (!ConsentCurrent(expected, generation)) return;
-            if (new Uri(expected).GetLeftPart(UriPartial.Authority) != "https://www.bmw.ru")
+            if (!CleanPolicy.Supports(new Uri(expected)))
             {
-                MessageBox.Show(this, "Пробное сворачивание пока доступно только на www.bmw.ru.", "SEYVEO Shield Clean");
+                MessageBox.Show(this, "Сворачивание пока доступно на www.bmw.ru и shop.bmw.ru.", "SEYVEO Shield Clean");
                 return;
             }
             if (!restore && MessageBox.Show(this,
-                "Свернуть уведомление BMW и запомнить выбор для всех страниц www.bmw.ru? Это только визуальное скрытие, не отказ от cookie. Сайт считает дальнейшее использование согласием. Отменить можно в меню Cookie.",
+                "Свернуть уведомление BMW и запомнить выбор для www.bmw.ru и shop.bmw.ru? Это только визуальное скрытие, не отказ от cookie. Сайт считает дальнейшее использование согласием. Отменить можно в меню Cookie.",
                 "SEYVEO Shield Clean", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
             if (!ConsentCurrent(expected, generation)) return;
             autoConsentHandled = generation;
@@ -1087,7 +1091,7 @@ internal sealed class BrowserWindow : Form
     private readonly ToolStripMenuItem bmwCleanItem = new("Автосворачивание BMW (визуально)");
     private static string BmwCleanPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "SEYVEO", "NativeBrowserV178", "bmw-clean-preference.txt");
+        "SEYVEO", "NativeBrowserV178", "bmw-clean-v194-preference.txt");
     private static bool LoadBmwClean()
     {
         try
@@ -1115,7 +1119,7 @@ internal sealed class BrowserWindow : Form
     private void ToggleBmwClean()
     {
         if (bmwClean) { SetBmwClean(false); return; }
-        if (MessageBox.Show(this, "Сворачивать баннеры www.bmw.ru при переходах? Это только внешний вид, не отказ от cookie. Сайт считает дальнейшее использование согласием.",
+        if (MessageBox.Show(this, "Сворачивать баннеры www.bmw.ru и shop.bmw.ru при переходах? Это только внешний вид, не отказ от cookie. Сайт считает дальнейшее использование согласием.",
             "SEYVEO Shield Clean", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == DialogResult.OK)
             SetBmwClean(true);
     }
@@ -1283,7 +1287,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V193";
+        Text = "SEYVEO Browser — V194";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
