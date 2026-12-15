@@ -1227,6 +1227,29 @@ internal sealed class BrowserPane : UserControl
     private bool started;
     private bool closing;
     internal event Action<string>? CaptionChanged;
+    internal event Action? TabMaterialChanged;
+    private string? signatureSiteHost;
+    private void SetSignatureSite(string? url)
+    {
+        string? host = AddressPolicy.Allowed(url ?? "", out var u) ? u.IdnHost.TrimEnd('.').ToLowerInvariant() : null;
+        if (signatureSiteHost == host) return;
+        signatureSiteHost = host;
+        TabMaterialChanged?.Invoke();
+    }
+    // V221: exact site families from the original browser glass palette.
+    // The title and page scripts never choose the color.
+    internal Color? SignatureSiteTint()
+    {
+        if (showingResults || signatureSiteHost == null) return null;
+        string host=signatureSiteHost;
+        bool Is(string domain) => host==domain || host.EndsWith("."+domain,StringComparison.Ordinal);
+        if (Is("youtube.com") || Is("youtu.be")) return Color.FromArgb(100,25,35);
+        if (Is("wikipedia.org")) return Color.FromArgb(18,22,27);
+        if (Is("habr.com")) return Color.FromArgb(19,60,55);
+        if (Is("ya.ru") || Is("yandex.ru") || Is("yandex.com") || Is("yandex.kz") || Is("yandex.by"))
+            return Color.FromArgb(201,217,220);
+        return null;
+    }
     internal event Action<string>? OpenInNewTab;
     private void UpdateCaption(string text)
     {
@@ -1301,7 +1324,8 @@ internal sealed class BrowserPane : UserControl
         CancelSearch();
         showingResults = false;
         EcoChanged?.Invoke();
-        if (ready && !closing) UpdateCaption(view.CoreWebView2.DocumentTitle);
+        if (ready && !closing) { SetSignatureSite(view.CoreWebView2.Source); UpdateCaption(view.CoreWebView2.DocumentTitle); }
+        TabMaterialChanged?.Invoke();
         searchResults.Visible = false;
         home.Visible = !ready;
         view.Visible = ready && foreground;
@@ -1315,6 +1339,7 @@ internal sealed class BrowserPane : UserControl
         CancelCleanSchedule();
         CancelAutoConsent();
         showingResults = true;
+        TabMaterialChanged?.Invoke();
         if (autoEco) SetAutoEco(false);
         view.Visible = false;
         home.Visible = false;
@@ -1597,6 +1622,7 @@ internal sealed class BrowserPane : UserControl
             ready = false;
             consentGeneration++;
             CaptionChanged = null;
+            TabMaterialChanged = null;
             OpenInNewTab = null;
             EcoChanged = null;
             BmwCleanPreferenceChanged = null;
@@ -1671,6 +1697,7 @@ internal sealed class BrowserPane : UserControl
                 if (closing || IsDisposed) return;
                 navigating = false;
                 pageHost = AddressPolicy.Allowed(core.Source, out var loaded) ? loaded.IdnHost.TrimEnd('.') : null;
+                SetSignatureSite(core.Source);
                 EcoChanged?.Invoke();
                 if (!showingResults) status.Text = e.IsSuccess ? "Страница загружена." : "Ошибка загрузки: " + e.WebErrorStatus;
                 SyncButtons();
@@ -1685,6 +1712,7 @@ internal sealed class BrowserPane : UserControl
                 consentGeneration++;
                 if (!navigating) { ResetNotice(); noticePageReady = true; }
                 if (autoEco) SetAutoEco(false);
+                SetSignatureSite(core.Source);
                 if (!showingResults && AddressPolicy.Allowed(core.Source, out _)) address.Text = core.Source;
                 if (!navigating) { ScheduleAutoConsent(); ScheduleClean(); }
             };
@@ -2310,7 +2338,7 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
-        Text = "SEYVEO Browser — V220";
+        Text = "SEYVEO Browser — V221";
         Size = new Size(1200, 800);
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -2424,6 +2452,10 @@ internal sealed class BrowserWindow : Form
         // V206: show the native search shell without waiting for WebView2.
         Shown += (_, _) => AddTab();
     }
+    private static Color MixTab(Color a,Color b,float t) => Color.FromArgb(
+        (int)Math.Round(a.R+(b.R-a.R)*t),
+        (int)Math.Round(a.G+(b.G-a.G)*t),
+        (int)Math.Round(a.B+(b.B-a.B)*t));
     private void PaintSignatureTab(DrawItemEventArgs e)
     {
         if (e.Index < 0 || e.Index >= tabs.TabCount) return;
@@ -2431,19 +2463,46 @@ internal sealed class BrowserWindow : Form
         bool hc = SystemInformation.HighContrast;
         var bounds = tabs.GetTabRect(e.Index);
         using var baseFill = new SolidBrush(hc ? SystemColors.Window : SignatureHome.Chrome);
-        e.Graphics.FillRectangle(baseFill, bounds);
-        var r = RectangleF.Inflate(bounds, -2,-3);
-        if (r.Width < 4 || r.Height < 4) return;
-        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        using var shape = SignatureHome.Capsule(r);
-        using var fill = new SolidBrush(hc ? (selected ? SystemColors.Highlight : SystemColors.Window) : selected ? Color.White : Color.FromArgb(230,240,237));
-        e.Graphics.FillPath(fill,shape);
-        var textBounds = Rectangle.Round(RectangleF.Inflate(r,-10,0));
+        e.Graphics.FillRectangle(baseFill,bounds);
+        var r = RectangleF.Inflate(bounds,-3,-3);
+        if (r.Width<6 || r.Height<6) return;
+        float dpi=DeviceDpi/96f;
+        float radius=Math.Min(11*dpi,Math.Min(r.Width,r.Height)/2f);
+        e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        using var shape=new System.Drawing.Drawing2D.GraphicsPath();
+        float d=radius*2;
+        shape.AddArc(r.Left,r.Top,d,d,180,90);
+        shape.AddArc(r.Right-d,r.Top,d,d,270,90);
+        shape.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);
+        shape.AddArc(r.Left,r.Bottom-d,d,d,90,90);
+        shape.CloseFigure();
+        var tint=tabs.TabPages[e.Index].Controls.OfType<BrowserPane>().FirstOrDefault()?.SignatureSiteTint();
+        Color baseColor=tint ?? (selected ? Color.FromArgb(250,253,252) : Color.FromArgb(230,239,236));
+        if (tint.HasValue && !selected)
+            baseColor=MixTab(baseColor,SignatureHome.Chrome,.16f);
+        Color top=MixTab(baseColor,Color.White,selected ? .16f : .10f);
+        Color bottom=MixTab(baseColor,Color.Black,tint.HasValue ? .06f : 0f);
+        Color ink=baseColor.GetBrightness()<.43f?Color.FromArgb(250,253,252):SignatureHome.Ink;
+        if (hc)
+        {
+            top=bottom=selected?SystemColors.Highlight:SystemColors.Window;
+            ink=selected?SystemColors.HighlightText:SystemColors.WindowText;
+        }
+        using var glass=new System.Drawing.Drawing2D.LinearGradientBrush(r,top,bottom,90f);
+        e.Graphics.FillPath(glass,shape);
+        using var edge=new Pen(hc?ink:MixTab(baseColor,Color.White,tint.HasValue ? .25f : .04f),Math.Max(1f,dpi));
+        e.Graphics.DrawPath(edge,shape);
+        // Flat polished glass: restrained inner highlight, no LED or outer glow.
+        if (!hc)
+        {
+            using var highlight=new Pen(Color.FromArgb(selected?88:46,255,255,255),Math.Max(1f,dpi));
+            e.Graphics.DrawLine(highlight,r.Left+radius,r.Top+1,r.Right-radius,r.Top+1);
+        }
+        var textBounds=Rectangle.Round(RectangleF.Inflate(r,-9*dpi,0));
         using var tabFont=new Font("Segoe UI",11*SignatureHome.VisualScale(ClientSize.Width,ClientSize.Height,DeviceDpi));
-        TextRenderer.DrawText(e.Graphics,tabs.TabPages[e.Index].Text,tabFont,textBounds,
-            hc ? (selected ? SystemColors.HighlightText : SystemColors.WindowText) : SignatureHome.Ink,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
-        if ((e.State & DrawItemState.Focus) != 0) e.DrawFocusRectangle();
+        TextRenderer.DrawText(e.Graphics,tabs.TabPages[e.Index].Text,tabFont,textBounds,ink,
+            TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+        if ((e.State & DrawItemState.Focus)!=0) e.DrawFocusRectangle();
     }
     private async Task<CoreWebView2Environment> GetEnvironmentAsync()
     {
@@ -2490,6 +2549,7 @@ internal sealed class BrowserWindow : Form
         pane.RutubeCleanPreferenceChanged += SetRutubeClean;
         page.Controls.Add(pane);
         pane.CaptionChanged += caption => { if (!page.IsDisposed) { page.Text = caption; tabs.Invalidate(); } };
+        pane.TabMaterialChanged += () => { if (!page.IsDisposed && !tabs.IsDisposed) tabs.Invalidate(); };
         pane.BrowserMenuRequested += ShowSignatureMenu;
         pane.OpenInNewTab += href => AddTab(href);
         pane.EcoChanged += SyncAutoEco;
