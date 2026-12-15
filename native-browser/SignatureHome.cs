@@ -65,7 +65,7 @@ internal sealed class SignatureHome : Control
         {
             wave.StartFigure();
             wave.AddBezier(-w*.1f,h*1.02f,w*.25f,h*.89f,w*.64f,h*.75f,w*1.08f,h*.68f);
-            wave.AddLine(w*1.08f,h*1.1f); wave.AddLine(-w*.1f,h*1.1f); wave.CloseFigure();
+            wave.AddLine(w*1.08f,h*.68f,w*1.08f,h*1.1f); wave.AddLine(w*1.08f,h*1.1f,-w*.1f,h*1.1f); wave.CloseFigure();
             using var wash = new SolidBrush(Color.FromArgb(82,255,255,255));
             using var line = new Pen(Color.FromArgb(145,255,255,255),1f);
             g.FillPath(wash,wave); g.DrawPath(line,wave);
