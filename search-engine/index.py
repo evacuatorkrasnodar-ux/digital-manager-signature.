@@ -246,7 +246,7 @@ def rank_mode(db):
         return "legacy"
 
 
-def search(db, query, limit=20):
+def search(db, query, limit=20, *, read_only=False):
     original = list(dict.fromkeys(_words(query[:400])))
     terms = [t for t in original if t not in _QUERY_FILLERS][:12] or original[:12]
     if not terms:
@@ -261,7 +261,12 @@ def search(db, query, limit=20):
             parts = ['"' + t + '"*' for t in variants]
             groups.append(parts[0] if len(parts)==1 else '('+' OR '.join(parts)+')')
         return operator.join(groups)
-    with closing(sqlite3.connect(db)) as conn, conn:
+    if read_only:
+        from pathlib import Path
+        connection = sqlite3.connect(Path(db).resolve().as_uri() + '?mode=ro', uri=True)
+    else:
+        connection = sqlite3.connect(db)
+    with closing(connection) as conn, conn:
         has_meta = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='page_meta'").fetchone()
         stamp = "m.fetched_at" if has_meta else "NULL"
         archived = "m.archive" if has_meta and "archive" in {row[1] for row in conn.execute("PRAGMA table_info(page_meta)")} else "NULL"
