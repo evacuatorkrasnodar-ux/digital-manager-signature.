@@ -362,6 +362,8 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
  // Each part is a closed mesh: front curved shell, back curved shell and
  // seven cross-sections of a rounded sidewall. Shared vertices give continuous
  // lighting. The stationary S has no morph targets.
+ // V93: one continuous inner surface across the jade and optical channels.
+ const innerDepth=.942;
  function build(part){
   const rows=sectionRows(part),H=rows.length,base=[],rowIndices=[];
   for(let i=0;i<H;i++){
@@ -405,12 +407,7 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   // Fine polished edge relief: leave the large curved face and
   // its projected silhouette intact. The small recess at the seam
   // reduces the exposed wall height instead of adding a thick rim.
-  // Give the jade lip a slightly deeper, broader roll without changing its outline.
-  // Lower platinum roll: longer transition into the existing crown,
-  // with the same lip height and the same silhouette.
-  // Narrow only the lower platinum bevel; keep its lip height and crown.
-  // Match the jade S to the delicate lower platinum lip.
-  // A little more roll on the jade lip, without shifting its contour.
+  // Only the two porcelain petals carry a raised shoulder.
   const shoulderWidth=part===0?5:part===1?38:40;
   const crownHeight=part===0?.003:part===1?.027:.018;
   // Reduce the lower lip relief as well as its width, avoiding a steep bright ridge.
@@ -491,7 +488,10 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
    for(let k=0;k<N;k++){
     const p=points[k],f=projected(p,1),b=projected(p,.932);
     // Fade the shoulder into the spherical rim and the pointed ends.
-    f[2]-=shoulderDepth[k]*smooth(f[2]/.32)*(part===2?smooth((sphereY+ry-p[1])/75):1)*(part===2&&amount<0?1+amount:1);
+    if(part===0){
+     f[2]*=innerDepth;
+     b[2]*=innerDepth;
+    }else f[2]-=shoulderDepth[k]*smooth(f[2]/.32)*(part===2?smooth((sphereY+ry-p[1])/75):1)*(part===2&&amount<0?1+amount:1);
     front.push(f);back.push(b);out.push(...f);
    }
    for(const p of back)out.push(...p);
@@ -521,6 +521,11 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
    for(let k=0;k<N;k++){
     const px=pos.getX(k),py=pos.getY(k);
     const z=Math.sqrt(Math.max(0,1-px*px-py*py));
+    if(part===0){
+     const nz=z/innerDepth,len=Math.hypot(px,py,nz)||1;
+     normal.setXYZ(k,px/len,py/len,nz/len);
+     continue;
+    }
     const t=clamp(z/.32,0,1),fade=smooth(t),fp=6*t*(1-t)/.32;
     const u=clamp(shoulderDistance[k]/shoulderWidth,0,1);
     const relief=part===2&&amount<0?1+amount:1;
@@ -848,7 +853,9 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
  svSeamTexture.minFilter=svSeamTexture.magFilter=T.NearestFilter;
  svSeamTexture.generateMipmaps=false;svSeamTexture.needsUpdate=true;
  const svSeamUniform={value:svSeamTexture};
+ const innerClose={value:0};
  const velvetRestGLSL=`
+ uniform float svInnerClose;
  uniform sampler2D svSeamTable;
  vec2 svReadSeam(float ix,float row){
   vec4 q=texture2D(svSeamTable,vec2((ix+.5)/512.0,row));
@@ -973,11 +980,7 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   return svFitToRadiance(rgb);
  }
  vec3 svVelvetGlassRest(vec3 localPos){
-  // V91: share a projected lighting normal across the lower right
-  // glass / jade join. Physical mesh depth still drives live reflections.
-  vec3 projectedNormal=vec3(localPos.xy,sqrt(max(0.0,1.0-dot(localPos.xy,localPos.xy))));
-  float rightBend=smoothstep(.15,.43,localPos.x)*smoothstep(-.03,.22,-localPos.y);
-  vec3 n=mix(normalize(localPos),projectedNormal,rightBend);
+  vec3 n=vec3(localPos.xy,sqrt(max(0.0,1.0-dot(localPos.xy,localPos.xy))));
   vec2 keyDelta=(n.xy-vec2(-.56,.54))/vec2(.34,.38);
   float key=exp(-dot(keyDelta,keyDelta));
   float soft=pow(max(dot(n,normalize(vec3(-.42,.26,.87))),0.0),2.6);
@@ -989,11 +992,6 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   float seamShadow=fade*(.53*exp(-rightGap/.075)+.22*exp(-leftGap/.052));
   vec3 body=vec3(.024,.105,.093)+vec3(.17,.33,.31)*key+vec3(.010,.060,.053)*soft+vec3(.030,.120,.105)*lower;
   vec3 fallback=body*(1.0-clamp(seamShadow,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
-  // The fitted pigment stays; strengthen the soft optical occlusion at
-  // the actual ceramic seam, and a single broad satin studio reflection.
-  vec2 axis=n.xy-vec2(-.613,.561);
-  vec2 gleamDelta=vec2(.88*axis.x-.475*axis.y,.475*axis.x+.88*axis.y)/vec2(.049,.126);
-  float gleam=exp(-dot(gleamDelta,gleamDelta));
   vec3 fitted=svReferenceRadiance(localPos,0);
   // Stronger soft contact shadow beneath the upper porcelain wing.
   // Reference seam samples: retain center pigment, deepen only the right glass lip.
@@ -1002,9 +1000,6 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   // A narrower luminous core and darker surroundings mimic satin glass, not a flat glow.
   vec2 broadDelta=(n.xy-vec2(-.57,.57))/vec2(.33,.35);
   fitted*=mix(vec3(1.0),vec3(.46,.79,.76),exp(-dot(broadDelta,broadDelta)));
-  // Keep the upper highlight teal rather than milky-white; lift the lower curve.
-  // Match the brighter, tighter upper reflection and the deeper lower glass.
-  fitted+=vec3(.015,1.55,1.08)*gleam*fade;
   vec2 lowGlint=(n.xy-vec2(.535,-.535))/vec2(.088,.185);
   fitted+=vec3(.004,.086,.065)*lower*fade+vec3(.013,.054,.044)*exp(-dot(lowGlint,lowGlint))*fade;
   vec2 bounce=n.xy-vec2(-.29,-.075);
@@ -1013,7 +1008,29 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   // Keep the soft shadow at the bottom of the recess continuous.
   float lowShade=exp(-pow(abs(n.y+.51)/.22,2.0));
   fitted*=1.0-.21*lowShade*exp(-rightGap/.075);
-  return mix(fallback,fitted,.94*smoothstep(.02,.17,abs(n.z)));
+  vec3 rest=mix(fallback,fitted,.94*smoothstep(.02,.17,abs(n.z)));
+  // A single studio reflection in sphere coordinates. Do not bend it
+  // around the cutout. The pearl casts its shadow onto the inner surface.
+  float crown=smoothstep(.095,.46,n.y);
+  vec2 lightUV=n.xy-vec2(-.628,.554);
+  float crossLight=dot(lightUV,vec2(.872,-.49));
+  float alongLight=dot(lightUV,vec2(.49,.872));
+  vec2 panel=vec2(crossLight/.031,alongLight/.107);
+  vec2 spread=vec2(crossLight/.212,alongLight/.296);
+  float wash=exp(-dot(spread,spread));
+  float strip=exp(-dot(panel,panel));
+  float reflected=exp(-pow(abs(crossLight+.027)/.016,2.0)-pow(abs(alongLight-.033)/.115,2.0));
+
+  vec3 jadeBase=vec3(.075,.410,.370)+vec3(.043,.090,.083)*n.z;
+  jadeBase+=vec3(.28,.335,.304)*wash+vec3(.32,.180,.175)*strip+vec3(.108,.076,.073)*reflected;
+  // The lower petal retreats to the silhouette during the Care transition.
+  // Fade its imprint out of the rest field as the interior is revealed.
+  float closed=smoothstep(0.0,1.0,svInnerClose);
+  jadeBase+=closed*vec3(.096,.186,.166)*lower;
+  float movingGap=abs(mix(seam.x,-sqrt(max(0.0,1.0-n.y*n.y)),svInnerClose)-localPos.x);
+  float movingShadow=.30*(1.0-closed)*exp(-movingGap/.041)+.42*exp(-rightGap/.065);
+  jadeBase*=1.0-movingShadow;
+  return mix(rest,svFitToRadiance(jadeBase),mix(crown,1.0,closed));
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
   vec3 n=normalize(localPos);
@@ -1120,6 +1137,7 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
  glass.onBeforeCompile=shader=>{
   originalGlassCompile(shader);
   shader.uniforms.svSeamTable=svSeamUniform;
+  shader.uniforms.svInnerClose=innerClose;
   shader.fragmentShader=velvetRestGLSL+'\n'+shader.fragmentShader;
   // Three r160 chooses its transmission mip level as log2(textureWidth)
   // times roughness. In normalized coordinates that changes the apparent
@@ -1186,8 +1204,8 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
    // Quiet internal light remains visible in the actual glass at rest.
    outgoingLight+=vec3(.013,.051,.044)*pow(clamp(svFrostV,0.0,1.0),1.25);
    // Match the jade field before the existing voice/music effect is applied.
-   outgoingLight=mix(svVelvetGlassRest(svLocal),outgoingLight,0.025);
-   outgoingLight*=1.0-.09*clamp(svContactV,0.0,1.0);
+   outgoingLight=mix(svVelvetGlassRest(svLocal),outgoingLight,0.025*(1.0-smoothstep(.12,.43,svLocal.y)));
+   outgoingLight*=1.0-.09*clamp(svContactV,0.0,1.0)*(1.0-smoothstep(.12,.43,svLocal.y));
    vec3 svQuietGlass=outgoingLight;
    if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
    float svLiveMask=pow(clamp(svFrostV,0.0,1.0),0.55);
@@ -1301,6 +1319,7 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
    shader.uniforms.svStudioUltra=studioUltraAmount;
    shader.fragmentShader='varying vec3 svVelvetPos;\nvarying vec3 svVelvetBase;\nuniform float svStudioUltra;\n'+shader.fragmentShader;
    shader.uniforms.svSeamTable=svSeamUniform;
+  shader.uniforms.svInnerClose=innerClose;
    const jadeMatter=kind==='jade';
    if(!jadeMatter)shader.fragmentShader=velvetRestGLSL+'\n'+shader.fragmentShader;
    if(jadeMatter){
@@ -1370,7 +1389,7 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
     'float svStudioRound=smoothstep(0.0,0.80,abs(svStudioN.z));\n'+
     'float svStudioShape=(0.72+0.46*svStudioFace)*(0.88+0.12*svStudioRound);\n'+
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
-    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.025);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
+    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.025*(1.0-smoothstep(.12,.43,svVelvetPos.y)));\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
   material.customProgramCacheKey=()=> 'signature-silver-mint-premium-v20-'+kind+'-'+priorKey;
  }
@@ -1408,16 +1427,8 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
     const sealedX=clamp(x+extend,sphereX-span,sphereX+span);
     const px=(sealedX-sphereX)/rx;
     const z=Math.sqrt(Math.max(0,1-px*px-py*py));
-    // A continuous convex glass surface with real depth. Its normal is
-    // the gradient of the ellipsoid, not the normal of the old sphere.
-    // The solid shoulder stays above this surface even at its cut edge.
-    // Reduce exposed cut-wall depth while keeping the channel recessed.
-    // For z>0 the highest shoulder recess is .008*smooth(z/.32).
-    // Since smooth(z/.32)/z <= 3.515625, a .038*z recess
-    // remains below the stationary jade lip even at the polar taper.
-    // R150: deepen only the optical channel. Keep the approved planar
-    // contours, solid shoulders and backing sphere exactly as they are.
-    const depthScale=.942;
+    // Same depth and normal field as the green interior.
+    const depthScale=innerDepth;
     ids.push(points.length/3);points.push(px,py,z*depthScale);
     const nz=z/depthScale,nl=Math.hypot(px,py,nz)||1;
     normals.push(px/nl,py/nl,nz/nl);
@@ -1484,8 +1495,8 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
     const p=[],n=[];
     for(let i=0;i<points.length;i+=3){
      const x=points[i]*(1-close)+folded[i]*close,y=points[i+1];
-     const z=Math.sqrt(Math.max(0,1-x*x-y*y)),nz=z/.942,l=Math.hypot(x,y,nz)||1;
-     p.push(x,y,z*.942);n.push(x/l,y/l,nz/l);
+     const z=Math.sqrt(Math.max(0,1-x*x-y*y)),nz=z/innerDepth,l=Math.hypot(x,y,nz)||1;
+     p.push(x,y,z*innerDepth);n.push(x/l,y/l,nz/l);
     }
     g.morphAttributes.position.push(new T.Float32BufferAttribute(p,3));
     g.morphAttributes.normal.push(new T.Float32BufferAttribute(n,3));
@@ -2610,6 +2621,7 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
      if(order[i]>=0)weights[order[i]]=scale*(1-f);
      weights[order[i+1]]=scale*f;
     };
+    innerClose.value=careClose;
     blendCare(shells[0].morphTargetInfluences,careClose,[-1,1,2,3,0]);
     shells[1].morphTargetInfluences[1]=careClose;
     // Piecewise spherical samples for the lower wing only, in both directions.
