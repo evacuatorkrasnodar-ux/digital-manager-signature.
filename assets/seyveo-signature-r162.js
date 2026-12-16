@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-premium-v108-soft-breath',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-premium-v109-home',ownScript.src).href;
 const SEYVEO_POLISH_MODE=false; // Home uses normal breathing, turns and audio reactions.
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
@@ -105,12 +105,12 @@ function chatPresence(c,p){if(c!==chatCanvas)return;
  if(['listening','thinking','speaking'].includes(p)){chatPhase=p;chatUntil=performance.now()+72000;}else if(['end','stop','listening-end'].includes(p)){chatPhase='';chatUntil=0;}else if(p==='ack'||p==='text')pulse();
  wake();
 }
-function visible(el){
+function visibleRect(el){
  if(!el?.isConnected||!el.getClientRects().length)return false;
  const w=el.ownerDocument.defaultView,b=el.getBoundingClientRect();
  if(b.width<2||b.height<2||b.bottom<=0||b.right<=0||b.top>=w.innerHeight||b.left>=w.innerWidth)return false;
  for(let n=el;n;){if(n.hidden)return false;const c=w.getComputedStyle(n);if(c.display==='none'||c.visibility==='hidden'||(Number(c.opacity)===0&&!(n===el&&el.tagName==='CANVAS'&&!el.hasAttribute('data-signature-painted'))))return false;const root=n.getRootNode();n=n.parentElement||(root.host||null);}
- return true;
+ return b;
 }
 function getLab(){const d=document.getElementById('svSoundLabDialog');return d?.querySelector('#svSoundLabFrame')?.shadowRoot||null;}
 function mountAll(){
@@ -241,7 +241,7 @@ function moveDock(dock,active,animate){
  // then fade in the existing miniature, overlapping the shell's final motion.
  setDockProgress(dock,begin,active?0:beginAlpha);
  const start=performance.now();
- const shellMs=active?1100:420;
+ const shellMs=active?420:360;
  const revealDelay=160,revealMs=340;
  const duration=active?shellMs:Math.max(shellMs,revealDelay+revealMs);
  const smooth=t=>t*t*(3-2*t);
@@ -312,7 +312,7 @@ function beginHomeFlight(from,to,landing){
  wrapper.dataset.seyveoHomeFlight='';
  wrapper.style.cssText='position:fixed;pointer-events:none;z-index:2147483000;left:'+(tx-size/2)+'px;top:'+(ty-size/2)+'px;width:'+size+'px;height:'+size+'px;transform-origin:center;will-change:transform;isolation:isolate;contain:paint;overflow:hidden;';
  c.style.cssText='position:absolute!important;inset:0!important;margin:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important;display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;pointer-events:none!important;object-fit:contain!important;';
- const duration=1540;
+ const duration=580;
  const f={wrapper,c,target,parent,next,originalStyle,animation:null,timer:0};
  homeFlight=f;homeRoot.classList.add('sv-r162-home-flight');
  wrapper.append(c);document.body.append(wrapper);
@@ -394,15 +394,18 @@ function collect(){
  if(chatCanvas&&!chatCanvas.isConnected){chatCanvas=null;chatPhase='';chatUntil=0;}
  let canvases=[];
  const watchCanvas=document.querySelector('#svWatchGallery[open] .sw-stage > canvas.sw-native-signature');
- if(watchCanvas){if(visible(watchCanvas))canvases.push(watchCanvas);}
+ if(watchCanvas)canvases.push(watchCanvas);
  else if(chatOpen){if(chatCanvas)canvases.push(chatCanvas);}
  else if(labDialog?.open&&lab){canvases.push(...lab.querySelectorAll('canvas[data-seyveo-signature]'));const hero=lab.querySelector('canvas#orb');if(hero)canvases.push(hero);}
  else canvases.push(...document.querySelectorAll('canvas[data-seyveo-signature]'));
  // The dock is its own presentation target even when the route owns a separate dialog.
  const dockMini=dockPresentation?.mode==='dock'?dockPresentation.mini:null;
- if(dockMini&&visible(dockMini))canvases.push(dockMini);
- const result=[...new Set(canvases)].filter(c=>c!==homeFlight?.c&&!(homeMode&&c.dataset.seyveoSignature==='dock')&&visible(c)).map(c=>{
-  const b=c.getBoundingClientRect(),dpr=surfaceDensity(b.width,b.height,c.ownerDocument.defaultView.devicePixelRatio);
+ if(dockMini)canvases.push(dockMini);
+ const result=[];
+ for(const c of new Set(canvases)){
+  if(c===homeFlight?.c||(homeMode&&c.dataset.seyveoSignature==='dock'))continue;
+  const b=visibleRect(c);if(!b)continue;
+  const dpr=surfaceDensity(b.width,b.height,c.ownerDocument.defaultView.devicePixelRatio);
   const labHero=c.id==='orb'&&c.getRootNode()!==document;
   const w=Math.max(1,Math.min(surfaceCap,Math.round(b.width*dpr))),h=Math.max(1,Math.min(surfaceCap,Math.round(b.height*dpr)));
   // Restore the pre-transfer Sound Lab paintOrb/paintLab composition.
@@ -413,8 +416,8 @@ function collect(){
   const side=Math.max(1,Math.min(w,h,Math.round(cssSide*dpr)));
   // Same floating hero composition as Auto in every Sound Lab environment.
   const x=Math.floor((w-side)/2),y=Math.round(h*(labHero ? (compactShowroom ? .45 : .38) : .5)-side/2);
-  return {c,w,h,side,cssSide,x,y};
- });
+  result.push({c,w,h,side,cssSide,x,y});
+ }
  if(homeFlight)result.push(homeFlight.target);
  return result;
 }
@@ -532,7 +535,21 @@ function sample(){
  if(state==='music'&&!spectrum)energy=.35;
  return {state,voice:state==='speaking'?.82:state==='listening'?.72:state==='thinking'?.56:0,music:energy,peak};
 }
-function schedule(delay){clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>{timer=0;tick()},delay);}
+function schedule(delay,callback=tick){clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>{timer=0;callback()},delay);}
+// Keep the 100 ms audio cadence separate from layout discovery. A route,
+// resize or presence event still wakes a full tick on the next frame.
+let layoutDeadline=0;
+function sampleHome(){
+ if(document.hidden)return;
+ const e=api(),now=performance.now();
+ if(!e||!ready||suspended||!homeMode||homeFlight||carePresentation||
+    now>=layoutDeadline||homeNode?.hidden||!targets[0]?.c.isConnected||
+    document.getElementById('orbCluster')?.hasAttribute('data-home-care'))return tick();
+ const packet=sample();
+ if(packet.state!==lastState)return tick();
+ e.setActivity(packet);lastSample=now;
+ schedule(100,sampleHome);
+}
 function tick(){
  if(document.hidden)return;
  // Ambient only renders the original watch's visible living Signature.
@@ -602,7 +619,9 @@ function tick(){
   lastState=packet.state;lastSample=now;
  }
  if(e&&pulseUntil>now&&packet.state==='idle'&&e.pulse?.()){pulseUntil=0;lastPulse=now;}
- schedule(packet.state==='idle'&&ready?1000:100);
+ if(homeMode&&ready&&first&&!homeFlight&&targets.length===1&&targets[0].c.dataset.seyveoSignature==='home'&&packet.state!=='idle'){
+  layoutDeadline=now+1000;schedule(100,sampleHome);
+ }else schedule(packet.state==='idle'&&ready?1000:100);
 }
 function wake(){clearTimeout(timer);timer=0;if(!queued&&!document.hidden)queued=requestAnimationFrame(()=>{queued=0;tick()});}
 function sleep(){clearTimeout(loadTimer);loadTimer=0;if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)setDockProgress(dockOwner,homeMode ? .75 : 1);if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
