@@ -230,15 +230,27 @@ try {
   return curve(t)*refR/span*end;
  }
 const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.227368],[-0.25,-0.103882],[-0.2,0.059142],[-0.15,0.225833],[-0.1,0.343129],[-0.05,0.431317],[0,0.495802],[0.05,0.546493],[0.1,0.583912],[0.15,0.615246],[0.2,0.640405],[0.25,0.662366],[0.3,0.677681],[0.35,0.69282],[0.4,0.702851],[0.45,0.712939],[0.5,0.71701],[0.55,0.721543],[0.6,0.721549],[0.65,0.723548],[0.7,0.721499],[0.75,0.715734],[0.8,0.709047],[0.85,0.694033],[0.9,0.678153],[0.95,0.623601],[0.97,0.5],[0.98,0.32],[0.99,-0.1],[0.996,-0.65],[1,-0.98]],n=p.length,h=[],a=Array(n).fill(0),b=Array(n).fill(0),c=Array(n).fill(0);for(let i=0;i<n-1;i++)h[i]=p[i+1][0]-p[i][0];b[0]=b[n-1]=1;for(let i=1;i<n-1;i++){b[i]=2*(h[i-1]+h[i]);c[i]=6*((p[i+1][1]-p[i][1])/h[i]-(p[i][1]-p[i-1][1])/h[i-1]);}for(let i=1;i<n-1;i++){const f=h[i-1]/b[i-1];b[i]-=f*(i===1?0:h[i-1]);c[i]-=f*c[i-1];}for(let i=n-2;i>0;i--)a[i]=(c[i]-h[i]*a[i+1])/b[i];return t=>{if(t<=p[0][0])return p[0][1];if(t>=p[n-1][0])return p[n-1][1];let i=0;while(t>p[i+1][0])i++;const u=(p[i+1][0]-t)/h[i],v=1-u;return u*p[i][1]+v*p[i+1][1]+((u*u*u-u)*a[i]+(v*v*v-v)*a[i+1])*h[i]*h[i]/6;};})();
+ // V88: compensate for the projected ceramic lip. Keep the rim joins fixed.
+ function contourFade(x){
+  const u=clamp(x,0,1);
+  return u*u*u*(10+u*(-15+6*u));
+ }
+ function rightLipShift(t){
+  const shoulder=.019*contourFade((t+.40)/.20)*(1-contourFade((t+.12)/.47));
+  const tail=.006*contourFade((t-.72)/.22)*(1-contourFade((t-.94)/.05));
+  return shoulder+tail;
+ }
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt+.40)/.20,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const a=clamp(rightBase*(1-rw)+rightSweepV81(rt)*rw,-.98,.98); // V81: unified C2 cubic contour.
+  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt+.40)/.20,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const a=clamp(rightBase*(1-rw)+rightSweepV81(rt+rightLipShift(rt))*rw,-.98,.98); // V81: unified C2 cubic contour.
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012); // V65: one lower-left blend only.
   const leftT=(y-refY)/refR,leftU=clamp((leftT-.24)/.42,0,1),leftW=leftU*leftU*leftU*(10+leftU*(-15+6*leftU));
   const tipU=clamp((bottomPetalY-y)/6,0,1); const tipBlend=tipU*tipU*tipU*(10+tipU*(-15+6*tipU)); // V47: smooth tangent at both ends of the lower ceramic tip blend.
-  const d=y>=bottomPetalY?-1:clamp(-1+(1+rawD*(1-leftW)+bottomLeft(leftT)*leftW)*tipBlend,-1,a-.012);
+  const petalInset=.029*contourFade((leftT-.29)/.44)*(1-contourFade((leftT-.89)/.10));
+  const petalEdge=rawD*(1-leftW)+bottomLeft(leftT)*leftW-petalInset*refR/Math.max(1,span);
+  const d=y>=bottomPetalY?-1:clamp(-1+(1+petalEdge)*tipBlend,-1,a-.012);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const lipT=clamp((rt-.60)/.40,0,1); const lowerLip=1-.65*lipT*lipT*lipT*(10+lipT*(-15+6*lipT));
