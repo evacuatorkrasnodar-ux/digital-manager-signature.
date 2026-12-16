@@ -997,61 +997,36 @@ try {
   rgb=regionId==0?clamp(rgb,vec3(.018,.19,.16),vec3(.68,.85,.82)):clamp(rgb,vec3(.52,.56,.56),vec3(.974));
   return svFitToRadiance(rgb);
  }
+ // V97: a common diffuse field for the whole recessed sphere. The light
+ // crosses the cutout independently of the shape of either petal.
  vec3 svVelvetGlassRest(vec3 localPos){
-  vec3 n=vec3(localPos.xy,sqrt(max(0.0,1.0-dot(localPos.xy,localPos.xy))));
-  vec2 keyDelta=(n.xy-vec2(-.56,.54))/vec2(.34,.38);
-  float key=exp(-dot(keyDelta,keyDelta));
-  float soft=pow(max(dot(n,normalize(vec3(-.42,.26,.87))),0.0),2.6);
-  vec2 lowDelta=(n.xy-vec2(.59,-.56))/vec2(.34,.42);
-  float lower=exp(-dot(lowDelta,lowDelta));
-  vec2 seam=svVelvetSeams(localPos.y);
-  float rightGap=abs(seam.y-localPos.x),leftGap=abs(localPos.x-seam.x);
-  float fade=smoothstep(.02,.24,abs(n.z));
-  float seamShadow=fade*(.53*exp(-rightGap/.075)+.22*exp(-leftGap/.052));
-  vec3 body=vec3(.024,.105,.093)+vec3(.17,.33,.31)*key+vec3(.010,.060,.053)*soft+vec3(.030,.120,.105)*lower;
-  vec3 fallback=body*(1.0-clamp(seamShadow,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
-  vec3 fitted=svReferenceRadiance(localPos,0);
-  // Stronger soft contact shadow beneath the upper porcelain wing.
-  // Reference seam samples: retain center pigment, deepen only the right glass lip.
-  float seamKey=clamp(abs(n.y-.20)*1.6,0.0,1.0);
-  fitted*=1.0-fade*((.43+.16*seamKey)*exp(-rightGap/.075)+.19*exp(-leftGap/.040));
-  // A narrower luminous core and darker surroundings mimic satin glass, not a flat glow.
-  vec2 broadDelta=(n.xy-vec2(-.57,.57))/vec2(.33,.35);
-  fitted*=mix(vec3(1.0),vec3(.46,.79,.76),exp(-dot(broadDelta,broadDelta)));
-  vec2 lowGlint=(n.xy-vec2(.535,-.535))/vec2(.088,.185);
-  fitted+=vec3(.004,.086,.065)*lower*fade+vec3(.014,.064,.053)*exp(-dot(lowGlint,lowGlint))*fade;
-  vec2 bounce=n.xy-vec2(-.29,-.075);
-  bounce=vec2(.94*bounce.x-.342*bounce.y,.342*bounce.x+.94*bounce.y)/vec2(.205,.047);
-  fitted+=vec3(.010,.060,.044)*exp(-dot(bounce,bounce))*fade;
-  // Keep the soft shadow at the bottom of the recess continuous.
-  float lowShade=exp(-pow(abs(n.y+.51)/.22,2.0));
-  fitted*=1.0-.21*lowShade*exp(-rightGap/.075);
-  vec3 rest=mix(fallback,fitted,.94*smoothstep(.02,.17,abs(n.z)));
-  // A single studio reflection in sphere coordinates. Do not bend it
-  // around the cutout. The pearl casts its shadow onto the inner surface.
-  float crown=smoothstep(.095,.46,n.y);
-  vec2 lightUV=n.xy-vec2(-.610,.551);
-  float crossLight=dot(lightUV,vec2(.872,-.49));
-  float alongLight=dot(lightUV,vec2(.49,.872));
-  vec2 panel=vec2(crossLight/.050,alongLight/.129);
-  vec2 spread=vec2(crossLight/.181,alongLight/.272);
-  float wash=exp(-dot(spread,spread));
-  float strip=exp(-dot(panel,panel));
-  float reflected=exp(-pow(abs(crossLight+.026)/.022,2.0)-pow(abs(alongLight-.033)/.115,2.0));
-
-  vec3 jadeBase=vec3(.075,.410,.370)+vec3(.043,.090,.083)*n.z;
-  jadeBase+=vec3(.398,.426,.386)*wash+vec3(.223,.144,.146)*strip+vec3(.086,.087,.078)*strip*strip*strip+vec3(.040,.034,.038)*reflected;
-  // The lower petal retreats to the silhouette during the Care transition.
-  // Fade its imprint out of the rest field as the interior is revealed.
+  vec2 p=localPos.xy;
+  float z=sqrt(max(0.0,1.0-dot(p,p)));
+  vec2 key=(p-vec2(-.87,.48))/vec2(.575,.615);
+  vec2 fill=(p-vec2(.68,-.60))/vec2(.407,.445);
+  float sky=exp(-dot(key,key));
+  float pool=exp(-dot(fill,fill));
+  vec3 tone=vec3(.025,.256,.256)+vec3(.023,.132,.096)*z;
+  tone+=vec3(.322,.451,.402)*sky+vec3(.183,.401,.347)*pool;
+  vec2 scatter=p-vec2(-.37,-.045);
+  vec2 diffusion=vec2(.92*scatter.x-.392*scatter.y,.392*scatter.x+.92*scatter.y)/vec2(.435,.16);
+  tone+=vec3(.054,.122,.103)*exp(-dot(diffusion,diffusion));
+  // Diffusion through the frosted surface softens the transition into shadow.
+  vec2 seam=svVelvetSeams(p.y);
+  vec2 slope=(svVelvetSeams(p.y+.006)-svVelvetSeams(p.y-.006))/.012;
   float closed=smoothstep(0.0,1.0,svInnerClose);
-  jadeBase+=closed*vec3(.096,.186,.166)*lower;
-  float movingGap=abs(mix(seam.x,-sqrt(max(0.0,1.0-n.y*n.y)),svInnerClose)-localPos.x);
-  float movingShadow=.30*(1.0-closed)*exp(-movingGap/.041)+.42*exp(-rightGap/.065);
-  // Roll off bright reflections before display conversion to retain the mint gradient.
-  vec3 peak=max(jadeBase-vec3(.84),vec3(0.0));
-  jadeBase-=peak*peak/(peak+vec3(.52));
-  jadeBase*=1.0-movingShadow;
-  return mix(rest,svFitToRadiance(jadeBase),mix(crown,1.0,closed));
+  float rim=sqrt(max(.0001,1.0-p.y*p.y));
+  seam.x=mix(seam.x,-rim,svInnerClose);
+  slope.x=mix(slope.x,p.y/rim,svInnerClose);
+  vec2 dist=abs(seam-p.x)*inversesqrt(vec2(1.0)+slope*slope);
+  vec2 shade=vec2(.165,.245)*exp(-dist/.030)+vec2(.090,.20)*exp(-dist/.120);
+  shade.x*=1.0-closed;
+  // Diffuse mint light from beneath the frosted surface, softened at the rim.
+  float veil=(1.0-shade.x)*(1.0-shade.y);
+  vec2 haze=(p-vec2(-.35,-.045))/vec2(.40,.27);
+  tone+=vec3(.032,.068,.054)*exp(-dot(haze,haze))*z;
+  tone*=mix(1.0,veil,smoothstep(.02,.22,z));
+  return svFitToRadiance(tone);
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
   vec3 n=normalize(localPos);
@@ -1233,9 +1208,9 @@ try {
    // Identical idle shading: every live term is exactly zero in these pixels.
    // Quiet internal light remains visible in the actual glass at rest.
    outgoingLight+=vec3(.013,.051,.044)*pow(clamp(svFrostV,0.0,1.0),1.25);
-   // Match the jade field before the existing voice/music effect is applied.
-   outgoingLight=mix(svVelvetGlassRest(svLocal),outgoingLight,0.025*(1.0-smoothstep(.12,.43,svLocal.y)));
-   outgoingLight*=1.0-.09*clamp(svContactV,0.0,1.0)*(1.0-smoothstep(.12,.43,svLocal.y));
+   // Match the jade field before applying voice and music effects.
+   outgoingLight=svVelvetGlassRest(svLocal);
+
    vec3 svQuietGlass=outgoingLight;
    if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
    float svLiveMask=pow(clamp(svFrostV,0.0,1.0),0.55);
@@ -1419,7 +1394,7 @@ try {
     'float svStudioRound=smoothstep(0.0,0.80,abs(svStudioN.z));\n'+
     'float svStudioShape=(0.72+0.46*svStudioFace)*(0.88+0.12*svStudioRound);\n'+
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
-    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=mix(svVelvetGlassRest(svVelvetPos),outgoingLight,0.025*(1.0-smoothstep(.12,.43,svVelvetPos.y)));\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
+    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=svVelvetGlassRest(svVelvetPos);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
   material.customProgramCacheKey=()=> 'signature-silver-mint-premium-v20-'+kind+'-'+priorKey;
  }
