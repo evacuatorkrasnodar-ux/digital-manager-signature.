@@ -235,7 +235,7 @@ try {
   const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta); const rt=(y-refY)/refR; const rw=smooth((rt-.42)/.24); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.746],[.70,.720],[.80,.684],[.85,.645],[.90,.585],[.93,.510],[.95,.410],[.97,.230],[.98,.050],[.99,-.300],[.996,-.730],[1,-.980]]); const a=clamp(rightBase*(1-rw)+rightSweep(rt)*rw,-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
-  const leftT=(y-refY)/refR,leftW=smooth((leftT-.60)/.12);
+  const leftT=(y-refY)/refR,leftW=smooth((leftT-.48)/.16);
   const tipU=clamp((bottomPetalY-y)/12,0,1); const tipBlend=1-Math.pow(1-tipU,3);
   const d=y>=bottomPetalY?-1:clamp(-1+(1+rawD*(1-leftW)+bottomLeft(leftT)*leftW)*tipBlend,-1,a-.012);
   const gap=Math.max(0,a-d);
