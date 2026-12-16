@@ -893,7 +893,7 @@ try {
   float w=mix(.245,.107,smoothstep(-.02,.02,d));
   float stream=exp(-d*d/(w*w));
   float side=exp(-x*x*1.65);
-  float field=.06,shine=0.;
+  float field=.03,shine=0.;
   if(style<3.5){
    // Liquid: luminous curved voice filament and a softer trail.
    float bend=.29*sin(18.*p-flow);
@@ -909,7 +909,7 @@ try {
    float seed=fract((hash.x+hash.y)*hash.z);
    vec2 delta=f-.52*(vec2(seed,fract(seed*21.31))-.5);
    float dist=dot(delta,delta);
-   float spark=exp(-dist*52.)+.19*exp(-dist*11.);
+   float spark=exp(-dist*65.)+.12*exp(-dist*11.);
    field+=.24*stream*side;
    shine=spark*(.24+1.6*stream)*(.35+seed)*(.74+.26*cos(flow*2.+seed*6.28));
   }else{
@@ -919,7 +919,8 @@ try {
    field+=(.09+.92*wave*wave)*exp(-1.5*drift*drift);
    shine=.19*wave*side;
   }
-  return mask*(tint*(voice*1.13+music*1.4)*field+pearl*energy*shine);
+  // Subdued glass glow with a separate limit for bright pearl highlights.
+  return mask*(tint*(voice*.49+music*.55)*field+pearl*energy*.32*shine);
  }
 `;
  const velvetRestGLSL=`
@@ -2661,7 +2662,13 @@ try {
   const dt=last?Math.min(100,t-last):16.7;last=t;
   if((window.devicePixelRatio||1)!==stageDpr){measureStage();resize();}
   let amount=0;
-  if(breathStart>=0){const u=(t-breathStart)/8500;if(u>=1)breathStart=-1;else{const p=clamp(Math.min(u,1-u)/.44,0,1);amount=p*p*(3-2*p);}}
+  // Breathe as one object. Keep the two ceramic lips, glass and contact point aligned.
+  let lift=0;
+  if(breathStart>=0){
+   const u=clamp((t-breathStart)/8500,0,1);
+   if(u>=1||reduced||careMode)breathStart=-1;
+   else lift=.014*Math.sin(Math.PI*u)**2;
+  }
   // Start timing on an actual render frame, not when the parent requests it.
   // Hold a truly closed sphere, then release the original glass seams slowly.
   if(careMode&&careSince===null)careSince=t;
@@ -2736,7 +2743,7 @@ try {
   // At the exact peak of a breath the existing presented frame is identical.
   // Retain it; do not shade/transmit an identical scene again. Never skip
   // changes in lighting, material, geometry, size, state or external input.
-  const samePose=amount===presentedAmount&&careClose===presentedClose&&angle===presentedYaw&&pitch===presentedPitch;
+  const samePose=group.position.y===lift&&amount===presentedAmount&&careClose===presentedClose&&angle===presentedYaw&&pitch===presentedPitch;
   const hold=geometryMoving&&!lightMoving&&!dirty&&!geometryChanged&&!motionChanged&&samePose;
   const holdChanged=hold!==heldFrame;heldFrame=hold;
   if(hold){identicalFramesSkipped++;lastMotionFrame=0;}
@@ -2770,6 +2777,7 @@ try {
      channel.visible=careClose<.99999;
     }
    }
+   group.scale.setScalar(1+lift);group.position.y=lift;
    group.rotation.y=angle;group.rotation.x=pitch;
    fastShown=false;
    const didFast=useFast&&renderFastLight();
