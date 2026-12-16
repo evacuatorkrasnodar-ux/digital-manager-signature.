@@ -341,9 +341,11 @@ try {
  }
  // Care only: opposite half-circles with a smooth central tangent
  // across the two mesh rows nearest the equator. Positive y points down.
- function careSeam(y){
+ function careSeam(y,close=1){
   const t=clamp(y,-1,1);
-  return t*Math.sqrt((1-Math.abs(t))/Math.sqrt(t*t+.0004));
+  // Develop the tight central turn only as the two lobes meet.
+  const softness=.02+.22*(1-close);
+  return t*Math.sqrt((1-Math.abs(t))/Math.sqrt(t*t+softness*softness));
  }
  function morph(p,part,amount){
   // Two-drop seal: the jade S fills the complete left region, the
@@ -355,11 +357,14 @@ try {
    const x=refX+(p[0]-sphereX)*refR/rx;
    const left=part===0?c:part===1?a:lo;
    const right=part===0?b:part===1?hi:d;
-   const seam=refX+refR*careSeam((y-refY)/refR);
+   const seam=refX+refR*careSeam((y-refY)/refR,-amount);
    const closedLeft=part===1?seam:lo;
    const closedRight=part===0?seam:part===1?hi:lo+.0001*(d-lo);
    const u=right-left>1e-8?clamp((x-left)/(right-left),0,1):1;
-   const sealed=sphereX+(closedLeft+(closedRight-closedLeft)*u-refX)*rx/refR;
+   // Let the lower lip reach the rim gently before the central turn finishes.
+   const edge=closedLeft+(closedRight-closedLeft)*u;
+   const lead=part===1?0:(1+amount)*(part===0?(1-u)*(lo-left):lo-x);
+   const sealed=sphereX+(edge+lead-refX)*rx/refR;
    // Lower wing follows intermediate spherical latitudes instead of a long chord.
    return [amount===-1?sealed:p[0]+(sealed-p[0])*(-amount),p[1]];
   }
@@ -865,7 +870,15 @@ try {
  uniform float svInnerClose;
  float svCareSeam(float y){
   float t=clamp(-y,-1.,1.);
-  return t*sqrt((1.-abs(t))/sqrt(t*t+.0004));
+  float softness=.02+.22*(1.-svInnerClose);
+  return t*sqrt((1.-abs(t))/sqrt(t*t+softness*softness));
+ }
+ // Distance to the two finite semicircles. The tangent approximation
+ // casts a horizontal stripe across the glass at the equator.
+ float svArcGap(vec2 p){
+  float ends=min(length(p),length(vec2(p.x,1.-abs(p.y))));
+  float side=p.x<0. ? .5 : -.5;
+  return min(ends,abs(length(p-vec2(0.,side))-.5));
  }
  uniform sampler2D svSeamTable;
  vec2 svReadSeam(float ix,float row){
@@ -1029,13 +1042,17 @@ try {
   vec2 slope=(svVelvetSeams(p.y+.006)-svVelvetSeams(p.y-.006))/.012;
   float closed=smoothstep(0.0,1.0,svInnerClose);
   float rim=sqrt(max(.0001,1.0-p.y*p.y));
-  seam.x=mix(seam.x,-rim,svInnerClose);
-  slope.x=mix(slope.x,p.y/rim,svInnerClose);
+  float retract=svInnerClose*(2.-svInnerClose);
+  seam.x=mix(seam.x,-rim,retract);
+  slope.x=mix(slope.x,p.y/rim,retract);
   if(svInnerClose>0.){
    seam.y=mix(seam.y,svCareSeam(p.y),svInnerClose);
    slope.y=mix(slope.y,(svCareSeam(p.y+.006)-svCareSeam(p.y-.006))/.012,svInnerClose);
   }
   vec2 dist=abs(seam-p.x)*inversesqrt(vec2(1.0)+slope*slope);
+  if(svInnerClose>0.){
+   dist.y=mix(dist.y,svArcGap(p),smoothstep(.40,1.,svInnerClose));
+  }
   vec2 shade=vec2(.22,.29)*exp(-dist/.019)+vec2(.12,.27)*exp(-dist/.105);
   shade.x*=1.0-closed;
   // Diffuse mint light from beneath the frosted surface, softened at the rim.
@@ -1539,7 +1556,9 @@ try {
    for(const close of [.25,.5,.75]){
     const p=[],n=[];
     for(let i=0;i<points.length;i+=3){
-     const x=points[i]*(1-close)+folded[i]*close,y=points[i+1];
+     const y=points[i+1],target=part===0?careSeam(-y):folded[i];
+     const t=part===0?close:close*(2-close);
+     const x=points[i]*(1-t)+target*t;
      const z=Math.sqrt(Math.max(0,1-x*x-y*y)),nz=z/innerDepth,l=Math.hypot(x,y,nz)||1;
      p.push(x,y,z*innerDepth);n.push(x/l,y/l,nz/l);
     }
