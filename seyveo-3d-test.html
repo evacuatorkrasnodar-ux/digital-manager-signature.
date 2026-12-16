@@ -973,7 +973,11 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   return svFitToRadiance(rgb);
  }
  vec3 svVelvetGlassRest(vec3 localPos){
-  vec3 n=normalize(localPos);
+  // V91: share a projected lighting normal across the lower right
+  // glass / jade join. Physical mesh depth still drives live reflections.
+  vec3 projectedNormal=vec3(localPos.xy,sqrt(max(0.0,1.0-dot(localPos.xy,localPos.xy))));
+  float rightBend=smoothstep(.15,.43,localPos.x)*smoothstep(-.03,.22,-localPos.y);
+  vec3 n=mix(normalize(localPos),projectedNormal,rightBend);
   vec2 keyDelta=(n.xy-vec2(-.56,.54))/vec2(.34,.38);
   float key=exp(-dot(keyDelta,keyDelta));
   float soft=pow(max(dot(n,normalize(vec3(-.42,.26,.87))),0.0),2.6);
@@ -1006,6 +1010,9 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   vec2 bounce=n.xy-vec2(-.29,-.075);
   bounce=vec2(.94*bounce.x-.342*bounce.y,.342*bounce.x+.94*bounce.y)/vec2(.205,.047);
   fitted+=vec3(.010,.060,.044)*exp(-dot(bounce,bounce))*fade;
+  // Keep the soft shadow at the bottom of the recess continuous.
+  float lowShade=exp(-pow(abs(n.y+.51)/.22,2.0));
+  fitted*=1.0-.21*lowShade*exp(-rightGap/.075);
   return mix(fallback,fitted,.94*smoothstep(.02,.17,abs(n.z)));
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
@@ -1052,6 +1059,12 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   calibrated+=vec3(.19,.21,.22)*upper*roll*rimFade;
   calibrated+=vec3(6.10,6.12,6.15)*glint;
   calibrated+=vec3(.018,.018,.016)*(1.0-upper);
+  // Slim the reflection where the lower pearl rolls away from the key.
+  float lowerLip=(1.0-upper)*rimFade;
+  float turn=exp(-pow(abs(basePos.y+.535)/.156,2.0));
+  calibrated*=1.0-.20*turn*lowerLip*exp(-pow(gap/.058,2.0));
+  float grazing=exp(-pow(abs(basePos.y+.194)/.12,2.0));
+  calibrated+=vec3(.55,.57,.60)*lowerLip*grazing*exp(-pow(gap/.032,2.0));
   return mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
  }
  // Shared optical current: the entire visible S receives one light field.
@@ -1401,7 +1414,11 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
      const width=5.0+3.0*cast;
      return (.58+.42*cast)*(.72*Math.exp(-((d/2.5)**2))+.28*Math.exp(-((d/width)**2)));
     };
-    contact.push(single?0:fade*Math.max(softContact(dl,castL),softContact(dr,castR)));
+    // Fade the second contact shadow on the lower right bend only.
+    const bend=part===0?smooth((px-.15)/.28)*smooth((.03-py)/.25):0;
+    const leftContact=softContact(dl,castL),rightContact=softContact(dr,castR);
+    const contactBase=Math.max(leftContact,rightContact);
+    contact.push(single?0:fade*(contactBase+bend*(smooth(u/.72)*rightContact-contactBase)));
    }
    rows.push(ids);
   }
