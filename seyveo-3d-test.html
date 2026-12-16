@@ -232,7 +232,7 @@ try {
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta); const rt=(y-refY)/refR; const rw=smooth((rt-.42)/.24); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.747],[.70,.718],[.80,.680],[.85,.645],[.90,.585],[.93,.510],[.95,.410],[.97,.230],[.98,.050],[.99,-.300],[.996,-.730],[1,-.980]]); const a=clamp(rightBase*(1-rw)+rightSweep(rt)*rw,-.98,.98);
+  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta); const rt=(y-refY)/refR; const rw=smooth((rt-.42)/.24); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.746],[.70,.720],[.80,.684],[.85,.645],[.90,.585],[.93,.510],[.95,.410],[.97,.230],[.98,.050],[.99,-.300],[.996,-.730],[1,-.980]]); const a=clamp(rightBase*(1-rw)+rightSweep(rt)*rw,-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
   const leftT=(y-refY)/refR,leftW=smooth((leftT-.60)/.12);
