@@ -954,7 +954,7 @@ try {
   // Stronger soft contact shadow beneath the upper porcelain wing.
   // Reference seam samples: retain center pigment, deepen only the right glass lip.
   float seamKey=clamp(abs(n.y-.20)*1.6,0.0,1.0);
-  fitted*=1.0-fade*((.40+.16*seamKey)*exp(-rightGap/.065)+.19*exp(-leftGap/.040));
+  fitted*=1.0-fade*((.43+.16*seamKey)*exp(-rightGap/.075)+.19*exp(-leftGap/.040));
   // A narrower luminous core and darker surroundings mimic satin glass, not a flat glow.
   vec2 broadDelta=(n.xy-vec2(-.57,.57))/vec2(.33,.35);
   fitted*=mix(vec3(1.0),vec3(.70,.82,.80),exp(-dot(broadDelta,broadDelta)));
