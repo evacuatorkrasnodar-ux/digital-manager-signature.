@@ -236,7 +236,7 @@ try {
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
   const leftT=(y-refY)/refR,leftW=smooth((leftT-.60)/.12);
-  const tipU=clamp((bottomPetalY-y)/20,0,1); const tipBlend=tipU*tipU*tipU*(10+tipU*(-15+6*tipU));
+  const tipU=clamp((bottomPetalY-y)/20,0,1); const tipBlend=1-Math.pow(1-tipU,3);
   const d=y>=bottomPetalY?-1:clamp(-1+(1+rawD*(1-leftW)+bottomLeft(leftT)*leftW)*tipBlend,-1,a-.012);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
