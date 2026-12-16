@@ -997,7 +997,25 @@ try {
   rgb=regionId==0?clamp(rgb,vec3(.018,.19,.16),vec3(.68,.85,.82)):clamp(rgb,vec3(.52,.56,.56),vec3(.974));
   return svFitToRadiance(rgb);
  }
- // V99: a common diffuse field for the whole recessed sphere. The light
+ // Shared view-space studio rig: overhead softbox, broad bounce card,
+ // right rim and a tall window. The glass diffuses each emitter.
+ uniform float svStudioPower;
+ vec4 svStudioRig(vec2 xy,float frost){
+  vec2 a=xy-vec2(.275,.722);
+  a=vec2(.91*a.x-.414*a.y,.414*a.x+.91*a.y)/vec2(.236,.088);
+  vec2 b=xy-vec2(-.52,-.386);
+  b=vec2(.84*b.x-.54*b.y,.54*b.x+.84*b.y)/vec2(.283,.152);
+  float side=xy.x-.867+.58*xy.y*xy.y;
+  float width=mix(1.,.52,frost);
+  vec3 cards=exp(-width*vec3(dot(a,a),dot(b,b),side*side/.003+xy.y*xy.y/.18));
+  vec3 R=reflect(vec3(0.,0.,-1.),normalize(vec3(xy,sqrt(max(0.,1.-dot(xy,xy))))));
+  vec3 L=normalize(vec3(-.84,.49,-.16));
+  vec3 U=normalize(cross(L,vec3(0.,1.,0.)));
+  vec2 uv=vec2(dot(R,U),dot(R,cross(U,L)));
+  float windowGlow=smoothstep(.45,.87,dot(R,L))*exp(-width*(uv.x*uv.x/.047+uv.y*uv.y/.16));
+  return vec4(cards,windowGlow);
+ }
+ // V101: a common diffuse field for the whole recessed sphere. The light
  // crosses the cutout independently of the shape of either petal.
  vec3 svVelvetGlassRest(vec3 localPos,vec2 viewXY){
   vec2 p=localPos.xy;
@@ -1040,21 +1058,15 @@ try {
   vec3 N=normalize(vec3(xy,facing));
   vec3 R=reflect(vec3(0.,0.,-1.),N);
   float fresnel=.04+.96*pow(1.-facing,5.);
-  vec3 L=normalize(vec3(-.84,.49,-.16));
-  vec3 U=normalize(cross(L,vec3(0.,1.,0.)));
-  vec3 V=cross(U,L);
-  vec2 uv=vec2(dot(R,U),dot(R,V));
-  float box=smoothstep(.45,.87,dot(R,L));
-  vec2 footprint=uv/vec2(.129,.41);
-  float panel=(1.-smoothstep(.02,2.1,dot(footprint,footprint)))*(.55+.45*smoothstep(-.5,.4,uv.y));
-  float frost=exp(-uv.x*uv.x/.105-uv.y*uv.y/.32);
+  vec4 rig=svStudioRig(xy,1.);
   float returnLight=exp(-(R.z+.47)*(R.z+.47)/.045)*smoothstep(.15,.55,R.x)*smoothstep(.07,.53,-R.y);
   float environment=.035+.09*smoothstep(-.40,.85,R.y);
-  float incident=environment+box*(1.05*panel+2.25*frost+1.24*exp(-dot(footprint,footprint)))+1.12*returnLight;
+  float incident=environment+.32*returnLight+.60*rig.w+
+      svStudioPower*(.80*returnLight+dot(rig,vec4(.48,.65,.41,2.25))+1.70*rig.w*rig.w*rig.w);
   float transmission=1.-fresnel*.68;
   return svFitToRadiance(tone)*transmission+vec3(.78,1.,.98)*incident*fresnel*veil*veil;
  }
- vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
+ vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge,vec2 viewXY){
   vec3 n=normalize(localPos);
   float key=pow(max(dot(n,normalize(vec3(-.34,.59,.78))),0.0),3.7);
   float fill=pow(max(dot(n,normalize(vec3(-.55,.02,.84))),0.0),2.1);
@@ -1074,9 +1086,7 @@ try {
   vec3 fallback=mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge;
   vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2),physical,.19);
   // A rounded porcelain shoulder, not a painted white outline.
-  vec2 glintDelta=n.xy-vec2(.275,.722);
-  glintDelta=vec2(.91*glintDelta.x-.414*glintDelta.y,.414*glintDelta.x+.91*glintDelta.y)/vec2(.219,.073);
-  float glint=exp(-dot(glintDelta,glintDelta))*upper;
+  vec4 rig=svStudioRig(viewXY/max(.001,length(localPos)),0.);
   float upperRoll=mix(.021,.039,smoothstep(-.30,.42,basePos.y));
   float rollOffset=(gap-mix(.021,upperRoll,upper))/mix(.030,.027,upper);
   float roll=exp(-rollOffset*rollOffset)*smoothstep(.10,.30,abs(n.z));
@@ -1096,12 +1106,6 @@ try {
   calibrated*=1.0-(.27+.25*upperTurn+.32*lipLatitude)*upper*shadeWeight*exp(-gap/.028)*rimFade;
   calibrated*=1.0-.23*upper*edge*rimFade*shadeWeight;
   calibrated+=vec3(.19,.21,.22)*upper*roll*rimFade;
-  // V96: retain a soft studio reflection with a brighter narrow center.
-  calibrated+=vec3(2.40,2.44,2.48)*glint+vec3(8.7,8.8,8.9)*glint*glint;
-  vec2 fillDelta=n.xy-vec2(-.52,-.41);
-  vec2 fillUV=vec2(.87*fillDelta.x-.493*fillDelta.y,.493*fillDelta.x+.87*fillDelta.y)/vec2(.33,.145);
-  float lowerFill=exp(-dot(fillUV,fillUV))*(1.0-upper);
-  calibrated+=vec3(.26,.25,.24)*lowerFill;
   // Grazing reflection on the outer ceramic, tapered before the silhouette.
   float sideLight=exp(-pow(abs(n.z-.38)/.086,2.0));
   float sideKey=upper*smoothstep(.57,.90,n.x)+(1.0-upper)*smoothstep(.38,.78,-n.y);
@@ -1150,8 +1154,10 @@ try {
   float daylight=mix(.08,1.,face*face)*mix(.40,1.,smoothstep(.0,.075,inset));
   coat*=vec3(1.10,1.05,1.055);
   coat+=vec3(.40,.40,.43)*daylight*mix(1.15,.85,upper);
-  float side=n.x-.867+.58*n.y*n.y;
-  coat+=vec3(.23,.27,.29)*upper*exp(-side*side/.0018-n.y*n.y/.164);
+  float softbox=2.3*rig.x+7.7*rig.x*rig.x;
+  float card=1.26*rig.y+2.6*rig.y*rig.y;
+  float studio=softbox+card+.32*rig.z+.80*rig.w;
+  coat+=vec3(.99,1.,1.014)*studio*svStudioPower*mix(.28,1.,smoothstep(.0,.075,inset));
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
@@ -1171,7 +1177,7 @@ try {
  // This is a material-space approximation of diffuse subsurface light,
  // not a texture overlay, and introduces no noise or additional meshes.
  const liveLight={voice:{value:0},music:{value:0},peak:{value:0},flow:{value:0},style:{value:3},tint:{value:new T.Vector3(.11,1.05,.79)},pearl:{value:new T.Vector3(.62,.72,.69)}};
- const studioUltraAmount={value:0};
+ const studioUltraAmount={value:0},studioPower={value:1};
  const originalGlassCompile=glass.onBeforeCompile;
  glass.onBeforeCompile=shader=>{
   originalGlassCompile(shader);
@@ -1197,7 +1203,7 @@ try {
   }
   shader.vertexShader='attribute float svFrostDepth;\nattribute float svContact;\nattribute float svFlowPath;\nattribute float svFlowAcross;\nvarying float svFlowAcrossV;\nvarying float svContactV;\nvarying float svFrostV;\nvarying float svFlowPathV;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('svLocal=position;','svLocal=position;\nsvFrostV=svFrostDepth;\nsvContactV=svContact;\nsvFlowPathV=svFlowPath;\nsvFlowAcrossV=svFlowAcross;');
-  shader.uniforms.svStudioUltra=studioUltraAmount;
+  shader.uniforms.svStudioUltra=studioUltraAmount;shader.uniforms.svStudioPower=studioPower;
   shader.uniforms.svLiveVoice=liveLight.voice;
   shader.uniforms.svLiveMusic=liveLight.music;
   shader.uniforms.svLivePeak=liveLight.peak;
@@ -1355,7 +1361,7 @@ try {
    previous(shader);
    shader.vertexShader='varying vec3 svVelvetPos;\nvarying vec3 svVelvetBase;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','svVelvetPos=transformed;\nsvVelvetBase=position;\n#include <project_vertex>');
-   shader.uniforms.svStudioUltra=studioUltraAmount;
+   shader.uniforms.svStudioUltra=studioUltraAmount;shader.uniforms.svStudioPower=studioPower;
    shader.fragmentShader='varying vec3 svVelvetPos;\nvarying vec3 svVelvetBase;\nuniform float svStudioUltra;\n'+shader.fragmentShader;
    shader.uniforms.svSeamTable=svSeamUniform;
   shader.uniforms.svInnerClose=innerClose;
@@ -1428,7 +1434,7 @@ try {
     'float svStudioRound=smoothstep(0.0,0.80,abs(svStudioN.z));\n'+
     'float svStudioShape=(0.72+0.46*svStudioFace)*(0.88+0.12*svStudioRound);\n'+
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
-    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=svVelvetGlassRest(svVelvetPos,-vViewPosition.xy);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
+    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV,-vViewPosition.xy);\n':'')+(jadeMatter?'outgoingLight=svVelvetGlassRest(svVelvetPos,-vViewPosition.xy);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
   material.customProgramCacheKey=()=> 'signature-silver-mint-premium-v20-'+kind+'-'+priorKey;
  }
@@ -1566,6 +1572,7 @@ try {
   sideLight.color.setHex(enabled?0xd9fff4:0xc9f9ee);
   sideLight.position.set(enabled?3.5:3,1.2,4.2);
   lowerLight.intensity=enabled?.18:0;
+  studioPower.value=enabled?(ultra?1.42:1):0;
   studioUltraAmount.value=ultra?1:0;
   if(ultra){
    // Pronounced directional studio key and restrained neutral fill.
