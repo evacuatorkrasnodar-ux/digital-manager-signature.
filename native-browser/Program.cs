@@ -1823,10 +1823,57 @@ internal sealed class BrowserWindow : Form
             return cp;
         }
     }
-    private void SyncFramePadding()
+    // Child windows (including WebView2) cover the client area. Keep the
+    // resize targets above them without reserving or painting a border.
+    private sealed class ResizeSurface : Control
     {
-        int edge=WindowState==FormWindowState.Normal?Math.Max(4,(int)Math.Round(6*DeviceDpi/96f)):0;
-        var next=new Padding(edge); if(Padding!=next)Padding=next;
+        private readonly BrowserWindow owner;
+        internal ResizeSurface(BrowserWindow window)
+        {
+            owner=window;
+            TabStop=false;
+            SetStyle(ControlStyles.Selectable,false);
+            SetStyle(ControlStyles.Opaque,true);
+        }
+        protected override CreateParams CreateParams
+        {
+            get { var cp=base.CreateParams; cp.ExStyle|=0x20; return cp; } // WS_EX_TRANSPARENT
+        }
+        protected override void OnPaintBackground(PaintEventArgs e) {}
+        protected override void OnPaint(PaintEventArgs e) {}
+        internal void Sync()
+        {
+            var size=owner.ClientSize;
+            int edge=Math.Max(4,(int)Math.Round(6*owner.DeviceDpi/96f));
+            if(owner.WindowState!=FormWindowState.Normal || size.Width<=2*edge || size.Height<=2*edge)
+            { Visible=false; return; }
+            Bounds=owner.ClientRectangle;
+            var ring=new System.Drawing.Region(ClientRectangle);
+            ring.Exclude(Rectangle.Inflate(ClientRectangle,-edge,-edge));
+            Region=ring;
+            Visible=true;
+        }
+        private int Hit(Point point)
+        {
+            int edge=Math.Max(4,(int)Math.Round(6*owner.DeviceDpi/96f));
+            bool l=point.X<edge,r=point.X>=Width-edge,t=point.Y<edge,b=point.Y>=Height-edge;
+            return t?(l?13:r?14:12):b?(l?16:r?17:15):l?10:r?11:1;
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            Cursor=Hit(e.Location) switch {
+                13 or 17 => Cursors.SizeNWSE, 14 or 16 => Cursors.SizeNESW,
+                10 or 11 => Cursors.SizeWE, _ => Cursors.SizeNS };
+        }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if(e.Button!=MouseButtons.Left || owner.WindowState!=FormWindowState.Normal)return;
+            int hit=Hit(e.Location);
+            if(hit==1)return;
+            var point=PointToScreen(e.Location);
+            ReleaseCapture();
+            SendMessage(owner.Handle,0x00A1,(IntPtr)hit,(IntPtr)((point.Y<<16)|(point.X&0xffff)));
+        }
     }
     private void ToggleWindowSize()
     {
@@ -1855,7 +1902,7 @@ internal sealed class BrowserWindow : Form
     protected override void WndProc(ref Message m)
     {
         if(m.Msg==0x0083) { m.Result=IntPtr.Zero; return; } // WM_NCCALCSIZE: no nonclient frame
-        if(m.Msg==0x0085 && WindowState==FormWindowState.Maximized) { m.Result=IntPtr.Zero; return; } // no painted maximized perimeter
+        if(m.Msg==0x0085) { m.Result=IntPtr.Zero; return; } // no painted perimeter
         if(m.Msg==0x0024 && m.LParam!=IntPtr.Zero) // WM_GETMINMAXINFO
         {
             base.WndProc(ref m);
@@ -1868,15 +1915,6 @@ internal sealed class BrowserWindow : Form
             m.Result=IntPtr.Zero;return;
         }
         base.WndProc(ref m);
-        if(m.Msg==0x0084 && WindowState==FormWindowState.Normal && m.Result==(IntPtr)1)
-        {
-            long raw=m.LParam.ToInt64();
-            var point=PointToClient(new Point(unchecked((short)(raw&0xffff)),unchecked((short)((raw>>16)&0xffff))));
-            int edge=Math.Max(4,(int)Math.Round(6*DeviceDpi/96f));
-            bool l=point.X<edge,r=point.X>=ClientSize.Width-edge,t=point.Y<edge,b=point.Y>=ClientSize.Height-edge;
-            int hit=t?(l?13:r?14:12):b?(l?16:r?17:15):l?10:r?11:1;
-            m.Result=(IntPtr)hit;
-        }
     }
     private readonly Panel tabRail = new() { BackColor=Color.FromArgb(192,225,219), AccessibleName="Вкладки браузера" };
     private Rectangle TabBounds(int index)
@@ -2450,7 +2488,8 @@ internal sealed class BrowserWindow : Form
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 10);
         BackColor = tabRail.BackColor;
-        SyncFramePadding();
+        Padding=Padding.Empty;
+        var resizeSurface=new ResizeSurface(this);
         var tools = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(6,2,2,2), BackColor = SignatureHome.Chrome };
         foreach (var b in new[] {add,close,more,diagnostics,eco,autoEcoButton,protection,consent}.Concat(modules.Select(m => m.Button)))
         {
@@ -2493,7 +2532,7 @@ internal sealed class BrowserWindow : Form
         windowMin.Click+=(_,_)=>WindowState=FormWindowState.Minimized;
         windowMax.Click+=(_,_)=>ToggleWindowSize();
         windowClose.Click+=(_,_)=>Close();
-        Resize+=(_,_)=>{ windowMax.SetGlyph(WindowState==FormWindowState.Maximized?"restore":"max"); SyncFramePadding(); };
+        Resize+=(_,_)=>{ windowMax.SetGlyph(WindowState==FormWindowState.Maximized?"restore":"max"); resizeSurface.Sync(); };
         add.BackColor=Color.Transparent;
         add.ForeColor=SignatureHome.Ink;
         add.FlatAppearance.MouseOverBackColor=Color.FromArgb(172,210,201);
@@ -2550,6 +2589,9 @@ internal sealed class BrowserWindow : Form
         tabs.HandleCreated+=(_,_)=>FitPage();
         layout.Controls.Add(tabHost, 0, 1);
         Controls.Add(layout);
+        Controls.Add(resizeSurface);
+        resizeSurface.BringToFront();
+        resizeSurface.Sync();
         bool scalingChrome=false;
         void ScaleChrome()
         {
@@ -2579,7 +2621,7 @@ internal sealed class BrowserWindow : Form
             finally { scalingChrome=false; }
         }
         Resize += (_,_)=>ScaleChrome();
-        DpiChanged += (_,_)=>{SyncFramePadding();ScaleChrome();};
+        DpiChanged += (_,_)=>{resizeSurface.Sync();ScaleChrome();};
         tabHost.Resize += (_,_)=>ScaleChrome();
         signatureToolbarChanged=ScaleChrome;
         tabs.ControlAdded += (_,_)=>ScaleChrome();
