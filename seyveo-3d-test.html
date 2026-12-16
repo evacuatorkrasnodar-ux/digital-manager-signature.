@@ -229,21 +229,40 @@ try {
   const end=isLeft?smooth((bottomPetalY-y)/24):smooth((1-t)/.055);
   return curve(t)*refR/span*end;
  }
-const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.227368],[-0.25,-0.103882],[-0.2,0.059142],[-0.15,0.225833],[-0.1,0.343129],[-0.05,0.431317],[0,0.495802],[0.05,0.546493],[0.1,0.583912],[0.15,0.615246],[0.2,0.640405],[0.25,0.662366],[0.3,0.677681],[0.35,0.69282],[0.4,0.702851],[0.45,0.712939],[0.5,0.71701],[0.55,0.721543],[0.6,0.721549],[0.65,0.723548],[0.7,0.721499],[0.75,0.715734],[0.8,0.709047],[0.85,0.694033],[0.9,0.678153],[0.95,0.623601],[0.97,0.5],[0.98,0.32],[0.99,-0.1],[0.996,-0.65],[1,-0.98]],n=p.length,h=[],a=Array(n).fill(0),b=Array(n).fill(0),c=Array(n).fill(0);for(let i=0;i<n-1;i++)h[i]=p[i+1][0]-p[i][0];b[0]=b[n-1]=1;for(let i=1;i<n-1;i++){b[i]=2*(h[i-1]+h[i]);c[i]=6*((p[i+1][1]-p[i][1])/h[i]-(p[i][1]-p[i-1][1])/h[i-1]);}for(let i=1;i<n-1;i++){const f=h[i-1]/b[i-1];b[i]-=f*(i===1?0:h[i-1]);c[i]-=f*c[i-1];}for(let i=n-2;i>0;i--)a[i]=(c[i]-h[i]*a[i+1])/b[i];return t=>{if(t<=p[0][0])return p[0][1];if(t>=p[n-1][0])return p[n-1][1];let i=0;while(t>p[i+1][0])i++;const u=(p[i+1][0]-t)/h[i],v=1-u;return u*p[i][1]+v*p[i+1][1]+((u*u*u-u)*a[i]+(v*v*v-v)*a[i+1])*h[i]*h[i]/6;};})();
- // V88: compensate for the projected ceramic lip. Keep the rim joins fixed.
+ // V94: trace the right wing by distance along its edge. Both coordinates
+ // use the same parameter, including the nearly horizontal lower tip.
+ const rightWing=(()=>{
+  const xs=[0.1063811883, 0.2810674480, -0.4159202880, -0.1007570944, 0.0593541493, -0.0004338905, -0.0094422326, -0.0128965523, -0.0009488940, -0.0036806195, -0.0062676475, -0.0042120691, -0.0026192363, -0.0014092378];
+  const ys=[0.2170948477, 0.8236455852, 0.0383251024, -0.0438155107, -0.0695086019, 0.0205388526, 0.0094525091, -0.0048511064, -0.0015483471, 0.0019760738, 0.0021627752, 0.0002295685, 0.0002993709, -0.0004516380];
+  function evaluate(c,t){
+   let a=0,b=0;
+   for(let i=c.length-1;i>0;i--){const next=2*t*a-b+c[i];b=a;a=next;}
+   return t*a-b+c[0];
+  }
+  // Invert the monotone vertical coordinate once for all mesh poses.
+  const table=new Float64Array(1601);
+  let x=xs[0],y=-Infinity,i=0;
+  for(let k=0;k<=2048;k++){
+   const t=k/1024-1;
+   const nextX=evaluate(xs,t),nextY=evaluate(ys,t);
+   while(i<table.length&&(i-600)/1000<=nextY){
+    const v=k?((i-600)/1000-y)/(nextY-y):1;
+    table[i++]=x+v*(nextX-x);
+   }
+   x=nextX;y=nextY;
+  }
+  table.fill(x,i);
+  return t=>{
+   const u=clamp(600+t*1000,0,1600),i=Math.min(1599,Math.floor(u));
+   return table[i]+(u-i)*(table[i+1]-table[i]);
+  };
+ })();
+ // Quintic blend with zero first and second derivatives at the joins.
  function contourFade(x){
   const u=clamp(x,0,1);
   return u*u*u*(10+u*(-15+6*u));
  }
- function rightLipShift(t){
-  const shoulder=.019*contourFade((t+.40)/.20)*(1-contourFade((t+.12)/.47));
-  const tail=.006*contourFade((t-.72)/.22)*(1-contourFade((t-.94)/.05));
-  return shoulder+tail;
- }
- // V89: smooth the two visible arcs in projected disk coordinates.
- // Use latitude for the petal and square root of pole distance for the outer arc. Blend back to the original polar joins.
  const lowerArc=[0.280328240, 0.171122773, -0.717236934, 0.703395653, -0.622167596, -0.103259225, 0.114038833, 0.023820623];
- const outerArc=[0.471916763, 0.487631029, -0.215100298, -0.139399785, 0.037029866, 0.195589343, -0.424839506, -0.175528048, 0.295012185];
  function projectedArc(base,t,span,coeffs,weight){
   if(weight<=0||span<1e-8)return base;
   let x=0;
@@ -265,9 +284,13 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt+.40)/.20,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const originalRight=clamp(rightBase*(1-rw)+rightSweepV81(rt+rightLipShift(rt))*rw,-.98,.98); // V81: unified C2 cubic contour.
-  const outerWeight=contourFade((rt-.07)/.19)*(1-contourFade((rt-.994)/.004));
-  const a=clamp(centralSeam(rightSeam,rt,span,projectedArc(originalRight,Math.sqrt(Math.max(0,1-rt)),span,outerArc,outerWeight),.34),-.98,.98);
+  const rt=(y-refY)/refR;
+  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow((rt+.04)/.28,2));
+  const topEdge=rt<-.44?centralSeam(rightSeam,rt,span,rightBase,.34):0;
+  const w=contourFade((rt+.58)/.14);
+  // Allow for the thin visible ceramic return at the bottom of the sphere.
+  const wingT=rt+.0021*contourFade((rt-.929)/.064);
+  const a=clamp(topEdge*(1-w)+rightWing(wingT)*refR/Math.max(1,span)*w,-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012); // V65: one lower-left blend only.
   const leftT=(y-refY)/refR,leftU=clamp((leftT-.24)/.42,0,1),leftW=leftU*leftU*leftU*(10+leftU*(-15+6*leftU));
@@ -282,7 +305,7 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   const lipT=clamp((rt-.60)/.40,0,1); const lowerLip=1-.65*lipT*lipT*lipT*(10+lipT*(-15+6*lipT));
   const c=d+Math.min(.038,gap*.12)*taper*lowerLip;
   const b=a-Math.min(.044,gap*.13)*lowerLip*smooth((1-rt)/.075)*(1-.32*smooth((rt-.48)/.30));
-  const closeT=clamp((rt-.985)/.013,0,1); const tipClose=closeT*closeT*closeT*(10+closeT*(-15+6*closeT)); const tipA=a+(d-a)*tipClose; const tipB=b+(d-b)*tipClose; const tipC=c+(d-c)*tipClose; return [lo,toX(d),toX(tipC),toX(tipB),toX(tipA),hi];
+  const closeT=clamp((rt-.987)/.008,0,1); const tipClose=closeT*closeT*closeT*(10+closeT*(-15+6*closeT)); const tipA=a+(d-a)*tipClose; const tipB=b+(d-b)*tipClose; const tipC=c+(d-c)*tipClose; return [lo,toX(d),toX(tipC),toX(tipB),toX(tipA),hi];
  }
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
