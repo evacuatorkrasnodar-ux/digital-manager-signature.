@@ -260,6 +260,7 @@
   setCalendarWeatherMode(origin==='agenda');
   if(homeMode){
    document.documentElement.classList.add('sv-home-weather-preview');
+   window.dispatchEvent(new Event('seyveo:home-weather-opened'));
    window.SEYVEO_WEATHER_BRIEF?.startHomeWeek?.();
   }
   anchor.setAttribute('aria-expanded','true');
