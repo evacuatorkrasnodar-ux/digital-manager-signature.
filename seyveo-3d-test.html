@@ -997,20 +997,22 @@ try {
   rgb=regionId==0?clamp(rgb,vec3(.018,.19,.16),vec3(.68,.85,.82)):clamp(rgb,vec3(.52,.56,.56),vec3(.974));
   return svFitToRadiance(rgb);
  }
- // V97: a common diffuse field for the whole recessed sphere. The light
+ // V98: a common diffuse field for the whole recessed sphere. The light
  // crosses the cutout independently of the shape of either petal.
  vec3 svVelvetGlassRest(vec3 localPos){
   vec2 p=localPos.xy;
   float z=sqrt(max(0.0,1.0-dot(p,p)));
-  vec2 key=(p-vec2(-.87,.48))/vec2(.575,.615);
-  vec2 fill=(p-vec2(.68,-.60))/vec2(.407,.445);
+  // Light transmitted through green glass. The longer path near the
+  // silhouette absorbs more light, leaving a deep teal perimeter.
+  vec2 key=(p-vec2(-.65,.31))/vec2(.48,.53);
+  vec2 fill=(p-vec2(.59,-.60))/vec2(.33,.37);
   float sky=exp(-dot(key,key));
   float pool=exp(-dot(fill,fill));
-  vec3 tone=vec3(.025,.256,.256)+vec3(.023,.132,.096)*z;
-  tone+=vec3(.322,.451,.402)*sky+vec3(.183,.401,.347)*pool;
-  vec2 scatter=p-vec2(-.37,-.045);
-  vec2 diffusion=vec2(.92*scatter.x-.392*scatter.y,.392*scatter.x+.92*scatter.y)/vec2(.435,.16);
-  tone+=vec3(.054,.122,.103)*exp(-dot(diffusion,diffusion));
+  vec3 tone=vec3(.012,.175,.19)+vec3(.018,.235,.192)*z;
+  tone+=vec3(.264,.364,.326)*sky+vec3(.112,.387,.315)*pool;
+  vec2 scatter=p-vec2(-.26,-.066);
+  vec2 diffusion=vec2(.92*scatter.x-.392*scatter.y,.392*scatter.x+.92*scatter.y)/vec2(.41,.148);
+  tone+=vec3(.043,.144,.118)*exp(-dot(diffusion,diffusion));
   // Diffusion through the frosted surface softens the transition into shadow.
   vec2 seam=svVelvetSeams(p.y);
   vec2 slope=(svVelvetSeams(p.y+.006)-svVelvetSeams(p.y-.006))/.012;
@@ -1026,6 +1028,17 @@ try {
   vec2 haze=(p-vec2(-.35,-.045))/vec2(.40,.27);
   tone+=vec3(.032,.068,.054)*exp(-dot(haze,haze))*z;
   tone*=mix(1.0,veil,smoothstep(.02,.22,z));
+  // Frosted reflection of a tall softbox, wrapping around the shell.
+  float bow=p.x+.72-.58*p.y*p.y;
+  float windowLight=exp(-pow(abs((p.y-.43)/.29),2.0));
+  float silk=windowLight*(.22*exp(-bow*bow/.004)+.24*exp(-bow*bow/.039));
+  float arc=z-.46;
+  float bounce=exp(-arc*arc/.014)*smoothstep(.17,.61,p.x)*smoothstep(.16,.54,-p.y);
+  vec2 inner=dist-vec2(.054,.045);
+  vec2 caustic=exp(-inner*inner/.0025);
+  tone+=vec3(.060,.099,.085)*caustic.x*(1.-closed)*exp(-pow(abs((p.y+.09)/.30),2.0));
+  tone+=vec3(.09,.13,.11)*caustic.y*pool;
+  tone=mix(tone,vec3(.88,1.,.98),(silk+.22*bounce)*veil);
   return svFitToRadiance(tone);
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
@@ -1118,7 +1131,18 @@ try {
   calibrated=mix(calibrated,ceramic,coverage*weight*.94);
   // Let the reflected strip disappear into the narrowing ends.
   calibrated*=1.0-.24*upper*bottomKey*rimFade*smoothstep(.025,.048,inset)*(1.0-smoothstep(.05,.104,inset));
-  return mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
+  vec3 coat=mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
+  // Neutral porcelain under a broad white light, preserving contact contrast.
+  float face=smoothstep(.03,.69,abs(n.z));
+  float daylight=mix(.08,1.,face*face)*mix(.40,1.,smoothstep(.0,.075,inset));
+  coat*=vec3(1.10,1.05,1.055);
+  coat+=vec3(.40,.40,.43)*daylight*mix(1.15,.85,upper);
+  float sweep=n.y+.46+.52*(n.x+.54)+.30*(n.x+.54)*(n.x+.54);
+  float strip=exp(-sweep*sweep/.0016-pow(abs((n.x+.57)/.27),2.0));
+  coat+=vec3(2.5,2.52,2.55)*strip*(1.-upper);
+  float side=n.x-.867+.58*n.y*n.y;
+  coat+=vec3(.23,.27,.29)*upper*exp(-side*side/.0018-n.y*n.y/.164);
+  return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
  vec3 svVelvetGlassLive(vec3 localPos,float voice,float music,float peak,float flow,vec3 tint,vec3 pearl){
