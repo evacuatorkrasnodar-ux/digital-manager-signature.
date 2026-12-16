@@ -191,8 +191,8 @@ try {
    return (2*t3-3*t2+1)*knots[i][1]+(t3-2*t2+t)*h[i]*k[i]+(-2*t3+3*t2)*knots[i+1][1]+(t3-t2)*h[i]*k[i+1];
   };
  }
- const topRight=upperMonotoneProfile([[105,.975],[108.5,.975],[110,.970],[111,.83],[113.2,.49],[115.55,.28],[119.07,.10],[122.58,-.035],[124.93,-.09],[130.79,-.20],[136.65,-.27],[142.51,-.31],[148.37,-.355],[160.1,-.41],[171.82,-.445],[183.54,-.470],[195.26,-.49],[206.99,-.507],[230.43,-.526],[253.88,-.535],[280,-.545]]);
- const topLeft=upperMonotoneProfile([[105,-1],[108.5,-1],[112,-.985],[118,-.965],[125,-.953],[136,-.953],[150,-.955],[175,-.954],[203,-.95],[230,-.94],[255,-.93],[280,-.92]]);
+ const topRight=upperMonotoneProfile([[105,0.975],[108.5,0.975],[110,0.97],[111,0.75],[113.2,0.355],[115.55,0.158],[119.07,-0.005],[122.58,-0.132],[124.93,-0.179],[130.79,-0.277],[136.65,-0.331],[142.51,-0.366],[148.37,-0.401],[160.1,-0.44],[171.82,-0.466],[183.54,-0.482],[195.26,-0.49],[206.99,-0.507],[230.43,-0.526],[253.88,-0.535],[280,-0.545]]);
+ const topLeft=upperMonotoneProfile([[105,-1],[108.5,-1],[112,-0.985],[118,-0.965],[125,-0.956],[136,-0.965],[150,-0.973],[175,-0.968],[203,-0.95],[230,-0.94],[255,-0.93],[280,-0.92]]);
  function upperJoin(y,base,corrected){
   const u=clamp((280-y)/100,0,1); const w=u*u*u*(10+u*(-15+6*u));
   return base(y)*(1-w)+corrected(y)*w;
@@ -250,12 +250,24 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   for(let i=coeffs.length-1;i>=0;i--)x=x*(2*t-1)+coeffs[i];
   return base+(x*refR/span-base)*weight;
  }
+ // V90: uniform cubic B-splines for the two central seams in disk space.
+ // Knots every 0.05 radius. Retain the pole joins and the V89 lower arcs.
+ const leftSeam=[-0.1542177, -0.3038872, -0.4186775, -0.5023559, -0.5678885, -0.6221979, -0.6681855, -0.7050437, -0.7348725, -0.7587577, -0.7751253, -0.7864138, -0.7925473, -0.7925609, -0.7856609, -0.7721917, -0.7534521, -0.7275951, -0.6933667, -0.6503996, -0.5975923, -0.5327824, -0.4537182, -0.3508825, -0.2152608, -0.0668564, 0.0573202, 0.1486487, 0.2153892, 0.2598236, 0.2845078, 0.2944666, 0.2949669, 0.2864371];
+ const rightSeam=[0.0423041, -0.0899271, -0.1915072, -0.2651519, -0.3212889, -0.3669817, -0.4004418, -0.4204246, -0.4275612, -0.4249355, -0.4128401, -0.3861559, -0.3379038, -0.2662400, -0.1731439, -0.0456492, 0.1177908, 0.2777255, 0.3933400, 0.4657492, 0.5165828, 0.5606578, 0.5962937, 0.6220004, 0.6402322, 0.6516137, 0.6571233, 0.6576368, 0.6533110, 0.6429832, 0.6273759, 0.6076144, 0.5830237, 0.5535139];
+ function centralSeam(profile,t,span,base,end){
+  const weight=contourFade((t+.95)/.14)*contourFade((end-t)/.18);
+  if(!weight)return base;
+  const u=(t+.95)*20,i=Math.floor(u),v=u-i,w=1-v;
+  const x=(profile[i]*w*w*w+profile[i+1]*(4-6*v*v+3*v*v*v)
+          +profile[i+2]*(4-6*w*w+3*w*w*w)+profile[i+3]*v*v*v)/6;
+  return base+weight*(x*refR/span-base);
+ }
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
   const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt+.40)/.20,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const originalRight=clamp(rightBase*(1-rw)+rightSweepV81(rt+rightLipShift(rt))*rw,-.98,.98); // V81: unified C2 cubic contour.
   const outerWeight=contourFade((rt-.07)/.19)*(1-contourFade((rt-.994)/.004));
-  const a=clamp(projectedArc(originalRight,Math.sqrt(Math.max(0,1-rt)),span,outerArc,outerWeight),-.98,.98);
+  const a=clamp(centralSeam(rightSeam,rt,span,projectedArc(originalRight,Math.sqrt(Math.max(0,1-rt)),span,outerArc,outerWeight),.34),-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012); // V65: one lower-left blend only.
   const leftT=(y-refY)/refR,leftU=clamp((leftT-.24)/.42,0,1),leftW=leftU*leftU*leftU*(10+leftU*(-15+6*leftU));
@@ -264,7 +276,7 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   const petalEdge=rawD*(1-leftW)+bottomLeft(leftT)*leftW-petalInset*refR/Math.max(1,span);
   const lowerWeight=contourFade((rt-.29)/.13)*(1-contourFade((rt-.84)/.09));
   const fittedPetal=projectedArc(petalEdge,rt,span,lowerArc,lowerWeight);
-  const d=y>=bottomPetalY?-1:clamp(-1+(1+fittedPetal)*tipBlend,-1,a-.012);
+  const d=y>=bottomPetalY?-1:clamp(centralSeam(leftSeam,rt,span,-1+(1+fittedPetal)*tipBlend,.52),-1,a-.012);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const lipT=clamp((rt-.60)/.40,0,1); const lowerLip=1-.65*lipT*lipT*lipT*(10+lipT*(-15+6*lipT));
@@ -975,7 +987,8 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   vec3 fallback=body*(1.0-clamp(seamShadow,0.0,.62))*(.82+.18*smoothstep(0.0,.60,abs(n.z)));
   // The fitted pigment stays; strengthen the soft optical occlusion at
   // the actual ceramic seam, and a single broad satin studio reflection.
-  vec2 gleamDelta=(n.xy-vec2(-.625,.565))/vec2(.135,.175);
+  vec2 axis=n.xy-vec2(-.613,.561);
+  vec2 gleamDelta=vec2(.88*axis.x-.475*axis.y,.475*axis.x+.88*axis.y)/vec2(.049,.126);
   float gleam=exp(-dot(gleamDelta,gleamDelta));
   vec3 fitted=svReferenceRadiance(localPos,0);
   // Stronger soft contact shadow beneath the upper porcelain wing.
@@ -984,11 +997,15 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   fitted*=1.0-fade*((.43+.16*seamKey)*exp(-rightGap/.075)+.19*exp(-leftGap/.040));
   // A narrower luminous core and darker surroundings mimic satin glass, not a flat glow.
   vec2 broadDelta=(n.xy-vec2(-.57,.57))/vec2(.33,.35);
-  fitted*=mix(vec3(1.0),vec3(.70,.82,.80),exp(-dot(broadDelta,broadDelta)));
+  fitted*=mix(vec3(1.0),vec3(.46,.79,.76),exp(-dot(broadDelta,broadDelta)));
   // Keep the upper highlight teal rather than milky-white; lift the lower curve.
   // Match the brighter, tighter upper reflection and the deeper lower glass.
-  fitted+=vec3(.19,1.04,.82)*gleam*fade;
-  fitted+=vec3(.016,.095,.073)*lower*fade;
+  fitted+=vec3(.015,1.55,1.08)*gleam*fade;
+  vec2 lowGlint=(n.xy-vec2(.535,-.535))/vec2(.088,.185);
+  fitted+=vec3(.004,.086,.065)*lower*fade+vec3(.013,.054,.044)*exp(-dot(lowGlint,lowGlint))*fade;
+  vec2 bounce=n.xy-vec2(-.29,-.075);
+  bounce=vec2(.94*bounce.x-.342*bounce.y,.342*bounce.x+.94*bounce.y)/vec2(.205,.047);
+  fitted+=vec3(.010,.060,.044)*exp(-dot(bounce,bounce))*fade;
   return mix(fallback,fitted,.94*smoothstep(.02,.17,abs(n.z)));
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
@@ -1012,7 +1029,7 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2),physical,.19);
   // A rounded porcelain shoulder, not a painted white outline.
   vec2 glintDelta=n.xy-vec2(.28,.745);
-  glintDelta=vec2(.91*glintDelta.x-.414*glintDelta.y,.414*glintDelta.x+.91*glintDelta.y)/vec2(.34,.14);
+  glintDelta=vec2(.91*glintDelta.x-.414*glintDelta.y,.414*glintDelta.x+.91*glintDelta.y)/vec2(.25,.095);
   float glint=exp(-dot(glintDelta,glintDelta))*upper;
   float upperRoll=mix(.021,.039,smoothstep(-.30,.42,basePos.y));
   float rollOffset=(gap-mix(.021,upperRoll,upper))/mix(.030,.027,upper);
@@ -1033,7 +1050,7 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   calibrated*=1.0-(.27+.25*upperTurn+.32*lipLatitude)*upper*shadeWeight*exp(-gap/.028)*rimFade;
   calibrated*=1.0-.23*upper*edge*rimFade*shadeWeight;
   calibrated+=vec3(.19,.21,.22)*upper*roll*rimFade;
-  calibrated+=vec3(1.48,1.50,1.54)*glint;
+  calibrated+=vec3(6.10,6.12,6.15)*glint;
   calibrated+=vec3(.018,.018,.016)*(1.0-upper);
   return mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
  }
