@@ -997,9 +997,9 @@ try {
   rgb=regionId==0?clamp(rgb,vec3(.018,.19,.16),vec3(.68,.85,.82)):clamp(rgb,vec3(.52,.56,.56),vec3(.974));
   return svFitToRadiance(rgb);
  }
- // V98: a common diffuse field for the whole recessed sphere. The light
+ // V99: a common diffuse field for the whole recessed sphere. The light
  // crosses the cutout independently of the shape of either petal.
- vec3 svVelvetGlassRest(vec3 localPos){
+ vec3 svVelvetGlassRest(vec3 localPos,vec2 viewXY){
   vec2 p=localPos.xy;
   float z=sqrt(max(0.0,1.0-dot(p,p)));
   // Light transmitted through green glass. The longer path near the
@@ -1008,11 +1008,11 @@ try {
   vec2 fill=(p-vec2(.59,-.60))/vec2(.33,.37);
   float sky=exp(-dot(key,key));
   float pool=exp(-dot(fill,fill));
-  vec3 tone=vec3(.012,.175,.19)+vec3(.018,.235,.192)*z;
-  tone+=vec3(.264,.364,.326)*sky+vec3(.112,.387,.315)*pool;
+  vec3 tone=vec3(.012,.155,.17)+vec3(.018,.218,.182)*z;
+  tone+=vec3(.212,.344,.311)*sky+vec3(.13,.41,.349)*pool;
   vec2 scatter=p-vec2(-.26,-.066);
   vec2 diffusion=vec2(.92*scatter.x-.392*scatter.y,.392*scatter.x+.92*scatter.y)/vec2(.41,.148);
-  tone+=vec3(.043,.144,.118)*exp(-dot(diffusion,diffusion));
+  tone+=vec3(.056,.179,.149)*exp(-dot(diffusion,diffusion));
   // Diffusion through the frosted surface softens the transition into shadow.
   vec2 seam=svVelvetSeams(p.y);
   vec2 slope=(svVelvetSeams(p.y+.006)-svVelvetSeams(p.y-.006))/.012;
@@ -1021,25 +1021,38 @@ try {
   seam.x=mix(seam.x,-rim,svInnerClose);
   slope.x=mix(slope.x,p.y/rim,svInnerClose);
   vec2 dist=abs(seam-p.x)*inversesqrt(vec2(1.0)+slope*slope);
-  vec2 shade=vec2(.165,.245)*exp(-dist/.030)+vec2(.090,.20)*exp(-dist/.120);
+  vec2 shade=vec2(.22,.29)*exp(-dist/.019)+vec2(.12,.27)*exp(-dist/.105);
   shade.x*=1.0-closed;
   // Diffuse mint light from beneath the frosted surface, softened at the rim.
   float veil=(1.0-shade.x)*(1.0-shade.y);
   vec2 haze=(p-vec2(-.35,-.045))/vec2(.40,.27);
   tone+=vec3(.032,.068,.054)*exp(-dot(haze,haze))*z;
   tone*=mix(1.0,veil,smoothstep(.02,.22,z));
-  // Frosted reflection of a tall softbox, wrapping around the shell.
-  float bow=p.x+.72-.58*p.y*p.y;
-  float windowLight=exp(-pow(abs((p.y-.43)/.29),2.0));
-  float silk=windowLight*(.22*exp(-bow*bow/.004)+.24*exp(-bow*bow/.039));
-  float arc=z-.46;
-  float bounce=exp(-arc*arc/.014)*smoothstep(.17,.61,p.x)*smoothstep(.16,.54,-p.y);
-  vec2 inner=dist-vec2(.054,.045);
-  vec2 caustic=exp(-inner*inner/.0025);
-  tone+=vec3(.060,.099,.085)*caustic.x*(1.-closed)*exp(-pow(abs((p.y+.09)/.30),2.0));
-  tone+=vec3(.09,.13,.11)*caustic.y*pool;
-  tone=mix(tone,vec3(.88,1.,.98),(silk+.22*bounce)*veil);
-  return svFitToRadiance(tone);
+  // Diffused light returned by the underside of each porcelain lip.
+  vec2 inner=dist-vec2(.060,.055);
+  vec2 caustic=exp(-inner*inner/.0036);
+  tone+=vec3(.047,.088,.074)*caustic.x*(1.-closed)*exp(-pow(abs((p.y+.09)/.30),2.0));
+  tone+=vec3(.064,.102,.094)*caustic.y*pool;
+  // Orthographic camera: reconstruct the polished sphere normal in
+  // view space so the studio reflection moves across rotating glass.
+  vec2 xy=viewXY/max(length(localPos),.001);
+  float facing=sqrt(max(0.,1.-dot(xy,xy)));
+  vec3 N=normalize(vec3(xy,facing));
+  vec3 R=reflect(vec3(0.,0.,-1.),N);
+  float fresnel=.04+.96*pow(1.-facing,5.);
+  vec3 L=normalize(vec3(-.84,.49,-.16));
+  vec3 U=normalize(cross(L,vec3(0.,1.,0.)));
+  vec3 V=cross(U,L);
+  vec2 uv=vec2(dot(R,U),dot(R,V));
+  float box=smoothstep(.45,.87,dot(R,L));
+  vec2 footprint=uv/vec2(.129,.41);
+  float panel=(1.-smoothstep(.02,2.1,dot(footprint,footprint)))*(.55+.45*smoothstep(-.5,.4,uv.y));
+  float frost=exp(-uv.x*uv.x/.105-uv.y*uv.y/.32);
+  float returnLight=exp(-(R.z+.47)*(R.z+.47)/.045)*smoothstep(.15,.55,R.x)*smoothstep(.07,.53,-R.y);
+  float environment=.035+.09*smoothstep(-.40,.85,R.y);
+  float incident=environment+box*(1.05*panel+2.25*frost+1.24*exp(-dot(footprint,footprint)))+1.12*returnLight;
+  float transmission=1.-fresnel*.68;
+  return svFitToRadiance(tone)*transmission+vec3(.78,1.,.98)*incident*fresnel*veil*veil;
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge){
   vec3 n=normalize(localPos);
@@ -1233,7 +1246,7 @@ try {
    // Quiet internal light remains visible in the actual glass at rest.
    outgoingLight+=vec3(.013,.051,.044)*pow(clamp(svFrostV,0.0,1.0),1.25);
    // Match the jade field before applying voice and music effects.
-   outgoingLight=svVelvetGlassRest(svLocal);
+   outgoingLight=svVelvetGlassRest(svLocal,-vViewPosition.xy);
 
    vec3 svQuietGlass=outgoingLight;
    if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
@@ -1418,7 +1431,7 @@ try {
     'float svStudioRound=smoothstep(0.0,0.80,abs(svStudioN.z));\n'+
     'float svStudioShape=(0.72+0.46*svStudioFace)*(0.88+0.12*svStudioRound);\n'+
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
-    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=svVelvetGlassRest(svVelvetPos);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
+    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV);\n':'')+(jadeMatter?'outgoingLight=svVelvetGlassRest(svVelvetPos,-vViewPosition.xy);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
   material.customProgramCacheKey=()=> 'signature-silver-mint-premium-v20-'+kind+'-'+priorKey;
  }
