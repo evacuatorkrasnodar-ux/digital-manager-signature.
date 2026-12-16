@@ -342,13 +342,18 @@ try {
   const softness=.02+.22*(1-close);
   return t*Math.sqrt((1-Math.abs(t))/Math.sqrt(t*t+softness*softness));
  }
+ // Vertices on one latitude share the same six bounds. Normal samples
+ // also revisit the two adjacent latitudes for every point on a lip.
+ const morphRows=new Map();
  function morph(p,part,amount){
   // Two-drop seal: the jade S fills the complete left region, the
   // pearl wing meets it at the same seam. The lower pearl petal is
   // folded into the silhouette until the original model opens.
   if(amount<0){
    const y=clamp(refY+(p[1]-sphereY)*refR/ry,refTop,refBottom);
-   const [lo,d,c,b,a,hi]=referenceBounds(y);
+   let bounds=morphRows.get(y);
+   if(!bounds){bounds=referenceBounds(y);morphRows.set(y,bounds);}
+   const [lo,d,c,b,a,hi]=bounds;
    const x=refX+(p[0]-sphereX)*refR/rx;
    const left=part===0?c:part===1?a:lo;
    const right=part===0?b:part===1?hi:d;
@@ -421,12 +426,15 @@ try {
    indices.push(a,b,c,a,c,d);
   }
   // An oriented closed manifold has exactly two opposing uses of each edge.
+  // Run the full topology audit in the standalone inspector, once per build test.
+  if(!sharedEmbed){
   const edges=new Map();
   for(let i=0;i<indices.length;i+=3)for(let j=0;j<3;j++){
    const a=indices[i+j],b=indices[i+(j+1)%3],key=Math.min(a,b)*1000000+Math.max(a,b);
    const v=edges.get(key)||[0,0];v[0]++;v[1]+=a<b?1:-1;edges.set(key,v);
   }
   if([...edges.values()].some(e=>e[0]!==2||e[1]!==0))throw Error('Незамкнутая геометрия детали '+part);
+  }
   // Rounded shoulders are part of the actual face. Their projected
   // contours are fixed; only the depth changes. The side walls remain
   // inside the footprint, with no outward bulge into neighboring parts.
@@ -511,32 +519,37 @@ try {
    const q=Math.hypot(x,y);
    if(q>1e-6){gradientX[k]=x/q;gradientY[k]=y/q;}
   }
+  const onWall=new Uint8Array(N);
+  for(const k of ring)onWall[k]=1;
   function positions(amount){
-   const points=base.map(p=>morph(p,part,amount)),out=[],front=[],back=[];
+   const out=new Float32Array(3*(2*N+(steps-1)*L));
+   // Preserve double precision at the rolled wall until the final write.
+   const wallFront=new Array(N),wallBack=new Array(N);
    for(let k=0;k<N;k++){
-    const p=points[k],f=projected(p,1),b=projected(p,.932);
+    const p=morph(base[k],part,amount),f=projected(p,1),b=projected(p,.932);
     // Fade the shoulder into the spherical rim and the pointed ends.
     if(part===0){
      f[2]*=innerDepth;
      b[2]*=innerDepth;
     }else f[2]-=shoulderDepth[k]*smooth(f[2]/.32)*(part===2?smooth((sphereY+ry-p[1])/75):1)*(part===2&&amount<0?1+amount:1);
-    front.push(f);back.push(b);out.push(...f);
+    out.set(f,3*k);out.set(b,3*(N+k));
+    if(onWall[k]){wallFront[k]=f;wallBack[k]=b;}
    }
-   for(const p of back)out.push(...p);
+   let offset=6*N;
    for(let step=1;step<steps;step++){
     const t=step/steps;
     for(let j=0;j<L;j++){
-     const k=ring[j],f=front[k],b=back[k];
+     const k=ring[j],f=wallFront[k],b=wallBack[k];
      // Shallow inward rounding of the wall, bounded by the existing
      // front/back depth. Fade it out at the sphere rim and the tips.
      const round=.0015*Math.sin(Math.PI*t)**2*smooth(f[2]/.32)*(part===2&&amount<0?1+amount:1);
      const xg=gradientX[k],yg=gradientY[k];
-     out.push(f[0]+(b[0]-f[0])*t+xg*round,
-              f[1]+(b[1]-f[1])*t-yg*round,
-              f[2]+(b[2]-f[2])*t);
+     out[offset++]=f[0]+(b[0]-f[0])*t+xg*round;
+     out[offset++]=f[1]+(b[1]-f[1])*t-yg*round;
+     out[offset++]=f[2]+(b[2]-f[2])*t;
     }
    }
-   return new Float32Array(out);
+   return out;
   }
   const geometry=new T.BufferGeometry();
   // Evaluate the derivative of the same shallow surface for all three
@@ -620,21 +633,21 @@ try {
   }
   geometry.setAttribute('position',new T.BufferAttribute(positions(0),3));geometry.setIndex(indices);surfaceNormals(geometry);
   if(part){
-   const target=new T.BufferGeometry();target.setAttribute('position',new T.BufferAttribute(positions(1),3));target.setIndex(indices);surfaceNormals(target,1);
+   const target=new T.BufferGeometry();target.setAttribute('position',new T.BufferAttribute(positions(1),3));target.setIndex(geometry.index);surfaceNormals(target,1);
    geometry.morphAttributes.position=[target.attributes.position];
    geometry.morphAttributes.normal=[target.attributes.normal];
   }
   if(sharedEmbed){
    const closed=new T.BufferGeometry();
    closed.setAttribute('position',new T.BufferAttribute(positions(-1),3));
-   closed.setIndex(indices);surfaceNormals(closed,-1);
+   closed.setIndex(geometry.index);surfaceNormals(closed,-1);
    (geometry.morphAttributes.position??=[]).push(closed.attributes.position);
    (geometry.morphAttributes.normal??=[]).push(closed.attributes.normal);
    // Both lips follow the sphere instead of sinking along a chord.
    for(const close of [.25,.5,.75]){
     const sample=new T.BufferGeometry();
     sample.setAttribute('position',new T.BufferAttribute(positions(-close),3));
-    sample.setIndex(indices);surfaceNormals(sample,-close);
+    sample.setIndex(geometry.index);surfaceNormals(sample,-close);
     geometry.morphAttributes.position.push(sample.attributes.position);
     geometry.morphAttributes.normal.push(sample.attributes.normal);
    }
@@ -785,6 +798,7 @@ try {
  glassGeometry.setAttribute('svFlowAcross',new T.BufferAttribute(new Float32Array(gp.count),1));
  const inner=new T.Mesh(glassGeometry,glass);inner.name='Recessed frosted glass sphere';group.add(inner);
  const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part===2?lowerSilver:part===1?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
+ morphRows.clear();
  function useMotionIndices(active){
   for(const mesh of shells){const g=mesh.geometry;const index=active?g.userData.motionIndex:g.userData.fullIndex;if(g.index!==index)g.setIndex(index);}
   // R160: preserve the approved R158 optical compositing order in every
