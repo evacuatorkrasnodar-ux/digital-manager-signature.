@@ -237,14 +237,14 @@ const rightSweepV81=(()=>{const p=[[-0.2,0.06642199378057215],[-0.15,0.236562001
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012); // V65: one lower-left blend only.
   const leftT=(y-refY)/refR,leftU=clamp((leftT-.24)/.42,0,1),leftW=leftU*leftU*leftU*(10+leftU*(-15+6*leftU));
-  const tipU=clamp((bottomPetalY-y)/12,0,1); const tipBlend=tipU*tipU*tipU*(10+tipU*(-15+6*tipU)); // V47: smooth tangent at both ends of the lower ceramic tip blend.
+  const tipU=clamp((bottomPetalY-y)/6,0,1); const tipBlend=tipU*tipU*tipU*(10+tipU*(-15+6*tipU)); // V47: smooth tangent at both ends of the lower ceramic tip blend.
   const d=y>=bottomPetalY?-1:clamp(-1+(1+rawD*(1-leftW)+bottomLeft(leftT)*leftW)*tipBlend,-1,a-.012);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
-  const lowerLip=1-.65*smooth(((y-refY)/refR-.60)/.38);
+  const lipT=clamp((rt-.60)/.40,0,1); const lowerLip=1-.65*lipT*lipT*lipT*(10+lipT*(-15+6*lipT));
   const c=d+Math.min(.038,gap*.12)*taper*lowerLip;
   const b=a-Math.min(.044,gap*.13)*lowerLip*smooth((1-rt)/.075)*(1-.32*smooth((rt-.48)/.30));
-  const tipClose=Math.max(0,Math.min(1,smooth((rt-.985)/.013))); const tipA=a+(d-a)*tipClose; const tipB=b+(d-b)*tipClose; const tipC=c+(d-c)*tipClose; return [lo,toX(d),toX(tipC),toX(tipB),toX(tipA),hi];
+  const closeT=clamp((rt-.985)/.013,0,1); const tipClose=closeT*closeT*closeT*(10+closeT*(-15+6*closeT)); const tipA=a+(d-a)*tipClose; const tipB=b+(d-b)*tipClose; const tipC=c+(d-c)*tipClose; return [lo,toX(d),toX(tipC),toX(tipB),toX(tipA),hi];
  }
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
