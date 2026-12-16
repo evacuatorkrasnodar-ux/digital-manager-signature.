@@ -232,9 +232,9 @@ try {
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt-.30)/.40,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.753],[.70,.741],[.80,.710],[.85,.675],[.90,.610],[.93,.530],[.95,.425],[.97,.245],[.98,.065],[.99,-.280],[.996,-.710],[1,-.980]]); const rightTip=.60*smooth((rt-.978)/.020); const a=clamp((rightBase*(1-rw)+rightSweep(rt)*rw)*(1-rightTip)-rightTip*.98,-.98,.98);
+  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt-.30)/.40,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.753],[.70,.741],[.80,.710],[.85,.675],[.90,.610],[.93,.530],[.95,.425],[.97,.245],[.98,.065],[.99,-.280],[.996,-.710],[1,-.980]]); const a=clamp(rightBase*(1-rw)+rightSweep(rt)*rw,-.98,.98); // V65: single lower-right sweep, without redundant tip acceleration.
   const departure=smooth((y-startP)/8);
-  const rawD=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
+  const rawD=y<=startP||y>=bottomPetalY?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012); // V65: one lower-left blend only.
   const leftT=(y-refY)/refR,leftU=clamp((leftT-.24)/.42,0,1),leftW=leftU*leftU*leftU*(10+leftU*(-15+6*leftU));
   const tipU=clamp((bottomPetalY-y)/12,0,1); const tipBlend=tipU*tipU*tipU*(10+tipU*(-15+6*tipU)); // V47: smooth tangent at both ends of the lower ceramic tip blend.
   const d=y>=bottomPetalY?-1:clamp(-1+(1+rawD*(1-leftW)+bottomLeft(leftT)*leftW)*tipBlend,-1,a-.012);
