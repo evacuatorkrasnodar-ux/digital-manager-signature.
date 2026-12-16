@@ -1062,7 +1062,7 @@ try {
   float returnLight=exp(-(R.z+.47)*(R.z+.47)/.045)*smoothstep(.15,.55,R.x)*smoothstep(.07,.53,-R.y);
   float environment=.035+.09*smoothstep(-.40,.85,R.y);
   float incident=environment+.32*returnLight+.60*rig.w+
-      svStudioPower*(.80*returnLight+dot(rig,vec4(.48,.65,.41,2.25))+1.70*rig.w*rig.w*rig.w);
+      svStudioPower*(.80*returnLight+dot(rig,vec4(.48,.65,.41,2.25))+2.15*rig.w*rig.w*rig.w);
   float transmission=1.-fresnel*.68;
   return svFitToRadiance(tone)*transmission+vec3(.78,1.,.98)*incident*fresnel*veil*veil;
  }
@@ -1155,9 +1155,14 @@ try {
   coat*=vec3(1.10,1.05,1.055);
   coat+=vec3(.40,.40,.43)*daylight*mix(1.15,.85,upper);
   float softbox=2.3*rig.x+7.7*rig.x*rig.x;
-  float card=1.26*rig.y+2.6*rig.y*rig.y;
+  float card=1.41*rig.y+3.45*rig.y*rig.y;
   float studio=softbox+card+.32*rig.z+.80*rig.w;
   coat+=vec3(.99,1.,1.014)*studio*svStudioPower*mix(.28,1.,smoothstep(.0,.075,inset));
+  // Glazed porcelain picks up the green core across its rounded lip.
+  float reflectedMint=exp(-inset/.046)*rimFade*(1.-.6*upper);
+  coat*=mix(vec3(1.),vec3(.85,1.02,1.),reflectedMint);
+  float crest=exp(-pow(abs(inset-.024)/.016,2.))*rimFade;
+  coat+=vec3(.29,.32,.32)*crest*(.24+.76*abs(n.y))*svStudioPower;
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
@@ -1916,7 +1921,8 @@ try {
   // Native-size moving frames; a single supersampled still frame when at rest.
   if(sharedEmbed){
    const native=Math.max(64,Math.round(size*dpr),sharedPresentationPixels);
-   const density=moving?sharedMotionScale:(native>=160?1.5:1);
+   // Resolve four subpixels per still pixel where the existing GPU cap permits.
+   const density=moving?sharedMotionScale:2;
    return Math.max(1,Math.min(limit,sharedMax,Math.round(native*density)));
   }
   if(mode==='auto')limit=Math.min(limit,isMobile?768:1024);
@@ -2092,7 +2098,7 @@ try {
  // R150: analytic circular coverage only in a narrow silhouette band.
  // Preserve opaque interior material and avoid additive compositing.
  const aaButton=document.querySelector('#ultraAA');
- let aaEnabled=!sharedEmbed,aaVisible=false,aaCanvas=null,aaDisplayCanvas=null,aaNote='';
+ let sharedAAFailed=false,aaEnabled=!sharedEmbed,aaVisible=false,aaCanvas=null,aaDisplayCanvas=null,aaNote='';
  function hideUltraAA(){
   const needsHide=!!(aaCanvas&&!aaCanvas.hidden)||!!(aaDisplayCanvas&&!aaDisplayCanvas.hidden);
   if(!aaVisible&&!needsHide)return;
@@ -2208,7 +2214,7 @@ try {
    renderer.domElement.style.visibility='hidden';
    aaNote='';
   }catch(error){
-   hideUltraAA();aaEnabled=false;
+   hideUltraAA();aaEnabled=false;if(sharedEmbed)sharedAAFailed=true;
    aaButton.setAttribute('aria-pressed','false');
    aaButton.textContent='AA · Ultra';
    aaNote=' · AA: '+error.message;
@@ -2224,7 +2230,7 @@ try {
    renderer.domElement.style.visibility='hidden';
    aaNote='';
   }catch(error){
-   hideUltraAA();aaEnabled=false;
+   hideUltraAA();aaEnabled=false;if(sharedEmbed)sharedAAFailed=true;
    aaButton.setAttribute('aria-pressed','false');
    aaButton.textContent='AA · Ultra';
    aaNote=' · AA: '+error.message;
@@ -2526,7 +2532,7 @@ try {
  });
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   try{
-   contextLost=false;shaderFailed=false;clearPresentationStamp();gpuQuery=null;resetMotionProfile();useMotionIndices(false);releaseFastCache();hideHDRModel();hideUltraAA();
+   contextLost=false;shaderFailed=false;sharedAAFailed=false;clearPresentationStamp();gpuQuery=null;resetMotionProfile();useMotionIndices(false);releaseFastCache();hideHDRModel();hideUltraAA();
    fastFailed=false;fastShown=false;lastPixels=0;last=0;lastMotionFrame=0;fps=0;
    breathStart=turnStart=-1;rotating=false;angle=pitch=manualPhase=manualBlend=0;group.rotation.set(0,0,0);
    rotateButton.setAttribute('aria-pressed','false');
@@ -2655,6 +2661,9 @@ try {
   const rendered=(moving||dirty)&&!hold;
   if(rendered){
    const useFast=lightMoving&&!geometryMoving&&fastEligible();
+   // Resolve the silhouette only for settled frames. Do not read pixels
+   // back from the GPU during turns, petal motion or audio playback.
+   if(sharedEmbed)aaEnabled=!moving&&!sharedAAFailed&&sharedPresentationPixels>0;
    const keepAA=aaEnabled&&!geometryMoving&&!hdrWanted&&!useFast;
    hideHDRModel();
    if(moving&&lastMotionFrame){const sample=1000/Math.max(1,t-lastMotionFrame);fps=fps?fps*.92+sample*.08:sample;}
