@@ -235,7 +235,7 @@ try {
   const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const rw=smooth((rt-.42)/.24); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.750],[.70,.739],[.80,.716],[.85,.681],[.90,.620],[.93,.535],[.95,.425],[.97,.245],[.98,.065],[.99,-.280],[.996,-.710],[1,-.980]]); const rightTip=.60*smooth((rt-.978)/.020); const a=clamp((rightBase*(1-rw)+rightSweep(rt)*rw)*(1-rightTip)-rightTip*.98,-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
-  const leftT=(y-refY)/refR,leftW=smooth((leftT-.40)/.20);
+  const leftT=(y-refY)/refR,leftW=smooth((leftT-.34)/.32);
   const tipU=clamp((bottomPetalY-y)/12,0,1); const tipBlend=tipU*tipU*tipU*(10+tipU*(-15+6*tipU)); // V47: smooth tangent at both ends of the lower ceramic tip blend.
   const d=y>=bottomPetalY?-1:clamp(-1+(1+rawD*(1-leftW)+bottomLeft(leftT)*leftW)*tipBlend,-1,a-.012);
   const gap=Math.max(0,a-d);
