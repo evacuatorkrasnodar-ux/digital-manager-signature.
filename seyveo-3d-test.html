@@ -211,7 +211,7 @@ try {
  // latitude contours monotonically, without the old oscillating tip knots.
  // The lower ceramic wing ends tangentially on the circular rim.
  const bottomPetalY=1084;
- const bottomLeft=upperMonotoneProfile([[.40,.250],[.48,.330],[.55,.390],[.60,.430],[.65,.465],[.70,.490],[.75,.500],[.80,.490],[.85,.445],[.90,.350],[.93,.235],[.95,.110],[.965,-.035],[.975,-.180],[.98,-.290],[.985,-.445],[.99,-.690],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
+ const bottomLeft=upperMonotoneProfile([[.40,.250],[.48,.330],[.55,.390],[.60,.430],[.65,.480],[.70,.535],[.75,.570],[.80,.590],[.85,.575],[.90,.510],[.93,.420],[.95,.310],[.965,.170],[.975,.020],[.98,-.100],[.985,-.280],[.99,-.590],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
  const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.735],[.80,.725],[.85,.700],[.90,.635],[.93,.540],[.95,.410],[.97,.155],[.98,-.120],[.99,-.580],[.996,-.900],[.999,-.980],[1,-.980]]);
  function bottomJoin(y,base,corrected){
   const t=(y-refY)/refR,w=smooth((t-.72)/.14);
