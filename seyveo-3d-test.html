@@ -864,7 +864,66 @@ try {
  svSeamTexture.generateMipmaps=false;svSeamTexture.needsUpdate=true;
  const svSeamUniform={value:svSeamTexture};
  const innerClose={value:0};
+ const wideGlassGLSL=`
+ uniform sampler2D svSeamTable;
+ vec2 svReadSeam(float ix,float row){
+  vec4 q=texture2D(svSeamTable,vec2((ix+.5)/512.0,row));
+  return vec2(dot(q.rg,vec2(65280.0,255.0)),dot(q.ba,vec2(65280.0,255.0)))*(2.0/65535.0)-1.0;
+ }
+ vec2 svSeamLookup(float y,float row){
+  float t=clamp((1.0-y)*.5,0.0,1.0)*511.0;
+  float i=floor(t);
+  return mix(svReadSeam(i,row),svReadSeam(min(i+1.0,511.0),row),fract(t));
+ }
+ vec2 svVelvetSeams(float y){return svSeamLookup(y,.25);}
+ // One surface coordinate system for the jade body and both recessed lips.
+ bool svWideProfile(float id){
+  return (id>2.5&&id<4.5)||id>6.5;
+ }
+ vec3 svWideLight(vec2 xy,float style,float voice,float music,float flow,vec3 tint,vec3 pearl){
+  float energy=max(voice,music);
+  if(energy<=.0001)return vec3(0.);
+  vec2 edges=svVelvetSeams(xy.y);
+  float x=2.*(xy.x-edges.x)/max(.001,edges.y-edges.x)-1.;
+  float mask=smoothstep(0.,.34,1.-abs(x))*smoothstep(.0,.075,1.-abs(xy.y));
+  if(mask<=0.)return vec3(0.);
+  float p=.5-.5*xy.y+.115*xy.x;
+  float clock=flow/6.2831853;
+  float d=fract(p*.65-clock+.5)-.5;
+  float w=mix(.245,.107,smoothstep(-.02,.02,d));
+  float stream=exp(-d*d/(w*w));
+  float side=exp(-x*x*1.65);
+  float field=.06,shine=0.;
+  if(style<3.5){
+   // Liquid: luminous curved voice filament and a softer trail.
+   float bend=.29*sin(18.*p-flow);
+   float ribbon=exp(-10.*(x-bend)*(x-bend));
+   field+=stream*(.22*side+.77*ribbon);
+   shine=.33*stream*ribbon;
+  }else if(style<4.5){
+   // Stardust: stable cells with a slow drift, readable at phone sizes.
+   vec2 q=vec2(p*34.-clock*10.,x*5.);
+   vec2 cell=floor(q),f=fract(q)-.5;
+   vec3 hash=fract(cell.xyx*vec3(.1031,.1030,.0973));
+   hash+=dot(hash,hash.yzx+33.33);
+   float seed=fract((hash.x+hash.y)*hash.z);
+   vec2 delta=f-.52*(vec2(seed,fract(seed*21.31))-.5);
+   float dist=dot(delta,delta);
+   float spark=exp(-dist*52.)+.19*exp(-dist*11.);
+   field+=.24*stream*side;
+   shine=spark*(.24+1.6*stream)*(.35+seed)*(.74+.26*cos(flow*2.+seed*6.28));
+  }else{
+   // Aurora: diffuse wave across the full width of the S.
+   float wave=.5+.5*cos(6.2831853*d);
+   float drift=x-.17*sin(12.*p-flow);
+   field+=(.09+.92*wave*wave)*exp(-1.5*drift*drift);
+   shine=.19*wave*side;
+  }
+  return mask*(tint*(voice*1.13+music*1.4)*field+pearl*energy*shine);
+ }
+`;
  const velvetRestGLSL=`
+ ${wideGlassGLSL}
  uniform float svInnerClose;
  float svCareSeam(float y){
   float t=clamp(-y,-1.,1.);
@@ -878,17 +937,6 @@ try {
   float side=p.x<0. ? .5 : -.5;
   return min(ends,abs(length(p-vec2(0.,side))-.5));
  }
- uniform sampler2D svSeamTable;
- vec2 svReadSeam(float ix,float row){
-  vec4 q=texture2D(svSeamTable,vec2((ix+.5)/512.0,row));
-  return vec2(dot(q.rg,vec2(65280.0,255.0)),dot(q.ba,vec2(65280.0,255.0)))*(2.0/65535.0)-1.0;
- }
- vec2 svSeamLookup(float y,float row){
-  float t=clamp((1.0-y)*.5,0.0,1.0)*511.0;
-  float i=floor(t);
-  return mix(svReadSeam(i,row),svReadSeam(min(i+1.0,511.0),row),fract(t));
- }
- vec2 svVelvetSeams(float y){return svSeamLookup(y,.25);}
  vec2 svFitSeams(float y){return svSeamLookup(y,.75);}
  vec3 svFitModel(float x,float y,float z,float d1,float d2,int regionId){
   vec2 q0=vec2(x,y)-vec2(-0.60000,0.55000); float g0=exp(-dot(q0,q0)/.14);
@@ -1190,7 +1238,8 @@ try {
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
- vec3 svVelvetGlassLive(vec3 localPos,float voice,float music,float peak,float flow,vec3 tint,vec3 pearl){
+ vec3 svVelvetGlassLive(vec3 localPos,float style,float voice,float music,float peak,float flow,vec3 tint,vec3 pearl){
+  if(svWideProfile(style))return svWideLight(localPos.xy,style,voice,music,flow,tint,pearl);
   vec3 n=normalize(localPos);
   float energy=max(voice,music);
   float p=clamp((1.0-n.y)*0.5,0.0,1.0);
@@ -1281,7 +1330,7 @@ try {
    outgoingLight=svVelvetGlassRest(svLocal,-vViewPosition.xy);
 
    vec3 svQuietGlass=outgoingLight;
-   if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
+   if(!svWideProfile(svLiveStyle) && svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
    float svLiveMask=pow(clamp(svFrostV,0.0,1.0),0.55);
    // A finite traveling head and a longer fading tail. Actual centerline
    // arc-length coordinates follow each curved glass channel independently.
@@ -1374,7 +1423,7 @@ try {
    }
    // Keep the original traveling styles, but blend them into the whole S.
    outgoingLight=mix(svQuietGlass,outgoingLight,0.30);
-   outgoingLight+=svVelvetGlassLive(svLocal,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);
+   outgoingLight+=svVelvetGlassLive(svLocal,svLiveStyle,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);
    #include <opaque_fragment>
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
@@ -1403,7 +1452,8 @@ try {
     shader.uniforms.svLiveFlow=liveLight.flow;
     shader.uniforms.svLiveTint=liveLight.tint;
     shader.uniforms.svLivePearl=liveLight.pearl;
-    shader.fragmentShader=velvetRestGLSL+'\nuniform float svLiveVoice;\nuniform float svLiveMusic;\nuniform float svLivePeak;\nuniform float svLiveFlow;\nuniform vec3 svLiveTint;\nuniform vec3 svLivePearl;\n'+shader.fragmentShader;
+    shader.uniforms.svLiveStyle=liveLight.style;
+    shader.fragmentShader=velvetRestGLSL+'\nuniform float svLiveStyle;\nuniform float svLiveVoice;\nuniform float svLiveMusic;\nuniform float svLivePeak;\nuniform float svLiveFlow;\nuniform vec3 svLiveTint;\nuniform vec3 svLivePearl;\n'+shader.fragmentShader;
    }
    // Jade already declares the edge varying in internalGlow. The petals
    // use the very same geometric shoulder mask, not a separate outline.
@@ -1463,7 +1513,7 @@ try {
     'float svStudioRound=smoothstep(0.0,0.80,abs(svStudioN.z));\n'+
     'float svStudioShape=(0.72+0.46*svStudioFace)*(0.88+0.12*svStudioRound);\n'+
     'outgoingLight*=mix(1.0,svStudioShape,svStudioUltra);\n'+
-    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV,-vViewPosition.xy);\n':'')+(jadeMatter?'outgoingLight=svVelvetGlassRest(svVelvetPos,-vViewPosition.xy);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
+    '}\n'+(!jadeMatter?'outgoingLight=svPearlCoat(svVelvetPos,svVelvetBase,'+(kind==='upper'?'1.0':'0.0')+',outgoingLight,svEdgeV,-vViewPosition.xy);\n':'')+(jadeMatter?'outgoingLight=svVelvetGlassRest(svVelvetPos,-vViewPosition.xy);\noutgoingLight+=svVelvetGlassLive(svVelvetPos,svLiveStyle,svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveTint,svLivePearl);\n':'')+'#include <opaque_fragment>');
   };
   material.customProgramCacheKey=()=> 'signature-silver-mint-premium-v20-'+kind+'-'+priorKey;
  }
@@ -2294,12 +2344,14 @@ try {
  }
  const fastScene=new T.Scene(),fastCamera=new T.OrthographicCamera(-1,1,1,-1,0,2);
  fastCamera.position.z=1;
- const fastUniforms={baseImage:{value:null},linearImage:{value:null},flowMap:{value:null},
+ const fastUniforms={svSeamTable:svSeamUniform,svDiameter:{value:camera.right-camera.left},baseImage:{value:null},linearImage:{value:null},flowMap:{value:null},
   svLiveVoice:liveLight.voice,svLiveMusic:liveLight.music,svLivePeak:liveLight.peak,
   svLiveFlow:liveLight.flow,svLiveStyle:liveLight.style,svLiveTint:liveLight.tint,svLivePearl:liveLight.pearl};
  const fastMat=new T.ShaderMaterial({uniforms:fastUniforms,depthTest:false,depthWrite:false,blending:T.NoBlending,
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}`,
   fragmentShader:`varying vec2 vUv;
+   ${wideGlassGLSL}
+   uniform float svDiameter;
    uniform sampler2D baseImage,linearImage,flowMap;
    uniform float svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveStyle;
    uniform vec3 svLiveTint,svLivePearl;
@@ -2312,6 +2364,12 @@ try {
    }
    void main(){
     vec4 base=texture2D(baseImage,vUv);
+    if(svWideProfile(svLiveStyle)){
+     vec3 light=svWideLight((vUv-.5)*svDiameter,svLiveStyle,svLiveVoice,svLiveMusic,svLiveFlow,svLiveTint,svLivePearl);
+     vec3 raw=texture2D(linearImage,vUv).rgb;
+     vec3 lit=clamp(base.rgb+displayRGB(raw+light)-displayRGB(raw),0.,1.);
+     gl_FragColor=vec4(lit*base.a,base.a);return;
+    }
     vec4 coords=texture2D(flowMap,vUv);
     float svFrostV=clamp(coords.b,0.0,1.0);
     if(svFrostV<=0.0001||coords.a<=0.001||base.a<0.98){
