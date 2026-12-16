@@ -372,10 +372,10 @@ try {
   // Narrow only the lower platinum bevel; keep its lip height and crown.
   // Match the jade S to the delicate lower platinum lip.
   // A little more roll on the jade lip, without shifting its contour.
-  const shoulderWidth=part===0?5:part===1?34:34;
+  const shoulderWidth=part===0?5:part===1?38:40;
   const crownHeight=part===0?.003:part===1?.027:.018;
   // Reduce the lower lip relief as well as its width, avoiding a steep bright ridge.
-  const shoulderAmplitude=part===0?.0048:part===1?.030:.010;
+  const shoulderAmplitude=part===0?.0048:part===1?.027:.012;
   function softShoulder(dist){
    const u=clamp(dist/shoulderWidth,0,1);
    // Soft quartic roll: zero curvature at the lip and a C2 join to the crown.
