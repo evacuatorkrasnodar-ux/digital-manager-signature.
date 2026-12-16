@@ -1077,7 +1077,7 @@ html.sv-wake-mic-ready #wakeVoiceStatus .wake-voice-dot{background:#216D68;opaci
 <link rel="stylesheet" href="assets/seyveo-progressive-discovery.css?v=2">
 <link rel="stylesheet" href="assets/seyveo-home-status-light.css?v=20261213-silver-voice-v1">
 <link rel="stylesheet" href="assets/seyveo-weather-brief.css?v=327-pearl-polish">
-<link rel="stylesheet" href="assets/seyveo-weather-peek.css?v=20261126-home-material-v188">
+<link rel="stylesheet" href="assets/seyveo-weather-peek.css?v=20261216-home-circle-v189">
 <link rel="stylesheet" href="assets/seyveo-home-calm.css?v=12">
 <link rel="stylesheet" href="assets/seyveo-home-favorites.css?v=20261214-clean-line-v21">
 <link rel="stylesheet" href="assets/seyveo-paper-recognition.css?v=5">
@@ -4342,6 +4342,7 @@ function syncHomeVoice(){
   if(!String(kicker).startsWith(assistant))kicker=assistant+' · '+kicker;
   // Avoid re-triggering Home observers when the greeting did not change.
   if($('kicker').textContent!==kicker)$('kicker').textContent=kicker;
+  $('headline').closest('.message')?.toggleAttribute('data-daypart',headline===daypartGreeting()+(name?', '+name:''));
   if($('headline').textContent!==headline)$('headline').textContent=headline;
   if($('subline').textContent!==subline)$('subline').textContent=subline;
   if($('quietSignal').hidden)$('quietSignal').hidden=false;
