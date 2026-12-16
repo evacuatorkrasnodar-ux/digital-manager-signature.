@@ -303,9 +303,9 @@ dialog.sv-home-favorites-editor .sv-home-favorites-editor-grid button small{
 }
 
 /* One-time first-launch reveal, while the sphere's brand logo is still visible.
-   Four shortcuts finish in roughly two and a half seconds; no motion on later navigation. */
+   Eight shortcuts finish in 580ms; no motion on later navigation. */
 #homePage #svHomeFavorites.sv-home-favorites-enter .sv-home-favorite-tile{
- animation:sv-home-shortcut-arrive 1.2s cubic-bezier(.22,.8,.32,1) both;
+ animation:sv-home-shortcut-arrive .3s cubic-bezier(.22,.8,.32,1) both;
  animation-delay:var(--sv-shortcut-enter-delay,0ms);
 }
 @keyframes sv-home-shortcut-arrive{from{opacity:0}to{opacity:1}}
