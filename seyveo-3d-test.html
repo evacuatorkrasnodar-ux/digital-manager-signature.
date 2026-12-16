@@ -1019,7 +1019,7 @@ try {
   vec2 broadDelta=(n.xy-vec2(-.57,.57))/vec2(.33,.35);
   fitted*=mix(vec3(1.0),vec3(.46,.79,.76),exp(-dot(broadDelta,broadDelta)));
   vec2 lowGlint=(n.xy-vec2(.535,-.535))/vec2(.088,.185);
-  fitted+=vec3(.004,.086,.065)*lower*fade+vec3(.013,.054,.044)*exp(-dot(lowGlint,lowGlint))*fade;
+  fitted+=vec3(.004,.086,.065)*lower*fade+vec3(.014,.064,.053)*exp(-dot(lowGlint,lowGlint))*fade;
   vec2 bounce=n.xy-vec2(-.29,-.075);
   bounce=vec2(.94*bounce.x-.342*bounce.y,.342*bounce.x+.94*bounce.y)/vec2(.205,.047);
   fitted+=vec3(.010,.060,.044)*exp(-dot(bounce,bounce))*fade;
@@ -1030,23 +1030,26 @@ try {
   // A single studio reflection in sphere coordinates. Do not bend it
   // around the cutout. The pearl casts its shadow onto the inner surface.
   float crown=smoothstep(.095,.46,n.y);
-  vec2 lightUV=n.xy-vec2(-.628,.554);
+  vec2 lightUV=n.xy-vec2(-.610,.551);
   float crossLight=dot(lightUV,vec2(.872,-.49));
   float alongLight=dot(lightUV,vec2(.49,.872));
-  vec2 panel=vec2(crossLight/.031,alongLight/.107);
-  vec2 spread=vec2(crossLight/.212,alongLight/.296);
+  vec2 panel=vec2(crossLight/.050,alongLight/.129);
+  vec2 spread=vec2(crossLight/.181,alongLight/.272);
   float wash=exp(-dot(spread,spread));
   float strip=exp(-dot(panel,panel));
-  float reflected=exp(-pow(abs(crossLight+.027)/.016,2.0)-pow(abs(alongLight-.033)/.115,2.0));
+  float reflected=exp(-pow(abs(crossLight+.026)/.022,2.0)-pow(abs(alongLight-.033)/.115,2.0));
 
   vec3 jadeBase=vec3(.075,.410,.370)+vec3(.043,.090,.083)*n.z;
-  jadeBase+=vec3(.28,.335,.304)*wash+vec3(.32,.180,.175)*strip+vec3(.108,.076,.073)*reflected;
+  jadeBase+=vec3(.398,.426,.386)*wash+vec3(.223,.144,.146)*strip+vec3(.086,.087,.078)*strip*strip*strip+vec3(.040,.034,.038)*reflected;
   // The lower petal retreats to the silhouette during the Care transition.
   // Fade its imprint out of the rest field as the interior is revealed.
   float closed=smoothstep(0.0,1.0,svInnerClose);
   jadeBase+=closed*vec3(.096,.186,.166)*lower;
   float movingGap=abs(mix(seam.x,-sqrt(max(0.0,1.0-n.y*n.y)),svInnerClose)-localPos.x);
   float movingShadow=.30*(1.0-closed)*exp(-movingGap/.041)+.42*exp(-rightGap/.065);
+  // Roll off bright reflections before display conversion to retain the mint gradient.
+  vec3 peak=max(jadeBase-vec3(.84),vec3(0.0));
+  jadeBase-=peak*peak/(peak+vec3(.52));
   jadeBase*=1.0-movingShadow;
   return mix(rest,svFitToRadiance(jadeBase),mix(crown,1.0,closed));
  }
@@ -1070,8 +1073,8 @@ try {
   vec3 fallback=mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge;
   vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2),physical,.19);
   // A rounded porcelain shoulder, not a painted white outline.
-  vec2 glintDelta=n.xy-vec2(.28,.745);
-  glintDelta=vec2(.91*glintDelta.x-.414*glintDelta.y,.414*glintDelta.x+.91*glintDelta.y)/vec2(.25,.095);
+  vec2 glintDelta=n.xy-vec2(.275,.722);
+  glintDelta=vec2(.91*glintDelta.x-.414*glintDelta.y,.414*glintDelta.x+.91*glintDelta.y)/vec2(.219,.073);
   float glint=exp(-dot(glintDelta,glintDelta))*upper;
   float upperRoll=mix(.021,.039,smoothstep(-.30,.42,basePos.y));
   float rollOffset=(gap-mix(.021,upperRoll,upper))/mix(.030,.027,upper);
@@ -1092,7 +1095,16 @@ try {
   calibrated*=1.0-(.27+.25*upperTurn+.32*lipLatitude)*upper*shadeWeight*exp(-gap/.028)*rimFade;
   calibrated*=1.0-.23*upper*edge*rimFade*shadeWeight;
   calibrated+=vec3(.19,.21,.22)*upper*roll*rimFade;
-  calibrated+=vec3(6.10,6.12,6.15)*glint;
+  // V96: retain a soft studio reflection with a brighter narrow center.
+  calibrated+=vec3(2.40,2.44,2.48)*glint+vec3(8.7,8.8,8.9)*glint*glint;
+  vec2 fillDelta=n.xy-vec2(-.52,-.41);
+  vec2 fillUV=vec2(.87*fillDelta.x-.493*fillDelta.y,.493*fillDelta.x+.87*fillDelta.y)/vec2(.33,.145);
+  float lowerFill=exp(-dot(fillUV,fillUV))*(1.0-upper);
+  calibrated+=vec3(.26,.25,.24)*lowerFill;
+  // Grazing reflection on the outer ceramic, tapered before the silhouette.
+  float sideLight=exp(-pow(abs(n.z-.38)/.086,2.0));
+  float sideKey=upper*smoothstep(.57,.90,n.x)+(1.0-upper)*smoothstep(.38,.78,-n.y);
+  calibrated+=vec3(.094,.104,.108)*sideLight*sideKey*exp(-pow(abs(n.y-mix(-.73,.15,upper))/.31,2.0))*smoothstep(.018,.11,gap);
   calibrated+=vec3(.018,.018,.016)*(1.0-upper);
   // Slim the reflection where the lower pearl rolls away from the key.
   float lowerLip=(1.0-upper)*rimFade;
