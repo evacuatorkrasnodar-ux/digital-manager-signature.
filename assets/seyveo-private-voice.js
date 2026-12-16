@@ -34,6 +34,11 @@
   if(scope!=='chat-reply')left=left.slice(0,3000);
   const parts=[];
   const MAX_PHRASE=170;
+  // Prefer a complete opening sentence when a long answer needs synthesis.
+  if(left.length>MAX_PHRASE){
+   const opening=left.match(/^.{14,88}?[!?…](?=\s)|^.{14,86}?\p{L}{3}\.(?=\s+\p{Lu})/u);
+   if(opening){parts.push(opening[0]);left=left.slice(opening[0].length).trim()}
+  }
   while(left){
    if(left.length<=MAX_PHRASE){if(left.length>1)parts.push(left);break}
    const head=left.slice(0,MAX_PHRASE);
@@ -47,7 +52,9 @@
   }
   return parts;
  };
+ let ahead=null;
  const stop=()=>{
+  if(ahead){markJournal(ahead.id,'stopped');ahead=null;}
   ++revision;starting=false;
   markJournal(activeJournalId,'stopped');activeJournalId=null;
   const pending=request;request=null;
@@ -65,13 +72,11 @@
   stop();
   if(typeof previousStop==='function')previousStop();
  };
- const playPart=async(parts,index,ticket,trace)=>{
-  if(ticket!==revision)return;
-  starting=false;
+ // Only one pending fetch. Store failures until the current audio ends.
+ const preparePart=async(parts,index,ticket,trace,id)=>{
   const abort=new AbortController();
   request=abort;
-  const id=trace.enabled?journalId():null;activeJournalId=id;
-  announce('preparing',parts.length>1?('Часть '+(index+1)+' из '+parts.length):'');
+  const start=performance.now();
   try{
    window.SEYVEO_VOICE_DEBUG?.add('АУДИО запрос: '+parts[index]);
    const response=await fetch('/api/seyveo-private-tts',{
@@ -85,11 +90,30 @@
     throw Error(data.error||'Ошибка голосового сервера: '+response.status);
    }
    if(!/audio\/wav/i.test(response.headers.get('content-type')||''))throw Error('Голос Сэйви недоступен.');
+   const headersAt=performance.now();
    const audioData=await response.arrayBuffer();
-   if(ticket!==revision)return;
+   if(ticket!==revision)return {};
+   const bodyAt=performance.now();
    const decoded=await context.decodeAudioData(audioData);
+   if(ticket!==revision)return {};
+   window.SEYVEO_VOICE_DEBUG?.add('АУДИО мс: до заголовков '+Math.round(headersAt-start)+', загрузка '+Math.round(bodyAt-headersAt)+', декодирование '+Math.round(performance.now()-bodyAt));
+   return {decoded};
+  }catch(error){return {error}}
+ };
+ const playPart=async(parts,index,ticket,trace)=>{
+  if(ticket!==revision)return;
+  starting=false;
+  const ready=ahead; ahead=null;
+  const id=ready?ready.id:(trace.enabled?journalId():null);
+  activeJournalId=id;
+  announce('preparing',parts.length>1?('Часть '+(index+1)+' из '+parts.length):'');
+  if(ticket!==revision)return;
+  try{
+   const {decoded,error}=await (ready?ready.result:preparePart(parts,index,ticket,trace,id));
    if(ticket!==revision)return;
+   if(error)throw error;
    if(context.state!=='running')await context.resume();
+   if(ticket!==revision)return;
    if(context.state!=='running')throw Error('Браузер заблокировал звук. Нажми динамик ещё раз.');
    const node=context.createBufferSource();
    node.buffer=decoded;
@@ -107,9 +131,13 @@
     else{announce('idle');owner=null;}
    };
    node.start(0);
+   if(index+1<parts.length){
+    const nextId=trace.enabled?journalId():null;
+    ahead={id:nextId,result:preparePart(parts,index+1,ticket,trace,nextId)};
+   }
    announce('playing',parts.length>1?('Часть '+(index+1)+' из '+parts.length):'');
   }catch(error){
-   if(ticket!==revision||error?.name==='AbortError')return;
+   if(ticket!==revision)return;
    request=null;source=null;
    markJournal(id,'error');activeJournalId=null;
    announce('error',String(error?.message||'Не удалось создать звук.'));owner=null;
@@ -153,7 +181,7 @@
  // Scoped guidance never interrupts another speaker. Only its owner may cancel it.
  const readOwned=(text,scope,metadata=null)=>{if(!scope||starting||request||source){pendingTrace=null;return false}void read(text,scope,metadata);return true};
  const stopOwned=scope=>{if(scope&&owner===scope){stop();return true}return false};
- window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop,prepare,readOwned,stopOwned,setTrace,version:'unified-3-journal'});
+ window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop,prepare,readOwned,stopOwned,setTrace,version:'unified-4-prefetch'});
  if(!explicitOnly)window.SEYVEO_CONVERSATION_READ_REPLY=read;
  window.addEventListener('pagehide',stop,{once:true});
 })();
