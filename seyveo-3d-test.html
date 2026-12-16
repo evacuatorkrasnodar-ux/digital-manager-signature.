@@ -232,7 +232,7 @@ try {
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt+.12)/.32,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const rightSweep=upperMonotoneProfile([[0,.501],[.10,.590],[.20,.644],[.30,.679],[.40,.704],[.50,.719],[.60,.725],[.70,.719],[.80,.703],[.85,.692],[.90,.666],[.93,.590],[.95,.470],[.97,.260],[.98,.085],[.99,-.280],[.996,-.710],[1,-.980]]); const a=clamp(rightBase*(1-rw)+rightSweep(rt)*rw,-.98,.98); // V65: single lower-right sweep, without redundant tip acceleration.
+  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt+.12)/.32,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const rightSweep=upperMonotoneProfile([[0,.501],[.10,.590],[.20,.644],[.30,.679],[.40,.704],[.50,.729],[.60,.744],[.70,.746],[.80,.731],[.85,.709],[.90,.666],[.93,.590],[.95,.470],[.97,.260],[.98,.085],[.99,-.280],[.996,-.710],[1,-.980]]); const a=clamp(rightBase*(1-rw)+rightSweep(rt)*rw,-.98,.98); // V65: single lower-right sweep, without redundant tip acceleration.
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012); // V65: one lower-left blend only.
   const leftT=(y-refY)/refR,leftU=clamp((leftT-.24)/.42,0,1),leftW=leftU*leftU*leftU*(10+leftU*(-15+6*leftU));
