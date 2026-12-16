@@ -1006,7 +1006,7 @@ try {
   calibrated*=1.0-(.27+.25*upperTurn+.32*lipLatitude)*upper*shadeWeight*exp(-gap/.028)*rimFade;
   calibrated*=1.0-.23*upper*edge*rimFade*shadeWeight;
   calibrated+=vec3(.19,.21,.22)*upper*roll*rimFade;
-  calibrated+=vec3(1.36,1.38,1.42)*glint;
+  calibrated+=vec3(1.48,1.50,1.54)*glint;
   calibrated+=vec3(.018,.018,.016)*(1.0-upper);
   return mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
  }
