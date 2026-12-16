@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-premium-v101-polish',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=silver-mint-premium-v102-polish',ownScript.src).href;
 const SEYVEO_POLISH_MODE=true; // Temporary: disable only ordinary Home sphere motion.
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
@@ -143,6 +143,20 @@ function installHomeContinuity(){
  if(homeStyle)return;
  homeStyle=document.createElement('style');homeStyle.id='sv-r162-home-continuity';
  homeStyle.textContent=`
+/* Floor under the Home hero. Centre = 50% + half the canvas / 1.105.
+   Leave the existing visibility rules in control during dock transitions. */
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-home-care-active) body #homePage #orb#orb::after{
+ top:86.8%!important;width:99%!important;height:16%!important;
+ transform:translate(-50%,-50%)!important;border-radius:0!important;
+ background:
+ radial-gradient(ellipse 16% 12% at 50% 50%,rgba(5,27,27,.70),rgba(8,33,33,.28) 32%,rgba(12,40,39,.06) 70%,transparent 100%),
+ radial-gradient(ellipse 28% 27% at 50% 51%,rgba(14,47,45,.48),rgba(24,60,57,.22) 46%,rgba(24,60,57,.04) 82%,transparent 100%),
+ radial-gradient(ellipse 48% 49% at 51% 51%,rgba(37,76,73,.39),rgba(54,99,94,.24) 46%,rgba(70,113,108,.07) 77%,transparent 100%)!important;
+}
+html:root[data-theme="light"][data-theme].sv-r162-home-active.sv-music-ambient:not(.sv-home-care-active) body #homePage #orb#orb::after{
+ top:83.85%!important;width:91%!important;height:14.7%!important;
+}
+
 html:root[data-theme][data-theme] body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)::before{
  max-width:calc(var(--sv-feng-capsule,var(--sv-r162-dock-full,248px)) * var(--sv-r162-dock-ratio,1))!important;
  animation:none!important;transition:none!important;
