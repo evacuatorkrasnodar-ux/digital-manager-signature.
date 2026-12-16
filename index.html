@@ -11097,11 +11097,23 @@ html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-
 }
 </style>
 <style id="svSignatureHomeWhiteV332">
-/* Only the normal light Home: explicit white backing, no atmospheric
-   gradient behind the transparent shared Signature canvas. Keep all geometry,
-   motion states, music ambient backgrounds and floating controls unchanged. */
-html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation),html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body{
+/* Home only: light mint 02, with a gentler lower reflection behind the dock.
+   Leave the existing transparent surfaces, orb, shadow and controls intact. */
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation),
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body{
  background-color:#fff!important;background-image:none!important;
+}
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation):not(.sv-music-screen):not(.sv-interior-first-paint) body{
+ background-color:#fff!important;
+ background-image:
+  linear-gradient(rgba(255,255,255,.48),rgba(255,255,255,.48)),
+  radial-gradient(ellipse 75% 38% at 48% 31%,#ffffffa6,transparent 90%),
+  linear-gradient(148deg,#e7f2f0a1 3%,#cee6e1d9 47%,#bee0d870 80%),
+  radial-gradient(ellipse at 105% 22%,#216d68 0%,#6ca99d 18%,transparent 49%),
+  radial-gradient(ellipse at 85% 110%,#498d85 0%,#9dc8be 23%,transparent 54%),
+  linear-gradient(145deg,#dce5eb,#fff 48%,#d8e6e2)!important;
+ background-size:100% 100%!important;
+ background-repeat:no-repeat!important;
 }
 html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body > .app,
 html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body #homePage:not([hidden]),
