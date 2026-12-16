@@ -210,8 +210,7 @@ try {
  // V27: independent lower petal joins. Interpolate the normalized
  // latitude contours monotonically, without the old oscillating tip knots.
  // The lower ceramic wing ends tangentially on the circular rim.
- const bottomPetalY=1084;
- const bottomLeft=upperMonotoneProfile([[.30,.078],[.40,.241],[.48,.325],[.55,.365],[.60,.391],[.65,.405],[.70,.407],[.75,.397],[.80,.373],[.85,.318],[.90,.213],[.93,.086],[.95,-.052],[.965,-.212],[.975,-.370],[.98,-.470],[.985,-.600],[.99,-.790],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
+ const bottomPetalY=refY+.987*refR;
  // V95: use a single parametric curve per wing. The parameter follows
  // the seam, keeping the tight turns and nearly horizontal ends smooth.
  function wingProfile(xs,ys,offset){
@@ -268,7 +267,7 @@ try {
   const topEdge=rt<-.44?centralSeam(rightSeam,rt,span,rightBase,.34):0;
   const w=contourFade((rt+.58)/.14);
   // Allow for the thin visible ceramic return at the bottom of the sphere.
-  const wingT=rt+.0021*contourFade((rt-.929)/.064);
+  const wingT=rt+.008*contourFade((rt-.89)/.097);
   const a=clamp(topEdge*(1-w)+rightWing(wingT)*refR/Math.max(1,span)*w,-.98,.98);
   // The left sidewall projects into the opening until the normal turns
   // away from the viewer. Compensate on the curved shoulder only.
@@ -281,26 +280,21 @@ try {
    const mix=contourFade((rt+.967)/.095);
    leftX=leftX*mix+polar*span/refR*(1-mix);
   }
-  if(rt>.85&&rt<.987){
-   // Ease into the shared tip with increasing slope and no reverse bend.
+  // Approach the lower pole on a continuous, accelerating ceramic edge.
+  if(rt>.85){
    const u=(rt-.90)/.087;
-   const endX=.07309-.1479*u-.03014*u*u-.00389031383190669*u**24;
+   const endX=.07309-.1479*u-.060*u*u-.026*u**5;
    leftX+=(endX-leftX)*contourFade((rt-.85)/.055);
   }
   let d=clamp(leftX*refR/Math.max(1,span),-1,a-.012);
-  if(rt>=.987){
-   // Hold both V94 shell endpoints fixed where they meet.
-   const tip=contourFade((bottomPetalY-y)/6);
-   const inset=.029*(1-contourFade((rt-.89)/.10))*refR/Math.max(1,span);
-   d=y>=bottomPetalY?-1:clamp(-1+(1+(bottomLeft(rt)-inset))*tip,-1,a-.012);
-  }
+  if(y>=bottomPetalY)d=-1;
   if(y<=startP)d=-1;
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const lipT=clamp((rt-.60)/.40,0,1); const lowerLip=1-.65*lipT*lipT*lipT*(10+lipT*(-15+6*lipT));
   const c=d+Math.min(.038,gap*.12)*taper*lowerLip;
   const b=a-Math.min(.044,gap*.13)*lowerLip*smooth((1-rt)/.075)*(1-.32*smooth((rt-.48)/.30));
-  const closeT=clamp((rt-.987)/.008,0,1); const tipClose=closeT*closeT*closeT*(10+closeT*(-15+6*closeT)); const tipA=a+(d-a)*tipClose; const tipB=b+(d-b)*tipClose; const tipC=c+(d-c)*tipClose; return [lo,toX(d),toX(tipC),toX(tipB),toX(tipA),hi];
+  const closeT=clamp((rt-.982)/.005,0,1); const tipClose=closeT*closeT*closeT*(10+closeT*(-15+6*closeT)); const tipA=a+(d-a)*tipClose; const tipB=b+(d-b)*tipClose; const tipC=c+(d-c)*tipClose; return [lo,toX(d),toX(tipC),toX(tipB),toX(tipA),hi];
  }
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
@@ -322,7 +316,8 @@ try {
    const r=part===0?b:part===1?hi:part===2?pr:part===3?a:part===4?c:pl;
    const map=x=>sphereX+(x-refX)*rx/refR,yy=sphereY+(y-refY)*ry/refR;
    if(y===first||y===last){const mid=map((l+r)*.5);result.push({y:yy-215,l:mid,r:mid});}
-   else if(r-l>1e-7)result.push({y:yy-215,l:map(l),r:map(r)});
+   // Retain collapsed jade rows at the pole for the expanded Care pose.
+   else if(r-l>1e-7||(part===0&&y>=bottomPetalY))result.push({y:yy-215,l:map(l),r:map(r)});
   }
   return result;
  }
@@ -360,7 +355,7 @@ try {
    const seam=refX+refR*careSeam((y-refY)/refR,-amount);
    const closedLeft=part===1?seam:lo;
    const closedRight=part===0?seam:part===1?hi:lo+.0001*(d-lo);
-   const u=right-left>1e-8?clamp((x-left)/(right-left),0,1):1;
+   const u=right-left>1e-8?clamp((x-left)/(right-left),0,1):(p[2]??1);
    // Let the lower lip reach the rim gently before the central turn finishes.
    const edge=closedLeft+(closedRight-closedLeft)*u;
    const lead=part===1?0:(1+amount)*(part===0?(1-u)*(lo-left):lo-x);
@@ -400,7 +395,10 @@ try {
    const a=rows[i],count=i===0||i===H-1?1:segments+1,ids=[];
    for(let j=0;j<count;j++){
     ids.push(base.length);
-    base.push([angularX(a,count===1?.5:j/(count-1),true,true),a.y+215]);
+    const fraction=count===1?.5:j/(count-1);
+    const point=[angularX(a,fraction,true,true),a.y+215];
+    if(part===0&&a.r-a.l<1e-7)point.push(fraction);
+    base.push(point);
    }
    rowIndices.push(ids);
   }
@@ -1078,7 +1076,13 @@ try {
   float incident=environment+.32*returnLight+.60*rig.w+
       svStudioPower*(.80*returnLight+dot(rig,vec4(.48,.65,.41,2.25))+2.15*rig.w*rig.w*rig.w);
   float transmission=1.-fresnel*.68;
-  return svFitToRadiance(tone)*transmission+vec3(.78,1.,.98)*incident*fresnel*veil*veil;
+  // A narrow mint reflection inside the broad frosted window.
+  vec2 gl=xy-vec2(-.615,.585);
+  gl=vec2(.51*gl.x+.86*gl.y,.86*gl.x-.51*gl.y)/vec2(.184,.063);
+  float glint=exp(-dot(gl,gl))*svStudioPower;
+  tone+=vec3(.038,.093,.076)*sky+vec3(.025,.16,.135)*smoothstep(.60,.97,p.y)+vec3(.016,.16,.13)*smoothstep(.72,.99,-p.y);
+  return svFitToRadiance(tone)*transmission+vec3(.78,1.,.98)*incident*fresnel*veil*veil+
+    vec3(.19,1.12,.84)*glint*veil*veil;
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge,vec2 viewXY){
   vec3 n=normalize(localPos);
@@ -1177,6 +1181,12 @@ try {
   coat*=mix(vec3(1.),vec3(.85,1.02,1.),reflectedMint);
   float crest=exp(-pow(abs(inset-.024)/.016,2.))*rimFade;
   coat+=vec3(.29,.32,.32)*crest*(.24+.76*abs(n.y))*svStudioPower;
+  // Shape the reflected softbox and let the bottom roll into the contact shadow.
+  float ground=smoothstep(.55,1.,-n.y);
+  coat*=vec3(1.-.49*ground,1.-.41*ground,1.-.42*ground);
+  coat*=1.-.22*smoothstep(.87,.998,-n.y);
+  coat+=svStudioPower*(vec3(4.1,4.2,4.3)*rig.x*rig.x*rig.x+
+   vec3(.42,.48,.48)*crest*rimFade*(1.-ground));
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
