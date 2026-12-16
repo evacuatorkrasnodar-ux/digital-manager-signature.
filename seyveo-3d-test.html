@@ -243,7 +243,7 @@ try {
   const lowerLip=1-.65*smooth(((y-refY)/refR-.60)/.38);
   const c=d+Math.min(.045,gap*.14)*taper*lowerLip;
   const b=a-Math.min(.050,gap*.14)*lowerLip*smooth((1-rt)/.045);
-  const tipClose=smooth((rt-.990)/.008); const tipA=a+(d-a)*tipClose; const tipB=b+(d-b)*tipClose; const tipC=c+(d-c)*tipClose; return [lo,toX(d),toX(tipC),toX(tipB),toX(tipA),hi];
+  const tipClose=smooth((rt-.985)/.013); const tipA=a+(d-a)*tipClose; const tipB=b+(d-b)*tipClose; const tipC=c+(d-c)*tipClose; return [lo,toX(d),toX(tipC),toX(tipB),toX(tipA),hi];
  }
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
