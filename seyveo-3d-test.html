@@ -212,65 +212,44 @@ try {
  // The lower ceramic wing ends tangentially on the circular rim.
  const bottomPetalY=1084;
  const bottomLeft=upperMonotoneProfile([[.30,.078],[.40,.241],[.48,.325],[.55,.365],[.60,.391],[.65,.405],[.70,.407],[.75,.397],[.80,.373],[.85,.318],[.90,.213],[.93,.086],[.95,-.052],[.965,-.212],[.975,-.370],[.98,-.470],[.985,-.600],[.99,-.790],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
- const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.735],[.80,.725],[.85,.700],[.90,.635],[.93,.540],[.95,.410],[.97,.155],[.98,-.120],[.99,-.580],[.996,-.900],[.999,-.980],[1,-.980]]);
- function bottomJoin(y,base,corrected){
-  const t=(y-refY)/refR,w=smooth((t-.72)/.14);
-  return base*(1-w)+corrected(t)*w;
- }
- // V28: lower contour registration against the supplied 1254px reference.
- // Corrections are in disk-radius units, not latitude-width units.
- // A single smooth spline removes the lower shoulder kink; both ends
- // fade to zero so the existing circular rim joins remain intact.
- const lowerLeftOffset=()=>0;
- const lowerRightOffset=()=>0;
- function lowerOffset(y,span,curve,isLeft){
-  const t=(y-refY)/refR;
-  if(t<=.65||span<1e-8||isLeft&&y>=bottomPetalY)return 0;
-  const end=isLeft?smooth((bottomPetalY-y)/24):smooth((1-t)/.055);
-  return curve(t)*refR/span*end;
- }
- // V94: trace the right wing by distance along its edge. Both coordinates
- // use the same parameter, including the nearly horizontal lower tip.
- const rightWing=(()=>{
-  const xs=[0.1063811883, 0.2810674480, -0.4159202880, -0.1007570944, 0.0593541493, -0.0004338905, -0.0094422326, -0.0128965523, -0.0009488940, -0.0036806195, -0.0062676475, -0.0042120691, -0.0026192363, -0.0014092378];
-  const ys=[0.2170948477, 0.8236455852, 0.0383251024, -0.0438155107, -0.0695086019, 0.0205388526, 0.0094525091, -0.0048511064, -0.0015483471, 0.0019760738, 0.0021627752, 0.0002295685, 0.0002993709, -0.0004516380];
+ // V95: use a single parametric curve per wing. The parameter follows
+ // the seam, keeping the tight turns and nearly horizontal ends smooth.
+ function wingProfile(xs,ys,offset){
   function evaluate(c,t){
    let a=0,b=0;
    for(let i=c.length-1;i>0;i--){const next=2*t*a-b+c[i];b=a;a=next;}
    return t*a-b+c[0];
   }
   // Invert the monotone vertical coordinate once for all mesh poses.
-  const table=new Float64Array(1601);
+  const table=new Float64Array(offset+1001);
   let x=xs[0],y=-Infinity,i=0;
   for(let k=0;k<=2048;k++){
    const t=k/1024-1;
    const nextX=evaluate(xs,t),nextY=evaluate(ys,t);
-   while(i<table.length&&(i-600)/1000<=nextY){
-    const v=k?((i-600)/1000-y)/(nextY-y):1;
+   while(i<table.length&&(i-offset)/1000<=nextY){
+    const v=k?((i-offset)/1000-y)/(nextY-y):1;
     table[i++]=x+v*(nextX-x);
    }
    x=nextX;y=nextY;
   }
   table.fill(x,i);
   return t=>{
-   const u=clamp(600+t*1000,0,1600),i=Math.min(1599,Math.floor(u));
+   const u=clamp(offset+t*1000,0,table.length-1),i=Math.min(table.length-2,Math.floor(u));
    return table[i]+(u-i)*(table[i+1]-table[i]);
   };
- })();
+ }
+ const rightWing=wingProfile(
+  [0.1063811883, 0.2810674480, -0.4159202880, -0.1007570944, 0.0593541493, -0.0004338905, -0.0094422326, -0.0128965523, -0.0009488940, -0.0036806195, -0.0062676475, -0.0042120691, -0.0026192363, -0.0014092378],
+  [0.2170948477, 0.8236455852, 0.0383251024, -0.0438155107, -0.0695086019, 0.0205388526, 0.0094525091, -0.0048511064, -0.0015483471, 0.0019760738, 0.0021627752, 0.0002295685, 0.0002993709, -0.0004516380],600);
+ const leftWing=wingProfile(
+  [-0.2475331388, 0.3395503165, 0.1212869573, -0.3119521768, -0.0600661647, 0.0346967001, 0.0100642720, 0.0089781885, 0.0057815339, -0.0083543339, -0.0079164629, -0.0012146087, 0.0008230158, 0.0009413336, 0.0003574057, -0.0010236290, -0.0019525948],
+  [0.0142915139, 0.9966949988, -0.0284264263, 0.0143783895, 0.0384515305, -0.0460499791, -0.0249663270, 0.0108326424, 0.0101681663, 0.0040083624, 0.0021404818, -0.0010649243, -0.0018323473, 0.0005213617, 0.0011234100, 0.0003873764, 0.0007772934],970);
  // Quintic blend with zero first and second derivatives at the joins.
  function contourFade(x){
   const u=clamp(x,0,1);
   return u*u*u*(10+u*(-15+6*u));
  }
- const lowerArc=[0.280328240, 0.171122773, -0.717236934, 0.703395653, -0.622167596, -0.103259225, 0.114038833, 0.023820623];
- function projectedArc(base,t,span,coeffs,weight){
-  if(weight<=0||span<1e-8)return base;
-  let x=0;
-  for(let i=coeffs.length-1;i>=0;i--)x=x*(2*t-1)+coeffs[i];
-  return base+(x*refR/span-base)*weight;
- }
- // V90: uniform cubic B-splines for the two central seams in disk space.
- // Knots every 0.05 radius. Retain the pole joins and the V89 lower arcs.
+ // Original upper-pole joins use the first knots of each cubic spline.
  const leftSeam=[-0.1542177, -0.3038872, -0.4186775, -0.5023559, -0.5678885, -0.6221979, -0.6681855, -0.7050437, -0.7348725, -0.7587577, -0.7751253, -0.7864138, -0.7925473, -0.7925609, -0.7856609, -0.7721917, -0.7534521, -0.7275951, -0.6933667, -0.6503996, -0.5975923, -0.5327824, -0.4537182, -0.3508825, -0.2152608, -0.0668564, 0.0573202, 0.1486487, 0.2153892, 0.2598236, 0.2845078, 0.2944666, 0.2949669, 0.2864371];
  const rightSeam=[0.0423041, -0.0899271, -0.1915072, -0.2651519, -0.3212889, -0.3669817, -0.4004418, -0.4204246, -0.4275612, -0.4249355, -0.4128401, -0.3861559, -0.3379038, -0.2662400, -0.1731439, -0.0456492, 0.1177908, 0.2777255, 0.3933400, 0.4657492, 0.5165828, 0.5606578, 0.5962937, 0.6220004, 0.6402322, 0.6516137, 0.6571233, 0.6576368, 0.6533110, 0.6429832, 0.6273759, 0.6076144, 0.5830237, 0.5535139];
  function centralSeam(profile,t,span,base,end){
@@ -291,15 +270,31 @@ try {
   // Allow for the thin visible ceramic return at the bottom of the sphere.
   const wingT=rt+.0021*contourFade((rt-.929)/.064);
   const a=clamp(topEdge*(1-w)+rightWing(wingT)*refR/Math.max(1,span)*w,-.98,.98);
-  const departure=smooth((y-startP)/8);
-  const rawD=y<=startP||y>=bottomPetalY?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012); // V65: one lower-left blend only.
-  const leftT=(y-refY)/refR,leftU=clamp((leftT-.24)/.42,0,1),leftW=leftU*leftU*leftU*(10+leftU*(-15+6*leftU));
-  const tipU=clamp((bottomPetalY-y)/6,0,1); const tipBlend=tipU*tipU*tipU*(10+tipU*(-15+6*tipU)); // V47: smooth tangent at both ends of the lower ceramic tip blend.
-  const petalInset=.029*contourFade((leftT-.29)/.44)*(1-contourFade((leftT-.89)/.10));
-  const petalEdge=rawD*(1-leftW)+bottomLeft(leftT)*leftW-petalInset*refR/Math.max(1,span);
-  const lowerWeight=contourFade((rt-.29)/.13)*(1-contourFade((rt-.84)/.09));
-  const fittedPetal=projectedArc(petalEdge,rt,span,lowerArc,lowerWeight);
-  const d=y>=bottomPetalY?-1:clamp(centralSeam(leftSeam,rt,span,-1+(1+fittedPetal)*tipBlend,.52),-1,a-.012);
+  // The left sidewall projects into the opening until the normal turns
+  // away from the viewer. Compensate on the curved shoulder only.
+  const roll=(rt-.445)/.044,lead=(rt-.33)/.06;
+  let leftX=leftWing(rt)+.00155*Math.exp(-roll*roll)-.001*Math.exp(-lead*lead);
+  if(rt<-.872){
+   const departure=smooth((y-startP)/8);
+   const upperD=upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta);
+   const polar=centralSeam(leftSeam,rt,span,-1+(1+upperD)*departure,.52);
+   const mix=contourFade((rt+.967)/.095);
+   leftX=leftX*mix+polar*span/refR*(1-mix);
+  }
+  if(rt>.85&&rt<.987){
+   // Ease into the shared tip with increasing slope and no reverse bend.
+   const u=(rt-.90)/.087;
+   const endX=.07309-.1479*u-.03014*u*u-.00389031383190669*u**24;
+   leftX+=(endX-leftX)*contourFade((rt-.85)/.055);
+  }
+  let d=clamp(leftX*refR/Math.max(1,span),-1,a-.012);
+  if(rt>=.987){
+   // Hold both V94 shell endpoints fixed where they meet.
+   const tip=contourFade((bottomPetalY-y)/6);
+   const inset=.029*(1-contourFade((rt-.89)/.10))*refR/Math.max(1,span);
+   d=y>=bottomPetalY?-1:clamp(-1+(1+(bottomLeft(rt)-inset))*tip,-1,a-.012);
+  }
+  if(y<=startP)d=-1;
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const lipT=clamp((rt-.60)/.40,0,1); const lowerLip=1-.65*lipT*lipT*lipT*(10+lipT*(-15+6*lipT));
