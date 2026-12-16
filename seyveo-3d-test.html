@@ -211,7 +211,7 @@ try {
  // latitude contours monotonically, without the old oscillating tip knots.
  // The lower ceramic wing ends tangentially on the circular rim.
  const bottomPetalY=1084;
- const bottomLeft=upperMonotoneProfile([[.48,.330],[.55,.365],[.60,.390],[.65,.415],[.70,.435],[.75,.440],[.80,.420],[.85,.375],[.90,.285],[.93,.170],[.95,.045],[.965,-.100],[.975,-.245],[.98,-.350],[.985,-.490],[.99,-.710],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
+ const bottomLeft=upperMonotoneProfile([[.48,.330],[.55,.375],[.60,.410],[.65,.440],[.70,.465],[.75,.475],[.80,.465],[.85,.425],[.90,.335],[.93,.215],[.95,.085],[.965,-.070],[.975,-.220],[.98,-.330],[.985,-.480],[.99,-.710],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
  const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.735],[.80,.725],[.85,.700],[.90,.635],[.93,.540],[.95,.410],[.97,.155],[.98,-.120],[.99,-.580],[.996,-.900],[.999,-.980],[1,-.980]]);
  function bottomJoin(y,base,corrected){
   const t=(y-refY)/refR,w=smooth((t-.72)/.14);
@@ -232,7 +232,7 @@ try {
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta); const rt=(y-refY)/refR; const rw=smooth((rt-.42)/.24); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.752],[.70,.734],[.80,.697],[.85,.665],[.90,.607],[.93,.530],[.95,.430],[.97,.245],[.98,.070],[.99,-.300],[.996,-.730],[1,-.980]]); const a=clamp(rightBase*(1-rw)+rightSweep(rt)*rw,-.98,.98);
+  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta); const rt=(y-refY)/refR; const rw=smooth((rt-.42)/.24); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.750],[.70,.727],[.80,.686],[.85,.650],[.90,.590],[.93,.515],[.95,.425],[.97,.245],[.98,.065],[.99,-.280],[.996,-.710],[1,-.980]]); const a=clamp(rightBase*(1-rw)+rightSweep(rt)*rw,-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
   const leftT=(y-refY)/refR,leftW=smooth((leftT-.48)/.16);
