@@ -211,7 +211,7 @@ try {
  // latitude contours monotonically, without the old oscillating tip knots.
  // The lower ceramic wing ends tangentially on the circular rim.
  const bottomPetalY=1084;
- const bottomLeft=upperMonotoneProfile([[.30,.078],[.40,.241],[.48,.318],[.55,.352],[.60,.373],[.65,.385],[.70,.389],[.75,.383],[.80,.367],[.85,.318],[.90,.213],[.93,.086],[.95,-.052],[.965,-.212],[.975,-.370],[.98,-.470],[.985,-.600],[.99,-.790],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
+ const bottomLeft=upperMonotoneProfile([[.30,.078],[.40,.241],[.48,.325],[.55,.365],[.60,.391],[.65,.405],[.70,.407],[.75,.397],[.80,.373],[.85,.318],[.90,.213],[.93,.086],[.95,-.052],[.965,-.212],[.975,-.370],[.98,-.470],[.985,-.600],[.99,-.790],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
  const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.735],[.80,.725],[.85,.700],[.90,.635],[.93,.540],[.95,.410],[.97,.155],[.98,-.120],[.99,-.580],[.996,-.900],[.999,-.980],[1,-.980]]);
  function bottomJoin(y,base,corrected){
   const t=(y-refY)/refR,w=smooth((t-.72)/.14);
@@ -232,7 +232,7 @@ try {
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt-.30)/.40,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.753],[.70,.741],[.80,.710],[.85,.675],[.90,.610],[.93,.530],[.95,.425],[.97,.245],[.98,.065],[.99,-.280],[.996,-.710],[1,-.980]]); const a=clamp(rightBase*(1-rw)+rightSweep(rt)*rw,-.98,.98); // V65: single lower-right sweep, without redundant tip acceleration.
+  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt-.30)/.40,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const rightSweep=upperMonotoneProfile([[.42,.780],[.50,.800],[.60,.804],[.70,.790],[.80,.750],[.85,.710],[.90,.645],[.93,.565],[.95,.470],[.97,.280],[.98,.090],[.99,-.280],[.996,-.710],[1,-.980]]); const a=clamp(rightBase*(1-rw)+rightSweep(rt)*rw,-.98,.98); // V65: single lower-right sweep, without redundant tip acceleration.
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012); // V65: one lower-left blend only.
   const leftT=(y-refY)/refR,leftU=clamp((leftT-.24)/.42,0,1),leftW=leftU*leftU*leftU*(10+leftU*(-15+6*leftU));
