@@ -240,17 +240,31 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   const tail=.006*contourFade((t-.72)/.22)*(1-contourFade((t-.94)/.05));
   return shoulder+tail;
  }
+ // V89: smooth the two visible arcs in projected disk coordinates.
+ // Use latitude for the petal and square root of pole distance for the outer arc. Blend back to the original polar joins.
+ const lowerArc=[0.280328240, 0.171122773, -0.717236934, 0.703395653, -0.622167596, -0.103259225, 0.114038833, 0.023820623];
+ const outerArc=[0.471916763, 0.487631029, -0.215100298, -0.139399785, 0.037029866, 0.195589343, -0.424839506, -0.175528048, 0.295012185];
+ function projectedArc(base,t,span,coeffs,weight){
+  if(weight<=0||span<1e-8)return base;
+  let x=0;
+  for(let i=coeffs.length-1;i>=0;i--)x=x*(2*t-1)+coeffs[i];
+  return base+(x*refR/span-base)*weight;
+ }
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt+.40)/.20,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const a=clamp(rightBase*(1-rw)+rightSweepV81(rt+rightLipShift(rt))*rw,-.98,.98); // V81: unified C2 cubic contour.
+  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const ru=clamp((rt+.40)/.20,0,1); const rw=ru*ru*ru*(10+ru*(-15+6*ru)); const originalRight=clamp(rightBase*(1-rw)+rightSweepV81(rt+rightLipShift(rt))*rw,-.98,.98); // V81: unified C2 cubic contour.
+  const outerWeight=contourFade((rt-.07)/.19)*(1-contourFade((rt-.994)/.004));
+  const a=clamp(projectedArc(originalRight,Math.sqrt(Math.max(0,1-rt)),span,outerArc,outerWeight),-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,-1,a-.012); // V65: one lower-left blend only.
   const leftT=(y-refY)/refR,leftU=clamp((leftT-.24)/.42,0,1),leftW=leftU*leftU*leftU*(10+leftU*(-15+6*leftU));
   const tipU=clamp((bottomPetalY-y)/6,0,1); const tipBlend=tipU*tipU*tipU*(10+tipU*(-15+6*tipU)); // V47: smooth tangent at both ends of the lower ceramic tip blend.
   const petalInset=.029*contourFade((leftT-.29)/.44)*(1-contourFade((leftT-.89)/.10));
   const petalEdge=rawD*(1-leftW)+bottomLeft(leftT)*leftW-petalInset*refR/Math.max(1,span);
-  const d=y>=bottomPetalY?-1:clamp(-1+(1+petalEdge)*tipBlend,-1,a-.012);
+  const lowerWeight=contourFade((rt-.29)/.13)*(1-contourFade((rt-.84)/.09));
+  const fittedPetal=projectedArc(petalEdge,rt,span,lowerArc,lowerWeight);
+  const d=y>=bottomPetalY?-1:clamp(-1+(1+fittedPetal)*tipBlend,-1,a-.012);
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
   const lipT=clamp((rt-.60)/.40,0,1); const lowerLip=1-.65*lipT*lipT*lipT*(10+lipT*(-15+6*lipT));
