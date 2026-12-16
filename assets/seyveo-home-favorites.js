@@ -491,7 +491,7 @@ function place(force=false){
  const reserved=editorOpen?Math.max(RESERVED_HEIGHT,r.height):r.height;
  const maximum=(dock?.top||window.innerHeight-64)-reserved-32;
  let wanted=null;
- if(weather&&!weather.hidden&&getComputedStyle(weather).display!=='none'&&getComputedStyle(weather).visibility!=='hidden'){
+ if(!editorOpen&&rail.dataset.twoRows!=='true'&&weather&&!weather.hidden&&getComputedStyle(weather).display!=='none'&&getComputedStyle(weather).visibility!=='hidden'){
   const w=weather.getBoundingClientRect();if(w.height)wanted=w.bottom+24;
  }
  // Always resolve the fallback before first paint. The row must not start at
@@ -529,8 +529,9 @@ const show=()=>{
  }
  const shouldShow=visible&&(editing||totalSlots()>0||(businessEnabled()&&preference.businessItems.length>0));
  const entering=shouldShow&&rail.hidden;
+ const leaving=!shouldShow&&!rail.hidden;
  if(entering)rail.style.visibility='hidden';
- rail.hidden=!shouldShow;
+ if(entering||leaving)rail.hidden=!shouldShow;
  if(shouldShow){
   if(entering){
    // Measure while visually hidden, place synchronously, then fade the
@@ -540,14 +541,14 @@ const show=()=>{
    homeShortcutTopLocked=true;
    requestAnimationFrame(()=>{
     if(rail.hidden)return;
-    if(!firstHomeEntrancePlayed&&!editing&&!curtainOpen){
+    if(!firstHomeEntrancePlayed&&!editing&&!curtainOpen&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
      firstHomeEntrancePlayed=true;
      // One sequence across both rows, starting only after the sphere lands.
      // Hidden smart/Business slots never consume a beat.
      const tiles=Array.from(rail.querySelectorAll('.sv-home-favorite-tile')).filter(tile=>!tile.closest('[hidden]'));
-     tiles.forEach((tile,index)=>tile.style.setProperty('--sv-shortcut-enter-delay',index*420+'ms'));
+     tiles.forEach((tile,index)=>tile.style.setProperty('--sv-shortcut-enter-delay',index*40+'ms'));
      rail.classList.add('sv-home-favorites-enter');
-     const duration=1200+Math.max(0,tiles.length-1)*420;
+     const duration=300+Math.max(0,tiles.length-1)*40;
      setTimeout(()=>{
       rail.classList.remove('sv-home-favorites-enter');
       tiles.forEach(tile=>tile.style.removeProperty('--sv-shortcut-enter-delay'));
@@ -560,7 +561,7 @@ const show=()=>{
   }
  }else{
   homeShortcutTopLocked=false;
-  if(!visible&&rail.dataset.twoRows==='true')window.dispatchEvent(new Event('seyveo:home-shortcuts-layout'));
+  if(leaving&&rail.dataset.twoRows==='true')window.dispatchEvent(new Event('seyveo:home-shortcuts-layout'));
  }
 };
 function updateCount(){
@@ -597,7 +598,19 @@ document.addEventListener('visibilitychange',show);
 window.addEventListener('resize',()=>{homeShortcutTopLocked=false;show()});
 const weather=document.getElementById('svSayviHomeWeather');
 if(weather){new ResizeObserver(show).observe(weather);new MutationObserver(show).observe(weather,{attributes:true,attributeFilter:['hidden','class','style']});}
-new MutationObserver(show).observe(root,{attributes:true,attributeFilter:['class']});
+// Ignore unrelated root changes (voice, palette and status animations).
+const visibilityClasses=['sv-home-launch-pending','sv-home-launch-logo-visible','sv-cinema-boot','sv-home-prelayout','sv-home-empty-arrived','sv-home-empty-arriving','seyveo-conversation','sv-home-empty-sphere-leaving','sv-review-open'];
+const visibilityKey=()=>visibilityClasses.reduce((mask,key,i)=>root.classList.contains(key)?mask|(1<<i):mask,0);
+let lastVisibility=visibilityKey();
+new MutationObserver(()=>{
+ const next=visibilityKey();
+ if(next===lastVisibility)return;
+ lastVisibility=next;show();
+}).observe(root,{attributes:true,attributeFilter:['class']});
+const overlays=new MutationObserver(show);
+overlays.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+const smartStart=document.getElementById('svSmartStartHome');
+if(smartStart)overlays.observe(smartStart,{attributes:true,attributeFilter:['hidden']});
 new MutationObserver(show).observe(home,{attributes:true,attributeFilter:['hidden']});
 const modeCluster=document.getElementById('orbCluster');if(modeCluster)new MutationObserver(syncHomeModeButtons).observe(modeCluster,{attributes:true,attributeFilter:['data-home-care','data-home-music-wheel']});
 syncHomeModeButtons();
