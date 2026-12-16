@@ -987,7 +987,7 @@ try {
   vec2 glintDelta=n.xy-vec2(.28,.745);
   glintDelta=vec2(.91*glintDelta.x-.414*glintDelta.y,.414*glintDelta.x+.91*glintDelta.y)/vec2(.34,.14);
   float glint=exp(-dot(glintDelta,glintDelta))*upper;
-  float upperRoll=mix(.018,.035,smoothstep(-.30,.42,basePos.y));
+  float upperRoll=mix(.021,.039,smoothstep(-.30,.42,basePos.y));
   float rollOffset=(gap-mix(.021,upperRoll,upper))/mix(.030,.027,upper);
   float roll=exp(-rollOffset*rollOffset)*smoothstep(.10,.30,abs(n.z));
   float rimFade=smoothstep(.10,.30,abs(n.z));
