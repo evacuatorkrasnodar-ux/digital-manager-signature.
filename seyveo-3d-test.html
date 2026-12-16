@@ -211,7 +211,7 @@ try {
  // latitude contours monotonically, without the old oscillating tip knots.
  // The lower ceramic wing ends tangentially on the circular rim.
  const bottomPetalY=1084;
- const bottomLeft=upperMonotoneProfile([[.30,.078],[.40,.241],[.48,.326],[.55,.374],[.60,.398],[.65,.405],[.70,.401],[.75,.386],[.80,.367],[.85,.318],[.90,.213],[.93,.086],[.95,-.052],[.965,-.212],[.975,-.370],[.98,-.470],[.985,-.600],[.99,-.790],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
+ const bottomLeft=upperMonotoneProfile([[.30,.078],[.40,.241],[.48,.318],[.55,.360],[.60,.379],[.65,.388],[.70,.389],[.75,.386],[.80,.367],[.85,.318],[.90,.213],[.93,.086],[.95,-.052],[.965,-.212],[.975,-.370],[.98,-.470],[.985,-.600],[.99,-.790],[(bottomPetalY-refY)/refR,-1],[1,-1]]);
  const bottomRight=upperMonotoneProfile([[.70,.745],[.75,.735],[.80,.725],[.85,.700],[.90,.635],[.93,.540],[.95,.410],[.97,.155],[.98,-.120],[.99,-.580],[.996,-.900],[.999,-.980],[1,-.980]]);
  function bottomJoin(y,base,corrected){
   const t=(y-refY)/refR,w=smooth((t-.72)/.14);
@@ -232,7 +232,7 @@ try {
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
-  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const rw=smooth((rt-.42)/.24); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.750],[.70,.727],[.80,.686],[.85,.650],[.90,.590],[.93,.515],[.95,.425],[.97,.245],[.98,.065],[.99,-.280],[.996,-.710],[1,-.980]]); const rightTip=.60*smooth((rt-.978)/.020); const a=clamp((rightBase*(1-rw)+rightSweep(rt)*rw)*(1-rightTip)-rightTip*.98,-.98,.98);
+  const rightBase=upperJoin(y,originalA,topRight)+v26ContourCorrection(y,span,v26RightDelta)+.022*Math.exp(-Math.pow(((y-refY)/refR+.04)/.28,2)); const rt=(y-refY)/refR; const rw=smooth((rt-.42)/.24); const rightSweep=upperMonotoneProfile([[.42,.755],[.50,.758],[.60,.750],[.70,.739],[.80,.716],[.85,.681],[.90,.620],[.93,.535],[.95,.425],[.97,.245],[.98,.065],[.99,-.280],[.996,-.710],[1,-.980]]); const rightTip=.60*smooth((rt-.978)/.020); const a=clamp((rightBase*(1-rw)+rightSweep(rt)*rw)*(1-rightTip)-rightTip*.98,-.98,.98);
   const departure=smooth((y-startP)/8);
   const rawD=y<=startP||y>=bottomPetalY?-1:clamp(bottomJoin(y,-1+(1+upperJoin(y,originalD,topLeft)+v26ContourCorrection(y,span,v26LeftDelta))*departure,bottomLeft)+lowerOffset(y,span,lowerLeftOffset,true),-1,a-.012);
   const leftT=(y-refY)/refR,leftW=smooth((leftT-.40)/.20);
