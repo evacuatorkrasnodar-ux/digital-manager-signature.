@@ -1150,9 +1150,6 @@ try {
   float daylight=mix(.08,1.,face*face)*mix(.40,1.,smoothstep(.0,.075,inset));
   coat*=vec3(1.10,1.05,1.055);
   coat+=vec3(.40,.40,.43)*daylight*mix(1.15,.85,upper);
-  float sweep=n.y+.46+.52*(n.x+.54)+.30*(n.x+.54)*(n.x+.54);
-  float strip=exp(-sweep*sweep/.0016-pow(abs((n.x+.57)/.27),2.0));
-  coat+=vec3(2.5,2.52,2.55)*strip*(1.-upper);
   float side=n.x-.867+.58*n.y*n.y;
   coat+=vec3(.23,.27,.29)*upper*exp(-side*side/.0018-n.y*n.y/.164);
   return coat;
