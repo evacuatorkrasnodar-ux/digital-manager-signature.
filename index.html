@@ -4297,6 +4297,15 @@ function sayviHomeContext(brief){
  if(hour<18)return 'Я рядом. Помогу разобраться с документом, письмом или новым делом.';
  return 'Можем подвести итоги дня или подготовить то, что важно на завтра.';
 }
+// End the welcome once per page, including when a forecast interrupts it.
+function retireDaypartGreeting(){
+  const title=$('headline');
+  title.dataset.welcomeFinished='1';
+  // Keep the line box so the weather and shortcuts do not move.
+  if(title.closest('.message[data-daypart]'))title.textContent='\u00a0';
+}
+window.addEventListener('seyveo:home-greeting-finished',retireDaypartGreeting);
+window.addEventListener('seyveo:home-weather-opened',retireDaypartGreeting);
 function syncHomeVoice(){
   const name=ownerDisplayName(),assistant=chosenAssistantName();
   const brief=localTaskBrief(),advice=homeBusinessAdvice();
@@ -4342,7 +4351,9 @@ function syncHomeVoice(){
   if(!String(kicker).startsWith(assistant))kicker=assistant+' · '+kicker;
   // Avoid re-triggering Home observers when the greeting did not change.
   if($('kicker').textContent!==kicker)$('kicker').textContent=kicker;
-  $('headline').closest('.message')?.toggleAttribute('data-daypart',headline===daypartGreeting()+(name?', '+name:''));
+  const isWelcome=headline===daypartGreeting()+(name?', '+name:'');
+  $('headline').closest('.message')?.toggleAttribute('data-daypart',isWelcome);
+  if(isWelcome&&($('headline').dataset.welcomeFinished||document.documentElement.classList.contains('sv-home-greeting-expired')))headline='\u00a0';
   if($('headline').textContent!==headline)$('headline').textContent=headline;
   if($('subline').textContent!==subline)$('subline').textContent=subline;
   if($('quietSignal').hidden)$('quietSignal').hidden=false;
@@ -7129,7 +7140,7 @@ window.addEventListener('load',()=>{
 <script src="assets/seyveo-music-appearance.js?v=20261212-clean-base-v16"></script>
 <script src="assets/seyveo-power-saver.js?v=20261213-idle120-voice-v1"></script>
 
-<script src="assets/seyveo-weather-peek.js?v=20261126-home-material-v188"></script>
+<script src="assets/seyveo-weather-peek.js?v=20261216-welcome-v190"></script>
 <script src="assets/seyveo-writing-focus.js?v=1"></script>
 <script src="assets/seyveo-home-calm.js?v=13-visible-only"></script><script src="assets/seyveo-home-favorites.js?v=20261214-clean-line-v18" defer></script><script src="assets/seyveo-share-inbox.js?v=3-continuous" defer></script>
 <script src="assets/seyveo-paper-recognition.js?v=20261126-ocr-v121"></script>
@@ -11154,6 +11165,15 @@ html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{transitio
 @media(prefers-reduced-motion:reduce){html:root body canvas[data-seyveo-signature]{transition:none!important}}
 </style>
 <style id="svGreetingStableFinalV345">
+html.sv-home-weather-preview #homePage #stage > .message{
+ clip-path:inset(100%)!important;pointer-events:none!important;
+}
+html.sv-home-greeting-fading #homePage #stage > .message[data-daypart] #headline{
+ opacity:0!important;transition:opacity .35s ease!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html.sv-home-greeting-fading #homePage #stage > .message[data-daypart] #headline{transition:none!important}
+}
 html:root[data-theme][data-theme].sv-home-empty-sphere body #homePage #stage > .message{
  transform:translateY(var(--sv-r162-greeting-shift,0px))!important;
  transition:opacity .39s ease!important;
