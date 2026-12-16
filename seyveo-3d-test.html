@@ -1065,6 +1065,37 @@ const rightSweepV81=(()=>{const p=[[-0.4,-0.383839],[-0.35,-0.315252],[-0.3,-0.2
   calibrated*=1.0-.20*turn*lowerLip*exp(-pow(gap/.058,2.0));
   float grazing=exp(-pow(abs(basePos.y+.194)/.12,2.0));
   calibrated+=vec3(.55,.57,.60)*lowerLip*grazing*exp(-pow(gap/.032,2.0));
+  // V92: carry the ceramic reflection around the bend, including the
+  // exposed sidewall. Signed distance keeps the glint on the front face.
+  float lipGap=upper>.5?basePos.x-seam.y:seam.x-basePos.x;
+  float normalScale=inversesqrt(1.0+seamSlope*seamSlope);
+  float radialSlope=(seam.y-basePos.y*seamSlope)*normalScale;
+  float wall=upper*.035*max(0.0,radialSlope)*smoothstep(.15,.43,abs(n.z));
+  wall*=1.0-.82*smoothstep(.22,.63,-basePos.y);
+  float inset=max(0.0,lipGap*normalScale+wall);
+  float lat=basePos.y;
+  float leftKey=smoothstep(-.02,.27,lat);
+  float topKey=smoothstep(.32,.61,lat);
+  float bottomKey=smoothstep(.21,.62,-lat);
+  float tip=smoothstep(.66,.91,-lat);
+  float bend=smoothstep(.23,.48,-lat);
+  float rimTone=mix(mix(.909,.725,leftKey)-.161*bend+.067*tip,
+                    .620+.280*topKey+.210*bottomKey-.103*tip,upper);
+  float crestAt=mix(.026,mix(.029,.020,max(topKey,bottomKey)),upper);
+  float crestWidth=.011;
+  float phase=(inset-crestAt)/crestWidth;
+  float pearly=exp(-phase*phase);
+  float gloss=mix(.060+.191*leftKey-.038*bend,
+                  .046+.022*topKey+.068*bottomKey,upper);
+  float lift=mix(.139,mix(.162,.067,max(topKey,bottomKey)),upper);
+  float level=rimTone+gloss*pearly+lift*(1.0-exp(-inset/.018));
+  vec3 ceramic=svFitToRadiance(vec3(level-.026,level,level+.003));
+  float weight=mix(max(leftKey,.57*bend),1.0,upper);
+  float width=mix(.059,.068,upper);
+  float coverage=(1.0-smoothstep(.006,width,inset))*rimFade;
+  calibrated=mix(calibrated,ceramic,coverage*weight*.94);
+  // Let the reflected strip disappear into the narrowing ends.
+  calibrated*=1.0-.24*upper*bottomKey*rimFade*smoothstep(.025,.048,inset)*(1.0-smoothstep(.05,.104,inset));
   return mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
  }
  // Shared optical current: the entire visible S receives one light field.
