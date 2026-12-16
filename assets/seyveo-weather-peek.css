@@ -604,3 +604,52 @@
  background:transparent!important;
 }
 .sv-weather-peek[data-origin="agenda"] .sv-weather-peek-geo-heading{margin-bottom:5px!important}
+
+/* Home only. Keep the forecast inside the circle above the weekly row. */
+html:root[data-theme][data-theme].sv-home-weather-preview body #homePage #stage > .message,
+html:root[data-theme][data-theme].sv-home-greeting-expired body #homePage #stage > .message[data-daypart]{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+html:root[data-theme][data-theme].sv-home-greeting-fading body #homePage #stage > .message[data-daypart]{
+ opacity:0!important;pointer-events:none!important;
+}
+:root[data-theme] .sv-weather-peek[data-origin="home"]{
+ --d:min(372px,calc(100vw - 24px),var(--sv-home-peek-room,372px));
+ --u:calc(var(--d) / 100);
+ width:var(--d)!important;height:var(--d)!important;max-height:none!important;
+ border-radius:50%!important;padding:0!important;overflow:hidden!important;
+ background:radial-gradient(circle at 42% 26%,#fff 16%,#f8fbfb 70%,#edf4f3)!important;
+}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-eyebrow,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo-scale,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo-status{display:none!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-main,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-info{display:contents!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-city,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-condition,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-wind,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-low,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-empty-copy{
+ position:absolute!important;left:12%;width:76%;text-align:center;justify-content:center;
+ margin:0!important;padding:0!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;
+ line-height:1.2!important;font-size:calc(var(--u) * 3.65)!important;
+}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-info .sv-weather-peek-city,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-main > .sv-weather-peek-city{top:8%;left:21%;width:58%;font-size:calc(var(--u) * 5.4)!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-glyph,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-high{position:absolute;top:15%;height:17%;display:flex;align-items:center;margin:0!important;}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-glyph{right:56%;width:calc(var(--u) * 11)!important;height:calc(var(--u) * 17)!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-glyph svg{width:calc(var(--u) * 11)!important;height:calc(var(--u) * 11)!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-high{left:46%;font-size:calc(var(--u) * 14)!important;line-height:1!important;letter-spacing:-.05em}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-condition{top:32%;font-size:calc(var(--u) * 4.1)!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-low{top:38%;font-weight:500}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-wind{top:44%;align-items:center!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-wind-icon,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-wind-icon svg{width:calc(var(--u) * 4)!important;height:calc(var(--u) * 4)!important;flex-basis:calc(var(--u) * 4)!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-rain,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo{
+ position:absolute;top:51%;left:9%;width:82%;box-sizing:border-box;
+ border-top:1px solid #dfe8e8!important;padding:calc(var(--u) * 2) 0 0!important;margin:0!important;
+}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-rain-heading,:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-rain-detail{display:flex;justify-content:space-between;align-items:center;gap:2px;margin:0!important;padding:0!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-rain-detail{margin-top:calc(var(--u) * 1)!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-rain :is(h3,strong,span,div){font-size:calc(var(--u) * 3.45)!important;line-height:1.22!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo{top:65%;left:16%;width:68%}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo-heading{justify-content:center!important;margin:0 0 calc(var(--u) * 1.6)!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo-title{font-size:calc(var(--u) * 3.6)!important;line-height:1.2!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo-grid{width:87%;margin:auto;gap:0!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo-figure{gap:calc(var(--u) * 1)!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo-meter{width:calc(var(--u) * 12)!important;height:calc(var(--u) * 12)!important;min-width:0!important;min-height:0!important;flex-basis:calc(var(--u) * 12)!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo-number{font-size:calc(var(--u) * 4.1)!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-geo-day{font-size:calc(var(--u) * 3.25)!important;line-height:1.2!important}
+:root[data-theme] .sv-weather-peek[data-origin="home"][data-weather-ready="false"] .sv-weather-peek-city{top:32%}
+:root[data-theme] .sv-weather-peek[data-origin="home"] .sv-weather-peek-empty-copy{top:49%;white-space:normal!important}
