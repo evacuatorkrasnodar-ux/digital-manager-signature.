@@ -13084,6 +13084,12 @@ html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dismiss{margin
 })();
 </script>
 <style id="sv-standalone-agenda-dock">
+html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock#svAppDock::after{background-image:none!important;background:#f7f9f9!important}
+html:root body:has(#tasksPage:not([hidden])) #navManage#navManage#navManage{background:transparent!important;background-image:none!important}
+html:root body:has(#tasksPage:not([hidden])) #navManage#navManage#navManage::before,html:root body:has(#tasksPage:not([hidden])) #navManage#navManage#navManage::after{content:none!important;display:none!important;background:none!important}
+html:root body:has(#tasksPage:not([hidden])) #navManage#navManage#navManage > :not(svg){display:none!important}
+html:root body:has(#tasksPage:not([hidden])) #navManage#navManage#navManage > svg{background:none!important;position:static!important;transform:none!important;display:block!important;fill:none!important;stroke:currentColor!important}
+
 html:root body:has(#tasksPage:not([hidden])) #assistantButton#assistantButton#assistantButton{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 
 html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock){display:block!important;position:fixed!important;left:auto!important;right:max(16px,env(safe-area-inset-right,0px))!important;bottom:max(8px,env(safe-area-inset-bottom,0px))!important;width:60px!important;min-width:60px!important;max-width:60px!important;height:60px!important;margin:0!important;padding:0!important;transform:none!important;pointer-events:none!important}
