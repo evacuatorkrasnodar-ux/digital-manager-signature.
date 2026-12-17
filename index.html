@@ -137,10 +137,10 @@ html:root.sv-music-boot.sv-music-boot-route body > footer.dock{
 })();
 </script>
 <style id="svHomeDockFirstPaintV548">
-/* Before the body can paint: three navigation slots, no miniature.
+/* Reserve the home controls before the first frame.
    Signature continuity owns the dock once data-r162-home-dock is installed. */
 html:root[data-theme="light"][data-theme].sv-home-dock-first-paint.sv-home-dock-first-paint:not(.seyveo-conversation):not(.sv-music-screen):not(.sv-global-search-open) body > footer.dock.sv-shared-dock:not([data-r162-home-dock]):not(.seyveo-music-dock):not(.seyveo-browser-dock):not(.sv-music-navigation-only)::before{
- max-width:calc(var(--sv-feng-capsule,248px) * .75)!important;
+ max-width:var(--sv-home-pair,136px)!important;
  animation:none!important;transition:none!important;
 }
 html:root[data-theme="light"][data-theme].sv-home-dock-first-paint.sv-home-dock-first-paint:not(.seyveo-conversation):not(.sv-music-screen):not(.sv-global-search-open) body > footer.dock.sv-shared-dock:not([data-r162-home-dock]):not(.seyveo-music-dock):not(.seyveo-browser-dock):not(.sv-music-navigation-only)>#assistantButton#assistantButton{
@@ -1061,7 +1061,7 @@ html.sv-wake-mic-ready #wakeVoiceStatus .wake-voice-dot{background:#216D68;opaci
 
 <link rel="stylesheet" href="assets/seyveo-medical-passport.css?v=20261208-health-material-v10">
 <link rel="stylesheet" href="assets/seyveo-paper-outline.css?v=13">
-<link rel="stylesheet" href="assets/seyveo-home-dock-preview.css?v=335-clean">
+<link rel="stylesheet" href="assets/seyveo-home-dock-preview.css?v=20261217-compact-1">
 <link rel="stylesheet" href="assets/seyveo-unified-white-canvas.css?v=5">
 <link rel="stylesheet" href="assets/seyveo-header-system.css?v=back-axis-v611">
 <link rel="stylesheet" href="assets/seyveo-notebook-page.css?v=20261126-personal-docs-v221">
@@ -2114,7 +2114,9 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
 
 <main class="manage-main" id="managePage" hidden aria-labelledby="manageTitle">
 <div id="manageOverview">
-<header class="manage-heading"><div class="sv-continuity-titlebar sv-continuity-root"><h1 id="manageTitle" tabindex="-1">Управление</h1></div><p class="manage-caption">SEYVEO <span aria-hidden="true">/</span> УПРАВЛЕНИЕ</p><p>Всё важное — на своём месте.</p></header>
+<header class="manage-heading"><div class="sv-continuity-titlebar">
+<button class="sv-nav-back" id="manageBack" type="button" aria-label="Вернуться на главную"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5 7.4 12l8.1 7"/></svg></button>
+<h1 id="manageTitle" tabindex="-1">Управление</h1><span class="sv-continuity-space" aria-hidden="true"></span></div><p class="manage-caption">SEYVEO <span aria-hidden="true">/</span> УПРАВЛЕНИЕ</p><p>Всё важное — на своём месте.</p></header>
 <section class="manage-group sv-home-agenda-management" aria-label="Настройка дел на главной"><div class="manage-card">
 <label class="manage-row sv-home-agenda-setting" for="svHomeAgendaSwitch">
 <span class="smc-illustration" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="11" width="28" height="28" rx="6"/><path d="m16 21 3 3 5-6M28 21h5M17 31h15"/></svg></span>
@@ -2508,8 +2510,10 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
 <section class="sv-life-category" aria-labelledby="svLifeDailyTitle">
 <h2 id="svLifeDailyTitle" class="sv-life-category-title">Каждый день</h2>
 <div class="sv-life-category-grid">
-
-
+<button type="button" class="calendar-space-button" data-calendar-space="tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 2 2 3-4m3 2h10M3 16l2 2 3-4m3 2h10"/></svg><span>Мои дела</span></button>
+<button type="button" class="calendar-space-button" data-calendar-space="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 3v18m3-13h5m-5 4h5"/></svg><span>Блокнот</span></button>
+<button type="button" class="calendar-space-button" data-calendar-space="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg><span>Календарь</span></button>
+<button type="button" class="calendar-space-button" data-calendar-space="wallet" aria-label="Открыть Кошелёк"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M15 15h3M7 6V4h12"/></svg><span>Кошелёк</span></button>
 <button type="button" class="calendar-space-button" data-calendar-space="mail" aria-label="Открыть Почту SEYVEO"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.6"/><path d="m4 7 8 6 8-6"/></svg><span>Почта</span></button>
 <button type="button" class="calendar-space-button" data-calendar-space="contacts" aria-label="Открыть Контакты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Контакты</span></button>
 </div>
@@ -2528,7 +2532,6 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
 <h2 id="svLifeServicesTitle" class="sv-life-category-title">Возможности</h2>
 <div class="sv-life-category-grid">
 <button type="button" class="calendar-space-button" data-calendar-space="documents" aria-label="Открыть Личные документы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7zM15 3v5h4M10 12h6M10 16h6"/><path d="M4 7H3v14h3"/></svg><span>Документы</span></button>
-<button type="button" class="calendar-space-button" data-calendar-space="wallet" aria-label="Открыть SEYVEO PAY"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M15 15h3M7 6V4h12"/></svg><span>SEYVEO PAY</span></button>
 <button type="button" class="calendar-space-button" data-calendar-space="browser" aria-label="Открыть Браузер SEYVEO"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 4-5 14 0 18M12 3c5 4 5 14 0 18"/></svg><span>Браузер</span></button>
 <button class="calendar-space-button" type="button" data-calendar-space="music" aria-label="Открыть Музыку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Музыка</span></button>
 
@@ -2946,7 +2949,13 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
   </symbol>
  </defs>
 </svg>
-<footer class="dock sv-shared-dock" aria-label="Нижняя панель">
+<footer id="svAppDock" class="dock sv-shared-dock" aria-label="Нижняя панель">
+<button type="button" id="navControl" aria-label="Управление" title="Управление" aria-controls="managePage">
+ <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M3.5 6.5h3.9m5.2 0h11.9M3.5 14h10.9m5.2 0h4.9M3.5 21.5h6.9m5.2 0h8.9"/>
+ <circle cx="10" cy="6.5" r="2.5"/><circle cx="17" cy="14" r="2.5"/><circle cx="13" cy="21.5" r="2.5"/>
+ </svg>
+</button>
 <button type="button" id="navHome" class="nav-item nav-home active" aria-current="page" aria-label="Главная"><svg class="sv-canonical-dock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3.2 10 7.45-6.35a2.1 2.1 0 0 1 2.7 0L20.8 10"/><path d="M5.4 9.8v8.9a1.7 1.7 0 0 0 1.7 1.7h9.8a1.7 1.7 0 0 0 1.7-1.7V9.8"/><path d="M9.55 20.4v-5.75a1.45 1.45 0 0 1 1.45-1.45h2a1.45 1.45 0 0 1 1.45 1.45v5.75"/></svg><span>Главная</span></button>
 <button type="button" id="navTasks" class="nav-item nav-tasks" aria-label="Открыть дела"><svg class="sv-canonical-dock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3.25 6.75 2.05 2.05L8.4 5.4"/><path d="M11 7h9.7"/><path d="m3.25 16.1 2.05 2.05 3.1-3.4"/><path d="M11 16.35h9.7"/></svg><span>Дела</span></button>
 <button type="button" id="assistantButton" class="assistant-button sv-sayvi-velvet-ready" aria-label="Сэйви: открыть единый разговор. Удерживайте, чтобы говорить" aria-describedby="voiceHint" aria-pressed="false"></button>
@@ -4442,6 +4451,7 @@ else systemThemeQuery.addListener(onSystemThemeChange);
 // instead of carrying a scrolled list into the next workspace.
 const spaceScroll=new Map();
 let lastSpaceRoute=null;
+let manageFromWorld=false;
 function syncAppPage(){
   const routeKey=location.hash||'#home';
   const viewport=document.querySelector('.app');
@@ -4457,6 +4467,10 @@ function syncAppPage(){
   // Upgrade old saved/bookmarked settings URL to the streamlined overview.
   if(location.hash==='#manage-feedback')history.replaceState(null,'',location.pathname+location.search+'#manage');
   const manage=location.hash==='#manage'||theme;
+  if(manage&&routeChanged&&lastSpaceRoute!=='#manage'&&lastSpaceRoute!=='#manage-theme'){
+    manageFromWorld=lastSpaceRoute==='#life';
+    $('manageBack').setAttribute('aria-label',manageFromWorld?'Вернуться в Мой мир':'Вернуться на главную');
+  }
   const tasks=location.hash==='#tasks';
   const picture=location.hash==='#picture';
   const calendar=location.hash==='#calendar';
@@ -4499,7 +4513,7 @@ function syncAppPage(){
   window.SEYVEO_WORK_SHELL?.sync?.();
   $('manageOverview').hidden=theme;
   $('manageThemeScreen').hidden=!theme;
-  // Home · Tasks · Sayvi · My World · Search. Management lives in My World.
+  // Home has a compact pair of shortcuts. The shared workspace dock retains its current page.
   const current=home?'navHome':(tasks||picture)?'navTasks':life?'navPicture':null;
   for(const id of ['navHome','navTasks','navPicture','navManage']){
     $(id).classList.toggle('active',id===current);
@@ -4531,6 +4545,7 @@ function goHome(){
   syncAppPage();
 }
 $('navHome').addEventListener('click',goHome);
+$('navControl').addEventListener('click',()=>manageRoute('#manage','manageTitle'));
 $('navTasks').addEventListener('click',()=>{
   // The installed unified controller owns this click (including role selection).
   // Only fall back to the original route if that controller failed to load.
@@ -4585,12 +4600,16 @@ document.addEventListener('keydown',event=>{
 });
 window.addEventListener('hashchange',closeWorldPopover);
 $('lifeBack').addEventListener('click',goHome);
+$('manageBack').addEventListener('click',()=>{
+ if(manageFromWorld)manageRoute('#life','lifeTitle');
+ else goHome();
+});
 $('openLifeFromManage')?.addEventListener('click',()=>{location.hash='#life'});
 /* Пульс бизнеса перенесён в Дела, старый пункт меню удалён. */
 $('pictureBackToBusiness')?.addEventListener('click',()=>window.SEYVEO_UNIFIED_TASKS?.returnFromPulse?.());
 $('navPicture').addEventListener('click',()=>{if(location.hash!=='#life')location.hash='#life';else syncAppPage()});
 // The trailing dock control is owned by the global-search module.
- // Management remains available from My World and explicit voice commands.
+// Management can also be opened from My World and explicit voice commands.
 // Focus the new screen's heading only for deliberate in-app navigation.
 let manageFocusTarget=null;
 function manageRoute(hash,target){
@@ -6530,8 +6549,8 @@ function presentHomeLaunchLogo(){
 window.addEventListener('seyveo:cinema-opening',presentHomeLaunchLogo);
 window.addEventListener('seyveo:cinema-finished',presentHomeLaunchLogo);
 })();
-</script><script src="assets/assistant-chat-history.js?v=6"></script><script src="assets/wake-mode.js?v=20261214-deep-reading-v28"></script><script src="assets/seyveo-permission-flow.js?v=5"></script><script src="assets/seyveo-gps-waypoint.js?v=1"></script><script src="assets/demo-mode.js?v=2"></script><script src="assets/management.js?v=69"></script><script src="assets/pulse-business-walkthrough.js?v=3"></script><script src="assets/pulse-inbox-demo.js?v=2"></script><script src="assets/onboarding.js?v=11"></script><script src="assets/context-focus.js?v=1"></script><script src="assets/contact-call-intent.js?v=1"></script><script src="assets/seyveo-task-handoff.js?v=3"></script><script src="assets/seyveo-task-commit.js?v=20261213-task-validation-v1"></script><script src="assets/seyveo-avatar-colors.js?v=1"></script><script src="assets/personal-tasks.js?v=20261213-contextual-move-v1"></script><script src="assets/seyveo-agenda-weather.js?v=15"></script><script src="assets/calendar-natural.js?v=20261213-calendar-validation-v1"></script><script src="assets/task-natural.js?v=20261213-task-validation-v1"></script><script src="assets/reminder-dialogue.js?v=20261214-plan-dialogue-v25"></script><script src="assets/notebook-natural.js?v=20261213-notebook-linked-actions-v1"></script><script src="assets/seyveo-paint-brush-renderer.js?v=7"></script><script src="assets/notebook-paper.js?v=20261208-text-fonts-v6"></script><script src="assets/seyveo-notebook-toolbar.js?v=20261208-text-inspector-v1"></script><script src="assets/seyveo-ocr-worker-factory.js?v=20261126-ocr-v121"></script><script src="assets/notebook-scan.js?v=20261126-pearl-scanner-v189"></script><script src="assets/seyveo-app-icons.js?v=4"></script><script src="assets/seyveo-notebook-launch.js?v=20261126-personal-docs-v221"></script><script src="assets/calendar-time.js?v=2"></script><script src="assets/calendar.js?v=20261213-day-advice-v1"></script><script src="assets/seyveo-sheet-navigation.js?v=20261125-shared-sheets-v2"></script><script src="assets/seyveo-wheel.js?v=20261126-wheel-v69"></script>
-<script src="assets/seyveo-calendar-pickers.js?v=20261126-date-standard-v63"></script><script src="assets/seyveo-screen-awake.js?v=20261213-voice-awake-v1"></script><script src="assets/assistant-local-actions.js?v=20261214-natural-dialogue-v34"></script><script src="assets/calendar-reminders.js?v=20261213-reminders-v3"></script><script src="assets/push-status.js?v=2-continuous"></script><script src="assets/calendar-spaces.js?v=20261208-retired-health-v1"></script><script src="assets/seyveo-watch/watch.js?v=20261213-music-exam-v1"></script><script src="assets/personal-wellness.js?v=20261212-care-home-fan-v60-clean"></script><script src="assets/seyveo-medical-passport.js?v=9"></script><script src="assets/passport-cards.js?v=45"></script><script src="assets/orb-shortcuts.js?v=6"></script><script src="assets/seyveo-business-ledger.js?v=1"></script><script src="assets/pulse.js?v=11"></script><script src="assets/picture.js?v=23"></script><script src="assets/home-widgets.js?v=13"></script><script src="assets/interaction-focus.js?v=535"></script><script src="assets/assistant-quick-swipe.js?v=7"></script><script src="assets/assistant-intents.js?v=8"></script><script src="assets/seyveo-command-engine.js?v=20261214-verified-actions-v35"></script><script src="assets/business-map.js?v=21"></script><script src="assets/storefront-reader.js?v=2"></script><script src="assets/business-conversation.js?v=6"></script><script src="assets/connection-coach.js?v=14"></script><script src="assets/seyveo-connection-prompts.js?v=20261127-music-sheet"></script><script src="assets/seyveo-browser.js?v=128"></script><script src="assets/seyveo-live-search-ui.js?v=1"></script><script src="assets/seyveo-rich-answer-ui.js?v=2"></script><script src="assets/sayvi-page.js?v=20261129-continuous-routes-v4"></script><script src="assets/seyveo-saved-places.js?v=1"></script><script src="assets/sayvi-onboarding.js?v=20261118-launch2"></script><script src="assets/seyveo-browser-flow.js?v=3"></script><script src="assets/seyveo-live-search-request.js?v=20261214-recovery-v36"></script><script src="assets/future-presence.js?v=4"></script><script src="assets/account-demo.js?v=7"></script><script src="assets/seyveo-card-engine.js?v=20261210-master-emerald-v2"></script><script src="assets/living-moment.js?v=20261210-master-emerald-v2"></script><script src="assets/living-screen-core.js?v=3"></script><script src="assets/living-space.js?v=337-fixed-home-anchor"></script><script src="assets/document-vault.js?v=1"></script><script src="assets/document-vault-ui.js?v=7"></script><script src="assets/seyveo-document-flow.js?v=20261125-approval-detail-v2"></script><script src="assets/seyveo-docs-export.js?v=20261208-text-inspector-v1"></script><script src="assets/seyveo-pdf-export.js?v=1"></script><script src="assets/seyveo-document-drafts.js?v=20261125-explicit-draft-edit-v3"></script><script src="assets/seyveo-document-files.js?v=20261125-simple-documents-v1"></script><script src="assets/seyveo-attachment-routing.js?v=1"></script><script src="assets/seyveo-document-icons.js?v=20261126-plus-v140"></script><script src="assets/seyveo-document-pickers.js?v=20261126-date-standard-v63"></script><script src="assets/seyveo-editor-capsule.js?v=20261210-phone-ribbon-v1"></script><script src="assets/seyveo-sayvi-editor-client.js?v=20261125-shared-brain-v1"></script><script src="assets/seyveo-docs-studio.js?v=20261208-text-fonts-v6"></script><script src="assets/seyveo-studio-tools.js?v=662"></script><script src="assets/seyveo-pdf-markup.js?v=studio-v659"></script><script src="assets/seyveo-docs-viewer.js?v=20261208-scan-tools-v11"></script><script src="assets/documents-shelf.js?v=20261129-delete-standard-v1"></script><script src="assets/documents-center.js?v=20261126-stable-doc-v115"></script><script src="assets/seyveo-smart-contacts.js?v=7"></script><script src="assets/sayvi-surfaces.js?v=20261129-delete-standard-v1"></script><script src="assets/living-answers.js?v=4"></script><script src="assets/network-care.js?v=3"></script><script src="assets/seyveo-search-match.js?v=2-short-query-precision"></script><script src="assets/music-metadata.js?v=3-portrait-tags"></script><script src="assets/music-source-quality.js?v=3-hires"></script><script src="assets/seyveo-lyrics.js?v=1-local-lrc"></script><script src="assets/seyveo-music-chapters.js?v=5-progressive-markers"></script><script src="assets/seyveo-music.js?v=20261214-music-context-v1"></script><script src="assets/seyveo-music-actions.js?v=20261213-music-safe-v15"></script><dialog id="svSmartMusicSheet" aria-labelledby="svSmartMusicTitle">
+</script><script src="assets/assistant-chat-history.js?v=6"></script><script src="assets/wake-mode.js?v=20261214-deep-reading-v28"></script><script src="assets/seyveo-permission-flow.js?v=5"></script><script src="assets/seyveo-gps-waypoint.js?v=1"></script><script src="assets/demo-mode.js?v=2"></script><script src="assets/management.js?v=69"></script><script src="assets/pulse-business-walkthrough.js?v=3"></script><script src="assets/pulse-inbox-demo.js?v=2"></script><script src="assets/onboarding.js?v=11"></script><script src="assets/context-focus.js?v=1"></script><script src="assets/contact-call-intent.js?v=1"></script><script src="assets/seyveo-task-handoff.js?v=3"></script><script src="assets/seyveo-task-commit.js?v=20261213-task-validation-v1"></script><script src="assets/seyveo-avatar-colors.js?v=1"></script><script src="assets/personal-tasks.js?v=20261213-contextual-move-v1"></script><script src="assets/seyveo-agenda-weather.js?v=15"></script><script src="assets/calendar-natural.js?v=20261213-calendar-validation-v1"></script><script src="assets/task-natural.js?v=20261213-task-validation-v1"></script><script src="assets/reminder-dialogue.js?v=20261214-plan-dialogue-v25"></script><script src="assets/notebook-natural.js?v=20261213-notebook-linked-actions-v1"></script><script src="assets/seyveo-paint-brush-renderer.js?v=7"></script><script src="assets/notebook-paper.js?v=20261208-text-fonts-v6"></script><script src="assets/seyveo-notebook-toolbar.js?v=20261208-text-inspector-v1"></script><script src="assets/seyveo-ocr-worker-factory.js?v=20261126-ocr-v121"></script><script src="assets/notebook-scan.js?v=20261126-pearl-scanner-v189"></script><script src="assets/seyveo-app-icons.js?v=5"></script><script src="assets/seyveo-notebook-launch.js?v=20261126-personal-docs-v221"></script><script src="assets/calendar-time.js?v=2"></script><script src="assets/calendar.js?v=20261213-day-advice-v1"></script><script src="assets/seyveo-sheet-navigation.js?v=20261125-shared-sheets-v2"></script><script src="assets/seyveo-wheel.js?v=20261126-wheel-v69"></script>
+<script src="assets/seyveo-calendar-pickers.js?v=20261126-date-standard-v63"></script><script src="assets/seyveo-screen-awake.js?v=20261213-voice-awake-v1"></script><script src="assets/assistant-local-actions.js?v=20261214-natural-dialogue-v34"></script><script src="assets/calendar-reminders.js?v=20261213-reminders-v3"></script><script src="assets/push-status.js?v=2-continuous"></script><script src="assets/calendar-spaces.js?v=20261217-launchers-1"></script><script src="assets/seyveo-watch/watch.js?v=20261213-music-exam-v1"></script><script src="assets/personal-wellness.js?v=20261212-care-home-fan-v60-clean"></script><script src="assets/seyveo-medical-passport.js?v=9"></script><script src="assets/passport-cards.js?v=45"></script><script src="assets/orb-shortcuts.js?v=6"></script><script src="assets/seyveo-business-ledger.js?v=1"></script><script src="assets/pulse.js?v=11"></script><script src="assets/picture.js?v=23"></script><script src="assets/home-widgets.js?v=13"></script><script src="assets/interaction-focus.js?v=535"></script><script src="assets/assistant-quick-swipe.js?v=7"></script><script src="assets/assistant-intents.js?v=8"></script><script src="assets/seyveo-command-engine.js?v=20261214-verified-actions-v35"></script><script src="assets/business-map.js?v=21"></script><script src="assets/storefront-reader.js?v=2"></script><script src="assets/business-conversation.js?v=6"></script><script src="assets/connection-coach.js?v=14"></script><script src="assets/seyveo-connection-prompts.js?v=20261127-music-sheet"></script><script src="assets/seyveo-browser.js?v=128"></script><script src="assets/seyveo-live-search-ui.js?v=1"></script><script src="assets/seyveo-rich-answer-ui.js?v=2"></script><script src="assets/sayvi-page.js?v=20261129-continuous-routes-v4"></script><script src="assets/seyveo-saved-places.js?v=1"></script><script src="assets/sayvi-onboarding.js?v=20261118-launch2"></script><script src="assets/seyveo-browser-flow.js?v=3"></script><script src="assets/seyveo-live-search-request.js?v=20261214-recovery-v36"></script><script src="assets/future-presence.js?v=4"></script><script src="assets/account-demo.js?v=7"></script><script src="assets/seyveo-card-engine.js?v=20261210-master-emerald-v2"></script><script src="assets/living-moment.js?v=20261210-master-emerald-v2"></script><script src="assets/living-screen-core.js?v=3"></script><script src="assets/living-space.js?v=337-fixed-home-anchor"></script><script src="assets/document-vault.js?v=1"></script><script src="assets/document-vault-ui.js?v=7"></script><script src="assets/seyveo-document-flow.js?v=20261125-approval-detail-v2"></script><script src="assets/seyveo-docs-export.js?v=20261208-text-inspector-v1"></script><script src="assets/seyveo-pdf-export.js?v=1"></script><script src="assets/seyveo-document-drafts.js?v=20261125-explicit-draft-edit-v3"></script><script src="assets/seyveo-document-files.js?v=20261125-simple-documents-v1"></script><script src="assets/seyveo-attachment-routing.js?v=1"></script><script src="assets/seyveo-document-icons.js?v=20261126-plus-v140"></script><script src="assets/seyveo-document-pickers.js?v=20261126-date-standard-v63"></script><script src="assets/seyveo-editor-capsule.js?v=20261210-phone-ribbon-v1"></script><script src="assets/seyveo-sayvi-editor-client.js?v=20261125-shared-brain-v1"></script><script src="assets/seyveo-docs-studio.js?v=20261208-text-fonts-v6"></script><script src="assets/seyveo-studio-tools.js?v=662"></script><script src="assets/seyveo-pdf-markup.js?v=studio-v659"></script><script src="assets/seyveo-docs-viewer.js?v=20261208-scan-tools-v11"></script><script src="assets/documents-shelf.js?v=20261129-delete-standard-v1"></script><script src="assets/documents-center.js?v=20261126-stable-doc-v115"></script><script src="assets/seyveo-smart-contacts.js?v=7"></script><script src="assets/sayvi-surfaces.js?v=20261129-delete-standard-v1"></script><script src="assets/living-answers.js?v=4"></script><script src="assets/network-care.js?v=3"></script><script src="assets/seyveo-search-match.js?v=2-short-query-precision"></script><script src="assets/music-metadata.js?v=3-portrait-tags"></script><script src="assets/music-source-quality.js?v=3-hires"></script><script src="assets/seyveo-lyrics.js?v=1-local-lrc"></script><script src="assets/seyveo-music-chapters.js?v=5-progressive-markers"></script><script src="assets/seyveo-music.js?v=20261214-music-context-v1"></script><script src="assets/seyveo-music-actions.js?v=20261213-music-safe-v15"></script><dialog id="svSmartMusicSheet" aria-labelledby="svSmartMusicTitle">
  <header><strong id="svSmartMusicTitle"></strong><button type="button" id="svSmartMusicClose" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
  <div id="svSmartMusicBody"></div>
 </dialog>
@@ -6630,7 +6649,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=mood-signal-1"></script><script src="assets/seyveo-adaptive-sound.js?v=preserve-incoming-gain-9"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261211-sound-connect-v11"></script><script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script><script src="assets/seyveo-sound-lab.js?v=20261208-white-dock-inset"></script><script src="assets/seyveo-music-dock.js?v=20261214-mood-voice-v1"></script><script src="assets/seyveo-podcasts-v14.js?v=visible-grab-handle-3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=333-single-press"></script><script src="assets/seyveo-browser-dock.js?v=128"></script><script src="assets/orb-language.js?v=282-signature"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=8-cached-preview" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=mood-signal-1"></script><script src="assets/seyveo-adaptive-sound.js?v=preserve-incoming-gain-9"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261211-sound-connect-v11"></script><script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script><script src="assets/seyveo-sound-lab.js?v=20261208-white-dock-inset"></script><script src="assets/seyveo-music-dock.js?v=20261214-mood-voice-v1"></script><script src="assets/seyveo-podcasts-v14.js?v=visible-grab-handle-3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261217-compact-1"></script><script src="assets/seyveo-browser-dock.js?v=128"></script><script src="assets/orb-language.js?v=282-signature"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=8-cached-preview" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -7142,7 +7161,7 @@ window.addEventListener('load',()=>{
 
 <script src="assets/seyveo-weather-peek.js?v=20261216-welcome-v190"></script>
 <script src="assets/seyveo-writing-focus.js?v=1"></script>
-<script src="assets/seyveo-home-calm.js?v=13-visible-only"></script><script src="assets/seyveo-home-favorites.js?v=20261216-home-speed-v19" defer></script><script src="assets/seyveo-share-inbox.js?v=3-continuous" defer></script>
+<script src="assets/seyveo-home-calm.js?v=13-visible-only"></script><script src="assets/seyveo-home-favorites.js?v=20261217-compact-1" defer></script><script src="assets/seyveo-share-inbox.js?v=3-continuous" defer></script>
 <script src="assets/seyveo-paper-recognition.js?v=20261126-ocr-v121"></script>
 
 
@@ -9748,6 +9767,42 @@ html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#
 </style>
 
 <style id="svHomeSharedOrbAxis">
+/* The empty home has no content card to position the sphere. Keep the
+   3D canvas, its contact shadow and the hit target on the same axis. */
+@media (min-width:650px) and (min-height:500px), (min-height:500px) and (orientation:landscape){
+ html.sv-home-empty-sphere body #homePage:not(.lm-focus) #stage #orbCluster{
+  position:absolute!important;
+  left:0!important;right:0!important;
+  top:calc(50dvh - clamp(126px,15dvh,186px))!important;
+  transform:translateY(-50%)!important;
+ }
+ html.sv-home-empty-sphere:not(.sv-home-music-wheel,.sv-home-care-active) body #homePage:not(.lm-focus) #orbCluster:not(:has(> #svHomeMusicWheel)) #orb{
+  --sv-orb-side:min(46dvh,65vw,720px);
+  width:var(--sv-orb-side)!important;height:var(--sv-orb-side)!important;
+  min-width:0!important;min-height:0!important;
+ }
+}
+@media (orientation:landscape) and (max-height:499px){
+ html.sv-home-empty-sphere:not(.sv-home-music-wheel,.sv-home-care-active) body #homePage:not(.lm-focus) #stage #orbCluster{
+  position:absolute!important;left:0!important;right:0!important;
+  top:calc(50dvh - 48px)!important;
+  transform:translate(max(-24vw,-230px),-50%)!important;
+ }
+ html.sv-home-empty-sphere:not(.sv-home-music-wheel,.sv-home-care-active) body #homePage:not(.lm-focus) #orbCluster:not(:has(> #svHomeMusicWheel)) #orb{
+  width:min(52dvh,39vw)!important;height:min(52dvh,39vw)!important;
+  min-width:0!important;min-height:0!important;
+ }
+ html.sv-home-empty-sphere:not(.sv-home-music-wheel,.sv-home-care-active) body #homePage:not(.lm-focus) #stage :is(#svSayviHomeWeather,#svHomeFavorites){
+  translate:min(22vw,230px,calc(50vw - 150px)) 0;
+ }
+ html.sv-home-empty-sphere:not(.sv-home-music-wheel,.sv-home-care-active) body #homePage:not(.lm-focus) #stage #svSayviHomeWeather{
+  top:calc(100dvh - 269px)!important;
+ }
+ html.sv-home-empty-sphere body #homePage:not(.lm-focus) #stage:has(#svHomeFavorites[data-two-rows="true"]) #svSayviHomeWeather{
+  top:max(6px,calc(100dvh - 344px))!important;
+ }
+}
+
 /* ONE and Business share the same sphere axis; never depend on shortcut count
    or on the changing height of Sayvi's thought. Keep the existing size. */
 @media (max-width:649px) and (orientation:portrait){
@@ -11097,7 +11152,7 @@ html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-
 }
 </style>
 <style id="svSignatureHomeWhiteV332">
-/* Home only: light mint 02, with a gentler lower reflection behind the dock.
+/* Home only: pearl white with a soft mint reflection under the dock.
    Leave the existing transparent surfaces, orb, shadow and controls intact. */
 html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation),
 html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body{
@@ -11106,7 +11161,7 @@ html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambi
 html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation):not(.sv-music-screen):not(.sv-interior-first-paint) body:has(> .app > #homePage:not([hidden])){
  background-color:#fff!important;
  background-image:
-  linear-gradient(rgba(255,255,255,.48),rgba(255,255,255,.48)),
+  linear-gradient(160deg,rgba(255,255,255,.78),rgba(255,255,255,.73)),
   radial-gradient(ellipse 75% 38% at 48% 31%,#ffffffa6,transparent 90%),
   linear-gradient(148deg,#e7f2f0a1 3%,#cee6e1d9 47%,#bee0d870 80%),
   radial-gradient(ellipse at 105% 22%,#216d68 0%,#6ca99d 18%,transparent 49%),

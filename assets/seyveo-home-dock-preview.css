@@ -308,3 +308,75 @@
  }
  :root[data-theme="light"] footer.dock.sv-shared-dock #assistantButton :is(.sv-sayvi-dock-light-trace,.sv-sayvi-dock-heart-halo){opacity:0!important}
 }
+
+/* One dock. Keep the original Home, Tasks and Sayvi buttons available to
+   interior screens and to the music, browser and dialog controllers. */
+#svAppDock > #navControl{display:none!important}
+:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only){
+ --sv-home-pair:136px;
+ --sv-home-search:60px;
+ --sv-home-gap:16px;
+ --sv-home-ink:#57636b;
+ display:grid!important;
+ grid-template-columns:repeat(2,calc(var(--sv-home-pair) / 2)) var(--sv-home-gap) var(--sv-home-search)!important;
+ grid-template-rows:1fr!important;
+ align-items:center!important;
+ left:0!important;right:0!important;
+ width:calc(var(--sv-home-pair) + var(--sv-home-gap) + var(--sv-home-search))!important;
+ min-width:0!important;max-width:none!important;margin-inline:auto!important;
+ height:60px!important;min-height:60px!important;
+ gap:0!important;padding:0!important;transform:none!important;
+}
+[data-theme="dark"]:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only){--sv-home-ink:#e7f2ef}
+:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only)::before{
+ width:var(--sv-home-pair)!important;max-width:var(--sv-home-pair)!important;
+ left:0!important;right:auto!important;
+}
+:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only)::after{
+ width:var(--sv-home-search)!important;right:0!important;left:auto!important;
+}
+:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only) > :is(#navHome,#navTasks,#assistantButton){
+ display:none!important;
+}
+:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only) > #navControl{
+ grid-column:1!important;grid-row:1!important;
+ position:relative;z-index:2;display:grid!important;place-items:center;
+ color:var(--sv-home-ink);background:none;border:0;border-radius:999px;
+ width:100%;height:58px;margin:0;padding:0;cursor:pointer;
+ pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+#navControl > svg{width:26px;height:26px;stroke:currentColor;pointer-events:none}
+:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only) > #navPicture{
+ grid-column:2!important;grid-row:1!important;width:100%!important;
+ min-width:0!important;height:58px!important;
+}
+:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only) > #navManage{
+ grid-column:4!important;grid-row:1!important;
+ position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ width:var(--sv-home-search)!important;height:var(--sv-home-search)!important;
+}
+:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only) > :is(#navControl,#navPicture,#navManage):focus-visible{
+ outline:2px solid #216d68!important;outline-offset:-5px!important;border-radius:999px!important;
+}
+@media (prefers-reduced-transparency:no-preference){
+ [data-theme="light"]:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only)::before,
+ [data-theme="light"]:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only)::after{
+  background:linear-gradient(155deg,rgba(255,255,255,.86),rgba(247,251,250,.66))!important;
+  border:1px solid rgba(255,255,255,.86)!important;
+  box-shadow:0 6px 21px rgba(28,66,61,.083),0 1px 3px rgba(28,66,61,.05)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(108%)!important;
+  backdrop-filter:blur(16px) saturate(108%)!important;
+ }
+}
+:is(.sv-home-dock-first-paint,.sv-r162-home-active):not(.sv-r162-home-docked,.sv-global-search-open,.seyveo-conversation,.sv-music-screen,.sv-broadcast-onboarding,.sv-broadcast-sheet-open) > body > #svAppDock:not(.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only) > :is(#navControl,#navPicture,#navManage):active{opacity:.68!important}
+
+/* Use the same back control and the same title axis as My World. */
+#manageOverview .sv-continuity-titlebar > #manageBack{
+ box-sizing:border-box;display:grid;place-items:center;padding:0;
+ width:var(--sv-header-slot,44px);height:var(--sv-header-slot,44px);
+ border-radius:50%;border:var(--sv-header-circle-border)!important;background:var(--sv-header-circle)!important;
+ box-shadow:var(--sv-header-circle-shadow)!important;color:var(--sv-header-icon-ink)!important;cursor:pointer;
+}
+#manageBack svg{width:var(--sv-header-back-icon,22px);height:var(--sv-header-back-icon,22px);stroke-width:var(--sv-header-back-weight,1.45)}
+html.sv-space-active #lifePage #calendarSpaces [data-calendar-space="tasks"]{--sv-world-icon:#81d1c3}
+html.sv-space-active[data-theme="light"] #lifePage #calendarSpaces [data-calendar-space="tasks"]{--sv-world-icon:#216d68}

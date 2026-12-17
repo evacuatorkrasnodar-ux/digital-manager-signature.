@@ -52,7 +52,7 @@ root.SEYVEO_APP_ICONS=Object.freeze({version:4,glyphs:all,has,sourceFor,svg});
 function syncLaunchers(){
  const business={pulse:'business-pulse',chats:'business-chats',mail:'business-mail',documents:'business-documents',company:'business-company',people:'business-people'};
  for(const button of document.querySelectorAll('button.calendar-space-button[data-calendar-space],button.home-world-choice[data-world-space],button.svcp-manager-row[data-business-hub]')){
-  const key=button.dataset.businessHub?business[button.dataset.businessHub]:(button.dataset.calendarSpace||button.dataset.worldSpace);
+  const key=button.dataset.businessHub?business[button.dataset.businessHub]:(button.dataset.calendarSpace==='notes'?'notebook':button.dataset.calendarSpace||button.dataset.worldSpace);
   if(!key||!has(key))continue;
   const old=button.dataset.businessHub?button.querySelector('.svcp-manager-art > svg'):button.querySelector(':scope > svg');
   if(old&&old.dataset.appIcon!==key)old.replaceWith(svg(key));

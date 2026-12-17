@@ -62,7 +62,7 @@ function init(){
    if(selected){if(button.getAttribute('aria-current')!=='page')button.setAttribute('aria-current','page');}
    else if(button.hasAttribute('aria-current'))button.removeAttribute('aria-current');
   });
-  dock.setAttribute('aria-label','Разделы SEYVEO. Центр — Сэйви: общение и голос.');
+  dock.setAttribute('aria-label',active==='home'?'Навигация по SEYVEO':'Разделы SEYVEO. Центр — Сэйви: общение и голос.');
  }
  let paintQueued=false;
  function queuePaint(){
