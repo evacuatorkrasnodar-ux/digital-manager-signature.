@@ -908,6 +908,7 @@ function addTask(){
   field.dispatchEvent(new Event('input',{bubbles:true}));
  }
 }
+window.SEYVEO_CALENDAR_ADD_TASK=addTask;
 /* Air 26: one familiar + menu; retain the original event and task editors.
    A task can have a date or no date: the existing task form decides. */
 const createToggle=$('calendarAdd'),createMenu=$('calendarCreateMenu');
