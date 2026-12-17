@@ -13104,4 +13104,9 @@ html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > #svAg
 html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > #svAgendaCalendars{left:calc(max(16px,env(safe-area-inset-left,0px)) + 50px)!important}
 </style><button id="svAgendaCards" aria-label="Карточки дел" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="15" height="15" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12M6 10h9M6 14h6"/></svg></button>
 <script>(function(){const b=document.getElementById('svAgendaCards');function find(){for(const e of document.querySelectorAll('*')){const t=e.shadowRoot?.querySelector('.sv-review-cards-control');if(t)return t}return null}b.addEventListener('click',()=>find()?.click());function sync(){const t=find();if(t)t.style.setProperty('display',document.getElementById('tasksPage')?.hidden?'':'none','important')}const p=document.getElementById('tasksPage');if(p)new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['hidden']});window.addEventListener('load',sync)})();</script>
+<style id="sv-agenda-bottom-unified">
+html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > :is(#svAgendaSearch,#svAgendaCards,#svAgendaCalendars){box-sizing:border-box!important;height:44px!important;min-height:44px!important;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px))!important;background:#f7f9f9!important;border:1px solid #dce2e2!important;box-shadow:0 4px 14px #0000000a!important;color:#536267!important}
+html:root body > :is(#svAgendaSearch,#svAgendaCards){width:44px!important;min-width:44px!important;padding:0!important}
+#svAgendaSearch svg{width:22px!important;height:22px!important}
+</style>
 </body></html>
