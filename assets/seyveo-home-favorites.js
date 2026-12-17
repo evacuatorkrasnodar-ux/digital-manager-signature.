@@ -174,6 +174,10 @@ function refreshAutomaticFavorites(){
  if(changed){save(STORAGE,preference);renderItems();show();}
 }
 let longTimer=0,suppressClick=false,holding=false,editing=false,ignoreOutsideUntil=0;
+// In the new Home layout only the two weather scenes reserve room for shortcuts.
+function allowsShortcuts(){
+ return !root.classList.contains('s30-home')||['day','night'].includes(root.dataset.s30Scene);
+}
 function persist(){
  preference.custom=true;save(STORAGE,preference);queueSharedHome();
 }
@@ -188,11 +192,11 @@ function syncEditControls(){
  personalRow.hidden=totalSlots()===0&&(add.hidden||add.parentElement!==personalRow);
  businessRow.hidden=businessList.childElementCount===0&&(add.hidden||add.parentElement!==businessRow);
  rail.dataset.twoRows=String(!businessRow.hidden&&!personalRow.hidden);
- const slots=totalSlots()+visibleBusiness().length;
+ const slots=totalSlots()+visibleBusiness().length+(add.hidden?0:1);
  rail.style.setProperty('--homeCols',String(slots>4?Math.ceil(slots/2):Math.max(1,slots)));
 }
 function enterEdit(openPicker=false){
- if(home.hidden||!root.classList.contains('sv-home-empty-arrived'))return;
+ if(home.hidden||!allowsShortcuts()||!root.classList.contains('sv-home-empty-arrived'))return;
  if(!editing){
   editing=true;suppressClick=true;ignoreOutsideUntil=Date.now()+550;
   syncEditControls();renderItems();show();
@@ -225,7 +229,7 @@ function minusButton(id,label){
 smartTile.append(minusButton('smart','Умная кнопка'));
 function bindHold(button){
  button.addEventListener('pointerdown',e=>{
-  if(editing||e.pointerType==='mouse'&&e.button!==0)return;
+  if(editing||!allowsShortcuts()||e.pointerType==='mouse'&&e.button!==0)return;
   holding=true;clearTimeout(longTimer);
   longTimer=setTimeout(()=>{if(holding){suppressClick=true;enterEdit(true)}},620);
  });
@@ -467,7 +471,7 @@ function openCustomize(){
 }
 let backgroundTimer=0,backgroundPoint=null;
 home.addEventListener('pointerdown',e=>{
- if(editing||e.target.closest('button,a,input,textarea,select,[role="button"]'))return;
+ if(editing||!allowsShortcuts()||e.button!==0||e.target.closest('button,a,input,textarea,select,[role="button"]'))return;
  backgroundPoint={x:e.clientX,y:e.clientY};clearTimeout(backgroundTimer);
  backgroundTimer=setTimeout(()=>{backgroundPoint=null;enterEdit()},650);
 });
@@ -481,6 +485,7 @@ for(const type of ['pointerup','pointercancel','pointerleave']){
 }
 home.addEventListener('click',e=>{
  if(!editing||document.getElementById('svHomeFavoritesEditor')||e.target.closest('#svHomeFavorites'))return;
+ if(e.target.closest('.s30-return')){exitEdit();return;}
  e.preventDefault();e.stopImmediatePropagation();
  if(Date.now()>=ignoreOutsideUntil)exitEdit();
 },true);
@@ -513,7 +518,12 @@ const show=()=>{
  if(!firstHomeEntrancePlayed&&launchLogoVisible)launchPreviewActive=true;
  if(root.classList.contains('sv-home-empty-arrived')&&
     !root.classList.contains('sv-home-empty-arriving'))launchPreviewActive=false;
- const visible=curtainOpen?homeUsable:homeUsable&&
+ const allowed=allowsShortcuts();
+ if(!allowed){
+  clearTimeout(backgroundTimer);backgroundPoint=null;
+  clearTimeout(longTimer);holding=false;suppressClick=false;dragged=null;
+ }
+ const visible=curtainOpen?homeUsable:homeUsable&&allowed&&
  !root.classList.contains('sv-home-launch-pending')&&
  !root.classList.contains('seyveo-conversation')&&
  (root.classList.contains('sv-home-empty-arrived')||launchPreviewActive)&&
@@ -522,7 +532,7 @@ const show=()=>{
  !root.classList.contains('sv-review-open')&&
  !document.querySelector('dialog[open]:not(#svHomeFavoritesEditor)')&&
  !(document.getElementById('svSmartStartHome')?.hidden===false);
- if(!visible&&editing&&!document.querySelector('dialog[open]')){
+ if(!visible&&editing&&(!allowed||!document.querySelector('dialog[open]'))){
   editing=false;syncEditControls();renderItems();
  }
  const shouldShow=visible&&(editing||totalSlots()>0||(businessEnabled()&&preference.businessItems.length>0));
@@ -598,13 +608,13 @@ const weather=document.getElementById('svSayviHomeWeather');
 if(weather){new ResizeObserver(show).observe(weather);new MutationObserver(show).observe(weather,{attributes:true,attributeFilter:['hidden','class','style']});}
 // Ignore unrelated root changes (voice, palette and status animations).
 const visibilityClasses=['sv-home-launch-pending','sv-home-launch-logo-visible','sv-cinema-boot','sv-home-prelayout','sv-home-empty-arrived','sv-home-empty-arriving','seyveo-conversation','sv-home-empty-sphere-leaving','sv-review-open'];
-const visibilityKey=()=>visibilityClasses.reduce((mask,key,i)=>root.classList.contains(key)?mask|(1<<i):mask,0);
+const visibilityKey=()=>visibilityClasses.reduce((mask,key,i)=>root.classList.contains(key)?mask|(1<<i):mask,allowsShortcuts()?1<<visibilityClasses.length:0);
 let lastVisibility=visibilityKey();
 new MutationObserver(()=>{
  const next=visibilityKey();
  if(next===lastVisibility)return;
  lastVisibility=next;show();
-}).observe(root,{attributes:true,attributeFilter:['class']});
+}).observe(root,{attributes:true,attributeFilter:['class','data-s30-scene']});
 const overlays=new MutationObserver(show);
 overlays.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 const smartStart=document.getElementById('svSmartStartHome');
