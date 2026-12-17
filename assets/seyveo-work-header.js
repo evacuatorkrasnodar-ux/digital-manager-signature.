@@ -299,6 +299,10 @@
 :host([data-agenda="true"]) .bar{grid-template-rows:var(--sv-nav-single-size,44px) 42px!important}
 :host([data-agenda="true"]) .month{grid-column:1 / -1!important;grid-row:2!important;align-self:center;overflow:visible!important}
 :host([data-agenda="true"]) .back{grid-column:1!important;grid-row:1!important}
+
+:host([data-business-tools="true"]) .bar{grid-template-columns:var(--sv-nav-single-size,44px) minmax(0,1fr) var(--sv-nav-double-width,92px)!important;column-gap:8px!important}
+:host([data-business-tools="true"]) .company{grid-column:2!important;padding:0!important;font-size:clamp(16px,4.5vw,22px)}
+:host([data-business-tools="true"]) .sv-history-dual{grid-column:3!important}
 `;
  const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
  const PLUS=window.SEYVEO_NAV_GLYPHS?.svg('plus')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>';
