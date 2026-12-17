@@ -394,22 +394,18 @@ const carePrivacy=document.createElement('div');carePrivacy.id='pwCarePrivacyPan
 carePrivacy.setAttribute('role','region');carePrivacy.setAttribute('aria-label','Конфиденциальность');
 $('svCareScroll').prepend(carePrivacy);
 function closeCareInfo(){carePrivacy.hidden=true;careInfo.setAttribute('aria-expanded','false');careDialog.classList.remove('pw-show-extra-records','pw-show-extra-overview')}
-careInfo.setAttribute('aria-label','Информация и демонстрация');
+careInfo.setAttribute('aria-label','SEYVEO на часах и конфиденциальность');
 careInfo.addEventListener('click',()=>{
- const opening=carePrivacy.hidden;
- carePrivacy.replaceChildren(text('p',$('calendarSpacePrivacy').textContent));
- const demo=text('button',harmonyDemo.active?'Продолжить демонстрацию':'Проверить анимацию','pw-demo-launch');demo.type='button';
- demo.addEventListener('click',()=>{closeCareInfo();if(!harmonyDemo.active)startHarmonyDemo();else $('pwHarmonyDemo').scrollIntoView({block:'nearest',behavior:'auto'})});
- const overview=text('button','Все направления','pw-demo-launch');overview.type='button';
- overview.addEventListener('click',()=>{careDialog.classList.toggle('pw-show-extra-overview');const section=$('pwHarmonyOverview');section.open=careDialog.classList.contains('pw-show-extra-overview');if(section.open)section.scrollIntoView({block:'nearest'});});
- const journal=text('button','Другие записи','pw-demo-launch');journal.type='button';
- journal.addEventListener('click',()=>{careDialog.classList.toggle('pw-show-extra-records');const section=$('calendarSpaceJournal');section.open=careDialog.classList.contains('pw-show-extra-records');if(section.open)section.scrollIntoView({block:'nearest'});});
- const first=text('button','Первая встреча','pw-demo-launch');first.type='button';first.addEventListener('click',()=>{closeCareInfo();startFirstMeeting()});
- const advanced=text('button','Настройки целей','pw-demo-launch');advanced.type='button';advanced.addEventListener('click',()=>{closeCareInfo();openTool('harmony-settings')});
- const reminders=text('button','Напоминания','pw-demo-launch');reminders.type='button';reminders.addEventListener('click',()=>{closeCareInfo();openTool('care-reminders')});
- const face=text('button','Циферблаты','pw-demo-launch');face.type='button';face.addEventListener('click',()=>{closeCareInfo();careDialog.close();window.SEYVEO_WATCH?.open?.()});
- carePrivacy.append(reminders,face,advanced,overview,journal,first,demo);
- if(!opening){closeCareInfo();return}
+ if(!carePrivacy.hidden){closeCareInfo();return}
+ const heading=text('strong','SEYVEO на часах');
+ heading.style.cssText='display:block;color:#216D68;font-size:16px;margin-bottom:6px';
+ const description=text('p','Готовим SEYVEO для умных часов: фирменные циферблаты и ежедневная забота рядом с вами.');
+ description.style.cssText='font-size:13px;line-height:1.45;margin:0 0 10px';
+ const face=text('button','Посмотреть циферблаты','pw-demo-launch');face.type='button';
+ face.addEventListener('click',()=>{closeCareInfo();careDialog.close();window.SEYVEO_WATCH?.open?.()});
+ const privacy=text('p',$('calendarSpacePrivacy').textContent);
+ privacy.style.cssText='font-size:11px;line-height:1.4;margin:10px 0 0';
+ carePrivacy.replaceChildren(heading,description,face,privacy);
  carePrivacy.hidden=false;careInfo.setAttribute('aria-expanded','true');$('svCareScroll').scrollTop=0;
 });
 let noticeTimer=0;
