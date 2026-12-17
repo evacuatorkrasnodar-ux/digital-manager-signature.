@@ -1111,3 +1111,12 @@ html:root[data-theme="light"].sv-agenda-scroll-active body footer.dock :is(#navH
 html:root[data-theme="light"] body footer.dock:has(#navTasks.active) :is(#navHome,#navTasks,#navPicture,#navManage) > svg{
  filter:drop-shadow(0 -.35px .25px rgba(255,255,255,.65)) drop-shadow(0 .65px .45px rgba(34,48,53,.23))!important;
 }
+
+/* Selected date is filled jade; unselected today retains its existing ring. */
+html:root body #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"] .sv-agenda-day-number,
+html:root[data-theme="light"] body #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"] .sv-agenda-day-number,
+html:root[data-theme="dark"] body #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"] .sv-agenda-day-number,
+html:root[data-theme="light"] body #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"]:not([data-today="true"]) .sv-agenda-day-number,
+html:root[data-theme="dark"] body #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"]:not([data-today="true"]) .sv-agenda-day-number{
+ background:#216D68!important;color:#fff!important;box-shadow:none!important;border-color:transparent!important;
+}
