@@ -664,7 +664,8 @@
   // the permanent dock remain available; other Work views are unchanged.
   const calendarOnly=active==='calendar';
   const nested=visible&&active==='personal'&&!history&&!!toolMode;
-  setHidden(nav,!visible||history||calendarOnly||nested);
+  setHidden(nav,true);
+  nav.style.setProperty("display","none","important");
   setHidden(allTasksTabs,!nested);
   setHidden(allTasksSearch,!nested||window.SEYVEO_GLOBAL_SEARCH?.isDockAvailable?.()===true);
   setData(heading,'workTabs',String(String(!nav.hidden||nested)));
@@ -759,7 +760,7 @@
   // Every nested view (including History) retains the real Back arrow.
   // Root Work destinations have no fake Back. Keep real Back for nested
   // Tasks/History and Calendar, but never in Cabinet or employee root.
-  setHidden(back,(active==='personal'&&!history&&!nested)||active==='notes'||active==='wallet'||active==='business'||active==='employee');
+  setHidden(back,false);
   if(back.dataset.svHeaderIcon!=='back'){back.innerHTML=backIcon;back.dataset.svHeaderIcon='back'}
   setAttr(back,'aria-label',history||nested?'Вернуться к моим делам':'Вернуться назад');
   if(back.title)back.title='';
