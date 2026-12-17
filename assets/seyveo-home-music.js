@@ -112,6 +112,8 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
  }
  function radialPlace(){
   if(!radial||!onHome()||document.querySelector('dialog[open]:not(#svSharedAudioOutput)'))return false;
+  // In the City scene the same live controls are laid out by the stage grid.
+  if(root.classList.contains('s30-home'))return true;
   const r=orbNode.getBoundingClientRect(),c=cluster.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
   const rail=$('svHomeFavorites'),railTop=rail&&!rail.hidden?rail.getBoundingClientRect().top:innerHeight-65;
   // The orb hit box is larger than its visible signature canvas. Do not reject
@@ -271,7 +273,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   if(cluster?.hasAttribute('data-home-care')||document.querySelector('dialog[open]:not(#svSharedAudioOutput)')){if(radial)radialClose(true);hide();return;}
   if((!sphereMode&&!radialRequested&&!radialClosing)||root.classList.contains('sv-home-empty-arriving')||root.classList.contains('sv-home-empty-route-exit')||root.classList.contains('sv-home-weather-preview')){if(radial)radialClose(true);hide();return;}
   // A manual open works even before a track is loaded; auto-open still follows playback.
-  if(!radial&&!radialDismissed&&(radialRequested||(musicState?.trackIndex??-1)>=0))radialOpen();
+  if(!radial&&!radialDismissed&&(radialRequested||((musicState?.trackIndex??-1)>=0&&(!root.classList.contains('s30-home')||live))))radialOpen();
   // An explicit shortcut dismissal hides all Home player controls, not playback.
   if(!radial&&radialDismissed){hide();return;}
   if(radial){if(!panel.hidden)panel.hidden=true;if(!back.hidden)back.hidden=true;replaceWeather(true);return;}

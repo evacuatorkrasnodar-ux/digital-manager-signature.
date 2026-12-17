@@ -68,7 +68,7 @@ function businessEnabled(){
  return ['rise','autonom','large','employee'].includes(window.SEYVEO_PREVIEW?.getMode?.()||document.getElementById('seyveoDemoModeSelect')?.value||'');
 }
 const byId=Object.fromEntries(allApps.map(a=>[a.id,a]));
-const defaultIds=['music','documents','wallet'];
+const defaultIds=['music','notebook','health','calendar','browser'];
 const AUTO_COUNT=3,MAX_COUNT=4,MAX_TOTAL=8;
 const ROW_HEIGHT=66,ROW_GAP=10;
 const RESERVED_HEIGHT=ROW_HEIGHT*2+ROW_GAP;
@@ -79,6 +79,8 @@ if(!preference||!Array.isArray(preference.items))preference={items:defaultIds.sl
 if(typeof preference.showSmart!=='boolean')preference.showSmart=true;
 if(typeof preference.autoSelect!=='boolean')preference.autoSelect=false;
 if(!preference.custom&&preference.items.join(',')==='music,documents,notebook,wallet,calendar')preference.items=defaultIds.slice();
+// Only users who never customized the original three shortcuts receive the new defaults.
+if(!preference.custom&&preference.items.join(',')==='music,documents,wallet')preference.items=defaultIds.slice();
 // Migrate the previous mixed row without losing either category.
 const isBusiness=id=>typeof id==='string'&&id.startsWith('business-')&&!!byId[id];
 const uniqueIds=(ids,predicate)=>[...new Set(Array.isArray(ids)?ids:[])].filter(predicate);
@@ -86,7 +88,7 @@ preference.businessItems=uniqueIds([...(Array.isArray(preference.businessItems)?
 preference.businessAutoSelect=preference.businessAutoSelect===true;
 function normalize(ids){
  const unique=uniqueIds(ids,id=>!!byId[id]&&!isBusiness(id));
- const selected=preference.custom?unique:[...unique,...defaultIds.filter(id=>!unique.includes(id))];
+ const selected=preference.custom||unique.length>=3?unique:[...unique,...defaultIds.filter(id=>!unique.includes(id))];
  return selected.slice(0,MAX_TOTAL-(preference.showSmart?1:0));
 }
 preference.items=normalize(preference.items);
@@ -118,6 +120,7 @@ save(STORAGE,preference);
 const fallbackOrder=['browser','music','notebook','calendar','health','mail','documents','wallet','contacts','family','smart-home','care'];
 function chooseFallback(){
  const pinned=new Set(preference.items);
+ if(!preference.custom&&!pinned.has('tasks'))return 'tasks';
  return automaticApps.filter(a=>!pinned.has(a.id))
   .sort((a,b)=>(privateHome?0:(Number(usage[b.id])||0)-(Number(usage[a.id])||0))||
     (fallbackOrder.includes(a.id)?fallbackOrder.indexOf(a.id):999)-(fallbackOrder.includes(b.id)?fallbackOrder.indexOf(b.id):999))[0]?.id||'browser';
@@ -151,7 +154,7 @@ function icon(id){const lib=window.SEYVEO_APP_ICONS;return lib.svg(lib.has(id)?i
 function launch(id){
  const item=byId[id];if(!item||(id.startsWith('business-')&&!businessEnabled()))return;
  // Only the Home shortcut opens the inline Care circle. World settings keep their original route.
- if(id==='music'&&window.SEYVEO_HOME_MUSIC_WHEEL?.quickPlay?.()){usage[id]=Math.min(10000,(Number(usage[id])||0)+1);save(USAGE,usage);refreshAutomaticFavorites();return;}
+ if(id==='music'&&(!root.classList.contains('s30-home')||(window.SEYVEO_MUSIC?.state?.().trackIndex??-1)>=0)&&window.SEYVEO_HOME_MUSIC_WHEEL?.quickPlay?.()){usage[id]=Math.min(10000,(Number(usage[id])||0)+1);save(USAGE,usage);refreshAutomaticFavorites();return;}
  // With no selected track, fall through to the normal Music library route.
  if(id==='care')window.SEYVEO_HOME_MUSIC_WHEEL?.close?.();
  if(id==='care'&&window.SEYVEO_HOME_CARE?.toggle?.()){usage[id]=Math.min(10000,(Number(usage[id])||0)+1);save(USAGE,usage);return;}
@@ -185,6 +188,8 @@ function syncEditControls(){
  personalRow.hidden=totalSlots()===0&&(add.hidden||add.parentElement!==personalRow);
  businessRow.hidden=businessList.childElementCount===0&&(add.hidden||add.parentElement!==businessRow);
  rail.dataset.twoRows=String(!businessRow.hidden&&!personalRow.hidden);
+ const slots=totalSlots()+visibleBusiness().length;
+ rail.style.setProperty('--homeCols',String(slots>4?Math.ceil(slots/2):Math.max(1,slots)));
 }
 function enterEdit(openPicker=false){
  if(home.hidden||!root.classList.contains('sv-home-empty-arrived'))return;
@@ -577,7 +582,7 @@ function updateCount(){
    symbol.innerHTML=icon(fallbackId);
    symbol.append(badge);card.dataset.icon=fallbackId;
   }
-  caption.textContent=item.name;
+  caption.textContent=fallbackId==='tasks'?'Дела':item.name;
   card.setAttribute('aria-label','Открыть '+item.name);
   card.title=item.name+' · умный быстрый доступ';
  }

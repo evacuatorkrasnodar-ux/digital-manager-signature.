@@ -93,7 +93,16 @@
   /* Home: anchor the full card directly above the weekly weather row.
      Do not move the sphere, shortcuts or dock. */
   let y;
-  if(homeMode){
+  if(homeMode&&activeAnchor.classList.contains('s30-weather')){
+   // The compact city layout puts weather at the top. Keep the forecast
+   // below its trigger and above the bottom controls, including safe insets.
+   const nav=document.querySelector('.s30-nav')?.getBoundingClientRect();
+   const bottom=nav?.height?Math.min(viewTop+viewHeight-8,nav.top-8):viewTop+viewHeight-12;
+   y=Math.max(viewTop+8,rect.bottom+10);
+   const room=Math.floor(bottom-y);
+   if(room<120){close(true);return;}
+   panel.style.setProperty('--sv-home-peek-room',room+'px');
+  }else if(homeMode){
    const favorites=document.querySelector('#svHomeFavorites');
    const favoritesRect=favorites&&!favorites.hidden?favorites.getBoundingClientRect():null;
    // The week row is the hard lower boundary. Text never dictates the
@@ -286,13 +295,16 @@
   }
   const main=document.createElement('div');main.className='sv-weather-peek-main';
   if(day){
-   const glyph=add('sv-weather-peek-glyph','',main);glyph.innerHTML=icon(day.code);
-   const tempLine=add('sv-weather-peek-high',temp(day.max),main,'strong');
-   tempLine.title='Максимальная температура за день';
+   const hour=homeMode&&anchor.classList.contains('s30-weather')?anchor.dataset:null;
+   const current=Number.isFinite(parseFloat(hour?.hourTemp));
+   const code=current&&Number.isFinite(parseFloat(hour.hourCode))?Number(hour.hourCode):day.code;
+   const glyph=add('sv-weather-peek-glyph','',main);glyph.innerHTML=icon(code);
+   const tempLine=add('sv-weather-peek-high',temp(current?Number(hour.hourTemp):day.max),main,'strong');
+   tempLine.title=current?'Прогноз на текущий час':'Максимальная температура за день';
    const info=document.createElement('div');info.className='sv-weather-peek-info';
    add('sv-weather-peek-city',city,info,'strong');
-   add('sv-weather-peek-condition','За день: '+condition(day.code).toLocaleLowerCase('ru-RU'),info);
-   add('sv-weather-peek-low','↑ '+temp(day.max)+'   ↓ '+temp(day.min),info);
+   add('sv-weather-peek-condition',current?condition(code):'За день: '+condition(day.code).toLocaleLowerCase('ru-RU'),info);
+   add('sv-weather-peek-low',hour?'Макс. '+temp(day.max)+'   Мин. '+temp(day.min):'↑ '+temp(day.max)+'   ↓ '+temp(day.min),info);
    addWind(info,date,src);
    main.append(info);
    panel.append(main);

@@ -1,0 +1,25 @@
+@font-face{font-family:CityInter;src:url(../fonts/InterVariable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@layer cityChat{
+ html[data-theme=light] body{
+  font-family:CityInter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  background:radial-gradient(ellipse at 60% 28%,#fff,transparent 60%),linear-gradient(155deg,#eef3f1,#e8f4f1)!important;
+  color:#142928!important;
+ }
+ html[data-theme=light] main{background:transparent url(silk.svg) center/100% 100% no-repeat!important}
+ html[data-theme=light] :is(#sayviMessages,#sayviTopActions){background:transparent!important}
+ html[data-theme=light] #sayviTopActions .sv-top-action{
+  background:none!important;box-shadow:none!important;border:none!important;color:#124b42!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+ }
+ html[data-theme=light] #sayviMessages :is(.bubble,.speaker){font-family:CityInter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+ html[data-theme=light] #sayviMessages .turn[data-role=user] .bubble{
+  background:#d3eee4!important;color:#0f3f35!important;border-radius:22px 22px 6px 22px!important;border:none!important;box-shadow:none!important
+ }
+ html[data-theme=light] #sayviMessages .turn[data-role=assistant] .bubble{color:#152f2b!important;background:none!important;box-shadow:none!important}
+ html[data-theme=light] #sayviMessages .speaker{color:#00634f!important}
+ html[data-theme=light] :is(#sayviPlus,#sayviMic,#sayviField){
+  background:#fafcfb!important;border-color:#dbeae6!important;box-shadow:0 7px 20px -10px #22473e40!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#12483d!important
+ }
+ html[data-theme=light] #sayviSend{background:#005e4b!important;color:white!important}
+}

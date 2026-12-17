@@ -1,0 +1,180 @@
+/* SEYVEO 2030. Presentation only. The existing controllers own navigation,
+   speech, shortcuts, playback, calendars, and every record they display. */
+(() => {
+ 'use strict';
+ const $ = id => document.getElementById(id);
+ const root = document.documentElement, stage = $('stage'), home = $('homePage');
+ const world = $('lifePage'), cluster = $('orbCluster');
+ if (!home || !stage || !cluster || !world || $('s30-clock')) return;
+ const glyph = {
+  calendar:'<rect x="3" y="4.6" width="18" height="16.5" rx="3"/><path d="M7.4 2.4v4m9.2-4v4M3 9h18"/><text x="12" y="18.2" stroke="none" fill="currentColor" font-weight="570" font-size="8" text-anchor="middle" data-day=""></text>',
+  notes:'<path d="M11 21H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v2M7 8h7M7 12h3m2 8.6.8-3.1 7.4-7.4c1.4-1.4 3.6.8 2.2 2.2L15 19.7z"/>',
+  tasks:'<path d="m1.7 6.8 2.4 2.4L8 4.7m3.3 2.2h10.8M1.7 16l2.4 2.4L8 14m3.3 2.2h10.8"/>',
+  music:'<path d="M8.2 17.5V6L20 3v12"/><ellipse cx="5.6" cy="17.8" rx="2.7" ry="2.5"/><ellipse cx="17.4" cy="15.3" rx="2.7" ry="2.5"/>',
+  browser:'<circle cx="12" cy="12" r="9.8"/><ellipse cx="12" cy="12" rx="4.5" ry="9.8"/><path d="M3.3 7.5Q12 10 20.7 7.5M3.3 16.5Q12 14 20.7 16.5"/>',
+  mail:'<rect x="1.8" y="4.5" width="20.4" height="15" rx="2.5"/><path d="m2.8 6.1 8 6.1q1.2 1 2.4 0l8-6.1"/>',
+  health:'<path d="M12 21.3C5.7 16.5 1 12.6 1 7.9 1 1.7 8.9.9 12 6c3.1-5.1 11-4.3 11 1.9 0 4.7-4.7 8.6-11 13.4Z"/><path d="M5.2 12.2H9l1.5-4 2.3 8.1 1.7-4.1h4.2"/>',
+  care:Array.from({length:6},(_,n)=>'<path transform="rotate('+n*60+' 12 12)" d="M12 12Q5.5 5.2 12 1.3Q18.5 5.2 12 12Z"/>').join(''),
+  watch:'<path d="m7.6 5.3 1-4h6.8l1 4M7.6 18.7l1 4h6.8l1-4m-7-8.2L12 13l3.6-3.1M21 11v2"/><circle cx="12" cy="12" r="8"/>',
+  family:'<circle cx="7.5" cy="8" r="3.1"/><circle cx="17.3" cy="8.6" r="2.7"/><path d="M1 19c0-7.4 13-7.4 13 0m-1.8-4.4c3-2.7 10.8-1.7 10.8 4.4"/>',
+  'smart-home':'<path d="m3 11 9-8.5 9 8.5v9a1 1 0 0 1-1 1h-5V15H9v6H4a1 1 0 0 1-1-1Z"/>',
+  contacts:'<circle cx="12" cy="7" r="4.4"/><path d="M3.2 21c0-10 17.6-10 17.6 0"/>',
+  business:'<rect x="1.5" y="6" width="21" height="15" rx="2.5"/><path d="M8 6V4q0-2 2-2h4q2 0 2 2v2M2 11q0 2 2 2h16q2 0 2-2m-11.5 2v1.6h3V13"/>',
+  wallet:'<rect x="1.6" y="4" width="20.8" height="16" rx="3"/><circle cx="17.5" cy="12" r="1.7"/>',
+  documents:'<path d="M1.6 18.5V5.8a2 2 0 0 1 2-2H9l2.3 3.4h9a2 2 0 0 1 2 2v9.3a2 2 0 0 1-2 2H3.6a2 2 0 0 1-2-2Z"/>',
+  grid:'<rect x="2.3" y="2.3" width="7.5" height="7.5" rx="1.7"/><rect x="14.2" y="2.3" width="7.5" height="7.5" rx="1.7"/><rect x="2.3" y="14.2" width="7.5" height="7.5" rx="1.7"/><rect x="14.2" y="14.2" width="7.5" height="7.5" rx="1.7"/>',
+  settings:'<circle cx="16" cy="6.8" r="2.7"/><circle cx="8" cy="17.2" r="2.7"/><path d="M1.8 6.8h11.5m5.4 0h3.5M1.8 17.2h3.5m5.4 0h11.5"/>',
+  search:'<circle cx="10.6" cy="10.6" r="7.7"/><path d="m16.5 16.5 5 5"/>',
+  moon:'<path d="M20.9 14.7A9.3 9.3 0 0 1 9.3 3.1a9.3 9.3 0 1 0 11.6 11.6Z"/>',
+  sun:'<circle cx="12" cy="12" r="5.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2m0-15.6-2.2 2.2M6.4 17.6l-2.2 2.2"/>',
+  cloud:'<path d="M6 17.8h12a4 4 0 1 0-.2-8A6 6 0 0 0 6.2 9a4.4 4.4 0 0 0-.2 8.8Z"/>',
+  next:'<path d="m9 5 7 7-7 7"/>', close:'<path d="m5 5 14 14m0-14L5 19"/>'
+ };
+ const svg = name => '<svg class="s30-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+glyph[name]+'</svg>';
+ function make(parent,tag,cls,markup) {
+  const node=document.createElement(tag);
+  node.className=cls;
+  if(tag==='button')node.type='button';
+  if(markup)node.innerHTML=markup;
+  parent.append(node);return node;
+ }
+ const worldOrder=['tasks','calendar','notes','music','browser','mail','health','care','watch','family','smart-home','contacts','business','wallet','documents'];
+ for(const [i,key] of worldOrder.entries()){
+  const button=world.querySelector('[data-calendar-space="'+key+'"]');
+  if(!button)continue;
+  button.style.setProperty('--s30-order',i);
+  button.insertAdjacentHTML('afterbegin',svg(key));
+  const label=button.querySelector('span');
+  if(label&&key==='smart-home')label.textContent='Дом';
+  if(label&&key==='tasks')label.textContent='Дела';
+ }
+ const brand=make(stage,'button','s30-brand','SEYVEO');
+ const worldBrand=make(world,'button','s30-brand','SEYVEO');
+ worldBrand.setAttribute('aria-label','SEYVEO · Главная');
+ worldBrand.onclick=()=> $('lifeBack').click();
+ const heading=make(stage,'div','s30-top','<button id="s30-clock" type="button"></button><button type="button" class="s30-weather" aria-label="Прогноз погоды"><span class="s30-sky"></span><span class="s30-forecast"><span></span><span></span></span></button>');
+ const clock=$('s30-clock'), weather=heading.lastElementChild;
+ const message=make(stage,'div','s30-headline');
+ const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-listen"></i><i class="s30-song"></i>');
+ art.setAttribute('aria-hidden','true');
+ const line=make(stage,'button','s30-agenda',svg('calendar')+'<strong></strong><span></span>'+svg('next'));
+ make(stage,'div','s30-speech','<span aria-hidden="true">'+Array.from({length:23},(_,i)=>'<i style="--delay:-'+((i*97)%650)+'ms;--amplitude:'+(.12+.88*Math.pow(Math.sin(i*Math.PI/22),3))+ '"></i>').join('')+'</span>');
+ const nav=make(document.body,'nav','s30-nav','<div><button type="button">'+svg('grid')+'</button><button type="button" aria-label="Управление">'+svg('settings')+'</button></div><button type="button" aria-label="Свернуть" class="s30-fold">'+svg('close')+'</button><button type="button" aria-label="Поиск">'+svg('search')+'</button>');
+ nav.setAttribute('aria-label','Навигация SEYVEO');
+ const [grid,settings,fold,search]=nav.querySelectorAll('button');
+ const link = name => {location.hash=name};
+ grid.onclick=()=>world.hidden?$('navPicture').click():$('lifeBack').click();
+ settings.onclick=()=>$('navControl').click();
+ search.onclick=()=>{if(!window.SEYVEO_GLOBAL_SEARCH?.open({source:search}))$('navManage').click()};
+ function read(key){try{return localStorage.getItem(key)}catch{return null}}
+ function write(key,v){try{localStorage.setItem(key,v)}catch{}}
+ const visibility='seyveo-home-agenda-visible-v1', setting=$('svHomeAgendaSwitch');
+ let quiet=false, mode='', date='', stationDay='', nextEntry=null, timeOverride=null;
+ const pad=n=>String(n).padStart(2,'0');
+ const iso=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+ const words=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'});
+ const weekday=new Intl.DateTimeFormat('ru-RU',{weekday:'long'});
+ const moscow=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ function isNight(){
+  const hour=new Date().getHours();
+  return timeOverride??(hour>=22||hour<6);
+ }
+ function forecast(now){
+  const source=window.SAYVI_WEATHER;
+  const stamp=moscow.format(now).replace(' ','T');
+  stationDay=stamp.slice(0,10);
+  const day=source?.getForecast?.(stationDay), hours=source?.getStationData?.()?.hourly;
+  const i=hours?.time?.indexOf(stamp.slice(0,13)+':00')??-1;
+  const temp=i>=0?hours?.temperature_2m?.[i]:null;
+  const code=(i>=0?hours?.weather_code?.[i]:null)??day?.code;
+  const description=code===0?'Ясно':code<=3?'Облачно':code<=48?'Туман':code<=67?'Дождь':code<=77?'Снег':code<=82?'Ливень':code<=86?'Снег':code>=95?'Гроза':'';
+  const displayTemp=n=>String(Math.round(n)).replace('-','−')+'°';
+  const text=Number.isFinite(temp)?displayTemp(temp)+' '+description:day?displayTemp(day.max)+' / '+displayTemp(day.min):'Прогноз';
+  const city=source?.getLocation?.()?.name||'Погода';
+  const sky=weather.firstElementChild, label=weather.lastElementChild;
+  const kind=isNight()?'moon':code===0?'sun':'cloud';
+  if(sky.dataset.icon!==kind){sky.innerHTML=svg(kind);sky.dataset.icon=kind}
+  label.firstChild.textContent=city;label.lastChild.textContent=text;
+  weather.dataset.hourTemp=Number.isFinite(temp)?String(temp):'';
+  weather.dataset.hourCode=Number.isFinite(code)?String(code):'';
+  weather.setAttribute('aria-label',city+', '+text+'. Открыть прогноз');
+ }
+ weather.onclick=()=>window.SEYVEO_WEATHER_PEEK?.open({anchor:weather,date:stationDay,origin:'home'});
+ function agenda(now){
+  const enabled=read(visibility)!=='0';
+  if(setting)setting.checked=enabled;
+  const time=pad(now.getHours())+':'+pad(now.getMinutes());
+  const rows=enabled&&!window.SEYVEO_DISCREET_MODE?window.SEYVEO_CALENDAR_PICKER_DATA?.voiceSchedule?.():[];
+  let later={};try{later=JSON.parse(read('seyveo-home-task-later-v1'))||{}}catch{}
+  nextEntry=(rows||[]).filter(e=>e.date===date&&!e.privateBusy&&e.time>=time&&!(later[e.id]>now.getTime()))
+    .sort((a,b)=>a.time.localeCompare(b.time))[0];
+  const title=nextEntry?.title||weekday.format(now);
+  line.querySelector('strong').textContent=nextEntry?.time||words.format(now);
+  line.querySelector('span').textContent=title;
+  line.title=nextEntry?nextEntry.time+' · '+title:'Открыть календарь';
+  line.setAttribute('aria-label',line.title);
+ }
+ if(setting)setting.addEventListener('change',()=>{write(visibility,setting.checked?'1':'0');agenda(new Date())});
+ line.onclick=()=>{
+  link('calendar');
+  requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('seyveo:calendar-focus-date',{detail:{date}})));
+ };
+ function refresh(){
+  const now=new Date();
+  const stamp=iso(now);
+  if(date&&stamp!==date)timeOverride=null;
+  if(stamp!==date){
+   date=stamp;
+   for(const node of document.querySelectorAll('.s30-glyph [data-day]'))node.textContent=now.getDate();
+  }
+  clock.textContent=pad(now.getHours())+':'+pad(now.getMinutes());
+  clock.setAttribute('aria-label',clock.textContent+' · '+(isNight()?'Включить дневной вид':'Включить ночной вид'));
+  forecast(now);agenda(now);sync();
+ }
+ const greeting=()=>{
+  const h=new Date().getHours(), name=window.SEYVEO_BROADCAST?.getProfile?.()?.name;
+  return (h<6?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер')+(name?', '+name.split(' ')[0]:'');
+ };
+ function dismiss(){
+  quiet=false;
+  if(mode==='song')window.SEYVEO_HOME_MUSIC_WHEEL?.quickPlay?.();
+  sync();
+ }
+ fold.onclick=dismiss;
+ brand.onclick=()=>{if(mode==='song'||quiet)dismiss();else{quiet=true;sync()}};
+ clock.onclick=()=>{timeOverride=!isNight();refresh()};
+ const states={listening:'Сэйви слушает',thinking:'Сэйви думает',speaking:'Сэйви говорит'};
+ const status=home.querySelector('.sv-sayvi-home-online');
+ function sync(){
+  const active=!home.hidden&&!document.body.classList.contains('seyveo-browser-open')&&(!location.hash||location.hash==='#home')&&
+   !root.matches('.seyveo-conversation,.sv-broadcast-onboarding,.sv-broadcast-sheet-open,.sv-broadcast-active,.sv-home-care-active,.sv-review-open,.sv-smart-start-home-active,.sv-home-empty-route-exit')&&
+   !stage.classList.contains('has-inline-reply')&&!document.querySelector('dialog[open]:not(#svSharedAudioOutput)');
+  const inWorld=!world.hidden&&location.hash==='#life'&&!root.matches('.seyveo-conversation,.sv-review-open');
+  root.classList.toggle('s30-home',active);
+  root.classList.toggle('s30-world',inWorld);
+  const state=window.SEYVEO_HOME_STATUS_LIGHT?.getState?.();
+  const song=root.classList.contains('sv-home-music-wheel')&&cluster.hasAttribute('data-home-music-wheel')&&cluster.dataset.homeMusicWheel!=='folding';
+  const next=states[state]?'listen':song?'song':quiet?'hello':isNight()?'night':'day';
+  if(mode!==next){
+   mode=next;
+   root.dataset.s30Scene=mode;
+   brand.setAttribute('aria-label',mode==='song'||quiet?'SEYVEO · Вернуться на главную':'SEYVEO · Приветствие');
+  }
+  const title=mode==='listen'?states[state]:mode==='song'?(window.SEYVEO_MUSIC?.state?.().playing?'Сейчас играет':'Музыка'):mode==='hello'?greeting():'';
+  if(message.textContent!==title)message.textContent=title;
+  const label=inWorld?'Главная':'Мой мир';
+  if(grid.getAttribute('aria-label')!==label)grid.setAttribute('aria-label',label);
+ }
+ const observe=(node,attrs,update=sync)=>{
+  if(node)new MutationObserver(update).observe(node,{attributes:true,attributeFilter:attrs});
+ };
+ observe(root,['class']);observe(document.body,['class']);observe(home,['hidden']);observe(world,['hidden']);
+ observe(stage,['class']);observe(cluster,['data-home-music-wheel']);observe(status,['data-sv-sayvi-state']);
+ for(const dialog of document.querySelectorAll('dialog'))observe(dialog,['open']);
+ for(const key of ['hashchange','pageshow','focus','storage','seyveo:calendar-changed','seyveo:tasks-changed','seyveo:personal-tasks-changed','seyveo:weather-updated','seyveo:route-changed','seyveo:home-sayvi-arrived'])window.addEventListener(key,refresh);
+ document.addEventListener('seyveo:music-state',sync);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ function minute(){setTimeout(()=>{if(!document.hidden&&(!home.hidden||!world.hidden))refresh();minute()},60020-Date.now()%60000)}
+ root.classList.add('s30');
+ refresh();minute();
+})();

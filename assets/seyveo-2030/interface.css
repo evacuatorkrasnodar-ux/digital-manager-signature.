@@ -1,0 +1,452 @@
+/* First cascade layer is reserved for the shell. No style changes to the
+   underlying editors, form validation, permissions, or private-data modes. */
+@font-face{font-family:CityInter;src:url(../fonts/InterVariable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@layer city2030 {
+.s30-brand,.s30-nav,.s30-top,.s30-art,.s30-agenda,.s30-speech,.s30-headline{display:none!important}
+.s30{
+ --ink30:#103732;--leaf30:#005943;--text30:#142928;--pearl30:#f8faf9;
+ --wash30:radial-gradient(ellipse at 51% 37%,#fff 0%,#f6f9f8 39%,transparent 73%),linear-gradient(154deg,#eef2f1,#eef6f4 74%,#deefeb);
+ --sky30:env(safe-area-inset-top,0px);--floor30:env(safe-area-inset-bottom,0px);
+ --room30:calc(100vh - var(--sky30) - var(--floor30));
+ --size30:clamp(44px,calc(var(--room30)*.068),61px);
+ --foot30:clamp(10px,calc(var(--room30)*.035),35px);
+ --font30:CityInter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ --seam30:rgba(28,85,76,.13);
+ --shade30:0 12px 24px -11px rgba(0,55,43,.26),0 3px 6px rgba(9,54,46,.045),inset 0 1px 0 #fff;
+}
+@supports(height:100dvh){.s30{--room30:calc(100dvh - var(--sky30) - var(--floor30))}}
+html.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"]),html.s30[data-theme=dark]:not(.s30-home){
+ --silk-opacity:.25;--ink30:#f5fffb;--leaf30:#e6fff7;--text30:#f5fffb;--pearl30:#134c49;
+ --wash30:radial-gradient(ellipse at 50% 46%,#13514f 0%,#073d3e 55%,#032c30 100%);
+ --shade30:0 10px 24px -8px #001c2090,inset 0 1px 0 #7bad9c59;--seam30:#bcf9e52e;
+}
+html.s30-home[data-s30-scene=listen]{--wash30:radial-gradient(ellipse at 50% 52%,#c1f9e7,#e3f5f0 46%,#f1f7f5)}
+html.s30-home[data-s30-scene=song]{--wash30:radial-gradient(ellipse at 50% 43%,#225a54,#093b38 57%,#063531)}
+html:is(.s30-home,.s30-world) body{background:var(--wash30)!important;color:var(--text30)!important}
+html:is(.s30-home,.s30-world) body::before,html:is(.s30-home,.s30-world) body::after,html:is(.s30-home,.s30-world) body>.app::before,html:is(.s30-home,.s30-world) body>.app::after{display:none!important}
+html.s30-home #homePage,html.s30-world #lifePage{
+ position:fixed!important;inset:0!important;z-index:6!important;transform:none!important;translate:none!important;
+ width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:var(--sky30) 0 var(--floor30)!important;
+ box-sizing:border-box!important;display:grid!important;grid-template-columns:100%!important;
+ justify-items:center!important;align-content:stretch!important;align-items:stretch!important;
+ overflow:hidden!important;background:var(--wash30)!important;color:var(--ink30)!important;
+ font-family:var(--font30)!important;isolation:isolate;gap:0!important;
+}
+html.s30-home #homePage{grid-template-rows:100%!important}
+html.s30-home #homePage::before,html.s30-world #lifePage::before{
+ content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
+ inset:0!important;width:100%!important;height:100%!important;margin:auto!important;opacity:var(--silk-opacity,.76)!important;
+ background:center center/100% 100% no-repeat url('silk.svg')!important;transform:none!important;
+}
+html:is(.s30-home,.s30-world):not(.sv-global-search-open) #svAppDock{visibility:hidden!important;pointer-events:none!important;opacity:0!important}
+html.s30-home :is(#homeHeader,#svHomeCalmDetails), html.s30-home #homePage::after, html.s30-world #svAgendaSearch,
+html.s30-home #homePage>.sv-sayvi-home-online,html.s30-home #stage>:is(.message,#svSayviHomeWeather,#seyveoNameTip,#svBroadcastReturnLine,#svHomeInlineMusic,#svHomeMusicReturn){display:none!important}
+html.s30-home #homePage #stage{
+ position:relative!important;inset:auto!important;margin:0 auto!important;padding:0!important;
+ display:grid!important;grid-template-columns:100%!important;grid-template-rows:8.5% 9% 43.5% 7% 20% 12%!important;
+ justify-items:center!important;align-items:center!important;align-content:stretch!important;gap:0!important;
+ width:min(100%,calc(var(--room30)*.65))!important;min-width:0!important;max-width:none!important;
+ height:100%!important;max-height:none!important;min-height:0!important;transform:none!important;
+ background:none!important;overflow:visible!important;pointer-events:auto!important;
+}
+html.s30 :is(.s30-brand,.s30-agenda,.s30-top button,.s30-nav button){
+ appearance:none!important;all:unset!important;cursor:pointer!important;pointer-events:auto!important;
+ box-sizing:border-box!important;line-height:1.2!important;touch-action:manipulation!important;
+ font-family:var(--font30)!important;-webkit-tap-highlight-color:transparent;transition:opacity .2s,scale .2s;
+}
+html.s30 :is(.s30-brand,.s30-agenda,.s30-top button,.s30-nav button):focus-visible{outline:2px solid currentColor!important;outline-offset:3px!important}
+html.s30 :is(.s30-brand,.s30-agenda,.s30-top button,.s30-nav button):active{opacity:.64!important;scale:.96!important}
+html:not(.s30-home) #homePage :is(.s30-brand,.s30-agenda),html:not(.s30-world) #lifePage .s30-brand{display:none!important}
+html.s30-home #stage .s30-brand, html.s30-world #lifePage .s30-brand{
+ display:grid!important;grid-area:1/1!important;place-items:center!important;place-self:center!important;
+ min-height:44px!important;padding-left:.43em!important;color:var(--ink30)!important;z-index:3!important;
+ font-size:clamp(13px,calc(var(--room30)*.018),18px)!important;
+ font-weight:550!important;letter-spacing:.43em!important;
+}
+.s30 .s30-glyph{display:block!important;box-sizing:border-box!important;color:var(--leaf30)!important;flex-shrink:0!important}
+.s30-home .s30-top{display:flex!important;grid-area:2/1!important;align-items:center;justify-content:center;width:96%;height:100%;gap:6.5%}
+html.s30-home #s30-clock{display:block!important;text-align:right!important;color:var(--text30)!important;
+ font-size:min(12.1vw,calc(var(--room30)*.059))!important;font-variation-settings:"wght" 195!important;
+ letter-spacing:-.043em!important;font-variant-numeric:tabular-nums!important;min-height:44px!important}
+html.s30-home .s30-top .s30-weather{display:flex!important;align-items:center!important;gap:min(3.5vw,17px)!important;
+ color:var(--text30)!important;position:relative!important;max-width:48%!important;min-height:44px!important}
+.s30-weather::before{content:'';position:absolute;left:calc(-1 * min(3.3vw,var(--room30)*.021));height:64%;width:1px;background:currentColor;opacity:.38}
+.s30-sky svg{width:min(9vw,calc(var(--room30)*.046));height:auto;stroke-width:1.14}
+.s30-forecast{display:grid;min-width:0;gap:2px;font-size:clamp(13px,min(4.1vw,var(--room30)*.021),21px);line-height:1.19;letter-spacing:-.02em}
+.s30-forecast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s30-home #stage #orbCluster{
+ grid-area:3/1!important;position:relative!important;inset:auto!important;align-self:stretch!important;
+ display:grid!important;place-items:center!important;z-index:1!important;opacity:1!important;
+ width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+ margin:0!important;transform:none!important;translate:none!important;background:none!important;
+ pointer-events:none!important;overflow:visible!important;
+}
+.s30-home #stage #orbCluster::before,.s30-home #stage #orbCluster::after{display:none!important}
+.s30-home #orbCluster #orb{
+ position:relative!important;inset:auto!important;grid-area:1/1!important;transform:none!important;
+ translate:none!important;width:min(78vw,calc(var(--room30)*.387))!important;height:min(78vw,calc(var(--room30)*.387))!important;
+ margin:0!important;max-width:none!important;max-height:none!important;pointer-events:auto!important;
+ background:none!important;box-shadow:none!important;border:none!important;visibility:visible!important;opacity:1!important;
+ border-radius:50%!important;clip-path:circle(50%);z-index:1!important;cursor:pointer!important;
+}
+.s30-home #orb>canvas,.s30-home #orb::before,.s30-home #orb::after{visibility:hidden!important;opacity:0!important}
+.s30-home #orbCluster .s30-art{
+ display:block!important;position:absolute;left:50%;top:50%;
+ width:min(101vw,calc(var(--room30)*.522));aspect-ratio:512/450;
+ transform:translate(-50%,-50%);pointer-events:none;overflow:visible;
+}
+.s30-art i{display:block;position:absolute;inset:0;opacity:0;transition:opacity .65s ease;
+ background-image:url('city.webp');background-repeat:no-repeat;background-size:300% auto;
+ background-position:0 31.7%;
+ -webkit-mask-image:radial-gradient(ellipse 50% 51% at 50% 50%,#000 85%,transparent 100%);
+ mask-image:radial-gradient(ellipse 50% 51% at 50% 50%,#000 85%,transparent 100%)}
+.s30-art .s30-night{background-position:100% 31.7%}
+.s30-art .s30-listen{background-position:50% 37%}
+.s30-art .s30-hello{background-image:url('sound.webp');background-position:0 39%}
+.s30-art .s30-song{background-image:url('sound.webp');background-position:100% 30%;
+ -webkit-mask-image:radial-gradient(ellipse 49% 53% at center,black 63%,transparent 99%);
+ mask-image:radial-gradient(ellipse 49% 53% at center,black 63%,transparent 99%)}
+[data-s30-scene=night] .s30-art .s30-night,[data-s30-scene=day] .s30-art .s30-day,
+[data-s30-scene=hello] .s30-art .s30-hello,[data-s30-scene=listen] .s30-art .s30-listen,
+[data-s30-scene=song] .s30-art .s30-song{opacity:1}
+.s30-home .s30-art::after{content:'';position:absolute;inset:7% 10%;border-radius:50%;background:radial-gradient(ellipse at 31% 32%,#e0fff690,transparent 25%);mix-blend-mode:screen;animation:s30-light 7s ease-in-out infinite;pointer-events:none}
+@keyframes s30-light{0%,100%{opacity:.04}50%{opacity:.52}}
+.s30-home #orb:active~.s30-art{filter:brightness(.97)}
+.s30-home #stage .s30-agenda{
+ display:flex!important;grid-area:4/1!important;align-items:center!important;justify-content:center!important;position:relative!important;
+ max-width:90%!important;gap:min(3.45vw,16px)!important;min-height:44px!important;color:var(--text30)!important;
+ font-size:clamp(14px,min(4vw,var(--room30)*.021),20px)!important;font-weight:400!important;z-index:3;
+}
+.s30-home .s30-agenda svg{width:1.5em;height:1.5em}
+.s30-home .s30-agenda strong{white-space:nowrap;font-size:1.09em;font-weight:620;color:var(--ink30)}
+.s30-home .s30-agenda span{padding-left:min(3.4vw,16px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid var(--seam30)}
+.s30-home #stage #svHomeFavorites:not([hidden]):not(.is-editing){
+ display:grid!important;grid-area:5/1!important;position:relative!important;inset:auto!important;z-index:2!important;
+ margin:0!important;padding:0!important;transform:none!important;translate:none!important;
+ width:94%!important;min-width:0!important;max-width:485px!important;height:100%!important;max-height:none!important;
+ grid-template-columns:repeat(var(--homeCols,3),minmax(0,1fr))!important;grid-auto-rows:1fr!important;
+ align-items:stretch!important;justify-content:center!important;gap:0!important;
+ opacity:1!important;visibility:visible!important;pointer-events:auto!important;overflow:visible!important;
+}
+.s30-home #svHomeFavorites:not(.is-editing) :is(.sv-home-favorites-row:not([hidden]),.sv-home-favorite-items){display:contents!important}
+.s30-home #svHomeFavorites:not(.is-editing) :is(.sv-home-favorite-tile:not([hidden]),.sv-home-favorite:not([hidden])){
+ display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+ width:100%!important;height:100%!important;min-height:0!important;min-width:0!important;margin:0!important;padding:0!important;gap:4px!important;
+ max-width:none!important;inset:auto!important;position:relative!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+ background:none!important;border:none!important;color:var(--text30)!important;box-shadow:none!important;transform:none!important;
+}
+.s30-home #svHomeFavorites:not(.is-editing) .sv-home-favorite-icon{
+ display:grid!important;place-items:center!important;width:clamp(30px,min(12vw,var(--room30)*.052),53px)!important;
+ height:clamp(30px,min(12vw,var(--room30)*.052),53px)!important;background:none!important;box-shadow:none!important;
+ color:var(--leaf30)!important;--sv-icon-accent:var(--leaf30);position:relative!important;
+}
+.s30-home #svHomeFavorites .sv-home-favorite-icon svg{color:var(--leaf30)!important;stroke:var(--leaf30)!important;width:100%!important;height:100%!important;filter:none!important}
+.s30-home #svHomeFavorites .sv-home-favorite-icon svg [data-ink=accent]{fill:var(--leaf30)!important}
+.s30-home #svHomeFavorites .sv-home-favorite-label{
+ font:420 clamp(12px,min(3.65vw,var(--room30)*.019),18px)/1.22 var(--font30)!important;letter-spacing:-.018em!important;
+ white-space:nowrap!important;color:var(--text30)!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;
+}
+.s30-home #svHomeFavorites .sv-home-review-badge:not([hidden]){background:var(--leaf30)!important;color:var(--pearl30)!important;border-color:var(--pearl30)!important}
+.s30-home #svHomeFavorites:not(.is-editing) .sv-home-favorite:active{opacity:.58!important}
+html:is(.s30-home,.s30-world):not(.sv-global-search-open) .s30-nav{
+ position:fixed!important;bottom:calc(var(--floor30) + var(--foot30));left:0;right:0;margin:auto!important;
+ display:flex!important;justify-content:space-between;align-items:center;box-sizing:border-box;
+ width:min(89%,calc(var(--room30)*.595));height:var(--size30);z-index:90;pointer-events:none;
+}
+.s30-nav>div,.s30-nav>button{
+ background:var(--pearl30)!important;box-shadow:var(--shade30)!important;border-radius:99px!important;display:flex!important;align-items:center;
+}
+.s30-nav>div{padding:0 calc(var(--size30)*.12)}
+html.s30 .s30-nav button{
+ display:grid!important;place-items:center!important;height:var(--size30)!important;width:var(--size30)!important;color:var(--leaf30)!important;
+}
+html.s30 .s30-nav>button{background:var(--pearl30)!important;box-shadow:var(--shade30)!important;border-radius:99px!important}
+.s30-nav svg{width:45%!important;height:45%!important;stroke-width:1.72}
+html.s30 .s30-nav .s30-fold{display:none!important}
+html.s30-home:is([data-s30-scene=song],[data-s30-scene=hello]) .s30-nav .s30-fold{display:grid!important;position:absolute!important;left:50%!important;transform:translateX(-50%)!important}
+/* World uses the original 15 controls with their access checks, long presses and history. */
+html.s30-world #lifePage{grid-template-rows:8.5% 11% 62% 18.5%!important;overflow-y:auto!important}
+.s30-world #lifePage>.life-heading{
+ grid-template-columns:1fr!important;grid-template-rows:1fr!important;justify-content:center!important;
+ display:grid!important;grid-area:2/1!important;place-items:center!important;align-self:stretch!important;
+ position:relative!important;inset:auto!important;margin:0!important;padding:0!important;
+ width:min(94%,510px)!important;height:auto!important;min-height:0!important;background:none!important;
+ border:none!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+.s30-world #lifePage :is(.life-heading::after,.life-heading::before,.sv-life-category-title,.sv-continuity-space){display:none!important}
+.s30-world #lifePage :is(.sv-continuity-titlebar,.sv-life-category,.sv-life-category-grid){display:contents!important}
+.s30-world #lifeTitle{grid-area:1/1!important;text-align:center!important;justify-self:center!important}
+.s30-world #lifeBack{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;background:none!important;box-shadow:none!important;border:none!important;color:var(--ink30)!important}
+.s30-world #lifePage :is(#lifeTitle,#lifeTitle span),.s30-home .s30-headline{
+ position:static!important;inset:auto!important;width:auto!important;transform:none!important;padding:0!important;margin:0!important;
+ font:590 clamp(22px,min(7.05vw,var(--room30)*.036),34px)/1.2 var(--font30)!important;color:var(--ink30)!important;letter-spacing:-.036em!important;
+}
+.s30-world #lifePage>.calendar-spaces{
+ grid-area:3/1!important;display:block!important;position:relative!important;inset:auto!important;margin:0!important;
+ padding:0!important;width:min(94%,calc(var(--room30)*.62))!important;height:100%!important;
+ min-height:0!important;overflow:visible!important;max-width:none!important;
+}
+.s30-world #calendarSpaces{
+ display:grid!important;position:static!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ grid-template-rows:repeat(5,minmax(0,1fr))!important;gap:0!important;align-items:stretch!important;
+ height:100%!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;
+}
+.s30-world #calendarSpaces .calendar-space-button:not([hidden]){
+ display:flex!important;position:relative!important;flex-direction:column!important;gap:clamp(5px,1vh,12px)!important;
+ order:var(--s30-order)!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;
+ margin:0!important;padding:0!important;background:none!important;box-shadow:none!important;border:none!important;filter:none!important;
+ height:100%!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;
+ color:var(--text30)!important;opacity:1!important;transform:none!important;
+}
+.s30-world #calendarSpaces .calendar-space-button>svg:not(.s30-glyph),
+.s30-world .calendar-space-button::before,.s30-world .calendar-space-button::after{display:none!important}
+.s30-world #calendarSpaces .calendar-space-button>.s30-glyph{
+ display:block!important;position:static!important;max-width:none!important;max-height:none!important;
+ width:clamp(26px,min(10vw,var(--room30)*.052),52px)!important;height:clamp(26px,min(10vw,var(--room30)*.052),52px)!important;
+ margin:0!important;padding:0!important;color:var(--leaf30)!important;filter:none!important;transform:none!important;
+ stroke:currentColor!important;stroke-width:1.42!important;fill:none!important;
+}
+.s30-world #calendarSpaces .s30-glyph :is(path,rect,ellipse,circle){color:inherit!important;stroke:currentColor!important;fill:none!important;stroke-width:1.42!important}
+.s30-world #calendarSpaces .calendar-space-button>span{
+ position:static!important;margin:0!important;padding:0!important;display:block!important;
+ font:460 clamp(13px,min(3.9vw,var(--room30)*.021),20px)/1.2 var(--font30)!important;letter-spacing:-.028em!important;
+ color:var(--text30)!important;white-space:nowrap!important;text-align:center!important;overflow:visible!important;
+}
+.s30-world #calendarSpaces .calendar-space-button:active{opacity:.55!important}
+html.s30-home:is([data-s30-scene=listen],[data-s30-scene=hello],[data-s30-scene=song]) .s30-headline{
+ display:block!important;grid-area:2/1!important;max-width:96%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+html.s30-home:is([data-s30-scene=listen],[data-s30-scene=hello],[data-s30-scene=song]) #stage :is(.s30-top,#svHomeFavorites:not(.is-editing)),
+html.s30-home:is([data-s30-scene=listen],[data-s30-scene=song]) #stage .s30-agenda{display:none!important}
+html.s30-home[data-s30-scene=listen] .s30-headline::after{content:'';display:inline-block;width:.4em;height:.4em;margin-left:.42em;vertical-align:middle;border-radius:50%;background:#009564}
+html.s30-home[data-s30-scene=listen] .s30-speech{display:grid!important;grid-area:4/1;place-items:center;width:58%;height:100%}
+.s30-speech span{display:flex;align-items:center;justify-content:space-evenly;width:100%;height:100%}
+.s30-speech i{height:calc(var(--amplitude) * 90%);width:2.5px;border-radius:3px;background:var(--leaf30);animation:s30-voice .65s ease-in-out infinite alternate;animation-delay:var(--delay)}
+@keyframes s30-voice{from{transform:scaleY(.21)}to{transform:scaleY(1)}}
+html.s30-home #stage #svHomeLivingLine:not([data-sv-presence=reply]){display:none!important}
+html.s30-home #stage #svHomeLivingLine[data-sv-presence=reply]:not([hidden]){
+ position:relative!important;inset:auto!important;transform:none!important;display:block!important;
+ grid-area:5/1!important;visibility:visible!important;opacity:1!important;color:var(--ink30)!important;
+ max-height:100%!important;overflow:auto!important;z-index:5!important;background:var(--pearl30)!important;border-radius:18px!important;
+}
+html.s30-home #stage:has(#svHomeLivingLine[data-sv-presence=reply]:not([hidden])) #svHomeFavorites:not(.is-editing){display:none!important}
+}
+@layer city2030 {
+.s30-home .s30-top,.s30-home #stage .s30-agenda,.s30-nav button{font-family:var(--font30)!important}
+.s30-home #svHomeFavorites .sv-home-review-badge:not([hidden]){background:#08785d!important;color:white!important}
+.s30-home #svHomeFavorites .sv-home-favorite-icon svg [data-ink=accent]:not([fill=none]){fill:currentColor!important}
+html.s30-home[data-s30-scene=night] #svHomeFavorites .sv-home-favorite-icon svg [data-ink=accent]{fill:#8cdfc2!important}
+.s30-home .s30-forecast{min-width:min(24vw,123px)}
+.s30-home .s30-top{gap:9%}
+.s30-home .s30-weather::before{left:calc(-1 * min(4.5vw,var(--room30)*.027))}
+html.s30-home[data-s30-scene=song] #orbCluster .s30-art{width:min(104vw,calc(var(--room30)*.54))}
+html.s30-home[data-s30-scene=song] #orbCluster .s30-art::after{display:none}
+html.s30-home #svHomeMusicWheel{
+ position:absolute!important;inset:100% 0 auto!important;display:grid!important;
+ width:min(80%,396px)!important;margin:0 auto!important;
+ height:calc(var(--room30)*.246)!important;z-index:5!important;
+ grid-template-columns:repeat(3,1fr)!important;grid-template-rows:32% 20% 28% 20%!important;
+ place-items:center!important;color:white!important;transform:none!important;pointer-events:none!important;
+}
+html.s30-home:not([data-s30-scene=song]) #svHomeMusicWheel,
+html.s30-home #svHomeMusicWheel :is(.sv-mw-art,.sv-mw-bottom>.sv-mw-row:not(.sv-mw-seek-row),[data-mw-now],[data-mw-end]){display:none!important}
+html.s30-home #svHomeMusicWheel .sv-mw-meta,
+html.s30-home #svHomeMusicWheel .sv-mw-bottom,
+html.s30-home #svHomeMusicWheel .sv-mw-control{
+ position:static!important;inset:auto!important;margin:0!important;padding:0!important;
+ opacity:1!important;transform:none!important;pointer-events:auto!important;animation:none!important;
+ color:white!important;filter:none!important;visibility:visible!important;
+}
+html.s30-home #svHomeMusicWheel .sv-mw-meta{display:grid!important;grid-area:1/1/2/4!important;width:100%!important;text-align:center!important}
+html.s30-home #svHomeMusicWheel .sv-mw-meta strong{font:520 clamp(17px,2.8vh,29px)/1.2 var(--font30)!important;letter-spacing:-.02em!important;color:white!important}
+html.s30-home #svHomeMusicWheel .sv-mw-meta small{font:430 clamp(12px,1.56vh,16px)/1.2 var(--font30)!important;letter-spacing:.11em!important;color:#e3faf4!important}
+html.s30-home #svHomeMusicWheel .sv-mw-bottom{grid-area:2/1/3/4!important;width:100%!important}
+html.s30-home #svHomeMusicWheel .sv-mw-seek-row{display:block!important;width:100%!important}
+html.s30-home #svHomeMusicWheel[data-radio=true] .sv-mw-seek-row{display:none!important}
+html.s30-home #svHomeMusicWheel input[data-mw-seek]{width:100%!important;height:32px!important;accent-color:#fff!important;box-shadow:none!important}
+html.s30-home #svHomeMusicWheel input[data-mw-seek]::-webkit-slider-runnable-track{background:linear-gradient(to right,#fff var(--sv-mw-progress),#d2eee744 var(--sv-mw-progress))!important;height:3px!important;box-shadow:none!important;border:none!important}
+html.s30-home #svHomeMusicWheel input[data-mw-seek]::-webkit-slider-thumb{height:12px!important;width:12px!important;background:white!important;border:none!important;box-shadow:none!important;margin-top:-4px!important}
+html.s30-home #svHomeMusicWheel .sv-mw-control{grid-row:3!important;place-items:center!important;min-height:44px!important}
+html.s30-home #svHomeMusicWheel .sv-mw-control[data-mw=previous]{grid-column:1!important}
+html.s30-home #svHomeMusicWheel .sv-mw-control[data-mw=play]{grid-column:2!important}
+html.s30-home #svHomeMusicWheel .sv-mw-control[data-mw=next]{grid-column:3!important}
+html.s30-home #svHomeMusicWheel .sv-mw-control svg{width:24px!important;height:24px!important;color:white!important;--sv-mw-ink:#fff!important;filter:none!important}
+html.s30-home #svHomeMusicWheel .sv-mw-control[data-mw=play] svg{width:35px!important;height:35px!important}
+html.s30-home #svHomeMusicWheel .sv-mw-control:is([data-mw=shuffle],[data-mw=repeat],[data-mw=radio],[data-mw=output],[data-mw=queue],[data-mw=music]){
+ position:absolute!important;top:82%!important;left:var(--offset30)!important;transform:translateX(-50%)!important;
+ max-width:16.5%!important;color:#cfefe7!important;opacity:.82!important;
+}
+html.s30-home #svHomeMusicWheel :is([data-mw=queue],[data-mw=music]){--offset30:8%}
+html.s30-home #svHomeMusicWheel [data-mw=output]{--offset30:29%}
+html.s30-home #svHomeMusicWheel [data-mw=radio]{--offset30:50%}
+html.s30-home #svHomeMusicWheel [data-mw=shuffle]{--offset30:71%}
+html.s30-home #svHomeMusicWheel [data-mw=repeat]{--offset30:92%}
+html.s30-home #svHomeMusicWheel .sv-mw-control:is([data-mw=shuffle],[data-mw=repeat],[data-mw=radio],[data-mw=output],[data-mw=queue],[data-mw=music]) svg{width:19px!important;height:19px!important}
+html.s30-home #svHomeMusicWheel .sv-mw-control:disabled{opacity:.33!important}
+html.s30-home #svHomeMusicWheel .sv-mw-control[aria-pressed=true]{background:#ffffff2e!important}
+html.s30-home #svHomeMusicWheel .sv-mw-control:active{scale:.93!important}
+@media(max-height:700px) and (orientation:portrait){
+ html.s30-home[data-s30-scene=song] #homePage #stage{grid-template-rows:8.5% 9% 39% 7% 24.5% 12%!important}
+ html.s30-home[data-s30-scene=song] #orbCluster .s30-art{width:min(97vw,calc(var(--room30)*.49))}
+ html.s30-home #svHomeMusicWheel .sv-mw-control{height:44px!important}
+}
+/* Keep the legacy editors' native content density. Shared surface, title,
+   separators and control sizes apply only to the outermost workspaces. */
+html.s30[data-theme=light] body:has(:is(#tasksPage,#calendarPage,#managePage,#sayviSurfacePage,#picturePage):not([hidden])),
+html.s30[data-theme=light] :is(#calendarSpaceDialog,#svWatchHub,#svWatchGallery,#seyveoContactsDialog,#seyveoSmartHomeDialog,#seyveoFamilyDialog,#seyveoPayDialog,#svGlobalSearch,#svReviewRoom,#notesDialog,#svBroadcastSheet,#personalTaskDialog){
+ background:var(--wash30)!important;--accent:#116b58;--soft-line:var(--seam30);font-family:var(--font30)!important;color:var(--text30)!important;
+}
+html.s30[data-theme=light] body:has(:is(#tasksPage,#calendarPage,#managePage,#sayviSurfacePage,#picturePage):not([hidden]))::before{
+ content:""!important;background:transparent url(silk.svg) center/100% 100% no-repeat!important;opacity:.65!important;
+}
+html.s30[data-theme=light] :is(#tasksPage,#calendarPage,#managePage,#sayviSurfacePage,#picturePage,#manageOverview,#seyveoCleanManageMenu,#unifiedPersonalTasksView,#calendarView,#calendarMonth,#calendarMonthGrid,#svCareScroll,#pwCare,#svWatchHub>header,#svWatchHub .sw-hub-body,#seyveoContactsDialogScroll,#sayviSurfaceBody,#notesList,#personalTaskList,#svTasksDateNav,.personal-tasks-panel,.sv-agenda-section,.sv-agenda-section-heading){
+ background-color:transparent!important;background-image:none!important;font-family:var(--font30)!important;
+}
+html.s30[data-theme=light] :is(#calendarTitle,#tasksTitle,#manageTitle,#calendarSpaceTitleHeading,#svWatchTitle,#sw-gallery-title,#seyveoContactsTitle,#svfTitle,#sayviSurfaceTitle,#notesTitle,.sv-review-header h2,.sv-search-header h2){
+ color:var(--ink30)!important;letter-spacing:-.032em!important;font-family:var(--font30)!important;
+ font-size:clamp(20px,5.75vw,26px)!important;font-weight:595!important;
+}
+html.s30[data-theme=light] :is(.calendar-header,.tasks-heading,.calendar-header-main,.sv-continuity-titlebar,#svWatchHub header,.sv-search-header){
+ box-shadow:none!important;background:transparent!important;border-color:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html.s30[data-theme=light] :is(#calendarBack,#calendarAdd,#lifeBack,#unifiedTasksBack,#personalAddTasks,#manageBack,#calendarSpaceDialog>.seyveo-dialog-close,#pwCareInfo,#svWatchHub .sw-hub-back,#seyveoContactsClose,#svfClose,#svReviewBack,#sayviMusicMinimize,#svGlobalSearchClose){
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--leaf30)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html.s30[data-theme=light] :is(#calendarBack,#calendarAdd,#unifiedTasksBack,#personalAddTasks,#manageBack,#svWatchHub .sw-hub-back,#pwCareInfo,#calendarSpaceDialog>.seyveo-dialog-close) svg{color:var(--ink30)!important;stroke:currentColor!important}
+html.s30[data-theme=light] :is(#tasksTitle,#calendarTitle){
+ position:absolute!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ text-align:center!important;max-width:calc(100% - 115px)!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ width:max-content!important;pointer-events:none!important;margin:0!important;white-space:nowrap!important
+}
+html.s30[data-theme=light] :is(#calendarMonthGrid .cal-cell,#calendarMonthGrid button:not([aria-pressed=true]),.cal-weekdays,#calendarMonth .cal-week,#svTasksDateNav button:not([aria-pressed=true]),.sv-agenda-day:not([aria-pressed=true])){
+ background-color:transparent!important;box-shadow:none!important;border-color:var(--seam30)!important;
+}
+html.s30[data-theme=light] #unifiedTasksTabs{padding:3px!important;background:#ddeae6!important;border:0!important;border-radius:22px!important;box-shadow:none!important}
+html.s30[data-theme=light] #unifiedTasksTabs button:not([hidden]){
+ background:transparent!important;box-shadow:none!important;border:0!important;outline-offset:1px!important;
+ color:var(--ink30)!important;font:500 14px/1.2 var(--font30)!important;border-radius:20px!important;
+}
+html.s30[data-theme=light] #unifiedTasksTabs button[aria-pressed=true]{background:var(--leaf30)!important;color:white!important}
+html.s30[data-theme=light] #unifiedTasksTabs button[aria-pressed=true]>span{color:white!important}
+html.s30[data-theme=light] #manageOverview>.manage-heading :is(.manage-caption,.sv-living-director-copy){display:none!important}
+html.s30[data-theme=light] #manageOverview>.manage-heading{padding-bottom:0!important;min-height:48px!important;height:auto!important}
+html.s30[data-theme=light] #manageOverview :is(.manage-card,.manage-group,.sv-permissions-entry-wrap,#svPermissionsEntry,.manage-row:not(:active)){
+ background:none!important;box-shadow:none!important;border-color:var(--seam30)!important;
+}
+html.s30[data-theme=light] #manageOverview :is(.manage-row,#svPermissionsEntry){border-bottom:1px solid var(--seam30)!important;color:var(--ink30)!important;border-radius:0!important}
+html.s30[data-theme=light] #manageOverview :is(.manage-text strong,#svPermissionsEntry){font:520 16px/1.35 var(--font30)!important}
+html.s30[data-theme=light] #manageOverview .manage-text small{color:#516c65!important;font:400 13px/1.4 var(--font30)!important}
+html.s30 #svHomeAgendaSwitch{appearance:none!important;background:#c4d2cf!important;box-sizing:border-box!important;width:46px!important;min-width:46px!important;height:27px!important;border:none!important;border-radius:24px!important;display:grid!important;align-items:center!important;padding:3px!important;cursor:pointer}
+html.s30 #svHomeAgendaSwitch:checked{background:#076c53!important}
+html.s30 #svHomeAgendaSwitch::before{content:'';display:block;width:21px;height:21px;background:white;border-radius:50%;box-shadow:0 2px 6px #00201625;transition:transform .18s}
+html.s30 #svHomeAgendaSwitch:checked::before{transform:translateX(19px)}
+html.s30 #svHomeAgendaSwitch+.sv-home-agenda-track{display:none!important}
+html.s30[data-theme=light] :is(#svWatchHub .sw-hub-gallery,#svMusicWelcomeAdd){background:var(--leaf30)!important;border-radius:32px!important;font:540 16px/1.35 var(--font30)!important;color:#fff!important;box-shadow:none!important}
+html.s30[data-theme=light] :is(#svWatchHub .sw-hub-info,.sv-search-result,.personal-contact-row,#notesList .sv-nb4-details,.sv-review-header,.sv-search-results-panel,#svGlobalSearch .sv-search-chrome){
+ background:transparent!important;box-shadow:none!important;border-color:var(--seam30)!important;
+}
+html.s30[data-theme=light] #svWatchHub .sw-hub-info :is(summary,h3){color:var(--ink30)!important}
+html.s30[data-theme=light] #svWatchHub .pw-watch-show{background:transparent!important}
+html.s30[data-theme=light] #svWatchHub .pw-watch-show img{mix-blend-mode:multiply}
+html.s30[data-theme=light] #sayviMusicPage:not([data-music-view=player]){background:var(--wash30)!important;font-family:var(--font30)!important}
+html.s30[data-theme=light] #svMusicHome .sv-music-scene{
+ min-height:104px!important;height:clamp(110px,16vh,152px)!important;background:linear-gradient(125deg,#0d594d,#052e30)!important;
+ box-shadow:none!important;border-radius:24px!important;
+}
+html.s30[data-theme=light] #svMusicHome .sv-music-scene .sv-music-scene-copy{display:none!important}
+html.s30[data-theme=light] #svMusicHome .sv-music-scene .sv-music-scene-actions{align-items:center!important;inset:0!important;display:flex!important;justify-content:space-evenly!important;width:100%!important}
+html.s30[data-theme=light] #svMusicWelcome{background:transparent!important;border:none!important;box-shadow:none!important;padding:14px 12px!important}
+html.s30[data-theme=light] #svMusicWelcomeTitle{color:var(--ink30)!important;letter-spacing:-.032em!important}
+html.s30[data-theme=light] #svMusicWelcome .sv-music-welcome-icon{background:transparent!important;color:var(--leaf30)!important}
+html.s30[data-theme=light] #svMusicHome .sv-music-section-title{color:var(--ink30)!important;font-family:var(--font30)!important;font-weight:580!important}
+html.s30[data-theme=light] #svGlobalSearch .sv-search-result-symbol{color:var(--leaf30)!important}
+html.s30[data-theme=light] #svGlobalSearch .sv-search-results-heading{color:var(--ink30)!important;letter-spacing:-.025em!important}
+@media(min-width:700px) and (min-height:600px){
+ html.s30-world #lifePage>.calendar-spaces{width:min(87vw,880px)!important}
+ html.s30-world #calendarSpaces{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:repeat(3,minmax(0,1fr))!important}
+ html:is(.s30-home,.s30-world):not(.sv-global-search-open) .s30-nav{width:calc(100% - 66px)!important;max-width:1580px}
+ html.s30-world #lifePage>.life-heading{width:min(87vw,880px)!important}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .s30{--foot30:6px;--size30:44px}
+ html.s30-home #homePage #stage{grid-template-rows:14% 20% 43% 21%!important;grid-template-columns:48% 52%!important;width:min(78vw,750px)!important}
+ html.s30-home #homePage .s30-brand{grid-area:1/1/2/3!important}
+ html.s30-home #homePage .s30-top{grid-area:2/2!important}
+ html.s30-home #homePage #orbCluster{grid-area:2/1/5/2!important}
+ html.s30-home #homePage #orbCluster .s30-art{width:min(43vw,79vh)}
+ html.s30-home #homePage #orbCluster #orb{width:min(29vw,57vh)!important;height:min(29vw,57vh)!important}
+ html.s30-home #homePage #stage #svHomeFavorites:not([hidden]):not(.is-editing){grid-area:3/2!important;width:100%!important}
+ html.s30-home #homePage #stage .s30-agenda{grid-area:4/2!important;width:100%!important}
+ html.s30-home #homePage #stage .s30-headline{grid-area:2/2!important}
+ html.s30-home #homePage #stage .s30-speech{grid-area:3/2!important}
+ html.s30-home #homePage #svHomeMusicWheel{left:104%!important;top:25%!important;height:50vh!important;width:100%!important}
+ html:is(.s30-home,.s30-world):not(.sv-global-search-open) .s30-nav{width:96%!important}
+ html.s30-home:not(.sv-global-search-open) .s30-nav>div{scale:.92;transform-origin:left}
+ html.s30-world #lifePage{grid-template-rows:12% 13% 56% 19%!important}
+ html.s30-world #lifePage>.calendar-spaces{width:min(94vw,730px)!important}
+ html.s30-world #calendarSpaces{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:repeat(3,minmax(0,1fr))!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .s30-art i,.s30-speech i,.s30-art::after,.s30-nav button,#svHomeAgendaSwitch::before{animation:none!important;transition:none!important}
+}
+}
+@layer city2030 {
+html.s30 body.seyveo-browser-open .s30-nav,html.s30 body:has(dialog[open]) .s30-nav{display:none!important}
+html.s30[data-theme=light] #seyveoBrowser:not(.is-site-view),html.s30[data-theme=light] #seyveoBrowserManagerPanel{
+ background:var(--wash30)!important;color:var(--text30)!important;font-family:var(--font30)!important;
+}
+html.s30[data-theme=light] #seyveoBrowser :is(.seyveo-browser-home,.seyveo-browser-start,.seyveo-browser-brand){
+ background:none!important;box-shadow:none!important;border-color:transparent!important;
+}
+html.s30[data-theme=light] #seyveoBrowser .seyveo-browser-kicker{letter-spacing:.42em!important;color:var(--ink30)!important}
+html.s30[data-theme=light] #seyveoBrowser :is(.seyveo-browser-bar,.sb-browser-recent-row){
+ background:var(--pearl30)!important;border-color:var(--seam30)!important;box-shadow:none!important;color:var(--ink30)!important;
+}
+html.s30 #sayviMusicPage[data-music-view=player]{
+ background:radial-gradient(ellipse at 50% 30%,#195b53,#093d3b 52%,#06302f)!important;
+ color:#f7fffd!important;font-family:var(--font30)!important;
+}
+html.s30 #sayviMusicPage[data-music-view=player] :is(#sayviMusicTrack,#sayviMusicArtist,.sv-music-times,.sv-music-times span,.sv-music-control,#sayviMusicFavorite,#svNowMore,#sayviMusicMinimize,.sv-music-inner-back){color:#f7fffd!important}
+html.s30 #sayviMusicPage[data-music-view=player] :is(#sayviMusicTrack,#sayviMusicArtist){font-family:var(--font30)!important;letter-spacing:-.02em!important}
+html.s30 #sayviMusicPage[data-music-view=player] :is(.sv-music-control,.sv-music-track-bar,.sv-music-controls,.sv-music-times){background:transparent!important;box-shadow:none!important}
+html.s30 #sayviMusicPage[data-music-view=player] .sv-music-control[aria-pressed=true]:not(#sayviMusicPlay){color:#8ce4c5!important}
+html.s30 #sayviMusicPage[data-music-view=player] .sv-music-control:disabled{opacity:.42!important}
+html.s30 #sayviMusicPage[data-music-view=player] #sayviMusicStage:has(#sayviMusicArtwork[hidden]):has(#svInlineKaraoke[hidden]):not(:has(.sv-radio-player-scene:not([hidden])[aria-hidden=false])){
+ background:transparent!important;border:none!important;box-shadow:none!important;overflow:visible!important;
+}
+html.s30 #sayviMusicPage[data-music-view=player] #sayviMusicStage:has(#sayviMusicArtwork[hidden]):has(#svInlineKaraoke[hidden]) .sv-now-fallback{
+ display:block!important;position:absolute!important;inset:0!important;transform:none!important;
+ background:transparent url(sound.webp) 100% 26%/300% auto no-repeat!important;
+ -webkit-mask-image:radial-gradient(ellipse 49% 46% at center,black 63%,transparent 99%);
+ mask-image:radial-gradient(ellipse 49% 46% at center,black 63%,transparent 99%);animation:none!important;
+}
+html.s30 #sayviMusicPage[data-music-view=player] #sayviMusicStage:has(#sayviMusicArtwork[hidden]) :is(.sv-music-placeholder,.sv-now-fallback::before,.sv-now-fallback::after){display:none!important}
+html.s30[data-theme=light] :is(#svBroadcastSheet,#svBroadcastNamePanel,#svSmartStartHome,.sv-broadcast-card){color:var(--ink30)!important;font-family:var(--font30)!important}
+html.s30[data-theme=light] :is(#svBroadcastSave,#svSmartStartHomeNext){background:var(--leaf30)!important;color:white!important;border-radius:28px!important;box-shadow:none!important}
+html.s30[data-theme=light] :is(#sayviSurfacePage,#svReviewRoom,#notesDialog,#seyveoSmartHomeDialog,#seyveoFamilyDialog,#seyveoPayDialog,#calendarSpaceDialog,#seyveoContactsDialog,#svWatchHub) :is(.sv-page-scroll,.sv-deep-body,.svf-shell,.syp-shell,.cal-space-form,.pw-section,.pw-page,.pw-care-panel,.svf-list,.sv-sh-section,.sv-nb4-row){
+ background-color:transparent!important;border-color:var(--seam30)!important;box-shadow:none!important;
+}
+html.s30[data-theme=light] #svWatchHub :is(.pw-watch-slide,.pw-watch-caption,.pw-watch-pair){background-color:transparent!important}
+html.s30[data-theme=light] :is(#svWatchGallery,#calendarSpaceDialog,#seyveoSmartHomeDialog,#seyveoFamilyDialog,#seyveoPayDialog,#seyveoContactsDialog) :is(h2,h3){font-family:var(--font30)!important;letter-spacing:-.025em!important}
+html.s30[data-theme=light] :is(#calendarSpaceDialog,#svWatchHub,#svReviewRoom,#seyveoFamilyDialog,#seyveoContactsDialog) :is(p,button,summary){font-family:var(--font30)!important}
+html.s30[data-theme=light] #svGlobalSearch:not([hidden]){background:var(--wash30)!important;backdrop-filter:none!important}
+}
+@layer city2030 {
+html.s30-home .sv-weather-peek[data-origin=home]{
+ z-index:9999!important;background:#f8fbfa!important;box-shadow:0 12px 40px -10px #032f3440!important;color:#163c34!important;overflow-y:auto!important;
+}
+html.s30-home.sv-home-weather-preview #stage #orbCluster{opacity:.16!important}
+html.s30 #pwHarmonyFlower.is-intro:not(:has([data-signature-painted])) #pwHarmonyWelcome{
+ background:transparent url(../seyveo-watch/signature.webp) center/92% auto no-repeat!important;
+ filter:drop-shadow(0 11px 8px #06352824)!important;opacity:1!important;visibility:visible!important;
+}
+html.s30 #pwHarmonyFlower:not(.is-intro):not(.is-live-face):not(.is-quick-open):not(:has([data-signature-painted]))::after{
+ content:''!important;position:absolute!important;inset:36%!important;pointer-events:none!important;display:block!important;
+ background:transparent url(../seyveo-watch/signature.webp) center/contain no-repeat!important;
+}
+html.s30 #sayviMusicPage[data-music-view=player] #sayviMusicStage .sv-now-fallback canvas{visibility:hidden!important}
+html.s30[data-signature-engine=r162-error] #assistantButton:not([hidden]){background:transparent url(../seyveo-watch/signature.webp) center/contain no-repeat!important}
+html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
+}
