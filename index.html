@@ -13209,4 +13209,8 @@ html:root:not(.sv-global-search-open) body:has(#calendarPage:not([hidden])) > #s
 #svCalendarModeMenu button[aria-pressed=true]{color:#216D68;background:#216D6810}
 #svCalendarModeMenu button span{visibility:hidden}#svCalendarModeMenu button[aria-pressed=true] span{visibility:visible}
 </style>
-</body></html>
+<style id="sv-calendar-today-brand">
+#calendarPage #calendarYearGrid .cal-year-mini-day.is-today .cal-year-number{background:#216D68!important;color:#fff!important;border-color:#216D68!important;border-radius:50%!important}
+#calendarPage #calendarYearGrid .cal-year-month-title.is-current{color:#216D68!important}
+#calendarPage #calendarView :is(.cal-month-grid,.cal-week-grid) .cal-day[data-today="true"] .cal-day-number{background:#216D68!important;color:#fff!important;border-radius:50%!important;box-shadow:none!important;border-color:#216D68!important}
+</style></body></html>
