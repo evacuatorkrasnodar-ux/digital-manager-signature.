@@ -293,6 +293,12 @@
  background:transparent;background-image:none;border:0;box-shadow:none;
  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
+
+/* Independent agenda: navigation above the month, no overlap. */
+:host([data-agenda="true"]){height:calc(var(--sv-header-work-row,58px) + 42px)!important;min-height:calc(var(--sv-header-work-row,58px) + 42px)!important}
+:host([data-agenda="true"]) .bar{grid-template-rows:var(--sv-nav-single-size,44px) 42px!important}
+:host([data-agenda="true"]) .month{grid-column:1 / -1!important;grid-row:2!important;align-self:center;overflow:visible!important}
+:host([data-agenda="true"]) .back{grid-column:1!important;grid-row:1!important}
 `;
  const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
  const PLUS=window.SEYVEO_NAV_GLYPHS?.svg('plus')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>';
