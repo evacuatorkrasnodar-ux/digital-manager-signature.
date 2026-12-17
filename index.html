@@ -13056,33 +13056,5 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
 
 <style>html:root body #svWorkTabs{display:none!important}</style>
 <script>document.getElementById("calendarSpaces")?.addEventListener("click",function(e){if(!e.target.closest("[data-calendar-space=business]"))return;e.preventDefault();e.stopImmediatePropagation();window.SEYVEO_UNIFIED_TASKS?.openBusiness?.("home");},true);</script>
-<script>
-/* Align the two independent Business dialogs to the actual cabinet back control. */
-(function(){
- const ids=['seyveoCompanyDialog','svCabinetDialog'];
- let anchor=null;
- function measure(){
-  const shell=document.getElementById('svWorkShell');
-  if(shell?.dataset.active!=='business'||ids.some(id=>document.getElementById(id)?.open))return;
-  const host=Array.from(shell.children).find(el=>el.shadowRoot?.querySelector('.back'));
-  const b=host?.shadowRoot?.querySelector('.back');
-  if(!b)return;
-  const r=b.getBoundingClientRect();if(r.width&&r.height)anchor={x:r.left+r.width/2,y:r.top+r.height/2};
- }
- function align(d){
-  if(!d.open||!anchor)return;
-  const head=d.querySelector('.seyveo-passport-dialog-head,.sv-cabinet-dialog-head');
-  const b=head?.querySelector('.seyveo-dialog-close,.sv-cabinet-dismiss');
-  if(!b)return;
-  b.style.removeProperty('translate');head.style.removeProperty('translate');
-  const r=b.getBoundingClientRect();
-  head.style.setProperty('translate','0 '+(anchor.y-r.top-r.height/2)+'px','important');
-  b.style.setProperty('translate',(anchor.x-r.left-r.width/2)+'px 0','important');
- }
- document.addEventListener('pointerdown',measure,true);
- document.addEventListener('click',measure,true);
- for(const id of ids){const d=document.getElementById(id);if(d)new MutationObserver(()=>{if(d.open){align(d);requestAnimationFrame(()=>align(d));}else measure();}).observe(d,{attributes:true,attributeFilter:['open']});}
- window.addEventListener('resize',()=>{measure();for(const id of ids){const d=document.getElementById(id);if(d)align(d);}});
-})();
-</script>
+
 </body></html>
