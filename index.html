@@ -13133,4 +13133,10 @@ html:root body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"]
 <style id="sv-care-world-stable-back">
 html:root body #lifePage#lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > #lifeBack#lifeBack#lifeBack,html:root body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"][open] > button.sv-nav-arrow.sv-nav-arrow{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 6px)!important;left:max(16px,env(safe-area-inset-left,0px))!important;right:auto!important;bottom:auto!important;box-sizing:border-box!important;width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;padding:0!important;transform:none!important;translate:none!important;scale:1!important;transition:none!important;animation:none!important;z-index:20!important}
 </style>
+<style id="sv-calendar-search-only-dock">
+html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock#svAppDock:not(.seyveo-music-dock):not(.seyveo-browser-dock)::before{content:none!important;display:none!important}
+html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock#svAppDock:not(.seyveo-music-dock):not(.seyveo-browser-dock) > :is(#navHome,#navTasks,#navPicture,#navControl,#assistantButton,.sv-dock-active-indicator){display:none!important;visibility:hidden!important;pointer-events:none!important}
+html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock#svAppDock:not(.seyveo-music-dock):not(.seyveo-browser-dock){pointer-events:none!important}
+html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock#svAppDock:not(.seyveo-music-dock):not(.seyveo-browser-dock) > #navManage{pointer-events:auto!important}
+</style>
 </body></html>
