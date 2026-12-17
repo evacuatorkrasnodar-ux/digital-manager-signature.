@@ -724,7 +724,7 @@
   // Every top-level Work section is already named inside the permanent
   // segmented capsule. Never display a duplicate page title above it.
   // Keep titles for nested All Tasks/History and the standalone Calendar.
-  setHidden(title,!history&&!nested&&!nav.hidden);
+  setHidden(title,(!history&&!nested&&!nav.hidden)||(active==='business'&&!history));
   setData(heading,'calendarPeriod',String(showCalendarPeriod));
   if(showCalendarPeriod)syncCalendarPeriod();
   const showMonth=active==='personal'&&!history&&!nested&&visible;
