@@ -756,8 +756,8 @@ dialog#svWatchHub[open]{display:flex;flex-direction:column}
 #svWatchHub .pw-watch-show{margin:clamp(18px,3vh,28px) auto 14px;max-width:448px}
 #svWatchHub .pw-watch-stage{position:relative;aspect-ratio:3/2;isolation:isolate;pointer-events:none;user-select:none;overflow:hidden;border-radius:20px}
 #svWatchHub .pw-watch-stage img{width:100%;height:auto;display:block}
-#svWatchHub .pw-watch-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .55s ease,visibility 0s .55s}
-#svWatchHub .pw-watch-slide.is-current{opacity:1;visibility:visible;transition-delay:0s}
+#svWatchHub .pw-watch-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 0s .56s,visibility 0s .56s}
+#svWatchHub .pw-watch-slide.is-current{z-index:1;opacity:1;visibility:visible;transition:opacity .55s ease-in-out}
 #svWatchHub :is(.pw-watch-square,.pw-watch-round){position:absolute;overflow:hidden;isolation:isolate}
  /* Match the display apertures in cases.webp (1536 × 1024). */
 #svWatchHub .pw-watch-square{left:14.84375%;top:22.754%;width:26.953125%;height:48.4375%;border-radius:20.53% / 17.14%}
@@ -773,7 +773,7 @@ dialog#svWatchHub[open]{display:flex;flex-direction:column}
 #svWatchHub .pw-watch-toggle svg{width:20px;height:20px;fill:currentColor}
 :root[data-theme="dark"] #svWatchHub .pw-watch-nav button{color:#92d2c8}
 @media(prefers-reduced-motion:reduce){
- #svWatchHub .pw-watch-slide,#svWatchHub .pw-watch-dot::before{transition:none}
+ #svWatchHub .pw-watch-slide,#svWatchHub .pw-watch-slide.is-current,#svWatchHub .pw-watch-dot::before{transition:none}
 }
 @media(max-height:680px){
  #svWatchHub .pw-watch-show{margin-top:12px}

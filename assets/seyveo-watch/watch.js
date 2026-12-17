@@ -902,9 +902,76 @@ function saverPreview(id,previewShape=shape,showcase=false){
  for(const name of ['FaceEdge','FacePearl','FaceJade','ClockPlatinum','ClockTickMetal','ClockJade','ClockSecondJade'])root.style.setProperty('--sw-pwh'+name,'url(#'+prefix+'swg-pwh'+name+')');
  return root;
 }
+// Timeline in milliseconds. Each two-second sweep has 121 pre-eased 3D poses.
+// Both sizes sample the same decoded image and never mount a second 3D scene.
+const signatureMotion={columns:11,frames:121,closeAt:1200,sweep:2000,openAt:7100,
+ petalsAt:3200,foldAt:6050,stagger:95,bloom:610};
+function previewOrb(face,atlasReady){
+ const {columns,frames,closeAt,sweep,openAt}=signatureMotion;
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ if(!ctx)return ()=>{};
+ canvas.className='sw-sample-orb';
+ let image,size,frame=0;
+ function draw(){
+  ctx.clearRect(0,0,size,size);
+  ctx.drawImage(image,frame%columns*size,Math.floor(frame/columns)*size,size,size,0,0,size,size);
+ }
+ atlasReady.then(atlas=>{
+  if(!atlas||!face.isConnected)return;
+  image=atlas;size=atlas.naturalWidth/columns;
+  canvas.width=canvas.height=size;
+  draw();
+  face.querySelector('.pw-harmony-core')?.remove();face.append(canvas);
+ });
+ return ms=>{
+  const u=Math.max(0,Math.min(1,(ms-closeAt)/sweep,1-(ms-openAt)/sweep));
+  const next=Math.round((frames-1)*u);
+  if(next===frame)return;
+  frame=next;
+  if(image)draw();
+ };
+}
+function previewPetals(face,rows){
+ const {petalsAt,foldAt,stagger,bloom}=signatureMotion;
+ const flower=careText('div','','sw-care-circle');
+ drawCareCircle(flower,rows,false,true);
+ const petals=flower.querySelectorAll('.sw-care-petal');
+ const seams=flower.querySelectorAll('.sw-care-petal-edge');
+ const leaves=flower.querySelectorAll('.sw-care-leaf');
+ const hands=face.querySelectorAll('#swg-pwHarmonyFace,#swg-pwClockHour,#swg-pwClockMinute');
+ // The wedge, progress fill and edge scale together from the actual dial center.
+ const parts=Array.from(petals,(petal,i)=>{
+  const group=document.createElementNS(SVG,'g');
+  const fill=petal.nextElementSibling;
+  petal.before(group);
+  group.append(petal,fill,seams[i]);
+  return {group,leaf:leaves[i],last:-1};
+ });
+ face.append(flower);
+ const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+ let lastDial=-1;
+ return ms=>{
+  const dial=1-ease(Math.min((ms-petalsAt+300)/420,(foldAt+bloom+stagger*(parts.length-1)+240-ms)/420));
+  if(dial!==lastDial){
+   lastDial=dial;
+   for(const el of hands)el.style.opacity=dial;
+  }
+  parts.forEach((part,i)=>{
+   const t=Math.min(ms-petalsAt-i*stagger,foldAt+(parts.length-1-i)*stagger+bloom-ms);
+   const v=ease(t/bloom);
+   if(v===part.last)return;
+   part.last=v;
+   const scale=.23+.77*v;
+   part.group.setAttribute('transform','translate(160 160) scale('+scale+') translate(-160 -160)');
+   part.group.style.opacity=Math.min(1,v*2);
+   part.leaf.style.opacity=ease((v-.36)/.64);
+   part.leaf.style.transform='translate(-50%,-50%) scale('+(.68+.32*v)+')';
+  });
+ };
+}
 // Each miniature has its own gallery scope so gradient IDs, palette and
 // selectors stay local. No gallery dialog, audio session or WebGL instance.
-function showcaseScreen(host,id,shape,palette){
+function showcaseScreen(host,id,shape,palette,atlasReady){
  const square=shape==='square',remote=id==='remote';
  const sheet=document.querySelector('link[rel="stylesheet"][href*="seyveo-watch/watch.css"]');
  const shadow=host.attachShadow({mode:'open'});
@@ -941,29 +1008,10 @@ function showcaseScreen(host,id,shape,palette){
   animate(0);
  }
  if(id==='live'||id==='harmony'){
-  // Seven rows of seven genuine Signature poses, open through closed.
-  const core=svg.querySelector('.pw-harmony-core');
-  const viewport=document.createElement('span'),atlas=new Image();
-  viewport.className='sw-sample-orb';
-  atlas.onload=()=>{core.remove();face.append(viewport)};
-  viewport.append(atlas);
-  atlas.src='assets/seyveo-watch/signature-poses.webp';
+  const paintOrb=previewOrb(face,atlasReady);
   const rows=id==='harmony'&&careApi()?.previewCircle?.();
-  if(rows?.length){
-   const flower=careText('div','','sw-care-circle');
-   drawCareCircle(flower,rows,false,true);
-   face.append(flower);
-  }
-  let previous=-1;
-  animate=ms=>{
-   const u=Math.max(0,Math.min(1,(ms-1200)/1850,(8550-ms)/1850));
-   const frame=Math.round(48*u*u*(3-2*u));
-   if(frame!==previous){
-    previous=frame;
-    atlas.style.transform='translate3d('+(-(frame%7)*100/7)+'%,'+(-Math.floor(frame/7)*100/7)+'%,0)';
-   }
-   if(rows?.length)face.classList.toggle('show-petals',ms>=3100&&ms<6250);
-  };
+  const paintPetals=rows?.length?previewPetals(face,rows):null;
+  animate=ms=>{paintOrb(ms);paintPetals?.(ms)};
   animate(0);
  }
  // The music remote uses its native layout at dial size, scaled as a unit.
@@ -1005,12 +1053,10 @@ function showcaseScreen(host,id,shape,palette){
   #svWatchGallery .sw-stage{display:block;width:100%;height:100%;margin:0;aspect-ratio:auto}
   #svWatchGallery .sw-stage[data-shape="square"] .sw-remote{inset:0;width:296px;height:354px;transform:scale(var(--pw-scale));transform-origin:top left;box-sizing:border-box;padding:12px 20px;gap:7px;animation:none}
   #svWatchGallery .sw-remote-spectrum{height:20px}
-  .sw-sample-orb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:24.24%;aspect-ratio:1;overflow:hidden;pointer-events:none}
-  .is-live-face .sw-sample-orb{width:71.96%}
-  .sw-sample-orb img{display:block;width:700%;max-width:none;height:700%;transform-origin:top left}
-  #svWatchGallery .sw-care-circle{inset:-14.57% -2.98%;animation:none;opacity:0;transform:scale(.3);transition:opacity .32s ease,transform .64s cubic-bezier(.2,.8,.2,1)}
-  #svWatchGallery .show-petals .sw-care-circle{opacity:1;transform:scale(1)}
-  #svWatchGallery .show-petals :is(#swg-pwHarmonyFace,#swg-pwClockHour,#swg-pwClockMinute){opacity:0!important}
+  #svWatchGallery canvas.sw-sample-orb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:24.24%;height:auto;opacity:1;pointer-events:none}
+  #svWatchGallery .is-live-face canvas.sw-sample-orb{width:71.96%}
+  #svWatchGallery .sw-care-circle{inset:-14.57% -2.98%;animation:none}
+  #svWatchGallery .sw-stage[data-face="harmony"] #swg-pwHarmonyFace{transition:none}
   #svWatchGallery .sw-care-leaf{font-size:calc(14px * var(--pw-scale));gap:0;pointer-events:none}
   #svWatchGallery .sw-care-leaf svg{width:53%;height:auto}
   #svWatchGallery .sw-care-leaf span,#svWatchGallery .sw-care-center{display:none}
@@ -1018,9 +1064,12 @@ function showcaseScreen(host,id,shape,palette){
   @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-care-circle{transition:none}}
   @media(prefers-reduced-motion:no-preference){
    #svWatchGallery .sw-stage:not(.is-chameleon) stop{transition:stop-color .6s ease}
-   :host([data-running]) .sw-remote-spectrum i{animation:swSample .65s ease-in-out infinite alternate}
-   :host([data-running]) .pw-face-progress{animation:swFill 1.65s ease-out both}
-   :host([data-running]) #sw-segments rect[opacity=".88"]:not(:first-child){animation:swBeat .56s ease-in-out infinite alternate}
+   :host([data-active]) .sw-remote-spectrum i{animation:swSample .65s ease-in-out infinite alternate}
+   :host([data-active]) .pw-face-progress{animation:swFill 1.65s ease-out both}
+   :host([data-active]) #sw-segments rect[opacity=".88"]:not(:first-child){animation:swBeat .56s ease-in-out infinite alternate}
+   :host(:not([data-running])) :is(.sw-remote-spectrum i,.pw-face-progress,#sw-segments rect){animation-play-state:paused!important}
+   #svWatchGallery .sw-stage.is-chameleon :is(.sw-chameleon-top,.sw-chameleon-bottom){transition:stop-color 1.95s cubic-bezier(.36,0,.64,1)}
+   #svWatchGallery .sw-stage:not(.is-chameleon) :is(.sw-time,.sw-date,.sw-brand,.sw-classic-number,.sw-motto){transition:fill .6s ease}
    @keyframes swFill{from{stroke-dasharray:0 1100}}
    @keyframes swBeat{to{opacity:.08}}
    @keyframes swSample{to{transform:scaleY(.18)}}
@@ -1044,7 +1093,7 @@ function watchShow(container){
  };
  const scenes=[
   ['hifi','classic','Фирменные циферблаты','Digital Hi-Fi и Classic. Цифровое время или привычные стрелки.',7800],
-  ['live','harmony','Живая Сэйви и Забота','Спросите время у Сэйви. Кольца покажут ваш прогресс за день.',9100],
+  ['live','harmony','Живая Сэйви и Забота','Спросите время у Сэйви. Кольца покажут ваш прогресс за день.',9800],
   ['remote','pixel','Музыка на запястье','Меняйте треки и громкость. Эквалайзер движется в ритме музыки.',5400],
   ['hifi','classic','Хамелеон','Режим Gradient плавно меняет оттенки и подбирает цвета под обложку трека.',8000]
  ];
@@ -1058,9 +1107,13 @@ function watchShow(container){
  const nav=text('div','','pw-watch-nav'),toggle=text('button','','pw-watch-toggle');
  nav.setAttribute('role','group');nav.setAttribute('aria-label','Показ возможностей часов');
  toggle.type='button';
- let current=0,paused=motion.matches,timer,closed=false,covered=false;
+ let current=0,paused=motion.matches,timer,raf,closed=false,covered=false;
  let elapsed=0,started=null;
  const choose=i=>{current=i;elapsed=0;started=null;update()};
+ const atlas=new Image();
+ atlas.src='assets/seyveo-watch/signature-poses.webp?v=121';
+ // Retain the single Signature image as a fallback on decode failure.
+ const atlasReady=atlas.decode().then(()=>atlas,()=>null);
  const loading=[cases.decode()];
  const slides=scenes.map(([left,right,label],i)=>{
   const slide=text('div','','pw-watch-slide');
@@ -1070,7 +1123,7 @@ function watchShow(container){
   for(const [id,shape,palette] of [[left,'square','emerald'],[right,'round',i===2?'graphite':'white']]){
    const screen=text('div','','pw-watch-'+shape);
    slide.append(screen);
-   loading.push(showcaseScreen(screen,id,shape,i===3?'gradient':palette).then(clock=>clocks.push(clock)));
+   loading.push(showcaseScreen(screen,id,shape,i===3?'gradient':palette,atlasReady).then(clock=>clocks.push(clock)));
   }
   const dot=text('button','','pw-watch-dot');
   dot.type='button';dot.setAttribute('aria-label',label);
@@ -1082,7 +1135,7 @@ function watchShow(container){
   const ms=elapsed+(started===null?0:performance.now()-started);
   const remaining=scenes[current][4]-ms;
   if(remaining<=0){choose((current+1)%scenes.length);return}
-  const petals=current===1&&ms>=3100&&ms<6250;
+  const petals=current===1&&ms>=signatureMotion.petalsAt&&ms<signatureMotion.foldAt+700;
   const colors=current===0&&ms>=2600;
   const label=petals?'Инь-ян и лепестки':colors?'Цвет циферблата':scenes[current][2];
   if(title.textContent!==label){
@@ -1092,19 +1145,29 @@ function watchShow(container){
   }
   for(const clock of slides[current].clocks)clock.animate?.(ms);
   if(started!==null){
-   const delay=current===0?2600-ms%2600:current===1?40:current===3?1950-ms%1950:remaining;
+   // Sleep through still holds. Synchronize actual motion to the display.
+   let delay=current===0?2600-ms%2600:current===3?1950-ms%1950:remaining;
+   if(current===1){
+    const {closeAt,petalsAt,foldAt,bloom,stagger,openAt,sweep}=signatureMotion;
+    if(ms<closeAt)delay=closeAt-ms;
+    else if(ms>=petalsAt+bloom+5*stagger&&ms<foldAt)delay=foldAt-ms;
+    else if(ms<openAt+sweep){raf=requestAnimationFrame(play);return}
+   }
    timer=setTimeout(play,Math.max(1,Math.min(remaining,delay)));
   }
  }
  function update(){
-  clearTimeout(timer);
+  clearTimeout(timer);cancelAnimationFrame(raf);
   if(closed)return;
   if(started!==null)elapsed+=performance.now()-started;
   const running=!paused&&!covered&&!document.hidden;
   slides.forEach(({slide,dot},i)=>{
    slide.classList.toggle('is-current',i===current);
    dot.setAttribute('aria-current',String(i===current));
-   for(const screen of slide.children)screen.toggleAttribute('data-running',running&&i===current);
+   for(const screen of slide.children){
+    screen.toggleAttribute('data-active',i===current);
+    screen.toggleAttribute('data-running',running&&i===current);
+   }
   });
   for(const clock of slides[current].clocks)clock.refresh();
   started=running?performance.now():null;
@@ -1133,7 +1196,7 @@ function watchShow(container){
  return {
   cover(value){covered=value;update()},
   destroy(){
-   closed=true;clearTimeout(timer);observer.disconnect();
+   closed=true;clearTimeout(timer);cancelAnimationFrame(raf);observer.disconnect();
    document.removeEventListener('visibilitychange',update);
    motion.removeEventListener('change',reduce);
    container.replaceChildren();
