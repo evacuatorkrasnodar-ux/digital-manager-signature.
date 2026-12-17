@@ -13091,8 +13091,8 @@ html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > #svAg
 </style>
 <style>
 #svAgendaCalendars{display:none}
-html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > #svAgendaCalendars{display:flex!important;align-items:center;justify-content:center;gap:10px;position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));height:60px;padding:0 20px;border-radius:999px;border:1px solid #dce2e2;background:#f7f9f9;color:#536267;box-shadow:0 4px 14px #0000000a;z-index:1000;font:inherit;font-weight:550}
-#svAgendaCalendars svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > #svAgendaCalendars{display:flex!important;align-items:center;justify-content:center;gap:10px;position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));height:44px;padding:0 12px;border-radius:999px;border:1px solid #dce2e2;background:#f7f9f9;color:#536267;box-shadow:0 4px 14px #0000000a;z-index:1000;font:inherit;font-size:13px;font-weight:500;gap:6px;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px))}
+#svAgendaCalendars svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 </style>
 <button id="svAgendaCalendars" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Все календари</span></button>
 <script>document.getElementById('svAgendaCalendars').addEventListener('click',function(){document.querySelector('[data-calendar-space="calendar"]')?.click()});</script>
