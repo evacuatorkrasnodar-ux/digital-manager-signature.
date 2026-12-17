@@ -401,8 +401,10 @@ careInfo.addEventListener('click',()=>{
  heading.style.cssText='display:block;color:#216D68;font-size:16px;margin-bottom:6px';
  const description=text('p','Забота всегда рядом. Следите за своими целями, отмечайте достижения и выбирайте фирменные циферблаты Сэйви.');
  description.style.cssText='font-size:13px;line-height:1.45;margin:0 0 10px';
- const face=text('button','Посмотреть циферблаты','pw-demo-launch');face.type='button';
- face.addEventListener('click',()=>{closeCareInfo();careDialog.close();window.SEYVEO_WATCH?.open?.()});
+ const face=document.createElement('div');
+ face.style.cssText='display:flex;justify-content:center;gap:14px;align-items:center;margin:24px 0 18px';
+ face.innerHTML='<div style="width:76px;height:76px;border-radius:50%;background:#173f3d;color:white;display:grid;place-content:center;text-align:center;box-shadow:0 3px 9px #0002"><span style="font-size:10px">SEYVEO</span><strong style="font-size:22px">10:09</strong><span style="font-size:10px">Забота</span></div><div style="width:70px;height:84px;border-radius:20px;background:#edf3f1;color:#216D68;display:grid;place-content:center;text-align:center;border:1px solid #d6e2df"><strong style="font-size:22px">10:09</strong><span style="font-size:10px">0 из 12</span><span style="font-size:17px">◉</span></div><div style="width:76px;height:76px;border-radius:50%;background:#f2f5f4;color:#216D68;display:grid;place-content:center;text-align:center;border:1px solid #d6e2df"><span style="font-size:10px">17 ДЕК</span><strong style="font-size:22px">10:09</strong><span style="font-size:10px">SEYVEO</span></div>';
+ face.setAttribute('aria-label','Концепты циферблатов SEYVEO');
  const privacy=text('p',$('calendarSpacePrivacy').textContent);
  privacy.style.cssText='font-size:11px;line-height:1.4;margin:10px 0 0';
  const availability=text('p','Поддержка умных часов готовится к выпуску');
