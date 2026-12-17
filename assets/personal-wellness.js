@@ -399,12 +399,21 @@ careInfo.addEventListener('click',()=>{
  if(!carePrivacy.hidden){closeCareInfo();return}
  const heading=text('strong','SEYVEO на ваших часах');
  heading.style.cssText='display:block;color:#216D68;font-size:16px;margin-bottom:6px';
- const description=text('p','Забота всегда рядом. Следите за своими целями, отмечайте достижения и выбирайте фирменные циферблаты Сэйви.');
+ const description=text('p','Живая Сэйви всегда рядом. Управляйте музыкой, следите за ежедневными целями, заботьтесь о себе и выбирайте фирменные интерактивные циферблаты.');
  description.style.cssText='font-size:13px;line-height:1.45;margin:0 0 10px';
  const face=document.createElement('div');
- face.style.cssText='display:flex;justify-content:center;gap:14px;align-items:center;margin:24px 0 18px';
- face.innerHTML='<div style="width:76px;height:76px;border-radius:50%;background:#173f3d;color:white;display:grid;place-content:center;text-align:center;box-shadow:0 3px 9px #0002"><span style="font-size:10px">SEYVEO</span><strong style="font-size:22px">10:09</strong><span style="font-size:10px">Забота</span></div><div style="width:70px;height:84px;border-radius:20px;background:#edf3f1;color:#216D68;display:grid;place-content:center;text-align:center;border:1px solid #d6e2df"><strong style="font-size:22px">10:09</strong><span style="font-size:10px">0 из 12</span><span style="font-size:17px">◉</span></div><div style="width:76px;height:76px;border-radius:50%;background:#f2f5f4;color:#216D68;display:grid;place-content:center;text-align:center;border:1px solid #d6e2df"><span style="font-size:10px">17 ДЕК</span><strong style="font-size:22px">10:09</strong><span style="font-size:10px">SEYVEO</span></div>';
- face.setAttribute('aria-label','Концепты циферблатов SEYVEO');
+ face.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:center;margin:24px 0 18px';
+ for(const [id,form] of [['live','square'],['harmony','round'],['hifi','square']]){
+  const preview=window.SEYVEO_WATCH?.preview?.(id,form);if(!preview)continue;
+  const caseEl=document.createElement('div');
+  caseEl.style.cssText='position:relative;min-width:0;aspect-ratio:1/1.35;display:grid;place-items:center;background:linear-gradient(90deg,transparent 24%,#354744 24%,#354744 76%,transparent 76%);border-radius:16px';
+  const bezel=document.createElement('div');
+  bezel.style.cssText='position:relative;width:100%;aspect-ratio:'+ (form==='round'?'1':'0.83') +';border-radius:'+(form==='round'?'50%':'25%')+';background:linear-gradient(135deg,#dce1df,#697471 48%,#bfc9c5);padding:4px;box-sizing:border-box;box-shadow:0 3px 7px #0003;display:grid;place-items:center';
+  preview.style.cssText='position:relative!important;inset:auto!important;transform:none!important;width:100%!important;height:100%!important;max-width:none!important;aspect-ratio:auto!important;pointer-events:none!important;margin:0!important;overflow:hidden!important;border-radius:inherit';
+  const svg=preview.querySelector('svg');svg.style.cssText='width:100%;height:100%;display:block';if(form==='round')svg.setAttribute('viewBox','0 0 320 320');
+  bezel.append(preview);caseEl.append(bezel);face.append(caseEl);
+ }
+ face.setAttribute('aria-label','Фирменные циферблаты SEYVEO');
  const privacy=text('p',$('calendarSpacePrivacy').textContent);
  privacy.style.cssText='font-size:11px;line-height:1.4;margin:10px 0 0';
  const availability=text('p','Поддержка умных часов готовится к выпуску');
