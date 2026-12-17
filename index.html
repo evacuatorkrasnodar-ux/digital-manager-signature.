@@ -4596,7 +4596,7 @@ $('manageBack').addEventListener('click',()=>{
 $('openLifeFromManage')?.addEventListener('click',()=>{location.hash='#life'});
 /* Пульс бизнеса перенесён в Дела, старый пункт меню удалён. */
 $('pictureBackToBusiness')?.addEventListener('click',()=>window.SEYVEO_UNIFIED_TASKS?.returnFromPulse?.());
-$('navPicture').addEventListener('click',()=>{if(location.hash!=='#life')location.hash='#life';else syncAppPage()});
+$('navPicture').addEventListener('click',()=>{if(location.hash!=='#life')history.pushState(null,'',location.pathname+location.search+'#life');syncAppPage()});
 // The trailing dock control is owned by the global-search module.
 // Management can also be opened from My World and explicit voice commands.
 // Focus the new screen's heading only for deliberate in-app navigation.
@@ -13114,4 +13114,5 @@ html:root[data-theme="light"]:not(.sv-global-search-open) body:has(#lifePage:not
 </style><style id="sv-home-dock-optical-icon-spacing">
 html:root:not(.sv-space-active):not(.sv-music-screen):not(.seyveo-conversation) body > #svAppDock#svAppDock#svAppDock#svAppDock:not(.seyveo-browser-dock):not(.seyveo-music-dock) > #navPicture > svg{translate:5px 0!important}
 html:root:not(.sv-space-active):not(.sv-music-screen):not(.seyveo-conversation) body > #svAppDock#svAppDock#svAppDock#svAppDock:not(.seyveo-browser-dock):not(.seyveo-music-dock) > #navControl > svg{translate:-5px 0!important}
-</style></body></html>
+</style><style id="sv-world-no-legacy-dock">html:root body:has(#lifePage:not([hidden])) #svAppDock#svAppDock#svAppDock#svAppDock{visibility:hidden!important;pointer-events:none!important}</style>
+</body></html>
