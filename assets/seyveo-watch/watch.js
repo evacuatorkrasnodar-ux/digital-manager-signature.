@@ -851,37 +851,120 @@ function signaturePreview(id){
  if(canvas){try{return canvas.toDataURL('image/png');}catch{}}
  return '';
 }
-function saverPreview(id,previewShape=shape){
- const root=document.createElement('span'),now=new Date(),time=pad(now.getHours())+':'+pad(now.getMinutes()),digital=['hifi','pixel'].includes(id);
+function previewTime(root,now,id,previewShape){
+ paintWatchHands(root,now,id,previewShape);
+ if(id==='hifi'||id==='pixel'){
+  const time=pad(now.getHours())+':'+pad(now.getMinutes());
+  root.querySelector('#sw-hours').textContent=time.slice(0,2);root.querySelector('#sw-minutes').textContent=time.slice(3,5);
+  root.querySelectorAll('[data-sw-digit]').forEach((g,i)=>g.querySelectorAll('[data-cell]').forEach(cell=>{const [y,x]=cell.dataset.cell.split(',').map(Number);cell.classList.toggle('on',PIXELS[time[i]][y][x]==='1');}));
+  root.querySelector('#sw-date').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'}).format(now).toUpperCase();
+ }
+}
+function saverPreview(id,previewShape=shape,showcase=false){
+ const root=document.createElement('span'),now=new Date(),digital=['hifi','pixel'].includes(id);
  root.className='sw-stage pw-harmony-flower is-face sw-preview-stage';root.dataset.face=id;root.dataset.shape=previewShape;
- root.classList.toggle('is-live-face',id==='live');root.classList.toggle('is-classic',id==='classic');root.classList.toggle('is-digital',digital);root.classList.toggle('is-music-face',digital);root.classList.toggle('is-chameleon',isChameleon());
+ root.classList.toggle('is-live-face',id==='live');root.classList.toggle('is-classic',id==='classic');root.classList.toggle('is-digital',digital);root.classList.toggle('is-music-face',digital);root.classList.toggle('is-chameleon',!showcase&&isChameleon());
  for(const name of ['top','bottom','accent','ink','muted']){const v=stage?.style.getPropertyValue('--sw-chameleon-'+name);if(v)root.style.setProperty('--sw-chameleon-'+name,v);}
  root.innerHTML=gallerySvg();
  const svg=root.querySelector('svg');
- paintWatchHands(root,now,id,previewShape);
- if(id==='harmony'){let readings=[];try{readings=careApi()?.snapshot(now)?.readings||[];}catch{}paintRings(root,readings.length?readings:emptyHarmonyRings());}
+ previewTime(root,now,id,previewShape);
+ if(id==='harmony'&&showcase){
+  // Illustrative progress only. Never display or change personal records.
+  paintRings(root,[.86,.68,.76,.44,.55,.31].map((ratio,key)=>({ratio,key})));
+ }else if(id==='harmony'){let readings=[];try{readings=careApi()?.snapshot(now)?.readings||[];}catch{}paintRings(root,readings.length?readings:emptyHarmonyRings());}
  root.querySelector('#sw-time').style.display=digital&&id!=='pixel'?'':'none';
  root.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  root.querySelector('#sw-bars').style.display=id==='hifi'?'':'none';
  root.querySelector('#sw-segments').style.display=id==='pixel'?'':'none';
  if(digital){
-  root.querySelector('#sw-hours').textContent=time.slice(0,2);root.querySelector('#sw-minutes').textContent=time.slice(3,5);
-  root.querySelectorAll('[data-sw-digit]').forEach((g,i)=>g.querySelectorAll('[data-cell]').forEach(cell=>{const [y,x]=cell.dataset.cell.split(',').map(Number);cell.classList.toggle('on',PIXELS[time[i]][y][x]==='1');}));
-  root.querySelector('#sw-date').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'}).format(now).toUpperCase();
   if(id==='hifi')root.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+Math.round(smooth[i]*44*2)/2;r.setAttribute('height',h);r.setAttribute('y',254-h);});
   if(id==='pixel'){const levels=pixelMatrixLevels(false,performance.now());root.querySelectorAll('#sw-segments [data-band]').forEach((g,i)=>Array.from(g.children).forEach((r,j)=>r.setAttribute('opacity',levels[i][j].toFixed(3))));}
  }
  // Freeze a genuine Signature frame; never mount another canvas/3D scene.
  root.querySelector('.pw-harmony-core')?.remove();
  if(id==='live'||id==='harmony'){
-  const href=signaturePreview(id);
+  const href=showcase?'assets/seyveo-watch/signature.webp':signaturePreview(id);
   if(href){const group=document.createElementNS(SVG,'g');group.setAttribute('class','pw-harmony-core');const img=document.createElementNS(SVG,'image');img.setAttribute('x','130');img.setAttribute('y','130');img.setAttribute('width','60');img.setAttribute('height','60');img.setAttribute('href',href);img.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',href);group.append(img);svg.querySelector('.sw-classic').before(group);}
  }
+ if(showcase)return root; // Separate shadow trees already isolate SVG IDs.
  const prefix='swpreview-'+(++previewSerial)+'-',ids=new Map();
  root.querySelectorAll('[id]').forEach(el=>{const id=el.id;ids.set(id,prefix+id);el.dataset.swPart=id;el.id=prefix+id;});
  root.querySelectorAll('*').forEach(el=>{for(const attr of Array.from(el.attributes)){if(!attr.value.includes('url(#'))continue;const value=attr.value.replace(/url\(#([^)]+)\)/g,(m,id)=>ids.has(id)?'url(#'+ids.get(id)+')':m);if(value!==attr.value)el.setAttribute(attr.name,value);}});
  for(const name of ['FaceEdge','FacePearl','FaceJade','ClockPlatinum','ClockTickMetal','ClockJade','ClockSecondJade'])root.style.setProperty('--sw-pwh'+name,'url(#'+prefix+'swg-pwh'+name+')');
  return root;
+}
+// Each miniature has its own gallery scope so gradient IDs, palette and
+// selectors stay local. No gallery dialog, audio session or WebGL instance.
+function showcaseScreen(host,id,shape,palette){
+ const square=shape==='square',remote=id==='remote';
+ const sheet=document.querySelector('link[rel="stylesheet"][href*="seyveo-watch/watch.css"]');
+ const shadow=host.attachShadow({mode:'open'});
+ const gallery=document.createElement('div');
+ gallery.id='svWatchGallery';
+ gallery.dataset.watchTheme=palette==='white'?'light':'dark';
+ gallery.dataset.watchResolved=palette;
+ gallery.dataset.watchPalette=palette;
+ const face=saverPreview(remote?'hifi':id,shape,true);
+ const svg=face.querySelector('svg');
+ svg.setAttribute('viewBox',square?'12 -17 296 354':'9 9 302 302');
+ svg.setAttribute('preserveAspectRatio','none');
+ // The music remote uses its native layout at dial size, scaled as a unit.
+ if(remote){
+  face.classList.add('is-remote-open');
+  face.insertAdjacentHTML('beforeend',remoteMarkup());
+  const panel=face.querySelector('.sw-remote');
+  panel.hidden=false;
+  panel.querySelector('[data-sw-track]').textContent='Signature';
+  panel.querySelector('[data-sw-artist]').textContent='SEYVEO';
+  panel.querySelector('[data-sw-elapsed]').textContent='1:08';
+  panel.querySelector('[data-sw-duration]').textContent='3:24';
+  panel.querySelector('[data-sw-action="play"]').innerHTML=remoteIcon('pause');
+  const seek=panel.querySelector('[data-sw-range="seek"]');
+  seek.value=333;paintRemoteRange(seek);
+  paintRemoteRange(panel.querySelector('[data-sw-range="volume"]'));
+  panel.querySelectorAll('.sw-remote-spectrum i').forEach((bar,i)=>{
+   bar.style.setProperty('--sw-level',String(.25+.75*Math.abs(Math.sin(i*1.72))));
+   bar.style.animationDelay=(-i*.13)+'s';
+  });
+ }
+ // Keep only the groups used in this scene.
+ face.querySelector(square?'.sw-round-surface':'.sw-square-surface').remove();
+ if(id!=='classic')face.querySelector('.sw-classic').remove();
+ if(id==='pixel'){
+  face.querySelectorAll('#sw-segments [data-band]').forEach((band,i)=>{
+   const count=3+Math.round(4*Math.abs(Math.sin(i*.72)*Math.cos(i*.28)));
+   Array.from(band.children).forEach((cell,j)=>{
+    cell.setAttribute('opacity',j<count?'.88':'.055');
+    if(j<count&&j>0)cell.style.animationDelay=(-i*.11-j*.05)+'s';
+   });
+  });
+ }
+ if(id!=='pixel'&&id!=='hifi')face.querySelector('.sw-digital').remove();
+ else if(id==='hifi')face.querySelectorAll('#sw-pixel,#sw-segments').forEach(el=>el.remove());
+ const style=document.createElement('style');
+ style.textContent=`
+  #svWatchGallery{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
+  #svWatchGallery .sw-stage{display:block;width:100%;height:100%;margin:0;aspect-ratio:auto}
+  #svWatchGallery .sw-stage[data-shape="square"] .sw-remote{inset:0;width:296px;height:354px;transform:scale(var(--pw-scale));transform-origin:top left;box-sizing:border-box;padding:12px 20px;gap:7px;animation:none}
+  #svWatchGallery .sw-remote-spectrum{height:20px}
+  @media(prefers-reduced-motion:no-preference){
+   :host([data-running]) .sw-remote-spectrum i{animation:swSample .65s ease-in-out infinite alternate}
+   :host([data-running]) .is-live-face .pw-harmony-core image{transform-origin:160px 160px;transform-box:view-box;animation:swBreathe 2.4s ease-in-out infinite alternate}
+   :host([data-running]) .pw-face-progress{animation:swFill 1.65s ease-out both}
+   :host([data-running]) #sw-segments rect[opacity=".88"]:not(:first-child){animation:swBeat .56s ease-in-out infinite alternate}
+   @keyframes swFill{from{stroke-dasharray:0 1100}}
+   @keyframes swBeat{to{opacity:.08}}
+   @keyframes swSample{to{transform:scaleY(.18)}}
+   @keyframes swBreathe{to{transform:scale(1.055)}}
+  }`;
+ gallery.append(face);
+ const link=sheet.cloneNode(false);
+ const ready=new Promise((resolve,reject)=>{
+  link.onload=()=>resolve(()=>{if(!remote)previewTime(face,new Date(),id,shape)});
+  link.onerror=reject;
+ });
+ shadow.append(link,style,gallery);
+ return ready;
 }
 function syncSaverCarousel(){
  if(!dialog||!saverEditing)return;
@@ -1076,5 +1159,5 @@ for(const event of ['seyveo:care-watch-ready','seyveo:wellness-changed'])window.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,preview:(id,form)=>saverPreview(id,form),open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'63',renderedRings:stage?part(stage,'pwHarmonyFace')?.children.length||0:0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive||liveStatusVoice==='playing'});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,showcaseScreen,preview:(id,form)=>saverPreview(id,form),open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'63',renderedRings:stage?part(stage,'pwHarmonyFace')?.children.length||0:0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive||liveStatusVoice==='playing'});
 })();

@@ -2040,3 +2040,46 @@ html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-c
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-native-care-core canvas{
  display:block;width:100%;height:100%;pointer-events:none;background:transparent;
 }
+
+/* Watch information and privacy */
+html body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"][open]{border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important}
+html body dialog#calendarSpaceDialog[data-space="care"].pw-info-only #svCareScroll > :not(#pwCarePrivacyPanel){display:none!important}
+html body dialog#calendarSpaceDialog[data-space="care"].pw-info-only #pwCarePrivacyPanel{display:block!important;position:relative!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;padding:12px 8px 16px!important;overflow:visible!important}
+html body dialog#calendarSpaceDialog[data-space="care"].pw-info-only #svCareScroll{padding:8px 0 16px!important;overflow:auto!important}
+#calendarSpaceDialog[data-space="care"] #pwCarePrivacyPanel{
+ text-align:center;max-width:510px;align-self:center;width:100%;box-sizing:border-box;
+}
+#calendarSpaceDialog[data-space="care"] #pwCarePrivacyPanel :is(p,h2,h3){margin:0;text-wrap:balance}
+#calendarSpaceDialog #pwCarePrivacyPanel h2{font-family:inherit!important;color:var(--text);font-size:clamp(21px,5.9vw,28px);line-height:1.16;letter-spacing:-.034em;font-weight:650!important}
+#pwCarePrivacyPanel .pw-watch-note{padding:7px 0 0;font-size:13px;line-height:1.4}
+#pwCarePrivacyPanel .pw-watch-show{margin:clamp(18px,3vh,28px) auto 14px;max-width:448px}
+#pwCarePrivacyPanel .pw-watch-stage{position:relative;aspect-ratio:3/2;isolation:isolate;pointer-events:none;user-select:none;overflow:hidden;border-radius:20px}
+#pwCarePrivacyPanel .pw-watch-stage img{width:100%;height:auto;display:block}
+#pwCarePrivacyPanel .pw-watch-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .55s ease,visibility 0s .55s}
+#pwCarePrivacyPanel .pw-watch-slide.is-current{opacity:1;visibility:visible;transition-delay:0s}
+#pwCarePrivacyPanel :is(.pw-watch-square,.pw-watch-round){position:absolute;overflow:hidden;isolation:isolate}
+ /* Match the display apertures in cases.webp (1536 × 1024). */
+#pwCarePrivacyPanel .pw-watch-square{left:14.84375%;top:22.754%;width:26.953125%;height:48.4375%;border-radius:20.53% / 17.14%}
+#pwCarePrivacyPanel .pw-watch-round{left:51.4323%;top:22.265625%;width:33.333333%;height:50%;border-radius:50%}
+#pwCarePrivacyPanel .pw-watch-caption{margin:14px auto 0;max-width:340px;padding:0 6px}
+#calendarSpaceDialog #pwCarePrivacyPanel h3{font-weight:600!important;color:var(--text);font-size:17px;line-height:1.3;letter-spacing:-.025em}
+#pwCarePrivacyPanel .pw-watch-caption p{font-size:14px;line-height:1.4;min-height:4.2em;padding-top:5px}
+#pwCarePrivacyPanel .pw-watch-nav{display:flex;align-items:center;justify-content:center;position:relative;margin:0 auto;width:190px}
+#pwCarePrivacyPanel .pw-watch-nav button{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;display:grid;place-items:center;min-width:0;width:36px;height:44px;color:#216d68;cursor:pointer}
+#pwCarePrivacyPanel .pw-watch-dot::before{content:'';background:currentColor;opacity:.24;width:7px;height:7px;border-radius:9px;transition:width .35s ease}
+#pwCarePrivacyPanel .pw-watch-dot[aria-current="true"]::before{opacity:1;width:20px}
+#pwCarePrivacyPanel .pw-watch-toggle{position:absolute;right:-6px}
+#pwCarePrivacyPanel .pw-watch-toggle svg{width:20px;height:20px;fill:currentColor}
+#pwCarePrivacyPanel .pw-watch-privacy{margin:0 10px;padding:18px 0 0;border-top:1px solid #8e8e932f;text-align:left;font-size:12px;line-height:1.45}
+#calendarSpaceDialog #pwCarePrivacyPanel .pw-watch-privacy h3{font-size:14px;padding-bottom:5px;letter-spacing:-.01em}
+#calendarSpaceDialog #pwCarePrivacyPanel .pw-watch-privacy p{font-size:12px!important;line-height:1.45!important;text-wrap:pretty}
+:root[data-theme="dark"] #pwCarePrivacyPanel .pw-watch-nav button{color:#92d2c8}
+@media(prefers-reduced-motion:reduce){
+ #pwCarePrivacyPanel .pw-watch-slide,#pwCarePrivacyPanel .pw-watch-dot::before{transition:none}
+}
+@media(max-height:680px){
+ #calendarSpaceDialog[data-space="care"].pw-info-only #pwCarePrivacyPanel .pw-watch-show{margin-top:12px}
+ #pwCarePrivacyPanel .pw-watch-caption{margin-top:6px}
+ #pwCarePrivacyPanel .pw-watch-caption p{font-size:13px}
+ #pwCarePrivacyPanel .pw-watch-stage{max-width:46vh;margin:auto}
+}

@@ -387,48 +387,102 @@ host.innerHTML=`
 const careDialog=$('calendarSpaceDialog');
 const careInfo=document.createElement('button');
 careInfo.type='button';careInfo.id='pwCareInfo';careInfo.hidden=true;
-careInfo.setAttribute('aria-label','Конфиденциальность');careInfo.setAttribute('aria-expanded','false');careInfo.setAttribute('aria-controls','pwCarePrivacyPanel');
+careInfo.setAttribute('aria-label','SEYVEO на часах и конфиденциальность');careInfo.setAttribute('aria-expanded','false');careInfo.setAttribute('aria-controls','pwCarePrivacyPanel');
 careInfo.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
 careDialog.insertBefore(careInfo,$('calendarSpaceTitleHeading').nextSibling);
 const carePrivacy=document.createElement('div');carePrivacy.id='pwCarePrivacyPanel';carePrivacy.hidden=true;
-carePrivacy.setAttribute('role','region');carePrivacy.setAttribute('aria-label','Конфиденциальность');
+carePrivacy.setAttribute('role','region');
+carePrivacy.setAttribute('aria-label','SEYVEO на часах и конфиденциальность');
 $('svCareScroll').prepend(carePrivacy);
-function closeCareInfo(){carePrivacy.hidden=true;careDialog.classList.remove('pw-info-only');careInfo.setAttribute('aria-expanded','false');careDialog.classList.remove('pw-show-extra-records','pw-show-extra-overview')}
-careInfo.setAttribute('aria-label','SEYVEO на часах и конфиденциальность');
+let stopWatchShow;
+function closeCareInfo(){
+ stopWatchShow?.();stopWatchShow=null;
+ carePrivacy.hidden=true;carePrivacy.replaceChildren();
+ careDialog.classList.remove('pw-info-only','pw-show-extra-records','pw-show-extra-overview');
+ careInfo.setAttribute('aria-expanded','false');
+}
+function watchShow(container){
+ const scenes=[
+  ['hifi','classic','Фирменные циферблаты','Digital Hi-Fi и Classic. Цифровое время или привычные стрелки.'],
+  ['live','harmony','Живая Сэйви и Забота','Говорите с Сэйви и следите за тем, как заполняются кольца целей.'],
+  ['remote','pixel','Музыка на запястье','Меняйте треки и громкость. Эквалайзер движется в ритме музыки.']
+ ];
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const stage=text('div','','pw-watch-stage'),cases=new Image(1536,1024);
+ cases.alt='Прямоугольные и круглые часы SEYVEO';
+ cases.src='assets/seyveo-watch/cases.webp';
+ stage.append(cases);
+ const caption=text('div','','pw-watch-caption'),title=text('h3',''),description=text('p','');
+ caption.append(title,description);
+ const nav=text('div','','pw-watch-nav'),toggle=text('button','','pw-watch-toggle');
+ nav.setAttribute('role','group');nav.setAttribute('aria-label','Показ возможностей часов');
+ toggle.type='button';
+ let current=0,paused=motion.matches,timer,closed=false;
+ const loading=[cases.decode()];
+ const slides=scenes.map(([left,right,label],i)=>{
+  const slide=text('div','','pw-watch-slide');
+  slide.setAttribute('aria-hidden','true');slide.setAttribute('inert','');
+  stage.append(slide);
+  const clocks=[];
+  for(const [id,shape,palette] of [[left,'square','emerald'],[right,'round',i===2?'graphite':'white']]){
+   const screen=text('div','','pw-watch-'+shape);
+   slide.append(screen);
+   loading.push(window.SEYVEO_WATCH.showcaseScreen(screen,id,shape,palette).then(refresh=>clocks.push(refresh)));
+  }
+  const dot=text('button','','pw-watch-dot');
+  dot.type='button';dot.setAttribute('aria-label',label);
+  dot.onclick=()=>{current=i;update()};
+  nav.append(dot);
+  return {slide,dot,clocks};
+ });
+ function update(){
+  clearTimeout(timer);
+  const running=!paused&&!document.hidden;
+  slides.forEach(({slide,dot},i)=>{
+   slide.classList.toggle('is-current',i===current);
+   dot.setAttribute('aria-current',String(i===current));
+   for(const screen of slide.children)screen.toggleAttribute('data-running',running&&i===current);
+  });
+  for(const refresh of slides[current].clocks)refresh();
+  title.textContent=scenes[current][2];description.textContent=scenes[current][3];
+  toggle.setAttribute('aria-label',paused?'Продолжить показ':'Приостановить показ');
+  toggle.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="'+(paused?'M5 3 17 10 5 17Z':'M5 4H8V16H5ZM12 4H15V16H12Z')+'"/></svg>';
+  if(running)timer=setTimeout(()=>{current=(current+1)%scenes.length;update()},5400);
+ }
+ function reduce(){paused=motion.matches;update()}
+ toggle.onclick=()=>{paused=!paused;update()};
+ nav.append(toggle);
+ const observer=new ResizeObserver(([entry])=>{
+  stage.style.setProperty('--pw-scale',String(entry.contentRect.width*414/1536/296));
+ });
+ title.textContent=scenes[0][2];description.textContent=scenes[0][3];
+ container.style.visibility="hidden";
+ container.replaceChildren(stage,caption,nav);
+ Promise.all(loading).then(()=>{
+  if(closed)return;
+  container.style.visibility="";
+  observer.observe(stage);
+  document.addEventListener('visibilitychange',update);
+  motion.addEventListener('change',reduce);
+  update();
+ }).catch(()=>{if(!closed)container.hidden=true});
+ return ()=>{
+  closed=true;clearTimeout(timer);observer.disconnect();
+  document.removeEventListener('visibilitychange',update);
+  motion.removeEventListener('change',reduce);
+ };
+}
 careInfo.addEventListener('click',()=>{
  if(!carePrivacy.hidden){closeCareInfo();return}
- const heading=text('strong','SEYVEO на ваших часах');
- heading.style.cssText='display:block;color:#216D68;font-size:16px;margin-bottom:6px';
- const description=text('p','Живая Сэйви всегда рядом. Управляйте музыкой, следите за ежедневными целями, заботьтесь о себе и выбирайте фирменные интерактивные циферблаты.');
- description.style.cssText='font-size:13px;line-height:1.45;margin:0 0 10px';
- const face=document.createElement('div');
- face.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:center;margin:24px 0 18px';
- for(const [id,form] of [['live','square'],['harmony','round'],['hifi','square']]){
-  const preview=window.SEYVEO_WATCH?.preview?.(id,form);if(!preview)continue;
-  const caseEl=document.createElement('div');
-  caseEl.style.cssText='position:relative;min-width:0;aspect-ratio:1/1.35;display:grid;place-items:center;background:linear-gradient(90deg,transparent 24%,#354744 24%,#354744 76%,transparent 76%);border-radius:16px';
-  const bezel=document.createElement('div');
-  bezel.style.cssText='position:relative;width:100%;aspect-ratio:'+ (form==='round'?'1':'0.83') +';border-radius:'+(form==='round'?'50%':'25%')+';background:linear-gradient(135deg,#dce1df,#697471 48%,#bfc9c5);padding:4px;box-sizing:border-box;box-shadow:0 3px 7px #0003;display:grid;place-items:center';
-  preview.style.cssText='position:relative!important;inset:auto!important;transform:none!important;width:100%!important;height:100%!important;max-width:none!important;aspect-ratio:auto!important;pointer-events:none!important;margin:0!important;overflow:hidden!important;border-radius:inherit';
-  const svg=preview.querySelector('svg');svg.style.cssText='width:100%;height:100%;display:block';if(form==='round')svg.setAttribute('viewBox','0 0 320 320');
-  bezel.append(preview);caseEl.append(bezel);face.append(caseEl);
- }
- face.setAttribute('aria-label','Фирменные циферблаты SEYVEO');
- const privacy=text('p',$('calendarSpacePrivacy').textContent);
- privacy.style.cssText='font-size:11px;line-height:1.4;margin:10px 0 0';
- const availability=text('p','Поддержка умных часов готовится к выпуску');
- availability.style.cssText='font-size:11px;text-align:center;margin:8px 0 0';
- carePrivacy.replaceChildren(heading,description,face,availability,privacy);
+ const heading=text('h2','SEYVEO на ваших часах');
+ const availability=text('p','Поддержка умных часов в разработке','pw-watch-note');
+ const show=text('div','','pw-watch-show');
+ const privacy=text('div','','pw-watch-privacy');
+ privacy.append(text('h3','Конфиденциальность'),text('p',$('calendarSpacePrivacy').textContent));
+ carePrivacy.replaceChildren(heading,availability,show,privacy);
  carePrivacy.hidden=false;careDialog.classList.add('pw-info-only');careInfo.setAttribute('aria-expanded','true');$('svCareScroll').scrollTop=0;
+ if(window.SEYVEO_WATCH?.showcaseScreen)stopWatchShow=watchShow(show);
 });
-const careInfoStyle=document.createElement('style');
-careInfoStyle.textContent=`
-html body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"][open]{border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important}
-html body dialog#calendarSpaceDialog[data-space="care"].pw-info-only #svCareScroll > :not(#pwCarePrivacyPanel){display:none!important}
-html body dialog#calendarSpaceDialog[data-space="care"].pw-info-only #pwCarePrivacyPanel{display:block!important;position:relative!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;padding:24px 20px!important;overflow:visible!important}
-html body dialog#calendarSpaceDialog[data-space="care"].pw-info-only #svCareScroll{padding-top:12px!important;overflow:auto!important}
-`;
-document.head.append(careInfoStyle);
 let noticeTimer=0;
 function notice(message){const el=$('pwStatus');clearTimeout(noticeTimer);el.textContent=message||'';if(message&&space==='care'&&!$('pwCare').classList.contains('is-focused'))noticeTimer=setTimeout(()=>{el.textContent=''},2600);}
 function save(mutator){
