@@ -58,7 +58,7 @@ html:not([data-theme]) #calendarPage .cal-month-grid .cal-day[data-selected="tru
 }
 :root[data-theme="light"] #calendarPage .cal-month-grid .cal-day[data-today="true"] .cal-day-number,
 html:not([data-theme]) #calendarPage .cal-month-grid .cal-day[data-today="true"] .cal-day-number{
- background:#109BDD!important;color:#FFF!important;box-shadow:none!important;
+ background:#216D68!important;color:#FFF!important;box-shadow:none!important;
 }
 :root[data-theme="light"] #calendarPage .cal-month-grid .cal-day[data-weekend="true"]:not([data-selected="true"]):not([data-today="true"]) .cal-day-number,
 html:not([data-theme]) #calendarPage .cal-month-grid .cal-day[data-weekend="true"]:not([data-selected="true"]):not([data-today="true"]) .cal-day-number{
@@ -101,7 +101,7 @@ html:not([data-theme]) #calendarEventDialog #seyveoPickDate .cal-pick-day.is-sel
 :root[data-theme="light"] #calendarEventDialog #seyveoPickDate .cal-pick-day.is-today,
 html:not([data-theme]) #calendarEventDialog #seyveoPickDate .cal-pick-day.is-today{
  border:0!important;
- background:#109BDD!important;color:#FFF!important;box-shadow:none!important;
+ background:#216D68!important;color:#FFF!important;box-shadow:none!important;
 }
 /* Same month numbers and circles in the compact date viewer of a new task. */
 html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-new-task-calendar-popover{
@@ -138,7 +138,7 @@ html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-meeting-advice p{
  background:var(--sv-date-selected-bg,#EEF0F3)!important;color:var(--sv-date-selected-ink,#252A33)!important;border-radius:50%!important;
 }
 :root[data-theme="light"] body #calendarSpaceDialog .cal-velvet-days button.is-today{
- background:#109BDD!important;color:#FFF!important;box-shadow:none!important;
+ background:#216D68!important;color:#FFF!important;box-shadow:none!important;
 }
 @media(max-width:370px){
  :root[data-theme="light"] #calendarPage .cal-month>.cal-month-grid,
@@ -160,10 +160,10 @@ html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-meeting-advice p{
 #calendarPage .cal-year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 11px}
 #calendarPage .cal-year-month{display:block;width:100%;min-width:0;padding:0;border:0;border-radius:0;background:transparent;color:#191B20;text-align:left;box-shadow:none}
 #calendarPage .cal-year-month-title{display:block;margin:0 0 9px;font:650 17px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.02em}
-#calendarPage .cal-year-month-title.is-current{color:#ED454D}
+#calendarPage .cal-year-month-title.is-current{color:#216D68}
 #calendarPage .cal-year-mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px 0}
 #calendarPage .cal-year-mini-day{display:grid;place-items:center;min-width:0;aspect-ratio:1;color:#353941;font:500 10px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
-#calendarPage .cal-year-mini-day.is-today{background:#109BDD;border-radius:50%;color:white}
+#calendarPage .cal-year-mini-day.is-today{background:#216D68;border-radius:50%;color:white}
 #calendarPage #calendarView[data-mode="year"] :is(.cal-day-summary,#calendarAgenda,#calendarHoliday,#calendarAdvice){display:none!important}
 @media(max-width:370px){#calendarPage .cal-year-grid{gap:20px 8px}#calendarPage .cal-year-mini-day{font-size:9px}}
 
@@ -833,7 +833,7 @@ html body #calendarPage #calendarWeekTimeline .cal-timeline-time-label{
   background:transparent!important;color:#17191D!important;border-radius:0!important;
  }
  html body #calendarPage #calendarYear .cal-year-mini-day.is-today .cal-year-number{
-  background:#109BDD!important;color:#FFF!important;
+  background:#216D68!important;color:#FFF!important;
   border-radius:50%!important;box-shadow:none!important;
  }
 }
@@ -1158,7 +1158,7 @@ html body #calendarPage #calendarView[data-mode="month"][data-month-layout="deta
 /* Unified date colors. Current day takes priority over selection.
    My Tasks has its own Jade outline in seyveo-my-tasks-agenda.css.
    No changes to date geometry or interaction. */
-:root{--sv-date-selected-bg:#EEF0F3;--sv-date-selected-ink:#252A33;--sv-date-today-bg:#109BDD;}
+:root{--sv-date-selected-bg:#EEF0F3;--sv-date-selected-ink:#252A33;--sv-date-today-bg:#216D68;}
 :root[data-theme="dark"]{--sv-date-selected-bg:#50535A;--sv-date-selected-ink:#F4F4F5;}
 html:root body #calendarPage :is(.cal-month-grid,.cal-week-grid) .cal-day[data-selected="true"]:not([data-today="true"]) .cal-day-number,
 html:root body #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"]:not([data-today="true"]) .sv-agenda-day-number,
@@ -1254,7 +1254,7 @@ html body #calendarPage #calendarView[data-mode="month"] .cal-month-grid .cal-da
  color:#9DA3AC!important;
 }
 html body #calendarPage #calendarView[data-mode="month"] .cal-month-grid .cal-day[data-current-week="true"]::before{
- color:#109BDD!important;
+ color:#216D68!important;
 }
 html body :is(#svWorkShell,#calendarPage) > #calendarCreateMenu #calendarMonthModes > button[data-month-layout]{
  height:44px!important;min-height:44px!important;
@@ -1569,7 +1569,7 @@ html:root body #calendarPage #calendarYear .cal-year-month-title{
  font-weight:600!important;
 }
 html:root body #calendarPage #calendarYear .cal-year-month-title.is-current{
- color:var(--sv-date-today-bg,#109BDD)!important;
+ color:var(--sv-date-today-bg,#216D68)!important;
 }
 html:root body #calendarPage #calendarYear .cal-year-mini-day{
  font-weight:500!important;
@@ -1602,7 +1602,7 @@ html:root body :is(#svWorkShell,#calendarPage) > #calendarCreateMenu #calendarMo
  flex:0 0 20px!important;width:20px!important;height:20px!important;
 }
 html:root body :is(#svWorkShell,#calendarPage) > #calendarCreateMenu #calendarMonthModes > button[data-month-layout][aria-pressed="true"]::after{
- color:var(--sv-date-today-bg,#109BDD)!important;
+ color:var(--sv-date-today-bg,#216D68)!important;
 }
 
 /* Identical visual rhythm across both levels of the calendar menu. */
@@ -1612,7 +1612,7 @@ html:root body :is(#svWorkShell,#calendarPage) > #calendarCreateMenu :is(#calend
  font:500 15px/1.25 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
 }
 html:root body :is(#svWorkShell,#calendarPage) > #calendarCreateMenu :is(#calendarViewModes,#calendarMonthModes) > button[aria-pressed="true"]::after{
- color:var(--sv-date-today-bg,#109BDD)!important;
+ color:var(--sv-date-today-bg,#216D68)!important;
  width:15px!important;text-align:center!important;flex:0 0 15px!important;
 }
 html:root body :is(#svWorkShell,#calendarPage) > #calendarCreateMenu #calendarMonthModes > #calendarMonthModesBack > .cal-mode-icon{
@@ -1628,3 +1628,6 @@ html:root body :is(.cal-pick-day,.sv-standard-picker-day,.sv-doc-picker-day){pos
 .sv-shared-calendar-dots{position:absolute;bottom:3px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:3px;pointer-events:none;height:5px;}
 .sv-shared-calendar-dots i{display:block;width:4px;height:4px;border-radius:50%;flex:0 0 4px;}
 html:root body :is(.cal-pick-day,.sv-standard-picker-day,.sv-doc-picker-day):has(.sv-shared-calendar-dots) .sv-shared-calendar-number{transform:translateY(-3px);}
+
+html:root body #calendarPage #calendarYear .cal-year-mini-day.is-today .cal-year-number{background:#216D68!important;color:#fff!important}
+html:root body #calendarPage #calendarYear .cal-year-month-title.is-current{color:#216D68!important}
