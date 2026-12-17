@@ -13172,4 +13172,15 @@ html:root:not(.sv-global-search-open) body:has(#calendarPage:not([hidden])) > #s
 <div id="svCalendarTools" role="group" aria-label="Инструменты календаря"><button type="button" class="sv-cal-today" id="svCalToday">Сегодня</button><div class="sv-cal-pair"><button type="button" id="svCalList" aria-label="Все календари"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/></svg></button><button type="button" id="svCalInbox" aria-label="Входящие приглашения"><svg viewBox="0 0 24 24"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg></button></div></div>
 <dialog id="svCalendarListDialog"><h3>Все календари</h3><p>Общий календарь SEYVEO</p><p>Отдельные подключённые календари пока недоступны.</p><form method="dialog"><button>Готово</button></form></dialog>
 <script>(()=>{const $=id=>document.getElementById(id);$('svCalToday').onclick=()=>$('calendarToday')?.click();$('svCalList').onclick=()=>$('svCalendarListDialog').showModal();$('svCalInbox').onclick=()=>{const d=$('manageConnectionsDialog');if(d&&!d.open)d.showModal();const f=$('svSmartPeopleFold');if(f)f.open=true;$('seyveoInvitationsPanel')?.scrollIntoView({block:'nearest'})}})();</script>
+<style id="sv-calendar-compact-tools">
+html:root:not(.sv-global-search-open) body:has(#calendarPage:not([hidden])) > #svCalendarTools{height:44px!important;right:calc(max(16px,env(safe-area-inset-right,0px)) + 54px)!important;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px))!important}
+#svCalendarTools :is(.sv-cal-today,.sv-cal-pair){height:44px!important}
+#svCalendarTools .sv-cal-today{padding:0 12px!important;font-size:13px!important}
+#svCalendarTools .sv-cal-pair{padding:0 3px!important}
+#svCalendarTools .sv-cal-pair button{width:36px!important;height:40px!important}
+#svCalendarTools svg{width:20px!important;height:20px!important}
+html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock#svAppDock{--sv-dock-search-size:44px!important}
+html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock#svAppDock > #navManage{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;bottom:0!important}
+html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock#svAppDock::after{width:44px!important;height:44px!important}
+</style>
 </body></html>
