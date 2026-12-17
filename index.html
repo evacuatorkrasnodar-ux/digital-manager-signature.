@@ -13153,4 +13153,9 @@ html:root body:has(#calendarPage:not([hidden])) seyveo-work-head{background:tran
 html:root body:has(#calendarPage:not([hidden])) seyveo-work-head::before,html:root body:has(#calendarPage:not([hidden])) seyveo-work-head::after{content:none!important;display:none!important}
 </style>
 <script>(()=>{function clean(){const page=document.getElementById('calendarPage');const active=!!page&&!page.hidden;const head=document.querySelector('seyveo-work-head');if(head?.shadowRoot&&!head.shadowRoot.getElementById('svCalendarNoOverlay')){const style=document.createElement('style');style.id='svCalendarNoOverlay';style.textContent=':host([data-calendar-clean]) .bar{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}:host([data-calendar-clean]) .bar::before,:host([data-calendar-clean]) .bar::after{content:none!important;display:none!important}:host([data-calendar-clean]) .control{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';head.shadowRoot.append(style)}head?.toggleAttribute('data-calendar-clean',active)}window.addEventListener('seyveo:route-changed',clean);window.addEventListener('hashchange',clean);window.addEventListener('load',clean);clean()})();</script>
+<style id="sv-calendar-flat-header-final">
+html:root body:has(#calendarPage:not([hidden])) #svWorkShell > :is(.sv-full-header-material,.sv-scroll-glass-material){display:none!important;visibility:hidden!important}
+html:root body:has(#calendarPage:not([hidden])) #svWorkShell > seyveo-work-head{--sv-volume-card-shadow:none!important;--sv-header-circle-shadow:none!important;--sv-white-pearl-circle-shadow:none!important;--sv-header-glass-face:transparent!important;--sv-header-glass-filter:none!important}
+html:root body #calendarPage :is(#calendarBack,#calendarAdd){box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+</style>
 </body></html>
