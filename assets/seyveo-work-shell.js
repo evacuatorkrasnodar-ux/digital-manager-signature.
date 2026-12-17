@@ -142,7 +142,7 @@
  allTasksSearch.setAttribute('aria-label','Поиск по делам');
  allTasksSearch.setAttribute('aria-expanded','false');
  allTasksSearch.addEventListener('click',event=>{event.stopPropagation();toggleSearch()});
- historyBar?.append(allTasksSearch);
+ // All Tasks uses the single bottom-dock search; do not mount a duplicate header button.
  const reviewCards=document.createElement('button');
  reviewCards.type='button';reviewCards.className='control sv-review-cards-control';reviewCards.setAttribute('aria-label','Разобрать карточки');
  reviewCards.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v10"/><path d="M8 11h8M8 15h5"/></svg>';
@@ -538,7 +538,7 @@
   selectHistory.setAttribute('aria-label',selectionActive?'Закончить выбор дел':'Выбрать дела');
   selectHistory.removeAttribute('aria-haspopup');
   selectHistory.removeAttribute('aria-expanded');
-  allTasksSearch.hidden=!nested||window.SEYVEO_GLOBAL_SEARCH?.isDockAvailable?.()===true;
+  allTasksSearch.hidden=true;
   allTasksSearch.setAttribute('aria-expanded',String(nested&&searchOpen));
   if(inPersonal){
    back.hidden=!nested;
@@ -667,7 +667,7 @@
   setHidden(nav,true);
   nav.style.setProperty("display","none","important");
   setHidden(allTasksTabs,!nested);
-  setHidden(allTasksSearch,!nested||window.SEYVEO_GLOBAL_SEARCH?.isDockAvailable?.()===true);
+  setHidden(allTasksSearch,true);
   setData(heading,'workTabs',String(String(!nav.hidden||nested)));
   setData(heading,'history',String(String(history)));
   // Notebook is a top-level tab: its Back and card-review shortcuts repeat
