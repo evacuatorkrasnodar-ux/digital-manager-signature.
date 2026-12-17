@@ -721,3 +721,73 @@
  #svWatchGallery.is-power-saver.is-saver-editing.is-carousel-settling .sw-saver-carousel button,
  #svWatchGallery .sw-saver-picker-dots i{transition:none!important}
 }
+
+/* My World → Watches */
+html.sv-space-active #lifePage #calendarSpaces #svLifeWatch{--sv-world-icon:#216d68}
+html.sv-space-active[data-theme="dark"] #lifePage #calendarSpaces #svLifeWatch{--sv-world-icon:#93d6c6}
+dialog#svWatchHub{
+ box-sizing:border-box;width:min(100vw,470px);max-width:100%;height:min(820px,94vh);height:min(820px,94dvh);
+ max-height:100%;margin:auto;padding:0;overflow:hidden;border:0;border-radius:26px;
+ background:var(--card,#fff);color:var(--text);text-align:center;--watch-accent:#216d68;
+}
+dialog#svWatchHub[open]{display:flex;flex-direction:column}
+#svWatchHub::backdrop{background:rgba(22,31,37,.28)}
+#svWatchHub header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;flex:none;padding:6px 16px}
+#svWatchHub h2,#svWatchHub h3,#svWatchHub p{margin:0;text-wrap:balance}
+#svWatchHub h2{font-size:19px;font-weight:650!important;letter-spacing:-.025em;line-height:1.25}
+#svWatchHub .sw-hub-back{border-radius:50%;width:44px;height:44px;padding:0;background:#858d9710;color:var(--secondary);border:1px solid #939ba42e;box-shadow:none;display:grid;place-items:center}
+#svWatchHub .sw-hub-back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#svWatchHub .sw-hub-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 12px calc(24px + env(safe-area-inset-bottom));color:var(--secondary)}
+#svWatchHub .sw-hub-gallery{display:block;box-sizing:border-box;margin:0 auto;border:0;background:#216d68;color:white;box-shadow:none;padding:12px 24px;min-height:46px;border-radius:30px;font-size:15px;font-weight:600;line-height:1.3}
+#svWatchHub .sw-hub-info{margin:24px auto 0;border-top:1px solid #8e8e9333;text-align:left;padding-top:20px;width:92%;max-width:390px}
+#svWatchHub .sw-hub-info h3{font-size:16px}
+#svWatchHub .sw-hub-info p{font-size:14px;line-height:1.45;margin-top:6px;text-wrap:pretty}
+#svWatchHub summary{display:flex;min-height:44px;align-items:center;justify-content:space-between;color:var(--watch-accent);font-weight:550;font-size:14px;cursor:pointer;list-style:none}
+#svWatchHub summary::-webkit-details-marker{display:none}
+#svWatchHub summary::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px}
+#svWatchHub details[open] summary::after{transform:rotate(225deg)}
+#svWatchHub details p+p{margin-top:12px}
+:root[data-theme="dark"] #svWatchHub{--watch-accent:#92d2c8}
+@media(max-width:600px){
+ dialog#svWatchHub{width:100%;height:100vh;height:100dvh;max-height:100dvh;border-radius:0}
+ #svWatchHub header{padding-top:calc(6px + env(safe-area-inset-top))}
+}
+
+#svWatchHub .pw-watch-show{margin:clamp(18px,3vh,28px) auto 14px;max-width:448px}
+#svWatchHub .pw-watch-stage{position:relative;aspect-ratio:3/2;isolation:isolate;pointer-events:none;user-select:none;overflow:hidden;border-radius:20px}
+#svWatchHub .pw-watch-stage img{width:100%;height:auto;display:block}
+#svWatchHub .pw-watch-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .55s ease,visibility 0s .55s}
+#svWatchHub .pw-watch-slide.is-current{opacity:1;visibility:visible;transition-delay:0s}
+#svWatchHub :is(.pw-watch-square,.pw-watch-round){position:absolute;overflow:hidden;isolation:isolate}
+ /* Match the display apertures in cases.webp (1536 × 1024). */
+#svWatchHub .pw-watch-square{left:14.84375%;top:22.754%;width:26.953125%;height:48.4375%;border-radius:20.53% / 17.14%}
+#svWatchHub .pw-watch-round{left:51.4323%;top:22.265625%;width:33.333333%;height:50%;border-radius:50%}
+#svWatchHub .pw-watch-caption{margin:14px auto 0;max-width:340px;padding:0 6px}
+#svWatchHub h3{font-weight:600!important;color:var(--text);font-size:17px;line-height:1.3;letter-spacing:-.025em}
+#svWatchHub .pw-watch-caption p{font-size:14px;line-height:1.4;min-height:4.2em;padding-top:5px}
+#svWatchHub .pw-watch-nav{display:flex;align-items:center;justify-content:center;position:relative;margin:0 auto;width:224px}
+#svWatchHub .pw-watch-nav button{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;display:grid;place-items:center;min-width:0;width:36px;height:44px;color:#216d68;cursor:pointer}
+#svWatchHub .pw-watch-dot::before{content:'';background:currentColor;opacity:.24;width:7px;height:7px;border-radius:9px;transition:width .35s ease}
+#svWatchHub .pw-watch-dot[aria-current="true"]::before{opacity:1;width:20px}
+#svWatchHub .pw-watch-toggle{position:absolute;right:-6px}
+#svWatchHub .pw-watch-toggle svg{width:20px;height:20px;fill:currentColor}
+:root[data-theme="dark"] #svWatchHub .pw-watch-nav button{color:#92d2c8}
+@media(prefers-reduced-motion:reduce){
+ #svWatchHub .pw-watch-slide,#svWatchHub .pw-watch-dot::before{transition:none}
+}
+@media(max-height:680px){
+ #svWatchHub .pw-watch-show{margin-top:12px}
+ #svWatchHub .pw-watch-caption{margin-top:6px}
+ #svWatchHub .pw-watch-caption p{font-size:13px}
+ #svWatchHub .pw-watch-stage{max-width:46vh;margin:auto}
+}
+
+/* Keep the gallery readable when the face palette differs from the app. */
+dialog#svWatchGallery:not(.is-power-saver) .sw-name{color:inherit!important}
+@media(max-width:600px){
+ dialog#svWatchGallery:not(.is-power-saver){
+  --sw-dial-width:clamp(215px,calc(75vh - 348px),340px);
+  --sw-dial-width:clamp(215px,calc(75dvh - 348px),340px);
+ }
+ dialog#svWatchGallery:not(.is-power-saver) .sw-header{position:sticky;top:-14px;z-index:8;background:inherit}
+}

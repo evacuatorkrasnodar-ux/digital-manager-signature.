@@ -173,6 +173,15 @@ const chameleonFallback=[['#77969B','#315759'],['#8299B8','#354D73'],['#A091B3',
 const CHAMELEON_IDLE_MS=60000;
 const chameleonIdleOrder=[4,1,2,8,3,6,7,0];
 let lastChameleon='',chameleonIdleSince=null,chameleonTrack='',chameleonCheckAt=-1,chameleonPlayedTrack='';
+function chameleonColors(pair){
+ const hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
+ const top=hex(pair[1]);
+ return [top,top.map(v=>Math.round(8+v*.27)),hex(pair[0]).map(v=>Math.round(42+v*.79))];
+}
+function chameleonValues(top,bottom,accent){
+ const ink=accent.map(v=>Math.min(255,Math.round(210+v*.16))),muted=accent.map(v=>Math.min(255,Math.round(105+v*.46)));
+ return [top,bottom,accent,ink,muted].map(v=>'rgb('+v.join(',')+')');
+}
 function paintChameleon(){
  if(!isChameleon())return;
  const now=performance.now();if(chameleonCheckAt>=0&&now-chameleonCheckAt<500)return;chameleonCheckAt=now;
@@ -187,7 +196,6 @@ function paintChameleon(){
  if(followsMusic){chameleonIdleSince=null;if(!state.playing&&chameleonTrack===trackKey&&lastChameleon)return;chameleonTrack=trackKey;}
  else{chameleonTrack='';if(chameleonIdleSince===null)chameleonIdleSince=now;}
  const rgb=s=>{const a=String(s||'').match(/\d+(?:\.\d+)?/g)?.map(Number);return a?.length===3&&a.every(v=>v>=0&&v<=255)?a:null;};
- const hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
  let top=rgb(page?.style.getPropertyValue('--sv-cover-tint-top')),bottom=rgb(page?.style.getPropertyValue('--sv-cover-tint-bottom')),accent;
  if(followsMusic&&top&&bottom&&page.classList.contains('sv-music-cover-palette')){
   accent=top.map(v=>Math.round(115+v*.85));
@@ -196,10 +204,9 @@ function paintChameleon(){
   const elapsed=now-(chameleonIdleSince??now);
   const idleStep=elapsed<8000?0:1+Math.floor((elapsed-8000)/CHAMELEON_IDLE_MS);
   const pair=followsMusic?chameleonFallback[(hash>>>0)%chameleonFallback.length]:chameleonFallback[chameleonIdleOrder[idleStep%chameleonIdleOrder.length]];
-  top=hex(pair[1]);bottom=top.map(v=>Math.round(8+v*.27));accent=hex(pair[0]).map(v=>Math.round(42+v*.79));
+  [top,bottom,accent]=chameleonColors(pair);
  }
- const ink=accent.map(v=>Math.min(255,Math.round(210+v*.16))),muted=accent.map(v=>Math.min(255,Math.round(105+v*.46)));
- const values=[top,bottom,accent,ink,muted].map(v=>'rgb('+v.join(',')+')'),key=values.join('|');
+ const values=chameleonValues(top,bottom,accent),key=values.join('|');
  if(key===lastChameleon)return;lastChameleon=key;
  ['top','bottom','accent','ink','muted'].forEach((name,i)=>stage.style.setProperty('--sw-chameleon-'+name,values[i]));dialog.style.setProperty('--sw-saver-chameleon',values[1]);
 }
@@ -597,8 +604,10 @@ function watchCareSector(count,index){
 function renderCareCircle(){
  const circle=stage.querySelector('.sw-care-circle'),api=careApi(),rows=api?.circle?.()||[];careReadingCount=rows.length;
  saverCareSignature=JSON.stringify(rows.map(r=>[r.key,r.ratio,r.goal,r.value]));
+ drawCareCircle(circle,rows,stage.dataset.shape==='square',powerSaver);
+}
+function drawCareCircle(circle,rows,square,passive){
  circle.replaceChildren();circle.classList.toggle('is-dense',rows.length>6);
- const square=stage.dataset.shape==='square';
  const svg=document.createElementNS(SVG,'svg');svg.setAttribute('viewBox','0 -35 320 390');svg.setAttribute('aria-hidden','true');
  svg.innerHTML='<defs><linearGradient id="swCarePearl" x1="10%" y1="0%" x2="95%" y2="100%"><stop class="sw-care-pearl-light" offset="0"/><stop class="sw-care-pearl-mid" offset=".48"/><stop class="sw-care-pearl-edge" offset="1"/></linearGradient><radialGradient id="swCareJade" cx="35%" cy="22%" r="95%"><stop class="sw-care-jade-light" offset="0"/><stop class="sw-care-jade-mid" offset=".55"/><stop class="sw-care-jade-edge" offset="1"/></radialGradient></defs>';
  if(square){
@@ -630,15 +639,15 @@ function renderCareCircle(){
  if(!square&&rows.length>1)for(let i=0;i<rows.length;i++){const edge=document.createElementNS(SVG,'path');edge.setAttribute('d',watchCareSector(rows.length,i).seam);edge.setAttribute('class','sw-care-petal-edge');svg.append(edge)}
  circle.append(svg);
  for(const item of rows){
-  const b=document.createElement(powerSaver?'div':'button');if(!powerSaver)b.type='button';b.className='sw-care-leaf';const inset=rows.length>6?.84:.77;let x=160+(item.geometry.cx-160)*inset,y=160+(item.geometry.cy-160)*inset;
+  const b=document.createElement(passive?'div':'button');if(!passive)b.type='button';b.className='sw-care-leaf';const inset=rows.length>6?.84:.77;let x=160+(item.geometry.cx-160)*inset,y=160+(item.geometry.cy-160)*inset;
   if(square){const angle=Math.atan2(item.geometry.cx-160,160-item.geometry.cy)*180/Math.PI,[ox,oy]=squarePoint(angle,22),factor=rows.length>6?.76:.72;x=Math.max(49,Math.min(271,160+(ox-160)*factor));y=160+(oy-160)*factor;}
   b.style.left=(x/320*100)+'%';b.style.top=((y+35)/390*100)+'%';
   b.setAttribute('aria-label',item.label+(item.goal?' · '+Math.round(item.ratio*100)+'%':''));
   b.innerHTML=item.icon;b.append(careText('span',item.label),careText('small',item.goal?Math.round(item.ratio*100)+'%':'—'));
-  if(!powerSaver){bindWatchTouchTap(b,()=>dialog.open&&careMode==='circle');b.addEventListener('click',()=>openCareWatch('actions',item.key,'circle'));}circle.append(b);
+  if(!passive){bindWatchTouchTap(b,()=>dialog.open&&careMode==='circle');b.addEventListener('click',()=>openCareWatch('actions',item.key,'circle'));}circle.append(b);
  }
- const center=document.createElement(powerSaver?'div':'button');if(!powerSaver)center.type='button';center.className='sw-care-center';center.setAttribute('aria-label','Вернуться к часам');center.title='Вернуться к часам';if(!powerSaver){bindWatchTouchTap(center,()=>dialog.open&&careMode==='circle'&&!saverEditing);center.addEventListener('click',()=>closeCareWatch(true));}circle.append(center);
- if(!rows.length){const empty=careText('p',api?'Выбери направления в разделе «Забота»':'Показатели «Заботы» пока недоступны','sw-care-empty-circle');circle.append(empty);}
+ const center=document.createElement(passive?'div':'button');if(!passive)center.type='button';center.className='sw-care-center';center.setAttribute('aria-label','Вернуться к часам');center.title='Вернуться к часам';if(!passive){bindWatchTouchTap(center,()=>dialog.open&&careMode==='circle'&&!saverEditing);center.addEventListener('click',()=>closeCareWatch(true));}circle.append(center);
+ if(!rows.length){const empty=careText('p',careApi()?'Выбери направления в разделе «Забота»':'Показатели «Заботы» пока недоступны','sw-care-empty-circle');circle.append(empty);}
 }
 function scheduleCareWheel(){
  if(careFrame||!careMode||careMode==='circle')return;
@@ -870,7 +879,7 @@ function saverPreview(id,previewShape=shape,showcase=false){
  previewTime(root,now,id,previewShape);
  if(id==='harmony'&&showcase){
   // Illustrative progress only. Never display or change personal records.
-  paintRings(root,[.86,.68,.76,.44,.55,.31].map((ratio,key)=>({ratio,key})));
+  paintRings(root,careApi()?.previewCircle?.()||emptyHarmonyRings());
  }else if(id==='harmony'){let readings=[];try{readings=careApi()?.snapshot(now)?.readings||[];}catch{}paintRings(root,readings.length?readings:emptyHarmonyRings());}
  root.querySelector('#sw-time').style.display=digital&&id!=='pixel'?'':'none';
  root.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
@@ -908,6 +917,55 @@ function showcaseScreen(host,id,shape,palette){
  const svg=face.querySelector('svg');
  svg.setAttribute('viewBox',square?'12 -17 296 354':'9 9 302 302');
  svg.setAttribute('preserveAspectRatio','none');
+ let animate;
+ if((id==='hifi'||id==='classic')&&palette!=='gradient'){
+  const colors=square?['emerald','sapphire','red']:['white','plum','graphite'];
+  animate=ms=>{
+   const next=colors[Math.min(2,Math.floor(ms/2600))];
+   if(gallery.dataset.watchPalette===next)return;
+   gallery.dataset.watchTheme=next==='white'?'light':'dark';
+   gallery.dataset.watchResolved=next;
+   gallery.dataset.watchPalette=next;
+  };
+ }
+ if(palette==='gradient'){
+  face.classList.add('is-chameleon');
+  let previous=-1;
+  animate=ms=>{
+   const index=Math.min(3,Math.floor(ms/1950));
+   if(index===previous)return;
+   previous=index;
+   const values=chameleonValues(...chameleonColors(chameleonFallback[chameleonIdleOrder[index]]));
+   ['top','bottom','accent','ink','muted'].forEach((name,i)=>face.style.setProperty('--sw-chameleon-'+name,values[i]));
+  };
+  animate(0);
+ }
+ if(id==='live'||id==='harmony'){
+  // Seven rows of seven genuine Signature poses, open through closed.
+  const core=svg.querySelector('.pw-harmony-core');
+  const viewport=document.createElement('span'),atlas=new Image();
+  viewport.className='sw-sample-orb';
+  atlas.onload=()=>{core.remove();face.append(viewport)};
+  viewport.append(atlas);
+  atlas.src='assets/seyveo-watch/signature-poses.webp';
+  const rows=id==='harmony'&&careApi()?.previewCircle?.();
+  if(rows?.length){
+   const flower=careText('div','','sw-care-circle');
+   drawCareCircle(flower,rows,false,true);
+   face.append(flower);
+  }
+  let previous=-1;
+  animate=ms=>{
+   const u=Math.max(0,Math.min(1,(ms-1200)/1850,(8550-ms)/1850));
+   const frame=Math.round(48*u*u*(3-2*u));
+   if(frame!==previous){
+    previous=frame;
+    atlas.style.transform='translate3d('+(-(frame%7)*100/7)+'%,'+(-Math.floor(frame/7)*100/7)+'%,0)';
+   }
+   if(rows?.length)face.classList.toggle('show-petals',ms>=3100&&ms<6250);
+  };
+  animate(0);
+ }
  // The music remote uses its native layout at dial size, scaled as a unit.
  if(remote){
   face.classList.add('is-remote-open');
@@ -947,24 +1005,175 @@ function showcaseScreen(host,id,shape,palette){
   #svWatchGallery .sw-stage{display:block;width:100%;height:100%;margin:0;aspect-ratio:auto}
   #svWatchGallery .sw-stage[data-shape="square"] .sw-remote{inset:0;width:296px;height:354px;transform:scale(var(--pw-scale));transform-origin:top left;box-sizing:border-box;padding:12px 20px;gap:7px;animation:none}
   #svWatchGallery .sw-remote-spectrum{height:20px}
+  .sw-sample-orb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:24.24%;aspect-ratio:1;overflow:hidden;pointer-events:none}
+  .is-live-face .sw-sample-orb{width:71.96%}
+  .sw-sample-orb img{display:block;width:700%;max-width:none;height:700%;transform-origin:top left}
+  #svWatchGallery .sw-care-circle{inset:-14.57% -2.98%;animation:none;opacity:0;transform:scale(.3);transition:opacity .32s ease,transform .64s cubic-bezier(.2,.8,.2,1)}
+  #svWatchGallery .show-petals .sw-care-circle{opacity:1;transform:scale(1)}
+  #svWatchGallery .show-petals :is(#swg-pwHarmonyFace,#swg-pwClockHour,#swg-pwClockMinute){opacity:0!important}
+  #svWatchGallery .sw-care-leaf{font-size:calc(14px * var(--pw-scale));gap:0;pointer-events:none}
+  #svWatchGallery .sw-care-leaf svg{width:53%;height:auto}
+  #svWatchGallery .sw-care-leaf span,#svWatchGallery .sw-care-center{display:none}
+  #svWatchGallery .sw-care-leaf small{font-size:1.15em}
+  @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-care-circle{transition:none}}
   @media(prefers-reduced-motion:no-preference){
+   #svWatchGallery .sw-stage:not(.is-chameleon) stop{transition:stop-color .6s ease}
    :host([data-running]) .sw-remote-spectrum i{animation:swSample .65s ease-in-out infinite alternate}
-   :host([data-running]) .is-live-face .pw-harmony-core image{transform-origin:160px 160px;transform-box:view-box;animation:swBreathe 2.4s ease-in-out infinite alternate}
    :host([data-running]) .pw-face-progress{animation:swFill 1.65s ease-out both}
    :host([data-running]) #sw-segments rect[opacity=".88"]:not(:first-child){animation:swBeat .56s ease-in-out infinite alternate}
    @keyframes swFill{from{stroke-dasharray:0 1100}}
    @keyframes swBeat{to{opacity:.08}}
    @keyframes swSample{to{transform:scaleY(.18)}}
-   @keyframes swBreathe{to{transform:scale(1.055)}}
   }`;
  gallery.append(face);
  const link=sheet.cloneNode(false);
  const ready=new Promise((resolve,reject)=>{
-  link.onload=()=>resolve(()=>{if(!remote)previewTime(face,new Date(),id,shape)});
+  link.onload=()=>resolve({animate,refresh(){if(!remote)previewTime(face,new Date(),id,shape)}});
   link.onerror=reject;
  });
  shadow.append(link,style,gallery);
  return ready;
+}
+// My World owns this preview. The gallery and Settings share a single selection.
+function watchShow(container){
+ const text=(tag,value,cls)=>{
+  const el=document.createElement(tag);
+  if(cls)el.className=cls;
+  el.textContent=value;
+  return el;
+ };
+ const scenes=[
+  ['hifi','classic','Фирменные циферблаты','Digital Hi-Fi и Classic. Цифровое время или привычные стрелки.',7800],
+  ['live','harmony','Живая Сэйви и Забота','Спросите время у Сэйви. Кольца покажут ваш прогресс за день.',9100],
+  ['remote','pixel','Музыка на запястье','Меняйте треки и громкость. Эквалайзер движется в ритме музыки.',5400],
+  ['hifi','classic','Хамелеон','Режим Gradient плавно меняет оттенки и подбирает цвета под обложку трека.',8000]
+ ];
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const stage=text('div','','pw-watch-stage'),cases=new Image(1536,1024);
+ cases.alt='Прямоугольные и круглые часы SEYVEO';
+ cases.src='assets/seyveo-watch/cases.webp';
+ stage.append(cases);
+ const caption=text('div','','pw-watch-caption'),title=text('h3',''),description=text('p','');
+ caption.append(title,description);
+ const nav=text('div','','pw-watch-nav'),toggle=text('button','','pw-watch-toggle');
+ nav.setAttribute('role','group');nav.setAttribute('aria-label','Показ возможностей часов');
+ toggle.type='button';
+ let current=0,paused=motion.matches,timer,closed=false,covered=false;
+ let elapsed=0,started=null;
+ const choose=i=>{current=i;elapsed=0;started=null;update()};
+ const loading=[cases.decode()];
+ const slides=scenes.map(([left,right,label],i)=>{
+  const slide=text('div','','pw-watch-slide');
+  slide.setAttribute('aria-hidden','true');slide.setAttribute('inert','');
+  stage.append(slide);
+  const clocks=[];
+  for(const [id,shape,palette] of [[left,'square','emerald'],[right,'round',i===2?'graphite':'white']]){
+   const screen=text('div','','pw-watch-'+shape);
+   slide.append(screen);
+   loading.push(showcaseScreen(screen,id,shape,i===3?'gradient':palette).then(clock=>clocks.push(clock)));
+  }
+  const dot=text('button','','pw-watch-dot');
+  dot.type='button';dot.setAttribute('aria-label',label);
+  dot.onclick=()=>choose(i);
+  nav.append(dot);
+  return {slide,dot,clocks};
+ });
+ function play(){
+  const ms=elapsed+(started===null?0:performance.now()-started);
+  const remaining=scenes[current][4]-ms;
+  if(remaining<=0){choose((current+1)%scenes.length);return}
+  const petals=current===1&&ms>=3100&&ms<6250;
+  const colors=current===0&&ms>=2600;
+  const label=petals?'Инь-ян и лепестки':colors?'Цвет циферблата':scenes[current][2];
+  if(title.textContent!==label){
+   title.textContent=label;
+   description.textContent=petals?'Сэйви принимает форму инь-ян. Каждый лепесток показывает одну цель.':
+    colors?'В галерее можно выбрать свой оттенок для каждого образа.':scenes[current][3];
+  }
+  for(const clock of slides[current].clocks)clock.animate?.(ms);
+  if(started!==null){
+   const delay=current===0?2600-ms%2600:current===1?40:current===3?1950-ms%1950:remaining;
+   timer=setTimeout(play,Math.max(1,Math.min(remaining,delay)));
+  }
+ }
+ function update(){
+  clearTimeout(timer);
+  if(closed)return;
+  if(started!==null)elapsed+=performance.now()-started;
+  const running=!paused&&!covered&&!document.hidden;
+  slides.forEach(({slide,dot},i)=>{
+   slide.classList.toggle('is-current',i===current);
+   dot.setAttribute('aria-current',String(i===current));
+   for(const screen of slide.children)screen.toggleAttribute('data-running',running&&i===current);
+  });
+  for(const clock of slides[current].clocks)clock.refresh();
+  started=running?performance.now():null;
+  toggle.setAttribute('aria-label',paused?'Продолжить показ':'Приостановить показ');
+  toggle.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="'+(paused?'M5 3 17 10 5 17Z':'M5 4H8V16H5ZM12 4H15V16H12Z')+'"/></svg>';
+  play();
+ }
+ function reduce(){paused=motion.matches;update()}
+ toggle.onclick=()=>{paused=!paused;update()};
+ nav.append(toggle);
+ const observer=new ResizeObserver(([entry])=>{
+  stage.style.setProperty('--pw-scale',String(entry.contentRect.width*414/1536/296));
+ });
+ title.textContent=scenes[0][2];description.textContent=scenes[0][3];
+ container.hidden=false;
+ container.style.visibility="hidden";
+ container.replaceChildren(stage,caption,nav);
+ Promise.all(loading).then(()=>{
+  if(closed)return;
+  container.style.visibility="";
+  observer.observe(stage);
+  document.addEventListener('visibilitychange',update);
+  motion.addEventListener('change',reduce);
+  update();
+ }).catch(()=>{if(!closed)container.hidden=true});
+ return {
+  cover(value){covered=value;update()},
+  destroy(){
+   closed=true;clearTimeout(timer);observer.disconnect();
+   document.removeEventListener('visibilitychange',update);
+   motion.removeEventListener('change',reduce);
+   container.replaceChildren();
+  }
+ };
+}
+
+const watchHub=document.getElementById('svWatchHub');
+const watchEntry=document.getElementById('svLifeWatch');
+if(watchHub&&watchEntry){
+ const show=watchHub.querySelector('.pw-watch-show');
+ const details=watchHub.querySelector('details');
+ details.addEventListener('toggle',()=>{
+  if(details.open&&watchHub.open)details.scrollIntoView({block:'nearest'});
+ });
+ let presentation;
+ watchEntry.addEventListener('click',()=>{
+  if(watchHub.open)return;
+  presentation?.destroy();
+  watchHub.showModal();
+  watchHub.querySelector('.sw-hub-body').scrollTop=0;
+  presentation=watchShow(show);
+ });
+ watchHub.querySelector('.sw-hub-back').addEventListener('click',()=>watchHub.close());
+ watchHub.querySelector('.sw-hub-gallery').addEventListener('click',()=>{
+  if(!open())return;
+  presentation?.cover(true);
+  dialog.addEventListener('close',()=>presentation?.cover(false),{once:true});
+ });
+ watchHub.addEventListener('close',()=>{
+  if(watchHub.open)return;
+  presentation?.destroy();presentation=null;
+  details.open=false;
+  if(!watchEntry.closest('[hidden]'))watchEntry.focus({preventScroll:true});
+ });
+ window.addEventListener('hashchange',()=>{
+  if(!watchHub.open)return;
+  if(dialog?.open&&!powerSaver)dialog.close();
+  watchHub.close();
+ });
 }
 function syncSaverCarousel(){
  if(!dialog||!saverEditing)return;
@@ -1159,5 +1368,5 @@ for(const event of ['seyveo:care-watch-ready','seyveo:wellness-changed'])window.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,showcaseScreen,preview:(id,form)=>saverPreview(id,form),open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'63',renderedRings:stage?part(stage,'pwHarmonyFace')?.children.length||0:0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive||liveStatusVoice==='playing'});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,preview:(id,form)=>saverPreview(id,form),open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'63',renderedRings:stage?part(stage,'pwHarmonyFace')?.children.length||0:0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive||liveStatusVoice==='playing'});
 })();
