@@ -13084,18 +13084,11 @@ html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dismiss{margin
 })();
 </script>
 <style id="sv-standalone-agenda-dock">
-html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock#svAppDock::after{background-image:none!important;background:#f7f9f9!important}
-html:root body:has(#tasksPage:not([hidden])) #navManage#navManage#navManage{background:transparent!important;background-image:none!important}
-html:root body:has(#tasksPage:not([hidden])) #navManage#navManage#navManage::before,html:root body:has(#tasksPage:not([hidden])) #navManage#navManage#navManage::after{content:none!important;display:none!important;background:none!important}
-html:root body:has(#tasksPage:not([hidden])) #navManage#navManage#navManage > :not(svg){display:none!important}
-html:root body:has(#tasksPage:not([hidden])) #navManage#navManage#navManage > svg{background:none!important;position:static!important;transform:none!important;display:block!important;fill:none!important;stroke:currentColor!important}
-
-html:root body:has(#tasksPage:not([hidden])) #assistantButton#assistantButton#assistantButton{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-
-html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock){display:block!important;position:fixed!important;left:auto!important;right:max(16px,env(safe-area-inset-right,0px))!important;bottom:max(8px,env(safe-area-inset-bottom,0px))!important;width:60px!important;min-width:60px!important;max-width:60px!important;height:60px!important;margin:0!important;padding:0!important;transform:none!important;pointer-events:none!important}
-html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock::before{display:none!important;content:none!important}
-html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock::after{left:0!important;right:0!important;width:60px!important}
-html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock > :not(#navManage){display:none!important;visibility:hidden!important;pointer-events:none!important}
-html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock > #navManage#navManage{display:grid!important;place-items:center!important;position:absolute!important;inset:0!important;width:60px!important;height:60px!important;margin:0!important;padding:0!important;transform:none!important;pointer-events:auto!important;z-index:5!important}
+#svAgendaSearch{display:none}
+html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock#svAppDock{display:none!important;visibility:hidden!important}
+html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > #svAgendaSearch{display:grid!important;place-items:center;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));width:60px;height:60px;padding:0;border-radius:50%;border:1px solid #dce2e2;background:#f7f9f9;color:#536267;box-shadow:0 4px 14px #0000000a;z-index:1000}
+#svAgendaSearch svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 </style>
+<button id="svAgendaSearch" type="button" aria-label="Умный поиск SEYVEO"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/></svg></button>
+<script>document.getElementById('svAgendaSearch').addEventListener('click',function(){document.getElementById('navManage')?.click()});</script>
 </body></html>
