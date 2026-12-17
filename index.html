@@ -2510,6 +2510,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
 <section class="sv-life-category" aria-labelledby="svLifeDailyTitle">
 <h2 id="svLifeDailyTitle" class="sv-life-category-title">Каждый день</h2>
 <div class="sv-life-category-grid">
+<button type="button" class="calendar-space-button" data-calendar-space="business" aria-label="Открыть Бизнес"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V4h8v3M3 13h18M10 13v2h4v-2"/></svg><span>Бизнес</span></button>
 <button type="button" class="calendar-space-button" data-calendar-space="tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 2 2 3-4m3 2h10M3 16l2 2 3-4m3 2h10"/></svg><span>Мои дела</span></button>
 <button type="button" class="calendar-space-button" data-calendar-space="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 3v18m3-13h5m-5 4h5"/></svg><span>Блокнот</span></button>
 <button type="button" class="calendar-space-button" data-calendar-space="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg><span>Календарь</span></button>
@@ -5111,7 +5112,9 @@ function printNote(note){
   popup.opener=null;popup.document.open();
   popup.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>SEYVEO · Запись</title>'
    +'<style>body{font:16px/1.55 system-ui,sans-serif;color:#182033;max-width:740px;margin:40px auto;padding:14px}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}</style>'
-   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre></body></html>');
+   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre><style>html:root body #svWorkTabs{display:none!important}</style>
+<script>document.getElementById("calendarSpaces")?.addEventListener("click",function(e){if(!e.target.closest("[data-calendar-space=business]"))return;e.preventDefault();e.stopImmediatePropagation();window.SEYVEO_UNIFIED_TASKS?.openBusiness?.("home");},true);</script>
+</body></html>');
   popup.document.close();popup.focus();popup.print();
  }catch{
   try{popup.close()}catch{}
