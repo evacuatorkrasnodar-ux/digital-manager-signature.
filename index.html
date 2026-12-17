@@ -13083,5 +13083,10 @@ html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dismiss{margin
  for(const id of dialogs){const d=document.getElementById(id);if(d)new MutationObserver(()=>{if(d.open)sync(d);else capture()}).observe(d,{attributes:true,attributeFilter:['open']});}
 })();
 </script>
-<style id="sv-standalone-agenda-dock">html:root body:has(#tasksPage:not([hidden])) > #svAppDock#svAppDock{display:none!important}html:root body:has(#tasksPage:not([hidden])) #tasksPage{padding-bottom:env(safe-area-inset-bottom,0px)!important}</style>
+<style id="sv-standalone-agenda-dock">
+html:root body:has(#tasksPage:not([hidden])) > #svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock){display:grid!important;grid-template-columns:minmax(0,1fr) 60px!important;pointer-events:none!important}
+html:root body:has(#tasksPage:not([hidden])) > #svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock)::before{display:none!important;content:none!important}
+html:root body:has(#tasksPage:not([hidden])) > #svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock) > :not(#navManage){display:none!important}
+html:root body:has(#tasksPage:not([hidden])) > #svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock) > #navManage{display:grid!important;grid-column:2!important;pointer-events:auto!important;justify-self:end!important}
+</style>
 </body></html>
