@@ -1104,6 +1104,11 @@ $('calendarSpaces').addEventListener('click',event=>{
  const button=event.target.closest('[data-calendar-space]');
  if(!button)return;
  const name=button.dataset.calendarSpace;
+ if(name==='tasks'){
+  if(window.SEYVEO_UNIFIED_TASKS?.openPersonal)window.SEYVEO_UNIFIED_TASKS.openPersonal();
+  else location.hash='#tasks';
+  return;
+ }
  if(name==='calendar'){
   if(location.hash!=='#calendar')location.hash='calendar';
   return;

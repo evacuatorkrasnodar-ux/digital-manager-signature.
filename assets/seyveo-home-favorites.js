@@ -319,7 +319,7 @@ function openCustomize(){
  let curtainBottom=null;
  const positionCurtain=(force=false)=>{
   if(curtainBottom!==null&&!force)return;
-  const dock=document.getElementById('navHome')?.getBoundingClientRect();
+  const dock=document.getElementById('navPicture')?.getBoundingClientRect();
   // Always reserve two rows in the editor, even before a second row exists.
   // Selection changes cannot resize the curtain; only viewport resizing can.
   const safeRowTop=(dock?.top||window.innerHeight-70)-32-RESERVED_HEIGHT;
@@ -444,7 +444,7 @@ function openCustomize(){
   }else finish();
  }
  const onDockNavigation=e=>{
-  if(e.target.closest?.('#navTasks,#navPicture,#navManage'))close(true,true);
+  if(e.target.closest?.('#navControl,#navTasks,#navPicture,#navManage'))close(true,true);
  };
  const onRouteChange=()=>close(true,true);
  done.addEventListener('click',()=>close(true,true));
@@ -483,21 +483,14 @@ let homeShortcutTopLocked=false;
 renderItems();
 function place(force=false){
  if(rail.hidden||homeShortcutTopLocked&&!force)return;
- const weather=document.getElementById('svSayviHomeWeather');
  const r=rail.getBoundingClientRect();
  if(!r.height)return;
- const dock=document.getElementById('navHome')?.getBoundingClientRect();
+ const dock=document.getElementById('navPicture')?.getBoundingClientRect();
  const editorOpen=!!document.getElementById('svHomeFavoritesEditor')?.open;
  const reserved=editorOpen?Math.max(RESERVED_HEIGHT,r.height):r.height;
- const maximum=(dock?.top||window.innerHeight-64)-reserved-32;
- let wanted=null;
- if(!editorOpen&&rail.dataset.twoRows!=='true'&&weather&&!weather.hidden&&getComputedStyle(weather).display!=='none'&&getComputedStyle(weather).visibility!=='hidden'){
-  const w=weather.getBoundingClientRect();if(w.height)wanted=w.bottom+24;
- }
- // Always resolve the fallback before first paint. The row must not start at
- // the CSS placeholder position and jump when the weather finishes loading.
- if(wanted===null||editorOpen||rail.dataset.twoRows==='true')wanted=maximum;
- const next=Math.min(wanted,maximum);
+ // Anchor the rail to the dock. Weather measures its position on the
+ // next animation frame and can still have the previous viewport's top.
+ const next=(dock?.top||window.innerHeight-64)-reserved-32;
  rail.style.top=Math.round(next-stage.getBoundingClientRect().top)+'px';
  if(activeCurtainPosition)activeCurtainPosition();
  window.dispatchEvent(new Event('seyveo:home-shortcuts-layout'));
@@ -618,7 +611,7 @@ document.addEventListener('click',e=>{
  const target=e.target.closest?.('[data-world-space],[data-calendar-space],[data-syp-tab],#noteModeText,#noteModeScan,#noteModeDraw');if(!target)return;
  const noteKey={noteModeText:'note-create',noteModeScan:'note-scan',noteModeDraw:'note-draw'}[target.id];
  const key=target.dataset.sypTab?'wallet-'+target.dataset.sypTab:noteKey||target.getAttribute('data-world-space')||target.getAttribute('data-calendar-space');
- const entry=byId[key]?key:null;
+ const entry=key==='notes'?'notebook':byId[key]?key:null;
  if(entry){usage[entry]=Math.min(10000,(Number(usage[entry])||0)+1);save(USAGE,usage);
   refreshAutomaticFavorites();
  }

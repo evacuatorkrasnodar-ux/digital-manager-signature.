@@ -2,6 +2,13 @@
 #homePage #svHomeCalmDetails{display:none!important}
 #homePage #svHomeFavorites[hidden]{display:none!important}
 #homePage #svHomeFavorites{
+ /* Preserve a four-column grid when the editor adds its plus button. */
+ --sv-home-slot:min(92px,calc(25vw - 6px));
+ --sv-shortcut-ink:#324440;
+ --sv-shortcut-accent:#216d68;
+ --sv-shortcut-wash:#c8e5de;
+ --sv-shortcut-caption:#354443;
+ --sv-shortcut-selected:#216d68;
  position:absolute;z-index:11;
  top:min(calc(50dvh - 110px + var(--sv-home-orb-half,142.5px) + var(--sv-home-cards-offset,80px)),calc(100dvh - 156px));
  left:50%;transform:translateX(-50%);
@@ -15,15 +22,15 @@
  display:flex;align-items:flex-start;gap:0;min-width:0;
 }
 #homePage #svHomeFavorites .sv-home-favorite-tile{
- position:relative;flex:0 0 72px;width:72px;min-width:0;
+ position:relative;flex:0 0 var(--sv-home-slot);width:var(--sv-home-slot);min-width:0;
 }
 #homePage #svHomeFavorites .sv-home-favorite-tile[hidden]{display:none!important}
 #homePage #svHomeFavorites .sv-home-add-entry[hidden]{display:none!important}
 #homePage #svHomeFavorites .sv-home-favorite{
- display:flex;flex:0 0 72px;width:72px;flex-direction:column;align-items:center;gap:5px;min-width:0;
+ display:flex;flex:0 0 var(--sv-home-slot);width:var(--sv-home-slot);flex-direction:column;align-items:center;gap:3px;min-width:0;
  margin:0;padding:0 2px;border:0;background:transparent!important;box-shadow:none!important;
- color:#1d1d20;cursor:pointer;touch-action:manipulation;
- font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
+ color:var(--sv-shortcut-ink);cursor:pointer;touch-action:manipulation;
+ font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SEYVEO Calendar',system-ui,sans-serif;
 }
 #homePage #svHomeFavorites .sv-home-favorite-icon{
  position:relative;display:grid;place-items:center;width:var(--sv-action-circle-size,44px);height:var(--sv-action-circle-size,44px);
@@ -37,16 +44,25 @@
  opacity:.92;transform:scale(.965)
 }
 #homePage #svHomeFavorites .sv-home-favorite-icon svg{
- width:36px;height:36px;fill:none;stroke:#24272c;stroke-width:2.1;
+ width:36px;height:36px;fill:none;color:var(--sv-shortcut-ink);stroke:currentColor;
  stroke-linecap:round;stroke-linejoin:round;shape-rendering:geometricPrecision
 }
 #homePage #svHomeFavorites .sv-home-favorite-label{
  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;
- white-space:nowrap;font-size:11.5px;font-weight:500;line-height:1.4;letter-spacing:-.08px;
- color:#34343a;
+ white-space:nowrap;font-size:12.5px;font-weight:500;line-height:18px;letter-spacing:-.015em;
+ color:var(--sv-shortcut-caption);
 }
-:root[data-theme=dark] #homePage #svHomeFavorites .sv-home-favorite-icon svg{stroke:#edf1f2}
-:root[data-theme=dark] #homePage #svHomeFavorites .sv-home-favorite-label{color:#e0e5e7}
+:root[data-theme=dark] #homePage #svHomeFavorites{
+ --sv-shortcut-ink:#e3edeb;
+ --sv-shortcut-accent:#85d4c2;
+ --sv-shortcut-wash:#315c56;
+ --sv-shortcut-caption:#d4e1df;
+ --sv-shortcut-selected:#91e3cf;
+}
+@media(max-width:355px), (orientation:landscape) and (max-height:499px){
+ #homePage #svHomeFavorites{--sv-home-slot:min(76px,calc(25vw - 4px))}
+ #homePage #svHomeFavorites .sv-home-favorite-label{font-size:11.5px}
+}
 #homePage #svHomeFavorites .sv-home-review-badge{
  position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;padding:0 3px;
  box-sizing:border-box;display:flex;align-items:center;justify-content:center;
@@ -138,8 +154,6 @@
 @media(max-width:370px){
  #homePage #svHomeFavorites{max-width:calc(100vw - 16px)}
  #homePage #svHomeFavorites .sv-home-favorite-icon{width:var(--sv-action-circle-size,44px);height:var(--sv-action-circle-size,44px);border-radius:0}
- #homePage #svHomeFavorites .sv-home-favorite-icon svg{width:35px;height:35px}
- #homePage #svHomeFavorites .sv-home-favorite-label{font-size:10.5px}
 }
 @media(prefers-reduced-motion:reduce){
  #homePage #svHomeFavorites,#homePage #svHomeFavorites .sv-home-favorite-icon{transition:none}
@@ -187,7 +201,7 @@
 }
 
 /* In Home edit mode the add affordance is a naked plus, not an app tile.
-   Keep the invisible 72px touch target for comfortable use on iPhone. */
+   Keep the full slot as a touch target for comfortable use on iPhone. */
 #homePage #svHomeFavorites .sv-home-add-entry .sv-home-favorite-icon{
  background:transparent!important;border:0!important;box-shadow:none!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
@@ -211,7 +225,7 @@
 
 /* Minimal edit crosses: no circular discs, but still finger-sized tap areas. */
 #homePage #svHomeFavorites .sv-home-edit-minus{
- top:-10px;left:3px;width:28px;height:28px;
+ top:-10px;left:calc(50% - 33px);width:28px;height:28px;
  padding:0;border:0!important;border-radius:0!important;
  background:transparent!important;box-shadow:none!important;
  color:#202126;
@@ -624,13 +638,23 @@ html:root[data-theme="light"] body dialog#svHomeFavoritesEditor{
  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-head strong{font-size:16px!important}
 }
 
-/* Home · consistent fine-line glyphs; keep original artwork, fills and layout. */
-html:root body #homePage #svHomeFavorites .sv-home-favorite-icon svg[viewBox="0 0 64 64"]{
- stroke-width:2.05!important;
+/* Equal optical weight in the original 44px targets. Tasks have a nested
+   24-unit coordinate space. The note artwork is centered at (30,34). */
+#homePage #svHomeFavorites .sv-home-favorite-icon svg[viewBox="0 0 64 64"]{
+ stroke-width:2.6;
 }
-html:root body #homePage #svHomeFavorites .sv-home-favorite-icon svg[viewBox="0 0 64 64"]:not([data-app-icon^="wallet-"]):not([data-app-icon^="note-"]):not([data-app-icon="family"]):not([data-app-icon="tasks"]) :is(path,circle,rect,ellipse,line,polyline,polygon):not([stroke="none"]){
- stroke-width:2.05!important;
+#homePage #svHomeFavorites .sv-home-favorite-icon svg[viewBox="0 0 64 64"]:not([data-app-icon^="wallet-"],[data-app-icon^="note-"],[data-app-icon="family"],[data-app-icon="tasks"]) :is(path,circle,rect,ellipse,line,polyline,polygon):not([stroke="none"]){
+ stroke-width:inherit;
 }
+#homePage #svHomeFavorites .sv-home-favorite-icon [data-app-icon="tasks"] g{stroke-width:1.02}
+#homePage #svHomeFavorites .sv-home-favorite-icon [data-app-icon="music"]{
+ width:40px;height:40px;transform:translate(1.25px,-1.25px);stroke-width:2.35;
+}
+#homePage #svHomeFavorites .sv-home-favorite-icon [data-ink="glint"]{display:none}
+#homePage #svHomeFavorites .sv-home-favorite-icon [data-ink="accent"]{stroke:var(--sv-shortcut-accent)}
+#homePage #svHomeFavorites .sv-home-favorite-icon [data-app-icon="music"] [data-ink="accent"]{fill:var(--sv-shortcut-wash)}
+#homePage #svHomeFavorites .sv-home-edit-minus svg,
+#homePage #svHomeFavorites .sv-home-add-entry > .sv-home-plain-plus{stroke:var(--sv-shortcut-ink)!important}
 
 /* Home shortcut editor · readable frosted curtain, not a second dock.
    Preserve the existing viewport, stationary header and native scrolling. */
@@ -981,7 +1005,7 @@ html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-til
  filter:none!important;-webkit-filter:none!important;
  transform:none!important;opacity:1!important;transition:none!important;
 }
-html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-label{color:#216d68!important}
+html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-label{color:var(--sv-shortcut-selected)!important}
 html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg{
  width:30px!important;height:30px!important;color:#fff!important;stroke:#fff!important;
  shape-rendering:geometricPrecision!important;image-rendering:auto!important;
