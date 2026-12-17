@@ -295,6 +295,8 @@
 }
 
 :host([data-agenda="true"]) .sv-history-dual{width:92px!important;min-width:92px!important;max-width:92px!important;grid-template-columns:repeat(2, minmax(0,1fr))!important;justify-content:center!important}
+:host([data-agenda="true"]) .title{display:none!important}
+:host([data-agenda="true"]) .bar{grid-template-columns:minmax(0,1fr) 92px!important}
 /* Independent agenda: navigation above the month, no overlap. */
 :host([data-agenda="true"]){height:calc(var(--sv-header-work-row,58px) + 42px)!important;min-height:calc(var(--sv-header-work-row,58px) + 42px)!important}
 :host([data-agenda="true"]) .bar{grid-template-rows:var(--sv-nav-single-size,44px) 42px!important}
