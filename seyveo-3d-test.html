@@ -1144,8 +1144,13 @@ try {
   gl=vec2(.51*gl.x+.86*gl.y,.86*gl.x-.51*gl.y)/vec2(.184,.063);
   float glint=exp(-dot(gl,gl))*svStudioPower;
   tone+=vec3(.038,.093,.076)*sky+vec3(.025,.16,.135)*smoothstep(.60,.97,p.y)+vec3(.016,.16,.13)*smoothstep(.72,.99,-p.y);
-  return svFitToRadiance(tone)*transmission+vec3(.78,1.,.98)*incident*fresnel*veil*veil+
-    vec3(.19,1.12,.84)*glint*veil*veil;
+  // Emerald glass with a narrow light following the moving porcelain edge.
+  float ribbon=exp(-pow(abs(p.y-.127)/.183,2.));
+  float coreLine=exp(-pow(abs(dist.y-.015)/.0075,2.));
+  vec3 seamLight=ribbon*(vec3(.85,2.6,1.75)*coreLine+vec3(.014,.54,.236)*exp(-dist.y/.048));
+  tone*=vec3(.58,.73,.697);
+  return seamLight+svFitToRadiance(tone)*transmission+vec3(.78,1.,.98)*incident*fresnel*veil*veil+
+    vec3(.13,.62,.48)*glint*veil*veil;
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge,vec2 viewXY){
   vec3 n=normalize(localPos);
@@ -1250,6 +1255,12 @@ try {
   coat*=1.-.22*smoothstep(.87,.998,-n.y);
   coat+=svStudioPower*(vec3(4.1,4.2,4.3)*rig.x*rig.x*rig.x+
    vec3(.42,.48,.48)*crest*rimFade*(1.-ground));
+  // Warm studio fill on the porcelain and reflected light along the seam.
+  float fillWarm=smoothstep(-.85,.88,-n.x*.68+n.y*.55+n.z*.45);
+  coat*=vec3(1.40,1.035,.83)+vec3(.16,.08,.04)*fillWarm;
+  coat+=vec3(.16,.103,.071)*fillWarm;
+  coat+=vec3(.065,.021,.005)*(1.-fillWarm);
+  coat+=vec3(.06,.17,.10)*upper*exp(-abs(gap)*44.)*exp(-pow(abs(n.y-.10)/.22,2.));
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
