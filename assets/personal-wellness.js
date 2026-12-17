@@ -397,15 +397,17 @@ function closeCareInfo(){carePrivacy.hidden=true;careInfo.setAttribute('aria-exp
 careInfo.setAttribute('aria-label','SEYVEO на часах и конфиденциальность');
 careInfo.addEventListener('click',()=>{
  if(!carePrivacy.hidden){closeCareInfo();return}
- const heading=text('strong','SEYVEO на часах');
+ const heading=text('strong','SEYVEO на ваших часах');
  heading.style.cssText='display:block;color:#216D68;font-size:16px;margin-bottom:6px';
- const description=text('p','Готовим SEYVEO для умных часов: фирменные циферблаты и ежедневная забота рядом с вами.');
+ const description=text('p','Забота всегда рядом. Следите за своими целями, отмечайте достижения и выбирайте фирменные циферблаты Сэйви.');
  description.style.cssText='font-size:13px;line-height:1.45;margin:0 0 10px';
  const face=text('button','Посмотреть циферблаты','pw-demo-launch');face.type='button';
  face.addEventListener('click',()=>{closeCareInfo();careDialog.close();window.SEYVEO_WATCH?.open?.()});
  const privacy=text('p',$('calendarSpacePrivacy').textContent);
  privacy.style.cssText='font-size:11px;line-height:1.4;margin:10px 0 0';
- carePrivacy.replaceChildren(heading,description,face,privacy);
+ const availability=text('p','Поддержка умных часов готовится к выпуску');
+ availability.style.cssText='font-size:11px;text-align:center;margin:8px 0 0';
+ carePrivacy.replaceChildren(heading,description,face,availability,privacy);
  carePrivacy.hidden=false;careInfo.setAttribute('aria-expanded','true');$('svCareScroll').scrollTop=0;
 });
 let noticeTimer=0;
