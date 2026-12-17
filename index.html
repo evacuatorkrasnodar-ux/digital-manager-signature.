@@ -13183,4 +13183,10 @@ html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock
 html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock#svAppDock > #navManage{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;bottom:0!important}
 html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock#svAppDock::after{width:44px!important;height:44px!important}
 </style>
+<style id="sv-calendar-single-axis">
+html:root body:has(#calendarPage:not([hidden])) > #svAppDock#svAppDock#svAppDock#svAppDock{visibility:hidden!important;pointer-events:none!important}
+html:root:not(.sv-global-search-open) body:has(#calendarPage:not([hidden])) > #svCalendarTools{left:max(16px,env(safe-area-inset-left,0px))!important;right:max(16px,env(safe-area-inset-right,0px))!important;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px))!important;gap:8px!important;justify-content:flex-start!important;align-items:center!important}
+#svCalendarTools .sv-cal-pair{margin-left:auto!important}
+#svCalendarTools .sv-cal-search{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;flex:0 0 44px;padding:0;border-radius:50%;background:var(--sv-silver-dock-face,#f7f8fa);border:var(--sv-silver-dock-edge,1px solid #d5d9de);box-shadow:var(--sv-silver-dock-shadow,0 4px 14px #0000000a);color:#59636b;pointer-events:auto}
+</style><script>(()=>{const t=document.getElementById('svCalendarTools');if(!t)return;const b=document.createElement('button');b.type='button';b.className='sv-cal-search';b.setAttribute('aria-label','Поиск');b.innerHTML='<svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/></svg>';b.onclick=()=>document.getElementById('navManage')?.click();t.append(b)})();</script>
 </body></html>
