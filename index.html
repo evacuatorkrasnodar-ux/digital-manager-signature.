@@ -13158,4 +13158,18 @@ html:root body:has(#calendarPage:not([hidden])) #svWorkShell > :is(.sv-full-head
 html:root body:has(#calendarPage:not([hidden])) #svWorkShell > seyveo-work-head{--sv-volume-card-shadow:none!important;--sv-header-circle-shadow:none!important;--sv-white-pearl-circle-shadow:none!important;--sv-header-glass-face:transparent!important;--sv-header-glass-filter:none!important}
 html:root body #calendarPage :is(#calendarBack,#calendarAdd){box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 </style>
+<style id="sv-calendar-functional-dock">
+#svCalendarTools{display:none}
+html:root:not(.sv-global-search-open) body:has(#calendarPage:not([hidden])) > #svCalendarTools{display:flex;position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:calc(max(16px,env(safe-area-inset-right,0px)) + 70px);bottom:max(8px,env(safe-area-inset-bottom,0px));height:60px;align-items:center;justify-content:space-between;gap:8px;z-index:1000;pointer-events:none}
+#svCalendarTools :is(.sv-cal-today,.sv-cal-pair){box-sizing:border-box;height:60px;border-radius:999px;background:var(--sv-silver-dock-face,#f7f8fa);border:var(--sv-silver-dock-edge,1px solid #d5d9de);box-shadow:var(--sv-silver-dock-shadow,0 4px 14px #0000000a);color:var(--sv-dock-master-ink,#59636b);pointer-events:auto}
+#svCalendarTools .sv-cal-today{padding:0 15px;font:inherit;font-size:14px;color:#216D68}
+#svCalendarTools .sv-cal-pair{display:flex;align-items:center;padding:0 4px}
+#svCalendarTools .sv-cal-pair button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:transparent;color:inherit}
+#svCalendarTools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#svCalendarListDialog{border:1px solid var(--soft-line,#ddd);border-radius:24px;padding:20px;width:min(320px,85vw);background:var(--card,#fff);color:var(--text,#222)}
+#svCalendarListDialog button{font:inherit;padding:10px;border:0;background:transparent;color:inherit}
+</style>
+<div id="svCalendarTools" role="group" aria-label="Инструменты календаря"><button type="button" class="sv-cal-today" id="svCalToday">Сегодня</button><div class="sv-cal-pair"><button type="button" id="svCalList" aria-label="Все календари"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/></svg></button><button type="button" id="svCalInbox" aria-label="Входящие приглашения"><svg viewBox="0 0 24 24"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg></button></div></div>
+<dialog id="svCalendarListDialog"><h3>Все календари</h3><p>Общий календарь SEYVEO</p><p>Отдельные подключённые календари пока недоступны.</p><form method="dialog"><button>Готово</button></form></dialog>
+<script>(()=>{const $=id=>document.getElementById(id);$('svCalToday').onclick=()=>$('calendarToday')?.click();$('svCalList').onclick=()=>$('svCalendarListDialog').showModal();$('svCalInbox').onclick=()=>{const d=$('manageConnectionsDialog');if(d&&!d.open)d.showModal();const f=$('svSmartPeopleFold');if(f)f.open=true;$('seyveoInvitationsPanel')?.scrollIntoView({block:'nearest'})}})();</script>
 </body></html>
