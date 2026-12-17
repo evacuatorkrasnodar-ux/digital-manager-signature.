@@ -178,11 +178,9 @@
  shell.prepend(heading);
  // The visible month is the ONLY calendar entrance in My Tasks. No
  // second title row or redundant "Все календари" button.
- month.setAttribute('aria-label','Открыть календарь');
+ month.setAttribute('aria-label','Вернуться к сегодняшнему дню');
  month.addEventListener('click',()=>{
-  location.hash='#calendar';
-  resetWorkScroll();
-  scheduleSync();
+  window.dispatchEvent(new Event('seyveo:agenda-go-today'));
  });
  document.addEventListener('seyveo:agenda-month-changed',event=>{
   const detail=event.detail||{};
