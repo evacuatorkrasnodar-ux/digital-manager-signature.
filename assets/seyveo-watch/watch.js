@@ -851,14 +851,14 @@ function signaturePreview(id){
  if(canvas){try{return canvas.toDataURL('image/png');}catch{}}
  return '';
 }
-function saverPreview(id){
+function saverPreview(id,previewShape=shape){
  const root=document.createElement('span'),now=new Date(),time=pad(now.getHours())+':'+pad(now.getMinutes()),digital=['hifi','pixel'].includes(id);
- root.className='sw-stage pw-harmony-flower is-face sw-preview-stage';root.dataset.face=id;root.dataset.shape=shape;
+ root.className='sw-stage pw-harmony-flower is-face sw-preview-stage';root.dataset.face=id;root.dataset.shape=previewShape;
  root.classList.toggle('is-live-face',id==='live');root.classList.toggle('is-classic',id==='classic');root.classList.toggle('is-digital',digital);root.classList.toggle('is-music-face',digital);root.classList.toggle('is-chameleon',isChameleon());
- for(const name of ['top','bottom','accent','ink','muted']){const v=stage.style.getPropertyValue('--sw-chameleon-'+name);if(v)root.style.setProperty('--sw-chameleon-'+name,v);}
+ for(const name of ['top','bottom','accent','ink','muted']){const v=stage?.style.getPropertyValue('--sw-chameleon-'+name);if(v)root.style.setProperty('--sw-chameleon-'+name,v);}
  root.innerHTML=gallerySvg();
  const svg=root.querySelector('svg');
- paintWatchHands(root,now,id,shape);
+ paintWatchHands(root,now,id,previewShape);
  if(id==='harmony'){let readings=[];try{readings=careApi()?.snapshot(now)?.readings||[];}catch{}paintRings(root,readings.length?readings:emptyHarmonyRings());}
  root.querySelector('#sw-time').style.display=digital&&id!=='pixel'?'':'none';
  root.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
@@ -1076,5 +1076,5 @@ for(const event of ['seyveo:care-watch-ready','seyveo:wellness-changed'])window.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'63',renderedRings:stage?part(stage,'pwHarmonyFace')?.children.length||0:0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive||liveStatusVoice==='playing'});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,preview:(id,form)=>saverPreview(id,form),open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'63',renderedRings:stage?part(stage,'pwHarmonyFace')?.children.length||0:0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive||liveStatusVoice==='playing'});
 })();
