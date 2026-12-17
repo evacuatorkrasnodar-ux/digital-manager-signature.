@@ -303,6 +303,10 @@
 :host([data-business-tools="true"]) .bar{grid-template-columns:var(--sv-nav-single-size,44px) minmax(0,1fr) var(--sv-nav-double-width,92px)!important;column-gap:8px!important}
 :host([data-business-tools="true"]) .company{grid-column:2!important;padding:0!important;font-size:clamp(16px,4.5vw,22px)}
 :host([data-business-tools="true"]) .sv-history-dual{grid-column:3!important}
+
+:host([data-business-tools="true"]){--work-top:14px;--work-left:max(12px,env(safe-area-inset-left,0px));--work-right:max(12px,env(safe-area-inset-right,0px));height:58px!important;min-height:58px!important}
+:host([data-business-tools="true"]) .bar{grid-template-rows:44px!important;align-items:center!important}
+:host([data-business-tools="true"]) :is(.back,.company,.sv-history-dual){align-self:center!important;margin-block:0!important;transform:none!important}
 `;
  const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
  const PLUS=window.SEYVEO_NAV_GLYPHS?.svg('plus')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>';
