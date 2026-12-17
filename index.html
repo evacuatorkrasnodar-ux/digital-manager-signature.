@@ -13111,4 +13111,20 @@ html:root body #lifePage .life-heading::before,html:root body #lifePage .life-he
 </style><style id="sv-world-search-only">
 html:root:not(.sv-global-search-open) body:has(#lifePage:not([hidden])) > #svAgendaSearch{box-sizing:border-box!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;aspect-ratio:1!important;border-radius:50%!important;padding:0!important;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px))!important}
 html:root[data-theme="light"]:not(.sv-global-search-open) body:has(#lifePage:not([hidden])) > #svAgendaSearch{background:var(--sv-white-pearl-surface,rgba(238,240,242,.68))!important;border:var(--sv-white-pearl-edge,1px solid rgba(95,105,117,.13))!important;color:var(--sv-dock-master-ink,#59636b)!important;box-shadow:var(--sv-header-circle-shadow,var(--sv-white-pearl-circle-shadow))!important}
+</style><style id="sv-main-dock-material-restore">
+html:root[data-theme="light"] body #svAppDock#svAppDock#svAppDock#svAppDock{
+ --sv-silver-dock-face:linear-gradient(155deg,rgba(255,255,255,.82),rgba(223,235,233,.58));
+ --sv-silver-dock-glint:linear-gradient(180deg,rgba(255,255,255,.30),transparent 55%);
+ --sv-silver-dock-filter:blur(16px) saturate(115%);
+ --sv-silver-dock-edge:1px solid rgba(145,164,162,.42);
+ --sv-silver-dock-shadow:0 7px 18px rgba(35,65,62,.13),0 2px 4px rgba(35,65,62,.07),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -2px 4px rgba(91,125,120,.12);
+}
+html:root[data-theme="light"] body #svAppDock#svAppDock#svAppDock#svAppDock:not(.sv-music-navigation-only)::before,
+html:root[data-theme="light"] body #svAppDock#svAppDock#svAppDock#svAppDock:not(.sv-music-navigation-only)::after{
+ background:var(--sv-silver-dock-face)!important;
+ border:var(--sv-silver-dock-edge)!important;
+ box-shadow:var(--sv-silver-dock-shadow)!important;
+ -webkit-backdrop-filter:var(--sv-silver-dock-filter)!important;
+ backdrop-filter:var(--sv-silver-dock-filter)!important;
+}
 </style></body></html>
