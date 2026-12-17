@@ -149,7 +149,21 @@
       mark.dataset.weatherKind='sun';
       mark.innerHTML=weatherGlyph(0);
       const label=document.createElement('span');
-      label.textContent='Погода · обновляем прогноз';
+      label.className='sv-home-weather-summary';
+      const cityLabel=document.createElement('span');
+      cityLabel.className='sv-home-weather-city';
+      const statusLabel=document.createElement('span');
+      statusLabel.className='sv-home-weather-status';
+      const highLabel=document.createElement('span');
+      highLabel.className='sv-home-weather-high';
+      const lowLabel=document.createElement('span');
+      lowLabel.className='sv-home-weather-low';
+      const showWeatherStatus=(city,status)=>{
+        cityLabel.textContent=city;
+        statusLabel.textContent=status;
+        label.replaceChildren(cityLabel,' · ',statusLabel);
+      };
+      showWeatherStatus('Погода','Обновляем прогноз');
       const todayFace=document.createElement('span');
       todayFace.className='sv-home-weather-today-face';
       todayFace.append(mark,label);
@@ -196,8 +210,11 @@
         const twoRows=favorites?.dataset.twoRows==='true'&&railBox?.height>0;
         // Reserve the full two-row shortcut rail; weather never covers a
         // business shortcut even on the smaller iPhone viewport.
+        // On very short screens, share the remaining space between
+        // the sphere's shadow and the first row of two-row shortcuts.
+        const rowGap=twoRows?Math.max(4,Math.min(24,(railBox.top-rowHeight-afterSphere)/2)):24;
         const absoluteTop=twoRows
-          ?Math.min(beforeDock,railBox.top-24-rowHeight)
+          ?Math.min(beforeDock,railBox.top-rowGap-rowHeight)
           :Math.min(Math.max(afterSphere,beforeShortcuts),beforeDock);
         const relativeTop=Math.round(absoluteTop-stageBox.top)+'px';
         if(button.style.getPropertyValue('--sv-home-weather-top')!==relativeTop){
@@ -238,10 +255,10 @@
           const city=window.SAYVI_WEATHER?.getLocation?.()?.name||'Погода';
           mark.dataset.weatherKind='cloud';
           mark.innerHTML=weatherGlyph(2);
-          label.textContent=city+' · '+(forecastUnavailable?'Прогноз пока недоступен':'Обновляем прогноз');
+          showWeatherStatus(city,forecastUnavailable?'Прогноз пока недоступен':'Обновляем прогноз');
           showFace(false);
           button.title='Обновить погоду';
-          button.setAttribute('aria-label','Обновить прогноз погоды');
+          button.setAttribute('aria-label',city+', '+statusLabel.textContent+'. Обновить прогноз погоды');
           return;
         }
         mark.dataset.weatherKind=today.code===0?'sun':
@@ -249,13 +266,12 @@
           today.code>=71&&today.code<=77||today.code>=85&&today.code<=86?'snow':
           today.code>=95?'storm':today.code===45||today.code===48?'fog':'cloud';
         mark.innerHTML=weatherGlyph(today.code);
-        // One clean line on iPhone: the icon carries the condition visually.
-        // Full conditions remain available in accessibility text and the chat.
-        label.textContent=current.city+' · '+temperature(today.max)+' / '+temperature(today.min);
-        button.title='Нажмите для прогноза на неделю';
-        button.setAttribute('aria-label',
-          'Погода: '+current.city+', '+temperature(today.max)+' / '+temperature(today.min)+
-          ', '+condition(today.code)+'. Нажмите для прогноза на неделю');
+        // Keep the text readable for speech consumers, even when the city
+        // is truncated on screen. Both values are daily extremes.
+        cityLabel.textContent=current.city;
+        highLabel.textContent=temperature(today.max).replace('-','−');
+        lowLabel.textContent=temperature(today.min).replace('-','−');
+        label.replaceChildren(cityLabel,' ',highLabel,' ',lowLabel);
         renderWeekFace();
         // The seven-day face is explicit-only. Never rotate it in automatically.
         showFace(false);
@@ -317,7 +333,7 @@
           const today=current?.days[0];
           if(today){
             button.setAttribute('aria-label','Погода: '+current.city+', '+
-              temperature(today.max)+' / '+temperature(today.min)+
+              'максимум '+temperature(today.max)+', минимум '+temperature(today.min)+
               ', '+condition(today.code)+'. Нажмите для прогноза на неделю');
             button.title='Нажмите для прогноза на неделю';
           }

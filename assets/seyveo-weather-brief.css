@@ -38,10 +38,10 @@
  }
 }
 #homePage #svSayviHomeWeather .sv-sayvi-home-weather-mark{
-  width:19px;height:19px;
+  width:21px;height:21px;
 }
 #homePage #svSayviHomeWeather .sv-sayvi-home-weather-mark svg{
-  width:19px;height:19px;
+  width:21px;height:21px;
   stroke-width:1.65;
 }
 #homePage #svSayviHomeWeather .sv-sayvi-home-weather-mark[data-weather-kind="sun"]{
@@ -216,9 +216,51 @@
  align-items:center!important;justify-content:center!important;
 }
 #homePage #svSayviHomeWeather .sv-home-weather-today-face{
+ --sv-weather-city:#435754;
+ --sv-weather-high:#263c3a;
+ --sv-weather-low:#526665;
+ --sv-weather-accent:#216d68;
  display:flex;align-items:center;justify-content:center;
- gap:8px;white-space:nowrap;max-width:100%;
+ gap:7px;white-space:nowrap;max-width:100%;min-width:0;
+ font:450 14.5px/20px -apple-system,BlinkMacSystemFont,"SF Pro Text","SEYVEO Calendar",system-ui,sans-serif;
+ color:var(--sv-weather-city);letter-spacing:-.012em;
  animation:sv-home-weather-swap .35s ease-out both;
+}
+:root[data-theme="dark"] #homePage #svSayviHomeWeather .sv-home-weather-today-face{
+ --sv-weather-city:#d6e0df;
+ --sv-weather-high:#f0f7f5;
+ --sv-weather-low:#b0c4c0;
+ --sv-weather-accent:#90d9c9;
+}
+#svSayviHomeWeather .sv-home-weather-summary{
+ display:flex;align-items:baseline;gap:10px;min-width:0;
+}
+#svSayviHomeWeather .sv-home-weather-city,
+#svSayviHomeWeather .sv-home-weather-status{
+ overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+#svSayviHomeWeather .sv-home-weather-status{font-size:13px;flex-shrink:0;max-width:75%}
+#homePage #svSayviHomeWeather .sv-sayvi-home-weather-mark:is([data-weather-kind="cloud"],[data-weather-kind="fog"]){
+ color:var(--sv-weather-accent);
+}
+#svSayviHomeWeather :is(.sv-home-weather-high,.sv-home-weather-low){
+ display:inline-flex;align-items:center;flex:none;gap:2px;
+ font-size:15px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+}
+#svSayviHomeWeather .sv-home-weather-high{color:var(--sv-weather-high);font-weight:580;margin-left:4px}
+#svSayviHomeWeather .sv-home-weather-low{color:var(--sv-weather-low);font-weight:460}
+#svSayviHomeWeather :is(.sv-home-weather-high,.sv-home-weather-low)::before{
+ font-size:13px;font-weight:450;
+}
+#svSayviHomeWeather .sv-home-weather-high::before{content:"↑";color:var(--sv-weather-accent)}
+#svSayviHomeWeather .sv-home-weather-low::before{content:"↓"}
+@media(orientation:landscape) and (max-height:499px){
+ /* The compact landscape column is offset by up to 22vw. */
+ #homePage #svSayviHomeWeather:not([hidden]){max-width:max(286px,calc(56vw - 16px))}
+}
+@media(max-width:355px){
+ #svSayviHomeWeather .sv-home-weather-summary{gap:7px}
+ #svSayviHomeWeather .sv-home-weather-status{font-size:12px}
 }
 #homePage #svSayviHomeWeather .sv-home-weather-week-face{display:none}
 #homePage #svSayviHomeWeather.sv-home-weather-week-active .sv-home-weather-today-face{display:none}
