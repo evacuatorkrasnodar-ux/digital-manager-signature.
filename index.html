@@ -13076,8 +13076,8 @@ html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dismiss{margin
 </script>
 <style id="sv-standalone-agenda-dock">
 #svAgendaSearch{display:none}
-html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock#svAppDock{display:none!important;visibility:hidden!important}
-html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > #svAgendaSearch{display:grid!important;place-items:center;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));width:60px;height:60px;padding:0;border-radius:50%;border:1px solid #dce2e2;background:#f7f9f9;color:#536267;box-shadow:0 4px 14px #0000000a;z-index:1000}
+html:root body:has(:is(#tasksPage,#lifePage):not([hidden])) #svAppDock#svAppDock#svAppDock#svAppDock{display:none!important;visibility:hidden!important}
+html:root:not(.sv-global-search-open) body:has(:is(#tasksPage,#lifePage):not([hidden])) > #svAgendaSearch{display:grid!important;place-items:center;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));width:60px;height:60px;padding:0;border-radius:50%;border:1px solid #dce2e2;background:#f7f9f9;color:#536267;box-shadow:0 4px 14px #0000000a;z-index:1000}
 #svAgendaSearch svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 </style>
 <style>
@@ -13108,4 +13108,6 @@ html:root body #calendarViewModes#calendarViewModes#calendarViewModes > button[a
 </style><style id="sv-world-header-no-glass">
 html:root body #lifePage .life-heading,html:root body #lifePage .life-heading .sv-continuity-titlebar{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:0!important;border-radius:0!important}
 html:root body #lifePage .life-heading::before,html:root body #lifePage .life-heading::after,html:root body #lifePage .life-heading .sv-continuity-titlebar::before,html:root body #lifePage .life-heading .sv-continuity-titlebar::after{content:none!important}
+</style><style id="sv-world-search-only">
+html:root:not(.sv-global-search-open) body:has(#lifePage:not([hidden])) > #svAgendaSearch{box-sizing:border-box!important;height:44px!important;min-height:44px!important;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px))!important}
 </style></body></html>
