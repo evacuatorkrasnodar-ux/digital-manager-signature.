@@ -85,12 +85,14 @@ html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standa
 }
 
 @layer svReviewStatic{
-html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-actions button.lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"]:not([hidden]){
+html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-actions button.lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"]:not([hidden]),
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-sv-card-icon="sayvi"],[data-card-action="sayvi"]):not([hidden]){
  position:relative!important;
  border-color:rgba(33,109,104,.42)!important;
  background-image:none!important;
 }
-html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-actions button.lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"]:not([hidden])::after{
+html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-actions button.lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"]:not([hidden])::after,
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-sv-card-icon="sayvi"],[data-card-action="sayvi"]):not([hidden])::after{
  content:""!important;display:block!important;position:absolute!important;
  left:10%!important;right:10%!important;bottom:0!important;height:1.5px!important;
  background:linear-gradient(90deg,transparent,rgba(33,109,104,.85) 50%,transparent)!important;
