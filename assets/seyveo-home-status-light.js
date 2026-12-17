@@ -14,17 +14,31 @@
   home.prepend(line);
  }
  const words=Object.freeze({
-  online:'Сэйви · на связи',
-  listening:'Сэйви · слушает',
-  thinking:'Сэйви · думает',
-  speaking:'Сэйви · говорит',
-  offline:'Сэйви · нет связи'
+  online:'на связи',
+  listening:'слушает',
+  thinking:'думает',
+  speaking:'говорит',
+  offline:'нет связи'
  });
  const base=document.createElement('span');
  base.className='sv-home-status-letters';
- const light=document.createElement('span');
+ const name=document.createElement('span');
+ name.className='sv-home-status-name';
+ name.textContent='Сэйви';
+ const signal=document.createElement('span');
+ signal.className='sv-home-status-signal';
+ signal.setAttribute('aria-hidden','true');
+ for(let i=0;i<3;i++)signal.append(document.createElement('i'));
+ const caption=document.createElement('span');
+ caption.className='sv-home-status-caption';
+ base.append(name,' ',signal,caption);
+ // Identical typesetting for the silver light pass, without a second
+ // announcement or a second animated signal.
+ const light=base.cloneNode(true);
  light.className='sv-home-status-light-pass';
  light.setAttribute('aria-hidden','true');
+ light.querySelector('.sv-home-status-signal').remove();
+ const lightCaption=light.querySelector('.sv-home-status-caption');
  line.replaceChildren(base,light);
  line.setAttribute('role','status');
  line.setAttribute('aria-live','polite');
@@ -60,8 +74,8 @@
   const next=navigator.onLine===false?'offline':actualPhase;
   if(next!==state){
    state=next;
-   base.textContent=words[state];
-   light.textContent=words[state];
+   caption.textContent=words[state];
+   lightCaption.textContent=words[state];
    line.dataset.svSayviState=state;
    // Disconnection is a state change, not a decorative opportunity.
    if(state!=='offline')passLight(true);
