@@ -1,4 +1,11 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
+<script id="sv-calendar-route-first-paint">(()=>{const sync=()=>document.documentElement.classList.toggle('sv-calendar-route',location.hash==='#calendar');sync();window.addEventListener('hashchange',sync);window.addEventListener('popstate',sync);window.addEventListener('pageshow',sync)})();</script>
+<style id="sv-calendar-no-legacy-dock">
+@layer svCalendarDockGuard {
+html.sv-calendar-route body #svAppDock,html:root body:has(#calendarPage:not([hidden])) #svAppDock{display:none!important;visibility:hidden!important;pointer-events:none!important}
+}
+</style>
+
 <link rel="stylesheet" href="assets/seyveo-capsule-contrast.css?v=20261211-flat-selection-v4">
 <link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261216-home-speed-v68">
 <style id="svNoteRoundConfirmV1">
