@@ -5112,9 +5112,7 @@ function printNote(note){
   popup.opener=null;popup.document.open();
   popup.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>SEYVEO · Запись</title>'
    +'<style>body{font:16px/1.55 system-ui,sans-serif;color:#182033;max-width:740px;margin:40px auto;padding:14px}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}</style>'
-   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre><style>html:root body #svWorkTabs{display:none!important}</style>
-<script>document.getElementById("calendarSpaces")?.addEventListener("click",function(e){if(!e.target.closest("[data-calendar-space=business]"))return;e.preventDefault();e.stopImmediatePropagation();window.SEYVEO_UNIFIED_TASKS?.openBusiness?.("home");},true);</script>
-</body></html>');
+   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre></body></html>');
   popup.document.close();popup.focus();popup.print();
  }catch{
   try{popup.close()}catch{}
@@ -13056,4 +13054,6 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
 
 
 
+<style>html:root body #svWorkTabs{display:none!important}</style>
+<script>document.getElementById("calendarSpaces")?.addEventListener("click",function(e){if(!e.target.closest("[data-calendar-space=business]"))return;e.preventDefault();e.stopImmediatePropagation();window.SEYVEO_UNIFIED_TASKS?.openBusiness?.("home");},true);</script>
 </body></html>
