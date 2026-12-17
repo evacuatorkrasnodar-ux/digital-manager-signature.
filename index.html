@@ -13064,4 +13064,26 @@ html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dialog-body{pa
 html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dialog-head{grid-template-rows:44px auto!important;align-items:center!important;transform:none!important;translate:none!important}
 html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dismiss{margin:0!important;transform:none!important;translate:none!important}
 </style>
+<script>
+(function(){
+ const dialogs=['seyveoCompanyDialog','svCabinetDialog'];
+ let origin=null;
+ function capture(){
+ const shell=document.getElementById('svWorkShell');
+ if(shell?.dataset.active!=='business'||dialogs.some(id=>document.getElementById(id)?.open))return;
+ const host=Array.from(shell.children).find(el=>el.shadowRoot?.querySelector('.back'));
+ const r=host?.shadowRoot?.querySelector('.back')?.getBoundingClientRect();
+ if(r&&r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight)origin={left:r.left,top:r.top};
+ }
+ function sync(d){
+ if(!d.open||!origin)return;
+ const b=d.querySelector('.seyveo-passport-dialog-head .seyveo-dialog-close,.sv-cabinet-dialog-head .sv-cabinet-dismiss');
+ if(!b)return;
+ for(const [k,v] of Object.entries({position:'fixed',left:origin.left+'px',top:origin.top+'px',right:'auto',bottom:'auto',width:'44px',height:'44px',margin:'0',transform:'none',translate:'none','z-index':'20'}))b.style.setProperty(k,v,'important');
+ }
+ document.addEventListener('pointerdown',capture,true);
+ document.addEventListener('click',capture,true);
+ for(const id of dialogs){const d=document.getElementById(id);if(d)new MutationObserver(()=>{if(d.open)sync(d);else capture()}).observe(d,{attributes:true,attributeFilter:['open']});}
+})();
+</script>
 </body></html>
