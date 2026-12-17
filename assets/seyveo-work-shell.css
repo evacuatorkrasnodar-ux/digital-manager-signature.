@@ -1041,3 +1041,7 @@ html:root body #svWorkShell#svWorkShell[data-active="business"] #tasksPage #unif
  fill:none!important;stroke:currentColor!important;stroke-width:1.6!important;
  stroke-linecap:round!important;stroke-linejoin:round!important;
 }
+
+/* Independent cabinet: retire reserved space for the former tab strip. */
+html:root body #svWorkShell#svWorkShell[data-active="business"] #tasksPage #unifiedBusinessTasksView{padding-top:8px!important;scroll-padding-top:8px!important}
+html:root body #svWorkShell#svWorkShell[data-active="business"] #tasksPage #unifiedBusinessTasksView > #unifiedTasksTeamBoard{margin-block-start:0!important;padding-top:0!important}
