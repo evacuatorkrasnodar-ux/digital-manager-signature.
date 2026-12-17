@@ -13084,9 +13084,10 @@ html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dismiss{margin
 })();
 </script>
 <style id="sv-standalone-agenda-dock">
-html:root body:has(#tasksPage:not([hidden])) > #svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock){display:grid!important;grid-template-columns:minmax(0,1fr) 60px!important;pointer-events:none!important}
-html:root body:has(#tasksPage:not([hidden])) > #svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock)::before{display:none!important;content:none!important}
-html:root body:has(#tasksPage:not([hidden])) > #svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock) > :not(#navManage){display:none!important}
-html:root body:has(#tasksPage:not([hidden])) > #svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock) > #navManage{display:grid!important;grid-column:2!important;pointer-events:auto!important;justify-self:end!important}
+html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock:not(.seyveo-music-dock,.seyveo-browser-dock){display:block!important;position:fixed!important;left:auto!important;right:max(16px,env(safe-area-inset-right,0px))!important;bottom:max(8px,env(safe-area-inset-bottom,0px))!important;width:60px!important;min-width:60px!important;max-width:60px!important;height:60px!important;margin:0!important;padding:0!important;transform:none!important;pointer-events:none!important}
+html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock::before{display:none!important;content:none!important}
+html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock::after{left:0!important;right:0!important;width:60px!important}
+html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock > :not(#navManage){display:none!important;visibility:hidden!important;pointer-events:none!important}
+html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock > #navManage#navManage{display:grid!important;place-items:center!important;position:absolute!important;inset:0!important;width:60px!important;height:60px!important;margin:0!important;padding:0!important;transform:none!important;pointer-events:auto!important;z-index:5!important}
 </style>
 </body></html>
