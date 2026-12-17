@@ -13248,4 +13248,8 @@ html:root:not(.sv-global-search-open) body:has(#sayviSurfacePage[data-sv-subject
 html:root:not(.sv-global-search-open) body:has(#sayviSurfacePage[data-sv-subject="mail"]:not([hidden]):not([data-sv-mail-mode="editor"])) #svAppDock::before,
 html:root:not(.sv-global-search-open) body:has(#sayviSurfacePage[data-sv-subject="mail"]:not([hidden]):not([data-sv-mail-mode="editor"])) #svAppDock::after{display:none!important;content:none!important}
 html:root:not(.sv-global-search-open) body:has(#sayviSurfacePage[data-sv-subject="mail"]:not([hidden]):not([data-sv-mail-mode="editor"])) #svAppDock > #navManage{pointer-events:auto!important;position:fixed!important;right:max(16px,env(safe-area-inset-right,0px))!important;bottom:max(16px,env(safe-area-inset-bottom,0px))!important;left:auto!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:50%!important}
+</style><style id="sv-mail-polish-fix">
+html:root[data-theme][data-theme] body #sayviSurfacePage[data-sv-subject="mail"] .sv-mail-folder .sv-mail-folder-count,
+html:root[data-theme][data-theme] body #sayviSurfacePage[data-sv-subject="mail"] .sv-mail-letter .sv-mail-unread-dot{background:#216D68!important;background-color:#216D68!important;background-image:none!important}
+html:root[data-theme="light"][data-theme] body:has(#sayviSurfacePage[data-sv-subject="mail"]:not([hidden]):not([data-sv-mail-mode="editor"])) #svAppDock > #navManage{background:#f5f7f7!important;background-image:none!important;border:1px solid rgba(95,105,117,.18)!important;box-shadow:0 3px 12px rgba(35,47,51,.08)!important;opacity:1!important;z-index:2!important}
 </style></body></html>
