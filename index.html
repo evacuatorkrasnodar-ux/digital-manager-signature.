@@ -13089,6 +13089,13 @@ html:root body:has(#tasksPage:not([hidden])) #svAppDock#svAppDock#svAppDock#svAp
 html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > #svAgendaSearch{display:grid!important;place-items:center;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));width:60px;height:60px;padding:0;border-radius:50%;border:1px solid #dce2e2;background:#f7f9f9;color:#536267;box-shadow:0 4px 14px #0000000a;z-index:1000}
 #svAgendaSearch svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 </style>
+<style>
+#svAgendaCalendars{display:none}
+html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > #svAgendaCalendars{display:flex!important;align-items:center;justify-content:center;gap:10px;position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));height:60px;padding:0 20px;border-radius:999px;border:1px solid #dce2e2;background:#f7f9f9;color:#536267;box-shadow:0 4px 14px #0000000a;z-index:1000;font:inherit;font-weight:550}
+#svAgendaCalendars svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+</style>
+<button id="svAgendaCalendars" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Все календари</span></button>
+<script>document.getElementById('svAgendaCalendars').addEventListener('click',function(){document.querySelector('[data-calendar-space="calendar"]')?.click()});</script>
 <button id="svAgendaSearch" type="button" aria-label="Умный поиск SEYVEO"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/></svg></button>
 <script>document.getElementById('svAgendaSearch').addEventListener('click',function(){document.getElementById('navManage')?.click()});</script>
 </body></html>
