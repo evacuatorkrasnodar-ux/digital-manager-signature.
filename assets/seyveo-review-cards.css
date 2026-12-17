@@ -755,3 +755,17 @@ html:root body #svReviewRoom #seyveoLivingMoment .lm-field :is(.sv-sayvi-observa
  color:var(--sv-card-sayvi-accent,#216D68)!important;
  letter-spacing:0!important;font-weight:550!important;
 }
+
+/* Review polish: one Sayvi mark, quiet secondary actions, unified artwork. */
+html:root body #svReviewRoom #seyveoLivingMoment .sv-sayvi-observation :is(img.lm-sayvi-mark,img.sv-potok-symbol){
+ display:none!important;
+}
+html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions .lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"]:not([hidden]){
+ background:#EAF4F1!important;background-image:none!important;border-color:#D5E7E2!important;box-shadow:0 2px 6px rgba(33,109,104,.07)!important;
+}
+html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions .lm-polymer.sv-card-icon-button:is([data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]){
+ box-shadow:0 2px 5px rgba(35,47,51,.06)!important;
+}
+html:root body #svReviewRoom #seyveoLivingMoment :is(.lm-hero-art,.lm-inline-art) svg{
+ width:36px!important;height:36px!important;stroke-width:1.55!important;
+}
