@@ -13057,4 +13057,11 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
 <style>html:root body #svWorkTabs{display:none!important}</style>
 <script>document.getElementById("calendarSpaces")?.addEventListener("click",function(e){if(!e.target.closest("[data-calendar-space=business]"))return;e.preventDefault();e.stopImmediatePropagation();window.SEYVEO_UNIFIED_TASKS?.openBusiness?.("home");},true);</script>
 
+<style id="sv-business-stable-dialogs">
+html:root body dialog#svCabinetDialog#svCabinetDialog[open],html:root body dialog#seyveoCompanyDialog#seyveoCompanyDialog[open]{position:fixed!important;inset:0!important;margin:0!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important;box-sizing:border-box!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important;border-radius:0!important}
+html:root body dialog#svCabinetDialog#svCabinetDialog[open]{padding:0!important}
+html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dialog-body{padding-top:14px!important}
+html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dialog-head{grid-template-rows:44px auto!important;align-items:center!important;transform:none!important;translate:none!important}
+html:root body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-dismiss{margin:0!important;transform:none!important;translate:none!important}
+</style>
 </body></html>
