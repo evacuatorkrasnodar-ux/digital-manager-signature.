@@ -1,4 +1,25 @@
-/* The one-time handwritten greeting keeps its original light pass. */
+/* Persistent status stays above Home when the transient greeting fades. */
+:root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online{
+  position:fixed;
+  z-index:32;
+  left:50%;
+  top:calc(13px + env(safe-area-inset-top,0px));
+  transform:translateX(-50%);
+  max-width:calc(100vw - 40px);
+  white-space:nowrap;
+  pointer-events:none;
+  text-align:center;
+  font:540 12px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+  color:var(--secondary,#41484e);
+  -webkit-font-smoothing:antialiased;
+}
+:root.sv-sayvi-handoff-demo[data-theme="light"] #homePage .sv-sayvi-home-online{color:#3d444a}
+:root.sv-sayvi-handoff-demo[data-theme="dark"] #homePage .sv-sayvi-home-online{color:#dfe6ec}
+:root.sv-sayvi-handoff-demo #homePage #stage > .message #kicker{display:none!important}
+
+/* Keep the existing greeting light; the top status uses neutral silver ink. */
 :root.sv-sayvi-handoff-demo{
  --sv-home-letter-shine:linear-gradient(105deg,
   transparent 0%,transparent 35%,
@@ -12,6 +33,32 @@
   rgba(160,207,234,.2) 41%,rgba(189,228,250,.96) 47%,
   rgba(255,255,255,1) 50%,rgba(188,226,249,.96) 53%,
   rgba(160,207,234,.2) 59%,transparent 65%,transparent 100%);
+}
+:root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online{
+ isolation:isolate;
+}
+:root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online .sv-home-status-letters{
+ display:block;
+ white-space:nowrap;
+ color:inherit;
+}
+:root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online .sv-home-status-light-pass{
+ position:absolute;
+ inset:0;
+ display:block;
+ white-space:nowrap;
+ pointer-events:none;
+ color:transparent!important;
+ -webkit-text-fill-color:transparent!important;
+ background-image:var(--sv-home-letter-shine);
+ background-size:230% 100%;
+ background-position:100% 50%;
+ -webkit-background-clip:text;
+ background-clip:text;
+ opacity:0;
+}
+:root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online.sv-home-status-light-running .sv-home-status-light-pass{
+ animation:svHomeStatusLetterLight 1.65s cubic-bezier(.26,.06,.2,1) 1 both;
 }
 @keyframes svHomeStatusLetterLight{
  0%{background-position:100% 50%;opacity:0}
@@ -45,125 +92,50 @@
 :root.sv-cinema-greeting-active #homePage .sv-cinema-written-line--wish.sv-cinema-wish-light-running::after{
  animation:svHomeStatusLetterLight 1.65s cubic-bezier(.26,.06,.2,1) 1 both;
 }
+:root.sv-sayvi-handoff-demo[data-theme="light"] #homePage .sv-sayvi-home-online[data-sv-sayvi-state="thinking"]{color:#41474d}
+:root.sv-sayvi-handoff-demo[data-theme="light"] #homePage .sv-sayvi-home-online[data-sv-sayvi-state="speaking"]{color:#353a40}
+:root.sv-sayvi-handoff-demo[data-theme="light"] #homePage .sv-sayvi-home-online[data-sv-sayvi-state="offline"]{color:#A35755}
+:root.sv-sayvi-handoff-demo[data-theme="dark"] #homePage .sv-sayvi-home-online[data-sv-sayvi-state="thinking"]{color:#c9cdd2}
+:root.sv-sayvi-handoff-demo[data-theme="dark"] #homePage .sv-sayvi-home-online[data-sv-sayvi-state="speaking"]{color:#eef0f3}
+:root.sv-sayvi-handoff-demo[data-theme="dark"] #homePage .sv-sayvi-home-online[data-sv-sayvi-state="offline"]{color:#E2A39F}
+@media(prefers-reduced-motion:reduce){
+ :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online .sv-home-status-light-pass,
+ :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online.sv-home-status-light-running .sv-home-status-light-pass,
+ :root.sv-cinema-greeting-active #homePage .sv-cinema-written-line--wish::after,
+ :root.sv-cinema-greeting-active #homePage .sv-cinema-written-line--wish.sv-cinema-wish-light-running::after{
+  animation:none!important;
+  opacity:0!important;
+ }
+}
 
-/* One caption above the sphere. The name and signal stay still as the
-   spoken state changes. The transient greeting uses a separate layer. */
-:root.sv-sayvi-handoff-demo #homePage #stage > .message #kicker{display:none!important}
+@media (max-width:649px) and (pointer:coarse){
+ :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online{font-size:13px!important}
+}
+
+/* SEYVEO · silver status, no brand tint, no additional geometry. */
 :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online{
- --sv-status-name:#293b39;
- --sv-status-text:#50625f;
- --sv-status-signal:#367e70;
- --sv-status-offline:#915550;
- --sv-status-glint:linear-gradient(108deg,transparent 34%,rgba(151,159,165,.20) 44%,rgba(197,205,208,.42) 50%,rgba(151,159,165,.20) 56%,transparent 66%);
- position:fixed;
- top:calc(env(safe-area-inset-top,0px) + 14px);
- top:calc(env(safe-area-inset-top,0px) + clamp(8px,2dvh,22px));
- left:50%;
- transform:translateX(-50%);
- z-index:32;
- isolation:isolate;
- max-width:calc(100vw - 40px);
- pointer-events:none;white-space:nowrap;
- font:440 clamp(14px,1.08vw,16px)/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","SEYVEO Calendar",system-ui,sans-serif;
- -webkit-font-smoothing:antialiased;
- letter-spacing:-.012em;
- text-align:left;text-transform:none;
- color:var(--sv-status-text);
+ --sv-home-letter-shine:linear-gradient(105deg,transparent 30%,rgba(95,99,105,.14) 40%,rgba(151,155,161,.92) 47%,rgba(250,250,251,.98) 50%,rgba(151,155,161,.92) 53%,rgba(95,99,105,.14) 60%,transparent 70%);
 }
 :root.sv-sayvi-handoff-demo[data-theme="dark"] #homePage .sv-sayvi-home-online{
- --sv-status-name:#ecf4f2;
- --sv-status-text:#c1d0cd;
- --sv-status-signal:#84cdbb;
- --sv-status-offline:#f1afaa;
- --sv-status-glint:linear-gradient(108deg,transparent 34%,rgba(224,233,238,.32) 45%,#fff 50%,rgba(224,233,238,.32) 55%,transparent 66%);
+ --sv-home-letter-shine:linear-gradient(105deg,transparent 30%,rgba(175,178,183,.12) 40%,rgba(225,227,230,.9) 47%,#fff 50%,rgba(225,227,230,.9) 53%,rgba(175,178,183,.12) 60%,transparent 70%);
 }
-#homePage .sv-home-status-letters,
-#homePage .sv-home-status-light-pass{
- display:grid;
- grid-template-columns:max-content 1.55em 4.2em;
- align-items:center;
+:root.sv-sayvi-handoff-demo[data-theme="light"] #homePage .sv-sayvi-home-online[data-sv-sayvi-state="listening"]{color:#454b50}
+:root.sv-sayvi-handoff-demo[data-theme="dark"] #homePage .sv-sayvi-home-online[data-sv-sayvi-state="listening"]{color:#dfe1e4}
+:root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online[data-sv-sayvi-state="online"] .sv-home-status-letters{
+ animation:svStatusBreath 6s ease-in-out infinite;
 }
-#homePage .sv-home-status-name{
- font-weight:610;letter-spacing:-.02em;
+:root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online[data-sv-sayvi-state="listening"] .sv-home-status-letters{
+ animation:svStatusBreath 2s ease-in-out infinite;
 }
-#homePage .sv-home-status-letters .sv-home-status-name{color:var(--sv-status-name)}
-#homePage .sv-home-status-caption{grid-column:3}
-#homePage [data-sv-sayvi-state="offline"] .sv-home-status-letters .sv-home-status-caption{
- color:var(--sv-status-offline);
+:root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online[data-sv-sayvi-state="thinking"] .sv-home-status-light-pass{
+ animation:svStatusSilverLoop 2.8s ease-in-out infinite;
 }
-
-/* One small jade dot at rest. Three bars only while a voice event is
-   active. Their cadence expresses the mode, not microphone amplitude. */
-#homePage .sv-home-status-signal{
- grid-column:2;place-self:center;
- width:14px;height:14px;
- display:flex;align-items:center;justify-content:center;gap:2px;
- color:var(--sv-status-signal);
+:root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online[data-sv-sayvi-state="speaking"] .sv-home-status-letters{
+ animation:svStatusBreath 1.65s ease-in-out infinite;
 }
-#homePage .sv-home-status-signal i{
- display:none;width:2px;height:12px;border-radius:4px;
- background:currentColor;
-}
-#homePage [data-sv-sayvi-state="online"] .sv-home-status-signal::before,
-#homePage [data-sv-sayvi-state="offline"] .sv-home-status-signal::before{
- content:"";width:5px;height:5px;border-radius:50%;
- background:currentColor;
- animation:svStatusDot 5.6s ease-in-out infinite;
-}
-#homePage [data-sv-sayvi-state="offline"] .sv-home-status-signal::before{
- background:transparent;border:1px solid var(--sv-status-offline);
- animation:none;
-}
-#homePage :is([data-sv-sayvi-state="listening"],[data-sv-sayvi-state="speaking"]) .sv-home-status-signal i{
- display:block;
- transform:scaleY(.5);
- animation:svStatusVoice var(--sv-voice-beat,1.35s) ease-in-out infinite alternate;
-}
-#homePage .sv-home-status-signal i:nth-child(2){
- animation-delay:-.53s;transform:scaleY(.95);
-}
-#homePage .sv-home-status-signal i:nth-child(3){animation-delay:-.92s}
-#homePage [data-sv-sayvi-state="speaking"] .sv-home-status-signal{--sv-voice-beat:.63s}
-#homePage [data-sv-sayvi-state="thinking"] .sv-home-status-signal i{
- display:block;width:3px;height:3px;transform:none;
- animation-name:svStatusThought;animation-duration:1.55s;
- animation-timing-function:ease-in-out;animation-iteration-count:infinite;
-}
-@keyframes svStatusDot{0%,100%{opacity:1}50%{opacity:.68}}
-@keyframes svStatusVoice{0%{transform:scaleY(.28)}48%{transform:scaleY(1)}100%{transform:scaleY(.47)}}
-@keyframes svStatusThought{0%,100%{opacity:.45}48%{opacity:1}}
-
-/* The light travels over the letters only. Preserve legible base text
-   even when background clipping or animation isn't available. */
-#homePage .sv-home-status-light-pass{
- position:absolute;inset:0;
- pointer-events:none;
- color:transparent;
- -webkit-text-fill-color:transparent;
- opacity:0;
-}
-@supports ((background-clip:text) or (-webkit-background-clip:text)){
- #homePage .sv-home-status-light-pass{
-  background-image:var(--sv-status-glint);background-size:230% 100%;
-  -webkit-background-clip:text;background-clip:text;
- }
- #homePage .sv-home-status-light-running .sv-home-status-light-pass{
-  animation:svHomeStatusLetterLight 1.65s cubic-bezier(.26,.06,.2,1) 1 both;
- }
- #homePage [data-sv-sayvi-state="thinking"] .sv-home-status-light-pass{
-  animation:svHomeStatusLetterLight 2.8s ease-in-out infinite;
- }
-}
-@media (max-height:499px){
- :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online{
-  top:calc(env(safe-area-inset-top,0px) + 6px);font-size:13px;
- }
-}
+@keyframes svStatusBreath{0%,100%{opacity:1}50%{opacity:.76}}
+@keyframes svStatusSilverLoop{0%{background-position:100% 50%;opacity:0}18%,80%{opacity:1}100%{background-position:0% 50%;opacity:0}}
 @media(prefers-reduced-motion:reduce){
- #homePage .sv-home-status-signal i,
- #homePage .sv-home-status-signal::before,
- #homePage .sv-home-status-light-pass,
- :root.sv-cinema-greeting-active #homePage .sv-cinema-written-line--wish::after{
-  animation:none!important;
- }
+ :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online .sv-home-status-letters,
+ :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online .sv-home-status-light-pass{animation:none!important}
 }
