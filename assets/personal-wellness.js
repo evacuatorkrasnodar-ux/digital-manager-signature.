@@ -393,7 +393,7 @@ careDialog.insertBefore(careInfo,$('calendarSpaceTitleHeading').nextSibling);
 const carePrivacy=document.createElement('div');carePrivacy.id='pwCarePrivacyPanel';carePrivacy.hidden=true;
 carePrivacy.setAttribute('role','region');carePrivacy.setAttribute('aria-label','Конфиденциальность');
 $('svCareScroll').prepend(carePrivacy);
-function closeCareInfo(){carePrivacy.hidden=true;careInfo.setAttribute('aria-expanded','false');careDialog.classList.remove('pw-show-extra-records','pw-show-extra-overview')}
+function closeCareInfo(){carePrivacy.hidden=true;careDialog.classList.remove('pw-info-only');careInfo.setAttribute('aria-expanded','false');careDialog.classList.remove('pw-show-extra-records','pw-show-extra-overview')}
 careInfo.setAttribute('aria-label','SEYVEO на часах и конфиденциальность');
 careInfo.addEventListener('click',()=>{
  if(!carePrivacy.hidden){closeCareInfo();return}
@@ -408,8 +408,16 @@ careInfo.addEventListener('click',()=>{
  const availability=text('p','Поддержка умных часов готовится к выпуску');
  availability.style.cssText='font-size:11px;text-align:center;margin:8px 0 0';
  carePrivacy.replaceChildren(heading,description,face,availability,privacy);
- carePrivacy.hidden=false;careInfo.setAttribute('aria-expanded','true');$('svCareScroll').scrollTop=0;
+ carePrivacy.hidden=false;careDialog.classList.add('pw-info-only');careInfo.setAttribute('aria-expanded','true');$('svCareScroll').scrollTop=0;
 });
+const careInfoStyle=document.createElement('style');
+careInfoStyle.textContent=`
+html body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"][open]{border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important}
+html body dialog#calendarSpaceDialog[data-space="care"].pw-info-only #svCareScroll > :not(#pwCarePrivacyPanel){display:none!important}
+html body dialog#calendarSpaceDialog[data-space="care"].pw-info-only #pwCarePrivacyPanel{display:block!important;position:relative!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;padding:24px 20px!important;overflow:visible!important}
+html body dialog#calendarSpaceDialog[data-space="care"].pw-info-only #svCareScroll{padding-top:12px!important;overflow:auto!important}
+`;
+document.head.append(careInfoStyle);
 let noticeTimer=0;
 function notice(message){const el=$('pwStatus');clearTimeout(noticeTimer);el.textContent=message||'';if(message&&space==='care'&&!$('pwCare').classList.contains('is-focused'))noticeTimer=setTimeout(()=>{el.textContent=''},2600);}
 function save(mutator){
