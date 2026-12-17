@@ -2,7 +2,7 @@
    underlying editors, form validation, permissions, or private-data modes. */
 @font-face{font-family:CityInter;src:url(../fonts/InterVariable.woff2) format('woff2');font-weight:100 900;font-display:swap}
 @layer city2030 {
-.s30-brand,.s30-nav,.s30-top,.s30-art,.s30-agenda,.s30-speech,.s30-headline{display:none!important}
+.s30-brand,.s30-nav,.s30-top,.s30-art,.s30-agenda,.s30-speech,.s30-headline,.s30-quick-weather,.s30-return,.s30-city-target,.s30-glow{display:none!important}
 .s30{
  --ink30:#103732;--leaf30:#005943;--text30:#142928;--pearl30:#f8faf9;
  --wash30:radial-gradient(ellipse at 51% 37%,#fff 0%,#f6f9f8 39%,transparent 73%),linear-gradient(154deg,#eef2f1,#eef6f4 74%,#deefeb);
@@ -50,13 +50,14 @@ html.s30-home #homePage #stage{
  height:100%!important;max-height:none!important;min-height:0!important;transform:none!important;
  background:none!important;overflow:visible!important;pointer-events:auto!important;
 }
-html.s30 :is(.s30-brand,.s30-agenda,.s30-top button,.s30-nav button){
+html.s30 :is(.s30-brand,.s30-agenda,.s30-top button,.s30-nav button,.s30-quick-weather,.s30-return,.s30-city-target){
  appearance:none!important;all:unset!important;cursor:pointer!important;pointer-events:auto!important;
  box-sizing:border-box!important;line-height:1.2!important;touch-action:manipulation!important;
  font-family:var(--font30)!important;-webkit-tap-highlight-color:transparent;transition:opacity .2s,scale .2s;
 }
-html.s30 :is(.s30-brand,.s30-agenda,.s30-top button,.s30-nav button):focus-visible{outline:2px solid currentColor!important;outline-offset:3px!important}
-html.s30 :is(.s30-brand,.s30-agenda,.s30-top button,.s30-nav button):active{opacity:.64!important;scale:.96!important}
+html.s30 :is(button.s30-brand,.s30-agenda,.s30-top button,.s30-nav button,.s30-quick-weather,.s30-return,.s30-city-target):focus-visible{outline:2px solid currentColor!important;outline-offset:3px!important}
+html.s30 :is(button.s30-brand,.s30-agenda,.s30-top button,.s30-nav button,.s30-quick-weather,.s30-return):active{opacity:.64!important;scale:.96!important}
+html.s30 #stage .s30-brand{cursor:default!important;pointer-events:none!important}
 html:not(.s30-home) #homePage :is(.s30-brand,.s30-agenda),html:not(.s30-world) #lifePage .s30-brand{display:none!important}
 html.s30-home #stage .s30-brand, html.s30-world #lifePage .s30-brand{
  display:grid!important;grid-area:1/1!important;place-items:center!important;place-self:center!important;
@@ -164,7 +165,7 @@ html.s30 .s30-nav button{
 html.s30 .s30-nav>button{background:var(--pearl30)!important;box-shadow:var(--shade30)!important;border-radius:99px!important}
 .s30-nav svg{width:45%!important;height:45%!important;stroke-width:1.72}
 html.s30 .s30-nav .s30-fold{display:none!important}
-html.s30-home:is([data-s30-scene=song],[data-s30-scene=hello]) .s30-nav .s30-fold{display:grid!important;position:absolute!important;left:50%!important;transform:translateX(-50%)!important}
+html.s30-home[data-s30-scene=song] .s30-nav .s30-fold{display:grid!important;position:absolute!important;left:50%!important;transform:translateX(-50%)!important}
 /* World uses the original 15 controls with their access checks, long presses and history. */
 html.s30-world #lifePage{grid-template-rows:8.5% 11% 62% 18.5%!important;overflow-y:auto!important}
 .s30-world #lifePage>.life-heading{
@@ -449,4 +450,87 @@ html.s30 #pwHarmonyFlower:not(.is-intro):not(.is-live-face):not(.is-quick-open):
 html.s30 #sayviMusicPage[data-music-view=player] #sayviMusicStage .sv-now-fallback canvas{visibility:hidden!important}
 html.s30[data-signature-engine=r162-error] #assistantButton:not([hidden]){background:transparent url(../seyveo-watch/signature.webp) center/contain no-repeat!important}
 html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
+}
+@layer city2030 {
+ /* Home is the assistant. The city is an explicit, reversible weather view. */
+ html.s30 #stage :is(.s30-quick-weather,.s30-city-target,.s30-return){display:none!important}
+ html.s30-home[data-s30-scene=hello] #homePage #stage{
+  grid-template-rows:8.5% 10% 5.5% 38.5% 17.5% 8% 12%!important
+ }
+ html.s30-home[data-s30-scene=hello] #stage .s30-headline{
+  align-self:end!important;padding-bottom:calc(var(--room30)*.011)!important;
+  font-size:clamp(21px,min(7.05vw,var(--room30)*.036),36px)!important;
+ }
+ html.s30-home[data-s30-scene=hello] #stage .s30-quick-weather{
+  display:flex!important;grid-area:3/1!important;align-items:center!important;justify-content:center!important;
+  gap:.68em!important;max-width:90%!important;min-height:44px!important;z-index:4!important;
+  font:430 clamp(14px,min(4.3vw,var(--room30)*.022),22px)/1.2 var(--font30)!important;
+  color:var(--text30)!important;letter-spacing:-.02em!important;
+ }
+ .s30-quick-weather .s30-sky svg{width:1.55em;stroke-width:1.6}
+ .s30-quick-weather span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ .s30-quick-weather strong{font-weight:520;white-space:nowrap}
+ html.s30-home[data-s30-scene=hello] #stage #orbCluster{grid-area:4/1!important}
+ html.s30-home[data-s30-scene=hello] #stage .s30-agenda{
+  grid-area:5/1!important;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;
+  grid-template-rows:auto auto!important;column-gap:1em!important;row-gap:.22em!important;
+  width:72%!important;max-width:390px!important;min-height:48px!important;text-align:left!important;
+  font-size:clamp(15px,min(4.55vw,var(--room30)*.024),23px)!important;
+ }
+ html.s30-home[data-s30-scene=hello] .s30-agenda svg:first-child{grid-area:1/1/3/2;width:1.9em;height:1.9em}
+ html.s30-home[data-s30-scene=hello] .s30-agenda svg:last-child{grid-area:1/3/3/4;width:1.32em;height:1.32em}
+ html.s30-home[data-s30-scene=hello] .s30-agenda strong{
+  grid-area:1/2;align-self:end;font-weight:540;font-size:1em;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis
+ }
+ html.s30-home[data-s30-scene=hello] .s30-agenda span{
+  grid-area:2/2;align-self:start;display:block;padding:0;border:0;font-size:.84em;color:#586e69
+ }
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-return{
+  display:grid!important;place-items:center!important;grid-area:1/1!important;justify-self:start!important;
+  margin-left:3%!important;width:44px!important;height:44px!important;z-index:4!important;color:var(--leaf30)!important
+ }
+ .s30-return svg{width:23px;height:23px;transform:rotate(180deg)}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-city-target{
+  display:block!important;grid-area:1/1!important;position:relative!important;z-index:2!important;
+  width:min(78vw,calc(var(--room30)*.387))!important;aspect-ratio:1!important;border-radius:50%!important
+ }
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage #orbCluster #orb{
+  visibility:hidden!important;pointer-events:none!important
+ }
+ /* The shared Signature renderer measures its own visible canvas before painting.
+    Keep the cover until that specific canvas has its first frame. */
+ html.s30-home:is([data-s30-scene=hello],[data-s30-scene=listen]) #orbCluster #orb{
+  width:min(65vw,calc(var(--room30)*.329))!important;height:min(65vw,calc(var(--room30)*.329))!important;
+  clip-path:none!important;overflow:visible!important;
+ }
+ html.s30-home:is([data-s30-scene=hello],[data-s30-scene=listen]) #orb > canvas[data-seyveo-signature=home]{
+  display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;
+  position:absolute!important;inset:0!important;transform:none!important;pointer-events:none!important;
+ }
+ html.s30-home:is([data-s30-scene=hello],[data-s30-scene=listen]) #orbCluster:has(#orb>canvas[data-signature-painted]) .s30-art i{opacity:0!important;transition:none!important}
+ html.s30-home:is([data-s30-scene=hello],[data-s30-scene=listen]) #orbCluster:has(#orb>canvas[data-signature-painted]) .s30-art::after{
+  inset:auto auto auto 50%;top:calc(50% + min(29.5vw,var(--room30)*.149));width:61%;height:8%;border-radius:50%;transform:translate(-50%,-50%);
+  mix-blend-mode:normal;background:radial-gradient(ellipse,#0c493c45,transparent 69%);opacity:1;animation:none;
+ }
+ html.s30-home[data-s30-scene=listen] #orbCluster:has(#orb>canvas[data-signature-painted]) .s30-glow{
+  display:block!important;position:absolute;left:50%;top:50%;width:min(65vw,calc(var(--room30)*.329));aspect-ratio:1;
+  transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;
+  background:radial-gradient(closest-side,#46f0c4aa,transparent);box-shadow:0 12px 42px -10px #3cf1bc7d;
+ }
+ .s30-glow i{position:absolute;left:-18%;width:136%;height:24%;top:83%;border:1.5px solid #fff;
+  border-radius:50%;box-shadow:0 0 14px #4decbc88,inset 0 0 13px #66f8d1a1;animation:s30-pulse 2.8s linear infinite}
+ .s30-glow i:nth-child(2){animation-delay:-.93s}
+ .s30-glow i:nth-child(3){animation-delay:-1.86s}
+ @keyframes s30-pulse{0%{opacity:0;transform:scale(.3)}35%{opacity:.9}100%{opacity:0;transform:scale(1.13)}}
+ @media(max-height:520px) and (orientation:landscape){
+  html.s30-home[data-s30-scene=hello] #homePage #stage{grid-template-rows:14% 20% 14% 33% 19%!important}
+  html.s30-home[data-s30-scene=hello] #homePage #stage #orbCluster{grid-area:2/1/5/2!important}
+  html.s30-home[data-s30-scene=hello] #homePage #stage .s30-quick-weather{grid-area:3/2!important}
+  html.s30-home[data-s30-scene=hello] #homePage #stage .s30-agenda{grid-area:4/2!important;width:96%!important}
+  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=listen]) #homePage #orbCluster #orb,
+  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage .s30-city-target{
+   width:min(29vw,57vh)!important;height:min(29vw,57vh)!important
+  }
+ }
+ @media(prefers-reduced-motion:reduce){.s30-glow i{animation:none}.s30-glow i:nth-child(2){transform:scale(.76)}.s30-glow i:last-child{transform:scale(.52)}}
 }
