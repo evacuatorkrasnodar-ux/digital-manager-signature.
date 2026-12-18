@@ -107,7 +107,9 @@ function updateText(){
  const privateMode=discreet();
  title.textContent=privateMode?'Запланированное напоминание':String(current.item.title).trim().slice(0,140);
  const elapsed=Math.floor((Date.now()-current.when)/60000),where=current.item.source==='task'?'Мои дела':'календарь';
- copy.textContent=(minutes>0?'Через '+minutes+' мин':elapsed>0?'Начало '+elapsed+' мин назад':'Сейчас')+' · Откройте '+where+', чтобы '+(privateMode?'узнать подробности.':'посмотреть планы.');
+ const when=minutes>0?'Через '+minutes+' мин':elapsed>0?'Начало '+elapsed+' мин назад':'Сейчас';
+ title.dataset.when=when;
+ copy.textContent=when+' · Откройте '+where+', чтобы '+(privateMode?'узнать подробности.':'посмотреть планы.');
 }
 function show(next){
  current=next;

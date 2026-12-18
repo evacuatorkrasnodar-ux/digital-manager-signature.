@@ -272,7 +272,9 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   if(!radialRequested&&!radialClosing&&(!session||(!window.SEYVEO_MUSIC_CONNECT?.targetState?.()&&audio.ended))){if(radial)radialClose(true);hide();return;}
   if(cluster?.hasAttribute('data-home-care')||document.querySelector('dialog[open]:not(#svSharedAudioOutput)')){if(radial)radialClose(true);hide();return;}
   if((!sphereMode&&!radialRequested&&!radialClosing)||root.classList.contains('sv-home-empty-arriving')||root.classList.contains('sv-home-empty-route-exit')||root.classList.contains('sv-home-weather-preview')){if(radial)radialClose(true);hide();return;}
-  // A manual open works even before a track is loaded; auto-open still follows playback.
+  // In the city layout the note in the dock restores the player on demand.
+  // Never cover the user's weather or shortcuts when a background track changes.
+  if(root.classList.contains('s30-home')&&!radialRequested&&!radial){hide();return;}
   if(!radial&&!radialDismissed&&(radialRequested||((musicState?.trackIndex??-1)>=0&&(!root.classList.contains('s30-home')||live))))radialOpen();
   // An explicit shortcut dismissal hides all Home player controls, not playback.
   if(!radial&&radialDismissed){hide();return;}

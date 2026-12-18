@@ -174,9 +174,9 @@ function refreshAutomaticFavorites(){
  if(changed){save(STORAGE,preference);renderItems();show();}
 }
 let longTimer=0,suppressClick=false,holding=false,editing=false,ignoreOutsideUntil=0;
-// In the new Home layout only the two weather scenes reserve room for shortcuts.
+// The two city scenes and Home share one editable list and one preference.
 function allowsShortcuts(){
- return !root.classList.contains('s30-home')||['day','night'].includes(root.dataset.s30Scene);
+ return !root.classList.contains('s30-home')||['hello','day','night'].includes(root.dataset.s30Scene);
 }
 function persist(){
  preference.custom=true;save(STORAGE,preference);queueSharedHome();
@@ -485,7 +485,6 @@ for(const type of ['pointerup','pointercancel','pointerleave']){
 }
 home.addEventListener('click',e=>{
  if(!editing||document.getElementById('svHomeFavoritesEditor')||e.target.closest('#svHomeFavorites'))return;
- if(e.target.closest('.s30-return')){exitEdit();return;}
  e.preventDefault();e.stopImmediatePropagation();
  if(Date.now()>=ignoreOutsideUntil)exitEdit();
 },true);

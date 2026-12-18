@@ -80,7 +80,8 @@
  }
  function position(){
   if(!panel||!activeAnchor||!activeAnchor.isConnected){close(true);return;}
-  const rect=activeAnchor.getBoundingClientRect();
+  const align=activeAnchor.closest('.s30-outlook')?document.querySelector('#stage .s30-top'):null;
+  const rect=(align||activeAnchor).getBoundingClientRect();
   const bounds=panel.getBoundingClientRect();
   const viewport=window.visualViewport;
   const viewTop=viewport?.offsetTop||0;
@@ -93,7 +94,7 @@
   /* Home: anchor the full card directly above the weekly weather row.
      Do not move the sphere, shortcuts or dock. */
   let y;
-  if(homeMode&&activeAnchor.classList.contains('s30-weather')){
+  if(homeMode&&(align||activeAnchor.classList.contains('s30-weather'))){
    // The compact city layout puts weather at the top. Keep the forecast
    // below its trigger and above the bottom controls, including safe insets.
    const nav=document.querySelector('.s30-nav')?.getBoundingClientRect();
@@ -302,7 +303,8 @@
    const tempLine=add('sv-weather-peek-high',temp(current?Number(hour.hourTemp):day.max),main,'strong');
    tempLine.title=current?'Прогноз на текущий час':'Максимальная температура за день';
    const info=document.createElement('div');info.className='sv-weather-peek-info';
-   add('sv-weather-peek-city',city,info,'strong');
+   const dayLabel=anchor.closest('.s30-outlook')?anchor.dataset.dayLabel:'';
+   add('sv-weather-peek-city',dayLabel||city,info,'strong');
    add('sv-weather-peek-condition',current?condition(code):'За день: '+condition(day.code).toLocaleLowerCase('ru-RU'),info);
    add('sv-weather-peek-low',hour?'Макс. '+temp(day.max)+'   Мин. '+temp(day.min):'↑ '+temp(day.max)+'   ↓ '+temp(day.min),info);
    addWind(info,date,src);
@@ -320,11 +322,13 @@
    add('sv-weather-peek-geo-scale','Kp · 0–9',heading);
    geo.append(heading);
    const meters=document.createElement('div');meters.className='sv-weather-peek-geo-grid';
+   const today=moscowDate(),tomorrow=nextDate(today,1);
+   const from=dayLabel?today:date;
    for(let index=0;index<3;index++){
-    const key=nextDate(date,index),reading=src?.getGeomagnetic?.(key);
+    const key=nextDate(from,index),reading=src?.getGeomagnetic?.(key);
     const kp=Number.isFinite(reading?.kp)?reading.kp:null;
     const level=kp===null?'unknown':kp>=5?'storm':kp>=4?'active':'quiet';
-    const name=index===0?'Сегодня':index===1?'Завтра':weekday(key);
+    const name=key===today?'Сегодня':key===tomorrow?'Завтра':weekday(key);
     const status=kp===null?'нет прогноза':kp>=5?'геомагнитная буря':
      kp>=4?'повышенная активность':'спокойная активность';
     const item=document.createElement('div');

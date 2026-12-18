@@ -668,6 +668,7 @@
     return true;
   };
   window.SEYVEO_WEATHER_BRIEF=Object.freeze({
+    getBrief,weatherGlyph,condition,
     // The existing validated forecast, for Sayvi's occasional Home thought.
     musicHomeText:()=>{
       const brief=getBrief(),day=brief?.days[0];

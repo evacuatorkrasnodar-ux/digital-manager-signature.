@@ -169,6 +169,13 @@
  // Once per page session: greet, reveal the original weather row, then
  // enable the existing quiet suggestions. No changes to the R162 scene.
  let greetingTimer=0,greetingFadeTimer=0,greetingStarted=false;
+ const welcomeKey='seyveo.home.daypart.shown.v1';
+ try{
+  if(sessionStorage.getItem(welcomeKey)==='1'){
+   greetingStarted=true;
+   root.classList.add('sv-home-greeting-expired','sv-home-weather-available');
+  }
+ }catch{}
  function finishGreeting(){
   if(root.classList.contains('sv-home-greeting-expired'))return;
   clearTimeout(greetingTimer);greetingTimer=0;
@@ -189,6 +196,7 @@
    !root.classList.contains('sv-home-empty-arrived')||
    root.classList.contains('sv-home-launch-pending'))return;
   greetingStarted=true;
+  try{sessionStorage.setItem(welcomeKey,'1')}catch{}
   queueGreetingPosition();
   greetingTimer=setTimeout(finishGreeting,3500);
  }
@@ -206,17 +214,16 @@
  // Short, calm invitations; keep future capabilities explicitly future.
  const ideas=[
   'Говори своими словами. Особые команды не нужны.',
-  'Оставим больше времени для того, что любишь.',
+  'Свет от Солнца идёт до Земли около восьми минут.',
   invitation('Как насчёт музыки?','music','Музыка','🎵'),
   invitation('Хочешь дать волю воображению?','drawing','Порисовать','🎨'),
   invitation('Много дел? Начнём с самого важного.','tasks','Мои дела','✅'),
   invitation('Нужна помощь с документами?','documents','Документы','📄'),
   invitation('Есть планы? Запишем их в календарь.','calendar','Календарь','📅'),
   'Мне важно то, что важно тебе.',
-  'Технологии должны делать жизнь проще.',
+  'На Луне тоже бывают землетрясения. Их называют лунотрясениями.',
   'Я учусь помогать и не отвлекать.',
-  'В будущем смогу помогать с подготовкой документов к подписи.',
-  'В будущем смогу брать больше дел на себя. С твоего согласия.',
+  'О чём напомнить ближе к вечеру?',
   'Знаешь, у осьминога три сердца.',
   invitation('Хочешь просто поговорить?','chat','Поговорить','💬'),
   invitation('Появилась идея? Сохраним её.','notes','Блокнот','📝'),
@@ -291,6 +298,7 @@
   (!location.hash||location.hash==='#home')&&
   !document.documentElement.classList.contains('seyveo-conversation');
  const quietHome=()=>ready&&homeVisible()&&!voicePhase&&
+  (!root.classList.contains('s30-home')||root.dataset.s30Scene==='hello')&&
   !root.classList.contains('sv-home-launch-pending')&&
   root.classList.contains('sv-home-greeting-expired')&&
   root.classList.contains('sv-home-empty-sphere')&&
@@ -305,6 +313,7 @@
   !document.querySelector('dialog[open]')&&
   !document.activeElement?.matches?.('input,textarea,[contenteditable="true"]');
  const canDisplayReply=()=>ready&&homeVisible()&&
+  (!root.classList.contains('s30-home')||root.dataset.s30Scene==='hello')&&
   root.classList.contains('sv-home-empty-sphere')&&
   root.classList.contains('sv-home-empty-arrived')&&
   !root.classList.contains('sv-broadcast-sheet-open')&&
@@ -457,8 +466,24 @@
  }
  function typeIdle(sequence){
   if(sequence!==idleSequence||!idleHint||!quietHome())return;
-  // Calm editorial reveal: show the whole thought at once.
+  if(root.classList.contains('s30-home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const letters=Array.from(idleHint);
+   let count=0;
+   const step=()=>{
+    if(sequence!==idleSequence||!idleHint||!quietHome())return;
+    count+=Math.max(1,Math.ceil(letters.length/64));
+    idleTyped=letters.slice(0,count).join('');
+    typed.textContent=idleTyped;
+    if(count<letters.length){idleTypeTimer=setTimeout(step,38);return;}
+    idleTypeTimer=0;
+    revealIdle(sequence);
+   };
+   step();return;
+  }
   idleTyped=idleHint;
+  revealIdle(sequence);
+ }
+ function revealIdle(sequence){
   idleTyping=false;
   update();
   idleHideTimer=setTimeout(()=>finishIdle(sequence),idleAction?HINT_HOLD_MS+6500:HINT_HOLD_MS);
@@ -581,6 +606,10 @@
   update();
  }
  document.addEventListener('seyveo:assistant-presence',onPresence);
+ document.addEventListener('seyveo:sayvi-notice',event=>{
+  if(!quietHome()||!root.classList.contains('s30-home')||window.SEYVEO_DISCREET_MODE)return;
+  if(typeof event.detail?.message==='string')showMiniReply(event.detail.message);
+ });
  document.addEventListener('seyveo:music-state',()=>{if(idleMusicWeather&&!window.SEYVEO_MUSIC?.state?.().playing)dropIdle()});
  for(const name of ['seyveo:life-events-changed','seyveo:tasks-changed',
   'seyveo:home-recommendation-changed','seyveo:fan-workshop-changed']){
@@ -629,6 +658,7 @@
  window.addEventListener('seyveo:route-changed',startGreeting);
  document.addEventListener('visibilitychange',startGreeting);
  window.addEventListener('seyveo:home-idle-prompt',()=>{if(greetingStarted)finishGreeting()});
+ window.addEventListener('seyveo:home-forecast-shown',()=>{dropIdle();if(greetingStarted)finishGreeting()});
  window.setTimeout(()=>{ready=true;startGreeting();update()},HELLO_MS);
  startGreeting();
  // The existing voice recognizer can ask to display a short answer without

@@ -28,7 +28,8 @@
   moon:'<path d="M20.9 14.7A9.3 9.3 0 0 1 9.3 3.1a9.3 9.3 0 1 0 11.6 11.6Z"/>',
   sun:'<circle cx="12" cy="12" r="5.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2m0-15.6-2.2 2.2M6.4 17.6l-2.2 2.2"/>',
   cloud:'<path d="M6 17.8h12a4 4 0 1 0-.2-8A6 6 0 0 0 6.2 9a4.4 4.4 0 0 0-.2 8.8Z"/>',
-  next:'<path d="m9 5 7 7-7 7"/>', close:'<path d="m5 5 14 14m0-14L5 19"/>'
+  next:'<path d="m9 5 7 7-7 7"/>', close:'<path d="m5 5 14 14m0-14L5 19"/>',
+  stop:'<rect x="4" y="4" width="16" height="16" rx="3.5" fill="currentColor" stroke="none"/>'
  };
  const svg = name => '<svg class="s30-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+glyph[name]+'</svg>';
  function make(parent,tag,cls,markup) {
@@ -48,35 +49,68 @@
   if(label&&key==='smart-home')label.textContent='Дом';
   if(label&&key==='tasks')label.textContent='Дела';
  }
- make(stage,'div','s30-brand','SEYVEO');
  const worldBrand=make(world,'button','s30-brand','SEYVEO');
  worldBrand.setAttribute('aria-label','SEYVEO · Главная');
  worldBrand.onclick=()=> $('lifeBack').click();
  const heading=make(stage,'div','s30-top','<button id="s30-clock" type="button"></button><button type="button" class="s30-weather" aria-label="Прогноз погоды"><span class="s30-sky"></span><span class="s30-forecast"><span></span><span></span></span></button>');
  const clock=$('s30-clock'), weather=heading.lastElementChild;
  const compactWeather=make(stage,'button','s30-quick-weather','<span class="s30-sky"></span><span></span><strong></strong>');
- const back=make(stage,'button','s30-return',svg('next'));
- back.setAttribute('aria-label','Вернуться к Сэйви');
+ const back=make(stage,'button','s30-weather-back','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4 7.5 12l8 8"/></svg>');
+ back.setAttribute('aria-label','Закрыть погоду');
+ back.onclick=()=>closeWeather();
+ const outlook=make(stage,'div','s30-outlook');
+ outlook.setAttribute('role','group');
+ outlook.setAttribute('aria-label','Прогноз на три дня');
+ const daily=['Сегодня','Завтра','Послезавтра'].map(label=>{
+  const button=make(outlook,'button','s30-day-detail','<span></span><i></i><strong></strong><small></small>');
+  button.firstElementChild.textContent=label;
+  button.dataset.dayLabel=label;
+  button.onclick=()=>window.SEYVEO_WEATHER_PEEK?.open({anchor:button,date:button.dataset.date,origin:'home'});
+  return button;
+ });
  const message=make(stage,'div','s30-headline');
- const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-listen"></i><i class="s30-song"></i>');
+ const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i>');
  art.setAttribute('aria-hidden','true');
  const cityButton=make(cluster,'button','s30-city-target');
  cityButton.setAttribute('aria-label','Подробный прогноз погоды');
  const glow=make(cluster,'span','s30-glow','<i></i><i></i><i></i>');
  glow.setAttribute('aria-hidden','true');
  const line=make(stage,'button','s30-agenda',svg('calendar')+'<strong></strong><span></span>'+svg('next'));
- make(stage,'div','s30-speech','<span aria-hidden="true">'+Array.from({length:23},(_,i)=>'<i style="--delay:-'+((i*97)%650)+'ms;--amplitude:'+(.12+.88*Math.pow(Math.sin(i*Math.PI/22),3))+ '"></i>').join('')+'</span>');
+ const wave='<span class="s30-speech" aria-hidden="true">'+Array.from({length:15},(_,i)=>
+  '<i style="--delay:-'+((i*143)%760)+'ms;--amplitude:'+(.17+.82*Math.pow(Math.sin(i*Math.PI/14),2))+ '"></i>').join('')+'</span>';
  const nav=make(document.body,'nav','s30-nav','<div><button type="button">'+svg('grid')+'</button><button type="button" aria-label="Управление">'+svg('settings')+'</button></div><button type="button" aria-label="Свернуть" class="s30-fold">'+svg('close')+'</button><button type="button" aria-label="Поиск">'+svg('search')+'</button>');
  nav.setAttribute('aria-label','Навигация SEYVEO');
  const [grid,settings,fold,search]=nav.querySelectorAll('button');
+ const mini=make(nav,'button','s30-mini','<img src="assets/seyveo-watch/signature.webp" alt="">');
+ mini.setAttribute('aria-label','Говорить с Сэйви');
+ mini.onclick=()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.();
+ const audio=$('sayviMusicAudio');
  const link = name => {location.hash=name};
  grid.onclick=()=>world.hidden?$('navPicture').click():$('lifeBack').click();
  settings.onclick=()=>$('navControl').click();
  search.onclick=()=>{if(!window.SEYVEO_GLOBAL_SEARCH?.open({source:search}))$('navManage').click()};
  function read(key){try{return localStorage.getItem(key)}catch{return null}}
  function write(key,v){try{localStorage.setItem(key,v)}catch{}}
+ const discreet=()=>window.SEYVEO_DISCREET_MODE===true||read('seyveo-discreet-mode-v1')==='on';
  const visibility='seyveo-home-agenda-visible-v1', setting=$('svHomeAgendaSwitch');
- let weatherOpen=false, mode='', date='', stationDay='', nextEntry=null, timeOverride=null;
+ let weatherOpen=false, mode='', date='', stationDay='', upcoming=[],entryIndex=-1,agendaTimer=0, timeOverride=null;
+ let weatherTimer=0,weatherDeadline=0,playingVoice=false;
+ const WEATHER_TIMEOUT=30000;
+ function extendWeather(){
+  if(!weatherOpen)return;
+  clearTimeout(weatherTimer);
+  if(root.hasAttribute('data-s30-voice')){weatherDeadline=Infinity;return}
+  weatherDeadline=Date.now()+WEATHER_TIMEOUT;
+  weatherTimer=setTimeout(()=>closeWeather(false),WEATHER_TIMEOUT);
+ }
+ for(const event of ['pointerdown','keydown','wheel']){
+  document.addEventListener(event,extendWeather,{capture:true,passive:true});
+ }
+ function endWeather(){
+  clearTimeout(weatherTimer);weatherTimer=0;
+  weatherOpen=false;weatherDeadline=0;
+  if(root.classList.contains('sv-home-weather-preview'))window.SEYVEO_WEATHER_PEEK?.close();
+ }
  const pad=n=>String(n).padStart(2,'0');
  const iso=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
  const words=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'});
@@ -86,35 +120,61 @@
   const hour=new Date().getHours();
   return timeOverride??(hour>=22||hour<6);
  }
+ const displayTemp=n=>String(Math.round(n)).replace('-','−')+'°';
+ function renderOutlook(){
+  const service=window.SEYVEO_WEATHER_BRIEF;
+  const brief=service?.getBrief?.();
+  const start=Date.parse(stationDay+'T12:00:00Z');
+  daily.forEach((button,index)=>{
+   const dayKey=new Date(start+index*86400000).toISOString().slice(0,10);
+   const item=brief?.days.find(row=>row.date===dayKey);
+   const [,picture,high,low]=button.children;
+   button.dataset.date=dayKey;
+   button.disabled=!item;
+   const icon=item?String(item.code):'';
+   if(picture.dataset.code!==icon){
+    picture.dataset.code=icon;
+    picture.innerHTML=item?service.weatherGlyph(item.code):'';
+   }
+   high.textContent=item?displayTemp(item.max):'—';
+   low.textContent=item?displayTemp(item.min):'';
+   const summary=item?service.condition(item.code)+', максимум '+high.textContent+', минимум '+low.textContent:'нет данных';
+   button.setAttribute('aria-label',button.dataset.dayLabel+', '+summary);
+  });
+ }
  function forecast(now){
   const source=window.SAYVI_WEATHER;
-  const stamp=moscow.format(now).replace(' ','T');
-  stationDay=stamp.slice(0,10);
+  const parts=Object.fromEntries(moscow.formatToParts(now).map(p=>[p.type,p.value]));
+  stationDay=[parts.year,parts.month,parts.day].join('-');
   const day=source?.getForecast?.(stationDay), hours=source?.getStationData?.()?.hourly;
-  const i=hours?.time?.indexOf(stamp.slice(0,13)+':00')??-1;
+  const i=hours?.time?.indexOf(stationDay+'T'+parts.hour+':00')??-1;
   const temp=i>=0?hours?.temperature_2m?.[i]:null;
   const code=(i>=0?hours?.weather_code?.[i]:null)??day?.code;
   const description=code===0?'Ясно':code<=3?'Облачно':code<=48?'Туман':code<=67?'Дождь':code<=77?'Снег':code<=82?'Ливень':code<=86?'Снег':code>=95?'Гроза':'';
-  const displayTemp=n=>String(Math.round(n)).replace('-','−')+'°';
   const text=Number.isFinite(temp)?displayTemp(temp)+' '+description:day?displayTemp(day.max)+' / '+displayTemp(day.min):'Прогноз';
   const city=source?.getLocation?.()?.name||'Погода';
   const sky=weather.firstElementChild, label=weather.lastElementChild;
-  const kind=code===0?(isNight()?'moon':'sun'):'cloud';
-  if(sky.dataset.icon!==kind){sky.innerHTML=svg(kind);sky.dataset.icon=kind}
+  const detailed=code>3&&window.SEYVEO_WEATHER_BRIEF?.weatherGlyph;
+  const kind=detailed?String(code):code===0?(isNight()?'moon':'sun'):'cloud';
+  if(sky.dataset.icon!==kind){sky.innerHTML=detailed?detailed(code):svg(kind);sky.dataset.icon=kind}
   label.firstChild.textContent=city;label.lastChild.textContent=text;
   weather.dataset.hourTemp=Number.isFinite(temp)?String(temp):'';
   weather.dataset.hourCode=Number.isFinite(code)?String(code):'';
   weather.setAttribute('aria-label',city+', '+text+'. Открыть прогноз');
   const smallSky=compactWeather.firstElementChild;
-  if(smallSky.dataset.icon!==kind){smallSky.innerHTML=svg(kind);smallSky.dataset.icon=kind}
+  if(smallSky.dataset.icon!==kind){smallSky.replaceChildren(sky.firstElementChild.cloneNode(true));smallSky.dataset.icon=kind}
   compactWeather.children[1].textContent=city;
   compactWeather.lastElementChild.textContent=Number.isFinite(temp)?displayTemp(temp):day?displayTemp(day.max)+' / '+displayTemp(day.min):'';
   compactWeather.setAttribute('aria-label','Открыть погоду · '+city+', '+text);
+  if(weatherOpen)renderOutlook();
  }
  compactWeather.onclick=()=>{
   const keyboard=compactWeather.matches(':focus-visible');
   weatherOpen=true;
+  window.dispatchEvent(new Event('seyveo:home-forecast-shown'));
   refresh();
+  extendWeather();
+  if(daily.some(button=>button.disabled))window.SAYVI_WEATHER?.refresh?.();
   if(keyboard)back.focus({preventScroll:true});
  };
  weather.onclick=cityButton.onclick=()=>window.SEYVEO_WEATHER_PEEK?.open({anchor:weather,date:stationDay,origin:'home'});
@@ -122,20 +182,38 @@
   const enabled=read(visibility)!=='0';
   if(setting)setting.checked=enabled;
   const time=pad(now.getHours())+':'+pad(now.getMinutes());
-  const rows=enabled&&!window.SEYVEO_DISCREET_MODE?window.SEYVEO_CALENDAR_PICKER_DATA?.voiceSchedule?.():[];
+  const rows=enabled&&!discreet()?window.SEYVEO_CALENDAR_PICKER_DATA?.voiceSchedule?.():[];
   let later={};try{later=JSON.parse(read('seyveo-home-task-later-v1'))||{}}catch{}
-  nextEntry=(rows||[]).filter(e=>e.date===date&&!e.privateBusy&&e.time>=time&&!(later[e.id]>now.getTime())&&!(later['task:'+e.id]>now.getTime()))
-    .sort((a,b)=>a.time.localeCompare(b.time))[0];
+  upcoming=(rows||[]).filter(e=>e.date===date&&!e.privateBusy&&(!e.time||e.time>=time)&&!(later[e.id]>now.getTime())&&!(later['task:'+e.id]>now.getTime()))
+    .sort((a,b)=>(a.time||'24:00').localeCompare(b.time||'24:00'));
   renderAgenda(now);
  }
+ let showingEvent=false;
  function renderAgenda(now){
-  const hello=mode==='hello';
-  const title=nextEntry?.title||'Календарь';
-  const sub=nextEntry?'Сегодня, '+nextEntry.time:weekday.format(now);
-  line.querySelector('strong').textContent=nextEntry?(hello?title:nextEntry.time):words.format(now);
-  line.querySelector('span').textContent=hello?sub:nextEntry?title:weekday.format(now);
-  line.title=nextEntry?nextEntry.time+' · '+title:'Открыть календарь';
-  line.setAttribute('aria-label',line.title);
+  const visible=mode==='hello'&&root.classList.contains('s30-home')&&!document.hidden;
+  if(!visible||!upcoming.length||discreet()){
+   clearTimeout(agendaTimer);agendaTimer=0;entryIndex=-1;showingEvent=false;
+  }
+  const item=showingEvent?upcoming[entryIndex]:null;
+  const time=item?(item.time||'Сегодня'):words.format(now);
+  const title=item?item.title:weekday.format(now);
+  const label=item?time+' · '+title:'Открыть календарь';
+  if(line.title!==label||line.querySelector('strong').textContent!==time){
+   line.querySelector('strong').textContent=time;
+   line.querySelector('span').textContent=title;
+   line.title=label;
+   line.setAttribute('aria-label',label);
+   if(visible&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    line.animate?.([{opacity:.18,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:380,easing:'ease-out'});
+  }
+  if(visible&&upcoming.length&&!agendaTimer&&!discreet()){
+   agendaTimer=setTimeout(()=>{
+    agendaTimer=0;
+    showingEvent=!showingEvent;
+    if(showingEvent)entryIndex=(entryIndex+1)%upcoming.length;
+    agenda(new Date());
+   },item?6000:16000);
+  }
  }
  if(setting)setting.addEventListener('change',()=>{write(visibility,setting.checked?'1':'0');agenda(new Date())});
  line.onclick=()=>{
@@ -155,29 +233,42 @@
   forecast(now);agenda(now);sync();
  }
  const greeting=()=>{
-  const h=new Date().getHours(), profile=window.SEYVEO_BROADCAST?.getProfile?.();
-  const name=!window.SEYVEO_DISCREET_MODE&&typeof profile?.name==='string'?profile.name.trim().split(/\s+/)[0]:'';
-  return (h<6?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер')+(name?', '+name:'');
+  if(root.classList.contains('sv-home-greeting-expired'))return '';
+  const h=new Date().getHours();
+  return h<6?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
  };
- function closeWeather(){
+ function closeWeather(returnFocus=true){
   if(!weatherOpen)return;
-  weatherOpen=false;
-  if(root.classList.contains('sv-home-weather-preview'))window.SEYVEO_WEATHER_PEEK?.close();
+  endWeather();
   refresh();
-  compactWeather.focus({preventScroll:true});
+  if(returnFocus)compactWeather.focus({preventScroll:true});
  }
- back.onclick=closeWeather;
  window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&weatherOpen&&!e.defaultPrevented&&root.classList.contains('s30-home')&&
      !root.matches('.sv-home-weather-preview,.sv-global-search-open')&&!document.querySelector('dialog[open]'))closeWeather();
  },true);
- function dismiss(){
-  if(mode==='song')window.SEYVEO_HOME_MUSIC_WHEEL?.quickPlay?.();
-  sync();
+ function setAction(action){
+  if(fold.dataset.action===action)return;
+  fold.dataset.action=action;
+  fold.hidden=!action;
+  fold.innerHTML=action==='listen'?wave:action?svg(action==='stop'?'stop':action==='music'?'music':'close'):'';
+  const label={stop:'Остановить речь Сэйви',listen:'Завершить голосовой ввод',music:'Показать плеер',song:'Свернуть плеер'}[action]||'';
+  fold.setAttribute('aria-label',label);
+  fold.title=label;
  }
- fold.onclick=dismiss;
+ fold.onclick=()=>{
+  if(fold.dataset.action==='stop'){
+   window.SEYVEO_PRIVATE_VOICE?.stop?.();
+   window.SEYVEO_CONVERSATION_STOP_SPEECH?.();
+  }else if(fold.dataset.action==='listen'){
+   window.SEYVEO_CONVERSATION_STOP_VOICE?.();
+  }else if(fold.dataset.action==='music'||fold.dataset.action==='song'){
+   if(weatherOpen)closeWeather(false);
+   window.SEYVEO_HOME_MUSIC_WHEEL?.quickPlay?.();
+  }
+  sync();
+ };
  clock.onclick=()=>{timeOverride=!isNight();refresh()};
- const states={listening:'Сэйви слушает',thinking:'Сэйви думает',speaking:'Сэйви говорит'};
  const status=home.querySelector('.sv-sayvi-home-online');
  function sync(){
   const active=!home.hidden&&!document.body.classList.contains('seyveo-browser-open')&&(!location.hash||location.hash==='#home')&&
@@ -188,16 +279,27 @@
   root.classList.toggle('s30-world',inWorld);
   const state=window.SEYVEO_HOME_STATUS_LIGHT?.getState?.();
   const song=root.classList.contains('sv-home-music-wheel')&&cluster.hasAttribute('data-home-music-wheel')&&cluster.dataset.homeMusicWheel!=='folding';
-  if(home.hidden||(location.hash&&location.hash!=='#home')||states[state]||song)weatherOpen=false;
-  const next=states[state]?'listen':song?'song':!weatherOpen?'hello':isNight()?'night':'day';
-  if(mode!==next){
+  const speaking=playingVoice||state==='speaking';
+  const music=window.SEYVEO_MUSIC?.state?.();
+  const playing=music?.playing||!!(audio?.currentSrc&&!audio.paused&&!audio.ended&&!audio.error);
+  const phase=speaking?'speaking':state==='listening'?'listening':state==='thinking'?'thinking':'';
+  if(weatherOpen&&(!active||song))endWeather();
+  if((root.dataset.s30Voice||'')!==phase){
+   if(phase)root.dataset.s30Voice=phase;
+   else delete root.dataset.s30Voice;
+   extendWeather();
+  }
+  const next=song?'song':!weatherOpen?'hello':isNight()?'night':'day';
+  setAction(!active?'':speaking?'stop':phase==='listening'?'listen':song?'song':playing?'music':'');
+  mini.hidden=!active||(!weatherOpen&&!song)||!!phase;
+  const changed=mode!==next;
+  if(changed){
    mode=next;
    root.dataset.s30Scene=mode;
    window.SEYVEO_SIGNATURE?.wake?.();
-   renderAgenda(new Date());
-   if(!weatherOpen&&root.classList.contains('sv-home-weather-preview')&&weather.getAttribute('aria-expanded')==='true')window.SEYVEO_WEATHER_PEEK?.close();
   }
-  const title=mode==='listen'?states[state]:mode==='song'?(window.SEYVEO_MUSIC?.state?.().playing?'Сейчас играет':'Музыка'):mode==='hello'?greeting():'';
+  if(changed||(!agendaTimer&&upcoming.length&&active)||(!active&&agendaTimer))renderAgenda(new Date());
+  const title=mode==='song'?(playing?'Сейчас играет':'Музыка'):mode==='hello'?greeting():'';
   if(message.textContent!==title)message.textContent=title;
   const label=inWorld?'Главная':'Мой мир';
   if(grid.getAttribute('aria-label')!==label)grid.setAttribute('aria-label',label);
@@ -210,7 +312,16 @@
  for(const dialog of document.querySelectorAll('dialog'))observe(dialog,['open']);
  for(const key of ['hashchange','pageshow','focus','storage','seyveo:calendar-changed','seyveo:tasks-changed','seyveo:personal-tasks-changed','seyveo:weather-updated','seyveo:route-changed','seyveo:home-sayvi-arrived'])window.addEventListener(key,refresh);
  document.addEventListener('seyveo:music-state',sync);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ for(const type of ['playing','pause','ended','emptied','error'])audio?.addEventListener(type,sync);
+ document.addEventListener('seyveo:voice-status',event=>{
+  playingVoice=event.detail?.stage==='playing';
+  sync();
+ });
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){renderAgenda(new Date());return}
+  if(weatherOpen&&Date.now()>=weatherDeadline)closeWeather(false);
+  else refresh();
+ });
  function minute(){setTimeout(()=>{if(!document.hidden&&(!home.hidden||!world.hidden))refresh();minute()},60020-Date.now()%60000)}
  root.classList.add('s30');
  refresh();minute();
