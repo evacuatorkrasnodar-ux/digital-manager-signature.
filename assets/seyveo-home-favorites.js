@@ -127,7 +127,7 @@ function chooseFallback(){
 }
 let fallbackId=chooseFallback();
 const rail=document.createElement('nav');rail.id='svHomeFavorites';rail.className='sv-home-favorites';rail.setAttribute('aria-label','Быстрый доступ SEYVEO');rail.hidden=true;
-const personalRow=document.createElement('div');personalRow.className='sv-home-favorites-row';personalRow.setAttribute('role','group');personalRow.setAttribute('aria-label','Личные приложения');rail.append(personalRow);
+const personalRow=document.createElement('div');personalRow.className='sv-home-favorites-row';personalRow.setAttribute('role','group');personalRow.setAttribute('aria-label','Первые приложения');rail.append(personalRow);
 const smartTile=document.createElement('div');smartTile.className='sv-home-favorite-tile';smartTile.dataset.favoriteId='smart';
 const card=document.createElement('button');card.type='button';card.className='sv-home-favorite sv-home-review-entry';
 card.setAttribute('aria-label','Открыть дела Сэйви');card.setAttribute('title','Дела для разбора');card.dataset.icon='cards';
@@ -142,7 +142,7 @@ add.setAttribute('aria-label','Добавить приложение на гла
 // A plain plus by design: no tile surface or visible caption, even with older CSS.
 add.innerHTML='<svg class="sv-home-plain-plus" style="width:27px;height:27px;flex:none;margin-top:11.5px;fill:none;stroke:#141417;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 personalRow.append(add);
-const businessRow=document.createElement('div');businessRow.className='sv-home-favorites-row sv-home-favorites-business-row';businessRow.setAttribute('role','group');businessRow.setAttribute('aria-label','Кабинет');businessRow.hidden=true;
+const businessRow=document.createElement('div');businessRow.className='sv-home-favorites-row sv-home-favorites-business-row';businessRow.setAttribute('role','group');businessRow.setAttribute('aria-label','Дополнительные приложения');businessRow.hidden=true;
 const businessList=document.createElement('div');businessList.className='sv-home-favorite-items';businessRow.append(businessList);rail.append(businessRow);
 stage.append(rail);
 card.addEventListener('click',e=>{
@@ -186,13 +186,16 @@ function visibleBusiness(){return businessEnabled()?preference.businessItems.sli
 function syncEditControls(){
  smartTile.hidden=!preference.showSmart;
  rail.classList.toggle('is-editing',editing);
- add.hidden=!editing||totalSlots()+visibleBusiness().length>=MAX_TOTAL;
- // Keep the add button within the remaining row, never create a fifth slot.
- (totalSlots()>=MAX_COUNT?businessRow:personalRow).append(add);
- personalRow.hidden=totalSlots()===0&&(add.hidden||add.parentElement!==personalRow);
- businessRow.hidden=businessList.childElementCount===0&&(add.hidden||add.parentElement!==businessRow);
+ const appSlots=preference.items.length+visibleBusiness().length;
+ const usedSlots=appSlots+(smartTile.hidden?0:1);
+ add.hidden=!editing||usedSlots>=MAX_TOTAL;
+ // Selected apps keep priority; put the smart tile and add button in free slots.
+ (appSlots>=MAX_COUNT?businessRow:personalRow).append(smartTile);
+ (usedSlots>=MAX_COUNT?businessRow:personalRow).append(add);
+ personalRow.hidden=list.childElementCount===0&&(smartTile.hidden||smartTile.parentElement!==personalRow)&&(add.hidden||add.parentElement!==personalRow);
+ businessRow.hidden=businessList.childElementCount===0&&(smartTile.hidden||smartTile.parentElement!==businessRow)&&(add.hidden||add.parentElement!==businessRow);
  rail.dataset.twoRows=String(!businessRow.hidden&&!personalRow.hidden);
- const slots=totalSlots()+visibleBusiness().length+(add.hidden?0:1);
+ const slots=usedSlots+(add.hidden?0:1);
  rail.style.setProperty('--homeCols',String(slots>4?Math.ceil(slots/2):Math.max(1,slots)));
 }
 function enterEdit(openPicker=false){
@@ -282,9 +285,9 @@ function syncHomeModeButtons(){
 function renderItems(){
  const oldHeight=rail.hidden?0:rail.getBoundingClientRect().height;
  list.replaceChildren();businessList.replaceChildren();
- const firstPersonal=MAX_COUNT-(preference.showSmart?1:0);
- const firstIds=preference.items.slice(0,firstPersonal);
- const secondIds=[...preference.items.slice(firstPersonal),...visibleBusiness()];
+ const selectedIds=[...preference.items,...visibleBusiness()];
+ const firstIds=selectedIds.slice(0,MAX_COUNT);
+ const secondIds=selectedIds.slice(MAX_COUNT);
  for(const id of [...firstIds,...secondIds]){
   const app=byId[id];if(!app)continue;
   const tile=document.createElement('div');tile.className='sv-home-favorite-tile';tile.dataset.favoriteId=id;
