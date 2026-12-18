@@ -259,8 +259,16 @@ html.s30-home:not(:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scen
 .s30-home .s30-forecast{min-width:min(24vw,123px)}
 .s30-home .s30-top{gap:9%}
 .s30-home .s30-weather::before{left:calc(-1 * min(4.5vw,var(--room30)*.027))}
-html.s30-home[data-s30-scene=song] #orbCluster .s30-art{width:min(104vw,calc(var(--room30)*.54))}
+html.s30-home[data-s30-scene=song] #orbCluster .s30-art{width:min(84vw,calc(var(--room30)*.43));top:54%}
 html.s30-home[data-s30-scene=song] #orbCluster .s30-art::after{display:none}
+html.s30-home[data-s30-scene=song][data-s30-player-theme=dark] #orbCluster .s30-art .s30-song{scale:1.12}
+.s30-song-cover{display:none}
+html.s30-home[data-s30-scene=song] #orbCluster .s30-art[data-song-cover] .s30-song{opacity:0}
+html.s30-home[data-s30-scene=song] #orbCluster .s30-art[data-song-cover] .s30-song-cover{
+ display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:94%;aspect-ratio:1;
+ border-radius:clamp(12px,4vw,25px);background-position:center;background-repeat:no-repeat;background-size:cover;
+ box-shadow:0 12px 25px #00272026;
+}
 html.s30-home #svHomeMusicWheel{
  position:absolute!important;inset:100% 0 auto!important;display:grid!important;
  width:min(80%,396px)!important;margin:0 auto!important;
@@ -365,7 +373,7 @@ html.s30-home #svHomeMusicWheel .sv-mw-control[aria-pressed=true]{background:#ff
 html.s30-home #svHomeMusicWheel .sv-mw-control:active{scale:.93!important}
 @media(max-height:700px) and (orientation:portrait){
  html.s30-home[data-s30-scene=song] #homePage #stage{grid-template-rows:8.5% 9% 39% 7% 24.5% 12%!important}
- html.s30-home[data-s30-scene=song] #orbCluster .s30-art{width:min(97vw,calc(var(--room30)*.49))}
+ html.s30-home[data-s30-scene=song] #orbCluster .s30-art{width:min(78vw,calc(var(--room30)*.40))}
  html.s30-home #svHomeMusicWheel .sv-mw-control{height:44px!important}
  html.s30-home #svHomeMusicWheel .sv-mw-scrub,html.s30-home #svHomeMusicWheel input[data-mw-seek]{height:20px!important}
  html.s30-home #svHomeMusicWheel .sv-mw-scrub[data-wave-ready=true] > svg{height:18px!important}
@@ -458,6 +466,7 @@ html.s30[data-theme=light] #svGlobalSearch .sv-search-results-heading{color:var(
  html.s30-home #homePage .s30-top{grid-area:2/2!important}
  html.s30-home #homePage #orbCluster{grid-area:2/1/5/2!important}
  html.s30-home #homePage #stage #orbCluster .s30-art{width:min(43vw,79vh)}
+ html.s30-home[data-s30-scene=song] #homePage #stage #orbCluster .s30-art{width:min(34vw,63vh)}
  html.s30-home #homePage #orbCluster #orb{width:min(29vw,57vh)!important;height:min(29vw,57vh)!important}
  html.s30-home #homePage #stage #svHomeFavorites:not([hidden]){grid-area:3/2!important;width:100%!important}
  html.s30-home #homePage #stage .s30-agenda{grid-area:4/2!important;width:100%!important}
@@ -500,6 +509,7 @@ html.s30 #sayviMusicPage[data-music-view=player] #sayviMusicStage:has(#sayviMusi
 html.s30 #sayviMusicPage[data-music-view=player] #sayviMusicStage:has(#sayviMusicArtwork[hidden]):has(#svInlineKaraoke[hidden]) .sv-now-fallback{
  display:block!important;position:absolute!important;inset:0!important;transform:none!important;
  background:transparent url(sound.webp) 100% 26%/300% auto no-repeat!important;
+ scale:.82;
  -webkit-mask-image:radial-gradient(ellipse 49% 46% at center,black 63%,transparent 99%);
  mask-image:radial-gradient(ellipse 49% 46% at center,black 63%,transparent 99%);animation:none!important;
 }
@@ -609,7 +619,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   background:transparent url("../seyveo-watch/signature.webp") center/contain no-repeat;
   -webkit-mask-image:none;mask-image:none;
  }
- html.s30-home[data-s30-scene=song][data-s30-player-theme=light] #orbCluster .s30-art::after{
+ html.s30-home[data-s30-scene=song][data-s30-player-theme=light] #orbCluster .s30-art:not([data-song-cover])::after{
   display:block;inset:auto;left:50%;top:94%;width:68%;height:13%;border-radius:50%;
   transform:translate(-50%,-50%);mix-blend-mode:normal;opacity:1;animation:none;
   background:radial-gradient(ellipse,#0c493c32,transparent 71%);

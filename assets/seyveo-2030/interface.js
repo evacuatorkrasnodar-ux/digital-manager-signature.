@@ -112,8 +112,18 @@
    event.preventDefault();event.stopPropagation();closePlayerMenu(true);
   }
  },true);
- const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i>');
+ const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-cover"></span>');
  art.setAttribute('aria-hidden','true');
+ const songCover=art.querySelector('.s30-song-cover'),approvedCover=$('sayviMusicArtwork');
+ function syncSongCover(){
+  const image=approvedCover&&!approvedCover.hidden?approvedCover.style.backgroundImage:'';
+  art.toggleAttribute('data-song-cover',!!image);
+  if(songCover.style.backgroundImage!==image)songCover.style.backgroundImage=image;
+ }
+ if(approvedCover){
+  new MutationObserver(syncSongCover).observe(approvedCover,{attributes:true,attributeFilter:['hidden','style']});
+  syncSongCover();
+ }
  const cityButton=make(cluster,'button','s30-city-target');
  cityButton.setAttribute('aria-label','Подробный прогноз погоды');
  const glow=make(cluster,'span','s30-glow','<i></i><i></i><i></i>');
