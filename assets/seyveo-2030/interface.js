@@ -327,7 +327,7 @@
  function sync(){
   const active=!home.hidden&&!document.body.classList.contains('seyveo-browser-open')&&(!location.hash||location.hash==='#home')&&
    !root.matches('.seyveo-conversation,.sv-broadcast-onboarding,.sv-broadcast-sheet-open,.sv-broadcast-active,.sv-home-care-active,.sv-review-open,.sv-smart-start-home-active,.sv-home-empty-route-exit')&&
-   !stage.classList.contains('has-inline-reply')&&!document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive])');
+   !stage.classList.contains('has-inline-reply')&&!document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive],#svSoundLabDialog[data-home-studio])');
   const inWorld=!world.hidden&&location.hash==='#life'&&!root.matches('.seyveo-conversation,.sv-review-open');
   root.classList.toggle('s30-home',active);
   root.classList.toggle('s30-world',inWorld);

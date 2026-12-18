@@ -111,7 +111,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   defs.append(gradient);svg.prepend(defs);svg.style.setProperty('--sv-mw-ink','url(#'+id+')');
  }
  function radialPlace(){
-  if(!radial||!onHome()||document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive])'))return false;
+  if(!radial||!onHome()||document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive],#svSoundLabDialog[data-home-studio])'))return false;
   // In the City scene the same live controls are laid out by the stage grid.
   if(root.classList.contains('s30-home'))return true;
   const r=orbNode.getBoundingClientRect(),c=cluster.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
@@ -234,7 +234,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   for(const event of ['pointerup','pointercancel','lostpointercapture','change','blur'])control.addEventListener(event,release);
  }
  function radialOpen(){
-  if(radial||!onHome()||!cluster||!orbNode||document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive])')||cluster.hasAttribute('data-home-care'))return false;
+  if(radial||!onHome()||!cluster||!orbNode||document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive],#svSoundLabDialog[data-home-studio])')||cluster.hasAttribute('data-home-care'))return false;
   const layer=document.createElement('section');layer.id='svHomeMusicWheel';layer.setAttribute('aria-label','Музыка на главной');
   layer.innerHTML='<svg class="sv-mw-art" viewBox="0 0 320 320" aria-hidden="true"><defs><linearGradient id="svMwPearl" x2="95%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce5e3"/></linearGradient></defs></svg><button type="button" class="sv-mw-meta" aria-label="Открыть музыку"><strong></strong><small></small></button><div class="sv-mw-bottom"><div class="sv-mw-row sv-mw-seek-row"><span data-mw-now>0:00</span><input data-mw-seek type="range" min="0" max="1000" value="0" aria-label="Положение воспроизведения"><span data-mw-end>—</span></div><div class="sv-mw-row sv-mw-volume-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/></svg><input data-mw-volume type="range" min="0" max="100" value="100" aria-label="Громкость"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Zm12-1q6 4 0 8m3-11q9 7 0 14"/></svg></div></div>';
   if(root.classList.contains('s30-home')){
@@ -370,7 +370,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   const sphereMode=root.classList.contains('sv-home-empty-sphere')||root.classList.contains('sv-music-ambient');
   if(!route){radialRequested=false;radialDismissed=false;if(radial)radialClose(true);hide();return;}
   if(!radialRequested&&!radialClosing&&(!session||(!window.SEYVEO_MUSIC_CONNECT?.targetState?.()&&audio.ended))){if(radial)radialClose(true);hide();return;}
-  if(cluster?.hasAttribute('data-home-care')||document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive])')){if(radial)radialClose(true);hide();return;}
+  if(cluster?.hasAttribute('data-home-care')||document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive],#svSoundLabDialog[data-home-studio])')){if(radial)radialClose(true);hide();return;}
   if((!sphereMode&&!radialRequested&&!radialClosing)||root.classList.contains('sv-home-empty-arriving')||root.classList.contains('sv-home-empty-route-exit')||root.classList.contains('sv-home-weather-preview')){if(radial)radialClose(true);hide();return;}
   // In the city layout the note in the dock restores the player on demand.
   // Never cover the user's weather or shortcuts when a background track changes.

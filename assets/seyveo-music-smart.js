@@ -842,15 +842,21 @@
    body.append(modes);
    message('Pure Sound — оригинальная громкость без коррекции Adaptive Sound. Adaptive Sound — мягкая коррекция громкости и защита по измеренным пикам. Adaptive Mix работает независимо в обоих режимах, если аудиотракт поддерживает переходы.');
    message('При активном Sound Lab действует отдельная настройка студии. Радио и неподдерживаемые записи не корректируются.');
+   const studioEntry=$('svNowSoundLab');
+   if(studioEntry){
+    const studio=action('Студия звука',()=>{close();studioEntry.click()});
+    studio.classList.add('sv-sound-lab-link');
+    studio.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg><span>Студия звука</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+   }
    if(w.SEYVEO_SOUND_LAB?.mountInPlayer){
-    const lab=action('Sound Lab',()=>{
+    const lab=action('Диагностика звука',()=>{
      if(!show('Sound Lab','soundlab'))return;
      w.SEYVEO_SOUND_LAB.mountInPlayer(body);
      body.scrollTop=0;
     });
     lab.classList.add('sv-sound-lab-link');
     lab.replaceChildren();
-    lab.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg><span>Sound Lab</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    lab.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg><span>Диагностика звука</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
    }
    updateSound();
   }

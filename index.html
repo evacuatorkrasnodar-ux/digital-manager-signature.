@@ -6689,7 +6689,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=mood-signal-1"></script><script src="assets/seyveo-adaptive-sound.js?v=preserve-incoming-gain-9"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=home-adaptive-v12"></script><script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script><script src="assets/seyveo-sound-lab.js?v=20261208-white-dock-inset"></script><script src="assets/seyveo-music-dock.js?v=20261214-mood-voice-v1"></script><script src="assets/seyveo-podcasts-v14.js?v=visible-grab-handle-3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261217-compact-1"></script><script src="assets/seyveo-browser-dock.js?v=128"></script><script src="assets/orb-language.js?v=282-signature"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=8-cached-preview" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=mood-signal-1"></script><script src="assets/seyveo-adaptive-sound.js?v=preserve-incoming-gain-9"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=quick-studio-v13"></script><script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script><script src="assets/seyveo-sound-lab.js?v=20261208-white-dock-inset"></script><script src="assets/seyveo-music-dock.js?v=20261214-mood-voice-v1"></script><script src="assets/seyveo-podcasts-v14.js?v=visible-grab-handle-3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261217-compact-1"></script><script src="assets/seyveo-browser-dock.js?v=128"></script><script src="assets/orb-language.js?v=282-signature"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=8-cached-preview" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -7195,7 +7195,7 @@ window.addEventListener('load',()=>{
 <script src="assets/seyveo-home-status-light.js?v=20261218-notch-status-1"></script>
 
 <script src="assets/seyveo-weather-brief.js?v=2030.5"></script>
-<script src="assets/seyveo-home-music.js?v=2030.11"></script>
+<script src="assets/seyveo-home-music.js?v=2030.12"></script>
 <script src="assets/seyveo-music-appearance.js?v=20261218-shared-theme-1"></script>
 <script src="assets/seyveo-power-saver.js?v=20261213-idle120-voice-v1"></script>
 
@@ -10957,7 +10957,7 @@ function loadRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='assets/seyveo-soundlab-runtime.js?v=20261211-floating-sphere-shadow-v669';
+  script.src='assets/seyveo-soundlab-runtime.js?v=quick-studio-1';
   script.async=true;
   let settled=false,timer=0;
   const finish=error=>{
@@ -11010,6 +11010,7 @@ async function openStudioLab(draft=''){
  if(dialog.open||opening)return;
  opening=true;const generation=++openGeneration;
  document.getElementById('svNowMenuClose')?.click();
+ if(document.documentElement.matches('.s30-home[data-s30-scene="song"]'))dialog.dataset.homeStudio='';
  dialog.classList.add('sv-lab-unified-header');dialog.showModal();previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
  try{
   if(typeof window.mountSoundLab!=='function'){
@@ -11020,7 +11021,7 @@ async function openStudioLab(draft=''){
   }
   if(!dialog.open||generation!==openGeneration)return;
   const view=ensureLab();if(!view)throw Error('Sound Lab unavailable');
-  if(!chosen){enabled=true;saveSwitch()}bridge()?.setStudioPreview?.(true);view.open();syncSwitch();dialog.querySelector('#svSoundLabFrame')?.shadowRoot?.querySelector('.sv-lab-close-grabber:not([hidden]),.sv-lab-return-clean:not([hidden])')?.focus({preventScroll:true});
+  if(!chosen){enabled=true;saveSwitch()}bridge()?.setStudioPreview?.(true);view.open({advanced:!!draft});syncSwitch();const studioRoot=dialog.querySelector('#svSoundLabFrame')?.shadowRoot;(studioRoot?.querySelector('.sv-quick-studio:not([hidden]) [data-studio-back]')||studioRoot?.querySelector('.sv-lab-close-grabber:not([hidden]),.sv-lab-return-clean:not([hidden])'))?.focus({preventScroll:true});
   if(draft&&!prepareStudioVoiceDraft(draft)){const root=dialog.querySelector('#svSoundLabFrame')?.shadowRoot;const status=root?.getElementById('carVoiceStatus');if(status)status.textContent='Не удалось подготовить команду. Введите её в Сэйви.'}
  }catch{activationFailed=true;if(dialog.open&&generation===openGeneration)dialog.close();paintSwitch()}
  finally{if(generation===openGeneration)opening=false}
@@ -11039,7 +11040,7 @@ window.SEYVEO_STUDIO_VOICE_DRAFT=Object.freeze({
 });
 
 back.addEventListener('click',closeLab);
-dialog.addEventListener('close',()=>{openGeneration++;opening=false;try{lab?.close()}catch{activationFailed=true}finally{try{bridge()?.setStudioPreview?.(false);syncSwitch()}finally{document.body.style.overflow=previousOverflow;document.getElementById('svNowMore')?.focus({preventScroll:true})}}});
+dialog.addEventListener('close',()=>{openGeneration++;opening=false;try{lab?.close()}catch{activationFailed=true}finally{try{bridge()?.setStudioPreview?.(false);syncSwitch()}finally{document.body.style.overflow=previousOverflow;const opener=dialog.hasAttribute('data-home-studio')?document.querySelector('.s30-player-more'):document.getElementById('svNowMore');delete dialog.dataset.homeStudio;opener?.focus({preventScroll:true})}}});
 })();
 </script>
 <style id="svMusicRecessedGlassSelection">
@@ -13306,5 +13307,5 @@ html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceD
 html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"][open] > #svCareScroll#svCareScroll{margin-top:0!important;min-height:0!important}
 html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"][open] #pwCare:not(.is-picking) .pw-harmony-heading{position:relative!important;top:auto!important;transform:none!important;margin-top:4px!important;margin-bottom:8px!important}
 </style>
-<script defer src="assets/seyveo-2030/interface.js?v=2030.22"></script>
+<script defer src="assets/seyveo-2030/interface.js?v=2030.23"></script>
 </body></html>
