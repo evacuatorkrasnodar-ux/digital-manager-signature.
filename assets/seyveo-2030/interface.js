@@ -14,6 +14,7 @@
   notes:'<path d="M11 21H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v2M7 8h7M7 12h3m2 8.6.8-3.1 7.4-7.4c1.4-1.4 3.6.8 2.2 2.2L15 19.7z"/>',
   tasks:'<path d="m1.7 6.8 2.4 2.4L8 4.7m3.3 2.2h10.8M1.7 16l2.4 2.4L8 14m3.3 2.2h10.8"/>',
   music:'<path d="M8.2 17.5V6L20 3v12"/><ellipse cx="5.6" cy="17.8" rx="2.7" ry="2.5"/><ellipse cx="17.4" cy="15.3" rx="2.7" ry="2.5"/>',
+  musicLibrary:'<path d="M3 6h9M3 11h7m6 5.3V5.8l5-1.6v3.3L16 9"/><ellipse cx="13.6" cy="17.1" rx="2.6" ry="2.1" transform="rotate(-16 13.6 17.1)"/>',
   browser:'<circle cx="12" cy="12" r="9.8"/><ellipse cx="12" cy="12" rx="4.5" ry="9.8"/><path d="M3.3 7.5Q12 10 20.7 7.5M3.3 16.5Q12 14 20.7 16.5"/>',
   mail:'<rect x="1.8" y="4.5" width="20.4" height="15" rx="2.5"/><path d="m2.8 6.1 8 6.1q1.2 1 2.4 0l8-6.1"/>',
   health:'<path d="M12 21.3C5.7 16.5 1 12.6 1 7.9 1 1.7 8.9.9 12 6c3.1-5.1 11-4.3 11 1.9 0 4.7-4.7 8.6-11 13.4Z"/><path d="M5.2 12.2H9l1.5-4 2.3 8.1 1.7-4.1h4.2"/>',
@@ -133,6 +134,12 @@
  nav.insertBefore(mini,search);
  mini.setAttribute('aria-label','Говорить с Сэйви');
  mini.onclick=()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.();
+ const library=make(nav,'button','s30-player-library',svg('musicLibrary'));
+ nav.insertBefore(library,mini);
+ library.hidden=true;
+ library.setAttribute('aria-label','Моя музыка');
+ library.title='Моя музыка';
+ library.onclick=()=>window.SEYVEO_MUSIC_DOCK?.openLibrary?.();
  const audio=$('sayviMusicAudio');
  const link = name => {location.hash=name};
  grid.onclick=()=>world.hidden?$('navPicture').click():$('lifeBack').click();
@@ -346,7 +353,7 @@
    window.SEYVEO_SIGNATURE?.wake?.();
   }
   if(changed||(!agendaTimer&&upcoming.length&&active)||(!active&&agendaTimer))renderAgenda(new Date());
-  morePlayer.hidden=playerBack.hidden=!active||mode!=='song';
+  library.hidden=morePlayer.hidden=playerBack.hidden=!active||mode!=='song';
   if(morePlayer.hidden)closePlayerMenu();
   const title=mode==='hello'?greeting():'';
   if(message.textContent!==title)message.textContent=title;
