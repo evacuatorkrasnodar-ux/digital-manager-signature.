@@ -168,7 +168,10 @@ html.s30-home:is([data-s30-scene=night],[data-s30-scene=song]) .s30-nav svg{filt
 html.s30-home .s30-nav .s30-fold[data-action="music"]{
  background:#216d68!important;color:#fff!important;
 }
-html.s30-home .s30-nav .s30-fold[data-action="music"] svg{filter:none}
+html.s30-home .s30-nav .s30-fold[data-action="music"] > .s30-glyph{
+ color:inherit!important;stroke:currentColor!important;filter:none;
+}
+html.s30-home .s30-nav .s30-fold[data-action="music"] > .s30-glyph :is(path,ellipse){stroke:inherit!important}
 html.s30-home .s30-nav .s30-fold[data-action="music"]:focus-visible{outline-color:var(--leaf30)!important}
 html.s30 .s30-nav button[hidden]{display:none!important}
 html.s30-home .s30-nav :is(.s30-fold,.s30-mini){position:absolute!important;left:50%!important;transform:translateX(-50%)!important}
