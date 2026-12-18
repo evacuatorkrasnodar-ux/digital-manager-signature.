@@ -285,18 +285,28 @@ html.s30-home #svHomeMusicWheel .sv-mw-seek-row{grid-area:2/1/3/-1!important}
 html.s30-home #svHomeMusicWheel .sv-mw-volume-row{
  grid-area:4/1/5/-1!important;display:grid!important;grid-template-columns:20px minmax(0,1fr) 20px!important;
  align-items:center!important;gap:12px!important;width:100%!important;pointer-events:auto!important;color:var(--ink30)!important;
+ --mw-volume-track:#869992;
 }
+html.s30-home[data-s30-player-theme=dark] #svHomeMusicWheel .sv-mw-volume-row{--mw-volume-track:#6d9a8f}
 html.s30-home #svHomeMusicWheel .sv-mw-volume-row svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55}
 html.s30-home #svHomeMusicWheel .sv-mw-volume-row input{width:100%!important;min-width:0!important;height:28px!important;margin:0!important;accent-color:var(--leaf30)!important}
 html.s30-home #svHomeMusicWheel .sv-mw-volume-row input:focus:not(:focus-visible){outline:none}
 html.s30-home #svHomeMusicWheel .sv-mw-volume-row input:focus-visible{outline:2px solid #78b9ad;outline-offset:2px;border-radius:12px}
 html.s30-home #svHomeMusicWheel .sv-mw-volume-row input::-webkit-slider-runnable-track{
  height:3px!important;border:0!important;box-shadow:none!important;
- background:linear-gradient(to right,var(--leaf30) var(--sv-mw-progress),var(--seam30) var(--sv-mw-progress))!important;
+ background:linear-gradient(to right,var(--leaf30) var(--sv-mw-progress,0%),var(--mw-volume-track) var(--sv-mw-progress,0%))!important;
 }
 html.s30-home #svHomeMusicWheel .sv-mw-volume-row input::-webkit-slider-thumb{
  width:14px!important;height:14px!important;margin-top:-5.5px!important;border:0!important;
  background:var(--leaf30)!important;box-shadow:none!important;
+}
+html.s30-home #svHomeMusicWheel .sv-mw-volume-row input::-moz-range-track{
+ height:3px!important;border:0!important;box-shadow:none!important;
+ background:linear-gradient(to right,var(--leaf30) var(--sv-mw-progress,0%),var(--mw-volume-track) var(--sv-mw-progress,0%))!important;
+}
+html.s30-home #svHomeMusicWheel .sv-mw-volume-row input::-moz-range-progress{background:transparent!important;box-shadow:none!important}
+html.s30-home #svHomeMusicWheel .sv-mw-volume-row input::-moz-range-thumb{
+ width:14px!important;height:14px!important;border:0!important;background:var(--leaf30)!important;box-shadow:none!important;
 }
 html.s30-home #svHomeMusicWheel .sv-mw-seek-row{display:block!important;width:100%!important}
 html.s30-home #svHomeMusicWheel[data-radio=true] .sv-mw-seek-row{display:none!important}
