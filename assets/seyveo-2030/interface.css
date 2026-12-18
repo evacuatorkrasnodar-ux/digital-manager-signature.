@@ -459,8 +459,18 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
 @layer city2030 {
  /* Home is the assistant. The city is an explicit, reversible weather view. */
  html.s30 #stage :is(.s30-quick-weather,.s30-city-target){display:none!important}
+ html.s30-home[data-s30-scene=hello]{
+  /* Borrow space from the last track, but leave at least 12px above the dock. */
+  --s30-composition-drop:clamp(0px,calc(var(--room30)*.12 - var(--size30) - 18px),30px);
+ }
+ html.s30-home[data-s30-scene=hello] #homePage::before{
+  background-position:center var(--s30-composition-drop)!important;
+  --s30-relief-fade:linear-gradient(to bottom,transparent var(--s30-composition-drop),#000 calc(var(--s30-composition-drop) + 32px));
+  -webkit-mask-image:var(--s30-relief-fade);
+  mask-image:var(--s30-relief-fade);
+ }
  html.s30-home[data-s30-scene=hello] #homePage #stage{
-  grid-template-rows:8.5% 7.5% 5.5% 35% 9% 22.5% 12%!important
+  grid-template-rows:calc(8.5% + var(--s30-composition-drop)) 7.5% 5.5% 35% 9% 22.5% calc(12% - var(--s30-composition-drop))!important
  }
  html.s30-home[data-s30-scene=hello] #stage .s30-headline{
   align-self:end!important;padding-bottom:calc(var(--room30)*.011)!important;
@@ -523,7 +533,10 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home .s30-glow i:last-child{animation-delay:-1.7s!important}
  @keyframes s30-pulse{0%{opacity:0;transform:scale(.42)}16%,55%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
  @media(max-height:520px) and (orientation:landscape){
-  html.s30-home[data-s30-scene=hello] #homePage #stage{grid-template-rows:12% 11% 13% 13% 35% 16%!important}
+  html.s30-home[data-s30-scene=hello]{--s30-composition-drop:clamp(0px,calc(var(--room30)*.16 - var(--size30) - 18px),12px)}
+  html.s30-home[data-s30-scene=hello] #homePage #stage{
+   grid-template-rows:calc(12% + var(--s30-composition-drop)) 11% 13% 13% 35% calc(16% - var(--s30-composition-drop))!important
+  }
   html.s30-home[data-s30-scene=hello] #homePage #stage #orbCluster{grid-area:2/1/6/2!important}
   html.s30-home[data-s30-scene=hello] #homePage #stage .s30-quick-weather{grid-area:3/2!important}
   html.s30-home[data-s30-scene=hello] #homePage #stage .s30-agenda{grid-area:4/2!important;width:96%!important}
@@ -555,7 +568,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  @media (min-height:521px){
   html.s30-home[data-s30-scene=hello]:has(body>.seyveo-reminder:not([hidden])) #stage :is(.s30-headline,#svHomeLivingLine){visibility:hidden!important;opacity:0!important;pointer-events:none!important}
   html.s30-home[data-s30-scene=hello] body>.seyveo-reminder:not([hidden]){
-   top:calc(var(--sky30) + var(--room30)*.1225)!important;left:50%!important;right:auto!important;
+   top:calc(var(--sky30) + var(--room30)*.1225 + var(--s30-composition-drop))!important;left:50%!important;right:auto!important;
    transform:translate(-50%,-50%)!important;width:min(94vw,calc(var(--room30)*.61))!important;
    display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;
    background:none!important;border:none!important;box-shadow:none!important;
