@@ -174,7 +174,7 @@ html.s30 .s30-nav button{
 }
 .s30-nav svg{width:50%!important;height:50%!important;stroke-width:1.62}
 .s30-nav button :is(svg,img){filter:none!important}
-/* This action is only shown while music is playing and its player is closed. */
+/* The collapsed player stays reachable when paused; the green fill denotes playback. */
 html.s30-home .s30-nav .s30-fold[data-action="music"]{
  background:transparent!important;color:var(--leaf30)!important;
 }
@@ -667,6 +667,13 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-world .s30-shared-player-note{
   left:50%;right:auto;bottom:calc(var(--floor30) + 6px);transform:translateX(-50%);
   width:var(--size30);height:var(--size30);min-width:44px;min-height:44px;background:transparent;
+ }
+ html.s30 .s30-shared-player-note[data-playing],
+ html.s30-home .s30-nav .s30-fold[data-action="music"][data-playing]{
+  background:#216d68!important;color:#fff!important;
+ }
+ html.s30 .s30-shared-player-note[data-playing] > .s30-glyph{
+  color:inherit!important;stroke:currentColor!important;
  }
  html.s30 #sayviMusicPage[data-shared-player-detail="settings"] > :is(#sayviMusicStage,.sv-music-track-bar,#sayviMusicSeek,.sv-music-times,.sv-music-controls,#svNowVolumeRow,.sv-now-tools,#svNowCornerActions){
   visibility:hidden!important;

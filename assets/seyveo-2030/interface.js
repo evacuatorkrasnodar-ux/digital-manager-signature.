@@ -364,6 +364,8 @@
    else delete root.dataset.s30Voice;
   }
   const next=song?'song':!weatherOpen?'hello':isNight()?'night':'day';
+  fold.toggleAttribute('data-playing',!!playing);
+  playerShortcut.toggleAttribute('data-playing',!!playing);
   const hasTrack=(music?.trackIndex??-1)>=0||playing;
   const musicPage=$('sayviMusicPage'), musicBrowse=location.hash==='#sayvi-music'&&!musicPage?.hidden&&musicPage.dataset.musicView&&musicPage.dataset.musicView!=='player';
   setAction(!active?'':speaking?'stop':phase==='listening'?'listen':!song&&hasTrack?'music':'');
