@@ -936,8 +936,10 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home[data-s30-scene=night] #orbCluster .s30-art::after{
   top:93%;width:96%;height:19%;
   background:
-   radial-gradient(ellipse 45% 45% at 47% 47%,#55d8bb86 0%,#3ebfa366 36%,#2ba89e27 68%,transparent 100%),
-   radial-gradient(ellipse closest-side at 55% 52%,#3ea9cc60 0%,#308da535 45%,transparent 100%);
+   radial-gradient(ellipse 21% 15% at 33% 44%,#a6ffddbc 0%,#43d5a087 22%,#15a68f32 53%,transparent 100%),
+   radial-gradient(ellipse 18% 21% at 64% 62%,#83ffd2a3 0%,#2cc4ad67 30%,#1c8b8424 62%,transparent 100%),
+   radial-gradient(ellipse 24% 14% at 78% 45%,#ffc5878b 0%,#d89a5151 24%,#ae743723 57%,transparent 100%),
+   radial-gradient(ellipse 46% 46% at 51% 47%,#318e8e44 0%,#20797725 52%,transparent 100%);
  }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-city-target{
   width:min(71vw,calc(var(--room30)*.31))!important
