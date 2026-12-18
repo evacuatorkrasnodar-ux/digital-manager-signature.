@@ -87,21 +87,9 @@
  const discreet=()=>window.SEYVEO_DISCREET_MODE===true||read('seyveo-discreet-mode-v1')==='on';
  const visibility='seyveo-home-agenda-visible-v1', setting=$('svHomeAgendaSwitch');
  let weatherOpen=false, mode='', date='', stationDay='', upcoming=[],entryIndex=-1,agendaTimer=0, timeOverride=null;
- let weatherTimer=0,weatherDeadline=0,playingVoice=false;
- const WEATHER_TIMEOUT=30000;
- function extendWeather(){
-  if(!weatherOpen)return;
-  clearTimeout(weatherTimer);
-  if(root.hasAttribute('data-s30-voice')){weatherDeadline=Infinity;return}
-  weatherDeadline=Date.now()+WEATHER_TIMEOUT;
-  weatherTimer=setTimeout(()=>closeWeather(false),WEATHER_TIMEOUT);
- }
- for(const event of ['pointerdown','keydown','wheel']){
-  document.addEventListener(event,extendWeather,{capture:true,passive:true});
- }
+ let playingVoice=false;
  function endWeather(){
-  clearTimeout(weatherTimer);weatherTimer=0;
-  weatherOpen=false;weatherDeadline=0;
+  weatherOpen=false;
   if(root.classList.contains('sv-home-weather-preview'))window.SEYVEO_WEATHER_PEEK?.close();
  }
  const pad=n=>String(n).padStart(2,'0');
@@ -144,7 +132,6 @@
   weatherOpen=true;
   window.dispatchEvent(new Event('seyveo:home-forecast-shown'));
   refresh();
-  extendWeather();
   if(!window.SAYVI_WEATHER?.getForecast?.(stationDay))window.SAYVI_WEATHER?.refresh?.();
   if(keyboard)back.focus({preventScroll:true});
  };
@@ -259,7 +246,6 @@
   if((root.dataset.s30Voice||'')!==phase){
    if(phase)root.dataset.s30Voice=phase;
    else delete root.dataset.s30Voice;
-   extendWeather();
   }
   const next=song?'song':!weatherOpen?'hello':isNight()?'night':'day';
   setAction(!active?'':speaking?'stop':phase==='listening'?'listen':song?'song':playing?'music':'');
@@ -291,8 +277,7 @@
  });
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){renderAgenda(new Date());return}
-  if(weatherOpen&&Date.now()>=weatherDeadline)closeWeather(false);
-  else refresh();
+  refresh();
  });
  function minute(){setTimeout(()=>{if(!document.hidden&&(!home.hidden||!world.hidden))refresh();minute()},60020-Date.now()%60000)}
  root.classList.add('s30');
