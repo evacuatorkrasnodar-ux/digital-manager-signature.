@@ -119,6 +119,7 @@ html.s30-home .s30-top .s30-weather{display:flex!important;align-items:center!im
 .s30-home .s30-agenda svg{width:1.5em;height:1.5em}
 .s30-home .s30-agenda strong{white-space:nowrap;font-size:1.09em;font-weight:620;color:var(--ink30)}
 .s30-home .s30-agenda span{padding-left:min(3.4vw,16px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid var(--seam30)}
+.s30-home .s30-agenda:not([data-event]) > span{opacity:.78}
 html.s30-home[data-s30-scene=song] #stage #svHomeFavorites,
 html.s30-home #stage #svHomeFavorites[hidden]{display:none!important}
 .s30-home #stage #svHomeFavorites:not([hidden]){
