@@ -9,8 +9,6 @@
  const calendarOutline = '<rect x="3" y="4.6" width="18" height="16.5" rx="3"/><path d="M7.4 2.4v4m9.2-4v4M3 9h18"/>';
  const glyph = {
   back:'<path d="m15.5 4-7.5 8 7.5 8"/>',
-  volume:'<path d="M3 9h4l5-4v14l-5-4H3Zm12-.5a5 5 0 0 1 0 7m2-10.5a9.5 9.5 0 0 1 0 14"/>',
-  lyrics:'<rect x="3.3" y="4.3" width="17.4" height="15.4" rx="3"/><path d="M7.5 9.4h9m-9 5h6"/>',
   agendaCalendar:calendarOutline+'<g stroke="none" fill="currentColor"><circle cx="7.8" cy="12.8" r="1.05"/><circle cx="12" cy="12.8" r="1.05"/><circle cx="16.2" cy="12.8" r="1.05"/><circle cx="7.8" cy="17" r="1.05"/><circle cx="12" cy="17" r="1.05"/><circle cx="16.2" cy="17" r="1.05"/></g>',
   calendar:calendarOutline+'<text x="12" y="18.2" stroke="none" fill="currentColor" font-weight="570" font-size="8" text-anchor="middle" data-day=""></text>',
   notes:'<path d="M11 21H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v2M7 8h7M7 12h3m2 8.6.8-3.1 7.4-7.4c1.4-1.4 3.6.8 2.2 2.2L15 19.7z"/>',
@@ -123,62 +121,17 @@
  const nav=make(document.body,'nav','s30-nav','<div><button type="button">'+svg('grid')+'</button><button type="button" aria-label="Управление">'+svg('settings')+'</button></div><button type="button" aria-label="Свернуть" class="s30-fold">'+svg('close')+'</button><button type="button" aria-label="Поиск">'+svg('search')+'</button>');
  nav.setAttribute('aria-label','Навигация SEYVEO');
  const [grid,settings,fold,search]=nav.querySelectorAll('button');
- const playerTools=make(nav,'div','s30-nav-player-tools');
- playerTools.hidden=true;nav.insertBefore(playerTools,fold);
  const playerBack=make(stage,'button','s30-player-back',svg('back'));
  stage.insertBefore(playerBack,morePlayer);
  playerBack.hidden=true;
  playerBack.setAttribute('aria-label','Назад к главной');
  playerBack.onclick=()=>window.SEYVEO_HOME_MUSIC_WHEEL?.quickPlay?.();
- const volumeToggle=make(playerTools,'button','s30-player-volume',svg('volume'));
- volumeToggle.setAttribute('aria-label','Громкость');
- volumeToggle.setAttribute('aria-expanded','false');
- volumeToggle.setAttribute('aria-controls','s30PlayerVolume');
- const lyrics=make(playerTools,'button','s30-player-lyrics',svg('lyrics'));
- lyrics.setAttribute('aria-label','Текст песни');
- lyrics.onclick=()=>openFullPlayerAction('svNowKaraoke');
- const volumePanel=make(nav,'section','s30-volume-popover');
- volumePanel.id='s30PlayerVolume';volumePanel.hidden=true;
- const volumeSlider=make(volumePanel,'input','');
- Object.assign(volumeSlider,{type:'range',min:'0',max:'100',step:'1'});
- volumeSlider.setAttribute('aria-label','Громкость воспроизведения');
+ window.addEventListener('seyveo:home-player-lyrics',()=>openFullPlayerAction('svNowKaraoke'));
  const mini=make(nav,'button','s30-mini','<img src="assets/seyveo-watch/signature.webp" alt="">');
  nav.insertBefore(mini,search);
  mini.setAttribute('aria-label','Говорить с Сэйви');
  mini.onclick=()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.();
  const audio=$('sayviMusicAudio');
- function closeVolume(focus=false){
-  if(volumePanel.hidden)return;
-  volumePanel.hidden=true;volumeToggle.setAttribute('aria-expanded','false');
-  if(focus)volumeToggle.focus({preventScroll:true});
- }
- function syncVolume(){
-  const gain=window.SEYVEO_MUSIC?.playbackVolume?.();
-  volumeSlider.disabled=gain?.available===false;
-  if(document.activeElement!==volumeSlider)volumeSlider.value=String(Math.round((gain?.value??audio?.volume??1)*100));
- }
- volumeToggle.onclick=()=>{
-  if(!volumePanel.hidden){closeVolume(true);return;}
-  closePlayerMenu();syncVolume();volumePanel.hidden=false;
-  volumeToggle.setAttribute('aria-expanded','true');
-  if(volumeToggle.matches(':focus-visible'))volumeSlider.focus({preventScroll:true});
- };
- volumeSlider.oninput=()=>{
-  const value=Number(volumeSlider.value)/100,remote=window.SEYVEO_MUSIC_CONNECT?.targetState?.();
-  if(!remote&&audio&&value>0&&audio.muted)audio.muted=false;
-  const applied=window.SEYVEO_MUSIC?.setPlaybackVolume?.(value);
-  if(!applied&&!remote&&audio)audio.volume=value;
- };
- document.addEventListener('pointerdown',event=>{
-  if(!volumePanel.hidden&&!volumePanel.contains(event.target)&&!volumeToggle.contains(event.target))closeVolume();
- });
- document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&!volumePanel.hidden){
-   event.preventDefault();event.stopPropagation();closeVolume(true);
-  }
- },true);
- for(const event of ['seyveo:volume-state','seyveo:audio-route'])document.addEventListener(event,syncVolume);
- audio?.addEventListener('volumechange',syncVolume);
  const link = name => {location.hash=name};
  grid.onclick=()=>world.hidden?$('navPicture').click():$('lifeBack').click();
  settings.onclick=()=>$('navControl').click();
@@ -382,10 +335,6 @@
   }
   const next=song?'song':!weatherOpen?'hello':isNight()?'night':'day';
   setAction(!active?'':speaking?'stop':phase==='listening'?'listen':!song&&playing?'music':'');
-  playerTools.hidden=!active||!song;
-  lyrics.hidden=phase==='speaking'||phase==='listening';
-  if(playerTools.hidden)closeVolume();
-  else if(!volumePanel.hidden)syncVolume();
   mini.hidden=!active||(!weatherOpen&&!song)||!!phase;
   const changed=mode!==next;
   if(changed){

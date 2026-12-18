@@ -186,23 +186,9 @@ html.s30-home .s30-nav .s30-fold[data-action="music"]:focus-visible{outline-colo
 html.s30 .s30-nav button[hidden]{display:none!important}
 html.s30-home .s30-nav :is(.s30-fold,.s30-mini){position:absolute!important;left:50%!important;transform:translateX(-50%)!important}
 html.s30-home .s30-nav .s30-fold:not([hidden])~.s30-mini{left:calc(100% - var(--size30)*1.6 - min(1.3vw,12px))!important}
-.s30-nav > .s30-nav-player-tools[hidden],.s30-nav .s30-volume-popover[hidden]{display:none!important}
 html.s30-home[data-s30-scene=song] .s30-nav > div:first-child{display:none!important}
-html.s30-home[data-s30-scene=song] .s30-nav > .s30-nav-player-tools:not([hidden]){display:contents!important}
-html.s30-home[data-s30-scene=song] .s30-nav :is(.s30-fold,.s30-mini){
- position:static!important;left:auto!important;transform:none!important;
-}
-html.s30-home[data-s30-scene=song] .s30-nav .s30-player-volume[aria-expanded=true]{background:var(--seam30)!important}
-html.s30-home[data-s30-scene=song] .s30-nav .s30-volume-popover:not([hidden]){
- position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
- display:grid;place-items:center;box-sizing:border-box;width:min(240px,92%);height:44px;
- padding:0 15px;border:1px solid var(--seam30);border-radius:18px;pointer-events:auto;
- background:var(--pearl30);box-shadow:var(--shade30);
-}
-html.s30-home[data-s30-scene=song][data-s30-player-theme=light] .s30-volume-popover{
- --pearl30:#fff;--seam30:#d7e2e0;--shade30:0 10px 24px #0f423523;
-}
-.s30-nav .s30-volume-popover input{width:100%;margin:0;accent-color:var(--leaf30);cursor:pointer}
+html.s30-home[data-s30-scene=song] .s30-nav .s30-mini{left:50%!important}
+html.s30-home[data-s30-scene=song] .s30-nav > button[aria-label="Поиск"]{margin-left:auto!important}
 .s30-nav .s30-mini img{width:70%;height:auto}
 html.s30-home .s30-nav .s30-fold[data-action=listen]{width:min(20vw,calc(var(--room30)*.105))!important}
 html.s30-home .s30-nav .s30-speech{display:flex!important;align-items:center;justify-content:space-between;width:100%;height:62%}
@@ -278,12 +264,12 @@ html.s30-home[data-s30-scene=song] #orbCluster .s30-art::after{display:none}
 html.s30-home #svHomeMusicWheel{
  position:absolute!important;inset:100% 0 auto!important;display:grid!important;
  width:min(80%,396px)!important;margin:0 auto!important;
- height:calc(var(--room30)*.246)!important;z-index:5!important;
- grid-template-columns:repeat(3,1fr)!important;grid-template-rows:32% 20% 28% 20%!important;
+ height:calc(var(--room30)*.29)!important;z-index:5!important;
+ grid-template-columns:repeat(3,1fr)!important;grid-template-rows:28% 16% 23% 15% 18%!important;
  place-items:center!important;color:white!important;transform:none!important;pointer-events:none!important;
 }
 html.s30-home:not([data-s30-scene=song]) #svHomeMusicWheel,
-html.s30-home #svHomeMusicWheel :is(.sv-mw-art,.sv-mw-bottom>.sv-mw-row:not(.sv-mw-seek-row),[data-mw-now],[data-mw-end]){display:none!important}
+html.s30-home #svHomeMusicWheel :is(.sv-mw-art,[data-mw-now],[data-mw-end],[data-mw=shuffle],[data-mw=repeat]){display:none!important}
 html.s30-home #svHomeMusicWheel .sv-mw-meta,
 html.s30-home #svHomeMusicWheel .sv-mw-bottom,
 html.s30-home #svHomeMusicWheel .sv-mw-control{
@@ -294,7 +280,24 @@ html.s30-home #svHomeMusicWheel .sv-mw-control{
 html.s30-home #svHomeMusicWheel .sv-mw-meta{display:grid!important;grid-area:1/1/2/4!important;width:100%!important;text-align:center!important}
 html.s30-home #svHomeMusicWheel .sv-mw-meta strong{font:520 clamp(17px,2.8vh,29px)/1.2 var(--font30)!important;letter-spacing:-.02em!important;color:white!important}
 html.s30-home #svHomeMusicWheel .sv-mw-meta small{font:430 clamp(12px,1.56vh,16px)/1.2 var(--font30)!important;letter-spacing:.11em!important;color:#e3faf4!important}
-html.s30-home #svHomeMusicWheel .sv-mw-bottom{grid-area:2/1/3/4!important;width:100%!important}
+html.s30-home #svHomeMusicWheel .sv-mw-bottom{display:contents!important}
+html.s30-home #svHomeMusicWheel .sv-mw-seek-row{grid-area:2/1/3/4!important}
+html.s30-home #svHomeMusicWheel .sv-mw-volume-row{
+ grid-area:4/1/5/4!important;display:grid!important;grid-template-columns:20px minmax(0,1fr) 20px!important;
+ align-items:center!important;gap:12px!important;width:100%!important;pointer-events:auto!important;color:var(--ink30)!important;
+}
+html.s30-home #svHomeMusicWheel .sv-mw-volume-row svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55}
+html.s30-home #svHomeMusicWheel .sv-mw-volume-row input{width:100%!important;min-width:0!important;height:28px!important;margin:0!important;accent-color:var(--leaf30)!important}
+html.s30-home #svHomeMusicWheel .sv-mw-volume-row input:focus:not(:focus-visible){outline:none}
+html.s30-home #svHomeMusicWheel .sv-mw-volume-row input:focus-visible{outline:2px solid #78b9ad;outline-offset:2px;border-radius:12px}
+html.s30-home #svHomeMusicWheel .sv-mw-volume-row input::-webkit-slider-runnable-track{
+ height:3px!important;border:0!important;box-shadow:none!important;
+ background:linear-gradient(to right,var(--leaf30) var(--sv-mw-progress),var(--seam30) var(--sv-mw-progress))!important;
+}
+html.s30-home #svHomeMusicWheel .sv-mw-volume-row input::-webkit-slider-thumb{
+ width:14px!important;height:14px!important;margin-top:-5.5px!important;border:0!important;
+ background:var(--leaf30)!important;box-shadow:none!important;
+}
 html.s30-home #svHomeMusicWheel .sv-mw-seek-row{display:block!important;width:100%!important}
 html.s30-home #svHomeMusicWheel[data-radio=true] .sv-mw-seek-row{display:none!important}
 html.s30-home #svHomeMusicWheel input[data-mw-seek]{width:100%!important;height:32px!important;accent-color:#fff!important;box-shadow:none!important}
@@ -306,16 +309,17 @@ html.s30-home #svHomeMusicWheel .sv-mw-control[data-mw=play]{grid-column:2!impor
 html.s30-home #svHomeMusicWheel .sv-mw-control[data-mw=next]{grid-column:3!important}
 html.s30-home #svHomeMusicWheel .sv-mw-control svg{width:24px!important;height:24px!important;color:white!important;--sv-mw-ink:#fff!important;filter:none!important}
 html.s30-home #svHomeMusicWheel .sv-mw-control[data-mw=play] svg{width:35px!important;height:35px!important}
-html.s30-home #svHomeMusicWheel .sv-mw-control:is([data-mw=shuffle],[data-mw=repeat],[data-mw=radio],[data-mw=output],[data-mw=queue],[data-mw=music]){
- position:absolute!important;top:82%!important;left:var(--offset30)!important;transform:translateX(-50%)!important;
- max-width:16.5%!important;color:#cfefe7!important;opacity:.82!important;
+.sv-mw-control[data-mw=karaoke]{display:none}
+html.s30-home #svHomeMusicWheel .sv-mw-control:is([data-mw=radio],[data-mw=output],[data-mw=queue],[data-mw=music],[data-mw=karaoke]){
+ position:absolute!important;top:91%!important;left:var(--offset30)!important;transform:translate(-50%,-50%)!important;
+ color:#cfefe7!important;opacity:.82!important;
 }
+html.s30-home #svHomeMusicWheel .sv-mw-control[data-mw=karaoke]{display:grid}
 html.s30-home #svHomeMusicWheel :is([data-mw=queue],[data-mw=music]){--offset30:8%}
-html.s30-home #svHomeMusicWheel [data-mw=output]{--offset30:29%}
-html.s30-home #svHomeMusicWheel [data-mw=radio]{--offset30:50%}
-html.s30-home #svHomeMusicWheel [data-mw=shuffle]{--offset30:71%}
-html.s30-home #svHomeMusicWheel [data-mw=repeat]{--offset30:92%}
-html.s30-home #svHomeMusicWheel .sv-mw-control:is([data-mw=shuffle],[data-mw=repeat],[data-mw=radio],[data-mw=output],[data-mw=queue],[data-mw=music]) svg{width:19px!important;height:19px!important}
+html.s30-home #svHomeMusicWheel [data-mw=output]{--offset30:36%}
+html.s30-home #svHomeMusicWheel [data-mw=radio]{--offset30:64%}
+html.s30-home #svHomeMusicWheel [data-mw=karaoke]{--offset30:92%}
+html.s30-home #svHomeMusicWheel .sv-mw-control:is([data-mw=radio],[data-mw=output],[data-mw=queue],[data-mw=music],[data-mw=karaoke]) svg{width:19px!important;height:19px!important}
 html.s30-home #svHomeMusicWheel .sv-mw-control:disabled{opacity:.33!important}
 html.s30-home #svHomeMusicWheel .sv-mw-control[aria-pressed=true]{background:#ffffff2e!important}
 html.s30-home #svHomeMusicWheel .sv-mw-control:active{scale:.93!important}
@@ -323,6 +327,8 @@ html.s30-home #svHomeMusicWheel .sv-mw-control:active{scale:.93!important}
  html.s30-home[data-s30-scene=song] #homePage #stage{grid-template-rows:8.5% 9% 39% 7% 24.5% 12%!important}
  html.s30-home[data-s30-scene=song] #orbCluster .s30-art{width:min(97vw,calc(var(--room30)*.49))}
  html.s30-home #svHomeMusicWheel .sv-mw-control{height:44px!important}
+ html.s30-home #svHomeMusicWheel .sv-mw-volume-row{translate:0 6px}
+ html.s30-home #svHomeMusicWheel .sv-mw-control:is([data-mw=radio],[data-mw=output],[data-mw=queue],[data-mw=music],[data-mw=karaoke]){top:calc(91% + 8px)!important}
 }
 /* Keep the legacy editors' native content density. Shared surface, title,
    separators and control sizes apply only to the outermost workspaces. */
