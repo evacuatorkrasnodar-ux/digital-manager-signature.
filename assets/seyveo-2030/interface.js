@@ -112,6 +112,12 @@
    event.preventDefault();event.stopPropagation();closePlayerMenu(true);
   }
  },true);
+ // Keep the landscape separate so a real album cover can replace only the sphere.
+ for(const page of [home,$('sayviMusicPage')]){
+  if(!page)continue;
+  const sunset=make(page,'div','s30-player-sunset','<i></i><i></i>');
+  sunset.setAttribute('aria-hidden','true');
+ }
  const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-cover"></span>');
  art.setAttribute('aria-hidden','true');
  const songCover=art.querySelector('.s30-song-cover'),approvedCover=$('sayviMusicArtwork');

@@ -261,7 +261,6 @@ html.s30-home:not(:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scen
 .s30-home .s30-weather::before{left:calc(-1 * min(4.5vw,var(--room30)*.027))}
 html.s30-home[data-s30-scene=song] #orbCluster .s30-art{width:min(84vw,calc(var(--room30)*.43));top:54%}
 html.s30-home[data-s30-scene=song] #orbCluster .s30-art::after{display:none}
-html.s30-home[data-s30-scene=song][data-s30-player-theme=dark] #orbCluster .s30-art .s30-song{scale:1.12}
 .s30-song-cover{display:none}
 html.s30-home[data-s30-scene=song] #orbCluster .s30-art[data-song-cover] .s30-song{opacity:0}
 html.s30-home[data-s30-scene=song] #orbCluster .s30-art[data-song-cover] .s30-song-cover{
@@ -650,6 +649,50 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30[data-s30-player-theme=light] #sayviMusicPage[data-music-view=player] #sayviMusicStage:has(#sayviMusicArtwork[hidden]):has(#svInlineKaraoke[hidden]) .sv-now-fallback{
   background:transparent url("../seyveo-watch/signature.webp") center/contain no-repeat!important;
   -webkit-mask-image:none;mask-image:none;
+ }
+}
+
+@layer city2030 {
+ /* The dusk belongs to the player surface, not the artwork slot. The two
+    strips sample only scenery at the sides of the original sunset panel. */
+ .s30-player-sunset{display:none!important}
+ html.s30-home[data-s30-scene=song][data-s30-player-theme=dark] #homePage,
+ html.s30[data-s30-player-theme=dark] #sayviMusicPage[data-music-view=player]{
+  isolation:isolate;--silk-opacity:0;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-player-theme=dark] #homePage>.s30-player-sunset,
+ html.s30[data-s30-player-theme=dark] #sayviMusicPage[data-music-view=player]>.s30-player-sunset{
+  display:block!important;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:
+   radial-gradient(ellipse 75% 16% at 50% 43%,#aa7867 0%,#8d6a5d 27%,#58665f 56%,transparent 100%),
+   radial-gradient(ellipse 50% 12% at 50% 53%,#40645d,transparent 100%),
+   linear-gradient(180deg,#0a3836 0%,#103e3c 28%,#345550 43%,#163e3c 52%,#0a3534 65%,#062d2c 100%);
+ }
+ .s30-player-sunset>i{
+  position:absolute;display:block;top:15%;bottom:32%;width:46%;
+  background:url("sound.webp") no-repeat;
+  -webkit-mask-composite:source-in;mask-composite:intersect;
+ }
+ .s30-player-sunset>i:first-child{
+  left:0;background-size:1536% 238.14%;background-position:71.73% 33.67%;
+  -webkit-mask-image:linear-gradient(to right,#000 22%,#000b 49%,transparent 100%),linear-gradient(to bottom,transparent 23%,#000 40%,#000 73%,transparent);
+  mask-image:linear-gradient(to right,#000 22%,#000b 49%,transparent 100%),linear-gradient(to bottom,transparent 23%,#000 40%,#000 73%,transparent);
+ }
+ .s30-player-sunset>i:last-child{
+  right:0;background-size:1422.22% 238.14%;background-position:99.58% 33.67%;
+  -webkit-mask-image:linear-gradient(to left,#000 22%,#000b 49%,transparent 100%),linear-gradient(to bottom,transparent 23%,#000 40%,#000 73%,transparent);
+  mask-image:linear-gradient(to left,#000 22%,#000b 49%,transparent 100%),linear-gradient(to bottom,transparent 23%,#000 40%,#000 73%,transparent);
+ }
+ html.s30-home[data-s30-scene=song][data-s30-player-theme=dark] #svHomeMusicWheel .sv-mw-favorite{
+  color:#e7fff7!important;
+ }
+ .s30-player-sunset::after{
+  content:"";position:absolute;inset:0;opacity:.22;background:url("silk.svg") center/100% 100% no-repeat;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-player-theme=dark] #orbCluster .s30-art .s30-song,
+ html.s30[data-s30-player-theme=dark] #sayviMusicPage[data-music-view=player] #sayviMusicStage:has(#sayviMusicArtwork[hidden]):has(#svInlineKaraoke[hidden]) .sv-now-fallback{
+  background:transparent url("../seyveo-watch/signature.webp") center/contain no-repeat!important;
+  -webkit-mask-image:none;mask-image:none;filter:drop-shadow(0 10px 13px #001c1bd0);
  }
 }
 
