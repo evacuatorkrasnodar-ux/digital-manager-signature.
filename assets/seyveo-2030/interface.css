@@ -948,6 +948,17 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-city-target{
   width:min(71vw,calc(var(--room30)*.31))!important
  }
+ /* Equal tracks preserve symmetry as the music or voice shortcut comes and goes. */
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]):not(.sv-global-search-open) .s30-nav{
+  display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);justify-items:center;
+ }
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav>div{display:contents!important}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav :is(.s30-fold,.s30-mini){
+  position:static!important;transform:none!important;
+ }
+ html.s30-home[data-s30-scene=night] .s30-nav .s30-fold[data-action="music"][data-playing]{
+  background:#2b8275!important;
+ }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-agenda{grid-area:4/1!important}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeFavorites:not([hidden]){grid-area:5/1!important}
  @media(max-height:520px) and (orientation:landscape){
