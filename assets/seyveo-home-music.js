@@ -190,6 +190,10 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
    const seam=document.createElementNS(ns,'path');seam.setAttribute('class','sv-mw-seam');seam.setAttribute('d','M'+pt(48,end)+' L'+pt(145.5,end));seam.setAttribute('stroke','#a2b8b2');seam.setAttribute('stroke-width','1.35');seam.setAttribute('stroke-opacity','.8');seam.setAttribute('vector-effect','non-scaling-stroke');g.append(seam);svg.append(g);
    const b=document.createElement('button');b.type='button';b.className='sv-mw-control';b.dataset.mw=key;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=radialIcons[key];jadeGlyph(b);b.style.left=(50+38*Math.cos(angle*Math.PI/180))+'%';b.style.top=(50+38*Math.sin(angle*Math.PI/180))+'%';layer.append(b);
   }
+  if(root.classList.contains('s30-home')){
+   const transport=['shuffle','previous','play','next','repeat'].map(key=>layer.querySelector('[data-mw="'+key+'"]'));
+   layer.querySelector('[data-mw=output]').before(...transport);
+  }
   const musicButton=document.createElement('button');musicButton.type='button';musicButton.className='sv-mw-control';musicButton.dataset.mw='music';musicButton.setAttribute('aria-label','Вернуться к музыке');musicButton.title='Вернуться к музыке';musicButton.innerHTML=radialIcons.music;jadeGlyph(musicButton);musicButton.style.left=(50+38*Math.cos(225*Math.PI/180))+'%';musicButton.style.top=(50+38*Math.sin(225*Math.PI/180))+'%';layer.append(musicButton);
   cluster.prepend(layer);radial=layer;radialClosing=false;
   if(!radialPlace()){layer.remove();radial=null;centerHit?.remove();centerHit=null;return false;}
