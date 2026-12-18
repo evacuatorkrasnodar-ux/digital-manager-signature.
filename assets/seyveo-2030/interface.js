@@ -22,7 +22,8 @@
   business:'<rect x="1.5" y="6" width="21" height="15" rx="2.5"/><path d="M8 6V4q0-2 2-2h4q2 0 2 2v2M2 11q0 2 2 2h16q2 0 2-2m-11.5 2v1.6h3V13"/>',
   wallet:'<rect x="1.6" y="4" width="20.8" height="16" rx="3"/><circle cx="17.5" cy="12" r="1.7"/>',
   documents:'<path d="M1.6 18.5V5.8a2 2 0 0 1 2-2H9l2.3 3.4h9a2 2 0 0 1 2 2v9.3a2 2 0 0 1-2 2H3.6a2 2 0 0 1-2-2Z"/>',
-  worldSignature:'<use href="#seyveo-my-mini" width="24" height="24"/>',
+  // Match the visible 17.6 × 17.6 grid outline, not the shared 24 × 24 viewport.
+  worldSignature:'<use href="#seyveo-my-mini" width="24" height="24" transform="matrix(.99195 0 0 1.26917 .08812 -3.81768)"/>',
   grid:'<rect x="3.2" y="3.2" width="7.2" height="7.2" rx="1.7"/><rect x="13.6" y="3.2" width="7.2" height="7.2" rx="1.7"/><rect x="3.2" y="13.6" width="7.2" height="7.2" rx="1.7"/><rect x="13.6" y="13.6" width="7.2" height="7.2" rx="1.7"/>',
   search:'<circle cx="10.6" cy="10.6" r="7.7"/><path d="m16.5 16.5 5 5"/>',
   moon:'<path d="M20.9 14.7A9.3 9.3 0 0 1 9.3 3.1a9.3 9.3 0 1 0 11.6 11.6Z"/>',
