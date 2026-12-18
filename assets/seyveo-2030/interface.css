@@ -932,18 +932,12 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   transform:translate(-50%,-50%);mix-blend-mode:normal;opacity:1;animation:none;
   background:radial-gradient(ellipse,#0c493c52,transparent 71%);
  }
- /* Restore a steady pool of light under the city sphere, behind the artwork. */
- html.s30-home[data-s30-scene=night] #orbCluster .s30-art::before{
-  content:"";position:absolute;z-index:-1;top:93%;left:50%;width:92%;height:13%;
-  transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;
-  background:radial-gradient(ellipse closest-side,
-   transparent 51%,#a7f4e048 52%,transparent 55%,
-   transparent 71%,#a7f4e04e 73%,transparent 76%,
-   transparent 91%,#a7f4e056 94%,transparent 98%);
- }
+ /* Only Home uses rings. Night weather has diffuse reflected light. */
  html.s30-home[data-s30-scene=night] #orbCluster .s30-art::after{
   top:93%;width:96%;height:19%;
-  background:radial-gradient(ellipse closest-side,#48d9c485 0%,#36bfa359 38%,#30c4a522 70%,transparent 100%);
+  background:
+   radial-gradient(ellipse 45% 45% at 47% 47%,#55d8bb86 0%,#3ebfa366 36%,#2ba89e27 68%,transparent 100%),
+   radial-gradient(ellipse closest-side at 55% 52%,#3ea9cc60 0%,#308da535 45%,transparent 100%);
  }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-city-target{
   width:min(71vw,calc(var(--room30)*.31))!important
