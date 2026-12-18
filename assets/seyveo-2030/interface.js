@@ -233,14 +233,14 @@
   if(livingFrame)return;
   livingFrame=requestAnimationFrame(()=>{
    livingFrame=0;
-   if(!status||!root.matches('.s30-home[data-s30-scene=hello]'))return;
+   if(!status||!root.classList.contains('s30-home')||!['hello','day','night'].includes(mode))return;
+   const anchor=mode==='hello'?compactWeather:heading;
    const statusRect=status.getBoundingClientRect();
-   const weatherRect=compactWeather.getBoundingClientRect();
+   const weatherRect=anchor.getBoundingClientRect();
    if(!statusRect.height||!weatherRect.height)return;
    // Use the visible weather row rather than its padded touch target.
-   const weatherTop=Math.min(...Array.from(compactWeather.children)
-    .filter(node=>node.getBoundingClientRect().height>0)
-    .map(node=>node.getBoundingClientRect().top));
+   const weatherTop=Math.min(...Array.from(anchor.children,node=>node.getBoundingClientRect())
+    .filter(rect=>rect.height>0).map(rect=>rect.top));
    const gap=weatherTop-statusRect.bottom;
    if(!Number.isFinite(gap)||gap<=16){
     stage.removeAttribute('data-s30-living-centered');return;
@@ -253,7 +253,7 @@
  }
  if(typeof ResizeObserver==='function'){
   const livingLayout=new ResizeObserver(queueLivingCenter);
-  for(const node of [stage,compactWeather,status])if(node)livingLayout.observe(node);
+  for(const node of [stage,compactWeather,heading,status])if(node)livingLayout.observe(node);
  }
  window.addEventListener('resize',queueLivingCenter);
  function sync(){

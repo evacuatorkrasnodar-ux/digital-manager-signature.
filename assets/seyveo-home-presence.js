@@ -297,8 +297,9 @@
  const homeVisible=()=>!home.hidden&&!document.hidden&&
   (!location.hash||location.hash==='#home')&&
   !document.documentElement.classList.contains('seyveo-conversation');
- const quietHome=()=>ready&&homeVisible()&&!voicePhase&&
-  (!root.classList.contains('s30-home')||root.dataset.s30Scene==='hello')&&
+ const hasTextScene=()=>!root.classList.contains('s30-home')||
+  (['hello','day','night'].includes(root.dataset.s30Scene)&&!root.classList.contains('sv-home-weather-preview'));
+ const quietHome=()=>ready&&homeVisible()&&!voicePhase&&hasTextScene()&&
   !root.classList.contains('sv-home-launch-pending')&&
   root.classList.contains('sv-home-greeting-expired')&&
   root.classList.contains('sv-home-empty-sphere')&&
@@ -312,8 +313,7 @@
   !root.classList.contains('sv-global-search-open')&&
   !document.querySelector('dialog[open]')&&
   !document.activeElement?.matches?.('input,textarea,[contenteditable="true"]');
- const canDisplayReply=()=>ready&&homeVisible()&&
-  (!root.classList.contains('s30-home')||root.dataset.s30Scene==='hello')&&
+ const canDisplayReply=()=>ready&&homeVisible()&&hasTextScene()&&
   root.classList.contains('sv-home-empty-sphere')&&
   root.classList.contains('sv-home-empty-arrived')&&
   !root.classList.contains('sv-broadcast-sheet-open')&&
@@ -658,7 +658,7 @@
  window.addEventListener('seyveo:route-changed',startGreeting);
  document.addEventListener('visibilitychange',startGreeting);
  window.addEventListener('seyveo:home-idle-prompt',()=>{if(greetingStarted)finishGreeting()});
- window.addEventListener('seyveo:home-forecast-shown',()=>{dropIdle();if(greetingStarted)finishGreeting()});
+ window.addEventListener('seyveo:home-forecast-shown',()=>{if(greetingStarted)finishGreeting()});
  window.setTimeout(()=>{ready=true;startGreeting();update()},HELLO_MS);
  startGreeting();
  // The existing voice recognizer can ask to display a short answer without

@@ -605,7 +605,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  }
  html.s30-home[data-s30-scene=hello]:is(.sv-home-greeting-fading,.sv-home-greeting-expired) #stage .s30-headline{opacity:0!important}
  html.s30-home #stage #svHomeLivingLine{display:none!important}
- html.s30-home[data-s30-scene=hello] #stage #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){
+ html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){
   position:relative!important;grid-area:2/1!important;display:flex!important;flex-direction:column!important;
   justify-content:safe center!important;align-items:center!important;align-self:center!important;inset:auto!important;
   transform:none!important;visibility:visible!important;width:94%!important;max-width:480px!important;max-height:100%!important;
@@ -615,11 +615,16 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   letter-spacing:-.012em!important;color:var(--ink30)!important;
  }
  @media (min-height:521px), (orientation:portrait){
-  html.s30-home[data-s30-scene=hello] #stage[data-s30-living-centered] #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){
+  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #stage[data-s30-living-centered] #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){
    position:absolute!important;grid-area:auto!important;align-self:auto!important;
    inset:var(--s30-living-y) auto auto 50%!important;transform:translate(-50%,-50%)!important;
    max-height:var(--s30-living-limit)!important;
   }
+ }
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage:not([data-s30-living-centered]) #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]),
+ html.s30-home[data-s30-scene].sv-home-weather-preview #stage #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){display:none!important}
+ @media(max-height:520px) and (orientation:landscape){
+  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){display:none!important}
  }
  html.s30-home #stage #svHomeLivingLine .sv-home-living-mark{display:none!important}
  html.s30-home #stage #svHomeLivingLine .sv-home-living-copy{
@@ -653,7 +658,26 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   pointer-events:auto!important;z-index:9!important;touch-action:manipulation;
  }
  .s30-weather-back svg{width:54%;height:auto}
- html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #orbCluster .s30-art{width:min(92vw,calc(var(--room30)*.407))}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-weather::before{height:55%;opacity:.22}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-forecast span:first-child{font-weight:500}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-forecast span:last-child{font-size:.94em;opacity:.78}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #orbCluster .s30-art{width:min(92vw,calc(var(--room30)*.407));isolation:isolate}
+ /* The sprite has a second S printed behind the sphere. Mask that background
+    so the continuous page relief shows through, and paint a separate shadow. */
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-art :is(.s30-day,.s30-night){
+  -webkit-mask:var(--s30-city-mask) center/100% 100% no-repeat;
+  mask:var(--s30-city-mask) center/100% 100% no-repeat;
+ }
+ .s30-art .s30-day{--s30-city-mask:url("city-sphere-day-mask.svg")}
+ .s30-art .s30-night{--s30-city-mask:url("city-sphere-night-mask.svg")}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #orbCluster .s30-art::after{
+  inset:auto;left:50%;top:92%;width:79%;height:13%;z-index:-1;
+  transform:translate(-50%,-50%);mix-blend-mode:normal;opacity:1;animation:none;
+  background:radial-gradient(ellipse,#0c493c52,transparent 71%);
+ }
+ html.s30-home[data-s30-scene=night] #orbCluster .s30-art::after{
+  background:radial-gradient(ellipse,#37c9b963,transparent 71%);
+ }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-city-target{
   width:min(71vw,calc(var(--room30)*.31))!important
  }
