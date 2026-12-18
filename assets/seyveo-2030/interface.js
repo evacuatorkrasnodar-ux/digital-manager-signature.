@@ -8,7 +8,7 @@
  if (!home || !stage || !cluster || !world || $('s30-clock')) return;
  const calendarOutline = '<rect x="3" y="4.6" width="18" height="16.5" rx="3"/><path d="M7.4 2.4v4m9.2-4v4M3 9h18"/>';
  const glyph = {
-  calendarOutline,
+  agendaCalendar:calendarOutline+'<g stroke="none" fill="currentColor"><circle cx="7.8" cy="12.8" r="1.05"/><circle cx="12" cy="12.8" r="1.05"/><circle cx="16.2" cy="12.8" r="1.05"/><circle cx="7.8" cy="17" r="1.05"/><circle cx="12" cy="17" r="1.05"/><circle cx="16.2" cy="17" r="1.05"/></g>',
   calendar:calendarOutline+'<text x="12" y="18.2" stroke="none" fill="currentColor" font-weight="570" font-size="8" text-anchor="middle" data-day=""></text>',
   notes:'<path d="M11 21H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v2M7 8h7M7 12h3m2 8.6.8-3.1 7.4-7.4c1.4-1.4 3.6.8 2.2 2.2L15 19.7z"/>',
   tasks:'<path d="m1.7 6.8 2.4 2.4L8 4.7m3.3 2.2h10.8M1.7 16l2.4 2.4L8 14m3.3 2.2h10.8"/>',
@@ -78,7 +78,7 @@
  cityButton.setAttribute('aria-label','Подробный прогноз погоды');
  const glow=make(cluster,'span','s30-glow','<i></i><i></i><i></i>');
  glow.setAttribute('aria-hidden','true');
- const line=make(stage,'button','s30-agenda',svg('calendarOutline')+'<strong></strong><span></span>'+svg('next'));
+ const line=make(stage,'button','s30-agenda',svg('agendaCalendar')+'<strong></strong><span></span>'+svg('next'));
  const wave='<span class="s30-speech" aria-hidden="true">'+Array.from({length:15},(_,i)=>
   '<i style="--delay:-'+((i*143)%760)+'ms;--amplitude:'+(.17+.82*Math.pow(Math.sin(i*Math.PI/14),2))+ '"></i>').join('')+'</span>';
  const nav=make(document.body,'nav','s30-nav','<div><button type="button">'+svg('worldSignature')+'</button><button type="button" aria-label="Управление">'+svg('grid')+'</button></div><button type="button" aria-label="Свернуть" class="s30-fold">'+svg('close')+'</button><button type="button" aria-label="Поиск">'+svg('search')+'</button>');
