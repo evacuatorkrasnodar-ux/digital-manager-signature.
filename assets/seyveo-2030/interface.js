@@ -22,8 +22,8 @@
   business:'<rect x="1.5" y="6" width="21" height="15" rx="2.5"/><path d="M8 6V4q0-2 2-2h4q2 0 2 2v2M2 11q0 2 2 2h16q2 0 2-2m-11.5 2v1.6h3V13"/>',
   wallet:'<rect x="1.6" y="4" width="20.8" height="16" rx="3"/><circle cx="17.5" cy="12" r="1.7"/>',
   documents:'<path d="M1.6 18.5V5.8a2 2 0 0 1 2-2H9l2.3 3.4h9a2 2 0 0 1 2 2v9.3a2 2 0 0 1-2 2H3.6a2 2 0 0 1-2-2Z"/>',
-  grid:'<rect x="2.3" y="2.3" width="7.5" height="7.5" rx="1.7"/><rect x="14.2" y="2.3" width="7.5" height="7.5" rx="1.7"/><rect x="2.3" y="14.2" width="7.5" height="7.5" rx="1.7"/><rect x="14.2" y="14.2" width="7.5" height="7.5" rx="1.7"/>',
-  settings:'<circle cx="16" cy="6.8" r="2.7"/><circle cx="8" cy="17.2" r="2.7"/><path d="M1.8 6.8h11.5m5.4 0h3.5M1.8 17.2h3.5m5.4 0h11.5"/>',
+  worldSignature:'<use href="#seyveo-my-mini" width="24" height="24"/>',
+  grid:'<rect x="3.2" y="3.2" width="7.2" height="7.2" rx="1.7"/><rect x="13.6" y="3.2" width="7.2" height="7.2" rx="1.7"/><rect x="3.2" y="13.6" width="7.2" height="7.2" rx="1.7"/><rect x="13.6" y="13.6" width="7.2" height="7.2" rx="1.7"/>',
   search:'<circle cx="10.6" cy="10.6" r="7.7"/><path d="m16.5 16.5 5 5"/>',
   moon:'<path d="M20.9 14.7A9.3 9.3 0 0 1 9.3 3.1a9.3 9.3 0 1 0 11.6 11.6Z"/>',
   sun:'<circle cx="12" cy="12" r="5.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2m0-15.6-2.2 2.2M6.4 17.6l-2.2 2.2"/>',
@@ -78,7 +78,7 @@
  const line=make(stage,'button','s30-agenda',svg('calendar')+'<strong></strong><span></span>'+svg('next'));
  const wave='<span class="s30-speech" aria-hidden="true">'+Array.from({length:15},(_,i)=>
   '<i style="--delay:-'+((i*143)%760)+'ms;--amplitude:'+(.17+.82*Math.pow(Math.sin(i*Math.PI/14),2))+ '"></i>').join('')+'</span>';
- const nav=make(document.body,'nav','s30-nav','<div><button type="button">'+svg('grid')+'</button><button type="button" aria-label="Управление">'+svg('settings')+'</button></div><button type="button" aria-label="Свернуть" class="s30-fold">'+svg('close')+'</button><button type="button" aria-label="Поиск">'+svg('search')+'</button>');
+ const nav=make(document.body,'nav','s30-nav','<div><button type="button">'+svg('worldSignature')+'</button><button type="button" aria-label="Управление">'+svg('grid')+'</button></div><button type="button" aria-label="Свернуть" class="s30-fold">'+svg('close')+'</button><button type="button" aria-label="Поиск">'+svg('search')+'</button>');
  nav.setAttribute('aria-label','Навигация SEYVEO');
  const [grid,settings,fold,search]=nav.querySelectorAll('button');
  const mini=make(nav,'button','s30-mini','<img src="assets/seyveo-watch/signature.webp" alt="">');
