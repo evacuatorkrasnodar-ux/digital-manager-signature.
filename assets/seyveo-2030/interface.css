@@ -474,9 +474,12 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  }
  html.s30-home #stage .s30-player-more svg{width:24px;height:24px}
  html.s30-home[data-s30-scene=song] #stage .s30-player-menu:not([hidden]){
-  display:grid!important;grid-area:2/1/3/2!important;position:absolute;top:calc(100% - 6px);right:0;
+  display:grid!important;grid-area:2/1/3/2!important;position:absolute;top:calc(100% - 6px);right:8px;
   width:min(248px,82vw);padding:6px;z-index:12;gap:0;pointer-events:auto;
   border:1px solid var(--seam30);border-radius:18px;background:var(--pearl30);color:var(--ink30);box-shadow:var(--shade30);
+ }
+ html.s30-home[data-s30-player-theme=light] #stage .s30-player-menu{
+  --pearl30:#fff;--seam30:#d7e2e0;--shade30:0 10px 24px #0f423523;
  }
  html.s30-home #stage .s30-player-menu button{
   min-height:44px;padding:0 12px;text-align:left;border:0;border-radius:12px;background:none;color:inherit;
