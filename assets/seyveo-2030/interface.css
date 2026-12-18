@@ -534,6 +534,12 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   font:530 clamp(11px,min(3.43vw,var(--room30)*.017),17px)/1.35 var(--font30)!important;
   text-align:center!important;white-space:nowrap!important;text-transform:uppercase!important;letter-spacing:.17em!important;
  }
+ @media (max-width:649px) and (orientation:portrait){
+  html.s30-home #homePage>.sv-sayvi-home-online{
+   top:calc(var(--sky30) + 4px)!important;
+   transform:translateX(-50%)!important;
+  }
+ }
  html.s30-home[data-s30-scene=hello] #stage .s30-headline{transition:opacity .38s ease}
  /* In-app calendar alerts use the message slot and retain both native actions. */
  @media (min-height:521px){

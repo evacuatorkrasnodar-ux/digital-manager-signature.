@@ -14,7 +14,7 @@
   home.prepend(line);
  }
  const words=Object.freeze({
-  online:'Сэйви · на связи',
+  online:'Сэйви на связи',
   listening:'Сэйви · слушает',
   thinking:'Сэйви · думает',
   speaking:'Сэйви · говорит',

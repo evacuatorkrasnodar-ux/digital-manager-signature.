@@ -111,6 +111,9 @@
 @media (max-width:649px) and (pointer:coarse){
  :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online{font-size:13px!important}
 }
+@media (max-width:649px) and (orientation:portrait){
+ :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online{top:calc(env(safe-area-inset-top,0px) + 4px)}
+}
 
 /* SEYVEO · silver status, no brand tint, no additional geometry. */
 :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online{
