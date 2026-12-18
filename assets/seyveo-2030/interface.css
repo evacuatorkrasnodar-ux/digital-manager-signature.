@@ -9,7 +9,6 @@
  --sky30:env(safe-area-inset-top,0px);--floor30:env(safe-area-inset-bottom,0px);
  --room30:calc(100vh - var(--sky30) - var(--floor30));
  --size30:clamp(44px,calc(var(--room30)*.068),61px);
- --foot30:clamp(10px,calc(var(--room30)*.035),35px);
  --font30:CityInter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
  --seam30:rgba(28,85,76,.13);
  --shade30:0 12px 24px -11px rgba(0,55,43,.26),0 3px 6px rgba(9,54,46,.045),inset 0 1px 0 #fff;
@@ -152,7 +151,8 @@ html.s30-home #stage #svHomeFavorites[hidden]{display:none!important}
 .s30-home #svHomeFavorites .sv-home-review-badge:not([hidden]){background:var(--leaf30)!important;color:var(--pearl30)!important;border-color:var(--pearl30)!important}
 .s30-home #svHomeFavorites:not(.is-editing) .sv-home-favorite:active{opacity:.58!important}
 html:is(.s30-home,.s30-world):not(.sv-global-search-open) .s30-nav{
- position:fixed!important;bottom:calc(var(--floor30) + var(--foot30));left:0;right:0;margin:auto!important;
+ /* Keep room for the focus outline without entering the home gesture area. */
+ position:fixed!important;bottom:calc(var(--floor30) + 6px);left:0;right:0;margin:auto!important;
  display:flex!important;justify-content:space-between;align-items:center;box-sizing:border-box;
  width:min(89%,calc(var(--room30)*.595));height:var(--size30);z-index:90;pointer-events:none;
 }
@@ -376,7 +376,7 @@ html.s30[data-theme=light] #svGlobalSearch .sv-search-results-heading{color:var(
  html.s30-world #lifePage>.life-heading{width:min(87vw,880px)!important}
 }
 @media(max-height:520px) and (orientation:landscape){
- .s30{--foot30:6px;--size30:44px}
+ .s30{--size30:44px}
  html.s30-home #homePage #stage{grid-template-rows:14% 20% 43% 21%!important;grid-template-columns:48% 52%!important;width:min(78vw,750px)!important}
  html.s30-home #homePage .s30-top{grid-area:2/2!important}
  html.s30-home #homePage #orbCluster{grid-area:2/1/5/2!important}
