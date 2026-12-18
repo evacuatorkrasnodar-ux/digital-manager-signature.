@@ -61,16 +61,6 @@
  const back=make(stage,'button','s30-weather-back','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4 7.5 12l8 8"/></svg>');
  back.setAttribute('aria-label','Закрыть погоду');
  back.onclick=()=>closeWeather();
- const outlook=make(stage,'div','s30-outlook');
- outlook.setAttribute('role','group');
- outlook.setAttribute('aria-label','Прогноз на три дня');
- const daily=['Сегодня','Завтра','Послезавтра'].map(label=>{
-  const button=make(outlook,'button','s30-day-detail','<span></span><i></i><strong></strong><small></small>');
-  button.firstElementChild.textContent=label;
-  button.dataset.dayLabel=label;
-  button.onclick=()=>window.SEYVEO_WEATHER_PEEK?.open({anchor:button,date:button.dataset.date,origin:'home'});
-  return button;
- });
  const message=make(stage,'div','s30-headline');
  const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i>');
  art.setAttribute('aria-hidden','true');
@@ -124,27 +114,6 @@
   return timeOverride??(hour>=22||hour<6);
  }
  const displayTemp=n=>String(Math.round(n)).replace('-','−')+'°';
- function renderOutlook(){
-  const service=window.SEYVEO_WEATHER_BRIEF;
-  const brief=service?.getBrief?.();
-  const start=Date.parse(stationDay+'T12:00:00Z');
-  daily.forEach((button,index)=>{
-   const dayKey=new Date(start+index*86400000).toISOString().slice(0,10);
-   const item=brief?.days.find(row=>row.date===dayKey);
-   const [,picture,high,low]=button.children;
-   button.dataset.date=dayKey;
-   button.disabled=!item;
-   const icon=item?String(item.code):'';
-   if(picture.dataset.code!==icon){
-    picture.dataset.code=icon;
-    picture.innerHTML=item?service.weatherGlyph(item.code):'';
-   }
-   high.textContent=item?displayTemp(item.max):'—';
-   low.textContent=item?displayTemp(item.min):'';
-   const summary=item?service.condition(item.code)+', максимум '+high.textContent+', минимум '+low.textContent:'нет данных';
-   button.setAttribute('aria-label',button.dataset.dayLabel+', '+summary);
-  });
- }
  function forecast(now){
   const source=window.SAYVI_WEATHER;
   const parts=Object.fromEntries(moscow.formatToParts(now).map(p=>[p.type,p.value]));
@@ -169,7 +138,6 @@
   compactWeather.children[1].textContent=city;
   compactWeather.lastElementChild.textContent=Number.isFinite(temp)?displayTemp(temp):day?displayTemp(day.max)+' / '+displayTemp(day.min):'';
   compactWeather.setAttribute('aria-label','Открыть погоду · '+city+', '+text);
-  if(weatherOpen)renderOutlook();
  }
  compactWeather.onclick=()=>{
   const keyboard=compactWeather.matches(':focus-visible');
@@ -177,7 +145,7 @@
   window.dispatchEvent(new Event('seyveo:home-forecast-shown'));
   refresh();
   extendWeather();
-  if(daily.some(button=>button.disabled))window.SAYVI_WEATHER?.refresh?.();
+  if(!window.SAYVI_WEATHER?.getForecast?.(stationDay))window.SAYVI_WEATHER?.refresh?.();
   if(keyboard)back.focus({preventScroll:true});
  };
  weather.onclick=cityButton.onclick=()=>window.SEYVEO_WEATHER_PEEK?.open({anchor:weather,date:stationDay,origin:'home'});

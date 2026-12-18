@@ -607,9 +607,8 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home #stage #svHomeLivingLine:has(.sv-home-living-actions:not([hidden])){gap:0!important;font-size:clamp(12px,1.84vh,18px)!important}
  html.s30-home #stage #svHomeLivingLine .sv-home-living-actions:not([hidden]){flex:none!important;margin:0!important;padding:0!important}
  html.s30-home .s30-nav .s30-fold[data-action=stop] svg{width:47%!important;height:47%!important}
- html.s30 .s30-outlook{display:none!important}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage{
-  grid-template-rows:8.5% 8% 34% 15% 22.5% 12%!important
+  grid-template-rows:8.5% 8% 38% 30.5% 15%!important
  }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-weather-back{
   display:grid!important;place-items:center!important;position:relative!important;grid-area:1/1!important;
@@ -623,36 +622,11 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-city-target{
   width:min(71vw,calc(var(--room30)*.31))!important
  }
- html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-outlook{
-  display:grid!important;grid-area:4/1!important;place-self:center!important;grid-template-columns:repeat(3,minmax(0,1fr));
-  width:94%;max-width:495px;align-items:center;pointer-events:auto;z-index:3;position:relative;
- }
- html.s30 .s30-day-detail{
-  all:unset!important;display:grid!important;position:relative!important;grid-template-columns:repeat(2,auto)!important;
-  place-content:center!important;place-items:center!important;row-gap:clamp(4px,.75vh,11px)!important;
-  column-gap:clamp(6px,2.1vw,12px)!important;min-height:clamp(68px,calc(var(--room30)*.13),114px)!important;min-width:0!important;cursor:pointer!important;
-  font:510 clamp(15px,min(4.45vw,var(--room30)*.024),23px)/1.14 var(--font30)!important;
-  color:var(--ink30)!important;pointer-events:auto!important;touch-action:manipulation!important;
-  -webkit-tap-highlight-color:transparent;
- }
- html.s30 .s30-day-detail + .s30-day-detail::before{
-  content:"";width:1px;height:76%;left:0;top:12%;position:absolute;background:var(--seam30);pointer-events:none
- }
- .s30-day-detail>span,.s30-day-detail>i{grid-column:1/3;min-width:0}
- .s30-day-detail>span{font-size:clamp(12px,min(3.65vw,var(--room30)*.0185),17px);font-weight:490;letter-spacing:-.024em}
- .s30-day-detail>i{display:flex;align-items:center;justify-content:center;color:var(--leaf30)}
- .s30-day-detail>i svg{width:clamp(27px,min(8.9vw,var(--room30)*.047),46px);height:auto;stroke-width:1.35}
- .s30-day-detail>strong{font:inherit;font-weight:595;letter-spacing:-.035em}
- .s30-day-detail>small{font:inherit;font-weight:430;opacity:.7;letter-spacing:-.035em}
- html.s30 .s30-day-detail[aria-expanded=true]{color:var(--leaf30)!important}
- html.s30 .s30-day-detail:disabled{opacity:.68!important;cursor:default!important}
- html.s30 .s30-day-detail:not(:disabled):active{opacity:.64!important}
- html.s30 .s30-day-detail:focus-visible{outline:2px solid currentColor!important;outline-offset:3px!important;border-radius:12px!important}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeFavorites:not([hidden]){grid-area:4/1!important}
  @media(max-height:520px) and (orientation:landscape){
   html.s30-home #homePage>.sv-sayvi-home-online{top:calc(var(--sky30) + var(--room30)*.061)!important}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage{grid-template-rows:12% 15% 23% 34% 16%!important}
-  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-outlook{grid-area:3/2!important;width:110%}
-  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage #svHomeFavorites:not([hidden]){grid-area:4/2!important}
+  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeFavorites:not([hidden]){grid-area:3/2/5/3!important}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage #orbCluster .s30-art{width:min(42vw,76vh)}
   html.s30-home[data-s30-scene=hello] #homePage #stage #orbCluster .s30-glow{width:min(34vw,65vh);top:81%}
   html.s30-home[data-s30-scene=hello] #homePage #stage #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){grid-area:2/2!important;font-size:12px!important}
