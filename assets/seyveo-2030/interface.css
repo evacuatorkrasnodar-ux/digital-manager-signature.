@@ -164,6 +164,12 @@ html.s30 .s30-nav button{
 }
 .s30-nav svg{width:50%!important;height:50%!important;stroke-width:1.62;filter:drop-shadow(0 1px 0 #ffffffea) drop-shadow(0 3px 4px #0e493b29)}
 html.s30-home:is([data-s30-scene=night],[data-s30-scene=song]) .s30-nav svg{filter:drop-shadow(0 2px 3px #001919b8)}
+/* This action is only shown while music is playing and its player is closed. */
+html.s30-home .s30-nav .s30-fold[data-action="music"]{
+ background:#216d68!important;color:#fff!important;
+}
+html.s30-home .s30-nav .s30-fold[data-action="music"] svg{filter:none}
+html.s30-home .s30-nav .s30-fold[data-action="music"]:focus-visible{outline-color:var(--leaf30)!important}
 html.s30 .s30-nav button[hidden]{display:none!important}
 html.s30-home .s30-nav :is(.s30-fold,.s30-mini){position:absolute!important;left:50%!important;transform:translateX(-50%)!important}
 html.s30-home .s30-nav .s30-fold:not([hidden])~.s30-mini{left:calc(100% - var(--size30)*1.6 - min(1.3vw,12px))!important}
