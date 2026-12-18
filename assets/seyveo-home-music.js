@@ -129,6 +129,64 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
  }
  function radialFinish(){clearTimeout(radialTimer);clearTimeout(radialOpening);radial?.remove();radial=null;centerHit?.remove();centerHit=null;radialClosing=false;cluster?.removeAttribute('data-home-music-wheel');root.classList.remove('sv-home-music-wheel');schedule();}
  function radialClose(instant=false){if(!radial)return;if(instant){radialFinish();return;}if(radialClosing)return;radialClosing=true;cluster?.setAttribute('data-home-music-wheel','folding');clearTimeout(radialOpening);radial.classList.remove('is-open');radial.classList.add('is-folding');radialTimer=setTimeout(radialFinish,matchMedia('(prefers-reduced-motion: reduce)').matches?0:900);}
+ // Decode the local file on demand, without touching the live audio graph.
+ // Cache only the small SVG path, not the decoded PCM.
+ const waveCache=new WeakMap();
+ let waveJob=null;
+ function wavePath(buffer){
+  const count=80,envelope=[];
+  const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
+  for(let bin=0;bin<count;bin++){
+   const start=Math.floor(bin*buffer.length/count),end=Math.floor((bin+1)*buffer.length/count);
+   const stride=Math.max(1,Math.floor((end-start)/128));
+   let squares=0,samples=0;
+   for(const channel of channels)for(let p=start;p<end;p+=stride){squares+=channel[p]*channel[p];samples++}
+   envelope.push(samples?Math.sqrt(squares/samples):0);
+  }
+  const ceiling=Math.max(.001,[...envelope].sort((a,b)=>a-b)[Math.floor(count*.95)]);
+  return envelope.map((value,i)=>{
+   const x=(1.5+3*i).toFixed(1),height=1+9*Math.pow(Math.min(1,value/ceiling),.74);
+   return 'M'+x+' '+(12-height).toFixed(2)+'V'+(12+height).toFixed(2);
+  }).join(' ');
+ }
+ function syncWave(control,file,duration){
+  if(!control)return;
+  const Decoder=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const allowed=file instanceof Blob&&file.size>0&&file.size<=30*1024*1024&&duration>0&&duration<=420&&!!Decoder;
+  const path=allowed?waveCache.get(file):null;
+  if(path){
+   if(control.dataset.waveReady!=='true'||control.querySelector('path').getAttribute('d')!==path){
+    control.querySelectorAll('path').forEach(line=>line.setAttribute('d',path));
+    control.dataset.waveReady='true';
+   }
+  }else if(control.dataset.waveReady)delete control.dataset.waveReady;
+  if(!allowed||waveCache.has(file)||waveJob||document.hidden)return;
+  waveJob=file;
+  const compute=async()=>{
+   try{
+    if(!control.isConnected||document.hidden||window.SEYVEO_MUSIC?.rhythmFile?.()!==file)return;
+    const context=new Decoder(1,1,16000);
+    const bytes=typeof file.arrayBuffer==='function'?await file.arrayBuffer():await new Promise((resolve,reject)=>{
+     const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsArrayBuffer(file);
+    });
+    const decoded=await new Promise((resolve,reject)=>context.decodeAudioData(bytes,resolve,reject));
+    waveCache.set(file,wavePath(decoded));
+   }catch{waveCache.set(file,null)}
+   finally{waveJob=null;if(!document.hidden)radialSync()}
+  };
+  if(window.requestIdleCallback)window.requestIdleCallback(compute,{timeout:1000});else setTimeout(compute,150);
+ }
+ function syncTimeline(layer,seek,now,total){
+  const control=layer.querySelector('.sv-mw-scrub');
+  const progress=(Number(seek.value)/10)+'%';
+  seek.style.setProperty('--sv-mw-progress',progress);
+  if(control){
+   control.style.setProperty('--sv-mw-progress',progress);
+   seek.setAttribute('aria-valuetext',total?fmt(now)+' из '+fmt(total):'Перемотка недоступна');
+  }
+  const times=[['[data-mw-now]',fmt(now)],['[data-mw-end]',total?'−'+fmt(total-now):'—']];
+  for(const [selector,label] of times){const item=layer.querySelector(selector);if(item.textContent!==label)item.textContent=label}
+ }
  function radialSync(){
   if(!radial||radialClosing||root.classList.contains('sv-listening-ambient'))return;
   if(!radialPlace()){radialClose(true);return;}
@@ -159,8 +217,11 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   if(outputButton){const external=window.SEYVEO_MUSIC_CONNECT?.selectedDevice?.()==='pc'||audio.remote?.state==='connected'||audio.webkitCurrentPlaybackTargetIsWireless===true||(!window.SEYVEO_MOBILE_AUDIO?.active?.()&&!!audio.sinkId&&audio.sinkId!=='default');outputButton.dataset.connected=String(external);outputButton.disabled=typeof window.SEYVEO_AUDIO_OUTPUT?.open!=='function';outputButton.setAttribute('aria-label',external?'Sound Connect — внешний аудиовыход выбран':'Sound Connect — выбрать выход звука');}
   const playback=window.SEYVEO_MUSIC?.playbackPosition?.()||{duration:audio.duration,position:audio.currentTime},total=!radioMode&&Number.isFinite(playback.duration)&&playback.duration>0?playback.duration:0,now=radioMode?0:Math.max(0,playback.position||0);
   const seek=radial.querySelector('[data-mw-seek]');seek.disabled=radioMode||!total;if(seek.disabled||seek.dataset.dragging!=='true')seek.value=String(total?Math.round(Math.min(1,now/total)*1000):0);
-  seek.style.setProperty('--sv-mw-progress',(Number(seek.value)/10)+'%');
-  radial.querySelector('[data-mw-now]').textContent=radioMode?'LIVE':fmt(now);radial.querySelector('[data-mw-end]').textContent=radioMode?'Эфир':total?'−'+fmt(total-now):'—';
+  const shown=total&&seek.dataset.dragging==='true'?total*Number(seek.value)/1000:Math.min(total||now,now);
+  syncTimeline(radial,seek,shown,total);
+  syncWave(radial.querySelector('.sv-mw-scrub'),radioMode?null:window.SEYVEO_MUSIC?.rhythmFile?.(),total);
+  const air=radial.querySelector('.sv-mw-air');
+  if(air){const label=playing?'В эфире':'Радио';if(air.textContent!==label)air.textContent=label}
   const gain=window.SEYVEO_MUSIC?.playbackVolume?.(),volume=radial.querySelector('[data-mw-volume]');volume.disabled=!(gain?.available??true);if(document.activeElement!==volume)volume.value=String(Math.round((gain?.value??audio.volume)*100));volume.style.setProperty('--sv-mw-progress',volume.value+'%');
  }
  function bindSeekDrag(control){
@@ -172,6 +233,15 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   if(radial||!onHome()||!cluster||!orbNode||document.querySelector('dialog[open]:not(#svSharedAudioOutput)')||cluster.hasAttribute('data-home-care'))return false;
   const layer=document.createElement('section');layer.id='svHomeMusicWheel';layer.setAttribute('aria-label','Музыка на главной');
   layer.innerHTML='<svg class="sv-mw-art" viewBox="0 0 320 320" aria-hidden="true"><defs><linearGradient id="svMwPearl" x2="95%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce5e3"/></linearGradient></defs></svg><button type="button" class="sv-mw-meta" aria-label="Открыть музыку"><strong></strong><small></small></button><div class="sv-mw-bottom"><div class="sv-mw-row sv-mw-seek-row"><span data-mw-now>0:00</span><input data-mw-seek type="range" min="0" max="1000" value="0" aria-label="Положение воспроизведения"><span data-mw-end>—</span></div><div class="sv-mw-row sv-mw-volume-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/></svg><input data-mw-volume type="range" min="0" max="100" value="100" aria-label="Громкость"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Zm12-1q6 4 0 8m3-11q9 7 0 14"/></svg></div></div>';
+  if(root.classList.contains('s30-home')){
+   const row=layer.querySelector('.sv-mw-seek-row'),seek=row.querySelector('[data-mw-seek]');
+   const scrub=document.createElement('div'),times=document.createElement('div'),air=document.createElement('span');
+   scrub.className='sv-mw-scrub';times.className='sv-mw-times';air.className='sv-mw-air';
+   const svg='<svg aria-hidden="true" focusable="false" viewBox="0 0 240 24" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke"/></svg>';
+   scrub.innerHTML=svg+svg;
+   scrub.append(seek);times.append(row.querySelector('[data-mw-now]'),row.querySelector('[data-mw-end]'));
+   row.append(scrub,times);row.after(air);
+  }
   const favorite=document.createElement('button');favorite.type='button';favorite.className='sv-mw-favorite';favorite.hidden=true;
   favorite.innerHTML='<svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0.4 24 24" focusable="false" aria-hidden="true"><path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z" stroke-linejoin="round"/></svg>';
   favorite.onclick=()=>{window.SEYVEO_MUSIC?.toggleCurrentFavorite?.();radialSync()};
@@ -207,7 +277,12 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   layer.querySelector('[data-mw="output"]').onclick=e=>{window.SEYVEO_AUDIO_OUTPUT?.open?.({opener:e.currentTarget,title:'Sound Connect'});};
   for(const [key,id] of [['shuffle','sayviMusicShuffle'],['repeat','sayviMusicRepeat']])layer.querySelector('[data-mw="'+key+'"]').onclick=()=>{const source=$(id);if(source&&!source.disabled){source.click();radialSync()}};
   bindSeekDrag(layer.querySelector('[data-mw-seek]'));
-  layer.querySelector('[data-mw-seek]').oninput=e=>{if(e.target.disabled)return;e.target.style.setProperty('--sv-mw-progress',(Number(e.target.value)/10)+'%');window.SEYVEO_MUSIC?.studioSeek?.(Number(e.target.value)/1000)};
+  layer.querySelector('[data-mw-seek]').oninput=e=>{
+   if(e.target.disabled)return;
+   const music=window.SEYVEO_MUSIC,ratio=Number(e.target.value)/1000,total=music?.playbackPosition?.().duration||0;
+   syncTimeline(layer,e.target,ratio*total,total);
+   music?.studioSeek?.(ratio);
+  };
   layer.querySelector('[data-mw-volume]').oninput=e=>{e.target.style.setProperty('--sv-mw-progress',e.target.value+'%');const value=Number(e.target.value)/100;if(window.SEYVEO_MUSIC_CONNECT?.targetState?.()){window.SEYVEO_MUSIC?.setPlaybackVolume?.(value);return}if(value>0&&audio.muted)audio.muted=false;if(!window.SEYVEO_ADAPTIVE_SOUND?.setBaseVolume?.(value))try{audio.volume=value}catch{}};
   cluster.setAttribute('data-home-music-wheel','');root.classList.add('sv-home-music-wheel');if(!panel.hidden)panel.hidden=true;if(!back.hidden)back.hidden=true;replaceWeather(true);radialSync();
   radialOpening=setTimeout(()=>{if(radial===layer&&!radialClosing)layer.classList.add('is-open')},40);return true;

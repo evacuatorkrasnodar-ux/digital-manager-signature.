@@ -269,7 +269,7 @@ html.s30-home #svHomeMusicWheel{
  place-items:center!important;color:white!important;transform:none!important;pointer-events:none!important;
 }
 html.s30-home:not([data-s30-scene=song]) #svHomeMusicWheel,
-html.s30-home #svHomeMusicWheel :is(.sv-mw-art,[data-mw-now],[data-mw-end]){display:none!important}
+html.s30-home #svHomeMusicWheel .sv-mw-art{display:none!important}
 html.s30-home #svHomeMusicWheel .sv-mw-meta,
 html.s30-home #svHomeMusicWheel .sv-mw-bottom,
 html.s30-home #svHomeMusicWheel .sv-mw-control{
@@ -300,7 +300,30 @@ html.s30-home #svHomeMusicWheel .sv-mw-volume-row input::-webkit-slider-thumb{
 }
 html.s30-home #svHomeMusicWheel .sv-mw-seek-row{display:block!important;width:100%!important}
 html.s30-home #svHomeMusicWheel[data-radio=true] .sv-mw-seek-row{display:none!important}
-html.s30-home #svHomeMusicWheel input[data-mw-seek]{width:100%!important;height:32px!important;accent-color:#fff!important;box-shadow:none!important}
+html.s30-home #svHomeMusicWheel{--wave-active:#e9fbf7;--wave-inactive:#d2eee754;--wave-label:#d3eae5}
+html.s30-home[data-s30-player-theme=light] #svHomeMusicWheel{
+ --wave-active:var(--s30-player-accent);--wave-inactive:#b9cfca;--wave-label:var(--s30-player-muted);
+}
+html.s30-home #svHomeMusicWheel .sv-mw-scrub{position:relative;width:100%;height:28px;display:grid;align-items:center}
+html.s30-home #svHomeMusicWheel .sv-mw-scrub > svg{display:none}
+html.s30-home #svHomeMusicWheel .sv-mw-scrub[data-wave-ready=true] > svg{
+ position:absolute;display:block;inset:1px 5px;width:calc(100% - 10px)!important;height:26px!important;
+ color:var(--wave-inactive);fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;stroke-linecap:round;pointer-events:none;
+}
+html.s30-home #svHomeMusicWheel .sv-mw-scrub[data-wave-ready=true] > svg:nth-child(2){
+ color:var(--wave-active);clip-path:inset(0 calc(100% - var(--sv-mw-progress,0%)) 0 0);
+}
+html.s30-home #svHomeMusicWheel .sv-mw-scrub[data-wave-ready=true] > input{opacity:0}
+html.s30-home #svHomeMusicWheel .sv-mw-scrub:has(input:focus-visible){outline:2px solid var(--wave-active);outline-offset:1px;border-radius:6px}
+html.s30-home #svHomeMusicWheel .sv-mw-times{
+ display:flex;justify-content:space-between;margin:0 5px;color:var(--wave-label);
+ font:430 11px/1.1 var(--font30);font-variant-numeric:tabular-nums;
+}
+html.s30-home #svHomeMusicWheel .sv-mw-air{display:none}
+html.s30-home #svHomeMusicWheel[data-radio=true] .sv-mw-air{
+ display:block;grid-area:2/1/3/-1;font:500 12px/1.15 var(--font30);letter-spacing:.045em;color:var(--wave-label);
+}
+html.s30-home #svHomeMusicWheel input[data-mw-seek]{width:100%!important;height:28px!important;accent-color:#fff!important;box-shadow:none!important}
 html.s30-home #svHomeMusicWheel input[data-mw-seek]::-webkit-slider-runnable-track{background:linear-gradient(to right,#fff var(--sv-mw-progress),#d2eee744 var(--sv-mw-progress))!important;height:3px!important;box-shadow:none!important;border:none!important}
 html.s30-home #svHomeMusicWheel input[data-mw-seek]::-webkit-slider-thumb{height:12px!important;width:12px!important;background:white!important;border:none!important;box-shadow:none!important;margin-top:-4px!important}
 html.s30-home #svHomeMusicWheel .sv-mw-control{grid-row:3!important;place-items:center!important;min-height:44px!important}
@@ -334,6 +357,10 @@ html.s30-home #svHomeMusicWheel .sv-mw-control:active{scale:.93!important}
  html.s30-home[data-s30-scene=song] #homePage #stage{grid-template-rows:8.5% 9% 39% 7% 24.5% 12%!important}
  html.s30-home[data-s30-scene=song] #orbCluster .s30-art{width:min(97vw,calc(var(--room30)*.49))}
  html.s30-home #svHomeMusicWheel .sv-mw-control{height:44px!important}
+ html.s30-home #svHomeMusicWheel .sv-mw-scrub,html.s30-home #svHomeMusicWheel input[data-mw-seek]{height:20px!important}
+ html.s30-home #svHomeMusicWheel .sv-mw-scrub[data-wave-ready=true] > svg{height:18px!important}
+ html.s30-home #svHomeMusicWheel :is(.sv-mw-meta,.sv-mw-favorite,.sv-mw-seek-row){translate:0 -5px}
+ html.s30-home #svHomeMusicWheel .sv-mw-times{font-size:10px}
  html.s30-home #svHomeMusicWheel .sv-mw-volume-row{translate:0 6px}
  html.s30-home #svHomeMusicWheel .sv-mw-control:is([data-mw=radio],[data-mw=output],[data-mw=queue],[data-mw=music],[data-mw=karaoke]){top:calc(91% + 8px)!important}
 }
@@ -521,9 +548,9 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home #stage .s30-player-menu button:focus-visible,
  html.s30-home #stage :is(.s30-player-back,.s30-player-more):focus-visible,
  html.s30-home #svHomeMusicWheel .sv-mw-favorite:focus-visible{outline:2px solid currentColor;outline-offset:2px}
- html.s30-home[data-s30-scene=song] #svHomeMusicWheel .sv-mw-meta{box-sizing:border-box;padding:0 34px!important}
+ html.s30-home[data-s30-scene=song] #svHomeMusicWheel .sv-mw-meta{box-sizing:border-box;padding:0 44px!important}
  html.s30-home[data-s30-scene=song] #svHomeMusicWheel .sv-mw-favorite:not([hidden]){
-  display:grid!important;grid-area:1/3!important;place-items:center;justify-self:end;z-index:6!important;
+  display:grid!important;grid-area:1/-2!important;place-items:center;justify-self:end;z-index:6!important;
   width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink30);
   pointer-events:auto;cursor:pointer;
  }
