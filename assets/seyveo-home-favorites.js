@@ -183,20 +183,21 @@ function persist(){
 }
 function totalSlots(){return preference.items.length+(preference.showSmart?1:0)}
 function visibleBusiness(){return businessEnabled()?preference.businessItems.slice(0,Math.max(0,MAX_TOTAL-totalSlots())):[];}
+function columnsFor(slots){return slots>MAX_COUNT?Math.ceil(slots/2):Math.max(1,slots)}
 function syncEditControls(){
  smartTile.hidden=!preference.showSmart;
  rail.classList.toggle('is-editing',editing);
  const appSlots=preference.items.length+visibleBusiness().length;
  const usedSlots=appSlots+(smartTile.hidden?0:1);
  add.hidden=!editing||usedSlots>=MAX_TOTAL;
+ const cols=columnsFor(usedSlots+(add.hidden?0:1));
  // Selected apps keep priority; put the smart tile and add button in free slots.
- (appSlots>=MAX_COUNT?businessRow:personalRow).append(smartTile);
- (usedSlots>=MAX_COUNT?businessRow:personalRow).append(add);
+ (appSlots>=cols?businessRow:personalRow).append(smartTile);
+ (usedSlots>=cols?businessRow:personalRow).append(add);
  personalRow.hidden=list.childElementCount===0&&(smartTile.hidden||smartTile.parentElement!==personalRow)&&(add.hidden||add.parentElement!==personalRow);
  businessRow.hidden=businessList.childElementCount===0&&(smartTile.hidden||smartTile.parentElement!==businessRow)&&(add.hidden||add.parentElement!==businessRow);
  rail.dataset.twoRows=String(!businessRow.hidden&&!personalRow.hidden);
- const slots=usedSlots+(add.hidden?0:1);
- rail.style.setProperty('--homeCols',String(slots>4?Math.ceil(slots/2):Math.max(1,slots)));
+ rail.style.setProperty('--homeCols',String(cols));
 }
 function enterEdit(openPicker=false){
  if(home.hidden||!allowsShortcuts()||!root.classList.contains('sv-home-empty-arrived'))return;
@@ -286,8 +287,10 @@ function renderItems(){
  const oldHeight=rail.hidden?0:rail.getBoundingClientRect().height;
  list.replaceChildren();businessList.replaceChildren();
  const selectedIds=[...preference.items,...visibleBusiness()];
- const firstIds=selectedIds.slice(0,MAX_COUNT);
- const secondIds=selectedIds.slice(MAX_COUNT);
+ const usedSlots=selectedIds.length+Number(preference.showSmart);
+ const cols=columnsFor(usedSlots+Number(editing&&usedSlots<MAX_TOTAL));
+ const firstIds=selectedIds.slice(0,cols);
+ const secondIds=selectedIds.slice(cols);
  for(const id of [...firstIds,...secondIds]){
   const app=byId[id];if(!app)continue;
   const tile=document.createElement('div');tile.className='sv-home-favorite-tile';tile.dataset.favoriteId=id;
