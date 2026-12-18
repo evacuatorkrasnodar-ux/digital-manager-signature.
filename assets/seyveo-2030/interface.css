@@ -300,15 +300,15 @@ html.s30-home #svHomeMusicWheel .sv-mw-volume-row input::-webkit-slider-thumb{
 }
 html.s30-home #svHomeMusicWheel .sv-mw-seek-row{display:block!important;width:100%!important}
 html.s30-home #svHomeMusicWheel[data-radio=true] .sv-mw-seek-row{display:none!important}
-html.s30-home #svHomeMusicWheel{--wave-active:#e9fbf7;--wave-inactive:#d2eee754;--wave-label:#d3eae5}
+html.s30-home #svHomeMusicWheel{--wave-active:#e9fbf7;--wave-inactive:#d2eee744;--wave-label:#d3eae5}
 html.s30-home[data-s30-player-theme=light] #svHomeMusicWheel{
- --wave-active:var(--s30-player-accent);--wave-inactive:#b9cfca;--wave-label:var(--s30-player-muted);
+ --wave-active:var(--s30-player-accent);--wave-inactive:#c2d4d0;--wave-label:var(--s30-player-muted);
 }
 html.s30-home #svHomeMusicWheel .sv-mw-scrub{position:relative;width:100%;height:28px;display:grid;align-items:center}
 html.s30-home #svHomeMusicWheel .sv-mw-scrub > svg{display:none}
 html.s30-home #svHomeMusicWheel .sv-mw-scrub[data-wave-ready=true] > svg{
  position:absolute;display:block;inset:1px 5px;width:calc(100% - 10px)!important;height:26px!important;
- color:var(--wave-inactive);fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;stroke-linecap:round;pointer-events:none;
+ color:var(--wave-inactive);fill:none!important;stroke:currentColor!important;stroke-width:1!important;stroke-linecap:round;pointer-events:none;
 }
 html.s30-home #svHomeMusicWheel .sv-mw-scrub[data-wave-ready=true] > svg:nth-child(2){
  color:var(--wave-active);clip-path:inset(0 calc(100% - var(--sv-mw-progress,0%)) 0 0);

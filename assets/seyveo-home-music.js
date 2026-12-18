@@ -143,9 +143,13 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
    for(const channel of channels)for(let p=start;p<end;p+=stride){squares+=channel[p]*channel[p];samples++}
    envelope.push(samples?Math.sqrt(squares/samples):0);
   }
-  const ceiling=Math.max(.001,[...envelope].sort((a,b)=>a-b)[Math.floor(count*.95)]);
+  const sorted=[...envelope].sort((a,b)=>a-b);
+  const ceiling=Math.max(.001,sorted[Math.floor(count*.95)]);
+  // Give quieter passages more room, without inventing motion on a constant signal.
+  const floor=Math.min(ceiling*.72,sorted[Math.floor(count*.15)]*.85);
   return envelope.map((value,i)=>{
-   const x=(1.5+3*i).toFixed(1),height=1+9*Math.pow(Math.min(1,value/ceiling),.74);
+   const strength=Math.max(0,Math.min(1,(value-floor)/(ceiling-floor)));
+   const x=(1.5+3*i).toFixed(1),height=.65+6.85*Math.pow(strength,1.3);
    return 'M'+x+' '+(12-height).toFixed(2)+'V'+(12+height).toFixed(2);
   }).join(' ');
  }
