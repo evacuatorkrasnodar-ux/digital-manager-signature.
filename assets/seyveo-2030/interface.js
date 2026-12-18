@@ -125,7 +125,9 @@
  const [grid,settings,fold,search]=nav.querySelectorAll('button');
  const playerTools=make(nav,'div','s30-nav-player-tools');
  playerTools.hidden=true;nav.insertBefore(playerTools,fold);
- const playerBack=make(playerTools,'button','s30-player-back',svg('back'));
+ const playerBack=make(stage,'button','s30-player-back',svg('back'));
+ stage.insertBefore(playerBack,morePlayer);
+ playerBack.hidden=true;
  playerBack.setAttribute('aria-label','Назад к главной');
  playerBack.onclick=()=>window.SEYVEO_HOME_MUSIC_WHEEL?.quickPlay?.();
  const volumeToggle=make(playerTools,'button','s30-player-volume',svg('volume'));
@@ -393,9 +395,9 @@
    window.SEYVEO_SIGNATURE?.wake?.();
   }
   if(changed||(!agendaTimer&&upcoming.length&&active)||(!active&&agendaTimer))renderAgenda(new Date());
-  morePlayer.hidden=!active||mode!=='song';
+  morePlayer.hidden=playerBack.hidden=!active||mode!=='song';
   if(morePlayer.hidden)closePlayerMenu();
-  const title=mode==='song'?((music?.trackIndex??-1)>=0||playing?'Сейчас играет':''):mode==='hello'?greeting():'';
+  const title=mode==='hello'?greeting():'';
   if(message.textContent!==title)message.textContent=title;
   const label=inWorld?'Главная':'Мой мир';
   if(grid.getAttribute('aria-label')!==label)grid.setAttribute('aria-label',label);
