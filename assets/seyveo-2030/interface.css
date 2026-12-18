@@ -176,7 +176,7 @@ html.s30 .s30-nav button{
 .s30-nav button :is(svg,img){filter:none!important}
 /* This action is only shown while music is playing and its player is closed. */
 html.s30-home .s30-nav .s30-fold[data-action="music"]{
- background:#216d68!important;color:#fff!important;
+ background:transparent!important;color:var(--leaf30)!important;
 }
 html.s30-home .s30-nav .s30-fold[data-action="music"] > .s30-glyph{
  color:inherit!important;stroke:currentColor!important;
@@ -655,6 +655,25 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
 @layer city2030 {
  /* The dusk belongs to the player surface, not the artwork slot. The two
     strips sample only scenery at the sides of the original sunset panel. */
+ html.s30 body :is(#sayviMusicMini,#svMusicHomeMiniSlot){display:none!important}
+ .s30-shared-player-note{
+  display:grid!important;place-items:center;position:fixed;z-index:91;inset:auto max(14px,env(safe-area-inset-right,0px)) calc(var(--floor30) + var(--size30) + 10px) auto;
+  width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--pearl30);box-shadow:none;
+  color:var(--leaf30);cursor:pointer;touch-action:manipulation;
+ }
+ .s30-shared-player-note[hidden],html.s30-home .s30-shared-player-note,body:has(dialog[open])>.s30-shared-player-note{display:none!important}
+ .s30-shared-player-note:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+ .s30-shared-player-note svg{width:24px;height:24px;stroke:currentColor;fill:none}
+ html.s30-world .s30-shared-player-note{
+  left:50%;right:auto;bottom:calc(var(--floor30) + 6px);transform:translateX(-50%);
+  width:var(--size30);height:var(--size30);min-width:44px;min-height:44px;background:transparent;
+ }
+ html.s30 #sayviMusicPage[data-shared-player-detail="settings"] > :is(#sayviMusicStage,.sv-music-track-bar,#sayviMusicSeek,.sv-music-times,.sv-music-controls,#svNowVolumeRow,.sv-now-tools,#svNowCornerActions){
+  visibility:hidden!important;
+ }
+ html.s30 #sayviMusicPage[data-shared-player-detail="settings"] #svNowMenu>.sv-now-menu-head{
+  display:flex!important;
+ }
  .s30-player-sunset{display:none!important}
  html.s30-home[data-s30-scene=song][data-s30-player-theme=dark] #homePage,
  html.s30[data-s30-player-theme=dark] #sayviMusicPage[data-music-view=player]{

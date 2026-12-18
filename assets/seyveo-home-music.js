@@ -1,5 +1,4 @@
-/* Home-only, live playback controls. The approved weather, sphere, shortcuts,
-   shared dock and mini-player are not modified; use the existing music engine. */
+/* Shared Now Playing surface. The audio session stays in the music engine. */
 (()=>{
 'use strict';
 function init(){
@@ -271,13 +270,13 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   const musicButton=document.createElement('button');musicButton.type='button';musicButton.className='sv-mw-control';musicButton.dataset.mw='music';musicButton.setAttribute('aria-label','Вернуться к музыке');musicButton.title='Вернуться к музыке';musicButton.innerHTML=radialIcons.music;jadeGlyph(musicButton);musicButton.style.left=(50+38*Math.cos(225*Math.PI/180))+'%';musicButton.style.top=(50+38*Math.sin(225*Math.PI/180))+'%';layer.append(musicButton);
   cluster.prepend(layer);radial=layer;radialClosing=false;
   if(!radialPlace()){layer.remove();radial=null;centerHit?.remove();centerHit=null;return false;}
-  const full=()=>{radialClose(true);window.SEYVEO_MUSIC_DOCK?.openPlayer?.()||window.SEYVEO_MUSIC?.open?.()};
+  const full=()=>{radialClose(true);window.SEYVEO_MUSIC_DOCK?.openLibrary?.()||window.SEYVEO_MUSIC?.open?.()};
   layer.querySelector('.sv-mw-meta').onclick=full;
   layer.querySelector('[data-mw="play"]').onclick=()=>{const music=window.SEYVEO_MUSIC;if((music?.state?.().trackIndex??-1)<0){full();return;}music.studioToggle();radialSync()};
   for(const [key,direction] of [['previous',-1],['next',1]])layer.querySelector('[data-mw="'+key+'"]').onclick=()=>{window.SEYVEO_MUSIC?.studioNavigate?.(direction);radialSync()};
   layer.querySelector('[data-mw="radio"]').onclick=()=>{window.SEYVEO_RADIO?.playLast?.();radialSync()};
   musicButton.onclick=()=>{radialClose(true);window.SEYVEO_MUSIC_DOCK?.openLibrary?.()||window.SEYVEO_MUSIC?.open?.()};
-  layer.querySelector('[data-mw="queue"]').onclick=()=>{radialClose(true);const dock=window.SEYVEO_MUSIC_DOCK,music=window.SEYVEO_MUSIC;let pending=true,timeout=0;const cleanup=()=>{pending=false;clearTimeout(timeout);document.removeEventListener('seyveo:music-view',ready)};const ready=()=>{if(pending&&location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='player'){cleanup();music?.openQueue?.();}};document.addEventListener('seyveo:music-view',ready);timeout=setTimeout(cleanup,2500);if(dock?.openPlayer)dock.openPlayer();else music?.open?.();ready();};
+  layer.querySelector('[data-mw="queue"]').onclick=()=>{radialClose(true);const dock=window.SEYVEO_MUSIC_DOCK,music=window.SEYVEO_MUSIC;let pending=true,timeout=0;const cleanup=()=>{pending=false;clearTimeout(timeout);document.removeEventListener('seyveo:music-view',ready)};const ready=()=>{if(pending&&location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='player'){cleanup();music?.openQueue?.();}};document.addEventListener('seyveo:music-view',ready);timeout=setTimeout(cleanup,2500);if(dock?.openPlayerDetails)dock.openPlayerDetails('queue');else music?.open?.();ready();};
   layer.querySelector('[data-mw="output"]').onclick=e=>{window.SEYVEO_AUDIO_OUTPUT?.open?.({opener:e.currentTarget,title:'Sound Connect'});};
   for(const [key,id] of [['shuffle','sayviMusicShuffle'],['repeat','sayviMusicRepeat']])layer.querySelector('[data-mw="'+key+'"]').onclick=()=>{const source=$(id);if(source&&!source.disabled){source.click();radialSync()}};
   bindSeekDrag(layer.querySelector('[data-mw-seek]'));
@@ -303,14 +302,38 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   // Playback starts only from the explicit Play control or a voice request.
   radialOpen();schedule();return true;
  }
- window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({close:()=>{radialRequested=false;radialClose(true);},active:()=>!!radial&&!radialClosing,quickPlay:toggleHomeMusic});
+ let playerOrigin=null,awaitingHome=false,restoreMusic=null;
+ function openSharedPlayer({fromDetails=false}={}){
+  const route=location.hash||'#home';
+  if(route!=='#home'){
+   if(!fromDetails)playerOrigin={route,view:route==='#sayvi-music'?$('sayviMusicPage')?.dataset.musicView:null};
+   awaitingHome=true;location.hash='#home';schedule();return true;
+  }
+  if(!fromDetails&&!radial&&!awaitingHome)playerOrigin=null;
+  if(radial&&!radialClosing)return true;
+  if(onHome())return toggleHomeMusic();
+  awaitingHome=true;schedule();return true;
+ }
+ function backFromSharedPlayer(){
+  const target=playerOrigin;playerOrigin=null;awaitingHome=false;
+  if(!target||target.route==='#home')return toggleHomeMusic();
+  radialRequested=false;radialDismissed=true;radialClose(true);
+  restoreMusic=target.route==='#sayvi-music'&&target.view&&target.view!=='player'?target.view:null;
+  location.hash=target.route;return true;
+ }
+ document.addEventListener('seyveo:music-view',event=>{
+  if(location.hash!=='#sayvi-music'||!event.detail?.view||!restoreMusic)return;
+  const key=restoreMusic;restoreMusic=null;
+  if(event.detail.view!==key)window.SEYVEO_MUSIC_DOCK?.show?.(key);
+ });
+ window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({open:openSharedPlayer,back:backFromSharedPlayer,close:()=>{radialRequested=false;radialClose(true);},active:()=>!!radial&&!radialClosing,quickPlay:toggleHomeMusic});
  for(const name of ['playing','play','pause','ended','timeupdate','durationchange','loadedmetadata','volumechange'])audio.addEventListener(name,radialSync);
  for(const name of ['seyveo:music-state','seyveo:volume-state','seyveo:adaptive-sound','seyveo:audio-route'])document.addEventListener(name,radialSync);
  audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',radialSync);
  for(const name of ['connect','disconnect','connecting'])audio.remote?.addEventListener?.(name,radialSync);
  document.addEventListener('close',e=>{if(e.target?.id==='svSharedAudioOutput')schedule()},true);
  for(const name of ['hashchange','seyveo:route-changed','resize','seyveo:home-shortcuts-layout'])window.addEventListener(name,radialSync);
- document.addEventListener('keydown',e=>{if(radial&&e.key==='Escape'&&!$('svSharedAudioOutput')?.open){e.preventDefault();radialRequested=false;radialDismissed=true;radialClose();}});
+ document.addEventListener('keydown',e=>{if(radial&&e.key==='Escape'&&!$('svSharedAudioOutput')?.open){e.preventDefault();backFromSharedPlayer();}});
 
  const onHome=()=>!home.hidden&&(!location.hash||location.hash==='#home')&&!root.classList.contains('seyveo-conversation');
  const fmt=n=>{n=Math.max(0,Math.floor(Number.isFinite(n)?n:0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
@@ -358,6 +381,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
  }
  function layout(){
   frame=0;if(root.classList.contains('sv-listening-ambient'))return;const route=onHome();root.classList.toggle('sv-home-inline-music-route',route);
+  if(awaitingHome&&route){awaitingHome=false;radialRequested=true;radialDismissed=false;}
   const target=$('svSayviHomeWeather');
   if(weather!==target){replaceWeather(false);if(weather&&observer)observer.unobserve(weather);weather=target;if(weather&&observer)observer.observe(weather)}
   const musicState=window.SEYVEO_MUSIC?.state?.();

@@ -861,7 +861,7 @@ function syncResume(){
   else if(miniOrigin.parentNode&&mini.parentNode!==miniOrigin.parentNode)miniOrigin.parentNode.insertBefore(mini,miniOrigin.nextSibling);
   mini.classList.toggle('sv-music-mini-inline',inline);
   syncMiniIdle(playing,loaded&&hasPlayed||inline);
-  mini.hidden=miniDismissed||miniIdleHidden||(!inline&&(!loaded||!hasPlayed||audio.ended||(location.hash==='#sayvi-music'&&page.dataset.musicView!=='home'&&page.dataset.musicView!=='new'&&page.dataset.musicView!=='radio'&&page.dataset.musicView!=='radio-favorites'&&page.dataset.musicView!=='radio-archive'&&page.dataset.musicView!=='library'&&page.dataset.musicView!=='replay'&&page.dataset.musicView!=='history')));
+  mini.hidden=true; // Legacy remote markup is retained only for shared state bindings.
   mini.classList.toggle('is-playing',playing);
   if(loaded){
    const file=tracks[index];
@@ -2460,7 +2460,7 @@ function paintDevice(){
   previous.disabled=next.disabled=!target.online||!s.canNavigate;syncModes();updateFavorite();
   if(mini){const inline=miniOnMusicHome();if(inline){if(mini.parentNode!==miniHomeSlot)miniHomeSlot.append(mini)}else if(miniOrigin.parentNode&&mini.parentNode!==miniOrigin.parentNode)miniOrigin.parentNode.insertBefore(mini,miniOrigin.nextSibling);
    mini.classList.toggle('sv-music-mini-inline',inline);mini.classList.toggle('is-playing',playing);
-   mini.hidden=miniDismissed||!loaded||(location.hash==='#sayvi-music'&&page.dataset.musicView==='player');if(miniTitle)miniTitle.textContent=s.title||'Компьютер';if(miniArtist)miniArtist.textContent=s.artist||'Компьютер';if(miniPlay){miniPlay.disabled=!target.online;miniPlay.setAttribute('aria-pressed',String(playing));miniPlay.setAttribute('aria-label',playing?'Пауза':'Воспроизвести')}if(miniNext)miniNext.disabled=next.disabled;miniIcon?.setAttribute('d',playing?'M8 6v12M16 6v12':'M8 5.5 18 12 8 18.5z');renderMiniCover(s.trackId||null,null)}
+   mini.hidden=true;if(miniTitle)miniTitle.textContent=s.title||'Компьютер';if(miniArtist)miniArtist.textContent=s.artist||'Компьютер';if(miniPlay){miniPlay.disabled=!target.online;miniPlay.setAttribute('aria-pressed',String(playing));miniPlay.setAttribute('aria-label',playing?'Пауза':'Воспроизвести')}if(miniNext)miniNext.disabled=next.disabled;miniIcon?.setAttribute('d',playing?'M8 6v12M16 6v12':'M8 5.5 18 12 8 18.5z');renderMiniCover(s.trackId||null,null)}
   deviceMediaSession();document.dispatchEvent(new CustomEvent('seyveo:music-state',{detail:{loaded,playing,hasPlayed:loaded}}));
  }
  if(queueOpen&&(queueChanged||libraryChanged||deviceQueueMode!==collectionMode))renderDeviceQueue();
