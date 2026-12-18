@@ -61,6 +61,53 @@
  back.setAttribute('aria-label','Закрыть погоду');
  back.onclick=()=>closeWeather();
  const message=make(stage,'div','s30-headline');
+ const morePlayer=make(stage,'button','s30-player-more','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="2" fill="currentColor" stroke="none"/></svg>');
+ morePlayer.hidden=true;
+ morePlayer.setAttribute('aria-label','Другие действия плеера');
+ morePlayer.setAttribute('aria-expanded','false');
+ morePlayer.setAttribute('aria-controls','s30PlayerMenu');
+ const playerMenu=make(stage,'div','s30-player-menu');
+ playerMenu.id='s30PlayerMenu';playerMenu.hidden=true;
+ playerMenu.setAttribute('role','group');playerMenu.setAttribute('aria-label','Действия плеера');
+ function closePlayerMenu(focus=false){
+  if(playerMenu.hidden)return;
+  playerMenu.hidden=true;morePlayer.setAttribute('aria-expanded','false');
+  if(focus)morePlayer.focus({preventScroll:true});
+ }
+ function openFullPlayerAction(id){
+  closePlayerMenu();
+  const ready=()=>location.hash==='#sayvi-music'&&document.getElementById('sayviMusicPage')?.dataset.musicView==='player';
+  let timer=0,done=false;
+  const cleanup=()=>{clearTimeout(timer);document.removeEventListener('seyveo:music-view',openAction)};
+  function openAction(){
+   if(done||!ready())return;
+   done=true;cleanup();
+   const action=document.getElementById(id);
+   if(action&&!action.disabled)action.click();
+  }
+  document.addEventListener('seyveo:music-view',openAction);
+  timer=setTimeout(cleanup,2500);
+  window.SEYVEO_HOME_MUSIC_WHEEL?.close?.();
+  if(!window.SEYVEO_MUSIC_DOCK?.openPlayer?.())window.SEYVEO_MUSIC?.open?.();
+  openAction();
+ }
+ for(const [caption,id] of [['Очередь','svNowQueue'],['Текст песни и караоке','svNowKaraoke'],['Все настройки плеера','svNowMore']]){
+  const button=make(playerMenu,'button','');
+  button.textContent=caption;button.onclick=()=>openFullPlayerAction(id);
+ }
+ morePlayer.onclick=()=>{
+  if(!playerMenu.hidden){closePlayerMenu(true);return;}
+  playerMenu.hidden=false;morePlayer.setAttribute('aria-expanded','true');
+  playerMenu.querySelector('button')?.focus({preventScroll:true});
+ };
+ document.addEventListener('pointerdown',event=>{
+  if(!playerMenu.hidden&&!playerMenu.contains(event.target)&&!morePlayer.contains(event.target))closePlayerMenu();
+ });
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!playerMenu.hidden){
+   event.preventDefault();event.stopPropagation();closePlayerMenu(true);
+  }
+ },true);
  const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i>');
  art.setAttribute('aria-hidden','true');
  const cityButton=make(cluster,'button','s30-city-target');
@@ -289,7 +336,9 @@
    window.SEYVEO_SIGNATURE?.wake?.();
   }
   if(changed||(!agendaTimer&&upcoming.length&&active)||(!active&&agendaTimer))renderAgenda(new Date());
-  const title=mode==='song'?(playing?'Сейчас играет':'Музыка'):mode==='hello'?greeting():'';
+  morePlayer.hidden=!active||mode!=='song';
+  if(morePlayer.hidden)closePlayerMenu();
+  const title=mode==='song'?((music?.trackIndex??-1)>=0||playing?'Сейчас играет':''):mode==='hello'?greeting():'';
   if(message.textContent!==title)message.textContent=title;
   const label=inWorld?'Главная':'Мой мир';
   if(grid.getAttribute('aria-label')!==label)grid.setAttribute('aria-label',label);

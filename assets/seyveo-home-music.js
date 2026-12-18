@@ -135,6 +135,13 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   const st=window.SEYVEO_MUSIC?.state?.()||{},playing=!!st.playing,has=st.trackIndex>=0;
   const radioMode=has&&st.source==='radio',station=radioMode&&!window.SEYVEO_MUSIC_CONNECT?.targetState?.()?window.SEYVEO_RADIO?.currentStation?.():null;
   radial.dataset.radio=String(radioMode);
+  const favorite=radial.querySelector('.sv-mw-favorite'), sourceFavorite=$('sayviMusicFavorite');
+  if(favorite){
+   favorite.hidden=!has||radioMode||!sourceFavorite||sourceFavorite.disabled;
+   const liked=sourceFavorite?.getAttribute('aria-pressed')==='true';
+   favorite.setAttribute('aria-pressed',String(liked));
+   favorite.setAttribute('aria-label',liked?'Убрать из избранного':'Добавить в избранное');
+  }
   radial.querySelector('.sv-mw-meta strong').textContent=radioMode?(station?.name||$('svRadioPlayerName')?.textContent||'Радио'):has?($('sayviMusicTrack')?.textContent||'Музыка'):'Моя музыка';
   radial.querySelector('.sv-mw-meta small').textContent=radioMode?(['Радио',station?.quality].filter(Boolean).join(' · ')):has?($('sayviMusicArtist')?.textContent||''):'Выберите композицию';
   const p=radial.querySelector('[data-mw="play"]');if(p.dataset.playing!==String(playing)){p.dataset.playing=String(playing);p.innerHTML=playing?radialIcons.pause:radialIcons.play;jadeGlyph(p);p.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');}
@@ -164,6 +171,10 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   if(radial||!onHome()||!cluster||!orbNode||document.querySelector('dialog[open]:not(#svSharedAudioOutput)')||cluster.hasAttribute('data-home-care'))return false;
   const layer=document.createElement('section');layer.id='svHomeMusicWheel';layer.setAttribute('aria-label','Музыка на главной');
   layer.innerHTML='<svg class="sv-mw-art" viewBox="0 0 320 320" aria-hidden="true"><defs><linearGradient id="svMwPearl" x2="95%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce5e3"/></linearGradient></defs></svg><button type="button" class="sv-mw-meta" aria-label="Открыть музыку"><strong></strong><small></small></button><div class="sv-mw-bottom"><div class="sv-mw-row sv-mw-seek-row"><span data-mw-now>0:00</span><input data-mw-seek type="range" min="0" max="1000" value="0" aria-label="Положение воспроизведения"><span data-mw-end>—</span></div><div class="sv-mw-row"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/></svg><input data-mw-volume type="range" min="0" max="100" value="100" aria-label="Громкость"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm12-1q6 4 0 8m3-11q9 7 0 14"/></svg></div></div>';
+  const favorite=document.createElement('button');favorite.type='button';favorite.className='sv-mw-favorite';favorite.hidden=true;
+  favorite.innerHTML='<svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0.4 24 24" focusable="false" aria-hidden="true"><path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z" stroke-linejoin="round"/></svg>';
+  favorite.onclick=()=>{window.SEYVEO_MUSIC?.toggleCurrentFavorite?.();radialSync()};
+  layer.append(favorite);
   const svg=layer.querySelector('.sv-mw-art'),items=[['output','Sound Connect — выход звука',-90],['radio','Радио',-45],['next','Следующий трек',0],['repeat','Повтор',45],['play','Воспроизвести',90],['shuffle','Перемешивание',135],['previous','Предыдущий трек',180],['queue','Очередь',225]];
   const pt=(r,a)=>[160+r*Math.cos(a*Math.PI/180),160+r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(3)).join(' ');
   for(const [i,[key,label,angle]] of items.entries()){
