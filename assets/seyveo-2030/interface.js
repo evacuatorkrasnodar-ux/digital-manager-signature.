@@ -229,6 +229,34 @@
  };
  clock.onclick=()=>{timeOverride=!isNight();refresh()};
  const status=home.querySelector('.sv-sayvi-home-online');
+ let livingFrame=0;
+ function queueLivingCenter(){
+  if(livingFrame)return;
+  livingFrame=requestAnimationFrame(()=>{
+   livingFrame=0;
+   if(!status||!root.matches('.s30-home[data-s30-scene=hello]'))return;
+   const statusRect=status.getBoundingClientRect();
+   const weatherRect=compactWeather.getBoundingClientRect();
+   if(!statusRect.height||!weatherRect.height)return;
+   // Use the visible weather row rather than its padded touch target.
+   const weatherTop=Math.min(...Array.from(compactWeather.children)
+    .filter(node=>node.getBoundingClientRect().height>0)
+    .map(node=>node.getBoundingClientRect().top));
+   const gap=weatherTop-statusRect.bottom;
+   if(!Number.isFinite(gap)||gap<=16){
+    stage.removeAttribute('data-s30-living-centered');return;
+   }
+   const center=(statusRect.bottom+weatherTop)/2-stage.getBoundingClientRect().top;
+   stage.style.setProperty('--s30-living-y',center+'px');
+   stage.style.setProperty('--s30-living-limit',(gap-16)+'px');
+   stage.setAttribute('data-s30-living-centered','');
+  });
+ }
+ if(typeof ResizeObserver==='function'){
+  const livingLayout=new ResizeObserver(queueLivingCenter);
+  for(const node of [stage,compactWeather,status])if(node)livingLayout.observe(node);
+ }
+ window.addEventListener('resize',queueLivingCenter);
  function sync(){
   const active=!home.hidden&&!document.body.classList.contains('seyveo-browser-open')&&(!location.hash||location.hash==='#home')&&
    !root.matches('.seyveo-conversation,.sv-broadcast-onboarding,.sv-broadcast-sheet-open,.sv-broadcast-active,.sv-home-care-active,.sv-review-open,.sv-smart-start-home-active,.sv-home-empty-route-exit')&&
@@ -254,6 +282,7 @@
   if(changed){
    mode=next;
    root.dataset.s30Scene=mode;
+   queueLivingCenter();
    window.SEYVEO_SIGNATURE?.wake?.();
   }
   if(changed||(!agendaTimer&&upcoming.length&&active)||(!active&&agendaTimer))renderAgenda(new Date());

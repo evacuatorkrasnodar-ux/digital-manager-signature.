@@ -604,6 +604,13 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   text-align:center!important;pointer-events:auto!important;font:470 clamp(14px,min(4.3vw,var(--room30)*.021),21px)/1.28 var(--font30)!important;
   letter-spacing:-.012em!important;color:var(--ink30)!important;
  }
+ @media (min-height:521px), (orientation:portrait){
+  html.s30-home[data-s30-scene=hello] #stage[data-s30-living-centered] #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){
+   position:absolute!important;grid-area:auto!important;align-self:auto!important;
+   inset:var(--s30-living-y) auto auto 50%!important;transform:translate(-50%,-50%)!important;
+   max-height:var(--s30-living-limit)!important;
+  }
+ }
  html.s30-home #stage #svHomeLivingLine .sv-home-living-mark{display:none!important}
  html.s30-home #stage #svHomeLivingLine .sv-home-living-copy{
   color:inherit!important;font:inherit!important;letter-spacing:inherit!important;text-align:center!important;
