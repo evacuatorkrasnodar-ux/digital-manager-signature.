@@ -2,14 +2,17 @@
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- const KEY='seyveo-music-appearance-v1',legacyKey='seyveo-ambient-v1',themes=['ambient','light','dark'];
- let prefs={theme:'ambient'};
+ const KEY='seyveo-music-appearance-v2',oldKey='seyveo-music-appearance-v1',legacyKey='seyveo-ambient-v1';
+ const themes=['system','ambient','light','dark'];
+ const root=document.documentElement;
+ let prefs={theme:'system'};
  try{
   const saved=localStorage.getItem(KEY);
   if(themes.includes(saved))prefs.theme=saved;
   else {
    const legacy=JSON.parse(localStorage.getItem(legacyKey)||'null');
-   if(themes.includes(legacy?.theme))prefs.theme=legacy.theme;
+   const previous=localStorage.getItem(oldKey)||legacy?.theme;
+   if(previous==='light'||previous==='dark')prefs.theme=previous;
   }
   localStorage.setItem(KEY,prefs.theme);
   localStorage.removeItem(legacyKey);
@@ -38,6 +41,7 @@
  #svAmbientSettings .sv-appearance-choice[aria-pressed=true]{color:#a6e2d9!important}
  #svAmbientSettings .sv-appearance-check{width:16px;text-align:center;color:#a6e2d9;font-size:16px}
  #svAmbientSettings .sv-appearance-preview{width:34px;height:26px;border-radius:6px;border:1px solid rgba(195,218,216,.45);box-sizing:border-box;flex:none}
+ #svAmbientSettings [data-appearance=system] .sv-appearance-preview{background:linear-gradient(90deg,#fff 50%,#15191b 50%)}
  #svAmbientSettings [data-appearance=ambient] .sv-appearance-preview{background:linear-gradient(145deg,#26394f,#216d68,#504264)}
  #svAmbientSettings [data-appearance=light] .sv-appearance-preview{background:#f6f7f7}
  #svAmbientSettings [data-appearance=dark] .sv-appearance-preview{background:#181c20}
@@ -78,8 +82,14 @@
 
 `;
   document.head.append(style);
-  const themeLabels={ambient:'Ambient',light:'Светлая',dark:'Тёмная'};
-  function applyTheme(){musicPage.dataset.playerAppearance=prefs.theme}
+  const themeLabels={system:'Как в приложении',ambient:'Ambient',light:'Светлая',dark:'Тёмная'};
+  function applyTheme(){
+   const effective=root.dataset.s30WeatherTheme||
+    (prefs.theme==='system'?(root.dataset.theme==='dark'?'dark':'light'):prefs.theme);
+   root.dataset.s30PlayerTheme=effective;
+   musicPage.dataset.playerAppearance=effective;
+  }
+  new MutationObserver(applyTheme).observe(root,{attributes:true,attributeFilter:['data-theme','data-s30-weather-theme']});
   applyTheme();
  if(wakeRow){
  const menu=$('svNowMenu'),opener=document.createElement('button'),settings=document.createElement('div');
@@ -95,7 +105,7 @@
  opener.addEventListener('click',e=>{e.stopPropagation();setPage('settings')});
  settings.addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn)return;e.stopPropagation();
  if(btn.dataset.ambientAction==='back'){setPage('main');return}
- if(themes.includes(btn.dataset.appearance)){prefs.theme=btn.dataset.appearance;save();applyTheme();setPage('settings')}
+ if(themes.includes(btn.dataset.appearance)){prefs.theme=btn.dataset.appearance;delete root.dataset.s30WeatherTheme;save();applyTheme();setPage('settings')}
  });
  new MutationObserver(()=>{if(menu.hidden)setPage('main',false)}).observe(menu,{attributes:true,attributeFilter:['hidden']});
  syncOpener();

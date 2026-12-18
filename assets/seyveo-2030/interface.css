@@ -466,6 +466,52 @@ html.s30[data-signature-engine=r162-error] #assistantButton:not([hidden]){backgr
 html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
 }
 @layer city2030 {
+ /* The compact/full players share one appearance, without changing audio state. */
+ html.s30[data-s30-player-theme=light]{
+  --s30-player-ink:#103732;--s30-player-muted:#52696b;--s30-player-accent:#216d68;--s30-player-track:#d7e2e0;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-player-theme=light]{
+  --wash30:#fff;--ink30:var(--s30-player-ink);--text30:var(--s30-player-ink);--leaf30:#005943;--silk-opacity:.42;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-player-theme=light] #orbCluster .s30-art .s30-song{
+  background:transparent url("../seyveo-watch/signature.webp") center/contain no-repeat;
+  -webkit-mask-image:none;mask-image:none;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-player-theme=light] #orbCluster .s30-art::after{
+  display:block;inset:auto;left:50%;top:94%;width:68%;height:13%;border-radius:50%;
+  transform:translate(-50%,-50%);mix-blend-mode:normal;opacity:1;animation:none;
+  background:radial-gradient(ellipse,#0c493c32,transparent 71%);
+ }
+ html.s30-home[data-s30-player-theme=light] #svHomeMusicWheel :is(.sv-mw-meta,.sv-mw-meta strong,.sv-mw-bottom,.sv-mw-control,.sv-mw-control svg){
+  color:var(--s30-player-ink)!important;--sv-mw-ink:currentColor!important;
+ }
+ html.s30-home[data-s30-player-theme=light] #svHomeMusicWheel .sv-mw-meta small{color:var(--s30-player-muted)!important}
+ html.s30-home[data-s30-player-theme=light] #svHomeMusicWheel [data-mw-seek]{accent-color:var(--s30-player-accent)!important}
+ html.s30-home[data-s30-player-theme=light] #svHomeMusicWheel [data-mw-seek]::-webkit-slider-runnable-track{
+  background:linear-gradient(to right,var(--s30-player-accent) var(--sv-mw-progress),var(--s30-player-track) var(--sv-mw-progress))!important;
+ }
+ html.s30-home[data-s30-player-theme=light] #svHomeMusicWheel [data-mw-seek]::-webkit-slider-thumb{background:var(--s30-player-accent)!important}
+ html.s30-home[data-s30-player-theme=light] #svHomeMusicWheel .sv-mw-control[aria-pressed=true]{background:#e2eeeb!important}
+ html.s30[data-s30-player-theme=light].sv-music-player-open body>.app,
+ html.s30[data-s30-player-theme=light] #sayviMusicPage[data-music-view=player]{
+  background:#fff!important;color:var(--s30-player-ink)!important;
+ }
+ html.s30[data-s30-player-theme=light] #sayviMusicPage[data-music-view=player] :is(#sayviMusicTrack,#sayviMusicArtist,.sv-music-times,.sv-music-times span,.sv-music-control,#sayviMusicFavorite,#svNowMore,#sayviMusicMinimize,.sv-music-inner-back,.sv-now-tools>button){
+  color:var(--s30-player-ink)!important;
+ }
+ html.s30[data-s30-player-theme=light] #sayviMusicPage[data-music-view=player] :is(#sayviMusicArtist,.sv-music-times,.sv-music-times span){
+  color:var(--s30-player-muted)!important;
+ }
+ html.s30[data-s30-player-theme=light] #sayviMusicPage[data-music-view=player] .sv-music-control[aria-pressed=true]:not(#sayviMusicPlay){
+  color:var(--s30-player-accent)!important;
+ }
+ html.s30[data-s30-player-theme=light] #sayviMusicPage[data-music-view=player] #sayviMusicStage:has(#sayviMusicArtwork[hidden]):has(#svInlineKaraoke[hidden]) .sv-now-fallback{
+  background:transparent url("../seyveo-watch/signature.webp") center/contain no-repeat!important;
+  -webkit-mask-image:none;mask-image:none;
+ }
+}
+
+@layer city2030 {
  /* Home is the assistant. The city is an explicit, reversible weather view. */
  html.s30 #stage :is(.s30-quick-weather,.s30-city-target){display:none!important}
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]){

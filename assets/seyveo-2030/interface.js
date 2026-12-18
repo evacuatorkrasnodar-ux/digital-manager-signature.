@@ -181,7 +181,7 @@
  function refresh(){
   const now=new Date();
   const stamp=iso(now);
-  if(date&&stamp!==date)timeOverride=null;
+  if(date&&stamp!==date){timeOverride=null;delete root.dataset.s30WeatherTheme}
   if(stamp!==date){
    date=stamp;
    for(const node of document.querySelectorAll('.s30-glyph [data-day]'))node.textContent=now.getDate();
@@ -226,7 +226,11 @@
   }
   sync();
  };
- clock.onclick=()=>{timeOverride=!isNight();refresh()};
+ clock.onclick=()=>{
+  timeOverride=!isNight();
+  root.dataset.s30WeatherTheme=timeOverride?'dark':'light';
+  refresh();
+ };
  const status=home.querySelector('.sv-sayvi-home-online');
  let livingFrame=0;
  function queueLivingCenter(){
