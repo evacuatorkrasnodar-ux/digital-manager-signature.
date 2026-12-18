@@ -532,6 +532,35 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home #stage .s30-player-back{justify-self:start;margin-left:2.5%}
  html.s30-home #stage .s30-player-more{justify-self:end;margin-right:2.5%}
  html.s30-home #stage :is(.s30-player-back,.s30-player-more) svg{width:24px;height:24px}
+ html.s30-home[data-s30-scene=song] #stage > #svAdaptiveQuickGroup{
+  display:flex!important;grid-area:1/1/2/-1;align-items:center;position:absolute;top:calc(100% - 3px);left:2.5%;
+  height:46px;width:46px;max-width:min(230px,88%);overflow:hidden;box-sizing:border-box;z-index:10;
+  border:1px solid transparent;border-radius:24px;color:var(--ink30);background:transparent;
+  opacity:0;transform:translateX(-20px);pointer-events:none;
+  transition:width .34s cubic-bezier(.22,.75,.22,1),transform .3s ease,opacity .22s ease,background-color .22s ease,border-color .22s ease;
+ }
+ html.s30-home[data-s30-scene=song] #stage > #svAdaptiveQuickGroup:not([data-reveal=hidden]){opacity:1;transform:none}
+ html.s30-home[data-s30-scene=song] #stage > #svAdaptiveQuickGroup[data-reveal=expanded]{
+  width:230px;border-color:var(--seam30);background:var(--pearl30);pointer-events:auto;
+ }
+ html.s30-home[data-s30-player-theme=light] #stage > #svAdaptiveQuickGroup{--pearl30:#fff;--seam30:#d7e2e0}
+ html.s30-home #stage > #svAdaptiveQuickGroup button{
+  display:flex;align-items:center;height:44px;min-width:0;margin:0;padding:0;border:0;border-radius:23px;background:none;color:inherit;
+  font:500 12px/1.1 var(--font30);cursor:pointer;
+ }
+ html.s30-home #stage > #svAdaptiveQuickGroup #svAdaptiveQuick{flex:1 1 auto;text-align:left;overflow:hidden}
+ html.s30-home #stage > #svAdaptiveQuickGroup #svAdaptiveQuick > svg{width:24px;height:24px;flex:0 0 24px;margin:0 10px}
+ html.s30-home #stage > #svAdaptiveQuickGroup #svAdaptiveQuick > span{min-width:0;display:grid;gap:2px;white-space:nowrap;opacity:0;transition:opacity .15s ease}
+ html.s30-home #stage > #svAdaptiveQuickGroup[data-reveal=expanded] #svAdaptiveQuick > span{opacity:1;transition-delay:.13s}
+ html.s30-home #stage > #svAdaptiveQuickGroup #svAdaptiveQuick > span > *{overflow:hidden;text-overflow:ellipsis}
+ html.s30-home #stage > #svAdaptiveQuickGroup #svAdaptiveQuick small{font-size:10px;font-weight:450;opacity:.73}
+ html.s30-home #stage > #svAdaptiveQuickGroup #svAdaptiveQuick small:empty{display:none}
+ html.s30-home #stage > #svAdaptiveQuickGroup #svAdaptiveQuickInfo{flex:0 0 44px;justify-content:center}
+ html.s30-home #stage > #svAdaptiveQuickGroup #svAdaptiveQuickInfo svg{width:18px;height:18px}
+ html.s30-home #stage > #svAdaptiveQuickGroup button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+ @media(prefers-reduced-motion:reduce){
+  html.s30-home #stage > #svAdaptiveQuickGroup,html.s30-home #stage > #svAdaptiveQuickGroup #svAdaptiveQuick > span{transition:none!important}
+ }
  html.s30-home[data-s30-scene=song] #stage .s30-player-menu:not([hidden]){
   display:grid!important;grid-area:1/1/2/-1!important;position:absolute;top:calc(100% - 2px);right:2.5%;
   width:min(248px,82vw);padding:6px;z-index:12;gap:0;pointer-events:auto;

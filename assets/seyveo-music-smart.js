@@ -855,9 +855,13 @@
    updateSound();
   }
   // Cinematic status only: reveal on real changes, never on every tap/timeupdate.
-  const quickGroup=$('svAdaptiveQuickGroup'),quickButton=$('svAdaptiveQuick');
+  const quickGroup=$('svAdaptiveQuickGroup'),quickButton=$('svAdaptiveQuick'),quickInfo=$('svAdaptiveQuickInfo');
+  const quickAnchor=d.createComment('Adaptive Sound status');
+  quickGroup?.before(quickAnchor);
+  const homeStage=$('homePage')?.querySelector('#stage'),root=d.documentElement;
+  const homePlayer=()=>!!homeStage&&root.matches('.s30-home[data-s30-scene="song"]');
   let quickTimer=0,quickStage='hidden',quickSignature='',quickTrack=null;
-  const inPlayer=()=>page.dataset.musicView==='player'&&!page.hidden&&!d.hidden&&!!music()?.rhythmFile?.();
+  const inPlayer=()=>!d.hidden&&!!music()?.rhythmFile?.()&&(homePlayer()||(page.dataset.musicView==='player'&&!page.hidden));
   const canReveal=()=>inPlayer()&&!dialog?.open&&$('svNowMenu')?.hidden!==false;
   function paintQuick(){
    if(!quickGroup||!quickButton)return;
@@ -865,6 +869,7 @@
    quickGroup.classList.toggle('is-collapsed',quickStage!=='expanded');
    quickGroup.setAttribute('aria-hidden',String(quickStage==='hidden'));
    quickButton.tabIndex=quickStage==='expanded'?0:-1;
+   if(quickInfo)quickInfo.tabIndex=quickButton.tabIndex;
    quickButton.setAttribute('aria-expanded',String(quickStage==='expanded'));
    const name=$('svAdaptiveQuickName')?.textContent||'Adaptive Sound';
    const quality=$('svAdaptiveQuickQuality')?.textContent||'';
@@ -916,7 +921,18 @@
    if(!inPlayer()){hideQuick();return}
    if(force||changed)revealQuick();
   }
-  d.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='player')refreshQuick(true);else hideQuick()});
+  function mountQuick(){
+   if(!quickGroup)return;
+   if(homePlayer()&&quickGroup.parentNode!==homeStage){
+    homeStage.append(quickGroup);
+    refreshQuick(true);
+   }else if(!homePlayer()&&quickGroup.parentNode===homeStage&&quickAnchor.isConnected){
+    quickAnchor.after(quickGroup);
+    refreshQuick(true);
+   }
+  }
+  new w.MutationObserver(mountQuick).observe(root,{attributes:true,attributeFilter:['class','data-s30-scene']});
+  d.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='player'||homePlayer())refreshQuick(true);else hideQuick()});
   d.addEventListener('seyveo:music-state',()=>refreshQuick());
   d.addEventListener('visibilitychange',()=>{if(d.hidden)hideQuick();else refreshQuick(true)});
   dialog?.addEventListener('close',()=>refreshQuick(true));
@@ -952,7 +968,15 @@
   }
   d.addEventListener('seyveo:adaptive-sound',updateSound);
   $('svAdaptiveSoundOpen')?.addEventListener('click',soundSheet);
-  quickButton?.addEventListener('click',()=>{hideQuick();soundSheet()});
+  function openHomeSound(){
+   if(!homePlayer()||!dialog)return false;
+   dialog.dataset.homeAdaptive='';
+   soundSheet();
+   if(!dialog.open)delete dialog.dataset.homeAdaptive;
+   return dialog.open;
+  }
+  const openQuickSound=()=>{hideQuick();if(homePlayer())openHomeSound();else soundSheet()};
+  quickButton?.addEventListener('click',openQuickSound);
   $('svNowAdaptiveSound')?.addEventListener('click',soundSheet);
   // One output sheet for Music and Sound Lab. OS pairing stays with the OS.
   const output=$('svNowOutput'),mediaDevices=w.navigator.mediaDevices;
@@ -1134,8 +1158,8 @@
   });
   d.addEventListener('seyveo:audio-route',paintOutput);d.addEventListener('seyveo:music-view',paintOutput);d.addEventListener('seyveo:connect-state',paintOutput);paintOutput();
 
-  $('svAdaptiveQuickInfo')?.addEventListener('click',soundSheet);
-  dialog?.addEventListener('close',()=>{delete dialog.dataset.soundPhase;delete dialog.dataset.soundIndicator});
+  quickInfo?.addEventListener('click',openQuickSound);
+  dialog?.addEventListener('close',()=>{delete dialog.dataset.soundPhase;delete dialog.dataset.soundIndicator;delete dialog.dataset.homeAdaptive});
   updateSound();syncQuality();
   $('svSmartShare')?.addEventListener('click',share);
   $('svSmartSleep')?.addEventListener('click',sleepSheet);
@@ -1151,7 +1175,7 @@
    if(/^(?:поделись (?:этой )?(?:песней|музыкой)|поделиться (?:песней|музыкой))$/.test(q)){const opened=share();return {status:opened?'requested':'missing',message:opened?'Выберите, как поделиться песней.':'Сначала включите песню.'}}
    return null;
   }
-  w.SEYVEO_MUSIC_SMART=Object.freeze({handle,share,sleepMinutes,sleepSheet,karaoke,closeKaraoke:()=>{if(lyricsActive)exitKaraoke()},soundSheet,recognitionSheet,sourceQuality:()=>({file:qualityFile===music()?.rhythmFile?.()?qualityResult:null,pending:qualityPending,radio:qualityRadio})});
+  w.SEYVEO_MUSIC_SMART=Object.freeze({handle,share,sleepMinutes,sleepSheet,karaoke,closeKaraoke:()=>{if(lyricsActive)exitKaraoke()},soundSheet,openHomeSound,recognitionSheet,sourceQuality:()=>({file:qualityFile===music()?.rhythmFile?.()?qualityResult:null,pending:qualityPending,radio:qualityRadio})});
  }
  return {embeddedLyrics,activeLine,lyricWindow,lyricGap,draftCoverage,needsDraftReview,needsDraftUpgrade,preferDraft,adjustedLyricTime,sleepMinutes,install};
 });
