@@ -240,7 +240,7 @@ html.s30-home:is([data-s30-scene=hello],[data-s30-scene=song]) .s30-headline{
  display:block!important;grid-area:2/1!important;max-width:96%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
 }
 html.s30-home:is([data-s30-scene=hello],[data-s30-scene=song]) #stage .s30-top,
-html.s30-home:not([data-s30-scene=hello]) #stage .s30-agenda{display:none!important}
+html.s30-home:not(:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) #stage .s30-agenda{display:none!important}
 
 .s30-speech i{height:calc(var(--amplitude) * 90%);width:2.5px;border-radius:3px;background:var(--leaf30);animation:s30-voice .65s ease-in-out infinite alternate;animation-delay:var(--delay)}
 @keyframes s30-voice{from{transform:scaleY(.21)}to{transform:scaleY(1)}}
@@ -654,12 +654,14 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-city-target{
   width:min(71vw,calc(var(--room30)*.31))!important
  }
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-agenda{grid-area:4/1!important}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeFavorites:not([hidden]){grid-area:5/1!important}
  @media(max-height:520px) and (orientation:landscape){
   html.s30-home #homePage>.sv-sayvi-home-online{top:calc(var(--sky30) + var(--room30)*.061)!important}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]){--s30-city-headroom:0px}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage{grid-template-rows:calc(12% + var(--s30-composition-drop)) 15% 23% 34% calc(16% - var(--s30-composition-drop))!important}
-  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeFavorites:not([hidden]){grid-area:3/2/5/3!important}
+  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-agenda{grid-area:3/2!important;width:96%!important}
+  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeFavorites:not([hidden]){grid-area:4/2!important}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage #orbCluster .s30-art{width:min(42vw,76vh)}
   html.s30-home[data-s30-scene=hello] #homePage #stage #orbCluster .s30-glow{width:min(34vw,65vh);top:81%}
   html.s30-home[data-s30-scene=hello] #homePage #stage #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){grid-area:2/2!important;font-size:12px!important}

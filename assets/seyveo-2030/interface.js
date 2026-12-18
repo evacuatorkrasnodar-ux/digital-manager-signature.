@@ -148,7 +148,7 @@
  }
  let showingEvent=false;
  function renderAgenda(now){
-  const visible=mode==='hello'&&root.classList.contains('s30-home')&&!document.hidden;
+  const visible=['hello','day','night'].includes(mode)&&root.classList.contains('s30-home')&&!document.hidden;
   if(!visible||!upcoming.length||discreet()){
    clearTimeout(agendaTimer);agendaTimer=0;entryIndex=-1;showingEvent=false;
   }
