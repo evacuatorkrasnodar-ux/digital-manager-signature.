@@ -10,8 +10,9 @@ html:root body #svWorkShell[data-signature-agenda="true"]{
  --sv-agenda-background:#eef5f3;
  --sv-agenda-row-head:#edf4f1;
  --sv-agenda-gutter:clamp(24px,8.4vw,48px);
- --sv-agenda-time:clamp(49px,15.2vw,74px);
- --sv-agenda-dot:clamp(24px,6.8vw,32px);
+ --sv-agenda-list-start:max(clamp(12px,4.2vw,22px),env(safe-area-inset-left,0px));
+ --sv-agenda-time:clamp(40px,11.8vw,60px);
+ --sv-agenda-dot:clamp(20px,5.9vw,28px);
  background:#edf4f2 url("seyveo-agenda-ribbon.svg") center/100% 100% no-repeat!important;
 }
 html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"]{
@@ -90,7 +91,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
  background:transparent!important;border:0!important;box-shadow:none!important;
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group{
- box-sizing:border-box;padding-inline:var(--sv-agenda-gutter)!important;
+ box-sizing:border-box;padding-inline:var(--sv-agenda-list-start) var(--sv-agenda-gutter)!important;
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group > .sv-agenda-section-heading{
  background:var(--sv-agenda-row-head)!important;color:var(--sv-agenda-muted)!important;
@@ -131,6 +132,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline .sv-agenda-entry-time{
  grid-column:1!important;font-variant-numeric:tabular-nums;
+ font-size:clamp(13px,3.55vw,19px)!important;line-height:1.55!important;
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline .personal-task-name{
  grid-column:3!important;overflow-wrap:anywhere;min-height:0!important;
