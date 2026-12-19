@@ -165,9 +165,6 @@
   event.stopPropagation();
   window.SEYVEO_TASK_INLINE?.select();
  });
- document.addEventListener('click',event=>{
-  if(event.target.closest?.('#svAgendaHistory'))searchTasks.click();
- });
  searchTasks.addEventListener('click',event=>{
   event.stopPropagation();
   window.SEYVEO_TASK_INLINE?.open();
@@ -589,6 +586,13 @@
  }
  window.SEYVEO_TASK_INLINE=Object.freeze({
   open:()=>{if(!toolMode)setMode('all')},
+  openCompleted(value){
+   if(activeSection()!=='personal'||location.hash!=='#tasks')return false;
+   if(!toolMode)setMode('all');
+   selectionActive=false;selected.clear();filter='done';
+   query=String(value||'').trim().slice(0,140);searchOpen=true;
+   paint();syncToolHeader();return true;
+  },
   select:toggleSelection,
   toggleSearch,
   toggle:mode=>{if(mode==='select')toggleSelection();else if(!toolMode)setMode('all');else setMode('')},

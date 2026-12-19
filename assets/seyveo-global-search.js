@@ -313,8 +313,8 @@ function searchableRecords(query,ctx={kind:'global'}){
   const completed=task.done===true;
   const date=completed?task.doneAt:task.due;
   records.push({title:nice(task.title).slice(0,140),
-   meta:(completed?'Выполненное дело · История':'Текущее дело')+(date?' · '+date.slice(0,10):''),
-   action:'tasks'});
+   meta:(completed?'Выполненное дело':'Текущее дело')+(date?' · '+date.slice(0,10):''),
+   action:'tasks',...(completed?{completedTitle:task.title.trim().slice(0,140)}:{})});
  }
  for(const item of rows('seyveo-calendar-events-v1',300)){
   if(!item||item.kind==='business'||typeof item.title!=='string')continue;
@@ -377,6 +377,7 @@ function itemRow(entry,kind){
  const button=document.createElement('button');button.type='button';
  button.className='sv-search-result';
  button.dataset.searchAction=entry.action;
+ if(entry.completedTitle)button.dataset.completedTitle=entry.completedTitle;
  button.setAttribute('aria-label',entry.title+' · '+(entry.meta||'Открыть раздел'));
  const icon=document.createElement('span');icon.className='sv-search-result-symbol';
  icon.setAttribute('aria-hidden','true');
@@ -1653,6 +1654,19 @@ results.addEventListener('click',event=>{
   const track=(window.SEYVEO_MUSIC?.browseTracks?.()||[]).find(t=>t.artKey===btn.dataset.trackId);
   if(!track){refreshMusicResults();return}
   visit('music-index:'+track.index);return;
+ }
+ if(btn.dataset.completedTitle){
+  const title=btn.dataset.completedTitle;
+  close();
+  const open=()=>requestAnimationFrame(()=>{
+   if(location.hash==='#tasks')window.SEYVEO_TASK_INLINE?.openCompleted?.(title);
+  });
+  if(location.hash==='#tasks')open();
+  else{
+   window.addEventListener('hashchange',open,{once:true});
+   location.hash='#tasks';
+  }
+  return;
  }
  visit(btn.dataset.searchAction,{reveal:btn.dataset.searchAction.startsWith('docs:')});
 });

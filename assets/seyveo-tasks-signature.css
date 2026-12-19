@@ -193,15 +193,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
  width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;
 }
 #svWorkShell[data-signature-agenda="true"] .sv-agenda-timeline .personal-task-check{grid-column:4!important;grid-row:1!important;justify-self:end;}
-#svAgendaHistory{display:none}
-html:root:not(.sv-global-search-open) body:has(#svWorkShell[data-signature-agenda="true"]) > #svAgendaHistory{
- display:grid;place-items:center;position:fixed;z-index:65;
- right:calc(max(16px,env(safe-area-inset-right,0px)) + 48px);
- bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px));
- width:44px;height:44px;padding:0;border:0;background:none;box-shadow:none;color:#315b54;
-}
-#svAgendaHistory svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-html:root[data-theme="dark"] body > #svAgendaHistory{color:#c6ebe1}
+
 @media(max-width:359px){
  #svWorkShell[data-signature-agenda="true"]{--sv-agenda-gutter:16px}
  html:root body:has(#svWorkShell[data-signature-agenda="true"]) > #svAgendaCalendars{font-size:12px!important;padding-inline:8px!important}
