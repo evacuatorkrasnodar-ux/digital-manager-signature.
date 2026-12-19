@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 820" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="wash" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff" stop-opacity=".48"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>
+  <linearGradient id="edge" x2=".95" y2=".73"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".25" stop-color="#fff" stop-opacity=".7"/><stop offset=".73" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient>
+ </defs>
+ <path d="M439 0C274 57 16 136 16 253c0 84 130 102 246 135 137 39 251 69 251 194 0 125-108 195-300 238H500V0H439Z" fill="url(#wash)"/>
+ <path d="M439 0C274 57 16 136 16 253c0 84 130 102 246 135 137 39 251 69 251 194 0 125-108 195-300 238" fill="none" stroke="url(#edge)" stroke-width="1.2"/>
+</svg>

@@ -294,14 +294,43 @@
  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 
-:host([data-agenda="true"]) .sv-history-dual{width:92px!important;min-width:92px!important;max-width:92px!important;grid-template-columns:repeat(2, minmax(0,1fr))!important;justify-content:center!important}
-:host([data-agenda="true"]) .title{display:none!important}
-:host([data-agenda="true"]) .bar{grid-template-columns:minmax(0,1fr) 92px!important}
-/* Independent agenda: navigation above the month, no overlap. */
-:host([data-agenda="true"]){height:calc(var(--sv-header-work-row,58px) + 42px)!important;min-height:calc(var(--sv-header-work-row,58px) + 42px)!important}
-:host([data-agenda="true"]) .bar{grid-template-rows:var(--sv-nav-single-size,44px) 42px!important}
-:host([data-agenda="true"]) .month{grid-column:1 / -1!important;grid-row:2!important;align-self:center;overflow:visible!important}
-:host([data-agenda="true"]) .back{grid-column:1!important;grid-row:1!important}
+.agenda-brand{display:none}
+:host([data-agenda="true"]){
+ --work-top:max(12px,env(safe-area-inset-top,0px));
+ --work-left:max(clamp(16px,5.6vw,34px),env(safe-area-inset-left,0px));
+ --work-right:max(clamp(16px,5.6vw,34px),env(safe-area-inset-right,0px));
+ height:clamp(128px,20dvh,184px)!important;
+ min-height:clamp(128px,20dvh,184px)!important;
+ color:var(--sv-agenda-ink,#153934);
+}
+:host([data-agenda="true"]) .bar{
+ position:relative;grid-template-columns:44px minmax(0,1fr) 44px!important;
+ grid-template-rows:44px!important;align-content:end!important;
+ padding-bottom:clamp(8px,2.1dvh,20px)!important;
+ background:transparent!important;
+}
+:host([data-agenda="true"]) .agenda-brand{
+ display:block;position:absolute;inset:calc(var(--work-top) + 6px) 0 auto;
+ text-align:center;font-size:clamp(12px,3.55vw,18px);font-weight:620;letter-spacing:.36em;
+ text-indent:.36em;pointer-events:none;
+}
+:host([data-agenda="true"]) .title{grid-column:2;grid-row:1;font-size:clamp(24px,6.1vw,36px);font-weight:650;}
+:host([data-agenda="true"]) .month{display:none!important}
+:host([data-agenda="true"]) .sv-history-dual{display:contents!important}
+:host([data-agenda="true"]) .sv-history-dual :is(.sv-history-search,.sv-history-select,.sv-review-cards-control){display:none!important}
+:host([data-agenda="true"]) .bar :is(.back,.action):not([hidden]){
+ display:grid!important;grid-row:1;align-self:center;justify-self:center;
+ width:44px;min-width:44px;height:44px;min-height:44px;padding:0;
+ color:inherit!important;background:none!important;border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+:host([data-agenda="true"]) .back{grid-column:1!important}
+:host([data-agenda="true"]) .action{grid-column:3!important}
+:host([data-agenda="true"]) .bar :is(.back,.action) svg{filter:none;width:25px;height:25px}
+@media(max-height:500px){
+ :host([data-agenda="true"]){height:76px!important;min-height:76px!important}
+ :host([data-agenda="true"]) .agenda-brand{inset:8px 0 auto;font-size:10px}
+}
 
 :host([data-business-tools="true"]) .bar{grid-template-columns:var(--sv-nav-single-size,44px) minmax(0,1fr) var(--sv-nav-double-width,92px)!important;column-gap:8px!important}
 :host([data-business-tools="true"]) .company{grid-column:2!important;padding:0!important;font-size:clamp(16px,4.5vw,22px)}
@@ -317,7 +346,7 @@
  function create(){
   const host=document.createElement('seyveo-work-head');
   const shadow=host.attachShadow({mode:'open'});
-  shadow.innerHTML='<style>'+styles+'</style><header class="bar"><button class="control back sv-canonical-back" type="button" aria-label="Вернуться назад">'+BACK+'</button><button class="month" type="button" aria-label="Открыть календарь" hidden><span class="month-name">Ноябрь</span><span class="month-year">2026</span></button><button class="company" type="button" aria-label="Открыть профиль компании" hidden><span class="company-name">Моя компания</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><h1 class="title">Мои дела</h1><button class="control action" type="button" aria-label="Добавить дело">'+PLUS+'</button></header>';
+  shadow.innerHTML='<style>'+styles+'</style><header class="bar"><span class="agenda-brand" aria-hidden="true">SEYVEO</span><button class="control back sv-canonical-back" type="button" aria-label="Вернуться назад">'+BACK+'</button><button class="month" type="button" aria-label="Открыть календарь" hidden><span class="month-name">Ноябрь</span><span class="month-year">2026</span></button><button class="company" type="button" aria-label="Открыть профиль компании" hidden><span class="company-name">Моя компания</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><h1 class="title">Мои дела</h1><button class="control action" type="button" aria-label="Добавить дело">'+PLUS+'</button></header>';
   const back=shadow.querySelector('.back');
   const title=shadow.querySelector('.title');
   const month=shadow.querySelector('.month');

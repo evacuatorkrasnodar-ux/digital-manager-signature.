@@ -165,6 +165,9 @@
   event.stopPropagation();
   window.SEYVEO_TASK_INLINE?.select();
  });
+ document.addEventListener('click',event=>{
+  if(event.target.closest?.('#svAgendaHistory'))searchTasks.click();
+ });
  searchTasks.addEventListener('click',event=>{
   event.stopPropagation();
   window.SEYVEO_TASK_INLINE?.open();
@@ -732,6 +735,7 @@
   // scroll area. Only the agenda has the month and seven-day strip.
   const innerScroll=showMonth||nested;
   setData(shell,'agendaScroll',String(innerScroll));
+  setData(shell,'signatureAgenda',String(showMonth));
   document.documentElement.classList.toggle('sv-agenda-scroll-active',innerScroll);
   // A dock hidden by a prior agenda flick must reappear in «Все дела».
   if((nested||!visible)&&document.documentElement.classList.contains('sv-agenda-dock-minimized'))
