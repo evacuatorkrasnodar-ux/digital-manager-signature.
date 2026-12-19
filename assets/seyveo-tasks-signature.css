@@ -274,3 +274,14 @@ html:root:not([data-sv-weather-mode="true"]) body #svWorkShell[data-signature-ag
  width:4px;height:4px;border-radius:50%;background:var(--sv-agenda-accent);
  transform:translateX(-50%);pointer-events:none;
 }
+
+/* A phone uses gestures; a mouse and keyboard keep the week arrows. */
+@media (max-width:699px) and (hover:none) and (pointer:coarse),
+       (max-height:499px) and (orientation:landscape) and (hover:none) and (pointer:coarse){
+ html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav .sv-agenda-week-heading{
+  grid-template-columns:minmax(0,1fr);
+ }
+ html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav .sv-agenda-week-step{
+  display:none!important;
+ }
+}
