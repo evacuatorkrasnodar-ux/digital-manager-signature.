@@ -288,6 +288,26 @@
  // All Tasks is its own direct Work-shell surface. The old agenda wrappers
  // are not ancestors of its native scrollport and cannot clip its glass.
  shell.append(toolPanel);
+ // The agenda gets one in-flow dock. Existing controls still own actions
+ // and keep their original behavior on every other screen.
+ const agendaDock=document.createElement('nav');
+ agendaDock.id='svAgendaFlatDock';agendaDock.hidden=true;
+ agendaDock.setAttribute('aria-label','Панель календаря');
+ const agendaDockActions=[
+  ['cards','Карточки дел','#svAgendaCards','<rect x="3" y="6" width="15" height="15" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12M6 10h9M6 14h6"/>'],
+  ['calendars','Все календари','#svAgendaCalendars','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h.01m4 0h.01m4 0h.01m-8 3h.01m4 0h.01m4 0h.01"/>'],
+  ['music','Открыть музыкальный плеер','.s30-shared-player-note','<path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.3"/><ellipse cx="18" cy="16" rx="3" ry="2.3"/>'],
+  ['search','Умный поиск SEYVEO','#svAgendaSearch','<circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/>']
+ ];
+ for(const [key,label,selector,glyph] of agendaDockActions){
+  const button=document.createElement('button');
+  button.type='button';button.dataset.agendaDockAction=key;
+  button.setAttribute('aria-label',label);button.title=label;
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph+'</svg>';
+  button.addEventListener('click',()=>document.querySelector(selector)?.click());
+  agendaDock.append(button);
+ }
+ shell.append(agendaDock);
  // A dedicated filter capsule, outside the ordinary Work navigation.
  const allTasksTabs=document.createElement('nav');
  allTasksTabs.id='svAllTasksTabs';allTasksTabs.hidden=true;
@@ -740,6 +760,7 @@
   const innerScroll=showMonth||nested;
   setData(shell,'agendaScroll',String(innerScroll));
   setData(shell,'signatureAgenda',String(showMonth));
+  setHidden(agendaDock,!showMonth);
   document.documentElement.classList.toggle('sv-agenda-scroll-active',innerScroll);
   // A dock hidden by a prior agenda flick must reappear in «Все дела».
   if((nested||!visible)&&document.documentElement.classList.contains('sv-agenda-dock-minimized'))

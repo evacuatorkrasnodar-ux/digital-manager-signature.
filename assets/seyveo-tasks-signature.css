@@ -283,3 +283,41 @@ html:root:not([data-sv-weather-mode="true"]) body #svWorkShell[data-signature-ag
   display:none!important;
  }
 }
+
+/* An opaque, flat dock in the calendar column, outside the list's scrollport. */
+@layer city2030 {
+html:root body:has(#svWorkShell[data-signature-agenda="true"]) > :is(#svAgendaCards,#svAgendaCalendars,#svAgendaSearch,.s30-shared-player-note){
+ display:none!important;
+}
+}
+#svAgendaFlatDock[hidden]{display:none!important}
+#svWorkShell[data-signature-agenda="true"] > #svAgendaFlatDock:not([hidden]){
+ --agenda-dock-face:#e6f1ed;
+ box-sizing:border-box;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+ place-items:center;order:20;flex:0 0 auto;align-self:stretch;
+ min-height:calc(58px + env(safe-area-inset-bottom,0px));
+ padding:4px max(14px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));
+ margin:0;width:100%;background:var(--agenda-dock-face);color:var(--sv-agenda-accent);
+ border:0;border-top:1px solid var(--sv-agenda-rule);border-radius:0;box-shadow:none;
+}
+html:root[data-theme="dark"] #svWorkShell[data-signature-agenda="true"] > #svAgendaFlatDock{
+ --agenda-dock-face:#0b3737;
+}
+#svAgendaFlatDock > button{
+ all:unset;box-sizing:border-box;display:grid;place-items:center;
+ width:48px;height:46px;color:inherit;cursor:pointer;touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent;
+}
+#svAgendaFlatDock > button:focus-visible{outline:2px solid currentColor;outline-offset:-3px;border-radius:6px}
+#svAgendaFlatDock > button:active{opacity:.6}
+#svAgendaFlatDock > button > svg{
+ display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;
+ stroke-linecap:round;stroke-linejoin:round;
+}
+body:not(:has(> .s30-shared-player-note:not([hidden]))) #svAgendaFlatDock > [data-agenda-dock-action="music"]{display:none}
+body:has(> .s30-shared-player-note[data-playing]) #svAgendaFlatDock > [data-agenda-dock-action="music"] > svg{stroke-width:2.1}
+@layer city2030 {
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #personalTaskList.personal-tasks-list{
+ padding-bottom:12px!important;scroll-padding-bottom:12px!important;
+}
+}
