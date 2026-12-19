@@ -307,7 +307,11 @@
  grid-template-rows:44px!important;align-content:start!important;
  background:transparent!important;
 }
-:host([data-agenda="true"]) .title{grid-column:2;grid-row:1;font-size:clamp(24px,6.1vw,36px);font-weight:650;}
+ .agenda-title{display:none}
+:host([data-agenda="true"]) .title:not(.agenda-title){display:none!important}
+:host([data-agenda="true"]) .agenda-title{display:block;grid-column:2;grid-row:1;font-size:clamp(24px,6.1vw,36px);font-weight:650;}
+.agenda-title button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0 6px;min-height:44px;cursor:pointer}
+.agenda-title button:focus-visible{outline:2px solid currentColor;outline-offset:-2px;border-radius:6px}
 :host([data-agenda="true"]) .month{display:none!important}
 :host([data-agenda="true"]) .sv-history-dual{display:contents!important}
 :host([data-agenda="true"]) .sv-history-dual :is(.sv-history-search,.sv-history-select,.sv-review-cards-control){display:none!important}
@@ -335,9 +339,10 @@
  function create(){
   const host=document.createElement('seyveo-work-head');
   const shadow=host.attachShadow({mode:'open'});
-  shadow.innerHTML='<style>'+styles+'</style><header class="bar"><button class="control back sv-canonical-back" type="button" aria-label="Вернуться назад">'+BACK+'</button><button class="month" type="button" aria-label="Открыть календарь" hidden><span class="month-name">Ноябрь</span><span class="month-year">2026</span></button><button class="company" type="button" aria-label="Открыть профиль компании" hidden><span class="company-name">Моя компания</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><h1 class="title">Мои дела</h1><button class="control action" type="button" aria-label="Добавить дело">'+PLUS+'</button></header>';
+  shadow.innerHTML='<style>'+styles+'</style><header class="bar"><button class="control back sv-canonical-back" type="button" aria-label="Вернуться назад">'+BACK+'</button><button class="month" type="button" aria-label="Открыть календарь" hidden><span class="month-name">Ноябрь</span><span class="month-year">2026</span></button><button class="company" type="button" aria-label="Открыть профиль компании" hidden><span class="company-name">Моя компания</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><h1 class="title">Мои дела</h1><h1 class="title agenda-title"><button type="button" class="agenda-calendars" aria-label="Открыть все календари">Календарь</button></h1><button class="control action" type="button" aria-label="Добавить дело">'+PLUS+'</button></header>';
   const back=shadow.querySelector('.back');
   const title=shadow.querySelector('.title');
+  shadow.querySelector('.agenda-calendars').addEventListener('click',()=>document.getElementById('svAgendaCalendars')?.click());
   const month=shadow.querySelector('.month');
   const company=shadow.querySelector('.company');
   const add=shadow.querySelector('.action');
