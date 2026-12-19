@@ -111,12 +111,22 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group{
  box-sizing:border-box;padding-inline:var(--sv-agenda-list-start) var(--sv-agenda-gutter)!important;
 }
-html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group > .sv-agenda-section-heading{
- background:var(--sv-agenda-row-head)!important;color:var(--sv-agenda-muted)!important;
- border:0!important;padding-inline:0!important;
+/* Date captions scroll with their entries. The old sticky fade would
+   paint a second layer over the text on the transparent Home background. */
+@layer city2030 {
+html:root.s30[data-theme] body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group > .sv-agenda-section-heading{
+ position:relative!important;inset:auto!important;z-index:auto!important;
+ background:transparent!important;color:var(--sv-agenda-muted)!important;
+ border:0!important;padding-inline:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
-html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group > .sv-agenda-section-heading::after{
- display:none!important;
+html:root.s30[data-theme] body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group + .sv-agenda-day-group > .sv-agenda-section-heading{
+ border-top:1px solid var(--sv-agenda-rule)!important;
+}
+html:root.s30[data-theme] body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group > .sv-agenda-section-heading::before,
+html:root.s30[data-theme] body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group > .sv-agenda-section-heading::after{
+ content:none!important;display:none!important;
+}
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList [data-demo="true"] > .sv-agenda-section-heading{
  position:relative!important;min-height:24px!important;padding-block:5px!important;background:transparent!important;opacity:.82;
