@@ -10,8 +10,8 @@ html:root body #svWorkShell[data-signature-agenda="true"]{
  --sv-agenda-background:#eef5f3;
  --sv-agenda-row-head:#edf4f1;
  --sv-agenda-gutter:clamp(24px,8.4vw,48px);
- --sv-agenda-time:clamp(54px,18vw,91px);
- --sv-agenda-dot:clamp(28px,9vw,44px);
+ --sv-agenda-time:clamp(49px,15.2vw,74px);
+ --sv-agenda-dot:clamp(24px,6.8vw,32px);
  background:#edf4f2 url("seyveo-agenda-ribbon.svg") center/100% 100% no-repeat!important;
 }
 html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"]{
@@ -106,7 +106,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
  color:var(--sv-agenda-muted)!important;font-size:10px!important;font-weight:600!important;letter-spacing:.075em!important;
 }
 #svWorkShell[data-signature-agenda="true"] #personalTaskList [data-demo="true"] > .sv-agenda-section-heading :is(.sv-agenda-section-date,.sv-agenda-weather){display:none!important}
-#svWorkShell[data-signature-agenda="true"] .sv-agenda-timeline{position:relative;padding-block:4px;}
+#svWorkShell[data-signature-agenda="true"] .sv-agenda-timeline{position:relative;padding-block:2px;}
 #svWorkShell[data-signature-agenda="true"] .sv-agenda-timeline::before{
  content:"";position:absolute;z-index:0;pointer-events:none;
  inset:2px auto 2px calc(var(--sv-agenda-time) + var(--sv-agenda-dot)/2);
@@ -117,7 +117,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline :is(.sv-agenda-entry.sv-agenda-scene,.sv-task-swipe-foreground){
  display:grid!important;grid-template-columns:var(--sv-agenda-time) var(--sv-agenda-dot) minmax(0,1fr) auto!important;
- min-height:clamp(64px,11.9dvh,107px)!important;align-content:center!important;align-items:start!important;
+ min-height:clamp(58px,8.35dvh,75px)!important;align-content:center!important;align-items:start!important;
  padding:0!important;gap:0!important;
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline .sv-task-swipe-foreground{
