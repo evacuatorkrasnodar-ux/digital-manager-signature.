@@ -9,7 +9,7 @@ html:root.s30[data-theme] body:has(.app > #svWorkShell[data-signature-agenda="tr
  content:""!important;display:block!important;position:fixed!important;inset:0!important;
  z-index:-1!important;width:100%!important;height:100%!important;margin:0!important;
  /* Fade only the decorative relief, not the gradient or foreground text. */
- pointer-events:none!important;opacity:calc(var(--silk-opacity,1) * .34)!important;
+ pointer-events:none!important;opacity:calc(var(--silk-opacity,1) * .16)!important;
  background:url("seyveo-2030/home-relief.svg") center/100% 100% no-repeat!important;
  transform:none!important;filter:none!important;
 }
