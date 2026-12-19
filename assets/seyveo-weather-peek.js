@@ -89,7 +89,8 @@
   const viewWidth=viewport?.width||window.innerWidth;
   const viewLeft=viewport?.offsetLeft||0;
   const dock=document.querySelector('body > footer.dock.sv-shared-dock');
-  const dockTop=dock&&!dock.hidden?dock.getBoundingClientRect().top:viewTop+viewHeight-72;
+  const dockBox=dock&&!dock.hidden?dock.getBoundingClientRect():null;
+  const dockTop=dockBox?.height?dockBox.top:viewTop+viewHeight-72;
   const maxBottom=Math.min(viewTop+viewHeight-12,dockTop-12);
   /* Home: anchor the full card directly above the weekly weather row.
      Do not move the sphere, shortcuts or dock. */
