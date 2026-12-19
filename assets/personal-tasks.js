@@ -956,6 +956,7 @@ function svAgendaRenderNav(rows){
   const iso=svTaskShiftDay(start,i),day=svTaskDate(iso),entries=byDate.get(iso)||[];
   const btn=element('button','sv-agenda-day');
   btn.type='button';btn.dataset.day=iso;btn.dataset.agendaControl=iso;
+  if(entries.some(entry=>entry.sourceStore!=='scene'&&!entry.done))btn.dataset.agendaHasEntries='true';
   btn.setAttribute('aria-pressed',String(iso===svTaskSelectedDate));
   btn.tabIndex=iso===svTaskSelectedDate?0:-1;
   const dayLabel=svDateFormatter({weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(day);

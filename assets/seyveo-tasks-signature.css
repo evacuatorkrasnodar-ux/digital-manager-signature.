@@ -267,3 +267,10 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
  line-height:var(--sv-agenda-first-line)!important;
 }
 }
+
+/* One indicator per populated date; no numbers or competing motion. */
+html:root:not([data-sv-weather-mode="true"]) body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDateNav .sv-agenda-day[data-agenda-has-entries]::after{
+ content:"";display:block;position:absolute;inset:calc(100% + 2px) auto auto 50%;
+ width:4px;height:4px;border-radius:50%;background:var(--sv-agenda-accent);
+ transform:translateX(-50%);pointer-events:none;
+}
