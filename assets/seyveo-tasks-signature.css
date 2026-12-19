@@ -1,5 +1,22 @@
-/* Reference layout for the personal agenda only. Calendar, All Tasks and
-   the business pages keep their respective shells and editors. */
+/* Personal agenda only. Share the Home wash and relief at viewport scale.
+   All Tasks, the separate calendar and business views keep their own backgrounds. */
+html:root body:has(.app > #svWorkShell[data-signature-agenda="true"]){
+ isolation:isolate;
+ background:var(--wash30,#eef2f1)!important;
+}
+@layer city2030 {
+html:root.s30[data-theme] body:has(.app > #svWorkShell[data-signature-agenda="true"])::before{
+ content:""!important;display:block!important;position:fixed!important;inset:0!important;
+ z-index:-1!important;width:100%!important;height:100%!important;margin:0!important;
+ pointer-events:none!important;opacity:var(--silk-opacity,1)!important;
+ background:url("seyveo-2030/home-relief.svg") center/100% 100% no-repeat!important;
+ transform:none!important;filter:none!important;
+}
+}
+html:root body:has(.app > #svWorkShell[data-signature-agenda="true"])::after,
+html:root body > .app:has(> #svWorkShell[data-signature-agenda="true"])::before,
+html:root body > .app:has(> #svWorkShell[data-signature-agenda="true"])::after{display:none!important}
+html:root body > .app:has(> #svWorkShell[data-signature-agenda="true"]){background:transparent!important;box-shadow:none!important}
 html:root body #svWorkShell[data-signature-agenda="true"]{
  --sv-agenda-ink:#153934;
  --sv-agenda-text:#142522;
@@ -8,12 +25,12 @@ html:root body #svWorkShell[data-signature-agenda="true"]{
  --sv-agenda-selected:#005d47;
  --sv-agenda-rule:#bfd2cd;
  --sv-agenda-background:#eef5f3;
- --sv-agenda-row-head:#edf4f1;
+ --sv-agenda-row-head:#f2f7f5;
  --sv-agenda-gutter:clamp(24px,8.4vw,48px);
  --sv-agenda-list-start:max(clamp(12px,4.2vw,22px),env(safe-area-inset-left,0px));
  --sv-agenda-time:clamp(40px,11.8vw,60px);
  --sv-agenda-dot:clamp(20px,5.9vw,28px);
- background:#edf4f2 url("seyveo-agenda-ribbon.svg") center/100% 100% no-repeat!important;
+ background:transparent!important;
 }
 html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"]{
  --sv-agenda-ink:#e3f7ef;
@@ -23,8 +40,8 @@ html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"]{
  --sv-agenda-selected:#176e5b;
  --sv-agenda-rule:#41665e;
  --sv-agenda-background:#0d2a27;
- --sv-agenda-row-head:#102f2a;
- background:radial-gradient(ellipse at 42% 34%,#193b35,#0b2421 74%)!important;
+ --sv-agenda-row-head:#103e3e;
+ background:transparent!important;
 }
 html:root body #svWorkShell[data-signature-agenda="true"] > :is(.sv-full-header-material,.sv-scroll-glass-material){display:none!important}
 html:root body #svWorkShell[data-signature-agenda="true"] > seyveo-work-head,
