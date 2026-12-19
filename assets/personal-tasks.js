@@ -939,7 +939,7 @@ function svAgendaSection(iso,titleOverride){
   caption=iso===today?'Сегодня':iso===tomorrow?'Завтра':
    svDateFormatter({weekday:'long'}).format(day);
  }
- if(iso===today&&caption.toLocaleLowerCase('ru-RU')==='сегодня')header.dataset.today='true';
+ if(iso===today)header.dataset.today='true';
  header.append(element('strong','',caption.toLocaleUpperCase('ru-RU')));
  if(day){
   header.dataset.weatherDate=iso;

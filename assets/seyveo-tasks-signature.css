@@ -83,7 +83,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDat
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"] .sv-agenda-day-number{
  color:#fff!important;background:var(--sv-agenda-selected)!important;border-color:transparent!important;
 }
-html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-weekday::before,.sv-agenda-day-weather){display:none!important}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDateNav .sv-agenda-weekday::before{display:none!important}
 #svWorkShell[data-signature-agenda="true"] #svTasksDateNav button:focus-visible{
  outline:2px solid var(--sv-agenda-accent)!important;outline-offset:-2px!important;border-radius:6px;
 }
@@ -106,7 +106,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList [data-demo="true"] > .sv-agenda-section-heading strong{
  color:var(--sv-agenda-muted)!important;font-size:10px!important;font-weight:600!important;letter-spacing:.075em!important;
 }
-#svWorkShell[data-signature-agenda="true"] #personalTaskList [data-demo="true"] > .sv-agenda-section-heading :is(.sv-agenda-section-date,.sv-agenda-weather){display:none!important}
+#svWorkShell[data-signature-agenda="true"] #personalTaskList [data-demo="true"] > .sv-agenda-section-heading .sv-agenda-section-date{display:none!important}
 #svWorkShell[data-signature-agenda="true"] .sv-agenda-timeline{position:relative;padding-block:2px;}
 #svWorkShell[data-signature-agenda="true"] .sv-agenda-timeline::before{
  content:"";position:absolute;z-index:0;pointer-events:none;
@@ -178,4 +178,32 @@ html:root[data-theme="dark"] body > #svAgendaHistory{color:#c6ebe1}
 /* The opaque swipe surface hides the unrevealed part of the delete action. */
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline :is(.is-swipe-open,.is-swipe-dragging) .sv-task-swipe-foreground{
  background:var(--sv-agenda-background)!important;
+}
+
+/* Completion shares the single jade timeline mark. */
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-entry .personal-task-check::before{
+ background:var(--sv-agenda-accent)!important;
+}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline .sv-agenda-entry[data-entry-type="task"] .sv-task-swipe-foreground:not(:has(button.personal-task-art)) > .personal-task-art{
+ display:none!important;
+}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline .sv-task-swipe-foreground:not(:has(button.personal-task-art)) > .personal-task-check{
+ grid-column:2!important;grid-row:1!important;justify-self:end!important;
+ width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;
+ margin:-12px 0 -12px!important;
+}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline .sv-task-swipe-foreground:not(:has(button.personal-task-art)) > .personal-task-check::before{
+ top:18px;right:calc(var(--sv-agenda-dot)/2 - 4px);width:8px;height:8px;
+}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline .sv-task-swipe-foreground:has(button.personal-task-art) > .personal-task-check::before{
+ content:none;
+}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline .sv-task-swipe-foreground:has(button.personal-task-art) > .personal-task-check::after{
+ content:"✓";position:absolute;top:3px;color:var(--sv-agenda-muted);font:500 14px/1 system-ui,sans-serif;
+}
+/* Real forecast beside each date, including today's demo heading. */
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-weather-high{color:var(--sv-agenda-text)}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-weather-low{color:var(--sv-agenda-muted)}
+html:root[data-sv-weather-mode="true"] body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDateNav .sv-agenda-day > .sv-agenda-day-weather{
+ position:static!important;transform:none!important;width:100%!important;
 }
