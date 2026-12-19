@@ -42,7 +42,16 @@
   if(/каждый\s+день|ежедневно/u.test(words))repeat='daily';
   else if(/каждую\s+неделю|еженедельно/u.test(words))repeat='weekly';
   else if(/каждый\s+месяц|ежемесячно/u.test(words))repeat='monthly';
+  else if(/каждый\s+год|ежегодно|раз\s+в\s+год/u.test(words))repeat='yearly';
+  if(/не\s+(?:повторяй|повторять|повторять\s+каждый)|без\s+повтора|только\s+один\s+раз/u.test(words))repeat='none';
   return {priority,repeat};
+ }
+ function suggestRepeat(input){
+  const words=String(input||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+  if(signals(words).repeat!=='none'||/подарок|поздравить|единожды|разов|один\s+раз|не\s+повтор|без\s+повтор|обсудить|отменить/u.test(words))return 'none';
+  if(/(?:день|дня)\s+рожден(?:ия|ие)/u.test(words))return 'yearly';
+  if(/(?:заплатить|оплатить|платеж|плата|платить)\s+(?:(?:счет|квитанцию)\s+)?(?:за\s+)?(?:газ(?=$|[^а-я])|свет(?=$|[^а-я])|электричество|воду|интернет|квартплату|коммуналк\p{L}*|жкх|аренду)/u.test(words))return 'monthly';
+  return 'none';
  }
  // A trailing reminder is an instruction, not the name or address of a task.
  function trailingReminder(value){
@@ -102,6 +111,22 @@
     date=shift(now,distance||7);remove(match);
    }
   }
+  if(!date){
+   match=body.match(/(?:^|[\s,])(?:(?:на|до|к)\s+)?(\d{1,2})(?:\s*[-–]\s*го|\s+числа)(?=$|[\s,.!?])/iu);
+   if(match){
+    const number=Number(match[1]);
+    if(number<1||number>31)return null;
+    for(let offset=0;offset<3&&!date;offset++){
+     const month=new Date(now.getFullYear(),now.getMonth()+offset,1);
+     const candidate=validDay(month.getFullYear(),month.getMonth(),number);
+     if(candidate&&iso(candidate)>=iso(now))date=candidate;
+    }
+    if(!date)return null;
+    remove(match);
+   }
+  }
+  // An explicit recurrence is metadata, not part of the task name.
+  body=body.replace(/(?:^|\s)(?:каждый\s+(?:день|месяц|год)|каждую\s+неделю|ежедневно|еженедельно|ежемесячно|ежегодно|раз\s+в\s+год)(?=$|[\s,.!?])/giu,' ').replace(/\s+/g,' ').trim();
   // A bare hour is too ambiguous. Require "в/к/на 10" or explicit "10:30".
   match=body.match(/(?:^|[\s,;])(?:в|к|на)\s+(\d{1,2})(?::(\d{1,2}))?(?:\s*час(?:а|ов)?)?(?:\s*(утра|дня|вечера|ночи))?(?=$|[\s,.!?])/iu);
   if(!match)match=body.match(/(?:^|[\s,;])(\d{1,2}):(\d{1,2})(?:\s*(утра|дня|вечера|ночи))?(?=$|[\s,.!?])/iu);
@@ -273,6 +298,6 @@
   }
   return ranges.sort((a,b)=>a.start-b.start);
  }
- if(typeof module!=='undefined'&&module.exports)module.exports={parse,signals,plan,polishTitle,recognizedRanges};
- if(root){root.SEYVEO_TASK_SMART_NL=parse;root.SEYVEO_TASK_SMART_SIGNALS=signals;root.SEYVEO_TASK_SMART_PLAN=plan;root.SEYVEO_TASK_SMART_RANGES=recognizedRanges;}
+ if(typeof module!=='undefined'&&module.exports)module.exports={parse,signals,suggestRepeat,plan,polishTitle,recognizedRanges};
+ if(root){root.SEYVEO_TASK_SMART_NL=parse;root.SEYVEO_TASK_SMART_SIGNALS=signals;root.SEYVEO_TASK_REPEAT_HINT=suggestRepeat;root.SEYVEO_TASK_SMART_PLAN=plan;root.SEYVEO_TASK_SMART_RANGES=recognizedRanges;}
 })(typeof window!=='undefined'?window:null);

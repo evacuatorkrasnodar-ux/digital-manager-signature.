@@ -90,10 +90,33 @@ function read(){
  travel:window.SEYVEO_TASK_TRAVEL_CORE?.clean?.(item.travel)||null,
  remindBefore:[15,30,60].includes(item.remindBefore)?item.remindBefore:0,
  showOnHome:item.showOnHome!==false,
- repeat:['none','daily','weekly','monthly'].includes(item.repeat)?item.repeat:'none',
+ repeat:['none','daily','weekly','monthly','yearly'].includes(item.repeat)?item.repeat:'none',
  ...(Number.isInteger(item.repeatAnchor)&&item.repeatAnchor>=1&&item.repeatAnchor<=31?{repeatAnchor:item.repeatAnchor}:{}),
  ...(typeof item.repeatNextId==='string'&&item.repeatNextId.length<=160?{repeatNextId:item.repeatNextId}:{}),
  priority:['none','low','medium','high'].includes(item.priority)?item.priority:'none'}));
+}
+/* Project yearly events without writing copies into the task store. */
+function svYearlyEventDate(due,year){
+ const base=svTaskDate(due);
+ if(!base||!Number.isInteger(year)||year<base.getFullYear()||year>2100)return '';
+ const month=base.getMonth(),last=new Date(year,month+1,0,12).getDate();
+ return svTaskISO(new Date(year,month,Math.min(base.getDate(),last),12));
+}
+window.SEYVEO_YEARLY_EVENT_DATE=svYearlyEventDate;
+function svAgendaRecurringEvents(items,today){
+ const years=new Set();
+ for(const date of [today,svTaskSelectedDate||today]){
+  const y=Number(date.slice(0,4));years.add(y-1);years.add(y);years.add(y+1);
+ }
+ const rows=[];
+ for(const item of items){
+  if(item.done||item.repeat!=='yearly'||item.entryType!=='event'||!item.due)continue;
+  for(const year of years){
+   const due=svYearlyEventDate(item.due,year);
+   if(due&&due!==item.due)rows.push({...item,due,seriesOccurrence:true});
+  }
+ }
+ return rows;
 }
 /* Calendar appointments keep their own validated store. The agenda reads them
    as views only: it never writes or copies an appointment into Tasks. */
@@ -1210,7 +1233,7 @@ function row(item,compact=false,deferred=false){
      calendar row never moves, so vertical scroll and date anchors stay put. */
   const surface=element('div','sv-task-swipe-foreground');
   surface.append(art,label,sayvi,checkbox);
-  if(item.sourceStore!=='calendar'){
+  if(item.sourceStore!=='calendar'&&!item.seriesOccurrence){
    const swipeDelete=element('button','sv-task-swipe-delete');
    swipeDelete.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M4.5 7h15M9 7V5.5h6V7m-9 0 .7 12h10.6L18 7M10 10.5v5.5m4-5.5v5.5"/></svg><span>Удалить</span>';
    swipeDelete.type='button';swipeDelete.dataset.taskSwipeDelete=item.id;
@@ -1268,7 +1291,7 @@ function render(reuseOnEntry=false){
  const today=svTaskISO(new Date());
  const events=svCalendarAgendaEvents();
  const demo=!all.length&&!events.length&&!preview.length?svAgendaSceneEntries(today):[];
- const visibleActive=[...active,...events,...demo].sort((a,b)=>(a.due||'9999-12-31').localeCompare(b.due||'9999-12-31')||(a.time||'').localeCompare(b.time||''));
+ const visibleActive=[...active,...svAgendaRecurringEvents(active,today),...events,...demo].sort((a,b)=>(a.due||'9999-12-31').localeCompare(b.due||'9999-12-31')||(a.time||'').localeCompare(b.time||''));
  if(!svTaskSelectedDate)svTaskSelectedDate=today;
  // Keep the existing list/week on a normal re-entry only when
  // its complete model, date and actual rail are unchanged. A live travel
@@ -1516,7 +1539,7 @@ async function put(e){
   record.attachment=attachmentMeta;
   record.place=window.SEYVEO_TASK_PLACE_EDITOR?.placeForSave?.()||null;
   record.travel=window.SEYVEO_TASK_TRAVEL_EDITOR?.forSave?.()||null;
-  const nextRepeat=$('personalTaskRepeat')?.value||'none';
+  const nextRepeat=record.due?($('personalTaskRepeat')?.value||'none'):'none';
   if(nextRepeat==='monthly'&&(record.repeat!==nextRepeat||!record.repeatAnchor||previousDue!==record.due))record.repeatAnchor=Number(record.due.slice(8,10))||undefined;
   if(nextRepeat!=='monthly')delete record.repeatAnchor;
   record.repeat=nextRepeat;
@@ -1545,7 +1568,7 @@ async function put(e){
  const common={due:date.value,time:date.value?($('personalTaskTime')?.value||''):'',
   notes:$('personalTaskNotes')?.value.trim().slice(0,1000)||'',url:$('personalTaskURL')?.value.trim().slice(0,500)||'',
   attachment:attachmentMeta,
-  repeat:$('personalTaskRepeat')?.value||'none',priority:$('personalTaskPriority')?.value||'none',
+  repeat:date.value?($('personalTaskRepeat')?.value||'none'):'none',priority:$('personalTaskPriority')?.value||'none',
   showOnHome:homeVisibilityForSave(),done:false,createdAt:new Date().toISOString(),doneAt:'',createdBy};
  const suggestedPlace=window.SEYVEO_TASK_PLACE_EDITOR?.placeForSave?.()||null;
  const additions=drafts.map(draft=>{
@@ -1608,7 +1631,7 @@ function svPatchTasks(ids,transform,finalize=null){
    Keep the original day of the month across shorter months. */
 function svNextRecurringDue(task,now=new Date()){
  const rule=task.repeat;
- if(!['daily','weekly','monthly'].includes(rule))return null;
+ if(!['daily','weekly','monthly','yearly'].includes(rule))return null;
  const today=svTaskISO(now),base=svTaskDate(task.due)||svTaskDate(today);
  if(!base)return null;
  const cutoff=svTaskDate(task.due&&svTaskDate(task.due)&&task.due>today?task.due:today);
@@ -1616,7 +1639,12 @@ function svNextRecurringDue(task,now=new Date()){
  const utc=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
  const gap=Math.max(0,Math.floor((utc(cutoff)-utc(base))/86400000));
  let next;
- if(rule==='monthly'){
+ if(rule==='yearly'){
+  const month=base.getMonth();
+  const yearAt=year=>new Date(year,month,Math.min(anchor,new Date(year,month+1,0,12).getDate()),12);
+  const year=Math.max(base.getFullYear()+1,cutoff.getFullYear());
+  next=yearAt(year);if(svTaskISO(next)<=svTaskISO(cutoff))next=yearAt(year+1);
+ }else if(rule==='monthly'){
   let offset=Math.max(1,(cutoff.getFullYear()-base.getFullYear())*12+cutoff.getMonth()-base.getMonth());
   const monthAt=n=>{const first=new Date(base.getFullYear(),base.getMonth()+n,1,12),last=new Date(first.getFullYear(),first.getMonth()+1,0,12).getDate();first.setDate(Math.min(anchor,last));return first};
   next=monthAt(offset);if(svTaskISO(next)<=svTaskISO(cutoff))next=monthAt(++offset);
@@ -1629,7 +1657,7 @@ function svNextRecurringDue(task,now=new Date()){
 }
 function svFinishTaskRecords(next,targets,now=new Date()){
  const old=targets[0],at=next.findIndex(t=>t?.id===old.id);
- if(at<0||old.done===true||next[at].done!==true||old.repeatNextId||!['daily','weekly','monthly'].includes(old.repeat))return next;
+ if(at<0||old.done===true||next[at].done!==true||old.repeatNextId||!['daily','weekly','monthly','yearly'].includes(old.repeat))return next;
  const schedule=svNextRecurringDue(old,now);
  if(!schedule||next.length>=MAX)return null;
  const id='personal-repeat-'+now.getTime()+'-'+Math.random().toString(36).slice(2,12);
@@ -1637,7 +1665,7 @@ function svFinishTaskRecords(next,targets,now=new Date()){
  // File attachments belong to their original ID; do not pretend they were copied.
  const child={...old,id,due:schedule.due,done:false,doneAt:'',createdAt:now.toISOString(),attachment:null};
  delete child.repeatNextId;
- if(old.repeat==='monthly')child.repeatAnchor=schedule.anchor;
+ if(old.repeat==='monthly'||old.repeat==='yearly')child.repeatAnchor=schedule.anchor;
  next[at]={...next[at],repeatNextId:id};
  return [...next,child];
 }

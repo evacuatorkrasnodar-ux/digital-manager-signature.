@@ -67,6 +67,12 @@ function tasks(){
  const data=parse(raw(TASKS));
  return (Array.isArray(data)?data:[])
  .filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string')
+ .flatMap(x=>{
+  if(x.done||x.repeat!=='yearly'||x.entryType!=='event'||!at(x.due))return [x];
+  const year=focus.getFullYear();
+  return [x,...[year-1,year,year+1].map(y=>window.SEYVEO_YEARLY_EVENT_DATE?.(x.due,y))
+   .filter(due=>due&&due!==x.due).map(due=>({...x,due}))];
+ })
  .map(x=>({id:x.id,title:x.title.trim().slice(0,140),date:at(x.due)?x.due:'',time:/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(x.time||'')?x.time:'',done:x.done===true,tone:['orange','green','red','blue','yellow','purple'].includes(x.tone)?x.tone:'',duration:[30,60,90,120].includes(Number(x.duration))?Number(x.duration):0}))
  .filter(x=>x.title);
 }

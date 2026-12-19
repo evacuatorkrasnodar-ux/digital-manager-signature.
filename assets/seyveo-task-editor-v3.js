@@ -19,6 +19,7 @@
  const voiceButton=document.getElementById('svNewTaskVoice');
  const readPhrase=window.SEYVEO_TASK_SMART_NL;
  const readSignals=window.SEYVEO_TASK_SMART_SIGNALS;
+ const repeatHint=window.SEYVEO_TASK_REPEAT_HINT;
  const readPlan=window.SEYVEO_TASK_SMART_PLAN;
  if(!dialog||!form||!date||!days||!title||!hasDate)return;
  const mainSection=title.closest('.sv-new-task-main');
@@ -605,9 +606,27 @@
   if(lead)meta.append(createText('lead',`За ${lead===60?'1 час':lead+' мин.'} до начала`));
   const priority=document.getElementById('personalTaskPriority')?.value;
   if(priority&&priority!=='none')meta.append(createText('priority',({low:'Без спешки',medium:'Важно',high:'Срочно'})[priority]||'Приоритет'));
-  const repeat=document.getElementById('personalTaskRepeat')?.value;
-  if(repeat&&repeat!=='none')meta.append(createText('repeat',({daily:'Каждый день',weekly:'Каждую неделю',monthly:'Каждый месяц'})[repeat]||'Повтор'));
+  const repeatControl=document.getElementById('personalTaskRepeat'),repeat=repeatControl?.value;
+  if(repeat&&repeat!=='none')meta.append(createText('repeat',({daily:'Каждый день',weekly:'Каждую неделю',monthly:'Каждый месяц',yearly:'Каждый год'})[repeat]||'Повтор'));
   if(meta.childElementCount)smartDetails.append(meta);
+  const hint=repeatHint?.(raw);
+  if(!multi&&!isEditing()&&date.value&&repeatControl&&['monthly','yearly'].includes(hint)&&(repeat==='none'||repeat===hint)){
+   const box=document.createElement('div');box.className='sv-task-repeat-suggestion';
+   const enabled=repeat===hint;
+   box.append(createText('repeat-label',enabled?'Повтор выбран':'Сэйви предлагает повтор'));
+   const button=document.createElement('button');button.type='button';
+   button.textContent=enabled?'Без повтора':hint==='yearly'?'Каждый год':'Каждый месяц '+Number(date.value.slice(8,10))+'-го';
+   button.addEventListener('click',()=>{
+    manualRepeat=true;
+    repeatControl.value=enabled?'none':hint;
+    if(!enabled&&hint==='yearly'){
+     const event=form.querySelector('input[name="personalTaskType"][value="event"]');
+     if(event)event.checked=true;
+    }
+    updateSmartPreview();
+   });
+   box.append(button);smartDetails.append(box);
+  }
   if(lead)smartDetails.append(createText('notice','Напоминание появится, когда SEYVEO открыто. При закрытом приложении доставка пока не гарантируется.'));
   if(timeInput?.value&&!date.value)smartDetails.append(createText('notice','Укажи дату для напоминания по времени.'));
  }
@@ -627,6 +646,10 @@
   if(priority&&!manualPriority&&(!isEditing()||signals.priority!=='none'))priority.value=signals.priority;
   const repeat=document.getElementById('personalTaskRepeat');
   if(repeat&&!manualRepeat&&(!isEditing()||signals.repeat!=='none'))repeat.value=signals.repeat;
+  if(!isEditing()&&signals.repeat==='yearly'&&/(?:день|дня)\s+рожден(?:ия|ие)/iu.test(title.value)){
+   const event=form.querySelector('input[name="personalTaskType"][value="event"]');
+   if(event)event.checked=true;
+  }
   updateSmartPreview();
  }
  title.addEventListener('input',event=>{if(event.isTrusted){const parsed=readPhrase?.(title.value);if(manualDate&&parsed?.date&&parsed.date!==date.value)manualDate=false;if(manualTime&&parsed?.time&&parsed.time!==timeInput?.value)manualTime=false;}sizePhrase();applyPhrase()});
