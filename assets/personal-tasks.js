@@ -967,6 +967,7 @@ function svAgendaRenderList(rows){
  for(const iso of [...dated.keys()].sort()){
   const items=dated.get(iso);
   const group=element('section','sv-agenda-day-group');
+  group.dataset.agendaDate=iso;
   const demo=items.length>0&&items.every(item=>item.sourceStore==='scene');
   if(demo)group.dataset.demo='true';
   group.append(svAgendaSection(iso,demo?'Демо-записи':''));
@@ -986,6 +987,18 @@ function svAgendaRenderList(rows){
   svAgendaAddRows(undated,group);
   list.append(group);
  }
+}
+
+/* The next timed entry is derived from the local clock, never stored. */
+function svAgendaUpdateNextEntry(){
+ const now=new Date(),date=svTaskISO(now);
+ const time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+ const timeline=list.querySelector('[data-agenda-date="'+date+'"] > .sv-agenda-timeline');
+ const next=timeline&&Array.from(timeline.children).find(entry=>entry.dataset.agendaTime>=time);
+ const previous=list.querySelector('[data-agenda-next]');
+ if(previous===next)return;
+ previous?.removeAttribute('data-agenda-next');
+ if(next)next.dataset.agendaNext='true';
 }
 
 function row(item,compact=false,deferred=false){
@@ -1010,7 +1023,9 @@ function row(item,compact=false,deferred=false){
  if(item.sourceStore==='calendar')section.dataset.calendarId=item.calendarId;
  if(!compact){section.classList.add('sv-agenda-entry');section.dataset.kind=svTaskCategory(item);section.dataset.entryType=svTaskEntryType(item);
   section.dataset.tone=svTaskDotTone(item);
-  if(item.time)section.dataset.scheduled='true';}
+  if(item.time)section.dataset.scheduled='true';
+  if(!deferred&&!item.done&&item.due&&/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time||''))section.dataset.agendaTime=item.time;
+ }
  const label=element('span','personal-task-content');
  const contact=callTargetFromTask(item.title);
  const name=element('button',compact&&contact?'personal-task-call-title':'personal-task-name',item.title);
@@ -1202,6 +1217,7 @@ function render(reuseOnEntry=false){
  list.replaceChildren();
  svAgendaAnchorCache=null;
  svAgendaRenderList(visibleActive);
+ svAgendaUpdateNextEntry();
  list.dataset.long=String(visibleActive.length+postponed.length>=18);
  if(hasDeferred){
   const group=element('section','sv-agenda-day-group');
@@ -2251,7 +2267,7 @@ list.addEventListener('scroll',()=>{
  });
 },{passive:true});
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden){svAgendaWasOpen=false;svAgendaQueueEntry();}
+ if(!document.hidden){svAgendaWasOpen=false;svAgendaQueueEntry();svAgendaUpdateNextEntry();}
 });
 dialog.addEventListener('close',svAgendaPauseDockMotion);
 new MutationObserver(()=>{
@@ -2263,6 +2279,7 @@ window.addEventListener('seyveo:route-changed',()=>svAgendaQueueEntry());
 if(svAgendaDockMedia.addEventListener)svAgendaDockMedia.addEventListener('change',svAgendaPauseDockMotion);
 render();
 svAgendaQueueEntry();
+setInterval(()=>{if(!document.hidden&&svAgendaIsOpen())svAgendaUpdateNextEntry();},15000);
 window.addEventListener('pageshow',()=>{
  svAgendaWasOpen=false;
  svAgendaQueueEntry();

@@ -225,3 +225,29 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 html:root[data-sv-weather-mode="true"] body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDateNav .sv-agenda-day > .sv-agenda-day-weather{
  position:static!important;transform:none!important;width:100%!important;
 }
+
+/* One upcoming item today, not every item in the day. The dot stays still. */
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] :is(.sv-agenda-entry-time,.personal-task-name){
+ color:var(--sv-agenda-accent)!important;font-weight:690!important;
+}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] .personal-task-art::before,
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] .sv-task-swipe-foreground:not(:has(button.personal-task-art)) > .personal-task-check::after{
+ content:"";position:absolute;box-sizing:border-box;width:16px;height:16px;
+ border:1.25px solid var(--sv-agenda-accent);border-radius:50%;pointer-events:none;
+ opacity:.54;animation:sv-calendar-next-ring 3.2s ease-in-out infinite;
+}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] .personal-task-art::before{
+ inset:-4px auto auto -4px;
+}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] .sv-task-swipe-foreground:not(:has(button.personal-task-art)) > .personal-task-check::after{
+ inset:14px calc(var(--sv-agenda-dot)/2 - 8px) auto auto;
+}
+@keyframes sv-calendar-next-ring{
+ 0%,100%{opacity:.42;transform:scale(.94)}
+ 50%{opacity:.71;transform:scale(1.13)}
+}
+@media(prefers-reduced-motion:reduce){
+ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] :is(.personal-task-art::before,.personal-task-check::after){
+  animation:none!important;
+ }
+}
