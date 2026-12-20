@@ -82,12 +82,15 @@
   const image=node('img','sv-place-photo-large');image.src=photo.src;image.alt=photo.info.label;
   const caption=node('div','sv-place-photo-caption');
   caption.append(node('strong','',photo.info.label));
+  const details=node('details','sv-place-photo-source');
+  details.append(node('summary','','Источник фото'));
   const credit=node('div','sv-place-photo-attribution');
   const author=node('a','','Фото: '+photo.info.author);
   author.href=photo.info.sourceURL;author.target='_blank';author.rel='noopener noreferrer';
   const license=node('a','',photo.info.license);
   license.href=photo.info.licenseURL;license.target='_blank';license.rel='noopener noreferrer';
-  credit.append(author,license);caption.append(credit);
+  credit.append(author,license,node('span','sv-place-photo-change','Уменьшенная версия.'));details.append(credit);
+  caption.append(details);
   frame.append(close,image,caption);view.append(frame);
   view.addEventListener('click',event=>{if(event.target===view)closePhotoViewer()});
   view.addEventListener('cancel',event=>{event.preventDefault();closePhotoViewer()});
@@ -95,6 +98,13 @@
    image.remove();caption.prepend(node('p','sv-place-photo-unavailable','Фото временно недоступно.'));
   },{once:true});
   photoViewer=view;dialog.append(view);view.showModal();close.focus?.({preventScroll:true});
+ }
+ function mapAttribution(cls){
+  const credit=node('a',cls,'© OpenStreetMap');
+  credit.href='https://www.openstreetmap.org/copyright';
+  credit.target='_blank';credit.rel='noopener noreferrer';
+  credit.setAttribute('aria-label','OpenStreetMap: авторство и лицензия карты');
+  return credit;
  }
  // The map is a separate modal shared by the draft and saved task views.
  // The editor stays open underneath, with its input, scroll and selection intact.
@@ -130,8 +140,7 @@
   const zoomOut=node('button','sv-place-map-zoom');zoomOut.type='button';zoomOut.append(viewerIcon('minus'));zoomOut.setAttribute('aria-label','Отдалить карту');
   const centerButton=node('button','sv-place-map-center');centerButton.type='button';centerButton.append(viewerIcon('center'));centerButton.setAttribute('aria-label','Вернуться к месту встречи');
   controls.append(centerButton,zoomIn,zoomOut);
-  const attribution=node('span','sv-place-map-credit','© OpenStreetMap contributors · ODbL');
-  attribution.title='openstreetmap.org/copyright';
+  const attribution=mapAttribution('sv-place-map-credit');
   viewport.append(tilesLayer,pin,controls,attribution);
   const footer=node('div','sv-place-map-footer');
   const destinationCard=node('div','sv-place-map-destination');
@@ -143,9 +152,11 @@
   shade.addEventListener('click',event=>{if(event.target===shade)closeMapViewer()});
   shade.addEventListener('cancel',event=>{event.preventDefault();closeMapViewer()});
   shade.addEventListener('close',()=>{if(mapViewer===shade)closeMapViewer()});
-  // Provider elements must never send a click or a keyboard action out of the viewer.
+  // Provider branding remains in place. Only our explicit licence link may open a tab.
   const keepInside=event=>{
-   if(event.composedPath().some(el=>el.matches?.('a[href],area[href]'))){
+   const path=event.composedPath();
+   if(path.includes(attribution))return;
+   if(path.some(el=>el.matches?.('a[href],area[href]'))){
     event.preventDefault();event.stopImmediatePropagation();
    }
   };
@@ -424,9 +435,7 @@
      previewObserver=new ResizeObserver(drawPreview);
      previewObserver.observe(link);
     }
-    const credit=node('span','sv-place-preview-credit','© OpenStreetMap');
-    credit.title='openstreetmap.org/copyright';
-    link.append(credit);
+    visual.append(mapAttribution('sv-place-preview-credit'));
    }
    link.append(placeMarker(place,'sv-place-map-pin'),label);
    if(!confirmed){

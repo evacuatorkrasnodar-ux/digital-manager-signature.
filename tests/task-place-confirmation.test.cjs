@@ -28,6 +28,15 @@ class Node{
  click(){for(const fn of this.listeners.click||[])fn({preventDefault(){}})}
 }
 function descendants(node){return [node,...node.children.flatMap(descendants)]}
+function assertOnlyMapCredit(container,cls){
+ const links=descendants(container).filter(node=>node.tagName==='a'||node.href);
+ assert.equal(links.length,1);
+ const [credit]=links;
+ assert.equal(credit.className,cls);
+ assert.equal(credit.href,'https://www.openstreetmap.org/copyright');
+ assert.equal(credit.textContent,'© OpenStreetMap');
+ return credit;
+}
 
 test('a found branch stays a suggestion until the user confirms the real address',async()=>{
  const dialog=new Node('dialog');dialog.open=true;
@@ -55,7 +64,7 @@ test('a found branch stays a suggestion until the user confirms the real address
  assert(tiles.every(tile=>tile.referrerPolicy==='strict-origin-when-cross-origin'),
   'map tiles must identify their source so OpenStreetMap does not send an Access blocked image');
  assert(descendants(panel).some(node=>node.className==='sv-place-preview-credit'));
- assert(!descendants(panel).some(node=>node.tagName==='a'));
+ assertOnlyMapCredit(panel,'sv-place-preview-credit');
  assert(descendants(panel).some(node=>node.className==='sv-place-map'&&node.tagName==='button'),
   'tapping the thumbnail must open an in-app map rather than a new browser tab');
  const mapButton=descendants(panel).find(node=>node.className==='sv-place-map');
@@ -65,8 +74,15 @@ test('a found branch stays a suggestion until the user confirms the real address
  assert.equal(map.tagName,'dialog');assert(map.open);
  assert(descendants(map).filter(node=>node.className==='sv-place-map-tile').length>4,
   'expanded map loads tiles only when the user opens it');
- assert(!descendants(map).some(node=>node.tagName==='a'||node.href||/маршрут|старт|такси/iu.test(node.textContent)));
- assert(descendants(map).some(node=>node.className==='sv-place-map-credit'&&node.textContent.includes('OpenStreetMap')));
+ assert(!descendants(map).some(node=>/маршрут|старт|такси/iu.test(node.textContent)));
+ const credit=assertOnlyMapCredit(map,'sv-place-map-credit');
+ const click=target=>({composedPath:()=>[target],preventDefault(){this.blocked=true},stopImmediatePropagation(){}});
+ const creditClick=click(credit);
+ map.listeners.click.at(-1)(creditClick);
+ assert(!creditClick.blocked,'the official licence link may open');
+ const otherClick=click({matches:()=>true});
+ map.listeners.click.at(-1)(otherClick);
+ assert(otherClick.blocked,'navigation from other provider elements stays blocked');
  const zoomButton=descendants(map).find(node=>node.attributes['aria-label']==='Приблизить карту');
  zoomButton.click();
  assert(descendants(map).some(node=>node.className==='sv-place-map-tile'&&node.src.includes('/17/')),
@@ -91,7 +107,7 @@ test('a found branch stays a suggestion until the user confirms the real address
  const button=descendants(panel).find(node=>node.className==='sv-place-confirm');
  assert(button,'the confirmed-location action is visible');
  button.click();
- assert(!descendants(panel).some(node=>node.tagName==='a'||/маршрут|такси/iu.test(node.textContent)));
+ assert(!descendants(panel).some(node=>node.tagName==='a'&&node.className!=='sv-place-preview-credit'||/маршрут|такси/iu.test(node.textContent)));
  assert.equal(editor.placeForSave()?.address,'Западный Обход, 41 · Краснодар');
 });
 
@@ -137,15 +153,18 @@ test('a known venue keeps its address, hours, local photo and separate map',asyn
  const inside=descendants(panel);
  assert(inside.some(el=>el.className==='sv-place-map'));
  assert(inside.some(el=>el.textContent===known.address));
- assert(!inside.some(el=>el.tagName==='a'||el.href));
+ assertOnlyMapCredit(panel,'sv-place-preview-credit');
  const preview=inside.find(el=>el.className==='sv-place-photo-link');
  assert(preview,'the verified entrance photo is visible next to the map');
  assert(descendants(preview).some(el=>el.src==='assets/seyveo-krasnaya-ploshchad-entrance-2024.jpg'));
  preview.click();
  const viewer=descendants(dialog).find(el=>el.className==='sv-place-photo-lightbox');
  assert(viewer.open);
- assert(descendants(viewer).some(el=>el.textContent==='Фото: Andrew Butko'));
- assert(descendants(viewer).some(el=>el.textContent==='CC BY-SA 4.0'));
+ const source=descendants(viewer).find(el=>el.tagName==='details');
+ assert(source&&!source.open,'the photo opens with the attribution details collapsed');
+ assert(source.children.some(el=>el.tagName==='summary'&&el.textContent==='Источник фото'));
+ assert(descendants(source).some(el=>el.textContent==='Фото: Andrew Butko'&&el.href.startsWith('https://commons.wikimedia.org/')));
+ assert(descendants(source).some(el=>el.textContent==='CC BY-SA 4.0'&&el.href==='https://creativecommons.org/licenses/by-sa/4.0/'));
  descendants(viewer).find(el=>el.className==='sv-place-photo-close').click();
  assert(!viewer.open&&dialog.open);
  editor.load(known);
@@ -158,7 +177,7 @@ test('a known venue keeps its address, hours, local photo and separate map',asyn
  assert(descendants(hoursContent).some(el=>el.textContent===places.venueInfo(known).hoursNote));
 });
 
-test('preview never asks for a photograph or opens an external website',async()=>{
+test('Yandex preview does not fetch a photograph or substitute an OpenStreetMap credit',async()=>{
  const dialog=new Node('dialog');dialog.open=true;
  const title=new Node('textarea');title.value='Завтра встреча в кафе Ромашка Краснодар';
  const panel=new Node('section');dialog.append(panel);
@@ -176,7 +195,7 @@ test('preview never asks for a photograph or opens an external website',async()=
  assert(!descendants(panel).some(el=>el.tagName==='a'||el.tagName==='img'||el.href));
  descendants(panel).find(el=>el.className.includes('sv-place-map-yandex')).click();
  const map=descendants(document.body).find(el=>el.tagName==='dialog');
- assert(map.open);assert(!descendants(map).some(el=>el.tagName==='a'||el.href));
+ assert(map.open);assert(assertOnlyMapCredit(map,'sv-place-map-credit').hidden);
  assert(descendants(map).some(el=>el.textContent==='Повторить'));
  const cancel={preventDefault(){this.prevented=true}};
  map.listeners.cancel[0](cancel);
