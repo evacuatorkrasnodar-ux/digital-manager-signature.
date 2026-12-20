@@ -188,7 +188,7 @@ html.s30-home .s30-nav :is(.s30-fold,.s30-mini){position:absolute!important;left
 html.s30-home .s30-nav .s30-fold:not([hidden])~.s30-mini{left:calc(100% - var(--size30)*1.6 - min(1.3vw,12px))!important}
 html.s30-home[data-s30-scene=song] .s30-nav > div:first-child{display:none!important}
 html.s30-home[data-s30-scene=song] .s30-nav .s30-mini{left:50%!important}
-html.s30-home[data-s30-scene=song] .s30-nav > button[aria-label="Поиск"]{margin-left:auto!important}
+html.s30-home[data-s30-scene=song] .s30-nav > .s30-nav-search{margin-left:auto!important}
 .s30-nav .s30-mini img{width:70%;height:auto}
 html.s30-home .s30-nav .s30-fold[data-action=listen]{width:min(20vw,calc(var(--room30)*.105))!important}
 html.s30-home .s30-nav .s30-speech{display:flex!important;align-items:center;justify-content:space-between;width:100%;height:62%}
@@ -943,6 +943,9 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   pointer-events:auto!important;z-index:9!important;touch-action:manipulation;
  }
  .s30-weather-back svg{width:54%;height:auto}
+ html.s30-home #stage .s30-weather-back:focus-visible{
+  outline:2px solid currentColor!important;outline-offset:2px!important;
+ }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-weather::before{height:55%;opacity:.22}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-forecast span:first-child{font-weight:500}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-forecast span:last-child{font-size:.94em;opacity:.78}
@@ -983,9 +986,9 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav :is(.s30-fold,.s30-mini){
   position:static!important;transform:none!important;
  }
- html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav :is(.s30-fold,.s30-mini){grid-column:3;grid-row:1}
- html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav .s30-nav-note{grid-column:4;grid-row:1;position:static!important}
- html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav > button[aria-label="Поиск"]{grid-column:5;grid-row:1}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav :is(.s30-fold,.s30-mini){grid-column:3!important;grid-row:1!important}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav .s30-nav-note{grid-column:4!important;grid-row:1!important;position:static!important}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav > .s30-nav-search{grid-column:5!important;grid-row:1!important;justify-self:end!important}
  html.s30-home[data-s30-scene=night] .s30-nav .s30-nav-note[data-playing]{
   --s30-player-dot:#2b8275;
  }

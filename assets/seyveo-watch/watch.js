@@ -264,7 +264,7 @@ function paintLiveStatus(now=Date.now()){
  if(!visible){line.hidden=true;line.classList.remove('is-light-pass');liveStatusState='';liveStatusPass=0;return;}
  line.hidden=false;
  const state=liveTimeError?'voice-error':navigator.onLine===false?'offline':stage.classList.contains('is-watch-listening')?'listening':liveStatusVoice==='playing'?'speaking':liveStatusVoice==='preparing'?'thinking':'online';
- const words={online:'Сэйви · на связи',offline:'Сэйви · нет связи',listening:'Сэйви · слушает',thinking:'Сэйви · думает',speaking:'Сэйви · говорит','voice-error':'Сэйви · голос недоступен'};
+ const words={online:'Сэйви на связи',offline:'Сэйви · нет связи',listening:'Сэйви · слушает',thinking:'Сэйви · думает',speaking:'Сэйви · говорит','voice-error':'Сэйви · голос недоступен'};
  const changed=state!==liveStatusState;liveStatusState=state;
  if(changed){line.dataset.state=state;line.querySelector('.sw-live-presence-letters').textContent=words[state];line.querySelector('.sw-live-presence-light').textContent=words[state];line.classList.remove('is-light-pass');}
  if(state==='online'&&(changed||now-liveStatusPass>=60000)){
@@ -1384,7 +1384,7 @@ function paintSaverCaption(){
  const key=title+'|'+artist;
  if(key!==lastSaverTrack){lastSaverTrack=key;setSaverText(caption.querySelector('strong'),title);setSaverText(caption.querySelector('small'),artist);}
  caption.hidden=!title;restart.hidden=!finished;
- line.hidden=false;setSaverText(line,face==='live'?(stage.querySelector('.sw-live-presence-letters')?.textContent?.trim()||(navigator.onLine===false?'Сэйви · нет связи':'Сэйви · на связи')):(navigator.onLine===false?'Сэйви · нет связи':'Сэйви · на связи'));
+ line.hidden=false;setSaverText(line,face==='live'?(stage.querySelector('.sw-live-presence-letters')?.textContent?.trim()||(navigator.onLine===false?'Сэйви · нет связи':'Сэйви на связи')):(navigator.onLine===false?'Сэйви · нет связи':'Сэйви на связи'));
  let total=0,demo=0;try{total=Math.max(0,Math.floor(Number(window.SEYVEO_REVIEW_CARDS?.count?.())||0));demo=Math.min(total,Math.max(0,Math.floor(Number(window.SEYVEO_LIVING_MOMENT?.reviewCount?.())||0)))}catch{}
  const now=Date.now(),reminder=document.querySelector('.seyveo-reminder');
  let discreet=window.SEYVEO_DISCREET_MODE===true;try{discreet=discreet||localStorage.getItem('seyveo-discreet-mode-v1')==='on'}catch{}

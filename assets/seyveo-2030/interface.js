@@ -137,7 +137,7 @@
  const line=make(stage,'button','s30-agenda',svg('agendaCalendar')+'<strong></strong><span></span>'+svg('next'));
  const wave='<span class="s30-speech" aria-hidden="true">'+Array.from({length:15},(_,i)=>
   '<i style="--delay:-'+((i*143)%760)+'ms;--amplitude:'+(.17+.82*Math.pow(Math.sin(i*Math.PI/14),2))+ '"></i>').join('')+'</span>';
- const nav=make(document.body,'nav','s30-nav','<div><button type="button">'+svg('grid')+'</button><button type="button" aria-label="Управление">'+svg('settings')+'</button></div><button type="button" aria-label="Свернуть" class="s30-fold">'+svg('close')+'</button><button type="button" aria-label="Поиск">'+svg('search')+'</button>');
+ const nav=make(document.body,'nav','s30-nav','<div><button type="button">'+svg('grid')+'</button><button type="button" aria-label="Управление">'+svg('settings')+'</button></div><button type="button" aria-label="Свернуть" class="s30-fold">'+svg('close')+'</button><button type="button" class="s30-nav-search" aria-label="Поиск">'+svg('search')+'</button>');
  nav.setAttribute('aria-label','Навигация SEYVEO');
  const [grid,settings,fold,search]=nav.querySelectorAll('button');
  const playerBack=make(stage,'button','s30-player-back',svg('back'));

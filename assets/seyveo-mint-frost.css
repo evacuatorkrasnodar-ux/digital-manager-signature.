@@ -94,7 +94,7 @@
   backdrop-filter:var(--sv-frost-filter)!important;
   border-color:var(--sv-frost-line)!important;
  }
- html:not(.s30-home[data-s30-scene="hello"]) body > .s30-nav,
+ html:not(.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"])) body > .s30-nav,
  html body :is(#svAgendaFlatDock,#sayviComposer,#sayviSpeechBar,
   #svCalendarTools > #svCalToday,#svCalendarTools .sv-cal-pair,#svCalendarTools .sv-cal-search,
   .sv-note-home-new-dock,.sv-note-home-dock-row,#svPaperNewDock){
@@ -104,9 +104,10 @@
   border-top-color:var(--sv-frost-line)!important;
  }
  html body .s30-nav{border-radius:24px}
- /* Home keeps the original fixed navigation and hit targets, without
-    a shared glass bar. The player, weather and My World are separate. */
- html.s30-home[data-s30-scene="hello"] body > .s30-nav{
+ #homePage .sv-sayvi-home-online .sv-home-status-bead{display:none!important}
+ /* Home and its weather view use free-standing, fixed navigation icons.
+    Leave the player and My World materials unchanged. */
+ html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) body > .s30-nav{
   background:none!important;
   border-color:transparent!important;
   box-shadow:none!important;
@@ -135,22 +136,22 @@
    --sv-dock-glyph-reflection:rgba(255,255,255,.82);
    --sv-dock-glyph-shadow:rgba(7,56,43,.24);
   }
-  :root[data-theme="dark"]{
+  :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]){
    --sv-dock-glyph-reflection:rgba(195,255,232,.23);
    --sv-dock-glyph-shadow:rgba(0,14,12,.52);
   }
-  :root[data-theme="dark"] #sv-dock-glass-ink .sv-dock-glass-rim{stop-color:#c1fae5}
-  :root[data-theme="dark"] #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:#8cddc3}
-  :root[data-theme="dark"] #sv-dock-glass-ink .sv-dock-glass-base{stop-color:#50ad95}
+  :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]) #sv-dock-glass-ink .sv-dock-glass-rim{stop-color:#c1fae5}
+  :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]) #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:#8cddc3}
+  :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]) #sv-dock-glass-ink .sv-dock-glass-base{stop-color:#50ad95}
   :root{
    --sv-home-reply-ink:#005b46;
   }
-  :root[data-theme="dark"]{
+  :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]){
    --sv-home-reply-ink:#a6e9d2;
   }
   /* Use solid, readable jade for what Sayvi writes; reserve the
      glass highlight for symbols. Dates and weather data are not speech. */
-  html.s30-home[data-s30-scene="hello"] #stage :is(
+  html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) #stage :is(
    .s30-headline,
    #svHomeLivingLine .sv-home-living-heading,
    #svHomeLivingLine .sv-home-living-copy,
@@ -159,18 +160,19 @@
   ){
    color:var(--sv-home-reply-ink)!important;
   }
-  html.s30-home[data-s30-scene="hello"] #stage #svHomeLivingLine .sv-home-living-copy-typed::after{
+  html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) #stage #svHomeLivingLine .sv-home-living-copy-typed::after{
    background:currentColor!important;
   }
-  html.s30-home[data-s30-scene="hello"] #stage .s30-agenda svg [stroke="none"][fill="currentColor"],
-  html.s30-home[data-s30-scene="hello"] #svHomeFavorites .sv-home-favorite-icon svg [data-ink="accent"]{
+  html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) #stage .s30-agenda svg [stroke="none"][fill="currentColor"],
+  html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) #svHomeFavorites .sv-home-favorite-icon svg [data-ink="accent"]{
    fill:url("#sv-dock-glass-ink") currentColor!important;
   }
-  html.s30-home[data-s30-scene="hello"] :is(
+  html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) :is(
    .s30-nav button:not(.s30-fold,.s30-nav-note) > .s30-glyph,
    #svHomeFavorites .sv-home-favorite-icon svg,
    #stage .s30-agenda > svg.s30-glyph,
-   #stage .s30-quick-weather .s30-sky > svg,
+   #stage :is(.s30-quick-weather,.s30-weather) .s30-sky > svg,
+   #stage .s30-weather-back > svg,
    #stage #svHomeLivingLine .sv-home-living-action-icon > svg
   ),
   html body :is(.sv-new-task-flat-dock,#svAgendaFlatDock) > button > svg{

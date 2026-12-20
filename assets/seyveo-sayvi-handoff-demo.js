@@ -29,7 +29,7 @@
   if(!home.querySelector('.sv-sayvi-home-online')){
     const online=document.createElement('div');
     online.className='sv-sayvi-home-online';
-    online.textContent='Сэйви · на связи';
+    online.textContent='Сэйви на связи';
     home.prepend(online);
   }
   // The opening is a quiet, personalized written introduction. The ordinary
