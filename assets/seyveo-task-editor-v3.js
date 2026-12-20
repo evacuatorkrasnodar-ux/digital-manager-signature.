@@ -534,6 +534,7 @@
  const scheduleNotice=document.getElementById('svTaskScheduleNotice');
  const repeatControl=document.getElementById('personalTaskRepeat');
  const leadControl=document.getElementById('personalTaskLead');
+ const scheduleMenus=[repeatControl,leadControl].filter(Boolean).map(control=>window.SEYVEO_MENU_SELECT?.mount(control));
  let manualLead=false;
  function leadLabel(value){
   return value%60===0?'За '+value/60+' ч':'За '+value+' мин';
@@ -557,6 +558,7 @@
   scheduleNotice.hidden=!hasDay||!hasTime||!Number(leadControl?.value);
   scheduleWhen.hidden=hasDay&&hasTime;
   scheduleWhen.textContent=hasDay?'Указать время для напоминания':'Указать дату для повтора';
+  for(const menu of scheduleMenus)menu?.refresh();
  }
  scheduleWhen?.addEventListener('click',()=>openQuickWheel(date.value?'time':'date'));
  leadControl?.addEventListener('change',()=>{manualLead=true;updateSmartPreview()});
@@ -701,7 +703,7 @@
  date.addEventListener('change',event=>{if(event.isTrusted)manualDate=true;if(manualDate)syncDatePhrase(date.value);updateSmartPreview();});
  timeInput?.addEventListener('change',event=>{if(event.isTrusted)manualTime=true;if(manualTime)syncTimePhrase(timeInput.value);updateSmartPreview();});
  document.getElementById('personalTaskPriority')?.addEventListener('change',event=>{if(event.isTrusted)manualPriority=true;updateSmartPreview();});
- document.getElementById('personalTaskRepeat')?.addEventListener('change',event=>{if(event.isTrusted)manualRepeat=true;updateSmartPreview();});
+ document.getElementById('personalTaskRepeat')?.addEventListener('change',event=>{if(event.isTrusted||event.detail?.svMenuSelect)manualRepeat=true;updateSmartPreview();});
  for(const selector of ['input[name="personalTaskType"]','input[name="personalTaskCategory"]','#svNewTaskListChoice']){
   form.querySelectorAll(selector).forEach(control=>control.addEventListener('change',updateSmartPreview));
  }
