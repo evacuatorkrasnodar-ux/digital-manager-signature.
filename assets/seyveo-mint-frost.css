@@ -118,4 +118,24 @@
     drop-shadow(0 4px 3.2px rgba(13,49,39,.19))!important;
   }
  }
+ /* The calendar and task editor use the same 24-unit line icons.
+    Light the stroke, not the button; preserve shape, width and hit target. */
+ @media (forced-colors:none){
+  :root{
+   --sv-dock-glyph-reflection:rgba(255,255,255,.82);
+   --sv-dock-glyph-shadow:rgba(7,56,43,.24);
+  }
+  :root[data-theme="dark"]{
+   --sv-dock-glyph-reflection:rgba(195,255,232,.23);
+   --sv-dock-glyph-shadow:rgba(0,14,12,.52);
+  }
+  :root[data-theme="dark"] #sv-dock-glass-ink .sv-dock-glass-rim{stop-color:#c1fae5}
+  :root[data-theme="dark"] #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:#8cddc3}
+  :root[data-theme="dark"] #sv-dock-glass-ink .sv-dock-glass-base{stop-color:#50ad95}
+  html body :is(.sv-new-task-flat-dock,#svAgendaFlatDock) > button > svg{
+   stroke:url("#sv-dock-glass-ink") currentColor!important;
+   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection))
+    drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow))!important;
+  }
+ }
 }
