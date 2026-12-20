@@ -1491,6 +1491,10 @@ sampleButton.addEventListener('click',()=>{
  window.dispatchEvent(new Event('seyveo:personal-tasks-changed'));
 });
 function openDialog({focusWriting=true}={}){
+ if(!dialog.open&&dialog.dataset.svTaskPlayerPreview){
+  dialog.dispatchEvent(new Event('sv-task-search-return'));
+  return false;
+ }
  pendingSourceNoteId='';editingTaskId='';taskEditorSavedOnExit=false;svTaskCategoryTouched=false;svTaskTypeTouched=false;
  showCreator(null);
  window.SEYVEO_TASK_PLACE_EDITOR?.reset?.();
@@ -1510,6 +1514,7 @@ function openDialog({focusWriting=true}={}){
  form.scrollTop=0;
  window.requestAnimationFrame(syncDueDateDisplay);
  if(focusWriting)focusTaskWriting();
+ return true;
 }
 let taskFileSaving=false;
 async function put(e){
@@ -1849,7 +1854,7 @@ window.addEventListener('seyveo:home-task-edit',event=>{
   if(detail)detail.result={status:'unavailable',message:'Дело уже изменилось или выполнено.'};
   return;
  }
- openDialog({focusWriting:false});
+ if(!openDialog({focusWriting:false}))return;
  editingTaskId=id;
  showCreator(task);
  $('personalTaskDialogTitle').textContent='Изменить дело';
@@ -2167,7 +2172,7 @@ list.addEventListener('click',e=>{
   const suggestion=completed?findContinuation(completed,read()):null;
   if(!suggestion){justCompletedTaskId='';render();showTaskError('Следующее поручение уже создано или исходная заметка изменилась.');return;}
   justCompletedTaskId='';
-  openDialog();
+  if(!openDialog())return;
   input.value=suggestion.title;syncTaskSaveState();
   pendingSourceNoteId=suggestion.sourceNoteId;
   date.value='';syncDueDateDisplay();
@@ -2197,7 +2202,7 @@ window.addEventListener('seyveo:task-plan-note',event=>{
  const draft=event.detail||{};
  const title=typeof draft.title==='string'?draft.title.trim().replace(/\s+/g,' ').slice(0,140):'';
  if(!title)return;
- openDialog();
+ if(!openDialog())return;
  input.value=title;syncTaskSaveState();
  const suggested=form.querySelector('input[name="personalTaskCategory"][value="'+svSuggestTaskCategory(title)+'"]');
  if(suggested)suggested.checked=true;
@@ -2220,7 +2225,7 @@ window.addEventListener('seyveo:task-plan-note',event=>{
 function openSayviTaskDraft(){
  const handoff=window.SEYVEO_TASK_HANDOFF;
  const title=handoff?.take?.();
- if(!title||dialog.open)return;
+ if(!title||dialog.open||dialog.dataset.svTaskPlayerPreview)return;
  // Personal Tasks is loaded before the date/venue readers on Home. The
  // handoff must wait for DOMContentLoaded: timers may run while the HTML
  // parser is still waiting for later scripts on a slower phone connection.

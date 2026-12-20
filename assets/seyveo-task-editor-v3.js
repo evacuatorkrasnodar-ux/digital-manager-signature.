@@ -710,13 +710,47 @@
  /* Sayvi dictation changes only the draft; the checkmark is still the writer. */
  const voiceStatus=document.getElementById('svNewTaskVoiceStatus');
  const musicButton=document.getElementById('svNewTaskMusic'),searchButton=document.getElementById('svNewTaskSearch');
+ const draftReturn=document.createElement('button');draftReturn.id='svTaskSearchReturn';
+ draftReturn.type='button';draftReturn.textContent='Вернуться к делу';draftReturn.hidden=true;document.body.append(draftReturn);
+ let searchVisit=null;
+ function restoreFromSearch(){
+  const visit=searchVisit;if(!visit||visit.restoring)return;
+  if(document.body.classList.contains('seyveo-browser-open')){
+   window.SEYVEO_BROWSER?.close?.();
+   if(visit.kind==='browser')return;
+  }
+  visit.restoring=true;
+  const show=()=>requestAnimationFrame(()=>{
+   if(searchVisit!==visit)return;
+   searchVisit=null;draftReturn.hidden=true;
+   if(!dialog.open)dialog.showModal();
+   form.scrollTop=visit.scroll;syncMusicButton();queueKeyboardPosition();
+   searchButton?.focus({preventScroll:true});
+   requestAnimationFrame(()=>{if(!searchVisit)delete dialog.dataset.svTaskPlayerPreview;});
+  });
+  if(location.hash!==visit.route){window.addEventListener('hashchange',show,{once:true});location.hash=visit.route;}
+  else show();
+ }
+ function suspendForSearch(kind){
+  if(!dialog.open||searchVisit)return;
+  searchVisit={route:location.hash,scroll:form.scrollTop,kind};
+  dialog.dataset.svTaskPlayerPreview='suspending';
+  dialog.close();draftReturn.hidden=false;
+ }
+ draftReturn.addEventListener('click',restoreFromSearch);
+ document.addEventListener('seyveo:browser-close',()=>{if(searchVisit?.kind==='browser')restoreFromSearch();});
+ dialog.addEventListener('sv-task-search-return',restoreFromSearch);
  searchButton?.addEventListener('click',()=>{
   const search=window.SEYVEO_GLOBAL_SEARCH;
   if(!dialog.open||!search?.open)return;
   if(search.isOpen()){search.close({restoreFocus:true});return;}
   stopVoice();closeQuickWheel(false);setCalendarOpen(false);title.blur();
   if(search.open({studioDialog:dialog,scope:'task-editor',source:searchButton,
-   onClose:()=>searchButton.setAttribute('aria-expanded','false')})){
+   onNavigate:suspendForSearch,onClose:()=>{
+    sheet.inert=false;
+    searchButton.setAttribute('aria-expanded','false');
+   }})){
+   sheet.inert=true;
    searchButton.setAttribute('aria-expanded','true');
   }
  });
