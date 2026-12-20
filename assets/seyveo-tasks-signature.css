@@ -320,8 +320,8 @@ html:root[data-theme="dark"] #svWorkShell[data-signature-agenda="true"] > #svAge
  display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;
  stroke-linecap:round;stroke-linejoin:round;
 }
-body:not(:has(> .s30-shared-player-note:not([hidden]))) #svAgendaFlatDock > [data-agenda-dock-action="music"]{display:none}
-body:has(> .s30-shared-player-note[data-playing]) #svAgendaFlatDock > [data-agenda-dock-action="music"] > svg{stroke-width:2.1}
+html:not([data-s30-dock-playing]) #svAgendaFlatDock > [data-agenda-dock-action="music"]{display:none}
+html[data-s30-dock-playing] #svAgendaFlatDock > [data-agenda-dock-action="music"] > svg{stroke-width:2.1}
 @layer city2030 {
 html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #personalTaskList.personal-tasks-list{
  padding-bottom:12px!important;scroll-padding-bottom:12px!important;

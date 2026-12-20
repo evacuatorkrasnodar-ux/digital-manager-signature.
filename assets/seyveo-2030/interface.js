@@ -150,6 +150,11 @@
  nav.insertBefore(mini,search);
  mini.setAttribute('aria-label','Говорить с Сэйви');
  mini.onclick=()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.();
+ const navNote=make(nav,'button','s30-nav-note',svg('music'));
+ nav.insertBefore(navNote,search);navNote.hidden=true;
+ navNote.setAttribute('aria-label','Открыть музыкальный плеер');
+ navNote.title='Открыть музыкальный плеер';
+ navNote.onclick=()=>{if(weatherOpen)closeWeather(false);window.SEYVEO_HOME_MUSIC_WHEEL?.open?.();};
  const playerShortcut=make(document.body,'button','s30-shared-player-note',svg('music'));
  playerShortcut.hidden=true;
  playerShortcut.setAttribute('aria-label','Открыть музыкальный плеер');
@@ -364,13 +369,14 @@
    else delete root.dataset.s30Voice;
   }
   const next=song?'song':!weatherOpen?'hello':isNight()?'night':'day';
-  fold.toggleAttribute('data-playing',!!playing);
+  navNote.toggleAttribute('data-playing',!!playing);
+  root.toggleAttribute('data-s30-dock-playing',!!playing);
   playerShortcut.toggleAttribute('data-playing',!!playing);
-  const hasTrack=(music?.trackIndex??-1)>=0||playing;
   const musicPage=$('sayviMusicPage'), musicBrowse=location.hash==='#sayvi-music'&&!musicPage?.hidden&&musicPage.dataset.musicView&&musicPage.dataset.musicView!=='player';
-  setAction(!active?'':speaking?'stop':phase==='listening'?'listen':!song&&hasTrack?'music':'');
+  setAction(!active?'':speaking?'stop':phase==='listening'?'listen':'');
+  navNote.hidden=(!active&&!inWorld)||song||!playing;
   mini.hidden=!active||(!weatherOpen&&!song)||!!phase;
-  playerShortcut.hidden=active||(!musicBrowse&&!hasTrack)||root.matches('.sv-music-player-open,.seyveo-conversation,.sv-global-search-open,.sv-video-screen,.sv-listening-ambient')||!!document.querySelector('dialog[open]');
+  playerShortcut.hidden=active||inWorld||(!musicBrowse&&!playing)||root.matches('.sv-music-player-open,.seyveo-conversation,.sv-global-search-open,.sv-video-screen,.sv-listening-ambient')||!!document.querySelector('dialog[open]');
   const changed=mode!==next;
   if(changed){
    mode=next;

@@ -657,23 +657,28 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
     strips sample only scenery at the sides of the original sunset panel. */
  html.s30 body :is(#sayviMusicMini,#svMusicHomeMiniSlot){display:none!important}
  .s30-shared-player-note{
-  display:grid!important;place-items:center;position:fixed;z-index:91;inset:auto max(14px,env(safe-area-inset-right,0px)) calc(var(--floor30) + var(--size30) + 10px) auto;
+  display:grid!important;place-items:center;position:fixed;z-index:1002;inset:auto calc(max(16px,env(safe-area-inset-right,0px)) + 54px) max(16px,calc(env(safe-area-inset-bottom,0px) + 8px)) auto;
   width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--pearl30);box-shadow:none;
   color:var(--leaf30);cursor:pointer;touch-action:manipulation;
  }
  .s30-shared-player-note[hidden],html.s30-home .s30-shared-player-note,body:has(dialog[open])>.s30-shared-player-note{display:none!important}
  .s30-shared-player-note:focus-visible{outline:2px solid currentColor;outline-offset:2px}
  .s30-shared-player-note svg{width:24px;height:24px;stroke:currentColor;fill:none}
- html.s30-world .s30-shared-player-note{
-  left:50%;right:auto;bottom:calc(var(--floor30) + 6px);transform:translateX(-50%);
-  width:var(--size30);height:var(--size30);min-width:44px;min-height:44px;background:transparent;
+ html.s30 .s30-nav .s30-nav-note{
+  position:absolute!important;right:calc(var(--size30) + 6px)!important;
+ }
+ html.s30[data-s30-dock-playing] body:has(#calendarPage:not([hidden])) > #svCalendarTools .sv-cal-pair{
+  margin-right:54px!important;
+ }
+ html.s30 body:has(#sayviSurfacePage:is([data-sv-subject="mail"],[data-sv-subject="contract"]):not([hidden])) > .s30-shared-player-note{
+  bottom:max(16px,env(safe-area-inset-bottom,0px));
  }
  html.s30 .s30-shared-player-note[data-playing],
- html.s30-home .s30-nav .s30-fold[data-action="music"][data-playing]{
+ html.s30 .s30-nav .s30-nav-note[data-playing]{
   background:radial-gradient(circle closest-side,var(--s30-player-dot,#216d68) 96%,transparent 100%) center/72% 72% no-repeat!important;
   color:#fff!important;
  }
- html.s30 .s30-shared-player-note[data-playing] > .s30-glyph{
+ html.s30 :is(.s30-shared-player-note,.s30-nav-note)[data-playing] > .s30-glyph{
   color:inherit!important;stroke:currentColor!important;
  }
  html.s30 #sayviMusicPage[data-shared-player-detail="settings"] > :is(#sayviMusicStage,.sv-music-track-bar,#sayviMusicSeek,.sv-music-times,.sv-music-controls,#svNowVolumeRow,.sv-now-tools,#svNowCornerActions){
@@ -972,13 +977,16 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  }
  /* Equal tracks preserve symmetry as the music or voice shortcut comes and goes. */
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]):not(.sv-global-search-open) .s30-nav{
-  display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);justify-items:center;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;
  }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav>div{display:contents!important}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav :is(.s30-fold,.s30-mini){
   position:static!important;transform:none!important;
  }
- html.s30-home[data-s30-scene=night] .s30-nav .s30-fold[data-action="music"][data-playing]{
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav :is(.s30-fold,.s30-mini){grid-column:3;grid-row:1}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav .s30-nav-note{grid-column:4;grid-row:1;position:static!important}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-nav > button[aria-label="Поиск"]{grid-column:5;grid-row:1}
+ html.s30-home[data-s30-scene=night] .s30-nav .s30-nav-note[data-playing]{
   --s30-player-dot:#2b8275;
  }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-agenda{grid-area:4/1!important}
@@ -996,4 +1004,18 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   html.s30-home .s30-glow i,html.s30-home .s30-speech i{animation:none!important}
   html.s30-home[data-s30-scene=hello] #stage :is(.s30-headline,.s30-glow){transition:none!important}
  }
+}
+
+/* The ordinary app dock keeps the search hit area at the right edge and
+   reserves the penultimate target for the background player. */
+html:root[data-theme][data-theme].s30.sv-dock-search-available:not(.s30-home):not(.s30-world):not(.sv-music-screen):not(.sv-video-screen):not(.seyveo-conversation):not(.sv-global-search-open)
+ body:not(.seyveo-browser-open):not(:has(#calendarPage:not([hidden]),#sayviSurfacePage:is([data-sv-subject="mail"],[data-sv-subject="contract"]):not([hidden])))
+ > #svAppDock#svAppDock > #navManage#navManage{
+ width:44px!important;min-width:44px!important;max-width:44px!important;
+ justify-self:end!important;
+}
+html.s30.sv-dock-search-available:not(.sv-music-screen)
+ body:not(:has(#calendarPage:not([hidden]),#sayviSurfacePage:is([data-sv-subject="mail"],[data-sv-subject="contract"]):not([hidden])))
+ > .s30-shared-player-note{
+ right:calc(max(22px,env(safe-area-inset-right,0px)) + 50px);
 }

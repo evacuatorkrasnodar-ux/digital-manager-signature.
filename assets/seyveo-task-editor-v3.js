@@ -709,7 +709,17 @@
  }
  /* Sayvi dictation changes only the draft; the checkmark is still the writer. */
  const voiceStatus=document.getElementById('svNewTaskVoiceStatus');
- const musicButton=document.getElementById('svNewTaskMusic');
+ const musicButton=document.getElementById('svNewTaskMusic'),searchButton=document.getElementById('svNewTaskSearch');
+ searchButton?.addEventListener('click',()=>{
+  const search=window.SEYVEO_GLOBAL_SEARCH;
+  if(!dialog.open||!search?.open)return;
+  if(search.isOpen()){search.close({restoreFocus:true});return;}
+  stopVoice();closeQuickWheel(false);setCalendarOpen(false);title.blur();
+  if(search.open({studioDialog:dialog,scope:'task-editor',source:searchButton,
+   onClose:()=>searchButton.setAttribute('aria-expanded','false')})){
+   searchButton.setAttribute('aria-expanded','true');
+  }
+ });
  let recognition=null,voiceTimer=0,playerVisit=null;
  function sayVoiceState(message,timeout=0){
   clearTimeout(voiceTimer);
