@@ -70,6 +70,7 @@ test('a found branch stays a suggestion until the user confirms the real address
  assert(descendants(panel).some(node=>node.className==='sv-place-map'&&node.tagName==='button'),
   'tapping the thumbnail must open an in-app map rather than a new browser tab');
  assert.equal(panel.querySelector('.sv-place-confirm').textContent,'Выбрать это место');
+ assert.equal(panel.querySelector('.sv-place-suggestion-source').textContent,'Сэйви предлагает это место');
  const mapButton=descendants(panel).find(node=>node.className==='sv-place-map');
  mapButton.click();
  const map=descendants(document.body).find(node=>node.className==='sv-place-map-overlay');
@@ -239,4 +240,5 @@ test('changing a selected place keeps it until a new candidate is explicitly cho
  panel.querySelector('.sv-place-confirm').click();
  assert.equal(editor.placeForSave().name,different.name);
  assert.equal(panel.querySelector('.sv-place-edit-selected').textContent,'Изменить место');
+ assert.equal(panel.querySelector('.sv-place-suggestion-source'),undefined);
 });

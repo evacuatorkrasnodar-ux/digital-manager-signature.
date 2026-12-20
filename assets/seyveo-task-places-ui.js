@@ -359,7 +359,7 @@
   if(panel.hidden)return;
   const heading=node('div','sv-place-heading');
   heading.append(node('strong','','Место'));
-  if(place){if(confirmed)heading.append(node('span','','Место выбрано'));}
+  if(place)heading.append(node('span',confirmed?'':'sv-place-suggestion-source',confirmed?'Место выбрано':'Сэйви предлагает это место'));
   else if(proposal){
    if(proposal.explicitCity)heading.append(node('span','','Поиск: '+proposal.city));
    else{

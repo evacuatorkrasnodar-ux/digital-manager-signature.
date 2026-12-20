@@ -567,7 +567,9 @@
   refreshOneField();
   const raw=title.value.trim().replace(/\s+/g,' ');
   const empty=!raw;
-  const recognized=Boolean((typeof readPhrase==='function'&&readPhrase(raw))||date.value||timeInput?.value||proposedPlan()?.items?.length>1||extraFields().some(field=>field.value.trim())||Boolean(window.SEYVEO_TASK_PLACES?.extract?.(raw))||/(?:встреч|встрет|свидан|переговор|совещан|пообед|поужин)/iu.test(raw));
+  const parsed=typeof readPhrase==='function'?readPhrase(title.value):null;
+  const plan=proposedPlan();
+  const recognized=Boolean(parsed||date.value||timeInput?.value||plan?.items?.length>1||extraFields().some(field=>field.value.trim())||Boolean(window.SEYVEO_TASK_PLACES?.extract?.(raw))||/(?:встреч|встрет|свидан|переговор|совещан|пообед|поужин)/iu.test(raw));
   // Show structured cards only when Sayvi has something useful to extract.
   // A plain phrase remains a simple input; manual details are then available.
   smartPreview.hidden=empty;
@@ -632,6 +634,20 @@
   when.append(whenDate,whenTime,arrow);
   when.addEventListener('click',event=>openQuickWheel(event.target.closest('.sv-task-smart-when-time')?'time':'date'));
   summaryGroup.append(when);
+  // Only identify an actual suggestion that made it into the visible field.
+  // An accepted rewrite of the title is not a date/time recommendation.
+  if(plan?.fromLocalAI===true){
+   const suggestedDate=!manualDate&&Boolean(date.value)&&date.value===plan.date&&date.value!==parsed?.date;
+   const suggestedTime=!manualTime&&Boolean(timeInput?.value)&&timeInput.value===plan.time&&timeInput.value!==parsed?.time;
+   if(suggestedDate||suggestedTime){
+    const text=suggestedDate&&suggestedTime?'Сэйви предложила дату и время: '+whenTime.textContent:
+      suggestedDate?'Сэйви предложила дату':'Сэйви предложила время: '+whenTime.textContent;
+    const hint=createText('schedule-source',text);
+    hint.id='svTaskScheduleSuggestionSource';
+    when.setAttribute('aria-describedby',hint.id);
+    summaryGroup.append(hint);
+   }
+  }
    renderTimeConflict(smartDetails);
 
   }
@@ -640,8 +656,6 @@
    if(category==='work')meta.append(createText('category','Работа'));
    if(kind==='event')meta.append(createText('kind','Событие'));
   }
-  const plan=proposedPlan();
-  if(plan?.fromLocalAI)meta.append(createText('category','Сэйви уточнила · проверь'));
   if(batchNeedsReview())smartDetails.append(createText('notice','Больше 12 дел за один раз. Сохрани часть списка отдельно, чтобы ничего не потерять.'));
   const lead=plan?.leadMinutes||0;
   if(multi&&lead)meta.append(createText('lead',leadLabel(lead)));
