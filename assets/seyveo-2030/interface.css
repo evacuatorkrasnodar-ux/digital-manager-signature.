@@ -769,7 +769,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   width:var(--s30-hero-art);isolation:isolate;
  }
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #orbCluster .s30-art .s30-hello{
-  background:transparent url("../seyveo-watch/signature.webp") center/var(--s30-hero-side) var(--s30-hero-side) no-repeat;
+  background:transparent url("sayvi-porcelain.webp") center/var(--s30-hero-side) var(--s30-hero-side) no-repeat;
   -webkit-mask-image:none;mask-image:none;
  }
  html.s30-home[data-s30-scene=hello] #stage .s30-agenda{grid-area:5/1!important}

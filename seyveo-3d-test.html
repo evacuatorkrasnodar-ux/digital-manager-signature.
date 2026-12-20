@@ -1089,12 +1089,12 @@ try {
   float z=sqrt(max(0.0,1.0-dot(p,p)));
   // Light transmitted through green glass. The longer path near the
   // silhouette absorbs more light, leaving a deep teal perimeter.
-  vec2 key=(p-vec2(-.65,.31))/vec2(.48,.53);
+  vec2 key=(p-vec2(-.60,.31))/vec2(.55,.58);
   vec2 fill=(p-vec2(.59,-.60))/vec2(.33,.37);
   float sky=exp(-dot(key,key));
   float pool=exp(-dot(fill,fill));
   vec3 tone=vec3(.012,.155,.17)+vec3(.018,.218,.182)*z;
-  tone+=vec3(.212,.344,.311)*sky+vec3(.13,.41,.349)*pool;
+  tone+=vec3(.171,.287,.253)*sky+vec3(.11,.37,.31)*pool;
   vec2 scatter=p-vec2(-.26,-.066);
   vec2 diffusion=vec2(.92*scatter.x-.392*scatter.y,.392*scatter.x+.92*scatter.y)/vec2(.41,.148);
   tone+=vec3(.056,.179,.149)*exp(-dot(diffusion,diffusion));
@@ -1136,21 +1136,22 @@ try {
   vec4 rig=svStudioRig(xy,1.);
   float returnLight=exp(-(R.z+.47)*(R.z+.47)/.045)*smoothstep(.15,.55,R.x)*smoothstep(.07,.53,-R.y);
   float environment=.035+.09*smoothstep(-.40,.85,R.y);
-  float incident=environment+.32*returnLight+.60*rig.w+
-      svStudioPower*(.80*returnLight+dot(rig,vec4(.48,.65,.41,2.25))+2.15*rig.w*rig.w*rig.w);
+  float incident=environment+.29*returnLight+.51*rig.w+
+      svStudioPower*(.63*returnLight+dot(rig,vec4(.40,.55,.31,1.38))+.62*rig.w*rig.w);
   float transmission=1.-fresnel*.68;
   // A narrow mint reflection inside the broad frosted window.
   vec2 gl=xy-vec2(-.615,.585);
-  gl=vec2(.51*gl.x+.86*gl.y,.86*gl.x-.51*gl.y)/vec2(.184,.063);
+  gl=vec2(.51*gl.x+.86*gl.y,.86*gl.x-.51*gl.y)/vec2(.222,.098);
   float glint=exp(-dot(gl,gl))*svStudioPower;
   tone+=vec3(.038,.093,.076)*sky+vec3(.025,.16,.135)*smoothstep(.60,.97,p.y)+vec3(.016,.16,.13)*smoothstep(.72,.99,-p.y);
-  // Emerald glass with a narrow light following the moving porcelain edge.
-  float ribbon=exp(-pow(abs(p.y-.127)/.183,2.));
-  float coreLine=exp(-pow(abs(dist.y-.015)/.0075,2.));
-  vec3 seamLight=ribbon*(vec3(.85,2.6,1.75)*coreLine+vec3(.014,.54,.236)*exp(-dist.y/.048));
-  tone*=vec3(.58,.73,.697);
+  // The porcelain lip reflects into the frosted green glass. Spread the
+  // reflection through its thickness rather than painting a bright seam.
+  float ribbon=exp(-pow(abs(p.y-.115)/.205,2.));
+  float coreLine=exp(-pow(abs(dist.y-.025)/.023,2.));
+  vec3 seamLight=ribbon*(vec3(.11,.48,.32)*coreLine+vec3(.016,.16,.124)*exp(-dist.y/.065));
+  tone*=vec3(.57,.74,.675);
   return seamLight+svFitToRadiance(tone)*transmission+vec3(.78,1.,.98)*incident*fresnel*veil*veil+
-    vec3(.13,.62,.48)*glint*veil*veil;
+    vec3(.096,.42,.33)*glint*veil*veil;
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge,vec2 viewXY){
   vec3 n=normalize(localPos);
@@ -1172,7 +1173,7 @@ try {
   vec3 fallback=mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge;
   vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2),physical,.19);
   // A rounded porcelain shoulder, not a painted white outline.
-  vec4 rig=svStudioRig(viewXY/max(.001,length(localPos)),0.);
+  vec4 rig=svStudioRig(viewXY/max(.001,length(localPos)),.20);
   float upperRoll=mix(.021,.039,smoothstep(-.30,.42,basePos.y));
   float rollOffset=(gap-mix(.021,upperRoll,upper))/mix(.030,.027,upper);
   float roll=exp(-rollOffset*rollOffset)*smoothstep(.10,.30,abs(n.z));
@@ -1240,8 +1241,8 @@ try {
   float daylight=mix(.08,1.,face*face)*mix(.40,1.,smoothstep(.0,.075,inset));
   coat*=vec3(1.10,1.05,1.055);
   coat+=vec3(.40,.40,.43)*daylight*mix(1.15,.85,upper);
-  float softbox=2.3*rig.x+7.7*rig.x*rig.x;
-  float card=1.41*rig.y+3.45*rig.y*rig.y;
+  float softbox=1.88*rig.x+5.25*rig.x*rig.x;
+  float card=1.28*rig.y+2.55*rig.y*rig.y;
   float studio=softbox+card+.32*rig.z+.80*rig.w;
   coat+=vec3(.99,1.,1.014)*studio*svStudioPower*mix(.28,1.,smoothstep(.0,.075,inset));
   // Glazed porcelain picks up the green core across its rounded lip.
@@ -1251,15 +1252,16 @@ try {
   coat+=vec3(.29,.32,.32)*crest*(.24+.76*abs(n.y))*svStudioPower;
   // Shape the reflected softbox and let the bottom roll into the contact shadow.
   float ground=smoothstep(.55,1.,-n.y);
-  coat*=vec3(1.-.49*ground,1.-.41*ground,1.-.42*ground);
+  coat*=vec3(1.-.43*ground,1.-.42*ground,1.-.41*ground);
   coat*=1.-.22*smoothstep(.87,.998,-n.y);
-  coat+=svStudioPower*(vec3(4.1,4.2,4.3)*rig.x*rig.x*rig.x+
+  coat+=svStudioPower*(vec3(2.5,2.55,2.58)*rig.x*rig.x*rig.x+
    vec3(.42,.48,.48)*crest*rimFade*(1.-ground));
-  // Warm studio fill on the porcelain and reflected light along the seam.
-  float fillWarm=smoothstep(-.85,.88,-n.x*.68+n.y*.55+n.z*.45);
-  coat*=vec3(1.40,1.035,.83)+vec3(.16,.08,.04)*fillWarm;
-  coat+=vec3(.16,.103,.071)*fillWarm;
-  coat+=vec3(.065,.021,.005)*(1.-fillWarm);
+  // White glazed ceramic: a neutral softbox with only a trace of warm
+  // bounce in the unlit shoulder. Retain the falloff at the ground contact.
+  float bounce=smoothstep(-.85,.88,-n.x*.68+n.y*.55+n.z*.45);
+  coat*=vec3(1.13,1.12,1.105)+vec3(.085,.075,.070)*bounce;
+  coat+=vec3(.19,.185,.180)*bounce;
+  coat+=vec3(.038,.041,.045)*(1.-bounce);
   coat+=vec3(.06,.17,.10)*upper*exp(-abs(gap)*44.)*exp(-pow(abs(n.y-.10)/.22,2.));
   return coat;
  }
