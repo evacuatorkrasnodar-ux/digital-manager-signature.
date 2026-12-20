@@ -1,0 +1,104 @@
+html:root body #svWorkShell[data-task-overview] > #tasksPage{display:none!important}
+html:root body #svWorkShell[data-task-overview] > #svAllTasksView:not([hidden]){
+ box-sizing:border-box;display:flex!important;order:2!important;flex:1 1 0!important;flex-direction:column;
+ width:100%;min-width:0;min-height:0;margin:0;padding:4px 0 0;background:none!important;overflow:hidden!important;
+}
+/* One personal Tasks overview: only the layout changes between list and cards. */
+html:root[data-theme] body #svWorkShell[data-task-overview] > #svAllTasksView{
+ --task-view-ink:#18392f;--task-view-muted:#536a62;--task-view-accent:#176958;
+ --task-view-line:#9ebeb680;--task-view-card:#ffffff54;--task-view-chip:#cce7dd8c;--task-view-ring:#99b2a84d;
+ color:var(--task-view-ink)!important;
+}
+html:root[data-theme="dark"] body #svWorkShell[data-task-overview] > #svAllTasksView{
+ --task-view-ink:#e7f6f0;--task-view-muted:#abc7be;--task-view-accent:#91dcc6;
+ --task-view-line:#8cc9b450;--task-view-card:#16534c84;--task-view-chip:#6ecbae35;--task-view-ring:#a8e7d04b;
+}
+#svWorkShell[data-task-overview] #svAllTasksTabs[hidden]{display:none!important}
+#svAllTasksView .sv-task-view-toolbar{
+ flex:none;display:flex;align-items:center;justify-content:space-between;gap:7px;
+ box-sizing:border-box;width:min(100%,560px);margin:0 auto;padding:2px clamp(14px,5vw,25px);
+}
+#svAllTasksView .sv-task-view-segments{
+ display:flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--task-view-line);border-radius:14px;
+}
+#svAllTasksView .sv-task-view-toolbar button,#svAllTasksView .sv-task-view-review{
+ box-sizing:border-box;min-height:44px;padding:5px 11px;border:0;border-radius:10px;
+ background:none;color:var(--task-view-accent);font:580 13px/1.3 system-ui,sans-serif;cursor:pointer;
+}
+#svAllTasksView .sv-task-view-segments button[aria-pressed="true"]{background:var(--task-view-chip);color:var(--task-view-ink)}
+#svAllTasksView .sv-task-view-notice{margin:0 20px;font:500 13px/1.3 system-ui,sans-serif}
+#svAllTasksView .sv-task-view-notice:empty{display:none}
+html:root body #svWorkShell[data-task-overview] #svAllTasksView .sv-task-overview-results{
+ width:min(100%,560px);align-self:center;box-sizing:border-box;
+ padding:5px clamp(14px,5vw,25px) 20px!important;
+ scroll-padding:5px 0 20px!important;
+}
+#svAllTasksView .sv-task-today-head{
+ display:flex;align-items:center;justify-content:space-between;gap:16px;
+ min-height:84px;border-bottom:1px solid var(--task-view-line);padding:3px 4px 8px;
+}
+#svAllTasksView .sv-task-today-head h2,#svAllTasksView .sv-task-view-subhead{
+ color:var(--task-view-ink);font:580 clamp(19px,5.75vw,24px)/1.2 system-ui,sans-serif;margin:0;
+}
+#svTaskTodayProgress{
+ display:grid;place-items:center;isolation:isolate;position:relative;
+ min-width:62px;width:62px;height:62px;flex:none;border-radius:50%;
+ font:570 15px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--task-view-ink);
+}
+#svTaskTodayProgress::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:conic-gradient(var(--task-view-accent) var(--sv-task-progress),var(--task-view-ring) 0);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));
+}
+#svAllTasksView .sv-task-view-subhead{margin:20px 4px 5px;font-size:17px}
+#svAllTasksView .sv-task-view-empty{margin:12px 4px;color:var(--task-view-muted);font:450 14px/1.38 system-ui,sans-serif}
+#svAllTasksView .sv-task-view-rows{padding:0;margin:0;list-style:none;min-width:0}
+#svAllTasksView .sv-task-view-row{
+ display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;min-height:64px;
+ border-bottom:1px solid var(--task-view-line);min-width:0;
+}
+#svAllTasksView .sv-task-view-label{
+ display:grid;gap:3px;align-content:center;min-width:0;min-height:54px;padding:7px 5px;
+ border:0;background:none;color:var(--task-view-ink);text-align:left;
+}
+#svAllTasksView button.sv-task-view-label{cursor:pointer}
+#svAllTasksView .sv-task-view-label strong{font:560 clamp(15px,4.2vw,19px)/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
+#svAllTasksView .sv-task-view-label small{color:var(--task-view-muted);font:450 13px/1.25 system-ui,sans-serif}
+#svAllTasksView .sv-task-view-row[data-done] strong{text-decoration:line-through;color:var(--task-view-muted)}
+#svAllTasksView .sv-task-view-check{
+ min-width:42px;min-height:44px;display:grid;place-items:center;cursor:pointer;
+ padding:0;border:0;background:none;color:var(--task-view-accent);
+}
+#svAllTasksView .sv-task-view-check svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#svAllTasksView .sv-task-view-check svg path{display:none}
+#svAllTasksView .sv-task-view-check[aria-pressed="true"] svg circle{fill:currentColor}
+#svAllTasksView .sv-task-view-check[aria-pressed="true"] svg path{display:block;stroke:#fff}
+html[data-theme="dark"] #svAllTasksView .sv-task-view-check[aria-pressed="true"] svg path{stroke:#163b34}
+#svAllTasksView .sv-task-view-rows[data-layout="cards"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+#svAllTasksView .sv-task-view-rows[data-layout="cards"] .sv-task-view-row{
+ grid-template-columns:1fr;grid-template-rows:42px 1fr;align-items:start;
+ min-height:116px;padding:4px 7px 8px;border:1px solid var(--task-view-line);border-radius:16px;background:var(--task-view-card);
+}
+#svAllTasksView .sv-task-view-rows[data-layout="cards"] .sv-task-view-check{justify-self:start}
+#svAllTasksView .sv-task-view-rows[data-layout="cards"] .sv-task-view-label strong{font-size:15px}
+#svAllTasksView .sv-task-view-completed{margin-top:13px;border-top:1px solid var(--task-view-line)}
+#svAllTasksView .sv-task-view-completed summary{
+ display:flex;align-items:center;min-height:49px;gap:9px;padding:0 4px;list-style:none;
+ cursor:pointer;color:var(--task-view-ink);font:560 16px/1.3 system-ui,sans-serif;
+}
+#svAllTasksView .sv-task-view-completed summary::-webkit-details-marker{display:none}
+#svAllTasksView .sv-task-view-completed summary small{color:var(--task-view-muted)}
+#svAllTasksView .sv-task-view-completed summary::after{
+ content:"";margin-inline-start:auto;width:8px;height:8px;flex:none;
+ border-bottom:1.5px solid var(--task-view-accent);border-right:1.5px solid var(--task-view-accent);transform:rotate(45deg);
+}
+#svAllTasksView .sv-task-view-completed[open] summary::after{transform:rotate(225deg)}
+#svAllTasksView .sv-task-view-review{margin:12px 0 0;padding-inline:4px}
+#svAllTasksView :is(.sv-task-view-toolbar button,.sv-task-view-check,.sv-task-view-label,.sv-task-view-completed summary,.sv-task-view-review):focus-visible{
+ outline:2px solid var(--task-view-accent);outline-offset:-2px;border-radius:8px;
+}
+@media(max-width:305px){
+ #svAllTasksView .sv-task-view-rows[data-layout="cards"]{grid-template-columns:minmax(0,1fr)}
+ #svAllTasksView .sv-task-view-toolbar button{padding-inline:7px}
+}
