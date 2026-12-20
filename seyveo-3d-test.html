@@ -1094,7 +1094,7 @@ try {
   float sky=exp(-dot(key,key));
   float pool=exp(-dot(fill,fill));
   vec3 tone=vec3(.008,.139,.129)+vec3(.018,.197,.153)*z;
-  tone+=vec3(.167,.342,.248)*sky+vec3(.118,.427,.291)*pool;
+  tone+=vec3(.167,.342,.248)*sky+vec3(.087,.479,.341)*pool;
   vec2 scatter=p-vec2(-.26,-.066);
   vec2 diffusion=vec2(.92*scatter.x-.392*scatter.y,.392*scatter.x+.92*scatter.y)/vec2(.41,.148);
   tone+=vec3(.056,.179,.149)*exp(-dot(diffusion,diffusion));
@@ -1153,9 +1153,16 @@ try {
   float ribbon=exp(-pow(abs(p.y-.115)/.205,2.));
   float coreLine=exp(-pow(abs(dist.y-.025)/.023,2.));
   vec3 seamLight=ribbon*(vec3(.11,.49,.30)*coreLine+vec3(.022,.20,.139)*exp(-dist.y/.071));
-  tone*=vec3(.57,.74,.675);
-  return seamLight+svFitToRadiance(tone)*transmission+vec3(.78,1.,.98)*incident*fresnel*veil*veil+
-    vec3(.118,.49,.34)*glint*veil*veil;
+  // More absorption through the deep central sweep, and a cleaner
+  // emerald reflection at the thinner, lit left shoulder.
+  vec2 deep=(p-vec2(.02,.07))/vec2(.33,.31);
+  float centralDepth=exp(-dot(deep,deep));
+  tone*=vec3(.54,.74,.675)*mix(vec3(1.),vec3(.87,.75,.80),centralDepth);
+  vec2 shoulder=(p-vec2(-.73,.32))/vec2(.17,.23);
+  float shoulderAbsorption=exp(-dot(shoulder,shoulder));
+  tone*=mix(vec3(1.),vec3(.74,.87,.82),shoulderAbsorption);
+  return seamLight+svFitToRadiance(tone)*transmission+vec3(.55,.98,.85)*incident*fresnel*veil*veil+
+    vec3(.076,.48,.32)*glint*veil*veil;
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge,vec2 viewXY){
   vec3 n=normalize(localPos);
@@ -1267,6 +1274,19 @@ try {
   coat+=vec3(.19,.185,.180)*bounce;
   coat+=vec3(.038,.041,.045)*(1.-bounce);
   coat+=vec3(.06,.17,.10)*upper*exp(-abs(gap)*44.)*exp(-pow(abs(n.y-.10)/.22,2.));
+  // Separate radiant glaze from the diffuse ceramic. Temper the diffuse
+  // fill so the porcelain reads white next to the window, not self-lit.
+  float porcelainField=smoothstep(.04,.90,abs(n.z));
+  coat*=vec3(1.012,1.,.975)*mix(.67,mix(.37,.45,upper),porcelainField);
+  // A small bevel return, fading with the actual light-facing lip.
+  float shoulderLight=smoothstep(-.40,.63,dot(n,normalize(vec3(-.57,.22,.79))));
+  float glazeLip=exp(-pow((inset-.024)/.010,2.))*rimFade;
+  coat+=vec3(.51,.48,.44)*glazeLip*shoulderLight*mix(.85,.55,upper);
+  // Neutral floor and side bounce support the white at grazing angles
+  // without flattening the contact shadows or competing with the window.
+  float sideBounce=(upper*smoothstep(.33,.86,n.x)*(1.-smoothstep(.31,.67,n.y))+
+      (1.-upper)*smoothstep(.34,.79,-n.y)*(1.-smoothstep(.74,.97,-n.y)));
+  coat+=vec3(.24,.215,.185)*sideBounce;
   // A rectangular studio window in reflection space. It bends over
   // the sphere and follows the reflected view direction during a turn.
   // Soft mullions distinguish a window reflection from a white sticker.
@@ -1294,7 +1314,7 @@ try {
   coat+=vec3(1.,.996,.984)*svStudioPower*onFace*upper*(4.55*glazing+.19*exp(-rect*rect*.76));
   // A wide, quiet bounce on the lower lobe, not a second window.
   vec2 bounceBox=(screen-vec2(-.44,-.38))/vec2(.29,.145);
-  coat+=vec3(.80,.86,.84)*(1.-upper)*.68*exp(-dot(bounceBox,bounceBox))*onFace;
+  coat+=vec3(.88,.87,.84)*(1.-upper)*.32*exp(-dot(bounceBox,bounceBox))*onFace;
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
