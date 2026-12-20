@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const origin=location.origin,marker='seyveoSayviFrame';
-let frame=null,overlay=null,previousFocus=null,afterClose=null,readyTimer=0,ready=false;
+let frame=null,overlay=null,previousFocus=null,afterClose=null,readyTimer=0,ready=false,pendingToday=null;
 function destination(handoff=''){
  const params=new URLSearchParams({embed:'player',v:String(Date.now())});
  if(handoff==='seyveoSharedChat'||handoff==='attachmentHandoff')params.set(handoff,'1');
@@ -12,7 +12,7 @@ function release(){
  if(!overlay)return;
  clearTimeout(readyTimer);readyTimer=0;
  try{frame?.contentWindow?.dispatchEvent(new frame.contentWindow.Event('pagehide'))}catch{}
- const current=overlay;overlay=null;frame=null;ready=false;
+ const current=overlay;overlay=null;frame=null;ready=false;pendingToday=null;
  try{current.close()}catch{}current.remove();
  try{previousFocus?.focus({preventScroll:true})}catch{}previousFocus=null;
  const action=afterClose;afterClose=null;if(action)action();
@@ -44,16 +44,22 @@ function open(push=true,handoff=''){
 window.addEventListener('message',event=>{
  if(event.origin!==origin||!frame||event.source!==frame.contentWindow)return;
  const data=event.data;if(!data||data.channel!=='seyveo-chat-player')return;
- if(data.type==='ready'){ready=true;clearTimeout(readyTimer);overlay?.querySelector('button')?.remove();return}
+ if(data.type==='ready'){ready=true;clearTimeout(readyTimer);overlay?.querySelector('button')?.remove();sendToday();return}
  if(data.type==='close'){close();return}
  if(data.type!=='navigate'||typeof data.url!=='string')return;
  let url;try{url=new URL(data.url,location.href)}catch{return}
  if(url.origin!==origin||!url.pathname.endsWith('/index.html'))return;
  const query=(url.searchParams.get('seyveoBrowserSearch')||'').trim().slice(0,240);
  const raw=(url.searchParams.get('seyveoBrowserUrl')||'').slice(0,1800);
- const routes=new Set(['#home','#tasks','#sayvi-documents']);
+ const routes=new Set(['#home','#tasks','#sayvi-documents','#calendar']);
  close(()=>{
   if(query||raw){let safe='';try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password)safe=u.href}catch{}if(safe||query)window.SEYVEO_BROWSER?.open?.(safe||'https://yandex.ru/search/?text='+encodeURIComponent(query));return}
+  if(url.hash==='#calendar'){
+   const brief=window.SEYVEO_TODAY_BRIEF,date=url.searchParams.get('seyveoCalendarDate');
+   if(brief?.openCalendar)brief.openCalendar(brief.validDate(date)?date:brief.dateKey(new Date()));
+   else location.hash='#calendar';
+   return;
+  }
   if(routes.has(url.hash))location.hash=url.hash;
   if(url.searchParams.get('seyveoLiveAction')==='1'&&url.hash==='#home')
    window.SEYVEO_LIVE_ACTION?.consumeHandoffs?.();
@@ -65,8 +71,18 @@ function preparePublicSearch(question){
  // Only an explicitly submitted public question; no URL history or files.
  try{sessionStorage.setItem('seyveo.sayvi.search-handoff.v1',JSON.stringify({question:query,at:Date.now()}))}catch{}
 }
+function sendToday(){
+ if(!pendingToday||!ready||!frame?.contentWindow)return;
+ frame.contentWindow.postMessage({channel:'seyveo-chat-player',type:'today-question',...pendingToday},origin);
+ pendingToday=null;
+}
 window.SEYVEO_CONVERSATION={
  open,close,
+ showTodayQuestion(question,spoken=false){
+  if(window.SEYVEO_TODAY_BRIEF?.intent?.(question)!=='today')return false;
+  pendingToday={question:String(question).slice(0,240),spoken:spoken===true};
+  open();sendToday();return true;
+ },
  openHandoff(kind){if(overlay||!['seyveoSharedChat','attachmentHandoff'].includes(kind))return false;return open(true,kind)},
  renderTurns(){},status(){},beginStream(question){preparePublicSearch(question);return open()},updateStream(){},endStream(){},
  beginBusinessIntroduction(){return open()},

@@ -1,0 +1,27 @@
+/* The calendar's jade timeline, attached to the existing Sayvi answer. */
+.sv-today-reply{
+ --sv-daily-ink:#193831;--sv-daily-jade:#176958;--sv-daily-muted:#536c63;--sv-daily-rule:#9cbab180;
+ margin:7px 0 10px 0;max-width:min(100%,520px);box-sizing:border-box;color:var(--sv-daily-ink);
+ font:500 15px/1.35 system-ui,sans-serif;
+}
+html[data-theme="dark"] .sv-today-reply{--sv-daily-ink:#e7f6f0;--sv-daily-jade:#92dbc5;--sv-daily-muted:#acc8bf;--sv-daily-rule:#80b8a980}
+.sv-today-reply-list{list-style:none;padding:0 0 0 13px;margin:6px 6px 12px;border-left:1px solid var(--sv-daily-rule)}
+.sv-today-reply-list li{
+ position:relative;display:grid;grid-template-columns:68px minmax(0,1fr);align-items:baseline;gap:8px;
+ min-height:40px;padding:8px 0;box-sizing:border-box;overflow-wrap:anywhere;
+}
+.sv-today-reply-list li::before{
+ content:"";width:6px;height:6px;border-radius:50%;background:var(--sv-daily-jade);
+ position:absolute;left:-17px;top:17px;
+}
+.sv-today-reply-time{font-size:13px;font-variant-numeric:tabular-nums;color:var(--sv-daily-muted)}
+.sv-today-reply-more{margin:5px 0 7px;font-size:13px;color:var(--sv-daily-muted)}
+.sv-today-reply button.sv-today-reply-open{
+ box-sizing:border-box;display:grid;grid-template-columns:24px minmax(0,1fr) 20px;align-items:center;gap:10px;
+ width:100%;min-height:44px;padding:5px 3px;text-align:left;background:none;border:0;border-top:1px solid var(--sv-daily-rule);
+ color:var(--sv-daily-ink);box-shadow:none;font:600 14px/1.35 system-ui,sans-serif;cursor:pointer;
+}
+.sv-today-reply-open svg{width:21px;height:21px;color:var(--sv-daily-jade)}
+.sv-today-reply-open svg:last-child{width:16px;justify-self:end}
+.sv-today-reply-open:focus-visible{outline:2px solid var(--sv-daily-jade);outline-offset:-2px;border-radius:7px}
+@media(max-width:350px){.sv-today-reply-list li{grid-template-columns:54px minmax(0,1fr);gap:6px}}

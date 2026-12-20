@@ -235,17 +235,32 @@
     .sort((a,b)=>(a.time||'24:00').localeCompare(b.time||'24:00'));
   renderAgenda(now);
  }
- let showingEvent=false;
+ let showingEvent=false,askedAgenda=null,askedAgendaTimer=0;
+ function clearAskedAgenda(){
+  clearTimeout(askedAgendaTimer);askedAgendaTimer=0;askedAgenda=null;
+ }
+ window.addEventListener('seyveo:home-today-brief',event=>{
+  const plan=event.detail;
+  if(discreet()||document.hidden||home.hidden||!plan||plan.date!==iso(new Date())||
+     typeof plan.short!=='string'||typeof plan.description!=='string')return;
+  clearAskedAgenda();
+  askedAgenda={short:plan.short.slice(0,40),description:plan.description.slice(0,150)};
+  askedAgendaTimer=setTimeout(()=>{clearAskedAgenda();renderAgenda(new Date());},10000);
+  renderAgenda(new Date());
+ });
+ window.addEventListener('hashchange',()=>{if(location.hash&&location.hash!=='#home')clearAskedAgenda();});
  function renderAgenda(now){
   const visible=['hello','day','night'].includes(mode)&&root.classList.contains('s30-home')&&!document.hidden;
   if(!visible||!upcoming.length||discreet()){
    clearTimeout(agendaTimer);agendaTimer=0;entryIndex=-1;showingEvent=false;
   }
   const item=showingEvent?upcoming[entryIndex]:null;
-  line.toggleAttribute('data-event',!!item);
-  const time=item?(item.time||'Сегодня'):words.format(now);
-  const title=item?item.title:weekday.format(now);
-  const label=item?time+' · '+title:'Открыть календарь';
+  const asked=visible&&!discreet()?askedAgenda:null;
+  line.toggleAttribute('data-event',!!item||!!asked);
+  line.toggleAttribute('data-asked-agenda',!!asked);
+  const time=asked?asked.short:item?(item.time||'Сегодня'):words.format(now);
+  const title=asked?asked.description:item?item.title:weekday.format(now);
+  const label=asked||item?time+' · '+title:'Открыть календарь';
   if(line.title!==label||line.querySelector('strong').textContent!==time){
    line.querySelector('strong').textContent=time;
    line.querySelector('span').textContent=title;

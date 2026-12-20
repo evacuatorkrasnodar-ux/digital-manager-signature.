@@ -2359,6 +2359,8 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 }
 </style>
 <script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script>
+<script src="assets/seyveo-today-brief.js?v=20261220-today-brief-v1"></script>
+<link rel="stylesheet" href="assets/seyveo-today-brief.css?v=20261220-today-brief-v1">
 </head>
 <body>
 <main>
@@ -4087,7 +4089,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
     time.dateTime=new Date(at).toISOString();
     time.textContent=new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
     clock.append(time);
-    if(role==='user'){
+    if(role==='user'&&save!==null){
      const saved=document.createElement('span');saved.className='sv-turn-local-check';
      saved.textContent='✓';saved.setAttribute('aria-hidden','true');
      saved.title='Сохранено в браузере · доставка не подтверждена';
@@ -4096,18 +4098,20 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
     wrap.append(clock);
    }
    turn.append(wrap);
-   if(role==='assistant')addReplyActions(turn,bubble);
-   else attachOwnGesture(bubble);
+   if(save!==null){
+    if(role==='assistant')addReplyActions(turn,bubble);
+    else attachOwnGesture(bubble);
+   }
    list.append(turn);answers.set(id,bubble);
   }
   if(role==='assistant'){
     renderAssistantText(bubble,message);
     // Contextual suggestions appear after the answer, never for every token.
-    if(!window.SEYVEO_WEATHER_BRIEF?.isMessage(message)&&(!active||id.startsWith('loaded-')))showReplySuggestions(bubble,message);
+    if(save!==null&&!window.SEYVEO_WEATHER_BRIEF?.isMessage(message)&&(!active||id.startsWith('loaded-')))showReplySuggestions(bubble,message);
     const turn=bubble.closest('.turn');
     // Draft cards appear only after the reply is complete or reloaded.
     // Never offer to download a partially streamed document.
-    if(!window.SEYVEO_WEATHER_BRIEF?.isMessage(message))showSayviGeneratedFiles(bubble,message,!active||id.startsWith('loaded-'));
+    if(save!==null&&!window.SEYVEO_WEATHER_BRIEF?.isMessage(message))showSayviGeneratedFiles(bubble,message,!active||id.startsWith('loaded-'));
    }
   else bubble.textContent=message;
   if(role==='user'&&photos?.length)showSentPhotos(bubble.closest('.turn'),photos);
@@ -4140,7 +4144,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
     savedTurns.push(entry);
    }
    persist();
-  }else{
+  }else if(save!==null){
    bubble.dataset.savedIndex=String(savedTurns.length);
    const entry={role,text:message};
     const recordedAt=Number(bubble.closest('.turn')?.dataset.createdAt);
@@ -4977,7 +4981,52 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
    if(!ctrl.signal.aborted&&active===ctrl){stop();append('assistant',replyId,'Сейчас не удалось получить проверенный прогноз. Попробуй ещё раз.');}
   }finally{stop();if(active===ctrl){active=null;updateControls()}}
  }
+ async function answerToday(question,options){
+  const brief=window.SEYVEO_TODAY_BRIEF,ctrl=new AbortController();
+  active=ctrl;updateControls();status.textContent='';
+  const id=++sequence,answerId='today-'+id;
+  append('user','user-'+id,options.displayMessage??question,null);
+  try{
+   const plan=await brief.read();
+   if(ctrl.signal.aborted||active!==ctrl)return;
+   const safe=brief.blocked()?{status:'private',title:'Открой личное пространство, чтобы посмотреть дела.'}:plan;
+   append('assistant',answerId,safe.title,null);
+   const bubble=answers.get(answerId);
+   if(safe.status==='ok')bubble?.closest('.turn')?.setAttribute('data-today-brief','');
+   const card=brief.card(safe,date=>{
+    (window.SEYVEO_CHAT_NAVIGATE||((url)=>location.assign(url)))(brief.calendarURL(date));
+   });
+   if(card&&bubble)bubble.append(card);
+   if(options.spoken===true&&safe.status==='ok')window.SEYVEO_PRIVATE_VOICE?.read?.(safe.speech||safe.title);
+   list.scrollTop=list.scrollHeight;
+  }catch{
+   if(!ctrl.signal.aborted&&active===ctrl)append('assistant',answerId,'Не удалось прочитать дела и календарь.',null);
+  }finally{if(active===ctrl){active=null;updateControls();}}
+ }
+ window.addEventListener('storage',event=>{
+  if(event.key!=='seyveo-discreet-mode-v1'||event.newValue!=='on')return;
+  for(const turn of list.querySelectorAll('[data-today-brief]')){
+   for(const [key,bubble] of answers)if(turn.contains(bubble))answers.delete(key);
+   turn.remove();
+  }
+  window.SEYVEO_PRIVATE_VOICE?.stop?.();
+ });
+ window.addEventListener('message',event=>{
+  if(window.parent===window||event.source!==window.parent||event.origin!==location.origin||active)return;
+  const data=event.data;
+  if(data?.channel!=='seyveo-chat-player'||data.type!=='today-question'||typeof data.question!=='string'||
+     window.SEYVEO_TODAY_BRIEF?.intent?.(data.question)!=='today')return;
+  void answerToday(data.question,{spoken:data.spoken===true});
+ });
  async function ask(question,options={}){
+  if(!options.skipUser&&!options.attachments?.length&&!options.previewFiles?.length&&!options.previewPhotos?.length){
+   const brief=window.SEYVEO_TODAY_BRIEF,query=brief?.intent?.(question);
+   if(query==='today')return answerToday(question,options);
+   if(query==='calendar'){
+    (window.SEYVEO_CHAT_NAVIGATE||((url)=>location.assign(url)))(brief.calendarURL(brief.dateKey(new Date())));
+    return;
+   }
+  }
   if(!options.attachments?.length&&!options.previewFiles?.length&&!options.previewPhotos?.length&&localWeatherIntent(question))return answerLocalWeather(question,options);
   if(!options.skipUser&&!options.attachments?.length){
    const walletReply=localWalletAnswer(question);
@@ -5146,12 +5195,12 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
   status.textContent='Ответ остановлен.';
   active=null;updateControls();
  });
- async function send(){
+ async function send({spoken=false}={}){
   const value=input.value.trim();if((!value&&!pendingAttachments.length)||active)return;
   if(!pendingAttachments.length){
    input.value='';updateControls();
    if(documentFill&&documentFill.conversation===currentId){handleDocumentFillAnswer(value);return}
-   ask(value);return;
+   ask(value,{spoken});return;
   }
   const selected=pendingAttachments.slice();
   // Lock controls before upload; don't add a fake sent message.
@@ -5278,7 +5327,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
     // Reuse the ordinary send pipeline so selected photos/documents travel
     // with the dictated text instead of being left behind in the composer.
     input.value=combined;updateControls();
-    send();
+    send({spoken:true});
    }else{
     input.value=combined;updateControls();
     status.textContent='Речь распознана. Нажмите стрелку отправки.';
@@ -5402,7 +5451,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
     ?speechDraftAtStart.trimEnd()+' '+transcript:transcript;
    speechDraftAtStart='';
    input.value=combined;updateControls();
-   send();
+   send({spoken:true});
   }
   window.setTimeout(()=>{suppressMicClick=false},350);
  }
