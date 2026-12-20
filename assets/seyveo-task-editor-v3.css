@@ -282,6 +282,8 @@ html body dialog#personalTaskDialog.sv-task-editor-v3 #personalTaskStatus{
  display:block!important;margin:12px 0 0!important;padding:0 6px!important;background:transparent!important;
  color:#B93429!important;font:500 12px/1.4 system-ui!important;
 }
+#personalTaskDialog #personalTaskStatus .sv-task-edit-hint{color:#51665f;font-weight:450}
+html[data-theme="dark"] #personalTaskDialog #personalTaskStatus .sv-task-edit-hint{color:#b4c9c4}
 html body dialog#personalTaskDialog.sv-task-editor-v3 #personalTaskStatus:empty{display:none!important}
 html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-created-by{
  margin:5px 20px 0!important;padding:0 1px!important;
@@ -549,7 +551,7 @@ html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-smart-category{
  background:#FFF1DE!important;color:#AD6000!important;
 }
 html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-new-task-smart-preview.is-work .sv-task-smart-category{
- background:#E7F1FE!important;color:#186EC2!important;
+ background:#dceee8!important;color:#125C50!important;
 }
 html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-smart-date{
  color:#17191E!important;font-weight:530!important;
@@ -638,7 +640,7 @@ html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map .sv-place-ma
 html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-pin{
  position:absolute!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;
  display:grid!important;place-items:center!important;width:24px!important;height:24px!important;
- border:2px solid #FFF!important;border-radius:50%!important;background:#FF9F0A!important;color:#FFF!important;
+ border:2px solid #FFF!important;border-radius:50%!important;background:#176958!important;color:#FFF!important;
  font:500 11px/1 system-ui!important;box-shadow:0 2px 5px #0003!important;pointer-events:none!important;
 }
 html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-photo-link{
@@ -1144,81 +1146,8 @@ html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-photo-unavailabl
  }
 }
 
-/* Travel to task · a light expandable section, never a second dock. */
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-travel[hidden]{display:none!important}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-travel{
- box-sizing:border-box!important;margin:12px 0 4px!important;padding:0!important;
- border:0!important;background:transparent!important;box-shadow:none!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-heading{
- display:flex!important;align-items:center!important;justify-content:space-between!important;
- padding:0 5px 7px!important;gap:8px!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-heading strong{
- color:#555D69!important;font:590 14px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-expand{
- min-height:37px!important;padding:6px 12px!important;border-radius:999px!important;
- border:var(--sv-task-field-rim)!important;background:var(--sv-task-field-fill)!important;
- box-shadow:var(--sv-task-field-shadow)!important;color:#22252D!important;
- font:540 13px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-body{
- display:flex!important;flex-direction:column!important;gap:9px!important;
- padding:13px 15px!important;border-radius:22px!important;
- border:var(--sv-task-field-rim)!important;background:var(--sv-task-field-fill)!important;
- box-shadow:var(--sv-task-field-shadow)!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-muted{
- margin:0!important;color:#747B86!important;
- font:440 12.5px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 :is(.sv-travel-route-lines,.sv-travel-traffic){
- margin:0!important;color:#566576!important;
- font:500 12.5px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-modes{
- display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-modes button,
-html body dialog#personalTaskDialog.sv-task-editor-v3 :is(.sv-travel-locate,.sv-travel-manual){
- display:grid!important;place-items:center!important;min-width:0!important;min-height:44px!important;
- padding:8px 10px!important;border:1px solid rgba(255,255,255,.50)!important;
- border-radius:14px!important;background:rgba(245,246,248,.75)!important;
- box-shadow:none!important;color:#242730!important;
- font:520 13px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-modes button.is-selected{
- background:#26282E!important;color:#FFF!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-controls{
- display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-field{
- display:flex!important;flex-direction:column!important;gap:6px!important;
- color:#6E747E!important;font:500 12px/1.2 system-ui!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-field input,
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-manual-entry input{
- box-sizing:border-box!important;width:100%!important;min-height:43px!important;
- padding:8px 12px!important;border:1px solid rgba(168,178,190,.15)!important;
- border-radius:13px!important;background:#FFF!important;color:#17191F!important;
- font:570 16px/1.2 system-ui!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-manual-entry{
- display:grid!important;grid-template-columns:1fr auto!important;gap:8px!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-depart{
- margin:0!important;padding:9px 11px!important;border-radius:13px!important;
- background:rgba(229,239,252,.63)!important;color:#315F8B!important;
- font:560 13px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-travel-clear{
- align-self:flex-end!important;min-height:36px!important;border:0!important;background:transparent!important;
- color:#767C85!important;font:520 12px/1.2 system-ui!important;
-}
 #tasksPage .sv-travel-list-notice{display:block!important;margin-top:4px!important;color:#4775A8!important;font:530 12px/1.3 system-ui!important}
-#tasksPage .sv-task-travel-link{display:inline-block;margin:6px 14px 2px 0;color:#3A6FA3;font:530 13px/1.2 system-ui;text-decoration:none}
+#tasksPage .personal-task-detail-data button.sv-task-view-map{min-height:44px!important;color:#216d68!important}
 
 /* Place refinement belongs directly to its choice, before venue details. */
 html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-refine-row{
@@ -1497,10 +1426,10 @@ html:root body #personalTaskDialog #personalTaskForm > .sv-task-example-launch:n
 html:root[data-theme="light"] body #personalTaskDialog #personalTaskForm > .sv-task-example-launch:not([hidden]){color:#176ab4!important}
 html:root body #personalTaskDialog #personalTaskForm > .sv-task-example-launch[hidden]{display:none!important}
 
-/* New Task · approved blue confirmation and a single clean reading surface. */
+/* New Task · explicit place confirmation. */
 html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-confirm:not(:disabled){
- min-height:44px!important;color:#075CA8!important;background:rgba(68,166,250,.34)!important;
- border:1px solid rgba(56,146,230,.38)!important;box-shadow:none!important;
+ min-height:44px!important;color:#fff!important;background:#176958!important;
+ border:1px solid transparent!important;box-shadow:none!important;
  -webkit-backdrop-filter:var(--sv-white-pearl-blur,blur(8px))!important;
  backdrop-filter:var(--sv-white-pearl-blur,blur(8px))!important;
 }
@@ -1515,13 +1444,11 @@ html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3 .
  width:24px!important;height:24px!important;min-width:24px!important;flex-basis:24px!important;
  border-radius:0!important;
 }
-html:root body dialog#personalTaskDialog.sv-task-editor-v3 .personal-task-sheet:not(.sv-task-keyboard-visible) #personalTaskForm{
+html:root body dialog#personalTaskDialog.sv-task-editor-v3 .personal-task-sheet #personalTaskForm{
  flex:1 1 0!important;min-height:0!important;
- /* Scroll on the same canvas underneath the floating controls.
-    Reserve clearance inside the scroll area, not as a separate bottom band. */
- margin-bottom:0!important;
- padding-bottom:calc(var(--sv-task-float-bottom) + 60px)!important;
- scroll-padding-bottom:calc(var(--sv-task-float-bottom) + 60px)!important;
+ /* Keep the visible scroll area above the floating controls. */
+ margin-bottom:calc(var(--sv-task-float-bottom) + 54px)!important;
+ padding-bottom:8px!important;scroll-padding-bottom:8px!important;
  /* The shared header owns the upper fade. No mask on the scrollport. */
 }
 
@@ -1699,7 +1626,7 @@ html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3 .
 /* New Task · canonical Avatar / Review pinned header. One optical surface
    and one native form scrollport, including with the keyboard visible. */
 html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3[open]{
- --sv-task-top-inset:calc(12px + env(safe-area-inset-top,0px));
+ --sv-task-top-inset:calc(34px + env(safe-area-inset-top,0px));
  --sv-task-header-height:calc(var(--sv-task-top-inset) + 56px);
  background:#fff!important;
 }
@@ -1780,7 +1707,7 @@ html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-new-task-main{pos
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-title-capsule{position:relative!important;box-shadow:none!important}
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-title-capsule.sv-task-has-clear{padding-right:48px!important}
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-title-capsule:not(.is-grouped:not(.is-editing)) #personalTaskTitle{
- position:relative!important;z-index:1!important;caret-color:#0878CB!important;
+ position:relative!important;z-index:1!important;caret-color:#176958!important;
 }
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-title-capsule.sv-task-phrase-colored:not(.is-grouped:not(.is-editing)) #personalTaskTitle{
  color:transparent!important;-webkit-text-fill-color:transparent!important;
@@ -1792,7 +1719,7 @@ html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-phrase-mirro
 }
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-phrase-mirror[hidden],
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-phrase-clear[hidden]{display:none!important}
-html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-phrase-mirror span[data-kind]{color:#0875C6;font-weight:inherit}
+html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-phrase-mirror span[data-kind]{color:#096C59;font-weight:inherit}
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-phrase-clear{
  position:absolute!important;top:2px!important;right:2px!important;z-index:3!important;
  box-sizing:border-box;display:grid!important;place-items:center;
@@ -1809,7 +1736,7 @@ html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-smart-summar
  content:"";position:absolute;left:0;top:2px;bottom:2px;width:4px;border-radius:999px;background:#F29C47;
  pointer-events:none;
 }
-html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-new-task-smart-preview.is-work .sv-task-smart-summary::before{background:#168DF4}
+html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-new-task-smart-preview.is-work .sv-task-smart-summary::before{background:#216D68}
 html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-smart-summary > :is(.sv-task-smart-main,.sv-task-smart-when){
  border:1px solid rgba(171,181,196,.18)!important;box-shadow:none!important;
  background:rgba(232,235,240,.40)!important;
@@ -2068,7 +1995,7 @@ html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #s
 html:root[data-theme="dark"] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskPlacePanel .sv-place-hours-status{color:#83CCA0!important}
 html:root[data-theme="dark"] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskPlacePanel .sv-place-hours-status.is-closed{color:#F4B675!important}
 
-/* V65 · a wide map when a verified photograph is unavailable. */
+/* A full-width map is the only visual in a place card. */
 html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskPlacePanel .sv-place-card-map-only{
  flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:13px!important;
 }
@@ -2081,12 +2008,6 @@ html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #s
 html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskPlacePanel .sv-place-card-map-only .sv-place-map{
  width:100%!important;height:132px!important;flex:none!important;border-radius:16px!important;
 }
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskPlacePanel .sv-place-card-route{
- box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
- min-height:44px!important;width:100%!important;margin:-3px 0 -5px!important;padding:0 8px!important;
- font:550 14px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
- color:#007AFF!important;background:transparent!important;border:0!important;box-shadow:none!important;text-decoration:none!important;
-}
 html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskPlacePanel .sv-place-hours-unknown{
  margin:2px 10px 0!important;padding:0!important;
  color:#687582!important;font:450 13px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
@@ -2094,13 +2015,9 @@ html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #s
 html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svTaskMeetingAdvice:not([hidden]){
  margin-top:4px!important;padding-top:5px!important;
 }
-html:root[data-theme="dark"] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskPlacePanel .sv-place-card-route{color:#64B5FF!important}
 html:root[data-theme="dark"] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskPlacePanel .sv-place-hours-unknown{color:#A6ADB8!important}
 
-/* V66 · compact route and hours integrated in the disclosure row. */
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskPlacePanel .sv-place-card-route{
- margin:-9px 0 -9px!important;min-height:44px!important;padding:0 8px!important;
-}
+/* V66 · hours integrated in the disclosure row. */
 html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskPlacePanel .sv-place-info-label-stack{
  display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;
  min-width:0!important;text-align:left!important;
@@ -2267,4 +2184,65 @@ html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .s
 html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-task-wheel-sheet-host .sv-task-wheel-actions{
  box-sizing:border-box!important;height:44px!important;min-height:44px!important;max-height:44px!important;
  margin:0!important;
+}
+
+html[data-theme="dark"] #tasksPage .personal-task-detail-data button.sv-task-view-map{color:#91ddc7!important}
+/* Signature light task editor. Keep the textarea and its highlighting layer
+   at identical metrics, including while composing text on a phone. */
+html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3[open]{
+ background:var(--wash30,#eef5f2)!important;color:#183932!important;
+}
+html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet{
+ background:linear-gradient(#f3f8f6dd,#f3f8f6c9),#edf5f2 url("seyveo-2030/home-relief.svg") center/100% 100% no-repeat!important;
+}
+html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-new-task-header::before{
+ content:"SEYVEO";position:absolute;inset:calc(11px + env(safe-area-inset-top,0px)) 0 auto;
+ text-align:center;letter-spacing:.42em;text-indent:.42em;color:#163d34;font:600 11px/1.2 system-ui,sans-serif;
+}
+html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-new-task-header h2{
+ color:#193a33!important;font-weight:625!important;
+}
+html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-new-task-header > :is(#personalTaskCancel,#personalTaskSave):not(:disabled){
+ color:#155f50!important;background:transparent!important;box-shadow:none!important;border:0!important;
+}
+html:root[data-theme="light"] body #personalTaskDialog #svNewTaskSmartDetails .sv-task-smart-summary{
+ gap:0;padding:0;
+}
+html:root[data-theme="light"] body #personalTaskDialog #svNewTaskSmartDetails .sv-task-smart-summary::before{content:none}
+html:root[data-theme="light"] body #personalTaskDialog #svNewTaskSmartDetails .sv-task-smart-summary > button{
+ background:transparent!important;border:0!important;border-radius:0!important;padding-inline:10px!important;
+ box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html:root[data-theme="light"] body #personalTaskDialog #svNewTaskSmartDetails .sv-task-smart-summary > .sv-task-smart-when{
+ border-block:1px solid #163f351c!important;
+}
+html:root[data-theme="light"] body #personalTaskDialog #svNewTaskSmartDetails .sv-task-smart-when-time{color:#176958!important}
+html:root[data-theme="light"] body #personalTaskDialog #svNewTaskPlacePanel .sv-place-card-map-only{
+ background:transparent!important;border:0!important;
+}
+html:root[data-theme="light"] body #personalTaskDialog #svNewTaskPlacePanel .sv-place-confirm-actions > .sv-place-confirm:not(:disabled){
+ background:#176958!important;color:white!important;border:0!important;
+}
+html:root[data-theme="light"] body #personalTaskDialog #svNewTaskPlacePanel .sv-place-confirm-actions > .sv-place-refine-trigger{
+ background:#e2eeea!important;color:#175a4d!important;border-color:#1e635323!important;
+}
+#personalTaskDialog #svNewTaskPlacePanel .sv-place-map{
+ background:#deece5!important;padding:0!important;border:0!important;cursor:pointer;touch-action:manipulation;
+}
+#personalTaskDialog #svNewTaskPlacePanel .sv-place-map-label{
+ position:absolute;bottom:9px;left:9px;z-index:2;display:block;padding:6px 10px;
+ color:#15584b;background:#fffffff5;border-radius:99px;
+ font:600 12px/1.2 system-ui,sans-serif;pointer-events:none;
+}
+#personalTaskDialog #svNewTaskPlacePanel .sv-place-map .sv-place-map-pin{background:#176958!important;z-index:1}
+#personalTaskDialog #svNewTaskPlacePanel .sv-place-map.is-unavailable .sv-place-preview-credit{display:none}
+#personalTaskDialog #svNewTaskPlacePanel .sv-place-map:is(.is-unavailable,.sv-place-map-yandex) .sv-place-map-label{
+ left:50%;bottom:13px;transform:translateX(-50%);white-space:nowrap;
+}
+@media(max-height:520px){
+ html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3[open]{--sv-task-top-inset:calc(3px + env(safe-area-inset-top,0px))}
+ html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-new-task-header::before{display:none}
+}
+@media(max-width:360px){
+ #personalTaskDialog #svNewTaskPlacePanel .sv-place-map-label{bottom:18px}
 }

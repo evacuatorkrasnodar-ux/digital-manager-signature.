@@ -10,7 +10,8 @@
  const meetingTime=document.getElementById('personalTaskTime');
  const meetingDate=document.getElementById('personalTaskDue');
  if(!places||!dialog||!title||!panel)return;
- let proposal=null,place=null,confirmed=false,choices=[],choicesExpanded=false,choicesNearby=false,query='',sourceQuery='',status='idle',request=0,photoRequest=0,searchTimer=0,refining=false,refineText='',cityEditing=false,photoViewer=null,mapViewer=null,mapCleanup=null;
+ let previewObserver=null;
+ let proposal=null,place=null,confirmed=false,choices=[],choicesExpanded=false,choicesNearby=false,query='',sourceQuery='',status='idle',request=0,searchTimer=0,refining=false,refineText='',cityEditing=false,mapViewer=null,mapCleanup=null;
  function phraseForPlace(){
   // In multi-task input use only the meeting, never the following errands.
   const drafts=window.SEYVEO_TASK_SCREEN?.draftsForSave?.()||[];
@@ -47,13 +48,9 @@
   const icons={
    down:'<path d="m6 9 6 6 6-6"/>',
    back:'<path d="m15 5-7 7 7 7"/>',
-   navigate:'<path d="m3 11 18-8-8 18-2-8-8-2Z"/>',
-   route:'<circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><path d="m7 17 10-10"/>',
-   close:'<path d="M6 6l12 12M18 6 6 18"/>',
    plus:'<path d="M12 5v14M5 12h14"/>',
    minus:'<path d="M5 12h14"/>',
    center:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>',
-   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7h.01"/>'
   };
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 24 24');
@@ -61,24 +58,29 @@
   svg.innerHTML=icons[name]||'';
   return svg;
  }
- function closePhotoViewer(){if(photoViewer){photoViewer.remove();photoViewer=null}}
+ // The map is a separate modal shared by the draft and saved task views.
+ // The editor stays open underneath, with its input, scroll and selection intact.
  function closeMapViewer(){
-  if(!mapViewer)return;
-  mapCleanup?.();mapCleanup=null;mapViewer.remove();mapViewer=null;
-  dialog.classList.remove('sv-place-map-open');
+  const view=mapViewer;
+  if(!view)return;
+  mapViewer=null;
+  const cleanup=mapCleanup;mapCleanup=null;
+  try{cleanup?.()}finally{
+   if(view.open)view.close();
+   view.remove();
+  }
  }
  function openMapViewer(value){
-  const target=places.cleanPlace(value);if(!target||!dialog.open)return;
-  closePhotoViewer();closeMapViewer();
-  const shade=node('div','sv-place-map-overlay');shade.setAttribute('role','dialog');
-  shade.setAttribute('aria-modal','true');shade.setAttribute('aria-label','Карта места встречи');
+  const target=places.cleanPlace(value);if(!target)return;
+  closeMapViewer();
+  const shade=node('dialog','sv-place-map-overlay');shade.id='svTaskPlaceViewer';
+  shade.setAttribute('aria-label','Карта места встречи');
   const sheet=node('div','sv-place-map-sheet');sheet.addEventListener('click',event=>event.stopPropagation());
-  const handle=node('div','sv-place-map-handle');handle.setAttribute('aria-hidden','true');
   const header=node('div','sv-place-map-header');
   const headline=node('div','sv-place-map-headline');
   headline.append(node('strong','',target.name),node('span','',target.address));
   const close=node('button','sv-place-map-close');close.type='button';close.append(viewerIcon('back'));
-  close.setAttribute('aria-label','Назад к новому делу');close.addEventListener('click',closeMapViewer);
+  close.setAttribute('aria-label','Вернуться к делу');close.addEventListener('click',closeMapViewer);
   const mapTitle=node('strong','sv-place-map-title','Карта');
   const spacer=node('span','sv-place-map-header-spacer');spacer.setAttribute('aria-hidden','true');
   header.append(close,mapTitle,spacer);
@@ -90,46 +92,32 @@
   const zoomOut=node('button','sv-place-map-zoom');zoomOut.type='button';zoomOut.append(viewerIcon('minus'));zoomOut.setAttribute('aria-label','Отдалить карту');
   const centerButton=node('button','sv-place-map-center');centerButton.type='button';centerButton.append(viewerIcon('center'));centerButton.setAttribute('aria-label','Вернуться к месту встречи');
   controls.append(centerButton,zoomIn,zoomOut);
-  const attribution=node('a','sv-place-map-credit','© OpenStreetMap contributors');
-  attribution.href='https://www.openstreetmap.org/copyright';attribution.target='_blank';attribution.rel='noopener noreferrer';
+  const attribution=node('span','sv-place-map-credit','© OpenStreetMap contributors · ODbL');
+  attribution.title='openstreetmap.org/copyright';
   viewport.append(tilesLayer,pin,controls,attribution);
   const footer=node('div','sv-place-map-footer');
   const destinationCard=node('div','sv-place-map-destination');
-  const photoURL=places.photoURL(target,250);
-  if(photoURL){
-   const imageBox=node('div','sv-place-map-destination-photo');
-   const image=node('img');image.src=photoURL;image.alt='';image.decoding='async';
-   image.addEventListener('error',()=>imageBox.remove(),{once:true});
-   const info=places.photoInfo(target);
-   imageBox.append(image);
-   if(info?.sourceURL){const credit=node('a','sv-place-map-photo-credit','Фото');credit.href=info.sourceURL;credit.target='_blank';credit.rel='noopener noreferrer';credit.setAttribute('aria-label','Источник и лицензия фотографии');credit.title=[info.author,info.license].filter(Boolean).join(' · ');imageBox.append(credit);}
-   destinationCard.append(imageBox);
-  }
   const brand=node('span','sv-place-map-brand','SEYVEO');
   headline.prepend(brand);
-  const travel=window.SEYVEO_TASK_TRAVEL_EDITOR?.forSave?.();
-  if(travel&&['yandex','2gis'].includes(travel.source)){
-   const modes={driving:'На машине',walking:'Пешком',transit:'Транспорт',taxi:'Такси'};
-   headline.append(node('span','sv-place-map-travel',(modes[travel.mode]||'В пути')+' · '+travel.minutes+' мин'));
-  }
   destinationCard.append(headline);
-  const navigatorLink=node('a','sv-place-map-route-primary');
-  navigatorLink.append(viewerIcon('navigate'),node('span','','Старт'));
-  navigatorLink.href=places.navigatorRouteURL(target);
-  navigatorLink.setAttribute('aria-label','Передать адрес в Яндекс Навигатор');
-  const webRoute=node('a','sv-place-map-route-web');webRoute.append(viewerIcon('route'),node('span','','Маршрут'));
-  webRoute.setAttribute('aria-label','Открыть маршрут в браузере');
-  webRoute.href=places.yandexRouteURL(target);webRoute.target='_blank';webRoute.rel='noopener noreferrer';
-  const actions=node('div','sv-place-map-actions');actions.append(navigatorLink,webRoute);
-  footer.append(handle,destinationCard,actions);
-  sheet.append(viewport,header,footer);shade.append(sheet);
-  shade.addEventListener('click',closeMapViewer);
-  shade.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeMapViewer()}});
+  footer.append(destinationCard);
+  sheet.append(header,viewport,footer);shade.append(sheet);
+  shade.addEventListener('click',event=>{if(event.target===shade)closeMapViewer()});
+  shade.addEventListener('cancel',event=>{event.preventDefault();closeMapViewer()});
+  shade.addEventListener('close',()=>{if(mapViewer===shade)closeMapViewer()});
+  // Provider elements must never send a click or a keyboard action out of the viewer.
+  const keepInside=event=>{
+   if(event.composedPath().some(el=>el.matches?.('a[href],area[href]'))){
+    event.preventDefault();event.stopImmediatePropagation();
+   }
+  };
+  for(const name of ['click','auxclick','contextmenu','dragstart'])shade.addEventListener(name,keepInside,true);
   // A downward swipe from the sheet header dismisses it. Map gestures stay
   // independent so dragging the streets never accidentally closes the panel.
   let dismissGesture=null;
   const startDismiss=event=>{
    if(event.target.closest?.('button,a'))return;
+   header.setPointerCapture?.(event.pointerId);
    dismissGesture={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY};
   };
   const endDismiss=event=>{
@@ -137,17 +125,28 @@
    const {startX,startY}=dismissGesture;dismissGesture=null;
    if(event.clientY-startY>90&&Math.abs(event.clientX-startX)<110)closeMapViewer();
   };
-  for(const area of [handle,header]){
-   area.addEventListener('pointerdown',startDismiss);
-   area.addEventListener('pointerup',endDismiss);
-   area.addEventListener('pointercancel',()=>{dismissGesture=null});
-  }
-  mapViewer=shade;dialog.classList.add('sv-place-map-open');dialog.append(shade);
+  header.addEventListener('pointerdown',startDismiss);
+  header.addEventListener('pointerup',endDismiss);
+  header.addEventListener('pointercancel',()=>{dismissGesture=null});
+  mapViewer=shade;document.body.append(shade);shade.showModal();
   let centerLat=target.lat,centerLon=target.lon,zoom=16;
   const activePointers=new Map(),tileNodes=new Map();let pinchDistance=0,nativeMap=null,pendingMap=false;
   const nativeHost=node('div','sv-yandex-map-host');nativeHost.hidden=true;viewport.prepend(nativeHost);
-  const mapStatus=node('div','sv-place-map-status');mapStatus.hidden=true;viewport.append(mapStatus);
-  const showStatus=value=>{mapStatus.textContent=value;mapStatus.hidden=!value;};
+  const mapStatus=node('div','sv-place-map-status');mapStatus.hidden=true;
+  const message=node('span');message.setAttribute('role','status');
+  const retry=node('button','','Повторить');retry.type='button';
+  retry.addEventListener('click',()=>openMapViewer(target));
+  mapStatus.append(message,retry);viewport.append(mapStatus);
+  function showStatus(value,canRetry=false){
+   message.textContent=value;retry.hidden=!canRetry;mapStatus.hidden=!value;
+  }
+  function checkTiles(){
+   if(mapViewer!==shade||nativeMap||pendingMap||target.source==='yandex')return;
+   const failed=![...tileNodes.values()].some(img=>!img.complete||img.naturalWidth>0);
+   pin.hidden=failed;controls.hidden=failed;attribution.hidden=failed;
+   if(failed)showStatus('Карта временно недоступна',true);
+   else if(!mapStatus.hidden)showStatus('');
+  }
   function world(lat,lon){
    const size=256*2**zoom,radians=Math.max(-85.0511,Math.min(85.0511,lat))*Math.PI/180;
    return {x:(lon+180)/360*size,y:(1-Math.log(Math.tan(radians)+1/Math.cos(radians))/Math.PI)/2*size};
@@ -167,13 +166,15 @@
    for(const tile of tiles){
     let img=tileNodes.get(tile.url);
     if(!img){
-     img=node('img','sv-place-map-tile');img.src=tile.url;img.alt='';img.draggable=false;
+     img=node('img','sv-place-map-tile');img.alt='';img.draggable=false;
+     img.addEventListener('error',()=>{img.hidden=true;checkTiles()});img.addEventListener('load',checkTiles);
      img.setAttribute('aria-hidden','true');img.decoding='async';img.referrerPolicy='strict-origin-when-cross-origin';
-     tileNodes.set(tile.url,img);tilesLayer.append(img);
+     tileNodes.set(tile.url,img);img.src=tile.url;tilesLayer.append(img);
     }
     img.style.left=tile.left+'px';img.style.top=tile.top+'px';used.add(tile.url);
    }
    for(const [url,img] of tileNodes){if(!used.has(url)){img.remove();tileNodes.delete(url)}}
+   checkTiles();
    const point=world(target.lat,target.lon),origin=world(centerLat,centerLon);
    pin.style.left='calc(50% + '+(point.x-origin.x)+'px)';
    pin.style.top='calc(50% + '+(point.y-origin.y)+'px)';
@@ -202,27 +203,23 @@
   viewport.addEventListener('pointerup',pointerEnd);viewport.addEventListener('pointercancel',pointerEnd);
   viewport.addEventListener('lostpointercapture',pointerEnd);
   viewport.addEventListener('wheel',event=>{if(nativeMap||pendingMap||target.source==='yandex')return;event.preventDefault();changeZoom(event.deltaY<0?1:-1)},{passive:false});
-  // Keep the provider's logo and attribution above the floating destination card.
-  function syncCardClearance(){
-   const mapRect=viewport.getBoundingClientRect(),cardRect=footer.getBoundingClientRect();
-   const clearance=Math.max(0,Math.ceil(mapRect.bottom-cardRect.top+4));
-   if(clearance>0&&clearance<mapRect.height-70)viewport.style.setProperty('--sv-map-card-clearance',clearance+'px');
-  }
-  const onResize=()=>{syncCardClearance();draw()};window.addEventListener?.('resize',onResize);
-  syncCardClearance();
+  const onResize=()=>draw();
+  window.addEventListener('resize',onResize);
+  window.addEventListener('hashchange',closeMapViewer);
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(onResize):null;
-  observer?.observe(footer);observer?.observe(viewport);
-  mapCleanup=()=>{observer?.disconnect();window.removeEventListener?.('resize',onResize);nativeMap?.destroy();nativeMap=null};
+  observer?.observe(viewport);
+  mapCleanup=()=>{observer?.disconnect();window.removeEventListener('resize',onResize);
+   window.removeEventListener('hashchange',closeMapViewer);nativeMap?.destroy();nativeMap=null};
   function fallback(){
    pendingMap=false;nativeHost.hidden=true;nativeHost.replaceChildren();
    if(target.source==='yandex'){
     pin.hidden=true;attribution.hidden=true;controls.hidden=true;
-    showStatus('Открой место в Яндекс Картах');return;
+    showStatus('Карта временно недоступна',true);return;
    }
    pin.hidden=false;attribution.hidden=false;controls.hidden=false;showStatus('');
-   attribution.title='Резервная карта · '+(window.SEYVEO_YANDEX_MAPS?.status()||'sdk-unavailable');draw();
+   draw();
   }
-  if(window.SEYVEO_YANDEX_MAPS?.enabled()){
+  if(target.source==='yandex'&&window.SEYVEO_YANDEX_MAPS?.enabled()){
    pendingMap=true;nativeHost.hidden=false;pin.hidden=true;attribution.hidden=true;controls.hidden=true;
    showStatus('Загрузка карты…');
    const mapOptions={isActive:()=>mapViewer===shade,onZoom:value=>{zoomIn.disabled=value>=18;zoomOut.disabled=value<=3},premium:true};
@@ -238,57 +235,17 @@
   }else fallback();
   close.focus?.({preventScroll:true});
  }
- function openPhotoViewer(location){
-  const info=places.photoInfo(location),src=places.photoURL(location,960);
-  if(!info||!src)return;
-  closeMapViewer();closePhotoViewer();
-  const shade=node('div','sv-place-photo-lightbox');
-  shade.setAttribute('role','dialog');shade.setAttribute('aria-modal','true');
-  shade.setAttribute('aria-label',info.label);
-  const frame=node('div','sv-place-photo-viewer');
-  frame.addEventListener('click',event=>event.stopPropagation());
-  const close=node('button','sv-place-photo-close');close.type='button';close.append(viewerIcon('close'));
-  close.setAttribute('aria-label','Закрыть фотографию');close.addEventListener('click',closePhotoViewer);
-  const img=node('img','sv-place-photo-large');img.src=src;img.alt=info.label;
-  img.addEventListener('error',()=>{
-   img.remove();frame.append(node('p','sv-place-photo-unavailable','Не удалось загрузить фото. Открой оригинал ниже.'));
-  },{once:true});
-  const caption=node('div','sv-place-photo-caption');
-  const captionHead=node('div','sv-place-photo-caption-head');
-  const captionTitle=node('strong','',info.label);
-  const infoButton=node('button','sv-place-photo-info-toggle');
-  infoButton.type='button';infoButton.append(viewerIcon('info'));
-  infoButton.setAttribute('aria-label','Источник и лицензия фотографии');
-  infoButton.setAttribute('aria-expanded','false');
-  const credit=node('div','sv-place-photo-attribution');credit.hidden=true;
-  const source=node('a','',info.author?'Фото: '+info.author:'Источник: Wikimedia Commons');
-  source.href=info.sourceURL;source.target='_blank';source.rel='noopener noreferrer';credit.append(source);
-  if(info.license){
-   const license=node('a','',info.license);license.href=info.licenseURL;
-   license.target='_blank';license.rel='noopener noreferrer';credit.append(license);
-  }
-  infoButton.addEventListener('click',()=>{
-   credit.hidden=!credit.hidden;
-   infoButton.setAttribute('aria-expanded',String(!credit.hidden));
-  });
-  captionHead.append(captionTitle,infoButton);
-  caption.append(captionHead,credit);frame.append(close,img,caption);shade.append(frame);
-  shade.addEventListener('click',closePhotoViewer);
-  shade.addEventListener('keydown',event=>{
-   if(event.key==='Escape'){event.preventDefault();closePhotoViewer()}
-  });
-  photoViewer=shade;dialog.append(shade);close.focus?.({preventScroll:true});
- }
  function reset(){
   clearTimeout(searchTimer);
-  closePhotoViewer();closeMapViewer();
-  request++;photoRequest++;proposal=null;place=null;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;query='';sourceQuery='';status='idle';refining=false;refineText='';cityEditing=false;
+  previewObserver?.disconnect();previewObserver=null;
+  closeMapViewer();
+  request++;proposal=null;place=null;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;query='';sourceQuery='';status='idle';refining=false;refineText='';cityEditing=false;
   panel.replaceChildren();panel.hidden=true;
  }
  function load(saved){
-  closePhotoViewer();closeMapViewer();
+  closeMapViewer();
   place=places.cleanPlace(saved);confirmed=Boolean(place);choices=[];choicesExpanded=false;choicesNearby=false;proposal=places.extract(phraseForPlace());
-  query=proposal?.query||'';sourceQuery=query;status=place?'found':'idle';request++;render();resolvePlacePhoto();
+  query=proposal?.query||'';sourceQuery=query;status=place?'found':'idle';request++;render();
  }
  function placeForSave(){return confirmed?places.cleanPlace(place):null}
  // Preview separates the recognized venue while choosing a place.
@@ -311,19 +268,11 @@
  // explicit confirmation before it can become a task destination.
  function suggest(candidate){
   const next=places.cleanPlace(candidate);if(!next||!dialog.open||places.extract(phraseForPlace())||place)return false;
-  request++;photoRequest++;clearTimeout(searchTimer);closeMapViewer();
+  request++;clearTimeout(searchTimer);closeMapViewer();
   place=next;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;
   proposal=null;query='';sourceQuery='';status='found';refining=false;refineText='';cityEditing=false;
-  render();resolvePlacePhoto();window.dispatchEvent(new Event('seyveo:task-place-updated'));
+  render();window.dispatchEvent(new Event('seyveo:task-place-updated'));
   return true;
- }
- async function resolvePlacePhoto(){
-  if(!place||place.source==='known-address'||
-   (!place.photo&&!place.wikidata)||(place.photo&&place.photoAuthor&&place.photoLicense))return;
-  const token=++photoRequest,target=place;
-  const updated=await (search?.findPlacePhoto?.(target)||places.resolvePhoto(target));
-  if(token!==photoRequest||!dialog.open||!place||place.lat!==target.lat||place.lon!==target.lon)return;
-  if(updated?.photo){place=places.cleanPlace(updated);render()}
  }
  // Compare simple published clock ranges only. Complex/day-specific hours stay unknown.
  function hoursAtTime(hours,time){
@@ -355,6 +304,7 @@
  }
  function render(){
   if(!dialog.open)return;
+  previewObserver?.disconnect();previewObserver=null;
   // Reveal the place card only once a place is actually mentioned or loaded.
   panel.hidden=!place&&!proposal;panel.replaceChildren();
   if(panel.hidden)return;
@@ -383,58 +333,49 @@
    copy.append(node('p','sv-place-address',place.address));
    card.append(copy);
    const visual=node('div','sv-place-visual');
-   const photoURL=places.photoURL(place);
-   if(!photoURL)card.classList.add('sv-place-card-map-only');
-   if(photoURL){
-    card.className+=' sv-place-card-has-photo';
-    visual.className+=' sv-place-visual-has-photo';
-    const photo=document.createElement('button');photo.className='sv-place-photo-link';photo.type='button';
-    const info=places.photoInfo(place);
-    photo.title=info?.label||'Фото места';
-    photo.setAttribute('aria-label',(info?.label||'Фото места')+' — увеличить');
-    photo.setAttribute('data-caption',info?.label?.startsWith('Вход в ТРЦ')?'Вход в ТРЦ':'Фото места');
-    photo.addEventListener('click',()=>openPhotoViewer(place));
-    const img=document.createElement('img');img.src=photoURL;img.loading='lazy';
-    img.alt=info?.label||'Фото места';
-    let retried=false;
-    img.addEventListener('error',()=>{
-     const fallback=places.photoURL(place,250);
-     if(!retried&&fallback!==photoURL){retried=true;img.src=fallback;return}
-     // Never silently hide the entire image: otherwise the user cannot tell
-     // whether the app has no photo or whether the network failed.
-     img.remove();photo.className+=' sv-place-photo-unavailable';
-     photo.textContent='Фото временно недоступно';
-     photo.setAttribute('aria-label','Фото недоступно — открыть источник');
-    });
-    photo.append(img);
-    if(info?.label?.startsWith('Вход в ТРЦ'))photo.append(node('span','sv-place-photo-label','Вход в ТРЦ'));
-    visual.append(photo);
-   }
-   const link=document.createElement('button');link.type='button';link.className='sv-place-map';
-   link.setAttribute('aria-label','Увеличить карту внутри SEYVEO');
-   link.addEventListener('click',()=>openMapViewer(place));
-   const narrow=window.matchMedia('(max-width:370px)').matches;
-   if(place.source==='yandex'){
-    // Keep Yandex business data on the Yandex directory, not on OSM tiles.
-    link.className+=' sv-place-map-yandex';
-    link.append(node('span','sv-place-map-yandex-label','Открыть\nкарту ↗'));
-   }else{
-    for(const tile of places.mapTiles(place,photoURL?(narrow?96:112):Math.max(1,Math.round((panel.clientWidth||dialog.clientWidth||320)-28)),photoURL?(narrow?118:132):132)){
-     const img=document.createElement('img');img.className='sv-place-map-tile';img.loading='lazy';
-     img.alt='';img.setAttribute('aria-hidden','true');img.decoding='async';
-     img.referrerPolicy='strict-origin-when-cross-origin';img.src=tile.url;
-     img.style.left=tile.left+'px';img.style.top=tile.top+'px';link.append(img);
-    }
-    link.append(placeMarker(place,'sv-place-map-pin'));
-   }
+   card.classList.add('sv-place-card-map-only');
+   const link=node('button','sv-place-map');link.type='button';
+   link.setAttribute('aria-label','Посмотреть на карте внутри SEYVEO · '+place.name);
+   link.setAttribute('aria-haspopup','dialog');
+   const destination=place;
+   link.addEventListener('click',()=>openMapViewer(destination));
    visual.append(link);card.append(visual);
-   const routeURL=places.yandexRouteURL(place);
-   if(routeURL){
-    const route=node('a','sv-place-card-route','Маршрут ↗');
-    route.href=routeURL;route.target='_blank';route.rel='noopener noreferrer';
-    route.setAttribute('aria-label','Открыть маршрут к выбранному месту в Яндекс Картах');
-    card.append(route);
+   const label=node('span','sv-place-map-label','Посмотреть на карте');
+   if(place.source==='yandex'){
+    // Directory results stay on their original map provider.
+    link.classList.add('sv-place-map-yandex');
+   }else{
+    const layer=node('span','sv-place-preview-layer');link.append(layer);
+    let dimensions='';
+    function drawPreview(){
+     const w=link.clientWidth,h=link.clientHeight;
+     if(!w||!h||dimensions===w+'x'+h)return;
+     dimensions=w+'x'+h;
+     const tiles=places.mapTiles(destination,w,h,15);
+     layer.replaceChildren();link.classList.toggle('is-unavailable',!tiles.length);
+     let errors=0;
+     for(const tile of tiles){
+      const img=node('img','sv-place-map-tile');img.loading='lazy';img.draggable=false;
+      img.alt='';img.setAttribute('aria-hidden','true');img.decoding='async';
+      img.referrerPolicy='strict-origin-when-cross-origin';
+      img.addEventListener('error',()=>{
+       if(!img.isConnected)return;
+       img.remove();
+       if(++errors===tiles.length)link.classList.add('is-unavailable');
+      },{once:true});
+      img.style.left=tile.left+'px';img.style.top=tile.top+'px';img.src=tile.url;layer.append(img);
+     }
+    }
+    drawPreview();
+    if(typeof ResizeObserver==='function'){
+     previewObserver=new ResizeObserver(drawPreview);
+     previewObserver.observe(link);
+    }
+    const credit=node('span','sv-place-preview-credit','© OpenStreetMap');
+    credit.title='openstreetmap.org/copyright';
+    link.append(credit);
    }
+   link.append(placeMarker(place,'sv-place-map-pin'),label);
    if(!confirmed){
     const actions=node('div','sv-place-confirm-actions');
     const accept=node('button','sv-place-confirm','Подтвердить');accept.type='button';
@@ -479,22 +420,14 @@
     };
     if(details.hours)addRow('Часы работы',details.hours,content=>{
      if(details.hoursNote)content.append(node('p','sv-place-info-note',details.hoursNote));
-     if(details.hoursSourceURL){
-      const source=node('a','sv-place-info-source','Источник графика ↗');
-      source.href=details.hoursSourceURL;source.target='_blank';source.rel='noopener noreferrer';content.append(source);
-     }
     },true);
-    if(details.menuURL){
+    if(details.menuPreview?.length){
      addRow('Меню и цены','Посмотреть',content=>{
       for(const item of details.menuPreview||[]){
        const line=node('div','sv-place-price-row');
        line.append(node('span','',item.name),node('strong','',item.price));content.append(line);
       }
       if(details.menuNote)content.append(node('p','sv-place-info-note',details.menuNote));
-      const menu=node('a','sv-place-menu-link','Всё меню на официальном сайте ↗');
-      menu.href=details.menuURL;menu.target='_blank';menu.rel='noopener noreferrer';
-      menu.setAttribute('aria-label','Открыть полное официальное меню, цены могут отличаться');
-      content.append(menu);
      });
     }
     panel.append(strip);
@@ -504,10 +437,6 @@
     const unknown=node('p','sv-place-hours-unknown','Часы работы не уточнены');
     copy.append(unknown);
    }
-   if(place.websiteURL){
-    const website=node('a','sv-place-manual-map','Сайт заведения ↗');
-    website.href=place.websiteURL;website.target='_blank';website.rel='noopener noreferrer';panel.append(website);
-   }
   }else if(choices.length){
    card.classList.add('sv-place-choices');
    card.append(node('p','sv-place-choice-intro',choicesNearby?
@@ -516,7 +445,7 @@
    for(const candidate of (choicesExpanded?choices:choices.slice(0,5))){
     const option=node('button','sv-place-choice');option.type='button';
     option.append(node('strong','',candidate.name),node('small','',candidate.address));
-    option.addEventListener('click',()=>{place=candidate;confirmed=false;choices=[];choicesExpanded=false;status='found';render();resolvePlacePhoto();window.dispatchEvent(new Event('seyveo:task-place-updated'))});
+    option.addEventListener('click',()=>{place=candidate;confirmed=false;choices=[];choicesExpanded=false;status='found';render();window.dispatchEvent(new Event('seyveo:task-place-updated'))});
     card.append(option);
    }
    if(!choicesExpanded&&choices.length>5){
@@ -552,7 +481,7 @@
     const city=input.value.replace(/\s+/gu,' ').trim();
     if(!places.setPreferredCity(city))return;
     proposal=places.extract(phraseForPlace(),{city});query=proposal?.query||'';sourceQuery=query;
-    request++;photoRequest++;place=null;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;status='idle';cityEditing=false;refining=false;
+    request++;place=null;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;status='idle';cityEditing=false;refining=false;
     render();void lookup();
    });
    input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();apply.click()}});
@@ -576,18 +505,18 @@
    input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();apply.click()}});
    row.append(makeSearchField(input),apply);
    // Keep address refinement next to its trigger, before opening hours/menu.
-   const strip=panel.querySelector('.sv-place-venue-details, .sv-place-manual-map');
+   const strip=panel.querySelector('.sv-place-venue-details');
    if(strip)panel.insertBefore(row,strip);
    else panel.append(row);
   }
  }
  function sync(){
   clearTimeout(searchTimer);
-  closePhotoViewer();closeMapViewer();
+  closeMapViewer();
   const next=places.extract(phraseForPlace());
   const nextQuery=next?.query||'';
   if(nextQuery!==sourceQuery){
-   request++;photoRequest++;place=null;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;status='idle';query=nextQuery;sourceQuery=nextQuery;refining=false;refineText='';cityEditing=false;
+   request++;place=null;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;status='idle';query=nextQuery;sourceQuery=nextQuery;refining=false;refineText='';cityEditing=false;
    proposal=next;
   }
   if(!proposal)proposal=next;
@@ -614,7 +543,7 @@
    if(sequence!==request||requestedQuery!==query||!dialog.open)return;
    status=error?.message==='seyveo-place-server-restart-needed'?'restart':'error';
   }
-  render();resolvePlacePhoto();
+  render();
   window.dispatchEvent(new Event('seyveo:task-place-updated'));
  }
  meetingTime?.addEventListener('change',refreshHoursStatus);
@@ -624,5 +553,5 @@
  const openObserver=new MutationObserver(()=>{if(dialog.open)sync()});
  openObserver.observe(dialog,{attributes:true,attributeFilter:['open']});
  dialog.addEventListener('close',reset);
- window.SEYVEO_TASK_PLACE_EDITOR=Object.freeze({reset,load,suggest,placeForSave,compactTitle,lookup,sync,hasPlace:()=>Boolean(place)});
+ window.SEYVEO_TASK_PLACE_EDITOR=Object.freeze({reset,load,suggest,openMapViewer,placeForSave,compactTitle,lookup,sync,hasPlace:()=>Boolean(place)});
 })();

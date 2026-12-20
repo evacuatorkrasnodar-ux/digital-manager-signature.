@@ -31,14 +31,14 @@ test('Sayvi offers a choice only for a meeting without a specified venue',async(
    {name:'Кафе 2',address:'Красная 2, Краснодар',lat:45.03,lon:38.98}
   ]}}},
   SEYVEO_TASK_PLACE_EDITOR:{suggest:value=>{selected=value;return true}},
-  dispatchEvent:()=>{}};
+  addEventListener:()=>{},dispatchEvent:()=>{}};
  const document={getElementById:id=>store[id],createElement:tag=>new Node(tag)};
  class MutationObserver{observe(){}}
  vm.runInNewContext(source,{window,document,URL,MutationObserver,Event:class{},setTimeout,clearTimeout});
  const picker=window.SEYVEO_MEETING_PLACE_PICKER;
  picker.render();const section=panel.next;
  assert(!section.hidden);assert.equal(searched,0,'typing a meeting must not trigger a search');
- descendants(section).find(x=>x.textContent==='Подобрать').click();
+ descendants(section).find(x=>x.textContent==='Подобрать место').click();
  assert(descendants(section).some(x=>x.textContent==='Свидание'));
  descendants(section).find(x=>x.textContent==='Деловая').click();
  await new Promise(resolve=>setImmediate(resolve));
@@ -61,14 +61,14 @@ test('unnamed category objects are not presented as recommended restaurants',asy
    {name:'Кафе',address:'улица Красная 1 · Краснодар',lat:45.02,lon:38.97},
    {name:'Кофейня Романтика',address:'улица Красная 2 · Краснодар',lat:45.03,lon:38.98}
   ]})},
-  SEYVEO_TASK_PLACE_EDITOR:{suggest:()=>true},dispatchEvent:()=>{}};
+  SEYVEO_TASK_PLACE_EDITOR:{suggest:()=>true},addEventListener:()=>{},dispatchEvent:()=>{}};
  const document={getElementById:id=>store[id],createElement:tag=>new Node(tag)};
  class MutationObserver{observe(){}}
  vm.runInNewContext(source,{window,document,URL,MutationObserver,Event:class{},setTimeout,clearTimeout});
  window.SEYVEO_MEETING_PLACE_PICKER.render();
  const section=panel.next;
- descendants(section).find(x=>x.textContent==='Подобрать').click();
- descendants(section).find(x=>x.textContent==='Деловая').click();
+ descendants(section).find(x=>x.textContent==='Подобрать место').click();
+
  await new Promise(resolve=>setImmediate(resolve));
  const shown=descendants(section).filter(x=>x.className==='sv-meeting-place-choice');
  assert.equal(shown.length,1);

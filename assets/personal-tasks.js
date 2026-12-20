@@ -1197,13 +1197,10 @@ function row(item,compact=false,deferred=false){
    if(departure)details.append(element('div','personal-task-detail-entry','Дорога: '+item.travel.minutes+' мин · выход в '+departure.time));
   }
   if(item.place){
-   const routeUrl=window.SEYVEO_TASK_TRAVEL_CORE?.directionsURL?.(item.place);
-   const taxiUrl=window.SEYVEO_TASK_TRAVEL_CORE?.taxiURL?.(item.place);
-   for(const [caption,href] of [['Открыть маршрут ↗',routeUrl],['Такси · заказать или запланировать ↗',taxiUrl]]){
-    if(!href)continue;
-    const link=element('a','sv-task-travel-link',caption);link.href=href;
-    link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';details.append(link);
-   }
+   const mapButton=element('button','personal-task-menu-details sv-task-view-map','Посмотреть на карте');
+   mapButton.type='button';mapButton.setAttribute('aria-haspopup','dialog');
+   mapButton.addEventListener('click',()=>window.SEYVEO_TASK_PLACE_EDITOR?.openMapViewer?.(item.place));
+   details.append(mapButton);
   }
   if(item.attachment){
    const attachmentButton=element('button','personal-task-detail-attachment','📎 '+item.attachment.name);
@@ -1493,6 +1490,7 @@ function openDialog(){
  pendingSourceNoteId='';editingTaskId='';taskEditorSavedOnExit=false;svTaskCategoryTouched=false;svTaskTypeTouched=false;
  showCreator(null);
  window.SEYVEO_TASK_PLACE_EDITOR?.reset?.();
+ window.SEYVEO_TASK_TRAVEL_EDITOR?.reset?.();
  window.SEYVEO_TASK_ATTACHMENTS?.reset?.();
  $('personalTaskDialogTitle').textContent='Новое дело';
  $('personalTaskSave').setAttribute('aria-label','Сохранить дело');$('personalTaskSave').title='Сохранить дело';
@@ -1868,7 +1866,7 @@ window.addEventListener('seyveo:home-task-edit',event=>{
  window.SEYVEO_TASK_TRAVEL_EDITOR?.load?.(task.travel);
  window.SEYVEO_TASK_ATTACHMENTS?.load?.(task.id,task.attachment);
  syncDueDateDisplay();
- $('personalTaskStatus').textContent='Изменения сохраняются только после вашего подтверждения.';
+ $('personalTaskStatus').replaceChildren(element('span','sv-task-edit-hint','Чтобы сохранить изменения, нажмите галочку.'));
  focusTaskWriting();
  if(detail)detail.result={status:'opened'};
 });

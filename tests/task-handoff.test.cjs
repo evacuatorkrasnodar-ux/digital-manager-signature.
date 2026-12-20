@@ -65,8 +65,10 @@ test('complete meetings show a review card and save only after its chat button i
  assert.match(chat,/savedTurns\[savedTurns\.length-1\]\.taskReview=review/,'the review is retained in chat history');
  assert.match(chat,/if\(turn\.role==='assistant'&&turn\.taskReview/,'a pending review survives reloading chat');
  assert.match(chat,/<script src="assets\/seyveo-task-smart-nl\.js\?v=7"><\/script>/);
- assert.match(chat,/<script src="assets\/seyveo-task-commit\.js\?v=1"><\/script>/);
- assert.match(home,/assets\/seyveo-task-commit\.js\?v=1/);
+ const versionedWriter=/<script src="assets\/seyveo-task-commit\.js\?v=([\w.-]+)"><\/script>/;
+ assert.match(chat,versionedWriter);
+ assert.match(home,versionedWriter);
+ assert.equal(chat.match(versionedWriter)[1],home.match(versionedWriter)[1],'chat and editor load the same writer version');
  assert.match(liveAction,/const entry=await awaitSaved\(j,TASKS/);
  assert.match(liveAction,/if\(record&&!j\.dialog\?\.open\)return record/);
  assert.match(liveAction,/if\(!record\)throw new Error\('Запись отсутствует после сохранения'\)/);

@@ -1,355 +1,85 @@
-/* SEYVEO · In-app place map. Scoped to New Task; main dock is untouched. */
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map{
- appearance:none!important;-webkit-appearance:none!important;
- margin:0!important;padding:0!important;border:0!important;
- cursor:zoom-in!important;color:inherit!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-overlay{
- position:fixed!important;inset:0!important;z-index:10030!important;
- display:flex!important;align-items:flex-end!important;justify-content:center!important;
- background:rgba(25,31,41,.27)!important;
- -webkit-backdrop-filter:blur(5px)!important;backdrop-filter:blur(5px)!important;
- animation:sv-place-map-shade-in .23s ease-out both!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-sheet{
- box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
- width:100%!important;max-width:540px!important;
- height:min(82dvh,755px)!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px)!important;
- overflow:hidden!important;margin:0!important;padding:0!important;
- border:1px solid rgba(255,255,255,.89)!important;border-bottom:0!important;
- border-radius:29px 29px 0 0!important;background:#fff!important;
- box-shadow:0 -14px 62px rgba(23,30,43,.16)!important;
- animation:sv-place-map-sheet-up .37s cubic-bezier(.22,1,.36,1) both!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-handle{
- flex:0 0 auto!important;align-self:center!important;width:37px!important;height:5px!important;
- margin:10px auto 3px!important;border-radius:99px!important;background:#D9DCE1!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-header{
- box-sizing:border-box!important;display:flex!important;align-items:center!important;
- justify-content:space-between!important;gap:14px!important;flex:0 0 auto!important;
- padding:12px 18px 16px 22px!important;background:#fff!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline{
- display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline strong{
- overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
- color:#171A20!important;font:620 17px/1.23 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
- letter-spacing:-.02em!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline span{
- overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
- color:#757C87!important;font:460 12.5px/1.28 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-close{
- box-sizing:border-box!important;display:grid!important;place-items:center!important;
- flex:0 0 42px!important;width:42px!important;height:42px!important;
- margin:0!important;padding:0!important;border:1px solid rgba(166,173,184,.24)!important;
- border-radius:50%!important;background:rgba(251,251,252,.97)!important;color:#181B20!important;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.96),0 1px 3px rgba(76,83,99,.065)!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-viewport{
- position:relative!important;isolation:isolate!important;flex:1 1 auto!important;
- width:100%!important;min-height:220px!important;overflow:hidden!important;
- background:#E7ECED!important;cursor:grab!important;touch-action:none!important;user-select:none!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-viewport:active{cursor:grabbing!important}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-layer{
- position:absolute!important;inset:0!important;overflow:hidden!important;pointer-events:none!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-tile{
- position:absolute!important;display:block!important;width:256px!important;height:256px!important;
- max-width:none!important;max-height:none!important;object-fit:fill!important;
- user-select:none!important;-webkit-user-drag:none!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-marker{
- position:absolute!important;z-index:2!important;display:block!important;
- width:24px!important;height:24px!important;box-sizing:border-box!important;
- border:3px solid #fff!important;border-radius:50% 50% 50% 3px!important;
- background:#FF9E09!important;box-shadow:0 2px 9px rgba(17,33,47,.27)!important;
- transform:translate(-50%,-83%) rotate(-45deg)!important;pointer-events:none!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-marker:after{
- content:''!important;position:absolute!important;left:6px!important;top:6px!important;
- width:6px!important;height:6px!important;border-radius:50%!important;background:#fff!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-controls{
- position:absolute!important;right:14px!important;top:15px!important;z-index:3!important;
- display:flex!important;flex-direction:column!important;gap:7px!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 :is(.sv-place-map-zoom,.sv-place-map-center){
- box-sizing:border-box!important;display:grid!important;place-items:center!important;
- width:43px!important;height:43px!important;min-width:43px!important;
- margin:0!important;padding:0!important;
- border:1px solid rgba(166,173,184,.24)!important;border-radius:50%!important;
- background:rgba(251,251,252,.97)!important;color:#242831!important;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.96),0 1px 3px rgba(76,83,99,.065)!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-center{font-size:28px!important}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-zoom:disabled{opacity:.36!important}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-credit{
- position:absolute!important;right:10px!important;bottom:9px!important;z-index:3!important;
- padding:3px 5px!important;border-radius:5px!important;
- color:#515D69!important;background:rgba(255,255,255,.78)!important;
- font:430 9.5px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
- text-decoration:none!important;white-space:nowrap!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-footer{
- box-sizing:border-box!important;display:flex!important;gap:10px!important;flex:0 0 auto!important;
- width:100%!important;padding:15px 17px calc(17px + env(safe-area-inset-bottom,0px))!important;
- background:#fff!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-route-primary{
- box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
- height:52px!important;min-width:0!important;padding:0 12px!important;
- border:1px solid rgba(102,111,123,.15)!important;border-radius:999px!important;
- color:#22262D!important;text-decoration:none!important;text-align:center!important;
- background:#F4F5F7!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.96)!important;
- font:570 13.5px/1.25 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-route-primary{
- flex:1!important;background:var(--sv-task-field-fill)!important;color:#202329!important;
- border:var(--sv-task-field-rim)!important;
- box-shadow:var(--sv-task-field-shadow)!important;
- -webkit-backdrop-filter:var(--sv-task-field-blur)!important;backdrop-filter:var(--sv-task-field-blur)!important;
-}
-@keyframes sv-place-map-shade-in{from{opacity:0}to{opacity:1}}
-@keyframes sv-place-map-sheet-up{from{transform:translateY(45px);opacity:.55}to{transform:translateY(0);opacity:1}}
-@media(min-width:650px){
- html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-sheet{
-  margin-bottom:12px!important;border-radius:29px!important;border-bottom:1px solid rgba(255,255,255,.89)!important;
- }
-}
-@media(prefers-reduced-motion:reduce){
- html body dialog#personalTaskDialog.sv-task-editor-v3 :is(.sv-place-map-overlay,.sv-place-map-sheet){animation:none!important}
-}
-
-/* Icons share identical vector alignment, unlike platform-dependent text glyphs. */
-html body dialog#personalTaskDialog.sv-task-editor-v3 :is(.sv-place-map-close,.sv-place-map-zoom,.sv-place-map-center) svg{
- display:block!important;width:20px!important;height:20px!important;
- fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
- stroke-linecap:round!important;stroke-linejoin:round!important;
- pointer-events:none!important;
-}
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-center svg{
- width:22px!important;height:22px!important;
-}
-
-/* Native route first; browser route remains usable without the app. */
-html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-route-web{
- display:flex!important;align-items:center!important;justify-content:center!important;
- flex:0 1 42%!important;min-width:0!important;min-height:44px!important;
- padding:0 8px!important;box-sizing:border-box!important;
- color:#176ab4!important;text-align:center!important;text-decoration:none!important;
- font:500 13px/1.25 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-
-/* V72 · map viewer follows the SEYVEO bottom-sheet and action material. */
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-overlay{
- background:rgba(35,40,50,.08)!important;
- -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-sheet{
- background:var(--sv-date-sheet-light,rgba(228,231,236,.65))!important;
- border:0!important;border-top:1px solid rgba(255,255,255,.65)!important;
- border-radius:26px 26px 0 0!important;
- -webkit-backdrop-filter:var(--sv-date-sheet-filter,blur(20px) saturate(110%))!important;
- backdrop-filter:var(--sv-date-sheet-filter,blur(20px) saturate(110%))!important;
- box-shadow:0 -5px 28px rgba(40,48,60,.12)!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-handle{
- width:34px!important;height:4px!important;margin:8px auto 3px!important;background:rgba(90,99,112,.32)!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-header{
- padding:10px 16px 12px!important;gap:10px!important;background:transparent!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline{
- flex:1 1 0!important;min-width:0!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline strong,
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline span{
- white-space:normal!important;text-overflow:clip!important;overflow:visible!important;overflow-wrap:anywhere!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline strong{
- font:600 16px/1.25 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
- color:var(--sv-date-sheet-ink,#17191D)!important;letter-spacing:0!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 :is(.sv-place-map-close,.sv-place-map-zoom,.sv-place-map-center){
- box-sizing:border-box!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;flex:0 0 44px!important;
- border-radius:50%!important;background:var(--sv-task-action-fill,rgba(235,238,242,.85))!important;
- border:var(--sv-task-action-rim,1px solid rgba(166,173,184,.24))!important;
- box-shadow:var(--sv-task-action-shadow,none)!important;color:var(--sv-date-sheet-ink,#17191D)!important;
- -webkit-backdrop-filter:var(--sv-task-action-blur,blur(12px))!important;backdrop-filter:var(--sv-task-action-blur,blur(12px))!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-controls{right:12px!important;top:12px!important;gap:6px!important}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-viewport{
- min-height:0!important;border:0!important;border-radius:0!important;margin:0!important;width:100%!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-footer{
- display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;
- gap:8px!important;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px))!important;background:transparent!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-route-primary{
- min-height:44px!important;height:auto!important;padding:10px 12px!important;
- background:var(--sv-task-action-fill)!important;border:var(--sv-task-action-rim)!important;
- box-shadow:var(--sv-task-action-shadow)!important;color:var(--sv-date-sheet-ink,#17191D)!important;
- -webkit-backdrop-filter:var(--sv-task-action-blur)!important;backdrop-filter:var(--sv-task-action-blur)!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-route-web{
- min-height:44px!important;padding:0 8px!important;background:transparent!important;border:0!important;box-shadow:none!important;
- color:var(--sv-date-sheet-blue,#007AFF)!important;white-space:normal!important;
-}
-html:root[data-theme="dark"] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-sheet{
- background:var(--sv-date-sheet-dark,rgba(36,38,44,.94))!important;
-}
-html:root[data-theme="dark"] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline span{color:#A6ADB8!important}
-@media(min-width:650px){
- html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-sheet{border-radius:26px!important}
-}
-
-/* V73 · isolate the viewer from the editor's floating actions. The glass
-   has a real backdrop filter and a legible translucent fallback on iOS. */
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open > .personal-task-sheet :is(.sv-new-task-camera,.sv-new-task-camera-menu,.sv-new-task-intro){
- visibility:hidden!important;pointer-events:none!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-overlay{
- position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
- box-sizing:border-box!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
- background:rgba(35,40,50,.08)!important;
- -webkit-backdrop-filter:blur(4px) saturate(100%)!important;
- backdrop-filter:blur(4px) saturate(100%)!important;
- animation:none!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-sheet{
- background:rgba(225,228,233,.92)!important;background-clip:padding-box!important;
- -webkit-backdrop-filter:blur(20px) saturate(110%)!important;
- backdrop-filter:blur(20px) saturate(110%)!important;
- border:0!important;border-top:1px solid rgba(255,255,255,.65)!important;
- box-shadow:0 -5px 24px rgba(40,48,60,.10)!important;
- animation-fill-mode:backwards!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-footer{
- background:rgba(225,228,233,.32)!important;
-}
-html:root[data-theme="dark"] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-sheet{
- background:rgba(36,38,44,.96)!important;
-}
-html:root[data-theme="dark"] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-footer{background:transparent!important}
-@media(max-width:649px){
- html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-sheet{
-  max-width:none!important;width:100%!important;margin:0!important;border-radius:26px 26px 0 0!important;
- }
-}
-
-/* V74 · optional vector engine; leave provider attribution fully visible. */
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-yandex-map-host{
- position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-yandex-map-host[hidden],
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 :is(.sv-place-map-marker,.sv-place-map-credit,.sv-place-map-controls,.sv-place-map-status)[hidden]{display:none!important}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-status{
- position:absolute;inset:0;display:grid;place-items:center;z-index:2;padding:24px;
- color:#525C68;font:500 14px/1.4 system-ui;text-align:center;pointer-events:none;
-}
-.sv-yandex-meeting-pin{
- box-sizing:border-box;width:30px;height:30px;border:3px solid #fff;border-radius:50%;
- background:#FF9500;color:#fff;display:grid;place-items:center;
- font:700 12px/1 system-ui;box-shadow:0 2px 8px rgba(28,36,44,.24);transform:translate(-50%,-50%);
-}
-
-/* V75 · SEYVEO jade / platinum map, New Task only. Real provider tiles underneath. */
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-sheet{
- position:relative!important;height:100%!important;max-height:none!important;width:100%!important;max-width:none!important;
- border:0!important;border-radius:0!important;margin:0!important;padding:0!important;background:#e8eff0!important;
- box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-viewport{
- position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;
- background:#e8eff0!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-header{
- position:absolute!important;inset:0 0 auto!important;z-index:5!important;
- display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;
- padding:calc(10px + env(safe-area-inset-top,0px)) 15px 20px!important;
- background:linear-gradient(180deg,rgba(248,250,250,.94),rgba(248,250,250,.7) 58%,transparent)!important;
- pointer-events:none!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-title{
- text-align:center!important;color:#20272a!important;font:600 19px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-close{pointer-events:auto!important;}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-controls{
- top:calc(85px + env(safe-area-inset-top,0px))!important;right:15px!important;gap:8px!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 :is(.sv-place-map-close,.sv-place-map-zoom,.sv-place-map-center){
- background:rgba(249,251,251,.9)!important;color:#243236!important;
- border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 3px 13px #344d5621,inset 0 1px 0 #fff!important;
- backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-layer{
- filter:saturate(.67)!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 :is(.sv-place-map-marker,.sv-yandex-meeting-pin).sv-place-jade-pin{
- width:46px!important;height:46px!important;border-radius:50%!important;border:1px solid #fff!important;
- background: #e6eeed url("seyveo-sayvi-chat-jade-platinum.png") center/100% 100% no-repeat!important;
- box-shadow:0 0 0 7px #b6d5d34d,0 0 0 15px #e1efef66,0 4px 12px #29494740!important;
- transform:translate(-50%,-50%)!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-jade-pin svg{display:none!important;}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-jade-pin:after{content:none!important;}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-footer{
- position:relative!important;z-index:6!important;margin:auto 10px 24px!important;width:calc(100% - 20px)!important;
- display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;
- padding:8px 14px calc(13px + env(safe-area-inset-bottom,0px))!important;border-radius:27px!important;
- background:rgba(248,250,250,.94)!important;border:1px solid rgba(255,255,255,.95)!important;
- box-shadow:0 5px 25px #31494d24,inset 0 1px 0 white!important;
- backdrop-filter:blur(18px) saturate(115%)!important;-webkit-backdrop-filter:blur(18px) saturate(115%)!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-handle{margin:0 auto 1px!important;background:#b9c4c6!important;}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-destination{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-destination-photo{position:relative;width:75px;height:75px;flex:0 0 75px;border-radius:15px;overflow:hidden;background:#e7eded;}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-destination-photo img{width:100%;height:100%;object-fit:cover;display:block;}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-photo-credit{position:absolute;bottom:2px;right:2px;color:#243236;background:#ffffffe8;font:10px/1.2 system-ui;padding:2px 4px;border-radius:4px;}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline strong{
- color:#20272a!important;font:600 17px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
- display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline span{
- color:#59676d!important;font-size:12px!important;line-height:1.3!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-headline .sv-place-map-brand{
- color:#778a8b!important;font-size:10px!important;font-weight:650!important;letter-spacing:.24em!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-actions{display:grid!important;grid-template-columns:1.35fr 1fr!important;gap:9px!important;}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open :is(.sv-place-map-route-primary,.sv-place-map-route-web){
- display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;height:48px!important;min-height:44px!important;
- border-radius:999px!important;padding:0 8px!important;font:600 14px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-route-primary{
- color:#fff!important;background:linear-gradient(130deg,#6e9998,#346766)!important;border:1px solid #7da5a2!important;
- box-shadow:0 3px 10px #315d5b29,inset 0 1px 0 #ffffff66!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-route-web{
- color:#243236!important;background:#f3f6f6!important;border:1px solid #fff!important;box-shadow:0 2px 8px #344d5612!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-actions svg{
- width:19px!important;height:19px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.5!important;stroke-linecap:round!important;stroke-linejoin:round!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-credit{bottom:4px!important;right:12px!important;font-size:10px!important;}
+/* One modal for both saved places and drafts. The map has its own bounds so
+   the address never covers the marker, provider attribution or zoom controls. */
+html body dialog#svTaskPlaceViewer{
+ --map-paper:#f2f8f6;--map-ink:#193b36;--map-muted:#516963;--map-green:#146754;--map-line:#1a493d22;
+ position:fixed;inset:0;box-sizing:border-box;margin:auto;padding:0;
+ width:min(100%,720px);max-width:100%;height:100vh;height:100dvh;max-height:100%;
+ background:var(--map-paper);color:var(--map-ink);border:0;border-radius:0;
+ overflow:hidden;overscroll-behavior:contain;font:16px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+}
+#svTaskPlaceViewer::backdrop{background:#0e27254d}
+html[data-theme="dark"] body dialog#svTaskPlaceViewer{
+ --map-paper:#192723;--map-ink:#effaf7;--map-muted:#c1d3ce;--map-green:#91ddc7;--map-line:#cce9df33;
+}
+#svTaskPlaceViewer [hidden]{display:none!important}
+#svTaskPlaceViewer .sv-place-map-sheet{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
+ grid-template-areas:'header' 'map' 'address';height:100%;
+}
+#svTaskPlaceViewer .sv-place-map-header{
+ grid-area:header;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;
+ padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;border-bottom:1px solid var(--map-line);
+ text-align:center;touch-action:none;
+}
+#svTaskPlaceViewer .sv-place-map-title{font-size:20px;font-weight:600}
+#svTaskPlaceViewer :is(.sv-place-map-controls,.sv-place-map-header,.sv-place-map-status) button{
+ box-sizing:border-box;display:grid;place-items:center;min-height:44px;min-width:44px;cursor:pointer;
+ color:var(--map-green);background:none;box-shadow:none;border:0;border-radius:12px;padding:0;
+ touch-action:manipulation;appearance:none;font:inherit;
+}
+#svTaskPlaceViewer button:focus-visible,#personalTaskDialog #svNewTaskPlacePanel button:focus-visible{
+ outline:2px solid #26917b;outline-offset:-3px;
+}
+#svTaskPlaceViewer button:disabled{opacity:.42;cursor:default}
+#svTaskPlaceViewer button:active:not(:disabled){background:var(--map-line)}
+#svTaskPlaceViewer :is(.sv-place-map-controls,.sv-place-map-header) svg{
+ display:block;width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+}
+#svTaskPlaceViewer .sv-place-map-viewport{
+ grid-area:map;min-width:0;min-height:0;position:relative;overflow:hidden;isolation:isolate;
+ background:#e2eeea;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#svTaskPlaceViewer :is(.sv-place-map-layer,.sv-yandex-map-host){position:absolute;inset:0;z-index:0}
+#svTaskPlaceViewer .sv-place-map-layer{pointer-events:none;filter:saturate(.8)}
+#svTaskPlaceViewer .sv-place-map-tile{
+ display:block;position:absolute;max-width:none;max-height:none;width:256px;height:256px;pointer-events:none;
+}
+#svTaskPlaceViewer :is(.sv-place-map-marker,.sv-yandex-meeting-pin){
+ box-sizing:border-box;display:grid;place-items:center;width:40px;height:40px;background:#156a57;color:white;
+ border-radius:50%;border:2px solid white;box-shadow:0 0 0 7px #216d6825,0 3px 8px #18342d44;
+ transform:translate(-50%,-50%);pointer-events:none;
+}
+#svTaskPlaceViewer .sv-place-map-marker{position:absolute;z-index:1}
+#svTaskPlaceViewer .sv-yandex-meeting-pin::after{content:'';width:12px;height:12px;border-radius:50%;background:#fff}
+#svTaskPlaceViewer .sv-place-map-marker svg{display:block;width:22px;height:22px}
+#svTaskPlaceViewer .sv-place-map-controls{
+ position:absolute;z-index:2;display:grid;top:14px;right:max(12px,env(safe-area-inset-right,0px));
+ background:var(--map-paper);border-radius:23px;box-shadow:0 3px 14px #1c42352b;overflow:hidden;
+}
+#svTaskPlaceViewer .sv-place-map-controls button+button{border-top:1px solid var(--map-line);border-radius:0}
+#svTaskPlaceViewer .sv-place-map-credit,#svNewTaskPlacePanel .sv-place-preview-credit{
+ position:absolute;z-index:2;bottom:0;right:0;padding:2px 6px;color:#213932;background:#ffffffea;
+ font:500 10px/1.3 system-ui,sans-serif;border-radius:6px 0 0;pointer-events:none;
+}
+#svTaskPlaceViewer .sv-place-map-status{
+ position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);
+ text-align:center;display:grid;justify-items:center;min-width:min(195px,65%);padding:12px;
+ border-radius:18px;background:var(--map-paper);font-size:14px;
+}
+#svTaskPlaceViewer .sv-place-map-footer{
+ grid-area:address;box-sizing:border-box;max-height:30vh;overflow:auto;overscroll-behavior:contain;
+ padding:9px max(20px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));
+ border-top:1px solid var(--map-line);
+}
+#svTaskPlaceViewer .sv-place-map-headline{display:grid;gap:4px;overflow-wrap:anywhere;color:var(--map-muted);font-size:14px}
+#svTaskPlaceViewer .sv-place-map-headline strong{color:var(--map-ink);font-weight:600;font-size:18px}
+#svTaskPlaceViewer .sv-place-map-brand{font-size:10px;font-weight:650;letter-spacing:.35em;color:var(--map-green)}
 @media(max-height:460px){
- html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-footer{max-width:330px!important;margin:auto 8px 24px auto!important;}
- html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3 .sv-place-map-controls{left:12px!important;right:auto!important;top:66px!important;}
+ #svTaskPlaceViewer .sv-place-map-brand{display:none}
+ #svTaskPlaceViewer .sv-place-map-footer{padding-block:6px max(6px,env(safe-area-inset-bottom,0px))}
+ #svTaskPlaceViewer .sv-place-map-controls{top:6px}
+ #svTaskPlaceViewer .sv-place-map-header{padding-block:0}
 }
-
-/* Keep provider attribution and interactive controls unobscured. */
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-yandex-map-host{
- bottom:var(--sv-map-card-clearance,190px)!important;height:auto!important;
-}
-html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-credit{
- bottom:calc(var(--sv-map-card-clearance,190px) + 4px)!important;
-}
-@media(max-height:460px){
- html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-yandex-map-host{bottom:0!important;right:min(340px,48%)!important;width:auto!important;}
- html:root body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3.sv-place-map-open .sv-place-map-credit{bottom:8px!important;right:auto!important;left:8px!important;}
+@media(min-width:760px) and (min-height:590px){
+ html body dialog#svTaskPlaceViewer{height:min(88dvh,850px);border-radius:26px}
 }
