@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261220-weather-jade-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261220-weather-time-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261221-android-edges-v1">
 <script id="sv-dock-startup-guard">(()=>{const root=document.documentElement;root.classList.add('sv-dock-startup');const finish=()=>{requestAnimationFrame(()=>requestAnimationFrame(()=>{root.classList.add('sv-dock-startup-reveal');root.classList.remove('sv-dock-startup');requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('sv-dock-startup-reveal')))}))};if(document.readyState==='complete')finish();else window.addEventListener('load',finish,{once:true});})();</script>
 <style id="sv-dock-startup-style">@layer svDockStartupGuard{
 html.sv-dock-startup body #svAppDock,html.sv-dock-startup body #svAppDock *,html.sv-dock-startup body #svAppDock::before,html.sv-dock-startup body #svAppDock::after{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
@@ -223,15 +223,36 @@ html.sv-work-first-paint[data-sv-work-entry="true"] body #homePage{
 }
 </style>
 <script>
-/* Restore the selected appearance BEFORE the first stylesheet or first paint.
-   The normal app controller below remains the single owner of theme changes. */
-(()=>{try{
+// Home, weather and the player can each use a different surface from the app palette.
+function syncSeyveoSystemBars(){
+  const root=document.documentElement;
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(!meta)return;
+  const {theme,palette,s30Scene,s30PlayerTheme}=root.dataset;
+  const android=root.hasAttribute('data-sv-android-system-bars');
+  const light=android?meta.dataset.androidLight:'#f9fafb';
+  let color=theme==='light'?light:palette==='graphite'?'#11161b':palette==='sapphire'?'#101724':palette==='plum'?'#1c1b1a':'#111917';
+  if(android){
+    const home=root.classList.contains('s30-home');
+    const player=(home&&s30Scene==='song')||root.classList.contains('sv-music-player-open');
+    if(!root.classList.contains('sv-global-search-open')){
+      if(player)color=s30PlayerTheme==='light'?'#ffffff':'#083332';
+      else if(home)color=s30Scene==='night'?'#053537':light;
+      else if(root.classList.contains('s30-world')&&theme==='dark')color='#053537';
+    }
+    if(root.style.getPropertyValue('--s30-edge-color')!==color)root.style.setProperty('--s30-edge-color',color);
+  }
+  if(meta.content!==color)meta.content=color;
+}
+/* Restore the selected appearance before first paint. */
+(()=>{
   const root=document.documentElement;
   const android=navigator.userAgentData?.platform==='Android'||/\bAndroid\b/i.test(navigator.userAgent);
   root.toggleAttribute('data-sv-android-system-bars',android);
   let choice='light';
   for(const key of ['dm-signature-living-v2','dm-signature-living-v1']){
-    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    let saved;
+    try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch{continue}
     if(saved&&['auto','graphite','light','dark','sapphire','plum'].includes(saved.theme)){
       choice=saved.theme;break;
     }
@@ -240,9 +261,15 @@ html.sv-work-first-paint[data-sv-work-entry="true"] body #homePage{
   const isLight=resolved==='light';
   document.documentElement.dataset.theme=isLight?'light':'dark';
   document.documentElement.dataset.palette=isLight?'white':resolved==='graphite'?'graphite':resolved==='sapphire'?'sapphire':resolved==='plum'?'plum':'emerald';
-  const chrome=document.querySelector('meta[name="theme-color"]');
-  chrome.content=isLight?(android?chrome.dataset.androidLight:'#f9fafb'):resolved==='graphite'?'#11161b':resolved==='sapphire'?'#101724':resolved==='plum'?'#1c1b1a':'#111917';
-}catch{}})();
+  syncSeyveoSystemBars();
+  if(android){
+    // Only watch scene inputs. Never observe the style or meta attributes we write.
+    new MutationObserver(syncSeyveoSystemBars).observe(root,{
+      attributes:true,attributeFilter:['class','data-s30-scene','data-s30-player-theme']
+    });
+    window.addEventListener('pageshow',syncSeyveoSystemBars);
+  }
+})();
 // On a direct Work reload, suppress the Home fallback frame as well.
 // Fallback guard prevents an empty screen if an old PWA script fails.
 if(/^#(?:tasks|calendar|work|notes)(?:$|[/?])/.test(location.hash)){
@@ -4079,11 +4106,7 @@ function applyTheme(){
   const palette=isLight?'white':resolved==='graphite'?'graphite':resolved==='sapphire'?'sapphire':resolved==='plum'?'plum':'emerald';
   if(document.documentElement.dataset.theme!==contrast)document.documentElement.dataset.theme=contrast;
   if(document.documentElement.dataset.palette!==palette)document.documentElement.dataset.palette=palette;
-  // Match Android system bars where the host honors the PWA theme color.
-  // Leave navigation mode, safe areas and the other platforms unchanged.
-  const browserTheme=document.querySelector('meta[name="theme-color"]');
-  const android=document.documentElement.hasAttribute('data-sv-android-system-bars');
-  if(browserTheme)browserTheme.setAttribute('content',isLight?(android?browserTheme.dataset.androidLight:'#f9fafb'):palette==='graphite'?'#11161b':palette==='sapphire'?'#101724':palette==='plum'?'#1c1b1a':'#111917');
+  syncSeyveoSystemBars();
   // Signature artwork is shared across themes.
   document.querySelectorAll('[data-theme-choice]').forEach(button=>{
     button.setAttribute('aria-pressed',String(button.dataset.themeChoice===state.theme));
