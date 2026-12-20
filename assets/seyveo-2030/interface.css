@@ -796,36 +796,37 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   position:absolute!important;inset:0!important;transform:none!important;pointer-events:none!important;
  }
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #orbCluster:has(#orb>canvas[data-signature-painted]) .s30-art .s30-hello{opacity:0!important;transition:none!important}
- /* A small contact patch plus a broad studio penumbra; the rings keep
-    their existing animation. The floor is shared by the live and still poses. */
+ /* Ground the sphere with a neutral contact shadow plus a wide penumbra.
+    The anchor follows the actual painted diameter, including landscape. */
  html.s30-home[data-s30-scene=hello] #orbCluster .s30-art::after{
-  inset:auto auto auto 50%;top:calc(50% + min(29.5vw,var(--room30)*.149));width:61%;height:8%;border-radius:50%;transform:translate(-50%,-50%);
+  inset:auto auto auto 50%;top:calc(50% + var(--s30-hero-side)*.454);
+  width:82%;height:13%;border-radius:50%;transform:translate(-50%,-50%);z-index:-1;
   mix-blend-mode:normal;
-  background:radial-gradient(ellipse 25% 19% at 50% 51%,#132621a8 0%,#1d352c70 27%,transparent 100%),
-   radial-gradient(ellipse 51% 47% at 50% 57%,#253c3457 0%,#39554c2e 54%,transparent 100%);
+  background:radial-gradient(ellipse 29% 21% at 50% 49%,#172b24ba 0%,#243b328a 28%,#34524830 68%,transparent 100%),
+   radial-gradient(ellipse 49% 42% at 50% 55%,#31473c58 0%,#47635836 50%,transparent 100%);
   opacity:1;animation:none;
  }
- /* The same rings accompany the WebGL sphere and its static cover. */
+ /* Recessed mint contours stay behind the contact shadow. During speech
+    their pulse becomes visible without an emissive teal halo. */
  html.s30-home[data-s30-scene=hello] #orbCluster .s30-glow{
-  display:block!important;position:absolute;left:50%;top:calc(50% + min(27vw,var(--room30)*.134));
+  display:block!important;position:absolute;left:50%;top:calc(50% + var(--s30-hero-side)*.435);z-index:-1;
   width:min(80vw,calc(var(--room30)*.41));aspect-ratio:6.8;transform:translate(-50%,-50%);
-  pointer-events:none;opacity:.56;transition:opacity .5s;isolation:isolate;
-  background:radial-gradient(ellipse closest-side,#28c19a1c 32%,transparent 99%);
+  pointer-events:none;opacity:.38;transition:opacity .55s;isolation:isolate;
  }
- .s30-glow i{position:absolute;inset:0;border:1px solid #fffffff0;border-radius:50%;
-  box-shadow:0 2px 5px #21746536,inset 0 1px 4px #20725716;transform:scale(.97)}
+ .s30-glow i{position:absolute;inset:0;border:1px solid #ffffffcf;border-radius:50%;
+  box-shadow:0 1px 3px #315d5024,inset 0 1px 2px #436e6015;transform:scale(.97)}
  .s30-glow i:nth-child(2){transform:scale(.78)}
  .s30-glow i:last-child{transform:scale(.59)}
  html.s30-home[data-s30-scene=hello]:is([data-s30-voice],:has(#svHomeLivingLine:not([hidden]):is([data-sv-typing=true],[data-sv-presence=reply]))) #orbCluster .s30-glow{
-  opacity:1;background:radial-gradient(ellipse closest-side,#17cca950,transparent 100%);
+  opacity:.75;
  }
  html.s30-home:is([data-s30-voice],:has(#svHomeLivingLine:not([hidden]):is([data-sv-typing=true],[data-sv-presence=reply]))) .s30-glow i{
-  animation:s30-pulse 2.55s linear infinite;
-  box-shadow:0 2px 8px #21e1b09c,inset 0 1px 5px #46ffdbad;
+  animation:s30-pulse 2.85s ease-out infinite;
+  border-color:#edf9f3;box-shadow:0 1px 4px #497c6d3b,inset 0 1px 2px #4c8b7830;
  }
- html.s30-home .s30-glow i:nth-child(2){animation-delay:-.85s!important}
- html.s30-home .s30-glow i:last-child{animation-delay:-1.7s!important}
- @keyframes s30-pulse{0%{opacity:0;transform:scale(.42)}16%,55%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+ html.s30-home .s30-glow i:nth-child(2){animation-delay:-.95s!important}
+ html.s30-home .s30-glow i:last-child{animation-delay:-1.9s!important}
+ @keyframes s30-pulse{0%{opacity:0;transform:scale(.48)}24%{opacity:.83}60%{opacity:.57}100%{opacity:0;transform:scale(1.05)}}
  @media(max-height:520px) and (orientation:landscape){
   html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]){
    --s30-composition-drop:clamp(0px,calc(var(--room30)*.16 - var(--size30) - 18px),12px);
@@ -1005,7 +1006,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage{grid-template-rows:calc(12% + var(--s30-composition-drop)) 15% 23% 34% calc(16% - var(--s30-composition-drop))!important}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-agenda{grid-area:3/2!important;width:96%!important}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeFavorites:not([hidden]){grid-area:4/2!important}
-  html.s30-home[data-s30-scene=hello] #homePage #stage #orbCluster .s30-glow{width:min(34vw,65vh);top:81%}
+  html.s30-home[data-s30-scene=hello] #homePage #stage #orbCluster .s30-glow{width:min(34vw,65vh)}
   html.s30-home[data-s30-scene=hello] #homePage #stage #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){grid-area:2/2!important;font-size:12px!important}
   }
  @media(prefers-reduced-motion:reduce){
