@@ -1486,7 +1486,7 @@ sampleButton.addEventListener('click',()=>{
  render();
  window.dispatchEvent(new Event('seyveo:personal-tasks-changed'));
 });
-function openDialog(){
+function openDialog({focusWriting=true}={}){
  pendingSourceNoteId='';editingTaskId='';taskEditorSavedOnExit=false;svTaskCategoryTouched=false;svTaskTypeTouched=false;
  showCreator(null);
  window.SEYVEO_TASK_PLACE_EDITOR?.reset?.();
@@ -1503,8 +1503,9 @@ function openDialog(){
  date.value='';
  dialog.dispatchEvent(new Event('sv-task-editor-sync'));syncDueDateDisplay();syncTaskSaveState();$('personalTaskStatus').textContent='';
  if(!dialog.open)dialog.showModal();
+ form.scrollTop=0;
  window.requestAnimationFrame(syncDueDateDisplay);
- focusTaskWriting();
+ if(focusWriting)focusTaskWriting();
 }
 let taskFileSaving=false;
 async function put(e){
@@ -1843,7 +1844,7 @@ window.addEventListener('seyveo:home-task-edit',event=>{
   if(detail)detail.result={status:'unavailable',message:'Дело уже изменилось или выполнено.'};
   return;
  }
- openDialog();
+ openDialog({focusWriting:false});
  editingTaskId=id;
  showCreator(task);
  $('personalTaskDialogTitle').textContent='Изменить дело';
@@ -1867,7 +1868,6 @@ window.addEventListener('seyveo:home-task-edit',event=>{
  window.SEYVEO_TASK_ATTACHMENTS?.load?.(task.id,task.attachment);
  syncDueDateDisplay();
  $('personalTaskStatus').replaceChildren(element('span','sv-task-edit-hint','Чтобы сохранить изменения, нажмите галочку.'));
- focusTaskWriting();
  if(detail)detail.result={status:'opened'};
 });
 /* Home collections do not own a second database. Completing a saved task

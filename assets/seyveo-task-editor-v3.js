@@ -361,13 +361,15 @@
  function updateKeyboardPosition(){
   if(!dialog.open||!sheet)return;
   const viewport=window.visualViewport;
-  // On iOS Safari, innerHeight may shrink with the keyboard while the
-  // full-screen dialog keeps its old size. Measure the actual sheet edge
-  // against the visible viewport edge, in the SAME coordinate system.
-  const viewportBottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
-  const sheetBottom=sheet.getBoundingClientRect().bottom;
-  const remaining=Math.max(0,sheetBottom-viewportBottom);
+  // Measure the layout height, not the animated position of the sheet.
+  // On open, a slide can move its bottom by a whole screen without a resize;
+  // treating that as a keyboard leaves the form clipped even after the slide.
+  const exposed=viewport?viewport.height:window.innerHeight;
+  const bottom=exposed+Math.max(0,viewport?.offsetTop||0);
+  const remaining=viewport&&Math.abs(viewport.scale-1)>.02?0:Math.max(0,sheet.clientHeight-bottom);
   const inset=remaining>2?Math.ceil(remaining):0;
+  const headerHeight=sheet.querySelector('.sv-new-task-header')?.offsetHeight||0;
+  sheet.classList.toggle('sv-task-keyboard-compact',inset>0&&bottom-headerHeight<150);
   if(Math.abs(inset-lastKeyboardInset)<3)return;
   lastKeyboardInset=inset;
   sheet.style.setProperty('--sv-task-keyboard-inset',inset+'px');
@@ -755,7 +757,7 @@
   if(keyboardFrame){cancelAnimationFrame(keyboardFrame);keyboardFrame=0}
   lastKeyboardInset=-1;
   sheet?.style.removeProperty('--sv-task-keyboard-inset');
-  sheet?.classList.remove('sv-task-keyboard-visible');
+  sheet?.classList.remove('sv-task-keyboard-visible','sv-task-keyboard-compact');
   closeQuickWheel(false);
   title.style.height='';title.style.overflowY='';
   if(mirrorFrame){cancelAnimationFrame(mirrorFrame);mirrorFrame=0}

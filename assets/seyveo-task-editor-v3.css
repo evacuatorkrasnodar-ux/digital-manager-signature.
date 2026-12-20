@@ -1452,6 +1452,14 @@ html:root body dialog#personalTaskDialog.sv-task-editor-v3 .personal-task-sheet 
  /* The shared header owns the upper fade. No mask on the scrollport. */
 }
 
+/* Keep the title editable when the keyboard leaves little vertical space. */
+html:root body dialog#personalTaskDialog.sv-task-editor-v3 .personal-task-sheet.sv-task-keyboard-compact #personalTaskForm{
+ margin-bottom:min(var(--sv-task-keyboard-inset,0px),max(0px,calc(100% - var(--sv-task-header-height,86px) - 48px)))!important;
+}
+html:root body dialog#personalTaskDialog.sv-task-editor-v3 .personal-task-sheet.sv-task-keyboard-compact > :is(.sv-new-task-camera,.sv-new-task-intro,#svNewTaskCameraMenu){
+ visibility:hidden!important;pointer-events:none!important;
+}
+
 /* New Task · restrained reading cards, shared across every smart task. */
 html:root[data-theme="light"] body dialog#personalTaskDialog.sv-task-editor-v3{
  --sv-task-field-shadow:0 1px 4px rgba(32,42,56,.045);
