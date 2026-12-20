@@ -61,11 +61,11 @@ test('standalone launch keeps system controls and matches the Android startup su
 
 test('night weather, search and Home restore the right edge after a theme change',()=>{
   const app=launch({theme:'auto',systemDark:true});
-  assert.equal(app.meta.content,'#08132b');
-  assert.equal(app.data.palette,'sapphire');
+  assert.equal(app.meta.content,'#191e24');
+  assert.equal(app.data.palette,'graphite');
   app.classes.add('s30-home');
   app.data.s30Scene='hello';app.change();
-  assert.equal(app.edge,'#08132b');
+  assert.equal(app.edge,'#191e24');
   app.data.s30Scene='night';app.change();
   assert.equal(app.edge,'#041925');
   app.apply('sapphire');
@@ -88,12 +88,14 @@ test('night weather, search and Home restore the right edge after a theme change
 
 test('stored graphite becomes signature sapphire, distinct from Midnight and White Velvet',()=>{
   const app=launch({theme:'graphite'});
-  assert.equal(app.meta.content,'#08132b');
-  assert.equal(app.data.palette,'sapphire');
+  assert.equal(app.meta.content,'#191e24');
+  assert.equal(app.data.palette,'graphite');
   assert.match(html,/data-theme-choice="graphite"[^>]*>.*?<strong>Тёмный сапфир<\/strong>/);
+  assert.match(html,/manage-theme-swatch-graphite\{background:linear-gradient\(145deg,#65727b,#191e24\)/);
+  assert.match(html,/--sv-signature-sapphire:radial-gradient\(ellipse at 50% 39%,#252d34 0%,#191e24 45%,#101418 85%\)/);
   assert.match(html,/data-theme-choice="sapphire"[^>]*>.*?<strong>Midnight Sapphire<\/strong>/);
   app.classes.add('s30-home');app.data.s30Scene='hello';app.change();
-  assert.equal(app.edge,'#08132b');
+  assert.equal(app.edge,'#191e24');
   app.apply('sapphire');assert.equal(app.edge,manifest.theme_color);
   app.apply('light');assert.equal(app.edge,manifest.theme_color);
   app.apply('auto');assert.equal(app.data.palette,'white');

@@ -757,16 +757,16 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  }
  /* The app's signature dark choice, separate from the night weather and player. */
  html.s30-home[data-sv-dark-sapphire][data-s30-scene=hello],html.s30-world[data-sv-dark-sapphire]{
-  --wash30:var(--sv-signature-sapphire);--ink30:#eef5ff;--text30:#e7f0ff;--leaf30:#b7e5d9;
-  --pearl30:#152746;--seam30:#b5c8ee2e;--silk-opacity:.13;
+  --wash30:var(--sv-signature-sapphire);--ink30:#e8f0ee;--text30:#e5eeec;--leaf30:#a0d4c7;
+  --pearl30:#252d34;--seam30:#939fa73b;--silk-opacity:.13;
  }
  html.s30-home[data-sv-dark-sapphire][data-s30-scene=hello] #homePage{
   --wash30:var(--sv-signature-sapphire);--silk-opacity:.16;
  }
  html.s30-home[data-sv-dark-sapphire][data-s30-scene=hello] #orbCluster .s30-art::after{
   background:
-   radial-gradient(ellipse 29% 21% at 50% 49%,#010615e6,#02081888 40%,transparent),
-   radial-gradient(ellipse 49% 42% at 50% 55%,#040c23ba,#0d193a5e 54%,transparent);
+   radial-gradient(ellipse 29% 21% at 50% 49%,#080b0de6,#0b0f1288 40%,transparent),
+   radial-gradient(ellipse 49% 42% at 50% 55%,#0f1418ba,#161d215e 54%,transparent);
  }
  /* A short reflection masked to the original relief, below all content. */
  .s30-relief-light{display:none}
