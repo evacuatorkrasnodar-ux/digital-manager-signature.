@@ -1,0 +1,26 @@
+body #svCalendarImport,body #svImportedEvent{
+ box-sizing:border-box;position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom,0px));margin:0 auto;
+ width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;
+ padding:17px 18px 19px;border:1px solid #bfd2cd;border-radius:var(--sv-menu-reference-radius,27px);
+ background:#edf5f2;color:#183a32;box-shadow:0 12px 32px #0002;
+ font:500 14px/1.45 system-ui,sans-serif;
+}
+html[data-theme="dark"] #svCalendarImport,html[data-theme="dark"] #svImportedEvent{
+ background:#173a36;color:#e7f5ef;border-color:#477169;
+}
+#svCalendarImport::backdrop,#svImportedEvent::backdrop{background:#10241f35}
+.sv-ics-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sv-ics-head h2{margin:0;font:650 20px/1.25 system-ui,sans-serif}
+.sv-ics-head>button{flex:none;min-width:44px;min-height:44px;border:0;background:none;color:inherit;font:23px system-ui;cursor:pointer}
+#svCalendarImport p,#svImportedEvent p{margin:6px 0 10px;font:inherit;overflow-wrap:anywhere;white-space:pre-wrap}
+#svCalendarImportFile{position:absolute;width:1px;height:1px;opacity:0}
+#svCalendarImport:has(#svCalendarImportFile:focus-visible) .sv-ics-file-label{outline:2px solid currentColor;outline-offset:2px}
+#svCalendarImport .sv-ics-file-label,#svCalendarImportConfirm{
+ border:1px solid #6a988a;border-radius:14px;padding:8px 12px;min-height:42px;
+ background:#d9ebe3;color:#123b30;font:600 14px system-ui;cursor:pointer;
+}
+#svCalendarImport .sv-ics-file-label{box-sizing:border-box;display:inline-flex;align-items:center;margin:3px 0 10px}
+#svCalendarImportConfirm{background:#176958;color:white;min-width:148px}
+#svCalendarImportConfirm:disabled{opacity:.5;cursor:default}
+#svCalendarImportStatus:empty{display:none}
+#svCalendarImportRangeNotice:not([hidden]){display:block;color:inherit;font-size:12px;padding:6px 14px}

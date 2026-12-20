@@ -106,7 +106,8 @@ $('calendarBack')?.addEventListener('click',()=>{
 });
 const managerPreview=()=>window.SEYVEO_PREVIEW?.isManager?.()===true;
 const selectedScope=()=>managerPreview()?scope:'personal';
-const visibleEvents=()=>events().filter(x=>selectedScope()==='all'||x.kind===selectedScope());
+const calendarImported=date=>window.SEYVEO_CALENDAR_IMPORT?.rows(date)||[];
+const visibleEvents=()=>[...events(),...calendarImported(format(focus))].filter(x=>selectedScope()==='all'||x.kind===selectedScope());
 const iso=()=>format(focus);
 function dayItems(dayKey,includeDone=true){
  const meeting=visibleEvents().filter(x=>x.date===dayKey).map(x=>({...x,source:'event',sort:x.time||'99:00'}));
@@ -177,7 +178,7 @@ function createEntry(item){
  const copy=text('span','cal-entry-copy');
  const title=text('strong','',item.title);
  if(item.done)title.style.textDecoration='line-through';
- const subtitle=item.source==='task'?(item.done?'Завершено · личное дело':'Личное дело · изменить в «Делах»'):
+ const subtitle=String(item.id).startsWith('ics:')?['Из календаря .ics',item.location].filter(Boolean).join(' · '):item.source==='task'?(item.done?'Завершено · личное дело':'Личное дело · изменить в «Делах»'):
    item.source==='space'?(item.label+' · '+item.kind+(item.note?' · '+item.note:'')):
    item.source==='note'?'Заметка · Блокнот':
    (item.kind==='business'?'Работа':'Личное')
@@ -821,6 +822,7 @@ function getEventKind(){
  return form.querySelector('input[name="calendarEventKind"]:checked')?.value==='business'?'business':'personal';
 }
 function openEvent(id=null){
+ if(typeof id==='string'&&id.startsWith('ics:')){window.SEYVEO_CALENDAR_IMPORT?.openEvent(id);return;}
  const item=id?events().find(x=>x.id===id):null;editing=item?.id||null;pendingNoteSource=item?.sourceNoteId||'';
  form.reset();
  $('calendarEventTitleHeading').textContent=item?'Изменить событие':'Новое событие';
@@ -1168,7 +1170,7 @@ window.SEYVEO_CALENDAR_PICKER_DATA=Object.freeze({
   if(!at(date))return [];
   const permitted=requested==='business'?(managerPreview()?'business':'restricted'):requested==='personal'?'personal':selectedScope();
   if(permitted==='restricted')return [];
-  const meeting=events().filter(x=>x.date===date&&(permitted==='all'||x.kind===permitted)).map(x=>({...x,source:'event',sort:x.time||'99:00'}));
+  const meeting=[...events(),...calendarImported(date)].filter(x=>x.date===date&&(permitted==='all'||x.kind===permitted)).map(x=>({...x,source:'event',sort:x.time||'99:00'}));
   const todo=permitted==='business'?[]:tasks().filter(x=>x.date===date&&!x.done).map(x=>({...x,source:'task',sort:x.time||'98:00'}));
   const spaces=permitted==='business'?[]:(window.SEYVEO_SPACES?.calendarItems(date)||[]);
   const notes=permitted==='business'?[]:(window.SEYVEO_NOTES_API?.getNotes?.()||[]).filter(x=>x.calendarDate===date&&typeof x.text==='string'&&x.text.trim()).map(x=>({id:x.id,source:'note',sort:'97:00',title:x.text.split('\n')[0].trim().slice(0,120)||'Заметка'}));
@@ -1187,9 +1189,11 @@ window.addEventListener('seyveo:calendar-focus-date',event=>{
  revealSelectedDay();
 });
 window.addEventListener('seyveo:calendar-open',()=>{render()});
+window.addEventListener('seyveo:calendar-imported',()=>{if(!page.hidden)render()});
 /* From the unified My Tasks agenda: edit the original Calendar record. */
 window.addEventListener('seyveo:calendar-open-entry',event=>{
  const id=event.detail?.id;
+ if(typeof id==='string'&&id.startsWith('ics:')){window.SEYVEO_CALENDAR_IMPORT?.openEvent(id);return;}
  const entry=typeof id==='string'?events().find(item=>item.id===id):null;
  if(!entry)return;
  if(location.hash!=='#calendar')location.hash='#calendar';

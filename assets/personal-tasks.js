@@ -124,8 +124,10 @@ function svAgendaRecurringEvents(items,today){
 const CAL_EVENTS_KEY='seyveo-calendar-events-v1';
 function svCalendarAgendaEvents(){
  let data=[];try{const parsed=JSON.parse(localStorage.getItem(CAL_EVENTS_KEY)||'[]');if(Array.isArray(parsed))data=parsed}catch{}
- return data.filter(item=>item&&typeof item.id==='string'&&typeof item.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.date||''))
- .slice(-300).map(item=>({
+ const today=svTaskISO(new Date()),reader=window.SEYVEO_CALENDAR_IMPORT;
+ const imported=new Map([...reader?.rows(today)||[],...reader?.rows(svTaskSelectedDate||today)||[]].map(row=>[row.id,row]));
+ return [...data.slice(-300),...imported.values()].filter(item=>item&&typeof item.id==='string'&&typeof item.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.date||''))
+ .map(item=>({
   id:'calendar:'+item.id,calendarId:item.id,sourceStore:'calendar',
   title:item.title.trim().slice(0,140),due:item.date,
   time:/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time||'')?item.time:'',
@@ -875,6 +877,7 @@ function svAgendaJumpToDate(iso){
 }
 /* The visible month in the shared header is a one-tap Today shortcut.
    Keep the full Calendar behind its separate “Все календари” control. */
+window.addEventListener('seyveo:calendar-imported',()=>{if(!$('tasksPage')?.hidden)render()});
 window.addEventListener('seyveo:agenda-go-today',svAgendaReturnToday);
 // A verified Sayvi save can take the person to the exact date of that task.
 // This only moves the existing agenda viewport; it never creates a record.
@@ -2094,7 +2097,7 @@ list.addEventListener('click',e=>{
  else if(btn.dataset.calendarOpen){
   const event=svCalendarAgendaEvents().find(item=>item.calendarId===btn.dataset.calendarOpen);
   if(!event)return;
-  location.hash='#calendar';
+  if(!event.calendarId.startsWith('ics:'))location.hash='#calendar';
   window.dispatchEvent(new CustomEvent('seyveo:calendar-open-entry',{detail:{id:event.calendarId}}));
  }
  else if(btn.dataset.taskEdit){
