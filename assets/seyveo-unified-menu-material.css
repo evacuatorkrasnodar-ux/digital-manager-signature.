@@ -940,7 +940,8 @@ html:root[data-theme="dark"] body .sv-menu-select-popup{
 html:root body .sv-menu-select-popup[hidden]{display:none!important}
 html:root body .sv-menu-select-popup:not([hidden]){
  display:block;position:fixed;margin:0;padding:6px;z-index:11000;
- overflow:auto;overscroll-behavior:contain;color-scheme:light dark;scrollbar-width:thin;
+ width:max-content;
+ overflow:auto;overscroll-behavior:contain;color-scheme:light dark;scrollbar-width:thin;scrollbar-gutter:stable;
 }
 html:root body .sv-menu-select-popup[data-local="true"]{position:absolute}
 html:root body .sv-menu-select-heading{
@@ -955,7 +956,9 @@ html:root body .sv-menu-select-option{
  color:var(--sv-menu-text);text-align:left;font:500 14px/1.35 system-ui,sans-serif;cursor:pointer;
 }
 html:root body .sv-menu-select-option[aria-selected="true"]{font-weight:650;background:var(--sv-menu-item-selected)}
-html:root body .sv-menu-select-option[aria-selected="true"]::after{content:"✓";flex:none}
+html:root body .sv-menu-select-option-text{min-width:0;overflow-wrap:anywhere}
+html:root body .sv-menu-select-option::after{content:"✓";flex:none;width:1em;text-align:right;visibility:hidden}
+html:root body .sv-menu-select-option[aria-selected="true"]::after{visibility:visible}
 html:root body .sv-menu-select-option:disabled{opacity:.5;cursor:default}
 html:root body :is(.sv-menu-select-option,.sv-menu-select-trigger):focus-visible{
  outline:2px solid currentColor!important;outline-offset:-2px;

@@ -39,7 +39,12 @@ function mount(select,{host=select?.closest('dialog')||document.body}={}){
    top:Math.max(top,local.top)+8,bottom:Math.min(end,local.bottom??end)-8};
   const t=trigger.getBoundingClientRect();
   if(t.bottom<=bounds.top||t.top>=bounds.bottom||bounds.right<=bounds.left){close();return}
-  const width=Math.min(220,bounds.right-bounds.left),below=bounds.bottom-t.bottom-6,above=t.top-bounds.top-6;
+  const below=bounds.bottom-t.bottom-6,above=t.top-bounds.top-6;
+  const available=Math.floor(bounds.right-bounds.left);
+  popup.style.width='max-content';
+  popup.style.maxWidth=available+'px';
+  // Leave two pixels for rounding across the flex row and its checkmark.
+  const width=Math.min(available,Math.ceil(popup.getBoundingClientRect().width)+2);
   popup.style.width=width+'px';
   const up=below<popup.scrollHeight&&above>below;
   const height=Math.max(0,up?above:below);
