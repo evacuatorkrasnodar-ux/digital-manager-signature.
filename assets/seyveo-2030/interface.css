@@ -20,8 +20,8 @@ html.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"]),html.s30[data
  --shade30:0 10px 24px -8px #001c2090,inset 0 1px 0 #7bad9c59;--seam30:#bcf9e52e;
 }
 html.s30-home[data-s30-scene=night]{
- --wash30:radial-gradient(ellipse at 50% 42%,#103942 0%,#082732 39%,#041925 77%);
- --silk-opacity:.06;
+ --wash30:radial-gradient(ellipse at 51% 39%,#162d59 0%,#0b1c3e 41%,#050e24 79%);
+ --silk-opacity:.09;
 }
 html.s30-home[data-s30-scene=song]{--wash30:radial-gradient(ellipse at 50% 43%,#225a54,#093b38 57%,#063531)}
 html:is(.s30-home,.s30-world) body{background:var(--wash30)!important;color:var(--text30)!important}
@@ -832,33 +832,36 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   width:82%;height:13%;border-radius:50%;transform:translate(-50%,-50%);z-index:-1;
   mix-blend-mode:normal;opacity:1;animation:none;
   background:
-   radial-gradient(ellipse 20% 14% at 50% 51%,#00382cf2,#00533d8c 48%,transparent),
-   radial-gradient(ellipse 34% 34% at 50% 52%,#07694ea3,#13866360 52%,transparent),
-   radial-gradient(ellipse 50% 49% at 50% 50%,#25997954,transparent);
+   radial-gradient(ellipse 26% 20% at 50% 49%,#172b24b0,#2b44398c 38%,transparent),
+   radial-gradient(ellipse 48% 42% at 50% 55%,#31473c55,#47635829 54%,transparent);
  }
  /* Reflected light on the underside of both the initial image and live
     porcelain. Never apply a filter to the canvas or follow it into the dock. */
  html.s30-home[data-s30-scene=hello]:not(.sv-r162-home-flight,.sv-r162-home-docked,.sv-home-empty-arriving,.sv-home-care-active) #stage #orbCluster::after{
   content:""!important;display:block!important;position:absolute;z-index:2;pointer-events:none;
   left:50%;top:50%;width:var(--s30-hero-side);aspect-ratio:1;transform:translate(-50%,-50%);
+  opacity:0;transition:opacity .42s ease-in-out;
   background:
-   radial-gradient(ellipse 10% 12% at 73% 83%,#dcfff7cf 6%,#4affc978 49%,transparent),
-   radial-gradient(ellipse 39% 19% at 50% 94%,#59dea64d,#7aefb432 60%,transparent);
+   radial-gradient(ellipse 13% 11% at 69% 87%,#e0fff09a 6%,#a8e7d349 46%,transparent),
+   radial-gradient(ellipse 36% 16% at 50% 96%,#a6e5ce59,#c9f5e73c 60%,transparent);
  }
- /* Keep the pool still and animate only the three fine water lines. */
+ /* At rest the porcelain has only its contact shadow. The light and the
+    three ripples wake with speech, listening, thinking, or visible typing. */
+ html.s30-home[data-s30-scene=hello]:not(.sv-r162-home-flight,.sv-r162-home-docked,.sv-home-empty-arriving,.sv-home-care-active):is([data-s30-voice],:has(#svHomeLivingLine[data-sv-typing=true]:not([hidden]))) #stage #orbCluster::after{opacity:.82}
  html.s30-home[data-s30-scene=hello] #orbCluster .s30-glow{
   display:block!important;position:absolute;left:50%;top:calc(50% + var(--s30-hero-side)*.436);z-index:-1;
   width:min(94%,calc(var(--s30-hero-side)*1.46));
   height:min(calc(var(--s30-hero-side)*.296),calc(var(--room30)*.14 - 26px));
   transform:translate(-50%,-50%);pointer-events:none;isolation:isolate;
+  opacity:0;transition:opacity .45s ease-in-out;
  }
+ html.s30-home[data-s30-scene=hello]:is([data-s30-voice],:has(#svHomeLivingLine[data-sv-typing=true]:not([hidden]))) #orbCluster .s30-glow{opacity:.84}
  .s30-glow::before{
   content:"";position:absolute;inset:-195% -23% -53%;pointer-events:none;
   background:
-   radial-gradient(ellipse 8% 17% at 50% 85%,#d1fff5f5,#adffe082 50%,transparent),
-   radial-gradient(ellipse 32% 20% at 50% 77%,#53b598b5,#7ccab285 50%,transparent),
-   radial-gradient(ellipse 36% 26% at 50% 69%,#acf6e2d9,#b6f3e494 58%,transparent),
-   radial-gradient(ellipse 46% 49% at 50% 51%,#befff49c,#adf5e540 69%,transparent);
+   radial-gradient(ellipse 9% 12% at 50% 80%,#eefff7d1,#c8f4e17c 50%,transparent),
+   radial-gradient(ellipse 34% 18% at 50% 77%,#a4ddc88c,#c0efdc61 50%,transparent),
+   radial-gradient(ellipse 46% 29% at 50% 71%,#daf9ef9c,#c9f2e43d 70%,transparent);
  }
  .s30-glow i{
   position:absolute;inset:0;border-radius:50%;border:1px solid #eefffa;
@@ -867,7 +870,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  }
  .s30-glow i:nth-child(2){opacity:.76;transform:scale(.81,.75);border-width:1.5px}
  .s30-glow i:last-child{opacity:.68;transform:translateY(-3%) scale(.58,.49);border-width:2px}
- html.s30-home:is([data-s30-voice],:has(#svHomeLivingLine:not([hidden]):is([data-sv-typing=true],[data-sv-presence=reply]))) .s30-glow i{
+ html.s30-home:is([data-s30-voice],:has(#svHomeLivingLine[data-sv-typing=true]:not([hidden]))) .s30-glow i{
   animation:s30-pulse 2.85s ease-out infinite;
   box-shadow:0 0 6px #d4fff8,inset 0 0 5px #effffb;
  }
@@ -1045,20 +1048,20 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  .s30-time-dial{display:none!important}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]):not(.sv-home-weather-preview) #orbCluster .s30-time-dial:not([hidden]){
   display:block!important;position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);
-  width:calc(var(--s30-hero-side)*1.23);aspect-ratio:1;pointer-events:none;
+  width:min(calc(var(--s30-hero-side)*1.25),calc(100vw - 24px));aspect-ratio:1;pointer-events:none;
  }
  html.s30-home[data-s30-scene=day] #orbCluster .s30-time-dial{
   --time-gold:#724610;--time-rim:#946022;--time-contrast:#ffffffae;
  }
  html.s30-home[data-s30-scene=night] #orbCluster .s30-time-dial{
-  --time-gold:#fff4c8;--time-rim:#ffdf99;--time-contrast:#02131de0;
+  --time-gold:#fff2c2;--time-rim:#ebc47d;--time-contrast:#071025e0;
  }
  .s30-time-dial>svg{display:block!important;width:100%!important;height:100%!important;overflow:visible}
  /* Anchor line weights in CSS pixels. A transparent gradient used to erase
     the lower arc and made the upper section subpixel on small phones. */
  .s30-time-dial path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
  .s30-time-contrast{stroke:var(--time-contrast);stroke-width:2.5px}
- .s30-time-track{stroke:var(--time-rim);stroke-width:1.15px;opacity:.94}
+ .s30-time-track{stroke:var(--time-rim);stroke-width:1.18px;opacity:.96}
  .s30-time-accent,.s30-time-hours{stroke:var(--time-rim);stroke-width:1px;opacity:.88}
  .s30-time-hours{opacity:0}
  .s30-time-knob{stroke:var(--time-gold);vector-effect:non-scaling-stroke;stroke-width:.8px}
@@ -1083,11 +1086,10 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home[data-s30-scene=night] #orbCluster .s30-art::after{
   top:88%;width:92%;height:16%;
   background:
-   radial-gradient(ellipse 23% 13% at 50% 46%,#000913ed,#01111baa 38%,transparent),
-   radial-gradient(ellipse 15% 11% at 31% 45%,#a6ffddd9,#43d5a08c 22%,transparent),
-   radial-gradient(ellipse 12% 20% at 58% 64%,#83ffd2aa,#2cc4ad67 30%,transparent),
-   radial-gradient(ellipse 20% 14% at 68% 43%,#ffd18ec2,#dc9e565e 24%,transparent),
-   radial-gradient(ellipse 46% 44% at 51% 52%,#257d7b70,#1d666438 52%,transparent);
+   radial-gradient(ellipse 24% 18% at 50% 43%,#02091cbf,#08142e79 46%,transparent),
+   radial-gradient(ellipse 15% 10% at 34% 45%,#77cdb562,#42948838 38%,transparent),
+   radial-gradient(ellipse 18% 12% at 67% 46%,#fed69a74,#c5814b39 35%,transparent),
+   radial-gradient(ellipse 47% 42% at 50% 55%,#18346283,#11244945 53%,transparent);
  }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-city-target{
   width:min(71vw,calc(var(--room30)*.31))!important
@@ -1119,6 +1121,8 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   }
  @media(prefers-reduced-motion:reduce){
   html.s30-home .s30-glow i,html.s30-home .s30-speech i{animation:none!important}
+  html.s30-home[data-s30-scene=hello] #orbCluster .s30-glow,
+  html.s30-home[data-s30-scene=hello] #stage #orbCluster::after{transition:none!important}
   html.s30-home[data-s30-scene=hello] #stage :is(.s30-headline,.s30-glow){transition:none!important}
  }
 }
