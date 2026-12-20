@@ -133,6 +133,29 @@
    {backgroundPosition:'center 72%',opacity:1,offset:.81},
    {backgroundPosition:'center 91%',opacity:0}
   ],{id:'s30-relief-light',duration:2500,easing:'ease-in-out',iterations:1});
+  return reliefPass;
+ }
+ // Home Presence already exposes the full line before it types the first
+ // character. Observe the line identity, not its per-letter text mutations.
+ const reliefLine=$('svHomeLivingLine');
+ const reliefKey=text=>String(text||'').toLocaleLowerCase('ru').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ const reliefHandoffMs=12000;
+ let visibleReliefKey='',lastWrittenRelief=null,reliefReply=null;
+ function syncWrittenRelief(){
+  const key=reliefLine?.matches(':not([hidden]):is([data-sv-presence=idle],[data-sv-presence=reply])')
+   ?reliefKey(reliefLine.getAttribute('aria-label')):'';
+  if(key===visibleReliefKey)return;
+  visibleReliefKey=key;
+  if(!key||!root.matches('.s30-home[data-s30-scene=hello]:not(.sv-cinema-boot):not([data-s30-voice=speaking])'))return;
+  const now=performance.now();
+  if(lastWrittenRelief?.key===key&&now-lastWrittenRelief.at<reliefHandoffMs)return;
+  if(playReliefLight())lastWrittenRelief={key,at:now};
+ }
+ function replyAlreadyLit(){
+  if(!reliefReply)return false;
+  const {key,at}=reliefReply;
+  return !!lastWrittenRelief&&lastWrittenRelief.key===key&&
+   Math.abs(lastWrittenRelief.at-at)<reliefHandoffMs;
  }
  const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-cover"></span>');
  art.setAttribute('aria-hidden','true');
@@ -405,7 +428,7 @@
    reliefPass?.cancel();
    clearTimeout(reliefPreviewTimer);reliefPreviewTimer=0;
   }else{
-   if(speechStarted)playReliefLight();
+   if(speechStarted&&!replyAlreadyLit())playReliefLight();
    if(reliefPreview&&!reliefPreviewTimer&&!document.hidden&&!root.classList.contains('sv-cinema-boot')){
     reliefPreviewTimer=setTimeout(()=>{
      reliefPreviewTimer=0;
@@ -443,13 +466,28 @@
  };
  observe(root,['class']);observe(document.body,['class']);observe(home,['hidden']);observe(world,['hidden']);
  observe(stage,['class']);observe(cluster,['data-home-music-wheel']);observe(status,['data-sv-sayvi-state']);
+ observe(reliefLine,['aria-label','hidden','data-sv-presence'],syncWrittenRelief);
  for(const dialog of document.querySelectorAll('dialog'))observe(dialog,['open']);
  for(const key of ['hashchange','pageshow','focus','storage','seyveo:calendar-changed','seyveo:tasks-changed','seyveo:personal-tasks-changed','seyveo:weather-updated','seyveo:route-changed','seyveo:home-sayvi-arrived'])window.addEventListener(key,refresh);
  document.addEventListener('seyveo:music-state',sync);
  document.addEventListener('seyveo:music-view',sync);
  for(const type of ['playing','pause','ended','emptied','error'])audio?.addEventListener(type,sync);
+ document.addEventListener('seyveo:assistant-presence',event=>{
+  const {phase,reply}=event.detail||{};
+  if(phase==='ack'){
+   const key=reliefKey(reply);
+   reliefReply=key?{key,at:performance.now(),preparing:false}:null;
+  }else if(['listening','stop','end','text'].includes(phase))reliefReply=null;
+ });
  document.addEventListener('seyveo:voice-status',event=>{
-  playingVoice=event.detail?.stage==='playing';
+  const voiceStage=event.detail?.stage;
+  if(reliefReply){
+   if(voiceStage==='preparing'||voiceStage==='playing')reliefReply.preparing=true;
+   // Home stops any old audio just after the acknowledgement and before
+   // preparing its new reply. That initial idle must not clear the match.
+   else if(voiceStage==='error'||(voiceStage==='idle'&&reliefReply.preparing))reliefReply=null;
+  }
+  playingVoice=voiceStage==='playing';
   sync();
  });
  document.addEventListener('visibilitychange',()=>{
