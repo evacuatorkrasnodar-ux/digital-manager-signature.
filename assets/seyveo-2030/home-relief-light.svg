@@ -1,0 +1,16 @@
+<svg viewBox="0 0 512 1024" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="taper" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="30" y2="800">
+   <stop stop-color="#fff" stop-opacity="0"/>
+   <stop offset=".13" stop-color="#fff"/>
+   <stop offset=".80" stop-color="#fff"/>
+   <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <filter id="soft" x="-35%" y="-15%" width="170%" height="130%"><feGaussianBlur stdDeviation="3.1"/></filter>
+ </defs>
+ <g fill="none" stroke="url(#taper)">
+  <!-- Match the original home-relief.svg path and view box. -->
+  <path d="M398 -54 C188 14 29 128 29 238 C29 398 483 332 483 523 C483 648 293 741 -60 838" transform="translate(0 3)" stroke-width="8" opacity=".58" filter="url(#soft)"/>
+  <path d="M398 -54 C188 14 29 128 29 238 C29 398 483 332 483 523 C483 648 293 741 -60 838" stroke-width="2.6" opacity=".88"/>
+ </g>
+</svg>

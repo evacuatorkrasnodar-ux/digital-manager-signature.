@@ -118,6 +118,20 @@
   const sunset=make(page,'div','s30-player-sunset','<i></i><i></i>');
   sunset.setAttribute('aria-hidden','true');
  }
+ const reliefLight=make(home,'span','s30-relief-light');
+ reliefLight.setAttribute('aria-hidden','true');
+ const reduceReliefMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ let reliefPass;
+ function playReliefLight(){
+  if(reduceReliefMotion.matches||document.hidden||typeof reliefLight.animate!=='function')return;
+  reliefPass?.cancel();
+  reliefPass=reliefLight.animate([
+   {backgroundPosition:'center -14%',opacity:0},
+   {backgroundPosition:'center 11%',opacity:.92,offset:.24},
+   {backgroundPosition:'center 72%',opacity:.92,offset:.81},
+   {backgroundPosition:'center 91%',opacity:0}
+  ],{id:'s30-relief-light',duration:2200,easing:'ease-in-out',iterations:1});
+ }
  const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-cover"></span>');
  art.setAttribute('aria-hidden','true');
  const songCover=art.querySelector('.s30-song-cover'),approvedCover=$('sayviMusicArtwork');
@@ -379,11 +393,14 @@
   const playing=music?.playing||!!(audio?.currentSrc&&!audio.paused&&!audio.ended&&!audio.error);
   const phase=speaking?'speaking':state==='listening'?'listening':state==='thinking'?'thinking':'';
   if(weatherOpen&&(!active||song))endWeather();
+  const speechStarted=phase==='speaking'&&root.dataset.s30Voice!=='speaking';
   if((root.dataset.s30Voice||'')!==phase){
    if(phase)root.dataset.s30Voice=phase;
    else delete root.dataset.s30Voice;
   }
   const next=song?'song':!weatherOpen?'hello':isNight()?'night':'day';
+  if(!active||next!=='hello')reliefPass?.cancel();
+  else if(speechStarted)playReliefLight();
   navNote.toggleAttribute('data-playing',!!playing);
   root.toggleAttribute('data-s30-dock-playing',!!playing);
   playerShortcut.toggleAttribute('data-playing',!!playing);

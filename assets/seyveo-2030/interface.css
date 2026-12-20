@@ -735,12 +735,25 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   /* Borrow space from the last track, without crowding the dock. */
   --s30-composition-drop:clamp(0px,calc(var(--room30)*.12 - var(--size30) - 18px),30px);
  }
- html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #homePage::before{
+ html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #homePage{
   --s30-relief-y:calc(var(--s30-composition-drop) + var(--s30-city-headroom,0px));
+ }
+ html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #homePage::before{
   background-position:center var(--s30-relief-y)!important;
   --s30-relief-fade:linear-gradient(to bottom,transparent var(--s30-relief-y),#000 calc(var(--s30-relief-y) + 32px));
   -webkit-mask-image:var(--s30-relief-fade);
   mask-image:var(--s30-relief-fade);
+ }
+ /* A short reflection masked to the original relief, below all content. */
+ .s30-relief-light{display:none}
+ html.s30-home[data-s30-scene=hello] #homePage>.s30-relief-light{
+  display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;
+  -webkit-mask:url("home-relief-light.svg") center var(--s30-relief-y)/100% 100% no-repeat;
+  mask:url("home-relief-light.svg") center var(--s30-relief-y)/100% 100% no-repeat;
+  background:linear-gradient(to bottom,transparent,#9acbb941 26%,#effff9cc 42%,#fff 51%,#e0f5ecca 63%,#96c7b748 76%,transparent) center -14%/100% 14% no-repeat;
+ }
+ @media(prefers-reduced-motion:reduce){
+  html.s30-home[data-s30-scene=hello] #homePage>.s30-relief-light{display:none}
  }
  html.s30-home[data-s30-scene=hello] #homePage #stage{
   grid-template-rows:calc(8.5% + var(--s30-composition-drop)) 7.5% 5.5% 35% 9% 22.5% calc(12% - var(--s30-composition-drop))!important
