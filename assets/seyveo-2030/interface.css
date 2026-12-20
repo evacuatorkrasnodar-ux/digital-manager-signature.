@@ -747,13 +747,21 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   -webkit-mask-image:var(--s30-relief-fade);
   mask-image:var(--s30-relief-fade);
  }
+ /* Tint just the assistant page. The relief and the moving glint use
+    the same path and vertical registration in all screen sizes. */
+ html.s30-home[data-s30-scene=hello] #homePage{
+  --wash30:
+   radial-gradient(ellipse 51% 31% at 50% 31%,#f0fffa 0%,#e0faf3a3 51%,transparent 100%),
+   linear-gradient(to bottom,#eaf2ef 0%,#e3f1ee 21%,#daeeea 39%,#d4eee9 56%,#e5f3ef 75%,#eaf2ef 100%);
+  --silk-opacity:.69;
+ }
  /* A short reflection masked to the original relief, below all content. */
  .s30-relief-light{display:none}
  html.s30-home[data-s30-scene=hello] #homePage>.s30-relief-light{
   display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;
   -webkit-mask:url("home-relief-light.svg?v=pearl") center var(--s30-relief-y)/100% 100% no-repeat;
   mask:url("home-relief-light.svg?v=pearl") center var(--s30-relief-y)/100% 100% no-repeat;
-  background:linear-gradient(to bottom,transparent 4%,#ededeb55 23%,#f7f6f2ba 39%,#fffdfa 51%,#f7f7f5a6 66%,#f2f2ef4d 80%,transparent 100%) center -14%/100% 16% no-repeat;
+  background:linear-gradient(to bottom,transparent 4%,#d6fff35c 23%,#e3fff8c4 39%,#fcfffe 51%,#e6fff7b0 66%,#cdfff04d 80%,transparent 100%) center -14%/100% 16% no-repeat;
  }
  @media(prefers-reduced-motion:reduce){
   html.s30-home[data-s30-scene=hello] #homePage>.s30-relief-light{display:none}
@@ -817,37 +825,55 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   position:absolute!important;inset:0!important;transform:none!important;pointer-events:none!important;
  }
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #orbCluster:has(#orb>canvas[data-signature-painted]) .s30-art .s30-hello{opacity:0!important;transition:none!important}
- /* Ground the sphere with a neutral contact shadow plus a wide penumbra.
-    The anchor follows the actual painted diameter, including landscape. */
+ /* The painted radius is 0.5 / 1.105 of the canvas. Keep the point of
+    contact independent of the width available for the ripples. */
  html.s30-home[data-s30-scene=hello] #orbCluster .s30-art::after{
   inset:auto auto auto 50%;top:calc(50% + var(--s30-hero-side)*.454);
   width:82%;height:13%;border-radius:50%;transform:translate(-50%,-50%);z-index:-1;
-  mix-blend-mode:normal;
-  background:radial-gradient(ellipse 29% 21% at 50% 49%,#172b24ba 0%,#243b328a 28%,#34524830 68%,transparent 100%),
-   radial-gradient(ellipse 49% 42% at 50% 55%,#31473c58 0%,#47635836 50%,transparent 100%);
-  opacity:1;animation:none;
+  mix-blend-mode:normal;opacity:1;animation:none;
+  background:
+   radial-gradient(ellipse 20% 14% at 50% 51%,#00382cf2,#00533d8c 48%,transparent),
+   radial-gradient(ellipse 34% 34% at 50% 52%,#07694ea3,#13866360 52%,transparent),
+   radial-gradient(ellipse 50% 49% at 50% 50%,#25997954,transparent);
  }
- /* Recessed mint contours stay behind the contact shadow. During speech
-    their pulse becomes visible without an emissive teal halo. */
+ /* Reflected light on the underside of both the initial image and live
+    porcelain. Never apply a filter to the canvas or follow it into the dock. */
+ html.s30-home[data-s30-scene=hello]:not(.sv-r162-home-flight,.sv-r162-home-docked,.sv-home-empty-arriving,.sv-home-care-active) #stage #orbCluster::after{
+  content:""!important;display:block!important;position:absolute;z-index:2;pointer-events:none;
+  left:50%;top:50%;width:var(--s30-hero-side);aspect-ratio:1;transform:translate(-50%,-50%);
+  background:
+   radial-gradient(ellipse 10% 12% at 73% 83%,#dcfff7cf 6%,#4affc978 49%,transparent),
+   radial-gradient(ellipse 39% 19% at 50% 94%,#59dea64d,#7aefb432 60%,transparent);
+ }
+ /* Keep the pool still and animate only the three fine water lines. */
  html.s30-home[data-s30-scene=hello] #orbCluster .s30-glow{
-  display:block!important;position:absolute;left:50%;top:calc(50% + var(--s30-hero-side)*.435);z-index:-1;
-  width:min(80vw,calc(var(--room30)*.41));aspect-ratio:6.8;transform:translate(-50%,-50%);
-  pointer-events:none;opacity:.38;transition:opacity .55s;isolation:isolate;
+  display:block!important;position:absolute;left:50%;top:calc(50% + var(--s30-hero-side)*.436);z-index:-1;
+  width:min(94%,calc(var(--s30-hero-side)*1.46));
+  height:min(calc(var(--s30-hero-side)*.296),calc(var(--room30)*.14 - 26px));
+  transform:translate(-50%,-50%);pointer-events:none;isolation:isolate;
  }
- .s30-glow i{position:absolute;inset:0;border:1px solid #ffffffcf;border-radius:50%;
-  box-shadow:0 1px 3px #315d5024,inset 0 1px 2px #436e6015;transform:scale(.97)}
- .s30-glow i:nth-child(2){transform:scale(.78)}
- .s30-glow i:last-child{transform:scale(.59)}
- html.s30-home[data-s30-scene=hello]:is([data-s30-voice],:has(#svHomeLivingLine:not([hidden]):is([data-sv-typing=true],[data-sv-presence=reply]))) #orbCluster .s30-glow{
-  opacity:.75;
+ .s30-glow::before{
+  content:"";position:absolute;inset:-195% -23% -53%;pointer-events:none;
+  background:
+   radial-gradient(ellipse 8% 17% at 50% 85%,#d1fff5f5,#adffe082 50%,transparent),
+   radial-gradient(ellipse 32% 20% at 50% 77%,#53b598b5,#7ccab285 50%,transparent),
+   radial-gradient(ellipse 36% 26% at 50% 69%,#acf6e2d9,#b6f3e494 58%,transparent),
+   radial-gradient(ellipse 46% 49% at 50% 51%,#befff49c,#adf5e540 69%,transparent);
  }
+ .s30-glow i{
+  position:absolute;inset:0;border-radius:50%;border:1px solid #eefffa;
+  box-shadow:0 0 4px #d9fffa,inset 0 0 4px #e6fffa;
+  opacity:.38;transform:translateY(4%);
+ }
+ .s30-glow i:nth-child(2){opacity:.76;transform:scale(.81,.75);border-width:1.5px}
+ .s30-glow i:last-child{opacity:.68;transform:translateY(-3%) scale(.58,.49);border-width:2px}
  html.s30-home:is([data-s30-voice],:has(#svHomeLivingLine:not([hidden]):is([data-sv-typing=true],[data-sv-presence=reply]))) .s30-glow i{
   animation:s30-pulse 2.85s ease-out infinite;
-  border-color:#edf9f3;box-shadow:0 1px 4px #497c6d3b,inset 0 1px 2px #4c8b7830;
+  box-shadow:0 0 6px #d4fff8,inset 0 0 5px #effffb;
  }
  html.s30-home .s30-glow i:nth-child(2){animation-delay:-.95s!important}
  html.s30-home .s30-glow i:last-child{animation-delay:-1.9s!important}
- @keyframes s30-pulse{0%{opacity:0;transform:scale(.48)}24%{opacity:.83}60%{opacity:.57}100%{opacity:0;transform:scale(1.05)}}
+ @keyframes s30-pulse{0%{opacity:0;transform:scale(.48)}24%{opacity:1}60%{opacity:.8}100%{opacity:0;transform:scale(1.05)}}
  @media(max-height:520px) and (orientation:landscape){
   html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]){
    --s30-composition-drop:clamp(0px,calc(var(--room30)*.16 - var(--size30) - 18px),12px);
@@ -867,7 +893,6 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  }
  @media(prefers-reduced-motion:reduce){
   html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #homePage #stage #orbCluster #orb{transition:none!important}
-  .s30-glow i{animation:none}.s30-glow i:nth-child(2){transform:scale(.76)}.s30-glow i:last-child{transform:scale(.52)}
  }
 }
 @layer city2030 {
@@ -1089,7 +1114,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage{grid-template-rows:calc(12% + var(--s30-composition-drop)) 15% 23% 34% calc(16% - var(--s30-composition-drop))!important}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-agenda{grid-area:3/2!important;width:96%!important}
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeFavorites:not([hidden]){grid-area:4/2!important}
-  html.s30-home[data-s30-scene=hello] #homePage #stage #orbCluster .s30-glow{width:min(34vw,65vh)}
+  html.s30-home[data-s30-scene=hello] #homePage #stage #orbCluster .s30-glow{width:min(94%,34vw,65vh);height:calc(var(--s30-hero-side)*.26)}
   html.s30-home[data-s30-scene=hello] #homePage #stage #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){grid-area:2/2!important;font-size:12px!important}
   }
  @media(prefers-reduced-motion:reduce){
