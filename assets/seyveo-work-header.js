@@ -332,34 +332,6 @@
 :host([data-business-tools="true"]){--work-top:14px;--work-left:max(12px,env(safe-area-inset-left,0px));--work-right:max(12px,env(safe-area-inset-right,0px));height:58px!important;min-height:58px!important}
 :host([data-business-tools="true"]) .bar{grid-template-rows:44px!important;align-items:center!important}
 :host([data-business-tools="true"]) :is(.back,.company,.sv-history-dual){align-self:center!important;margin-block:0!important;transform:none!important}
-
-:host([data-task-overview="true"]){
- --work-top:max(6px,env(safe-area-inset-top,0px));
- --work-left:max(clamp(16px,5.6vw,34px),env(safe-area-inset-left,0px));
- --work-right:max(clamp(16px,5.6vw,34px),env(safe-area-inset-right,0px));
- height:calc(var(--work-top) + 52px)!important;
- min-height:calc(var(--work-top) + 52px)!important;
- color:var(--sv-agenda-ink,#153934);
-}
-:host([data-task-overview="true"]) .bar{
- position:relative;grid-template-columns:44px minmax(0,1fr) 44px!important;
- grid-template-rows:44px!important;align-content:start!important;background:transparent!important;
-}
-:host([data-task-overview="true"]) .title:not(.agenda-title){
- position:static!important;grid-column:2!important;grid-row:1!important;transform:none!important;
- place-self:center!important;text-align:center;font-size:clamp(24px,6.1vw,36px);font-weight:650;
-}
-:host([data-task-overview="true"]) .sv-history-dual{display:contents!important}
-:host([data-task-overview="true"]) .sv-history-dual :is(.sv-history-search,.sv-history-select,.sv-review-cards-control){display:none!important}
-:host([data-task-overview="true"]) .bar :is(.back,.action):not([hidden]){
- display:grid!important;grid-row:1;align-self:center;justify-self:center;
- width:44px;min-width:44px;height:44px;min-height:44px;padding:0;
- color:inherit!important;background:none!important;border:0!important;box-shadow:none!important;
- -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-}
-:host([data-task-overview="true"]) .back{grid-column:1!important}
-:host([data-task-overview="true"]) .action{grid-column:3!important}
-:host([data-task-overview="true"]) .bar :is(.back,.action) svg{filter:none;width:25px;height:25px}
 `;
  const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
  const PLUS=window.SEYVEO_NAV_GLYPHS?.svg('plus')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>';

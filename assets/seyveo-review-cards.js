@@ -4,7 +4,8 @@
  const home=document.getElementById('homePage');
  const stage=document.getElementById('stage');
  if(!home||!stage)return;
- const ids=['seyveoLivingMoment','dynamic','svcpWorkHomePreview','workTimeline','svSmartStartHome'];
+ // Personal deadlines and scheduled tasks belong to Calendar and Tasks only.
+ const ids=['seyveoLivingMoment','dynamic','svcpWorkHomePreview'];
  const original=new Map();
  const greetingSubline=document.getElementById('subline');
  // V654: native text badge, matching the Work header review counter.
@@ -39,11 +40,8 @@
    (living&&active(living)?Math.max(1,tiles?.querySelectorAll('.lm-field').length||0):0);
   const dynamic=document.getElementById('dynamic');
   const decisions=dynamic&&!dynamic.hidden?Array.from(dynamic.children).filter(el=>!el.hidden).length:0;
-  const others=['svcpWorkHomePreview','workTimeline','svSmartStartHome'].filter(id=>{
-   const item=document.getElementById(id);return item&&active(item);
-  }).length;
-  const today=document.querySelector('.sv-sayvi-handoff-today');
-  return livingCount+decisions+others+(today&&active(today)?1:0);
+  const work=document.getElementById('svcpWorkHomePreview');
+  return livingCount+decisions+(work&&active(work)?1:0);
  }
  function update(){
   const total=count();
@@ -85,7 +83,6 @@
   returnFocus=document.activeElement;
   open=true;
   sources().forEach(moveIn);
-  moveIn(document.querySelector('.sv-sayvi-handoff-today'));
   // The original three cards enter in sequence each time this page opens.
   // Keep the page, header and dock coordinates fixed throughout the reveal.
   room.classList.add('sv-review-entering');
