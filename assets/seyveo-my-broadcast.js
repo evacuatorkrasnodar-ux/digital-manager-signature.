@@ -79,6 +79,10 @@
     <label for="svBroadcastName">Твоё имя</label>
     <input id="svBroadcastName" type="text" autocomplete="given-name" maxlength="60" enterkeyhint="next" placeholder="Например, Роман">
     <p>Можно пропустить. Потом скажи: «Сэйви, запомни моё имя».</p>
+    <div id="svStartCalendarImportOffer" hidden>
+     <span>Уже есть события в другом календаре?</span>
+     <button id="svStartCalendarImport" type="button" aria-haspopup="dialog">Перенести календарь</button>
+    </div>
    </div>
    <div id="svBroadcastInterestsPanel" hidden>
     <div class="sv-broadcast-topic-grid" role="group" aria-label="Темы моего эфира"></div>
@@ -117,6 +121,14 @@
  const saveButton=overlay.querySelector('#svBroadcastSave');
  const nameField=overlay.querySelector('#svBroadcastName');
  const namePanel=overlay.querySelector('#svBroadcastNamePanel');
+ const importOffer=overlay.querySelector('#svStartCalendarImportOffer');
+ const syncImportOffer=()=>{
+  const importer=window.SEYVEO_CALENDAR_IMPORT;
+  importOffer.hidden=!onboarding||introStep!=='name'||!importer||importer.hasImported();
+ };
+ overlay.querySelector('#svStartCalendarImport').addEventListener('click',()=>window.SEYVEO_CALENDAR_IMPORT?.open());
+ window.addEventListener('seyveo:calendar-import-ready',syncImportOffer);
+ window.addEventListener('seyveo:calendar-imported',syncImportOffer);
  const interestsPanel=overlay.querySelector('#svBroadcastInterestsPanel');
  const profileMenu=overlay.querySelector('#svBroadcastProfileMenu');
  const profileForm=overlay.querySelector('#svBroadcastProfileForm');
@@ -127,6 +139,7 @@
  const laterButton=overlay.querySelector('#svBroadcastLater');
  function renderStep(){
   namePanel.hidden=introStep!=='name';
+  syncImportOffer();
   interestsPanel.hidden=introStep!=='interests';
   profileMenu.hidden=introStep!=='profile-menu';
   profileForm.hidden=introStep!=='profile-form';

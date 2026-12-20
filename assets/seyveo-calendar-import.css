@@ -24,3 +24,16 @@ html[data-theme="dark"] #svCalendarImport,html[data-theme="dark"] #svImportedEve
 #svCalendarImportConfirm:disabled{opacity:.5;cursor:default}
 #svCalendarImportStatus:empty{display:none}
 #svCalendarImportRangeNotice:not([hidden]){display:block;color:inherit;font-size:12px;padding:6px 14px}
+
+#svStartCalendarImportOffer[hidden]{display:none!important}
+#svStartCalendarImportOffer:not([hidden]){
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:12px;
+ margin-top:7px;padding-top:5px;border-top:1px solid var(--soft-line,#bfd2cd);
+ font:500 12px/1.35 system-ui,sans-serif;color:var(--secondary,#49655d);
+}
+#svStartCalendarImport{
+ min-height:44px;padding:5px 0;border:0;background:none;color:#176958;
+ font:650 13px/1.35 system-ui,sans-serif;text-align:left;cursor:pointer;
+}
+html[data-theme="dark"] #svStartCalendarImport{color:#a7ded0}
+#svStartCalendarImport:focus-visible{outline:2px solid currentColor;outline-offset:2px}

@@ -78,9 +78,7 @@ function reset(){
  preview.replaceChildren();loadStatus('');
 }
 function openImport(){
- const menu=$('svCalendarModeMenu'),toggle=$('svCalList');
- if(menu)menu.hidden=true;
- toggle?.setAttribute('aria-expanded','false');
+ if(modal.open)return;
  reset();modal.showModal();
  if(failed)loadStatus('Ранее импортированные календари не прочитались. Существующие данные не будут перезаписаны.');
 }
@@ -142,7 +140,7 @@ function openEvent(id){
  }
  details.showModal();return true;
 }
-$('svCalendarImportOpen').addEventListener('click',openImport);
+$('svManageCalendarImport').addEventListener('click',openImport);
 $('svCalendarImportClose').addEventListener('click',()=>modal.close());
 $('svImportedEventClose').addEventListener('click',()=>details.close());
 modal.addEventListener('close',reset);
@@ -150,5 +148,6 @@ window.addEventListener('storage',event=>{
  if(event.key!==KEY)return;
  try{packs=read();failed=false;invalidate();}catch{failed=true;}
 });
-window.SEYVEO_CALENDAR_IMPORT=Object.freeze({rows,openEvent});
+window.SEYVEO_CALENDAR_IMPORT=Object.freeze({rows,openEvent,open:openImport,hasImported:()=>failed||packs.some(pack=>pack.groups.length)});
+window.dispatchEvent(new Event('seyveo:calendar-import-ready'));
 })();
