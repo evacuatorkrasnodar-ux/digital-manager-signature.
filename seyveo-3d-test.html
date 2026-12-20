@@ -1263,6 +1263,17 @@ try {
   coat+=vec3(.19,.185,.180)*bounce;
   coat+=vec3(.038,.041,.045)*(1.-bounce);
   coat+=vec3(.06,.17,.10)*upper*exp(-abs(gap)*44.)*exp(-pow(abs(n.y-.10)/.22,2.));
+  // The glaze catches a compact studio softbox in front of the sphere.
+  // A soft penumbra around a shorter bright band makes it read as glaze
+  // rather than as another wash of diffuse white or a pin of light.
+  vec2 pane=viewXY/max(.001,length(localPos))-mix(vec2(-.43,-.38),vec2(.34,.62),upper);
+  pane=vec2(.89*pane.x-.456*pane.y,.456*pane.x+.89*pane.y);
+  vec2 paneUV=pane/mix(vec2(.26,.089),vec2(.24,.062),upper);
+  float reflection=1.0-smoothstep(.15,1.16,dot(paneUV,paneUV));
+  float penumbra=exp(-dot(paneUV,paneUV)*.72);
+  float onFace=smoothstep(.025,.110,inset)*smoothstep(.15,.43,abs(n.z));
+  coat+=vec3(1.,.992,.979)*svStudioPower*onFace*
+      mix(.42,1.0,upper)*(5.6*reflection+.49*penumbra);
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
