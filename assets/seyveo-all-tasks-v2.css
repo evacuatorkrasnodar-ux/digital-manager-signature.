@@ -255,3 +255,66 @@ html:root body #svWorkShell > #svAllTasksTabs > button:focus-visible{outline-col
  html:root[data-theme="dark"] body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard .sv-delete-all{color:#8ed1c8!important}
  html:root[data-theme="dark"] body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard > .sv-delete-trash{--sv-delete-action-ink:#ef9294}
 }
+
+/* Personal Tasks: plain checklist, same local records and signature as Calendar. */
+html:root body #svWorkShell[data-personal-list="true"] > #svAllTasksView:not([hidden]){
+ color:var(--sv-agenda-text);padding:0!important;
+}
+html:root body #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"] #svAllTasksView .sv-personal-checklist{
+ padding:clamp(8px,2.4vw,16px) max(clamp(18px,7vw,36px),env(safe-area-inset-right,0px)) 20px max(clamp(18px,7vw,36px),env(safe-area-inset-left,0px))!important;
+ scroll-padding:12px 0!important;
+}
+#svAllTasksView .sv-checklist-group{color:inherit;margin:0 auto 15px;max-width:620px}
+#svAllTasksView .sv-checklist-heading{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;
+ border-bottom:1px solid var(--sv-agenda-rule);margin:0;
+}
+#svAllTasksView .sv-checklist-heading h2{color:inherit;font-family:inherit;font-size:clamp(17px,4.2vw,21px);font-weight:600;line-height:1.2;margin:0}
+#svAllTasksView .sv-checklist-heading:has(.sv-checklist-ring){min-height:70px}
+#svAllTasksView .sv-checklist-ring{
+ flex:0 0 58px;height:58px;display:grid;place-items:center;position:relative;
+ color:var(--sv-agenda-ink);font-weight:600;font-variant-numeric:tabular-nums;
+}
+#svAllTasksView .sv-checklist-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none}
+#svAllTasksView .sv-checklist-ring circle{stroke:var(--sv-agenda-rule);stroke-width:3.6}
+#svAllTasksView .sv-checklist-ring circle+circle{stroke:var(--sv-agenda-accent);stroke-linecap:round;visibility:hidden}
+#svAllTasksView .sv-checklist-ring.has-progress circle+circle{visibility:visible}
+#svAllTasksView .sv-checklist-row{
+ display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;min-height:64px;
+ border-bottom:1px solid var(--sv-agenda-rule);
+}
+#svAllTasksView .sv-personal-checklist button{
+ border:0;background:none;box-shadow:none;color:inherit;font:inherit;cursor:pointer;
+}
+#svAllTasksView .sv-checklist-check{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;margin-inline-start:-6px}
+#svAllTasksView .sv-checklist-check span{display:grid;place-items:center;width:22px;height:22px;border:1.6px solid var(--sv-agenda-accent);border-radius:50%;box-sizing:border-box}
+#svAllTasksView .sv-checklist-check svg{width:17px;height:17px;visibility:hidden;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#svAllTasksView .sv-checklist-row[data-done="true"] .sv-checklist-check span{background-color:#216d60;border-color:#216d60}
+#svAllTasksView .sv-checklist-row[data-done="true"] .sv-checklist-check svg{visibility:visible}
+#svAllTasksView .sv-checklist-row[data-done="true"] strong{color:var(--sv-agenda-muted);text-decoration:line-through}
+#svAllTasksView .sv-checklist-copy{display:grid;align-content:center;justify-items:start;text-align:start;padding:9px 3px 9px 0;min-height:44px;overflow-wrap:anywhere}
+#svAllTasksView .sv-checklist-copy strong{font-size:clamp(16px,4vw,20px);line-height:1.25;font-weight:550}
+#svAllTasksView .sv-checklist-copy small{color:var(--sv-agenda-muted);font-family:inherit;font-size:13px;font-weight:500;line-height:1.35;margin-top:3px}
+#svAllTasksView .sv-checklist-completed{
+ display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;
+ text-align:start;padding:0;font-size:clamp(17px,4.2vw,21px)!important;
+}
+#svAllTasksView .sv-checklist-completed svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#svAllTasksView .sv-checklist-completed[aria-expanded="false"] svg{transform:rotate(-90deg)}
+#svAllTasksView .sv-checklist-empty{margin:0;padding:16px 0;color:var(--sv-agenda-muted);font-size:14px}
+#svAllTasksView .sv-checklist-rows[hidden]{display:none}
+#svAllTasksView .sv-checklist-search{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:620px;margin:0 auto;overflow-wrap:anywhere}
+#svAllTasksView .sv-checklist-search button{min-height:44px;color:var(--sv-agenda-accent)}
+#svAllTasksView .sv-personal-checklist button:focus-visible{outline:2px solid var(--sv-agenda-accent);outline-offset:-2px;border-radius:4px}
+#svAllTasksView .sv-checklist-status{position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;margin:0}
+html:root.sv-agenda-scroll-active:has(#svWorkShell[data-personal-list="true"]),
+html:root.sv-agenda-scroll-active:has(#svWorkShell[data-personal-list="true"]) body{
+ background:var(--wash30,#eef5f3)!important;
+}
+html:root[data-theme].sv-agenda-scroll-active body > .app:has(> #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"]){
+ background:transparent!important;
+}
+html:root body #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"] #svAllTasksView > .sv-personal-checklist{
+ box-sizing:border-box;position:relative;flex:1 1 0;min-height:0;min-width:0;
+ overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
+}

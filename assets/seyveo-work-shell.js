@@ -126,6 +126,9 @@
  // The calendar year and zodiac are styled in the single Work Header stylesheet.
  const plusIcon=workHeader.icons.plus;
  const searchIcon=workHeader.icons.search;
+ const agendaCalendarTitle=heading.shadowRoot?.querySelector('.agenda-calendars');
+ const agendaListTitle=agendaCalendarTitle?document.createElement('span'):null;
+ if(agendaListTitle){agendaListTitle.textContent='Дела';agendaListTitle.hidden=true;agendaCalendarTitle.after(agendaListTitle);}
  // The landing uses the three-action capsule. In nested All Tasks, Search
  // becomes one 44px circle; choosing records lives in the bottom capsule.
  const historyBar=heading.shadowRoot?.querySelector('.bar');
@@ -240,6 +243,7 @@
   }
  }
  back.addEventListener('click',()=>{
+  if(toolMode==='list'&&activeSection()==='personal'){exitPersonalList();return;}
   if(window.SEYVEO_TASK_INLINE?.current?.()&&activeSection()==='personal'){
    window.SEYVEO_TASK_INLINE.close();
    return;
@@ -329,6 +333,7 @@
  actionCapsule.setAttribute('aria-label','Действия с выбранными делами');
  document.body.append(actionCapsule);
  let toolMode='',filter='all',query='',selectionActive=false,searchOpen=false;
+ let pendingListOrigin='',listOrigin='',completedOpen=true;
  const selected=new Set();
  // The floating bulk capsule rests while reading, without resizing the list.
  let bulkScrollTimer=0;
@@ -426,7 +431,98 @@
   };
   dlg.addEventListener('close',()=>dlg.remove(),{once:true});document.body.append(dlg);window.SEYVEO_SHEET_NAVIGATION?.attach(grip,null,()=>dlg.close());dlg.showModal();
  }
+ function paintPersonalList(){
+  const previousScroll=toolPanel.querySelector('.sv-personal-checklist')?.scrollTop||0;
+  const results=make('div','sv-personal-checklist');
+  const live=toolPanel.querySelector('.sv-checklist-status')||make('p','sv-checklist-status');
+  live.setAttribute('role','status');
+  toolPanel.replaceChildren(live,results);
+  const local=new Date(),dateKey=[local.getFullYear(),String(local.getMonth()+1).padStart(2,'0'),String(local.getDate()).padStart(2,'0')].join('-');
+  const all=getTasks().filter(t=>t&&typeof t.title==='string');
+  const byTime=(a,b)=>String(a.due||'').localeCompare(String(b.due||''))||
+    String(a.time||'24:00').localeCompare(String(b.time||'24:00'))||
+    String(a.createdAt||'').localeCompare(String(b.createdAt||''));
+  const allToday=all.filter(t=>t.due===dateKey);
+  const visible=searchOpen?matches():all;
+  const active=visible.filter(t=>!t.done).sort(byTime),done=visible.filter(t=>t.done)
+    .sort((a,b)=>String(b.doneAt||b.createdAt||'').localeCompare(String(a.doneAt||a.createdAt||'')));
+  const formatDate=value=>{
+   const d=new Date(value+'T12:00:00');
+   if(!Number.isFinite(d.getTime()))return value;
+   return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',...(d.getFullYear()!==local.getFullYear()?{year:'numeric'}:{})}).format(d);
+  };
+  function row(task,showDate){
+   const item=make('div','sv-checklist-row');item.dataset.id=task.id;
+   item.dataset.done=String(!!task.done);
+   const check=make('button','sv-checklist-check');check.type='button';
+   check.setAttribute('aria-label',(task.done?'Вернуть в активные: ':'Выполнить: ')+task.title);
+   check.innerHTML='<span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12 4 4 8-8"/></svg></span>';
+   check.addEventListener('click',()=>{
+    const keyboardFocus=document.activeElement===check;
+    if(task.done)completedOpen=true;
+    const ok=window.SEYVEO_PERSONAL_TASK_TOOLS?.setCompleted?.(task.id,!task.done);
+    live.textContent=ok?(task.done?'Дело возвращено в активные.':'Дело выполнено.'):'Не удалось обновить дело.';
+    if(ok&&keyboardFocus)requestAnimationFrame(()=>{
+     if(toolMode!=='list')return;
+     const current=[...toolPanel.querySelectorAll('.sv-checklist-row')].find(r=>r.dataset.id===task.id);
+     (current?.querySelector('.sv-checklist-check')||toolPanel.querySelector('.sv-checklist-completed'))?.focus({preventScroll:true});
+    });
+   });
+   const copy=make(task.done?'div':'button','sv-checklist-copy');
+   copy.append(make('strong','',task.title));
+   const subtitle=[showDate&&task.due?formatDate(task.due):'',task.time||''].filter(Boolean).join(' · ');
+   if(subtitle)copy.append(make('small','',subtitle));
+   if(!task.done){
+    copy.type='button';
+    copy.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('seyveo:home-task-edit',{detail:{id:task.id}})));
+   }
+   item.append(check,copy);return item;
+  }
+  function section(label,items,{today=false,completed=false,empty=''}={}){
+   if(!items.length&&!empty)return;
+   const group=make('section','sv-checklist-group');
+   const header=make('div','sv-checklist-heading');
+   if(completed){
+    const toggle=make('button','sv-checklist-completed',label);toggle.type='button';
+    toggle.setAttribute('aria-expanded',String(completedOpen||searchOpen));toggle.setAttribute('aria-controls','svChecklistDone');
+    toggle.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+    if(searchOpen)toggle.disabled=true;
+    else toggle.addEventListener('click',()=>{completedOpen=!completedOpen;paintPersonalList();toolPanel.querySelector('.sv-checklist-completed')?.focus({preventScroll:true})});
+    header.append(toggle);
+   }else header.append(make('h2','',label));
+   if(today&&allToday.length){
+    const n=allToday.filter(t=>t.done).length;
+    const ring=make('span','sv-checklist-ring');
+    ring.setAttribute('role','img');ring.setAttribute('aria-label','Сегодня выполнено '+n+' из '+allToday.length);
+    ring.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" pathLength="100"/><circle cx="24" cy="24" r="20" pathLength="100"/></svg>';
+    if(n){ring.classList.add('has-progress');ring.querySelector('circle:last-child').setAttribute('stroke-dasharray',100*n/allToday.length+' 100');}
+    const count=make('span','',n+'/'+allToday.length);count.setAttribute('aria-hidden','true');ring.append(count);header.append(ring);
+   }
+   group.append(header);
+   const rows=make('div','sv-checklist-rows');
+   if(completed){rows.id='svChecklistDone';rows.hidden=!completedOpen&&!searchOpen;}
+   for(const task of items)rows.append(row(task,!today&&!completed));
+   if(!items.length)rows.append(make('p','sv-checklist-empty',empty));
+   group.append(rows);results.append(group);
+  }
+  if(searchOpen){
+   const heading=make('div','sv-checklist-search');
+   const title=make('span','',query?'Поиск: '+query:'Поиск по делам');
+   const clear=make('button','','Сбросить');clear.type='button';
+   clear.onclick=()=>{query='';filter='all';searchOpen=false;paintPersonalList();};
+   heading.append(title,clear);results.append(heading);
+   section('Найденные дела',active,{empty:done.length?'':'Дел не найдено.'});
+  }else{
+   section('Сегодня',active.filter(t=>t.due===dateKey),{today:true,empty:'На сегодня нет открытых дел.'});
+   section('Просрочено',active.filter(t=>t.due&&t.due<dateKey));
+   section('Запланировано',active.filter(t=>t.due>dateKey));
+   section('Без даты',active.filter(t=>!t.due));
+  }
+  section('Выполнено',done,{completed:true});
+  results.scrollTop=previousScroll;
+ }
  function paint(){
+  if(toolMode==='list'){paintPersonalList();return;}
   revealBulkCapsule();
   const previousResultScroll=toolPanel.querySelector('.sv-tool-results')?.scrollTop||0;
   toolPanel.replaceChildren();
@@ -558,7 +654,7 @@
   heading.dataset.taskSelecting=String(nested);
   heading.dataset.selectionActive=String(selectionActive);
   const selectionVisible=selectionActive&&nested;
-  actionCapsule.hidden=!nested;
+  actionCapsule.hidden=!nested||toolMode==='list';
   if(!nested)revealBulkCapsule();
   document.documentElement.classList.toggle('sv-task-selection-active',selectionVisible);
   selectHistory.setAttribute('aria-pressed',String(selectionActive));
@@ -570,19 +666,20 @@
   if(inPersonal){
    back.hidden=!nested;
    back.setAttribute('aria-label',nested?'Вернуться к моим делам':'Вернуться назад');
-   title.textContent=nested?'Все дела':'Мои дела';
+   title.textContent=toolMode==='list'?'Дела':nested?'Все дела':'Мои дела';
    month.hidden=nested;
    title.hidden=!nested; // The tab capsule already says «Мои дела».
   }
  }
  function setMode(mode){
   revealBulkCapsule();
-  toolMode=mode?'all':'';
+  toolMode=mode==='list'?'list':mode?'all':'';
   filter='all';query='';searchOpen=false;selected.clear();
-  selectionActive=!!toolMode;
-  shell.dataset.taskToolMode=toolMode;
+  selectionActive=toolMode==='all';
+  shell.dataset.taskToolMode=toolMode?'all':'';
+  shell.dataset.personalList=String(toolMode==='list');
   toolPanel.hidden=!toolMode;
-  allTasksTabs.hidden=!toolMode;
+  allTasksTabs.hidden=toolMode!=='all';
   if(!toolMode){
    document.documentElement.classList.remove('sv-task-search-focus');
    allTasksTabs.replaceChildren();
@@ -607,7 +704,7 @@
   if(searchOpen)requestAnimationFrame(()=>toolPanel.querySelector('.sv-tool-input')?.focus({preventScroll:true}));
  }
  function toggleSelection(){
-  if(!toolMode)setMode('all');
+  if(toolMode!=='all')setMode('all');
   selectionActive=true;
   selected.clear();
   syncToolHeader();
@@ -629,7 +726,29 @@
   current:()=>toolMode
  });
  window.addEventListener('seyveo:personal-tasks-changed',()=>{if(toolMode)paint()});
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&toolMode){event.preventDefault();setMode('')}});
+ window.addEventListener('focus',()=>{if(toolMode==='list')paintPersonalList()});
+ window.addEventListener('storage',event=>{if(toolMode==='list'&&event.key==='seyveo-personal-tasks-v1')paintPersonalList()});
+ function openPersonalList(){
+  const origin=['#life','#calendar','#tasks'].includes(location.hash)?location.hash:'#home';
+  pendingListOrigin=origin;
+  if(window.SEYVEO_UNIFIED_TASKS?.openPersonal)window.SEYVEO_UNIFIED_TASKS.openPersonal();
+  else if(location.hash!=='#tasks')location.hash='#tasks';
+  scheduleSync();
+ }
+ function exitPersonalList(){
+  const target=listOrigin||'#home';
+  setMode('');
+  if(target!=='#tasks')location.hash=target;
+ }
+ document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||event.defaultPrevented||!toolMode||document.querySelector('dialog[open]')||
+     document.documentElement.classList.contains('sv-global-search-open'))return;
+  if(toolMode==='list'){
+   if(!searchOpen)return;
+   query='';filter='all';searchOpen=false;paintPersonalList();
+  }else setMode('');
+  event.preventDefault();
+ });
  // Route switches always start at the same stable viewport origin.
  // Never scroll on routine data refreshes.
  function resetWorkScroll(){
@@ -697,12 +816,17 @@
   // duplicate card-review shortcut above the month grid. Back, Add and
   // the permanent dock remain available; other Work views are unchanged.
   const calendarOnly=active==='calendar';
+  if(pendingListOrigin&&visible&&location.hash==='#tasks'&&active==='personal'&&!history){
+   listOrigin=pendingListOrigin;pendingListOrigin='';completedOpen=true;
+   setMode('list');return;
+  }
+  const personalList=toolMode==='list'&&active==='personal'&&visible&&!history;
   const nested=visible&&active==='personal'&&!history&&!!toolMode;
   setHidden(nav,true);
   nav.style.setProperty("display","none","important");
-  setHidden(allTasksTabs,!nested);
+  setHidden(allTasksTabs,!nested||personalList);
   setHidden(allTasksSearch,true);
-  setData(heading,'workTabs',String(String(!nav.hidden||nested)));
+  setData(heading,'workTabs',String(!nav.hidden||(nested&&!personalList)));
   setData(heading,'history',String(String(history)));
   // Notebook is a top-level tab: its Back and card-review shortcuts repeat
   // controls that belong to the tabs/dock or to My Tasks, respectively.
@@ -749,7 +873,7 @@
   setAttr(nav,'aria-label',managerMode?'Мои дела, Блокнот, Кошелёк и Кабинет':employeeMode?'Мои дела и Моя работа':'Мои дела, Блокнот и Кошелёк');
   setData(heading,'taskSelecting',String(String(nested)));
   setData(heading,'selectionActive',String(String(selectionActive)));
-  const nextTitle=history?'История':nested?'Все дела':active==='notes'?'Блокнот':active==='calendar'?'Календарь':active==='business'?'Кабинет':active==='employee'?'Моя работа':'Календарь';
+  const nextTitle=history?'История':personalList?'Дела':nested?'Все дела':active==='notes'?'Блокнот':active==='calendar'?'Календарь':active==='business'?'Кабинет':active==='employee'?'Моя работа':'Календарь';
   const showCalendarPeriod=active==='calendar'&&!history&&!nested;
   if(!showCalendarPeriod||!calendarPeriodLabel){
    delete title.dataset.calendarLabel;
@@ -763,13 +887,16 @@
   if(showCalendarPeriod)syncCalendarPeriod();
   const showMonth=active==='personal'&&!history&&!nested&&visible;
   setHidden(month,!showMonth);
-  setData(heading,'agenda',String(String(showMonth)));
+  setData(heading,'agenda',String(showMonth||personalList));
+  if(agendaCalendarTitle)setHidden(agendaCalendarTitle,personalList);
+  if(agendaListTitle)setHidden(agendaListTitle,!personalList);
   // Both the agenda and «Все дела» use a fixed shell with a native inner
   // scroll area. Only the agenda has the month and seven-day strip.
   const innerScroll=showMonth||nested;
   setData(shell,'agendaScroll',String(innerScroll));
-  setData(shell,'signatureAgenda',String(showMonth));
-  setHidden(agendaDock,!showMonth);
+  setData(shell,'signatureAgenda',String(showMonth||personalList));
+  setHidden(agendaDock,!showMonth&&!personalList);
+  agendaDock.setAttribute('aria-label',personalList?'Панель дел':'Панель календаря');
   document.documentElement.classList.toggle('sv-agenda-scroll-active',innerScroll);
   // A dock hidden by a prior agenda flick must reappear in «Все дела».
   if((nested||!visible)&&document.documentElement.classList.contains('sv-agenda-dock-minimized'))
@@ -798,7 +925,7 @@
   // Tasks/History and Calendar, but never in Cabinet or employee root.
   setHidden(back,false);
   if(back.dataset.svHeaderIcon!=='back'){back.innerHTML=backIcon;back.dataset.svHeaderIcon='back'}
-  setAttr(back,'aria-label',history||nested?'Вернуться к моим делам':'Вернуться назад');
+  setAttr(back,'aria-label',history||(nested&&!personalList)?'Вернуться к моим делам':'Вернуться назад');
   if(back.title)back.title='';
   setAttr(back,'aria-haspopup','false');
   // A single stylesheet now owns Back/Add material for all routes,
@@ -945,9 +1072,9 @@
   document.addEventListener('DOMContentLoaded',finishFirstPaint,{once:true});
  else finishFirstPaint();
  window.SEYVEO_WORK_SHELL=Object.freeze({
-  version:30,sync,
+  version:31,sync,openPersonalList,
   isNotesInline:()=>true,
   canSearchTasks:()=>!!toolMode&&activeSection()==='personal'&&!tasks.classList.contains('sah-history-open'),
-  searchTasks(value){if(!toolMode||activeSection()!=='personal'||tasks.classList.contains('sah-history-open'))return false;query=String(value||'').trim().slice(0,120);searchOpen=true;paint();syncToolHeader();return true;}
+  searchTasks(value){if(!toolMode||activeSection()!=='personal'||tasks.classList.contains('sah-history-open'))return false;query=String(value||'').trim().slice(0,120);if(toolMode==='list')filter='all';searchOpen=true;paint();syncToolHeader();return true;}
  });
 })();
