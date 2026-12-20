@@ -1,7 +1,7 @@
 /* SEYVEO calendar reminder v1: deterministic, offline, no browser required. */
 'use strict';
 const assert=require('node:assert/strict');
-const {reminderTime,reminderKey,dueReminders}=require('../assets/calendar-reminders.js');
+const {reminderTime,reminderKey,dueReminders,reminderItems}=require('../assets/calendar-reminders.js');
 const at=(date,h,m)=>new Date(date.getFullYear(),date.getMonth(),date.getDate(),h,m).getTime();
 const day=new Date(2026,9,21);
 const due={id:'a',title:'Встреча',date:'2026-10-21',time:'12:30',remind:30};
@@ -30,4 +30,18 @@ const renamed={...due,title:'Другое название',updatedAt:'2026-10-2
 assert.equal(reminderKey(renamed),reminderKey(due),'Title edit does not redeliver');
 assert.equal(dueReminders([due,renamed],middle).length,1,'Duplicate delivery key');
 assert.notEqual(reminderKey({...due,time:'13:00'}),reminderKey(due),'Changed time is new delivery');
-console.log('SEYVEO calendar reminders: 21 checks passed');
+const task={id:'task-start',title:'Проверить оплату',due:'2026-10-21',time:'12:00',remindBefore:-1};
+const manual=reminderItems([],[task]);
+assert.equal(dueReminders(manual,before-1).length,0);
+assert.equal(dueReminders(manual,before).length,1);
+assert.equal(dueReminders(reminderItems([],[{...task,remindBefore:5}]),at(day,11,55)).length,1);
+assert.equal(dueReminders(reminderItems([],[{...task,remindBefore:1440}]),at(new Date(2026,9,20),12,0)).length,1);
+assert.equal(reminderItems([],[{...task,remindBefore:1441}]).length,0);
+assert.equal(reminderItems([],[{...task,done:true}]).length,0);
+const annual={...task,id:'birthday',due:'2028-02-29',entryType:'event',repeat:'yearly',remindBefore:60};
+const years=reminderItems([],[annual],new Date(2029,1,27));
+assert.deepEqual(years.map(x=>x.date),['2028-02-29','2029-02-28','2030-02-28']);
+assert.equal(dueReminders(years,new Date(2029,1,28,11,0)).length,1);
+const ordinaryRepeat=reminderItems([],[{...annual,entryType:'task'}],new Date(2029,1,27));
+assert.equal(ordinaryRepeat.length,1,'A repeatable checklist task does not promise future alerts before advancing');
+console.log('SEYVEO calendar reminders: all checks passed');

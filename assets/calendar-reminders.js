@@ -10,11 +10,14 @@ const TASKS='seyveo-personal-tasks-v1';
 const SEEN='seyveo-calendar-reminders-seen-v1';
 const TIME=/^([01]\d|2[0-3]):([0-5]\d)$/;
 const DATE=/^(\d{4})-(\d{2})-(\d{2})$/;
+function validLead(lead,personal=false){
+ return personal?Number.isInteger(lead)&&(lead===-1||(lead>=1&&lead<=1440)):[-1,15,30,60].includes(lead);
+}
 function reminderTime(item){
  if(!item||typeof item.id!=='string'||typeof item.title!=='string')return null;
  const d=DATE.exec(String(item.date||'')),t=TIME.exec(String(item.time||''));
  const lead=Number(item.remind);
- if(!d||!t||![-1,15,30,60].includes(lead))return null;
+ if(!d||!t||!validLead(lead,item.source==='task'))return null;
  const year=Number(d[1]),month=Number(d[2]),day=Number(d[3]);
  const hour=Number(t[1]),minute=Number(t[2]);
  const start=new Date(year,month-1,day,hour,minute);
@@ -27,18 +30,27 @@ function reminderKey(item){
  const key=[item.id,item.date,item.time,item.remind,''].join('|');
  return item.source==='task'?'task|'+key:key;
 }
-function reminderItems(calendar,tasks){
+function reminderItems(calendar,tasks,now=new Date()){
  const events=Array.isArray(calendar)?calendar:[];
- const personal=(Array.isArray(tasks)?tasks:[]).filter(x=>x&&x.done!==true&&[15,30,60].includes(Number(x.remindBefore))).map(x=>({
-  id:x.id,title:x.title,date:x.due,time:x.time,remind:Number(x.remindBefore),source:'task'
- }));
- return [...events.slice(-300),...personal.slice(-150)];
+ const personal=(Array.isArray(tasks)?tasks:[]).filter(x=>x&&x.done!==true&&validLead(Number(x.remindBefore),true)).slice(-150).flatMap(x=>{
+  const item={id:x.id,title:x.title,date:x.due,time:x.time,remind:Number(x.remindBefore),source:'task'};
+  // Annual personal events are already projected in the calendar. Alert on
+  // those occurrences too, without writing new tasks into local storage.
+  if(x.repeat!=='yearly'||x.entryType!=='event'||reminderTime(item)===null)return [item];
+  const [baseYear,month,day]=x.due.split('-').map(Number),year=now.getFullYear();
+  const occurrences=[year,year+1].filter(y=>y>baseYear&&y<=2100).map(y=>{
+   const due=[y,month,Math.min(day,new Date(y,month,0).getDate())].map(n=>String(n).padStart(2,'0')).join('-');
+   return {...item,date:due};
+  });
+  return [item,...occurrences];
+ });
+ return [...events.slice(-300),...personal];
 }
 function dueReminders(list,now=Date.now(),seen=new Set()){
  const timestamp=now instanceof Date?now.getTime():Number(now);
  if(!Number.isFinite(timestamp)||!Array.isArray(list))return [];
  const ready=[],queued=new Set();
- for(const item of list.slice(-450)){
+ for(const item of list.slice(-750)){
   const when=reminderTime(item);
   if(when===null)continue;
   const key=reminderKey(item);

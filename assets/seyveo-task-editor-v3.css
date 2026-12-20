@@ -2345,3 +2345,32 @@ html:root body dialog#personalTaskDialog.sv-task-editor-v3 #personalTaskSave{
   opacity:.42!important;
  }
 }
+
+
+/* Manual scheduling is independent of the smart phrase and its date wheel. */
+#personalTaskDialog #svTaskSchedule[hidden],
+#personalTaskDialog #svTaskSchedule [hidden]{display:none!important}
+#personalTaskDialog .sv-task-schedule{
+ display:grid;gap:0;margin:6px 0 2px;padding:0 10px;
+ color:inherit;border-bottom:1px solid var(--sv-task-dock-rule,#bfd2cd);
+}
+#personalTaskDialog .sv-task-schedule-row{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,55%);
+ align-items:center;gap:8px;min-height:44px;
+ border-top:1px solid var(--sv-task-dock-rule,#bfd2cd);
+ font:530 14px/1.3 system-ui,sans-serif;
+}
+#personalTaskDialog .sv-task-schedule-row select{
+ width:100%;min-width:0;min-height:44px;box-sizing:border-box;
+ appearance:auto;background:transparent;border:0;border-radius:0;
+ color:var(--sv-task-dock-ink,#005d47);font:inherit;text-align:right;
+}
+#personalTaskDialog .sv-task-schedule-row select:disabled{opacity:.55}
+#personalTaskDialog .sv-task-schedule-when{
+ justify-self:start;min-height:40px;padding:4px 0;border:0;
+ background:none;color:var(--sv-task-dock-ink,#005d47);
+ font:530 13px/1.3 system-ui,sans-serif;text-align:left;cursor:pointer;
+}
+#personalTaskDialog .sv-task-schedule-note{
+ margin:0;padding:3px 0 9px;color:inherit;opacity:.72;font:400 12px/1.35 system-ui,sans-serif;
+}

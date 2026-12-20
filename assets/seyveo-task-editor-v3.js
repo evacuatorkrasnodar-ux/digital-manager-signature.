@@ -529,6 +529,37 @@
   actions.append(clear,done);editor.append(actions);
   return editor;
  }
+ const schedule=document.getElementById('svTaskSchedule');
+ const scheduleWhen=document.getElementById('svTaskScheduleWhen');
+ const scheduleNotice=document.getElementById('svTaskScheduleNotice');
+ const repeatControl=document.getElementById('personalTaskRepeat');
+ const leadControl=document.getElementById('personalTaskLead');
+ let manualLead=false;
+ function leadLabel(value){
+  return value%60===0?'За '+value/60+' ч':'За '+value+' мин';
+ }
+ function setLead(value){
+  value=Number(value);
+  if(!leadControl)return;
+  if(!Number.isInteger(value)||value< -1||value>1440)value=0;
+  leadControl.querySelectorAll('[data-smart-lead]').forEach(option=>{if(Number(option.value)!==value)option.remove()});
+  if(![...leadControl.options].some(option=>Number(option.value)===value)){
+   const option=new Option(leadLabel(value),String(value));option.dataset.smartLead='';leadControl.append(option);
+  }
+  leadControl.value=String(value);
+ }
+ function updateSchedule(visible){
+  if(!schedule)return;
+  schedule.hidden=!visible;
+  const hasDay=Boolean(date.value),hasTime=Boolean(timeInput?.value);
+  if(repeatControl)repeatControl.disabled=!hasDay;
+  if(leadControl)leadControl.disabled=!hasDay||!hasTime;
+  scheduleNotice.hidden=!hasDay||!hasTime||!Number(leadControl?.value);
+  scheduleWhen.hidden=hasDay&&hasTime;
+  scheduleWhen.textContent=hasDay?'Указать время для напоминания':'Указать дату для повтора';
+ }
+ scheduleWhen?.addEventListener('click',()=>openQuickWheel(date.value?'time':'date'));
+ leadControl?.addEventListener('change',()=>{manualLead=true;updateSmartPreview()});
  function updateSmartPreview(){
   if(!smartPreview||!smartDetails)return;
   refreshOneField();
@@ -537,13 +568,14 @@
   const recognized=Boolean((typeof readPhrase==='function'&&readPhrase(raw))||date.value||timeInput?.value||proposedPlan()?.items?.length>1||extraFields().some(field=>field.value.trim())||Boolean(window.SEYVEO_TASK_PLACES?.extract?.(raw))||/(?:встреч|встрет|свидан|переговор|совещан|пообед|поужин)/iu.test(raw));
   // Show structured cards only when Sayvi has something useful to extract.
   // A plain phrase remains a simple input; manual details are then available.
-  smartPreview.hidden=empty||!recognized;
+  smartPreview.hidden=empty;
   dialog.classList.toggle('sv-task-needs-manual',!empty&&!recognized);
   smartPreview.classList.toggle('is-empty',empty);
   smartDetails.replaceChildren();
-  if(empty||!recognized)return;
+  if(empty||!recognized){updateSchedule(!empty);return;}
   const drafts=empty?[]:draftsForSave();
   const multi=drafts.length>1;
+  updateSchedule(!multi);
   const displayed=drafts.length?drafts:[{title:effectiveTitle(),category:selectedCategory(),entryType:selectedType(),tone:'orange'}];
   const category=displayed[0].category,kind=displayed[0].entryType;
   smartPreview.classList.toggle('is-work',category==='work');
@@ -605,11 +637,10 @@
   if(plan?.fromLocalAI)meta.append(createText('category','Сэйви уточнила · проверь'));
   if(batchNeedsReview())smartDetails.append(createText('notice','Больше 12 дел за один раз. Сохрани часть списка отдельно, чтобы ничего не потерять.'));
   const lead=plan?.leadMinutes||0;
-  if(lead)meta.append(createText('lead',`За ${lead===60?'1 час':lead+' мин.'} до начала`));
+  if(multi&&lead)meta.append(createText('lead',leadLabel(lead)));
   const priority=document.getElementById('personalTaskPriority')?.value;
   if(priority&&priority!=='none')meta.append(createText('priority',({low:'Без спешки',medium:'Важно',high:'Срочно'})[priority]||'Приоритет'));
-  const repeatControl=document.getElementById('personalTaskRepeat'),repeat=repeatControl?.value;
-  if(repeat&&repeat!=='none')meta.append(createText('repeat',({daily:'Каждый день',weekly:'Каждую неделю',monthly:'Каждый месяц',yearly:'Каждый год'})[repeat]||'Повтор'));
+  const repeat=repeatControl?.value;
   if(meta.childElementCount)smartDetails.append(meta);
   const hint=repeatHint?.(raw);
   if(!multi&&!isEditing()&&date.value&&repeatControl&&['monthly','yearly'].includes(hint)&&(repeat==='none'||repeat===hint)){
@@ -629,7 +660,7 @@
    });
    box.append(button);smartDetails.append(box);
   }
-  if(lead)smartDetails.append(createText('notice','Напоминание появится, когда SEYVEO открыто. При закрытом приложении доставка пока не гарантируется.'));
+  if(multi&&lead)smartDetails.append(createText('notice','Напоминание появится в открытом SEYVEO.'));
   if(timeInput?.value&&!date.value)smartDetails.append(createText('notice','Укажи дату для напоминания по времени.'));
  }
  function applyPhrase(){
@@ -648,6 +679,7 @@
   if(priority&&!manualPriority&&(!isEditing()||signals.priority!=='none'))priority.value=signals.priority;
   const repeat=document.getElementById('personalTaskRepeat');
   if(repeat&&!manualRepeat&&(!isEditing()||signals.repeat!=='none'))repeat.value=signals.repeat;
+  if(!manualLead&&!isEditing())setLead(combined?.leadMinutes||parsed?.leadMinutes||0);
   if(!isEditing()&&signals.repeat==='yearly'&&/(?:день|дня)\s+рожден(?:ия|ие)/iu.test(title.value)){
    const event=form.querySelector('input[name="personalTaskType"][value="event"]');
    if(event)event.checked=true;
@@ -663,9 +695,9 @@
   if(!calendarPopover?.hidden&&!calendarPopover.contains(event.target)&&!calendarButton?.contains(event.target)&&event.target!==calendarShade)setCalendarOpen(false);
  },true);
  dialog.addEventListener('cancel',event=>{
-  if(quickDateOpen){event.preventDefault();closeQuickWheel();return}
-  if(!calendarPopover?.hidden){event.preventDefault();setCalendarOpen(false)}
- });
+  if(quickDateOpen){event.preventDefault();event.stopImmediatePropagation();closeQuickWheel();return}
+  if(!calendarPopover?.hidden){event.preventDefault();event.stopImmediatePropagation();setCalendarOpen(false)}
+ },{capture:true});
  date.addEventListener('change',event=>{if(event.isTrusted)manualDate=true;if(manualDate)syncDatePhrase(date.value);updateSmartPreview();});
  timeInput?.addEventListener('change',event=>{if(event.isTrusted)manualTime=true;if(manualTime)syncTimePhrase(timeInput.value);updateSmartPreview();});
  document.getElementById('personalTaskPriority')?.addEventListener('change',event=>{if(event.isTrusted)manualPriority=true;updateSmartPreview();});
@@ -741,7 +773,7 @@
  }
  const observer=new MutationObserver(()=>{
   if(!dialog.open)return;
-  manualDate=false;manualTime=false;manualPriority=false;manualRepeat=false;quickDateOpen=false;
+  manualDate=false;manualTime=false;manualPriority=false;manualRepeat=false;manualLead=false;quickDateOpen=false;
   setCalendarOpen(false);closeQuickWheel(false);
   queueKeyboardPosition();
   date.dispatchEvent(new Event('change',{bubbles:true}));
@@ -752,6 +784,7 @@
  window.addEventListener('seyveo:task-place-updated',()=>{if(dialog.open)updateSmartPreview()});
  dialog.addEventListener('sv-task-editor-sync',()=>{sync();updateSmartPreview();sizePhrase()});
  dialog.addEventListener('close',()=>{
+  manualLead=false;setLead(0);
   if(recognition){try{recognition.stop()}catch{}recognition=null;voiceButton?.setAttribute('aria-pressed','false')}
   setCalendarOpen(false);
   if(keyboardFrame){cancelAnimationFrame(keyboardFrame);keyboardFrame=0}
@@ -767,5 +800,5 @@
   categoryOverrides.clear();categorySource='';
   form.scrollTop=0;
  });
- window.SEYVEO_TASK_SCREEN=Object.freeze({version:11,sync,titleForSave:()=>window.SEYVEO_TASK_PLACE_EDITOR?.compactTitle?.(effectiveTitle(),true)||effectiveTitle(),draftsForSave,needsReview:batchNeedsReview});
+ window.SEYVEO_TASK_SCREEN=Object.freeze({version:12,sync,setLead,titleForSave:()=>window.SEYVEO_TASK_PLACE_EDITOR?.compactTitle?.(effectiveTitle(),true)||effectiveTitle(),draftsForSave,needsReview:batchNeedsReview});
 })();

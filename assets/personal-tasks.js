@@ -59,6 +59,7 @@ function clearTaskError(){if(!notice)return;notice.textContent='';notice.hidden=
 const KEY='seyveo-personal-tasks-v1',MAX=150;
 let pendingSourceNoteId='',justCompletedTaskId='',editingTaskId='';
 let taskEditorSavedOnExit=false;
+function svTaskLead(value){const n=Number(value);return Number.isInteger(n)&&n>=-1&&n<=1440?n:0;}
 function safeNoteId(value){return typeof value==='string'&&value.length>0&&value.length<=128?value:'';}
 function creatorOf(item){
  return item?.createdBy==='sayvi'||item?.source==='sayvi'?'sayvi':item?.createdBy==='user'?'user':'';
@@ -88,7 +89,7 @@ function read(){
   {name:item.attachment.name.slice(0,130),type:String(item.attachment.type||'').slice(0,110),size:item.attachment.size}:null,
  place:window.SEYVEO_TASK_PLACES?.cleanPlace?.(item.place)||null,
  travel:window.SEYVEO_TASK_TRAVEL_CORE?.clean?.(item.travel)||null,
- remindBefore:[15,30,60].includes(item.remindBefore)?item.remindBefore:0,
+ remindBefore:svTaskLead(item.remindBefore),
  showOnHome:item.showOnHome!==false,
  repeat:['none','daily','weekly','monthly','yearly'].includes(item.repeat)?item.repeat:'none',
  ...(Number.isInteger(item.repeatAnchor)&&item.repeatAnchor>=1&&item.repeatAnchor<=31?{repeatAnchor:item.repeatAnchor}:{}),
@@ -1542,6 +1543,7 @@ async function put(e){
   if(nextRepeat==='monthly'&&(record.repeat!==nextRepeat||!record.repeatAnchor||previousDue!==record.due))record.repeatAnchor=Number(record.due.slice(8,10))||undefined;
   if(nextRepeat!=='monthly')delete record.repeatAnchor;
   record.repeat=nextRepeat;
+  record.remindBefore=record.due&&record.time?svTaskLead($('personalTaskLead')?.value):0;
   record.priority=$('personalTaskPriority')?.value||'none';
   record.showOnHome=homeVisibilityForSave();
   record.category=form.querySelector('input[name="personalTaskCategory"]:checked')?.value==='work'?'work':'personal';
@@ -1559,7 +1561,7 @@ async function put(e){
  const drafts=multiple?planned:[{
   title,category:form.querySelector('input[name="personalTaskCategory"]:checked')?.value==='work'?'work':'personal',
   entryType:form.querySelector('input[name="personalTaskType"]:checked')?.value==='event'?'event':'task',
-  remindBefore:Array.isArray(planned)&&planned[0]?.remindBefore||0
+  remindBefore:svTaskLead($('personalTaskLead')?.value)
  }];
  if(window.SEYVEO_TASK_SCREEN?.needsReview?.()||drafts.length>12){$('personalTaskStatus').textContent='В сообщении больше 12 дел. Раздели список на части, чтобы ничего не потерялось.';return}
  if(drafts.some(draft=>!draft.title?.trim())){$('personalTaskStatus').textContent='Проверь названия дел перед сохранением.';return}
@@ -1580,7 +1582,7 @@ async function put(e){
    entryType:draft.entryType==='event'?'event':'task',
    place:multiple&&draft.entryType!=='event'?null:suggestedPlace,
    travel:(!multiple||draft.entryType==='event')?(window.SEYVEO_TASK_TRAVEL_EDITOR?.forSave?.()||null):null,
-   remindBefore:[15,30,60].includes(draft.remindBefore)?draft.remindBefore:0,
+   remindBefore:(multiple?draft.date&&draft.time:common.due&&common.time)?svTaskLead(draft.remindBefore):0,
    ...(pendingSourceNoteId?{sourceNoteId:pendingSourceNoteId}:{})};
  });
  // A repeated handoff from the same note must not silently duplicate a task.
@@ -1859,6 +1861,7 @@ window.addEventListener('seyveo:home-task-edit',event=>{
  if($('personalTaskNotes'))$('personalTaskNotes').value=task.notes||'';
  if($('personalTaskURL'))$('personalTaskURL').value=task.url||'';
  if($('personalTaskRepeat'))$('personalTaskRepeat').value=task.repeat||'none';
+ window.SEYVEO_TASK_SCREEN?.setLead?.(task.remindBefore);
  if($('personalTaskPriority'))$('personalTaskPriority').value=task.priority||'none';
  if($('personalTaskShowOnHome'))$('personalTaskShowOnHome').checked=task.showOnHome===undefined?true:task.showOnHome===true;
  if($('personalTaskTime'))$('personalTaskTime').value=task.time||'';
