@@ -123,11 +123,10 @@ screen.classList.add('sv-search-compact');
 // Retain the keyboard/screen-reader close action without a permanent header.
 screen.prepend(closeButton);
 const compactBottom=screen.querySelector('.sv-search-bottom');
-const jadeBrand=document.createElement('p'),jadeHead=document.createElement('header'),jadeTitle=document.createElement('h2'),jadeFooter=document.createElement('div');
-jadeBrand.className='sv-jade-brand';jadeBrand.textContent='SEYVEO';jadeBrand.setAttribute('aria-hidden','true');
+const jadeHead=document.createElement('header'),jadeTitle=document.createElement('h2'),jadeFooter=document.createElement('div');
 jadeHead.className='sv-jade-head';jadeTitle.textContent='Поиск';jadeHead.append(jadeTitle);
 jadeFooter.className='sv-jade-footer';
-screen.prepend(jadeBrand,jadeHead);screen.append(jadeFooter);
+screen.prepend(jadeHead);screen.append(jadeFooter);
 const jadeVoiceLabel=document.createElement('span');
 jadeVoiceLabel.className='sv-jade-voice-label';jadeVoiceLabel.textContent='Спросить Сэйви';
 const jadeVoiceGlyph=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -136,7 +135,7 @@ jadeVoiceGlyph.innerHTML='<path fill="none" stroke="currentColor" stroke-width="
 searchVoice?.append(jadeVoiceGlyph,jadeVoiceLabel);
 function setJade(on){
  screen.classList.toggle('sv-search-jade',on);screen.classList.toggle('sv-search-compact',!on);
- jadeBrand.hidden=jadeHead.hidden=jadeFooter.hidden=jadeVoiceGlyph.hidden=jadeVoiceLabel.hidden=!on;
+ jadeHead.hidden=jadeFooter.hidden=jadeVoiceGlyph.hidden=jadeVoiceLabel.hidden=!on;
  if(on){
   jadeHead.prepend(closeButton);
   if(compactBottom&&resultPanel)resultPanel.before(compactBottom);

@@ -3,10 +3,10 @@ html:root[data-theme] body #svGlobalSearch.sv-search-jade:not([hidden]){
  --search-ink:#18362f;--search-muted:#536963;--search-jade:#176958;--search-rule:#a7c3ba68;
  --search-face:radial-gradient(ellipse at 48% 39%,#f8fbfa 0%,transparent 73%),linear-gradient(155deg,#e7efed,#edf6f3 72%,#dcefeb);
  position:fixed!important;inset:var(--sv-search-visible-top,0px) 0 auto!important;z-index:1400!important;
- display:grid!important;grid-template-rows:auto auto auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
+ display:grid!important;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
  box-sizing:border-box;width:100%!important;height:var(--sv-search-visible-height,100dvh)!important;
  min-width:0!important;min-height:0!important;max-height:none!important;
- padding:calc(env(safe-area-inset-top,0px) + clamp(13px,3.8vh,30px)) max(max(21px,env(safe-area-inset-right,0px)),calc((100% - 500px)/2)) calc(env(safe-area-inset-bottom,0px) + 10px) max(max(21px,env(safe-area-inset-left,0px)),calc((100% - 500px)/2))!important;
+ padding:calc(env(safe-area-inset-top,0px) + clamp(7px,1.3vh,14px)) max(max(21px,env(safe-area-inset-right,0px)),calc((100% - 500px)/2)) calc(env(safe-area-inset-bottom,0px) + 10px) max(max(21px,env(safe-area-inset-left,0px)),calc((100% - 500px)/2))!important;
  margin:0!important;gap:0!important;border:0!important;border-radius:0!important;transform:none!important;
  overflow:hidden!important;isolation:isolate;
  background:var(--search-face)!important;color:var(--search-ink)!important;
@@ -22,14 +22,10 @@ html:root[data-theme="dark"] body #svGlobalSearch.sv-search-jade:not([hidden]){
 html:root[data-theme] body #svGlobalSearch.sv-search-jade[data-task-search]{
  position:absolute!important;top:0!important;height:min(100%,var(--sv-search-visible-height,100dvh))!important;
 }
-#svGlobalSearch .sv-jade-brand[hidden],#svGlobalSearch .sv-jade-head[hidden],#svGlobalSearch .sv-jade-voice-glyph[hidden]{display:none!important}
-#svGlobalSearch.sv-search-jade .sv-jade-brand{
- grid-row:1;justify-self:center;align-self:start;margin:0 0 clamp(12px,4.4vh,40px);
- font:650 13px/1.2 system-ui;letter-spacing:.42em;
-}
+#svGlobalSearch .sv-jade-head[hidden],#svGlobalSearch .sv-jade-voice-glyph[hidden]{display:none!important}
 #svGlobalSearch.sv-search-jade .sv-jade-head{
- grid-row:2;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;
- min-height:44px;margin:0 0 clamp(8px,2.4vh,22px);
+ grid-row:1;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;
+ min-height:44px;margin:0 0 clamp(5px,1.15vh,12px);
 }
 #svGlobalSearch.sv-search-jade .sv-jade-head h2{
  grid-column:2;margin:0;text-align:center;color:inherit;font:650 clamp(25px,6vw,32px)/1.12 system-ui;letter-spacing:-.02em;
@@ -42,7 +38,7 @@ html:root body #svGlobalSearch.sv-search-jade .sv-jade-head #svGlobalSearchClose
 #svGlobalSearch.sv-search-jade .sv-jade-head #svGlobalSearchClose svg{width:24px;height:24px}
 #svGlobalSearch.sv-search-jade .sv-search-bottom{display:contents!important}
 html:root[data-theme] body #svGlobalSearch.sv-search-jade #svSearchEntry#svSearchEntry{
- grid-row:3;display:grid!important;grid-template-columns:34px minmax(0,1fr) 44px;gap:7px;align-items:center;
+ grid-row:2;display:grid!important;grid-template-columns:34px minmax(0,1fr) 44px;gap:7px;align-items:center;
  width:100%!important;height:auto!important;min-height:49px!important;max-height:none!important;box-sizing:border-box;
  margin:0!important;padding:0!important;border:0!important;border-bottom:1px solid var(--search-rule)!important;border-radius:0!important;
  position:relative!important;inset:auto!important;transform:none!important;
@@ -60,7 +56,7 @@ html:root body #svGlobalSearch.sv-search-jade #svSearchEntry > #svGlobalSearchCl
  flex:none;transform:none!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--search-muted)!important;
 }
 html:root body #svGlobalSearch.sv-search-jade .sv-search-results-panel{
- grid-row:4;display:flex!important;flex-direction:column;min-height:0!important;height:auto!important;max-height:none!important;
+ grid-row:3;display:flex!important;flex-direction:column;min-height:0!important;height:auto!important;max-height:none!important;
  background:none!important;box-shadow:none!important;border:0!important;padding:0!important;overflow:hidden;
 }
 #svGlobalSearch.sv-search-jade .sv-search-chrome{display:none!important}
@@ -85,7 +81,7 @@ html:root body #svGlobalSearch.sv-search-jade :is(.sv-search-result-symbol,.sv-s
 html:root body #svGlobalSearch.sv-search-jade .sv-search-result-copy strong{font:590 16px/1.26 system-ui!important}
 html:root body #svGlobalSearch.sv-search-jade .sv-search-result-copy small{font:450 13px/1.25 system-ui!important}
 html:root body #svGlobalSearch.sv-search-jade :is(button,a):focus-visible{outline:2px solid var(--search-jade)!important;outline-offset:-2px!important}
-#svGlobalSearch.sv-search-jade .sv-jade-footer{grid-row:5;display:grid;place-items:center;align-content:center;min-height:0}
+#svGlobalSearch.sv-search-jade .sv-jade-footer{grid-row:4;display:grid;place-items:center;align-content:center;min-height:0}
 #svGlobalSearch.sv-search-jade .sv-jade-footer:empty{display:none}
 html:root[data-theme][data-theme] body #svGlobalSearch.sv-search-jade #svGlobalSearchVoice#svGlobalSearchVoice:not([hidden]){
  display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;
@@ -98,8 +94,8 @@ html:root body #svGlobalSearch.sv-search-jade #svGlobalSearchVoice > svg:not(.sv
 #svGlobalSearch.sv-search-jade #svGlobalSearchVoice[aria-pressed="true"] .sv-jade-voice-glyph{animation:svJadeListening .85s ease-in-out infinite alternate}
 @keyframes svJadeListening{to{transform:scaleY(.7)}}
 #svGlobalSearch.sv-search-jade #svGlobalSearchVoiceStatus{position:static!important;color:var(--search-muted)!important;text-align:center;margin:2px!important}
-#svGlobalSearch.sv-search-jade.sv-search-keyboard :is(.sv-jade-brand,.sv-jade-footer){display:none!important}
-#svGlobalSearch.sv-search-jade.sv-search-keyboard{grid-template-rows:0 auto auto minmax(0,1fr) 0}
+#svGlobalSearch.sv-search-jade.sv-search-keyboard .sv-jade-footer{display:none!important}
+#svGlobalSearch.sv-search-jade.sv-search-keyboard{grid-template-rows:auto auto minmax(0,1fr) 0}
 #svGlobalSearch.sv-search-jade.sv-search-keyboard .sv-jade-head{margin-bottom:3px}
 @media(prefers-reduced-motion:reduce){
  #svGlobalSearch.sv-search-jade #svGlobalSearchVoice[aria-pressed="true"] .sv-jade-voice-glyph{animation:none}
