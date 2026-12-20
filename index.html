@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261220-weather-jade-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261221-digital-steel-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261221-weather-steel-v1">
 <script id="sv-dock-startup-guard">(()=>{const root=document.documentElement;root.classList.add('sv-dock-startup');const finish=()=>{requestAnimationFrame(()=>requestAnimationFrame(()=>{root.classList.add('sv-dock-startup-reveal');root.classList.remove('sv-dock-startup');requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('sv-dock-startup-reveal')))}))};if(document.readyState==='complete')finish();else window.addEventListener('load',finish,{once:true});})();</script>
 <style id="sv-dock-startup-style">@layer svDockStartupGuard{
 html.sv-dock-startup body #svAppDock,html.sv-dock-startup body #svAppDock *,html.sv-dock-startup body #svAppDock::before,html.sv-dock-startup body #svAppDock::after{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
@@ -223,11 +223,6 @@ html.sv-work-first-paint[data-sv-work-entry="true"] body #homePage{
 }
 </style>
 <script>
-// Keep the saved graphite key so an existing choice follows the new signature theme.
-// Reuse the graphite controls, with the signature steel finish sampled from Digital Hi-Fi.
-function seyveoPalette(resolved){
-  return resolved==='light'?'white':resolved==='graphite'?'graphite':resolved==='sapphire'?'sapphire':resolved==='plum'?'plum':'emerald';
-}
 // Home, weather and the player can each use a different surface from the app palette.
 function syncSeyveoSystemBars(){
   const root=document.documentElement;
@@ -236,16 +231,14 @@ function syncSeyveoSystemBars(){
   const {theme,palette,s30Scene,s30PlayerTheme}=root.dataset;
   const android=root.hasAttribute('data-sv-android-system-bars');
   const light=android?meta.dataset.androidLight:'#f9fafb';
-  const darkSapphire=root.hasAttribute('data-sv-dark-sapphire');
-  const signatureEdge='#191e24';
-  let color=theme==='light'?light:darkSapphire?signatureEdge:palette==='sapphire'?'#101724':palette==='plum'?'#1c1b1a':'#111917';
+  let color=theme==='light'?light:palette==='graphite'?'#11161b':palette==='sapphire'?'#101724':palette==='plum'?'#1c1b1a':'#111917';
   if(android){
     const home=root.classList.contains('s30-home');
     const player=(home&&s30Scene==='song')||root.classList.contains('sv-music-player-open');
     if(!root.classList.contains('sv-global-search-open')){
       if(player)color=s30PlayerTheme==='light'?'#ffffff':'#083332';
-      else if(home)color=s30Scene==='night'?'#041925':darkSapphire&&s30Scene==='hello'?signatureEdge:light;
-      else if(root.classList.contains('s30-world')&&theme==='dark')color=darkSapphire?signatureEdge:'#053537';
+      else if(home)color=s30Scene==='night'?'#191e24':light;
+      else if(root.classList.contains('s30-world')&&theme==='dark')color='#053537';
     }
     if(root.style.getPropertyValue('--s30-edge-color')!==color)root.style.setProperty('--s30-edge-color',color);
   }
@@ -267,8 +260,7 @@ function syncSeyveoSystemBars(){
   const resolved=choice==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'graphite':'light'):choice;
   const isLight=resolved==='light';
   document.documentElement.dataset.theme=isLight?'light':'dark';
-  root.dataset.palette=seyveoPalette(resolved);
-  root.toggleAttribute('data-sv-dark-sapphire',resolved==='graphite');
+  document.documentElement.dataset.palette=isLight?'white':resolved==='graphite'?'graphite':resolved==='sapphire'?'sapphire':resolved==='plum'?'plum':'emerald';
   syncSeyveoSystemBars();
   if(android){
     // Only watch scene inputs. Never observe the style or meta attributes we write.
@@ -293,30 +285,8 @@ setTimeout(()=>{
 :root[data-theme=light]{color-scheme:light;--bg:#f9fafb;--card:#ffffff;--card2:#eff3f5;--text:#111214;--secondary:#36383D;--line:#d5e1e1;--glass:#315f57;--shadow:#698b8126;--soft-line:#285a4c22;--seyveo-emerald:#386d5b;--seyveo-emerald-deep:#345d50;--seyveo-velvet:#e9eef2;--seyveo-metal-peak:#ffffff;--seyveo-metal-mid:#819e95;--seyveo-specular:rgba(255,255,255,.70);--seyveo-hdr-outline:rgba(47,105,87,.15);--seyveo-hdr-active:rgba(64,148,121,.10);--seyveo-hdr-stage:radial-gradient(ellipse 100% 52% at 50% 0%,rgba(255,255,255,.95),transparent 78%),radial-gradient(ellipse 105% 58% at 55% 100%,rgba(160,188,199,.085),transparent 80%);--seyveo-hdr-glint:rgba(255,255,255,.96)}
 /* SEYVEO Black Velvet palettes. The existing emerald defaults above remain intact.
    Change color tokens only; the original orb, animation and card geometry are shared. */
+:root[data-theme=dark][data-palette=graphite]{--bg:#11161b;--card:#1b2329;--card2:#232d35;--text:#ffffff;--secondary:#d9dde1;--line:#3b4c55;--glass:#ecf3f5;--shadow:#0008;--soft-line:#b9ced02c;--seyveo-emerald:#b0cbd1;--seyveo-emerald-deep:#4f737d;--seyveo-velvet:#182228;--seyveo-metal-peak:#ffffff;--seyveo-metal-mid:#bdccd3;--seyveo-specular:rgba(241,248,250,.052);--seyveo-hdr-outline:rgba(177,203,212,.22);--seyveo-hdr-active:rgba(166,190,200,.105);--seyveo-hdr-stage:radial-gradient(ellipse 100% 52% at 50% 0%,rgba(222,240,251,.062),transparent 78%),radial-gradient(ellipse 105% 58% at 55% 100%,rgba(121,161,184,.033),transparent 80%);--seyveo-hdr-glint:rgba(242,250,255,.118)}
 :root[data-theme=dark][data-palette=sapphire]{--bg:#101724;--card:#19243a;--card2:#222f47;--text:#ffffff;--secondary:#d9dde1;--line:#40547a;--glass:#edf2ff;--shadow:#030816aa;--soft-line:#b4c9f12b;--seyveo-emerald:#b2c8ff;--seyveo-emerald-deep:#45649a;--seyveo-velvet:#172238;--seyveo-metal-peak:#ffffff;--seyveo-metal-mid:#c1cff0;--seyveo-specular:rgba(238,245,255,.065);--seyveo-hdr-outline:rgba(174,201,255,.23);--seyveo-hdr-active:rgba(128,162,236,.12);--seyveo-hdr-stage:radial-gradient(ellipse 100% 52% at 50% 0%,rgba(217,232,255,.073),transparent 78%),radial-gradient(ellipse 105% 58% at 55% 100%,rgba(100,146,242,.038),transparent 80%);--seyveo-hdr-glint:rgba(240,245,255,.125)}
-:root[data-theme=dark][data-palette=graphite][data-sv-dark-sapphire]{
- /* The Digital Hi-Fi Graphite face: mid, base and edge in their original values. */
- --sv-signature-sapphire:radial-gradient(ellipse at 50% 39%,#252d34 0%,#191e24 45%,#101418 85%);
- --bg:#191e24;--card:#252d34;--card2:#34424a;--line:#3c4b50;--glass:#e5eeec;--shadow:#101418b8;--soft-line:#939fa73b;
- --seyveo-velvet:#1d252b;--seyveo-emerald:#b9d8d1;--seyveo-emerald-deep:#4d7773;--seyveo-metal-mid:#939fa7;
- --sv-life-viewport-gradient:var(--sv-signature-sapphire);
- --sv-ui-sheet:rgba(37,45,52,.91);--sv-ui-sheet-border:#939fa733;
- --sv-velvet-panel:#252d34;--sv-velvet-panel-quiet:#1c2429;--sv-air-home-surface:#252d34;--sv-air-dock:#252d34;
- --sv-air-control:#34424a;--sv-air-selected:#3c4b50;
-}
-@media (forced-colors:none){
- :root[data-theme=dark][data-palette=graphite][data-sv-dark-sapphire]{
-  --sv-frost-header:#252d34;--sv-frost-dock:#252d34;--sv-frost-menu:#282f35;
-  --sv-frost-line:#3c4b50;--sv-menu-text:#e5eeec;
- }
-}
-@media (forced-colors:none) and (prefers-reduced-transparency:no-preference){
- @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
-  :root[data-theme=dark][data-palette=graphite][data-sv-dark-sapphire]{
-   --sv-frost-header:rgba(37,45,52,.78);--sv-frost-dock:rgba(37,45,52,.76);--sv-frost-menu:rgba(40,47,53,.86);
-  }
- }
-}
 
 :root[data-theme=dark][data-palette=plum]{
  /* Reference: Connections / Black Velvet — warm graphite, not brown */
@@ -603,10 +573,10 @@ dialog p{font-size:var(--type-body);color:var(--secondary);white-space:pre-line;
 .manage-theme-choice .manage-text strong{font-size:15px;font-weight:570}
 .manage-theme-swatch{width:36px;height:36px;flex:none;box-sizing:border-box;border-radius:50%;overflow:hidden;border:1px solid rgba(173,181,194,.24);box-shadow:none;background-clip:padding-box}
 /* Auto: a simple clean 50/50 charcoal and porcelain circle, without a ring. */
-.manage-theme-swatch-auto{background:linear-gradient(90deg,#191e24 0%,#191e24 50%,#f0f2f5 50%,#f0f2f5 100%);box-shadow:none}
+.manage-theme-swatch-auto{background:linear-gradient(90deg,#151a22 0%,#151a22 50%,#f0f2f5 50%,#f0f2f5 100%);box-shadow:none}
 #manageThemeScreen .manage-theme-choice .manage-theme-swatch.manage-theme-swatch-auto{border:0;box-shadow:none}
 .manage-theme-swatch-dark{background:linear-gradient(145deg,#4c7566 0%,#203c31 48%,#0d1915 100%)}
-.manage-theme-swatch-graphite{background:linear-gradient(145deg,#65727b,#191e24)}
+.manage-theme-swatch-graphite{background:linear-gradient(145deg,#687885 0%,#28353f 48%,#10161a 100%)}
 .manage-theme-swatch-sapphire{background:linear-gradient(145deg,#6685bd 0%,#26385a 48%,#101626 100%)}
 .manage-theme-swatch-plum{background:linear-gradient(155deg,#766a5d 0%,#3e3832 46%,#1c1b1a 100%)}
 .manage-theme-swatch-light{background:linear-gradient(145deg,#ffffff 0%,#f1f3f6 55%,#e3e8ee 100%)}
@@ -2587,16 +2557,16 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
 </div></details></div></div></section></div></div>
 </div><section id="manageThemeScreen" class="manage-theme-screen" hidden aria-labelledby="manageThemeTitle">
 <header class="manage-theme-head sv-continuity-titlebar"><button type="button" id="manageThemeBack" class="manage-theme-back" aria-label="Вернуться в управление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg><span class="manage-theme-back-copy">Управление</span></button><h2 id="manageThemeTitle" tabindex="-1">Тема</h2><span class="sv-continuity-space" aria-hidden="true"></span></header>
-<p class="manage-theme-intro">Все темы — с фирменным HDR-эффектом SEYVEO: мягкие блики и глубина. Auto выбирает «Тёмный сапфир» или White Velvet по настройке телефона.</p>
+<p class="manage-theme-intro">Все темы — с фирменным HDR-эффектом SEYVEO: мягкие блики и глубина. Auto выбирает Classic Graphite или White Velvet по настройке телефона.</p>
 <div class="manage-theme-list" role="group" aria-label="Тема приложения">
-<button type="button" data-theme-choice="auto" class="manage-theme-choice" aria-pressed="false"><span class="manage-theme-swatch manage-theme-swatch-auto" aria-hidden="true"></span><span class="manage-text"><strong>Auto</strong><small>HDR · по системе: Тёмный сапфир / White Velvet</small></span><span class="manage-theme-check" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m4.4 10.2 3.6 3.6 7.6-7.6"/></svg></span></button>
-<button type="button" data-theme-choice="graphite" class="manage-theme-choice" aria-pressed="true"><span class="manage-theme-swatch manage-theme-swatch-graphite" aria-hidden="true"></span><span class="manage-text"><strong>Тёмный сапфир</strong><small>HDR · фирменная тёмная тема</small></span><span class="manage-theme-check" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m4.4 10.2 3.6 3.6 7.6-7.6"/></svg></span></button>
+<button type="button" data-theme-choice="auto" class="manage-theme-choice" aria-pressed="false"><span class="manage-theme-swatch manage-theme-swatch-auto" aria-hidden="true"></span><span class="manage-text"><strong>Auto</strong><small>HDR · по системе: Graphite / White</small></span><span class="manage-theme-check" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m4.4 10.2 3.6 3.6 7.6-7.6"/></svg></span></button>
+<button type="button" data-theme-choice="graphite" class="manage-theme-choice" aria-pressed="true"><span class="manage-theme-swatch manage-theme-swatch-graphite" aria-hidden="true"></span><span class="manage-text"><strong>Classic Graphite</strong><small>HDR · фирменная тёмная тема</small></span><span class="manage-theme-check" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m4.4 10.2 3.6 3.6 7.6-7.6"/></svg></span></button>
 <button type="button" data-theme-choice="light" class="manage-theme-choice" aria-pressed="false"><span class="manage-theme-swatch manage-theme-swatch-light" aria-hidden="true"></span><span class="manage-text"><strong>White Velvet</strong><small>HDR · жемчужно-белая тема</small></span><span class="manage-theme-check" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m4.4 10.2 3.6 3.6 7.6-7.6"/></svg></span></button>
 <button type="button" data-theme-choice="dark" class="manage-theme-choice" aria-pressed="false"><span class="manage-theme-swatch manage-theme-swatch-dark" aria-hidden="true"></span><span class="manage-text"><strong>Emerald Royale</strong><small>HDR · глубокий изумруд</small></span><span class="manage-theme-check" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m4.4 10.2 3.6 3.6 7.6-7.6"/></svg></span></button>
 <button type="button" data-theme-choice="sapphire" class="manage-theme-choice" aria-pressed="false"><span class="manage-theme-swatch manage-theme-swatch-sapphire" aria-hidden="true"></span><span class="manage-text"><strong>Midnight Sapphire</strong><small>HDR · холодный сапфировый свет</small></span><span class="manage-theme-check" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m4.4 10.2 3.6 3.6 7.6-7.6"/></svg></span></button>
 <button type="button" data-theme-choice="plum" class="manage-theme-choice" aria-pressed="false"><span class="manage-theme-swatch manage-theme-swatch-plum" aria-hidden="true"></span><span class="manage-text"><strong>Copper Dune</strong><small>HDR · тёмный графит с медным отливом</small></span><span class="manage-theme-check" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="m4.4 10.2 3.6 3.6 7.6-7.6"/></svg></span></button>
 </div>
-<p id="manageThemeNote" class="manage-theme-note" aria-live="polite">Выбрана тема «Тёмный сапфир».</p>
+<p id="manageThemeNote" class="manage-theme-note" aria-live="polite">Выбран Classic Graphite.</p>
 <section id="seyveoTextSizeSettings" class="sv-type-section" aria-labelledby="seyveoTextSizeTitle">
  <h3 id="seyveoTextSizeTitle">Размер текста</h3>
  <p>SEYVEO настроен для комфортного чтения. Можно сделать текст ещё крупнее — во всём приложении.</p>
@@ -4128,13 +4098,12 @@ document.querySelectorAll('dialog > button.seyveo-dialog-close').forEach(button=
 const state={theme:'light',history:[]};
 const systemThemeQuery=window.matchMedia('(prefers-color-scheme: dark)');
 const THEME_VALUES=['auto','graphite','light','dark','sapphire','plum'];
-const THEME_LABELS={graphite:'Тёмный сапфир',light:'White Velvet',dark:'Emerald Royale',sapphire:'Midnight Sapphire',plum:'Copper Dune'};
+const THEME_LABELS={graphite:'Classic Graphite',light:'White Velvet',dark:'Emerald Royale',sapphire:'Midnight Sapphire',plum:'Copper Dune'};
 const effectiveTheme=()=>state.theme==='auto'?(systemThemeQuery.matches?'graphite':'light'):state.theme;
 function applyTheme(){
   const resolved=effectiveTheme(),isLight=resolved==='light';
   const contrast=isLight?'light':'dark';
-  const palette=seyveoPalette(resolved);
-  document.documentElement.toggleAttribute('data-sv-dark-sapphire',resolved==='graphite');
+  const palette=isLight?'white':resolved==='graphite'?'graphite':resolved==='sapphire'?'sapphire':resolved==='plum'?'plum':'emerald';
   if(document.documentElement.dataset.theme!==contrast)document.documentElement.dataset.theme=contrast;
   if(document.documentElement.dataset.palette!==palette)document.documentElement.dataset.palette=palette;
   syncSeyveoSystemBars();
@@ -4143,8 +4112,7 @@ function applyTheme(){
     button.setAttribute('aria-pressed',String(button.dataset.themeChoice===state.theme));
   });
   const note=$('manageThemeNote');
-  if(note)note.textContent=state.theme==='auto'?'Auto · сейчас '+THEME_LABELS[resolved]:
-    state.theme==='graphite'?'Выбрана тема «Тёмный сапфир».':'Выбран '+THEME_LABELS[state.theme]+'.';
+  if(note)note.textContent=state.theme==='auto'?'Auto · сейчас '+THEME_LABELS[resolved]: 'Выбран '+THEME_LABELS[state.theme]+'.';
   const summary=$('manageThemeSummary');
   if(summary)summary.textContent=state.theme==='auto'?'Auto':THEME_LABELS[state.theme];
 }

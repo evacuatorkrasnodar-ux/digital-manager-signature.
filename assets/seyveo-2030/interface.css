@@ -19,8 +19,9 @@ html.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"]),html.s30[data
  --wash30:radial-gradient(ellipse at 50% 46%,#13514f 0%,#073d3e 55%,#032c30 100%);
  --shade30:0 10px 24px -8px #001c2090,inset 0 1px 0 #7bad9c59;--seam30:#bcf9e52e;
 }
+/* Digital Hi-Fi steel belongs to the clock-controlled weather scene only. */
 html.s30-home[data-s30-scene=night]{
- --wash30:radial-gradient(ellipse at 51% 39%,#162d59 0%,#0b1c3e 41%,#050e24 79%);
+ --wash30:radial-gradient(ellipse at 51% 39%,#252d34 0%,#191e24 45%,#101418 85%);
  --silk-opacity:.09;
 }
 html.s30-home[data-s30-scene=song]{--wash30:radial-gradient(ellipse at 50% 43%,#225a54,#093b38 57%,#063531)}
@@ -755,19 +756,6 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
    linear-gradient(to bottom,#eaf2ef 0%,#e3f1ee 21%,#daeeea 39%,#d4eee9 56%,#e5f3ef 75%,#eaf2ef 100%);
   --silk-opacity:.69;
  }
- /* The app's signature dark choice, separate from the night weather and player. */
- html.s30-home[data-sv-dark-sapphire][data-s30-scene=hello],html.s30-world[data-sv-dark-sapphire]{
-  --wash30:var(--sv-signature-sapphire);--ink30:#e8f0ee;--text30:#e5eeec;--leaf30:#a0d4c7;
-  --pearl30:#252d34;--seam30:#939fa73b;--silk-opacity:.13;
- }
- html.s30-home[data-sv-dark-sapphire][data-s30-scene=hello] #homePage{
-  --wash30:var(--sv-signature-sapphire);--silk-opacity:.16;
- }
- html.s30-home[data-sv-dark-sapphire][data-s30-scene=hello] #orbCluster .s30-art::after{
-  background:
-   radial-gradient(ellipse 29% 21% at 50% 49%,#080b0de6,#0b0f1288 40%,transparent),
-   radial-gradient(ellipse 49% 42% at 50% 55%,#0f1418ba,#161d215e 54%,transparent);
- }
  /* A short reflection masked to the original relief, below all content. */
  .s30-relief-light{display:none}
  html.s30-home[data-s30-scene=hello] #homePage>.s30-relief-light{
@@ -1102,7 +1090,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
    radial-gradient(ellipse 24% 18% at 50% 43%,#02091cbf,#08142e79 46%,transparent),
    radial-gradient(ellipse 15% 10% at 34% 45%,#77cdb562,#42948838 38%,transparent),
    radial-gradient(ellipse 18% 12% at 67% 46%,#fed69a74,#c5814b39 35%,transparent),
-   radial-gradient(ellipse 47% 42% at 50% 55%,#18346283,#11244945 53%,transparent);
+   radial-gradient(ellipse 47% 42% at 50% 55%,#303b4483,#202a3145 53%,transparent);
  }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-city-target{
   width:min(71vw,calc(var(--room30)*.31))!important
