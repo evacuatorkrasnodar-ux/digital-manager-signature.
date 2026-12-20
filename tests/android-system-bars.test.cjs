@@ -61,10 +61,11 @@ test('standalone launch keeps system controls and matches the Android startup su
 
 test('night weather, search and Home restore the right edge after a theme change',()=>{
   const app=launch({theme:'auto',systemDark:true});
-  assert.equal(app.meta.content,'#11161b');
+  assert.equal(app.meta.content,'#08132b');
+  assert.equal(app.data.palette,'sapphire');
   app.classes.add('s30-home');
   app.data.s30Scene='hello';app.change();
-  assert.equal(app.edge,manifest.theme_color);
+  assert.equal(app.edge,'#08132b');
   app.data.s30Scene='night';app.change();
   assert.equal(app.edge,'#041925');
   app.apply('sapphire');
@@ -83,6 +84,19 @@ test('night weather, search and Home restore the right edge after a theme change
   const before=app.writes;
   app.change();app.events.pageshow();
   assert.equal(app.writes,before);
+});
+
+test('stored graphite becomes signature sapphire, distinct from Midnight and White Velvet',()=>{
+  const app=launch({theme:'graphite'});
+  assert.equal(app.meta.content,'#08132b');
+  assert.equal(app.data.palette,'sapphire');
+  assert.match(html,/data-theme-choice="graphite"[^>]*>.*?<strong>Тёмный сапфир<\/strong>/);
+  assert.match(html,/data-theme-choice="sapphire"[^>]*>.*?<strong>Midnight Sapphire<\/strong>/);
+  app.classes.add('s30-home');app.data.s30Scene='hello';app.change();
+  assert.equal(app.edge,'#08132b');
+  app.apply('sapphire');assert.equal(app.edge,manifest.theme_color);
+  app.apply('light');assert.equal(app.edge,manifest.theme_color);
+  app.apply('auto');assert.equal(app.data.palette,'white');
 });
 
 test('player appearance overrides only the visible player and returns to the saved palette',()=>{
