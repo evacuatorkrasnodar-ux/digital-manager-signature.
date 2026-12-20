@@ -121,16 +121,18 @@
  const reliefLight=make(home,'span','s30-relief-light');
  reliefLight.setAttribute('aria-hidden','true');
  const reduceReliefMotion=matchMedia('(prefers-reduced-motion: reduce)');
- let reliefPass;
+ // Opt-in preview only: the regular home still responds solely to speech.
+ let reliefPreview=new URLSearchParams(location.search).get('reliefPreview')==='1';
+ let reliefPass,reliefPreviewTimer=0;
  function playReliefLight(){
   if(reduceReliefMotion.matches||document.hidden||typeof reliefLight.animate!=='function')return;
   reliefPass?.cancel();
   reliefPass=reliefLight.animate([
    {backgroundPosition:'center -14%',opacity:0},
-   {backgroundPosition:'center 11%',opacity:.92,offset:.24},
-   {backgroundPosition:'center 72%',opacity:.92,offset:.81},
+   {backgroundPosition:'center 11%',opacity:1,offset:.24},
+   {backgroundPosition:'center 72%',opacity:1,offset:.81},
    {backgroundPosition:'center 91%',opacity:0}
-  ],{id:'s30-relief-light',duration:2200,easing:'ease-in-out',iterations:1});
+  ],{id:'s30-relief-light',duration:2500,easing:'ease-in-out',iterations:1});
  }
  const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-cover"></span>');
  art.setAttribute('aria-hidden','true');
@@ -399,8 +401,20 @@
    else delete root.dataset.s30Voice;
   }
   const next=song?'song':!weatherOpen?'hello':isNight()?'night':'day';
-  if(!active||next!=='hello')reliefPass?.cancel();
-  else if(speechStarted)playReliefLight();
+  if(!active||next!=='hello'){
+   reliefPass?.cancel();
+   clearTimeout(reliefPreviewTimer);reliefPreviewTimer=0;
+  }else{
+   if(speechStarted)playReliefLight();
+   if(reliefPreview&&!reliefPreviewTimer&&!document.hidden&&!root.classList.contains('sv-cinema-boot')){
+    reliefPreviewTimer=setTimeout(()=>{
+     reliefPreviewTimer=0;
+     if(document.hidden||!root.matches('.s30-home[data-s30-scene=hello]:not(.sv-cinema-boot)'))return;
+     reliefPreview=false;
+     playReliefLight();
+    },1800);
+   }
+  }
   navNote.toggleAttribute('data-playing',!!playing);
   root.toggleAttribute('data-s30-dock-playing',!!playing);
   playerShortcut.toggleAttribute('data-playing',!!playing);
