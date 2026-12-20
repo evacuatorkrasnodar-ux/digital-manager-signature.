@@ -42,27 +42,6 @@
  white-space:nowrap;
  color:inherit;
 }
-/* An optical separator, not an animated or independent network badge. */
-#homePage .sv-sayvi-home-online .sv-home-status-bead{
- display:inline-block;
- width:clamp(5px,.46em,7px);
- height:clamp(5px,.46em,7px);
- margin-inline:0 .49em;
- vertical-align:.2em;
- border-radius:50%;
- background:radial-gradient(circle at 34% 26%,#b5ebd7 1%,#5fbc9e 23%,#1d7f63 52%,#06513e 85%,#073d31);
- box-shadow:0 .65px 1.15px rgba(11,63,48,.3);
-}
-:root[data-theme="dark"] #homePage .sv-sayvi-home-online .sv-home-status-bead{
- background:radial-gradient(circle at 32% 26%,#d1fff0 1%,#78d2b3 22%,#359376 55%,#17634e 87%);
- box-shadow:0 .65px 1.15px rgba(0,17,13,.4);
-}
-#homePage .sv-home-status-light-pass .sv-home-status-bead{visibility:hidden}
-@media (forced-colors:active){
- #homePage .sv-sayvi-home-online .sv-home-status-bead{
-  background:CanvasText;box-shadow:none;forced-color-adjust:none;
- }
-}
 :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online .sv-home-status-light-pass{
  position:absolute;
  inset:0;

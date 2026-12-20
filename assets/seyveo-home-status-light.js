@@ -51,16 +51,6 @@
   line.classList.add('sv-home-status-light-running');
   lightTimer=setTimeout(()=>line.classList.remove('sv-home-status-light-running'),1850);
  }
- function renderStatus(target,key){
-  const caption=words[key];
-  if(key!=='online'){target.textContent=caption;return;}
-  const split=caption.indexOf(' ')+1;
-  const bead=document.createElement('span');
-  bead.className='sv-home-status-bead';
-  bead.setAttribute('aria-hidden','true');
-  // Keep the readable status text and mirror its spacing in the shine layer.
-  target.replaceChildren(caption.slice(0,split),bead,caption.slice(split));
- }
  function refresh({onEntry=false}={}){
   const actualPhase=voiceStage==='playing'?'speaking':
    voiceStage==='preparing'||window.SEYVEO_LOCAL_PENDING?'thinking':
@@ -70,8 +60,8 @@
   const next=navigator.onLine===false?'offline':actualPhase;
   if(next!==state){
    state=next;
-   renderStatus(base,state);
-   renderStatus(light,state);
+   base.textContent=words[state];
+   light.textContent=words[state];
    line.dataset.svSayviState=state;
    // Disconnection is a state change, not a decorative opportunity.
    if(state!=='offline')passLight(true);
