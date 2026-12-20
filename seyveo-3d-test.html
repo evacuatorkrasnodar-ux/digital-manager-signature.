@@ -1277,7 +1277,7 @@ try {
   // Separate radiant glaze from the diffuse ceramic. Temper the diffuse
   // fill so the porcelain reads white next to the window, not self-lit.
   float porcelainField=smoothstep(.04,.90,abs(n.z));
-  coat*=vec3(1.012,1.,.975)*mix(.67,mix(.37,.45,upper),porcelainField);
+  coat*=vec3(1.017,1.005,.982)*mix(.70,mix(.405,.486,upper),porcelainField);
   // A small bevel return, fading with the actual light-facing lip.
   float shoulderLight=smoothstep(-.40,.63,dot(n,normalize(vec3(-.57,.22,.79))));
   float glazeLip=exp(-pow((inset-.024)/.010,2.))*rimFade;
@@ -1302,16 +1302,20 @@ try {
   windowAt=vec2(.982*windowAt.x-.189*windowAt.y,.189*windowAt.x+.982*windowAt.y);
   vec2 uv=windowAt/vec2(.475,.250);
   float rect=max(abs(uv.x),abs(uv.y));
-  float paneEdge=1.-smoothstep(.81,1.10,rect);
-  float upright=mix(.055,1.,smoothstep(.031,.085,abs(uv.x-.075)));
-  float crossbar=mix(.04,1.,smoothstep(.040,.138,abs(uv.y+.014)));
+  // Approximate the diffusion of the glazed surface with a feathered
+  // window silhouette and softened glazing bars, leaving the body white.
+  vec2 opening=abs(uv)-vec2(.82,.80);
+  float rounded=length(max(opening,0.0))+min(max(opening.x,opening.y),0.0);
+  float paneEdge=1.-smoothstep(-.125,.275,rounded);
+  float upright=mix(.28,1.,smoothstep(.020,.124,abs(uv.x-.075)));
+  float crossbar=mix(.23,1.,smoothstep(.027,.151,abs(uv.y+.014)));
   float glazing=paneEdge*upright*crossbar*smoothstep(.16,.42,windowFacing);
   float onFace=smoothstep(.025,.104,inset)*smoothstep(.15,.43,abs(n.z));
   // Lower the broad fill under the window just enough to separate the
   // panes without leaving a hard rectangle in the surrounding porcelain.
   float windowShoulder=exp(-dot(uv,uv)*.36)*smoothstep(.14,.46,windowFacing);
-  coat*=1.-.30*upper*onFace*windowShoulder;
-  coat+=vec3(1.,.996,.984)*svStudioPower*onFace*upper*(4.55*glazing+.19*exp(-rect*rect*.76));
+  coat*=1.-.22*upper*onFace*windowShoulder;
+  coat+=vec3(1.,.997,.989)*svStudioPower*onFace*upper*(3.92*glazing+.34*exp(-rect*rect*.76));
   // A wide, quiet bounce on the lower lobe, not a second window.
   vec2 bounceBox=(screen-vec2(-.44,-.38))/vec2(.29,.145);
   coat+=vec3(.88,.87,.84)*(1.-upper)*.32*exp(-dot(bounceBox,bounceBox))*onFace;
