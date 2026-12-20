@@ -1454,7 +1454,7 @@ html:root body dialog#personalTaskDialog.sv-task-editor-v3 .personal-task-sheet 
 
 /* Keep the title editable when the keyboard leaves little vertical space. */
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .personal-task-sheet.sv-task-keyboard-compact #personalTaskForm{
- margin-bottom:min(var(--sv-task-keyboard-inset,0px),max(0px,calc(100% - var(--sv-task-header-height,86px) - 48px)))!important;
+ margin-bottom:min(var(--sv-task-keyboard-inset,0px),max(0px,calc(100dvh - var(--sv-task-header-height,86px) - 48px)))!important;
 }
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .personal-task-sheet.sv-task-keyboard-compact > :is(.sv-new-task-camera,.sv-new-task-intro,#svNewTaskCameraMenu){
  visibility:hidden!important;pointer-events:none!important;
