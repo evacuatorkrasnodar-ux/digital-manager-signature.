@@ -748,9 +748,9 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  .s30-relief-light{display:none}
  html.s30-home[data-s30-scene=hello] #homePage>.s30-relief-light{
   display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;
-  -webkit-mask:url("home-relief-light.svg?v=2") center var(--s30-relief-y)/100% 100% no-repeat;
-  mask:url("home-relief-light.svg?v=2") center var(--s30-relief-y)/100% 100% no-repeat;
-  background:linear-gradient(to bottom,transparent 4%,#7eb9a470 25%,#8bc2accc 41%,#f8fffc 53%,#c4eadbd9 66%,#81bfa883 76%,transparent 100%) center -14%/100% 16% no-repeat;
+  -webkit-mask:url("home-relief-light.svg?v=pearl") center var(--s30-relief-y)/100% 100% no-repeat;
+  mask:url("home-relief-light.svg?v=pearl") center var(--s30-relief-y)/100% 100% no-repeat;
+  background:linear-gradient(to bottom,transparent 4%,#ededeb55 23%,#f7f6f2ba 39%,#fffdfa 51%,#f7f7f5a6 66%,#f2f2ef4d 80%,transparent 100%) center -14%/100% 16% no-repeat;
  }
  @media(prefers-reduced-motion:reduce){
   html.s30-home[data-s30-scene=hello] #homePage>.s30-relief-light{display:none}
