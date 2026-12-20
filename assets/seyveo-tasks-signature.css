@@ -293,7 +293,7 @@ html:root body:has(#svWorkShell[data-signature-agenda="true"]) > :is(#svAgendaCa
 #svAgendaFlatDock[hidden]{display:none!important}
 #svWorkShell[data-signature-agenda="true"] > #svAgendaFlatDock:not([hidden]){
  --agenda-dock-face:#e6f1ed;
- box-sizing:border-box;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+ box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
  place-items:center;order:20;flex:0 0 auto;align-self:stretch;
  min-height:calc(58px + env(safe-area-inset-bottom,0px));
  padding:4px max(14px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));
@@ -308,6 +308,12 @@ html:root[data-theme="dark"] #svWorkShell[data-signature-agenda="true"] > #svAge
  width:48px;height:46px;color:inherit;cursor:pointer;touch-action:manipulation;
  -webkit-tap-highlight-color:transparent;
 }
+#svAgendaFlatDock > [data-agenda-dock-action="cards"]{grid-column:1}
+#svAgendaFlatDock > [data-agenda-dock-action="calendars"]{grid-column:2}
+#svAgendaFlatDock > [data-agenda-dock-action="sayvi"]{grid-column:3}
+#svAgendaFlatDock > [data-agenda-dock-action="music"]{grid-column:4}
+#svAgendaFlatDock > [data-agenda-dock-action="search"]{grid-column:5}
+#svAgendaFlatDock > button > img{display:block;width:32px;height:32px;object-fit:contain;pointer-events:none}
 #svAgendaFlatDock > button:focus-visible{outline:2px solid currentColor;outline-offset:-3px;border-radius:6px}
 #svAgendaFlatDock > button:active{opacity:.6}
 #svAgendaFlatDock > button > svg{

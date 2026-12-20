@@ -707,32 +707,148 @@
  for(const selector of ['input[name="personalTaskType"]','input[name="personalTaskCategory"]','#svNewTaskListChoice']){
   form.querySelectorAll(selector).forEach(control=>control.addEventListener('change',updateSmartPreview));
  }
- /* Voice is strictly user-initiated. Browser recognition fills the same field;
-    it never commits a task or launches the global Sayvi conversation. */
- const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- let recognition=null;
- if(voiceButton){
-  if(!Recognition)voiceButton.addEventListener('click',()=>{
-   const status=document.getElementById('personalTaskStatus');
-   if(status)status.textContent='Для диктовки используй микрофон клавиатуры телефона.';
+ /* Sayvi dictation changes only the draft; the checkmark is still the writer. */
+ const voiceStatus=document.getElementById('svNewTaskVoiceStatus');
+ const musicButton=document.getElementById('svNewTaskMusic');
+ let recognition=null,voiceTimer=0,playerVisit=null;
+ function sayVoiceState(message,timeout=0){
+  clearTimeout(voiceTimer);
+  if(!voiceStatus)return;
+  voiceStatus.textContent=message;voiceStatus.hidden=!message;
+  if(timeout)voiceTimer=setTimeout(()=>sayVoiceState(''),timeout);
+ }
+ function stopVoice(){
+  const rec=recognition;recognition=null;
+  try{rec?.abort()}catch{}
+  voiceButton?.setAttribute('aria-pressed','false');
+  voiceButton?.setAttribute('aria-label','Сэйви: продиктовать дело');
+  sayVoiceState('');
+ }
+ function applyDictation(transcript,selection){
+  const before=title.value;
+  const replace=selection&&before===selection.text&&selection.start!==selection.end;
+  const next=replace
+   ?before.slice(0,selection.start)+transcript+before.slice(selection.end)
+   :[before.trim(),transcript].filter(Boolean).join(' ');
+  // Preserve the text already in the draft; announce when there is no room.
+  if(next.length>title.maxLength&&title.maxLength>0){
+   sayVoiceState('В деле больше нет места для текста.',4500);return;
+  }
+  title.value=next;
+  // A new spoken date or time wins over an older value in a saved task.
+  // Leave the field untouched when no corresponding detail was dictated.
+  const parsed=readPhrase?.(transcript);
+  const plan=window.SEYVEO_TASK_SMART_PLAN?.(transcript);
+  if((plan?.items?.length||0)<=1){
+   if(parsed?.date){manualDate=true;date.value=parsed.date;}
+   if(parsed?.time&&timeInput){manualTime=true;timeInput.value=parsed.time;}
+   const lead=plan?.leadMinutes||parsed?.leadMinutes;
+   if(lead){manualLead=true;setLead(lead);}
+   sync();
+  }
+  const signals=readSignals?.(transcript);
+  if(signals?.repeat&&signals.repeat!=='none'&&repeatControl){
+   manualRepeat=true;repeatControl.value=signals.repeat;
+  }
+  title.dispatchEvent(new Event('input',{bubbles:true}));
+  sayVoiceState('Добавлено в дело. Проверь и нажми галочку.',4500);
+ }
+ // Remember a selection before clicking Sayvi takes focus off the textarea.
+ let voiceSelection=null;
+ voiceButton?.addEventListener('pointerdown',()=>{
+  voiceSelection=document.activeElement===title?{text:title.value,start:title.selectionStart,end:title.selectionEnd}:null;
+ },{passive:true});
+ voiceButton?.addEventListener('click',()=>{
+  if(recognition){try{recognition.stop()}catch{stopVoice()}return;}
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition){
    title.focus({preventScroll:true});
-  });
-  else voiceButton.addEventListener('click',()=>{
-   if(recognition){try{recognition.stop()}catch{}return}
-   const rec=new Recognition();recognition=rec;rec.lang='ru-RU';
-   rec.interimResults=false;rec.maxAlternatives=1;
-   voiceButton.setAttribute('aria-pressed','true');
-   rec.onresult=event=>{
-    const transcript=String(event.results?.[0]?.[0]?.transcript||'').trim();
-    if(!transcript)return;
-    title.value=[title.value.trim(),transcript].filter(Boolean).join(' ').slice(0,500);
-    title.dispatchEvent(new Event('input',{bubbles:true}));
-   };
-   rec.onerror=()=>{const status=document.getElementById('personalTaskStatus');if(status)status.textContent='Не удалось распознать речь. Можно написать или использовать микрофон клавиатуры.'};
-   rec.onend=()=>{recognition=null;voiceButton.setAttribute('aria-pressed','false')};
-   try{rec.start()}catch{recognition=null;voiceButton.setAttribute('aria-pressed','false')}
+   sayVoiceState('В этом браузере можно диктовать через микрофон клавиатуры.',5000);
+   return;
+  }
+  closeQuickWheel(false);setCalendarOpen(false);title.blur();
+  const selection=voiceSelection;voiceSelection=null;
+  let rec;
+  try{rec=new Recognition()}catch{sayVoiceState('Диктовка недоступна.',4500);return;}
+  recognition=rec;rec.lang='ru-RU';rec.interimResults=false;rec.maxAlternatives=1;
+  let outcome=false;
+  voiceButton.setAttribute('aria-pressed','true');
+  voiceButton.setAttribute('aria-label','Сэйви: закончить диктовку');
+  sayVoiceState('Сэйви слушает…');
+  rec.onresult=event=>{
+   if(recognition!==rec||!dialog.open||outcome)return;
+   const transcript=String(event.results?.[0]?.[0]?.transcript||'').trim();
+   if(transcript){outcome=true;applyDictation(transcript,selection);}
+  };
+  rec.onerror=event=>{
+   if(recognition!==rec||!dialog.open||outcome)return;
+   outcome=true;
+   sayVoiceState(event.error==='not-allowed'||event.error==='service-not-allowed'
+    ?'Разреши доступ к микрофону или введи текст вручную.'
+    :'Сэйви не расслышала. Попробуй ещё раз.',4500);
+  };
+  rec.onend=()=>{
+   if(recognition!==rec)return;
+   recognition=null;voiceButton.setAttribute('aria-pressed','false');
+   voiceButton.setAttribute('aria-label','Сэйви: продиктовать дело');
+   if(!outcome)sayVoiceState('Не удалось записать речь. Можно попробовать ещё раз.',4500);
+  };
+  try{rec.start()}catch{stopVoice();sayVoiceState('Диктовка недоступна.',4500)}
+ });
+ const audio=document.getElementById('sayviMusicAudio');
+ function syncMusicButton(){
+  if(!musicButton)return;
+  const playing=window.SEYVEO_MUSIC?.state?.().playing||
+   Boolean(audio?.currentSrc&&!audio.paused&&!audio.ended&&!audio.error);
+  musicButton.hidden=!playing;
+ }
+ for(const event of ['play','playing','pause','ended','emptied','error'])audio?.addEventListener(event,syncMusicButton);
+ document.addEventListener('seyveo:music-state',syncMusicButton);
+ function restoreTaskAfterPlayer(){
+  const visit=playerVisit;if(!visit||visit.restoring)return;
+  visit.restoring=true;
+  // Route rendering, including its hashchange handlers, settles first.
+  requestAnimationFrame(()=>{
+   if(playerVisit!==visit)return;
+   playerVisit=null;
+   if(!dialog.open)dialog.showModal();
+   form.scrollTop=visit.scroll;
+   syncMusicButton();queueKeyboardPosition();
+   (musicButton&&!musicButton.hidden?musicButton:voiceButton)?.focus({preventScroll:true});
+   requestAnimationFrame(()=>{if(!playerVisit)delete dialog.dataset.svTaskPlayerPreview;});
   });
  }
+ // Treat the player as a visit, not as dismissing the task. Reuse the
+ // same live DOM and local draft so selected files and places survive.
+ dialog.addEventListener('close',event=>{
+  if(dialog.dataset.svTaskPlayerPreview==='suspending'){
+   event.stopImmediatePropagation();
+   dialog.dataset.svTaskPlayerPreview='away';
+   if(playerVisit?.returnRequested)restoreTaskAfterPlayer();
+  }
+ },{capture:true});
+ function requestPlayerReturn(){
+  if(!playerVisit)return;
+  if(dialog.dataset.svTaskPlayerPreview==='suspending')playerVisit.returnRequested=true;
+  else restoreTaskAfterPlayer();
+ }
+ window.addEventListener('seyveo:shared-player-return',requestPlayerReturn);
+ window.addEventListener('hashchange',()=>{
+  if(!playerVisit)return;
+  const route=location.hash||'#home';
+  if(route!=='#home'&&route!=='#sayvi-music')requestPlayerReturn();
+  else if(route===playerVisit.origin&&playerVisit.origin!=='#home')requestPlayerReturn();
+ });
+ musicButton?.addEventListener('click',()=>{
+  const player=window.SEYVEO_HOME_MUSIC_WHEEL;
+  if(playerVisit||!dialog.open||musicButton.hidden||!player?.open)return;
+  stopVoice();closeQuickWheel(false);setCalendarOpen(false);
+  playerVisit={origin:location.hash||'#home',scroll:form.scrollTop};
+  dialog.dataset.svTaskPlayerPreview='suspending';
+  dialog.close();
+  try{if(!player.open())requestPlayerReturn()}catch{requestPlayerReturn()}
+ });
+ syncMusicButton();
  date.addEventListener('change',sync);
  hasDate.addEventListener('change',()=>{
   manualDate=true;
@@ -775,6 +891,8 @@
  }
  const observer=new MutationObserver(()=>{
   if(!dialog.open)return;
+  if(dialog.dataset.svTaskPlayerPreview){syncMusicButton();return;}
+  syncMusicButton();
   manualDate=false;manualTime=false;manualPriority=false;manualRepeat=false;manualLead=false;quickDateOpen=false;
   setCalendarOpen(false);closeQuickWheel(false);
   queueKeyboardPosition();
@@ -787,7 +905,7 @@
  dialog.addEventListener('sv-task-editor-sync',()=>{sync();updateSmartPreview();sizePhrase()});
  dialog.addEventListener('close',()=>{
   manualLead=false;setLead(0);
-  if(recognition){try{recognition.stop()}catch{}recognition=null;voiceButton?.setAttribute('aria-pressed','false')}
+  stopVoice();
   setCalendarOpen(false);
   if(keyboardFrame){cancelAnimationFrame(keyboardFrame);keyboardFrame=0}
   lastKeyboardInset=-1;

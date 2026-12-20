@@ -115,6 +115,7 @@
   const dialog=$(dialogId),form=$(formId);
   if(!dialog||!form)return;
   function capture(){
+   if(dialog.dataset.svTaskPlayerPreview)return;
    if(dialog.open)serializers.set(dialog,formSignature(form));
    else serializers.delete(dialog);
   }

@@ -316,10 +316,13 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
  }
  function backFromSharedPlayer(){
   const target=playerOrigin;playerOrigin=null;awaitingHome=false;
-  if(!target||target.route==='#home')return toggleHomeMusic();
+  if(!target||target.route==='#home'){
+   const result=toggleHomeMusic();
+   window.dispatchEvent(new Event('seyveo:shared-player-return'));return result;
+  }
   radialRequested=false;radialDismissed=true;radialClose(true);
   restoreMusic=target.route==='#sayvi-music'&&target.view&&target.view!=='player'?target.view:null;
-  location.hash=target.route;return true;
+  location.hash=target.route;window.dispatchEvent(new Event('seyveo:shared-player-return'));return true;
  }
  document.addEventListener('seyveo:music-view',event=>{
   if(location.hash!=='#sayvi-music'||!event.detail?.view||!restoreMusic)return;

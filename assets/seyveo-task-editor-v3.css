@@ -2270,7 +2270,7 @@ html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-tas
  stroke:currentColor!important;
 }
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-new-task-flat-dock{
- box-sizing:border-box;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+ box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
  place-items:center;flex:none;width:100%;min-height:58px;
  --sv-task-dock-safe:max(0px,calc(env(safe-area-inset-bottom,0px) - var(--sv-task-keyboard-inset,0px)));
  margin:0 0 var(--sv-task-keyboard-inset,0px);
@@ -2278,25 +2278,47 @@ html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-new-task-flat-doc
  background:var(--sv-task-dock-face);color:var(--sv-task-dock-ink);
  border-top:1px solid var(--sv-task-dock-rule);
 }
-html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > :is(#svNewTaskCameraButton,#svNewTaskCalendarButton,#svNewTaskVoice):not([hidden]){
+html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > :is(#svNewTaskCameraButton,#svNewTaskCalendarButton,#svNewTaskVoice,#svNewTaskMusic):not([hidden]){
  display:grid!important;place-items:center!important;width:48px!important;height:46px!important;
  padding:0!important;margin:0!important;background:none!important;border:0!important;
  color:inherit!important;box-shadow:none!important;border-radius:0!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  cursor:pointer;touch-action:manipulation;
 }
-html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > :is(#svNewTaskCameraButton,#svNewTaskCalendarButton,#svNewTaskVoice):focus-visible{
+html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > :is(#svNewTaskCameraButton,#svNewTaskCalendarButton,#svNewTaskVoice,#svNewTaskMusic):focus-visible{
  outline:2px solid currentColor!important;outline-offset:-3px;border-radius:6px!important;
 }
-html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > :is(#svNewTaskCameraButton,#svNewTaskCalendarButton,#svNewTaskVoice):not([hidden]) svg{
+html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > :is(#svNewTaskCameraButton,#svNewTaskCalendarButton,#svNewTaskVoice,#svNewTaskMusic):not([hidden]) svg{
  width:24px!important;height:24px!important;stroke:currentColor!important;stroke-width:1.55!important;
 }
-html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > :is(#svNewTaskCameraButton,#svNewTaskCalendarButton,#svNewTaskVoice):is([aria-expanded="true"],[aria-pressed="true"]) svg{
+html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > :is(#svNewTaskCameraButton,#svNewTaskCalendarButton,#svNewTaskVoice,#svNewTaskMusic):is([aria-expanded="true"],[aria-pressed="true"]) svg{
  stroke-width:2.1!important;
 }
-html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > #svNewTaskVoice:not([hidden])[aria-pressed="true"]{
- color:#d6534a!important;
+#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskCameraButton{grid-column:1}
+#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskCalendarButton{grid-column:2}
+#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskVoice{grid-column:3}
+#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskMusic{grid-column:5}
+#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskMusic[hidden],
+#personalTaskDialog #svNewTaskVoiceStatus[hidden]{display:none!important}
+#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskVoice img{
+ display:block;width:32px;height:32px;object-fit:contain;pointer-events:none;
 }
+#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskVoice[aria-pressed="true"] img{
+ border-radius:50%;box-shadow:0 0 0 3px #36b99450,0 0 10px #36b99470;
+}
+#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskMusic svg{
+ fill:none!important;stroke:currentColor!important;stroke-width:2!important;
+ stroke-linecap:round;stroke-linejoin:round;
+}
+#personalTaskDialog #svNewTaskVoiceStatus{
+ position:absolute;z-index:18;left:50%;transform:translateX(-50%);
+ bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--sv-task-keyboard-inset,0px)));
+ max-width:calc(100% - 24px);width:max-content;margin:0;padding:7px 12px;
+ border:1px solid var(--sv-task-dock-rule);border-radius:16px;
+ background:var(--sv-task-dock-face);color:var(--sv-task-dock-ink);
+ font:530 13px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;
+}
+#personalTaskDialog .sv-task-keyboard-compact > #svNewTaskVoiceStatus{display:none!important}
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 #svNewTaskCameraMenu{
  bottom:calc(62px + max(env(safe-area-inset-bottom,0px),var(--sv-task-keyboard-inset,0px)))!important;
 }
