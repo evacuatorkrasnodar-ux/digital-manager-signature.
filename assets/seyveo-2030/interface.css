@@ -985,7 +985,35 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   transform:translate(-50%,-50%);mix-blend-mode:normal;opacity:1;animation:none;
   background:radial-gradient(ellipse,#0c493c52,transparent 71%);
  }
- /* Only Home uses rings. Night weather has diffuse reflected light. */
+ /* Separate forecast control; the reactive voice rings remain Home-only. */
+ .s30-time-dial{display:none!important}
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]):not(.sv-home-weather-preview) #orbCluster .s30-time-dial:not([hidden]){
+  display:block!important;position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);
+  width:min(calc(var(--s30-hero-side)*1.37),calc(100vw - 14px));aspect-ratio:1;pointer-events:none;
+  --time-gold:#90642a;--time-ticks:#a47b407d;--time-track:#aa814da1;
+ }
+ html.s30-home[data-s30-scene=night] #orbCluster .s30-time-dial{
+  --time-gold:#f5d894;--time-ticks:#dcb674a0;--time-track:#daba7cbd;
+ }
+ .s30-time-dial>svg{display:block;width:100%;height:100%;overflow:visible}
+ .s30-time-dial :is(.s30-time-track,.s30-time-tick,.s30-time-hit){fill:none;stroke-linecap:round}
+ .s30-time-track{stroke:var(--time-track);stroke-width:.35}
+ .s30-time-tick{stroke:var(--time-ticks);stroke-width:.23}
+ .s30-time-tick-major{stroke:var(--time-track);stroke-width:.38}
+ .s30-time-knob{fill:url(#sv-weather-time-gold);stroke:var(--time-gold);stroke-width:.33}
+ .s30-time-dial:focus-visible{outline:none}
+ .s30-time-dial:focus-visible .s30-time-knob{stroke-width:.85}
+ .s30-time-hit{stroke:transparent;stroke-width:17;pointer-events:stroke;touch-action:none;cursor:grab}
+ .s30-time-hit:active{cursor:grabbing}
+ html.s30-home #s30-clock[data-time-preview]{
+  position:relative!important;
+ }
+ html.s30-home #s30-clock[data-time-preview]::after{
+  content:attr(data-time-preview) " · ↺";display:block;position:absolute;left:0;right:0;bottom:calc(100% - 1px);text-align:right;
+  font:570 clamp(10px,2.7vw,13px)/1.1 var(--font30);letter-spacing:.015em;white-space:nowrap;color:#795120;
+ }
+ html.s30-home[data-s30-scene=night] #s30-clock[data-time-preview]::after{color:#f5d894}
+ /* Night weather has diffuse reflected light. */
  html.s30-home[data-s30-scene=night] #orbCluster .s30-art::after{
   top:95%;width:96%;height:19%;
   background:
