@@ -171,19 +171,35 @@
  }
  const cityButton=make(cluster,'button','s30-city-target');
  cityButton.setAttribute('aria-label','Подробный прогноз погоды');
- const arcStart=-132,arcSweep=252;
+ // "Now" sits on the upper right. Keep all 24 hours on the same clockwise arc.
+ const arcStart=-44,arcSweep=270;
  const arcPoint=(fraction,radius=41)=>{
   const angle=(arcStart+arcSweep*fraction)*Math.PI/180;
   return [50+radius*Math.cos(angle),50+radius*Math.sin(angle)];
  };
  const xy=(fraction,radius)=>arcPoint(fraction,radius).map(n=>n.toFixed(3)).join(' ');
- const arcPath='M'+xy(0)+' A41 41 0 1 1 '+xy(1);
+ const arcPath=xy(0)+' A41 41 0 1 1 '+xy(1);
+ const tick=(fraction,inner,outer)=>'M'+xy(fraction,inner)+' L'+xy(fraction,outer);
+ const accents=[-61,132].map(angle=>Array.from({length:7},(_,i)=>{
+  const major=i===0||i===6;
+  return tick((angle+i*2.15-arcStart)/arcSweep,major?40.1:40.7,major?42.4:41.7);
+ }).join(' ')).join(' ');
+ const hourMarks=Array.from({length:25},(_,i)=>tick(i/24,41.45,i%6===0?43.4:42.4)).join(' ');
  const timeDial=make(cluster,'div','s30-time-dial',
   '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
-  '<defs><radialGradient id="sv-weather-time-gold" cx="30%" cy="24%" r="80%"><stop stop-color="#fff5c9"/><stop offset=".35" stop-color="#efcd78"/><stop offset="1" stop-color="#9f6325"/></radialGradient></defs>'+
-  '<path class="s30-time-track" d="'+arcPath+'"/>'+Array.from({length:25},(_,i)=>
-   '<path class="s30-time-tick'+(i%6===0?' s30-time-tick-major':'')+'" d="M'+xy(i/24,42.2)+' L'+xy(i/24,i%6===0?44.5:43.5)+'"/>').join('')+
-  '<circle class="s30-time-knob" r="2.35"/><path class="s30-time-hit" d="'+arcPath+'"/></svg>');
+  '<defs>'+
+   '<radialGradient id="sv-weather-time-gold" cx="37%" cy="30%" r="72%">'+
+    '<stop stop-color="#fffef5"/><stop offset=".16" stop-color="#fff9d5"/><stop offset=".40" stop-color="#edc16a"/>'+
+    '<stop offset=".68" stop-color="#a26416"/><stop offset=".87" stop-color="#efc775"/><stop offset="1" stop-color="#926026"/>'+
+   '</radialGradient>'+
+   '<linearGradient id="sv-weather-time-rim" gradientUnits="userSpaceOnUse" x1="0" y1="9" x2="0" y2="91">'+
+    '<stop stop-opacity=".20"/><stop offset=".22" stop-opacity=".78"/><stop offset=".56" stop-opacity=".94"/>'+
+    '<stop offset=".86" stop-opacity=".60"/><stop offset="1" stop-opacity="0"/>'+
+   '</linearGradient>'+
+  '</defs>'+
+  '<path class="s30-time-track" d="M50 9 A41 41 0 0 1 '+arcPath+'"/>'+
+  '<path class="s30-time-accent" d="'+accents+'"/><path class="s30-time-hours" d="'+hourMarks+'"/>'+
+  '<circle class="s30-time-knob" r="1"/><path class="s30-time-hit" d="M'+arcPath+'"/></svg>');
  timeDial.hidden=true;
  timeDial.tabIndex=0;
  timeDial.setAttribute('role','slider');

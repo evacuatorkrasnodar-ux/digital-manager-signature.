@@ -74,15 +74,38 @@ test('missing forecast hours never inherit current weather or shift a selection 
 
 test('dragging without a feed still previews allowed plans and respects discreet mode',()=>{
  const app=launch();app.open();
- const finger={button:0,pointerId:1,isPrimary:true,clientX:150,clientY:27,preventDefault(){}};
+ // Start on the right, inside the active arc, then drag down to six o'clock.
+ const finger={button:0,pointerId:1,isPrimary:true,clientX:273,clientY:150,preventDefault(){}};
  app.timeHit.events.pointerdown(finger);
  const first=app.selected().ms;
- app.timeHit.events.pointermove({...finger,clientX:273,clientY:150});
- app.timeHit.events.pointerup({...finger,clientX:273,clientY:150});
+ app.timeHit.events.pointermove({...finger,clientX:150,clientY:273});
+ app.timeHit.events.pointerup({...finger,clientX:150,clientY:273});
  assert.ok(app.selected().ms>first);
  const selected=new Date(app.selected().ms);
  const date=[selected.getFullYear(),selected.getMonth()+1,selected.getDate()].join('-');
  app.plans=[{date,time:'23:55',title:'Private',privateBusy:true},{date,time:'23:59',title:'Call'}];
  app.refresh();assert.equal(app.line.title,'23:59 · Call');
  app.private=true;app.refresh();assert.equal(app.line.title,'Открыть календарь');
+});
+
+test('the upper-right bead and every hour align with the touch arc in both directions',()=>{
+ const app=launch();app.open();
+ const point=step=>{
+  const a=(-44+270*step/24)*Math.PI/180;
+  return {button:0,pointerId:7,isPrimary:true,preventDefault(){},
+   clientX:150+123*Math.cos(a),clientY:150+123*Math.sin(a)};
+ };
+ app.timeHit.events.pointerdown(point(0));
+ assert.equal(app.selected(),null);
+ for(let i=1;i<=24;i++){
+  app.timeHit.events.pointermove(point(i));
+  assert.equal(app.timeDial.attrs['aria-valuenow'],String(i));
+  assert.equal(app.selected().ms,Date.parse('2026-12-21T20:00:00Z')+i*3600000);
+ }
+ for(let i=23;i>=0;i--){
+  app.timeHit.events.pointermove(point(i));
+  assert.equal(app.timeDial.attrs['aria-valuenow'],String(i));
+ }
+ app.timeHit.events.pointerup(point(0));assert.equal(app.selected(),null);
+ app.timeHit.events.pointermove(point(5));assert.equal(app.selected(),null);
 });

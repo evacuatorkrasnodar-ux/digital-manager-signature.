@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="450" viewBox="41 -10 430 450" preserveAspectRatio="none">
+ <defs>
+  <filter id="feather" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+   <feGaussianBlur stdDeviation="3.2"/>
+  </filter>
+ </defs>
+ <!-- Coordinates follow the city atlas. Only the two porcelain faces
+      receive the Home material. The thin inner returns keep their local light. -->
+ <g fill="#fff" filter="url(#feather)">
+  <path d="M197 61 C209 39 246 18 287 15 C364 10 436 104 448 197
+           C426 152 355 135 306 117 C258 101 210 96 199 76 Q195 69 197 61Z"/>
+  <path d="M77 186 C72 238 122 281 185 302 C239 320 290 334 289 368
+           C287 394 255 411 221 413 C123 404 38 292 77 186Z"/>
+ </g>
+</svg>

@@ -778,6 +778,11 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   /* The city content grid puts its third-row midpoint 2% below Home's. */
   --s30-city-orb-offset:calc(var(--room30)*-.02);
  }
+ /* Leave clearance below the 44px forecast controls on short phones.
+    The two-column landscape layout sets its own size below. */
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]){
+  --s30-hero-side:min(65vw,calc(var(--room30)*.329),calc(var(--room30)*.40 - 52px));
+ }
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #homePage #stage #orbCluster .s30-art{
   width:var(--s30-hero-art);isolation:isolate;
  }
@@ -971,6 +976,15 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage #orbCluster{
   transform:translateY(var(--s30-city-orb-offset))!important;
  }
+ /* The two city masks measure about 382 by 405 atlas pixels. Correct their
+    portrait proportions without changing the stage or the Home canvas. */
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #orbCluster .s30-art{
+  transform:translate(-50%,-50%) scale(1.11,1.05);
+ }
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-top{
+  z-index:4;pointer-events:none;
+ }
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-top button{pointer-events:auto!important}
  /* The sprite has a second S printed behind the sphere. Mask that background
     so the continuous page relief shows through, and paint a separate shadow. */
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) .s30-art :is(.s30-day,.s30-night){
@@ -980,30 +994,50 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  /* The trimmed city silhouettes sit slightly above the atlas midpoint. */
  .s30-art .s30-day{--s30-city-mask:url("city-sphere-day-mask.svg");translate:-.10% 2.67%}
  .s30-art .s30-night{--s30-city-mask:url("city-sphere-night-mask.svg");translate:.78% 2.11%}
+ /* Register the actual Home porcelain pass with the 512 × 450 city atlas.
+    Its softbox reflection stays on the upper petal, clear of the skyline. */
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-art :is(.s30-day,.s30-night)::after{
+  content:"";position:absolute;pointer-events:none;
+  left:8%;top:-2.22%;width:84%;height:100%;opacity:.96;
+  background:url("sayvi-porcelain.webp?v=balanced-light-v6") center/100% 100% no-repeat;
+  -webkit-mask:url("city-porcelain-mask.svg") center/100% 100% no-repeat;
+  mask:url("city-porcelain-mask.svg") center/100% 100% no-repeat;
+ }
+ html.s30-home[data-s30-scene=night] .s30-art .s30-night::after{
+  left:7.25%;top:-1.6%;opacity:.72;
+ }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #orbCluster .s30-art::after{
   inset:auto;left:50%;top:92%;width:79%;height:13%;z-index:-1;
   transform:translate(-50%,-50%);mix-blend-mode:normal;opacity:1;animation:none;
-  background:radial-gradient(ellipse,#0c493c52,transparent 71%);
+  background:
+   radial-gradient(ellipse 29% 26% at 50% 30%,#04292270,transparent),
+   radial-gradient(ellipse 48% 49% at 48% 38%,#16786147,transparent);
  }
  /* Separate forecast control; the reactive voice rings remain Home-only. */
  .s30-time-dial{display:none!important}
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]):not(.sv-home-weather-preview) #orbCluster .s30-time-dial:not([hidden]){
   display:block!important;position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);
-  width:min(calc(var(--s30-hero-side)*1.37),calc(100vw - 14px));aspect-ratio:1;pointer-events:none;
-  --time-gold:#90642a;--time-ticks:#9a6e31b8;--time-track:#ad7c38c4;
+  width:calc(var(--s30-hero-side)*1.23);aspect-ratio:1;pointer-events:none;
+  --time-gold:#936523;--time-rim:#a37539;--time-opacity:.66;
  }
  html.s30-home[data-s30-scene=night] #orbCluster .s30-time-dial{
-  --time-gold:#f5d894;--time-ticks:#dcb674c2;--time-track:#e5c27bdb;
+  --time-gold:#f6dfa5;--time-rim:#f6d79e;--time-opacity:.72;
  }
  .s30-time-dial>svg{display:block!important;width:100%!important;height:100%!important;overflow:visible}
- .s30-time-dial :is(.s30-time-track,.s30-time-tick,.s30-time-hit){fill:none;stroke-linecap:round}
- .s30-time-track{stroke:var(--time-track);stroke-width:.43}
- .s30-time-tick{stroke:var(--time-ticks);stroke-width:.3}
- .s30-time-tick-major{stroke:var(--time-track);stroke-width:.46}
- .s30-time-knob{fill:url(#sv-weather-time-gold);stroke:var(--time-gold);stroke-width:.33}
+ .s30-time-dial path{fill:none;stroke-linecap:round}
+ .s30-time-dial #sv-weather-time-rim stop{stop-color:var(--time-rim)}
+ .s30-time-track{stroke:url(#sv-weather-time-rim);stroke-width:.17;opacity:var(--time-opacity)}
+ .s30-time-accent,.s30-time-hours{stroke:var(--time-rim);stroke-width:.13;opacity:.5}
+ .s30-time-hours{opacity:0}
+ .s30-time-knob{fill:url(#sv-weather-time-gold);stroke:var(--time-gold);stroke-width:.1}
+ /* Show the hourly marks only while selecting. Keep the invisible touch
+    target independent of the bead size, including on compact screens. */
+ .s30-time-dial:is(:active,:focus-visible) .s30-time-hours{opacity:.78}
+ .s30-time-dial:is(:active,:focus-visible) .s30-time-accent{opacity:0}
+ .s30-time-dial:is(:active,:focus-visible) .s30-time-track{opacity:1}
  .s30-time-dial:focus-visible{outline:none}
- .s30-time-dial:focus-visible .s30-time-knob{stroke-width:.85}
- .s30-time-hit{stroke:transparent;stroke-width:17;pointer-events:stroke;touch-action:none;cursor:grab}
+ .s30-time-dial:focus-visible .s30-time-knob{stroke-width:.5}
+ .s30-time-hit{stroke:transparent;vector-effect:non-scaling-stroke;stroke-width:44px;pointer-events:stroke;touch-action:none;cursor:grab}
  .s30-time-hit:active{cursor:grabbing}
  html.s30-home #s30-clock[data-time-preview]{
   position:relative!important;
@@ -1015,7 +1049,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home[data-s30-scene=night] #s30-clock[data-time-preview]::after{color:#f5d894}
  /* Night weather has diffuse reflected light. */
  html.s30-home[data-s30-scene=night] #orbCluster .s30-art::after{
-  top:95%;width:96%;height:19%;
+  top:90%;width:96%;height:13%;
   background:
    radial-gradient(ellipse 21% 15% at 33% 44%,#a6ffddbc 0%,#43d5a087 22%,#15a68f32 53%,transparent 100%),
    radial-gradient(ellipse 18% 21% at 64% 62%,#83ffd2a3 0%,#2cc4ad67 30%,#1c8b8424 62%,transparent 100%),
