@@ -1,0 +1,88 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'../assets/seyveo-2030/interface.js'),'utf8');
+function section(start,end){
+ const a=source.indexOf(start),b=source.indexOf(end,a);
+ assert.ok(a>=0 && b>a,start);
+ return source.slice(a,b);
+}
+
+// Exercise the production forecast, gesture handlers and agenda with a fixed clock.
+function launch(){
+ const node=()=>({dataset:{},attrs:{},events:{},focus(){},setPointerCapture(){},matches:()=>false,
+  setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},
+  toggleAttribute(k,v){this.attrs[k]=v},addEventListener(k,f){this.events[k]=f}});
+ const timeDial=node(),timeHit=node(),clock=node(),weather=node(),compactWeather=node();
+ const sky=node(),label={firstChild:{},lastChild:{}};
+ Object.assign(weather,{firstElementChild:sky,lastElementChild:label});
+ Object.assign(compactWeather,{firstElementChild:node(),children:[{},{}],lastElementChild:{}});
+ const parts={strong:{},span:{}},line={...node(),querySelector:key=>parts[key]};
+ const app={now:new Date('2026-12-21T20:43:00Z'),feed:null,requests:0,plans:[]};
+ const context={app,timeDial,timeHit,timeKnob:node(),clock,weather,compactWeather,cityButton:node(),line,sky,
+  timeFace:{getBoundingClientRect:()=>({width:300,height:300,top:0,left:0})},
+  window:{addEventListener(){},dispatchEvent(){},SEYVEO_CALENDAR_PICKER_DATA:{voiceSchedule:()=>app.plans},
+   SAYVI_WEATHER:{getStationData:()=>app.feed,refresh:()=>app.requests++}},
+  root:{classList:{contains:s=>s==='s30-home'},dataset:{}},document:{},Event,
+  svg:kind=>kind,setting:null,discreet:()=>app.private,read:()=>null,visibility:'enabled',
+  setTimeout:()=>1,clearTimeout(){},matchMedia:()=>({matches:true})};
+ vm.runInNewContext([
+  section('const arcStart=', 'const xy='),
+  section('let weatherOpen=', 'if(setting)setting.addEventListener'),
+  section('clock.onclick=','const status=home.querySelector'),
+  "function refresh(){date=iso(app.now);mode='day';forecast(app.now);agenda(app.now)}",
+  'Object.assign(app,{refresh,close:endWeather,selected:hourPreview})'
+ ].join('\n'),context);
+ return Object.assign(app,{open:compactWeather.onclick,clock,timeDial,timeHit,weather,sky,line,
+  key:key=>timeDial.events.keydown({key,preventDefault(){}})});
+}
+
+test('no station data still gives 24 hours, a refresh request and a working return to now',()=>{
+ const app=launch();app.open();
+ assert.equal(app.timeDial.hidden,false);
+ assert.equal(app.requests,1);
+ assert.equal(app.timeDial.attrs['aria-valuemax'],'24');
+ app.key('ArrowRight');
+ assert.equal(app.selected().key,'2026-12-22T00:00');
+ assert.equal(app.clock.textContent,'00:00');
+ assert.match(app.timeDial.attrs['aria-valuetext'],/Нет прогноза/);
+ assert.equal(app.sky.innerHTML,'');
+ app.key('End');
+ assert.equal(app.selected().key,'2026-12-22T23:00');
+ app.clock.onclick();assert.equal(app.selected(),null);
+ app.close();assert.equal(app.timeDial.hidden,true);
+});
+
+test('missing forecast hours never inherit current weather or shift a selection on refresh',()=>{
+ const app=launch();
+ app.feed={hourly:{time:['2026-12-21T23:00','2026-12-22T01:00'],temperature_2m:[14,8],weather_code:[3,0]}};
+ app.open();assert.equal(app.requests,0);
+ app.key('ArrowRight');assert.equal(app.weather.dataset.hourTemp,'');
+ assert.equal(app.weather.lastElementChild.lastChild.textContent,'Нет прогноза');
+ app.feed.hourly.time.push('2026-12-22T00:00');
+ app.feed.hourly.temperature_2m.push(0);app.feed.hourly.weather_code.push(3);
+ app.refresh();assert.equal(app.weather.dataset.hourTemp,'0');
+ assert.equal(app.clock.textContent,'00:00');
+ app.key('ArrowRight');assert.equal(app.weather.dataset.hourTemp,'8');
+ app.now=new Date('2026-12-21T21:05:00Z');app.refresh();
+ assert.equal(app.timeDial.attrs['aria-valuenow'],'1');
+ app.now=new Date('2026-12-21T22:01:00Z');app.refresh();
+ assert.equal(app.selected(),null);
+});
+
+test('dragging without a feed still previews allowed plans and respects discreet mode',()=>{
+ const app=launch();app.open();
+ const finger={button:0,pointerId:1,isPrimary:true,clientX:150,clientY:27,preventDefault(){}};
+ app.timeHit.events.pointerdown(finger);
+ const first=app.selected().ms;
+ app.timeHit.events.pointermove({...finger,clientX:273,clientY:150});
+ app.timeHit.events.pointerup({...finger,clientX:273,clientY:150});
+ assert.ok(app.selected().ms>first);
+ const selected=new Date(app.selected().ms);
+ const date=[selected.getFullYear(),selected.getMonth()+1,selected.getDate()].join('-');
+ app.plans=[{date,time:'23:55',title:'Private',privateBusy:true},{date,time:'23:59',title:'Call'}];
+ app.refresh();assert.equal(app.line.title,'23:59 · Call');
+ app.private=true;app.refresh();assert.equal(app.line.title,'Открыть календарь');
+});

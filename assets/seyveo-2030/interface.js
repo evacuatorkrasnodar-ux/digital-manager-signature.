@@ -183,11 +183,11 @@
   '<defs><radialGradient id="sv-weather-time-gold" cx="30%" cy="24%" r="80%"><stop stop-color="#fff5c9"/><stop offset=".35" stop-color="#efcd78"/><stop offset="1" stop-color="#9f6325"/></radialGradient></defs>'+
   '<path class="s30-time-track" d="'+arcPath+'"/>'+Array.from({length:25},(_,i)=>
    '<path class="s30-time-tick'+(i%6===0?' s30-time-tick-major':'')+'" d="M'+xy(i/24,42.2)+' L'+xy(i/24,i%6===0?44.5:43.5)+'"/>').join('')+
-  '<circle class="s30-time-knob" r="2"/><path class="s30-time-hit" d="'+arcPath+'"/></svg>');
+  '<circle class="s30-time-knob" r="2.35"/><path class="s30-time-hit" d="'+arcPath+'"/></svg>');
  timeDial.hidden=true;
  timeDial.tabIndex=0;
  timeDial.setAttribute('role','slider');
- timeDial.setAttribute('aria-label','Погода по часам');
+ timeDial.setAttribute('aria-label','Шкала времени, погода и дела на ближайшие сутки');
  timeDial.setAttribute('aria-valuemin','0');
  const timeFace=timeDial.firstElementChild,timeKnob=timeFace.querySelector('.s30-time-knob'),timeHit=timeFace.lastElementChild;
  const glow=make(cluster,'span','s30-glow','<i></i><i></i><i></i>');
@@ -257,22 +257,25 @@
  const hourLabel=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long'});
  const stationTime=key=>typeof key==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(key)?Date.parse(key+'+03:00'):NaN;
  const currentHourKey=parts=>[parts.year,parts.month,parts.day].join('-')+'T'+parts.hour+':00';
- function updateHourSlots(station,now){
+ function updateHourSlots(station,parts){
   const hourly=station?.hourly,daily=station?.daily;
-  const after=now.getTime(),until=after+24*60*60*1000;
-  const choices=[];
-  for(let i=0;i<(hourly?.time?.length||0);i++){
-   const key=hourly.time[i],ms=stationTime(key),temp=hourly.temperature_2m?.[i],code=hourly.weather_code?.[i];
-   if(!Number.isFinite(ms)||ms<=after||ms>until||!Number.isFinite(temp)||!Number.isFinite(code))continue;
+  // The dial is a clock first. Keep each tick fixed, including gaps in the feed.
+  // Advance station wall-clock labels independently of the phone's time zone.
+  const start=Date.parse(currentHourKey(parts)+'Z');
+  const byTime=new Map((hourly?.time||[]).map((key,i)=>[key,i]));
+  hourSlots=Array.from({length:24},(_,step)=>{
+   const key=new Date(start+(step+1)*3600000).toISOString().slice(0,16);
+   const ms=stationTime(key),i=byTime.get(key);
+   const temp=hourly?.temperature_2m?.[i],code=hourly?.weather_code?.[i];
+   const available=Number.isFinite(temp)&&Number.isFinite(code);
    const day=key.slice(0,10),time=key.slice(11,16),d=daily?.time?.indexOf(day)??-1;
    const rise=d>=0?stationTime(daily.sunrise?.[d]):NaN,set=d>=0?stationTime(daily.sunset?.[d]):NaN;
    const hour=Number(time.slice(0,2));
    const night=Number.isFinite(rise)&&Number.isFinite(set)?ms<rise||ms>=set:hour<6||hour>=22;
-   choices.push({key,ms,day,time,temp,code,night});
-  }
-  hourSlots=choices.sort((a,b)=>a.ms-b.ms);
+   return {key,ms,day,time,night,temp:available?temp:null,code:available?code:null};
+  });
   if(selectedHour&&!hourSlots.some(slot=>slot.key===selectedHour))selectedHour=null;
-  timeDial.hidden=!weatherOpen||!hourSlots.length;
+  timeDial.hidden=!weatherOpen;
  }
  function syncTimeDial(){
   const item=hourPreview(),index=item?hourSlots.indexOf(item)+1:0,max=hourSlots.length;
@@ -280,7 +283,7 @@
   timeKnob.setAttribute('cx',x.toFixed(3));timeKnob.setAttribute('cy',y.toFixed(3));
   timeDial.setAttribute('aria-valuemax',String(max));
   timeDial.setAttribute('aria-valuenow',String(index));
-  timeDial.setAttribute('aria-valuetext',item?hourLabel.format(item.ms)+', '+item.time+', '+displayTemp(item.temp):'Сейчас');
+  timeDial.setAttribute('aria-valuetext',item?hourLabel.format(item.ms)+', '+item.time+', '+(item.temp===null?'Нет прогноза':displayTemp(item.temp)):'Сейчас');
  }
  function selectTime(index){
   if(!weatherOpen||timeDial.hidden)return;
@@ -323,19 +326,20 @@
   const parts=Object.fromEntries(moscow.formatToParts(now).map(p=>[p.type,p.value]));
   stationDay=[parts.year,parts.month,parts.day].join('-');
   const day=source?.getForecast?.(stationDay),station=source?.getStationData?.(),hours=station?.hourly;
-  if(weatherOpen)updateHourSlots(station,now);
+  if(weatherOpen)updateHourSlots(station,parts);
   const i=hours?.time?.indexOf(currentHourKey(parts))??-1;
   const nowTemp=i>=0?hours?.temperature_2m?.[i]:null;
   const nowCode=(i>=0?hours?.weather_code?.[i]:null)??day?.code;
-  const preview=hourPreview(),temp=preview?.temp??nowTemp,code=preview?.code??nowCode;
+  const preview=hourPreview(),temp=preview?preview.temp:nowTemp,code=preview?preview.code:nowCode;
   const description=value=>!Number.isFinite(value)?'':value===0?'Ясно':value<=3?'Облачно':value<=48?'Туман':value<=67?'Дождь':value<=77?'Снег':value<=82?'Ливень':value<=86?'Снег':value>=95?'Гроза':'';
   const weatherText=(value,condition)=>Number.isFinite(value)?(displayTemp(value)+' '+description(condition)).trim():day?displayTemp(day.max)+' / '+displayTemp(day.min):'Прогноз';
-  const text=weatherText(temp,code);
+  const missing=preview&&temp===null;
+  const text=missing?'Нет прогноза':weatherText(temp,code);
   const city=source?.getLocation?.()?.name||'Погода';
   const sky=weather.firstElementChild, label=weather.lastElementChild;
   const detailed=code>3&&window.SEYVEO_WEATHER_BRIEF?.weatherGlyph;
-  const kind=detailed?String(code):code===0?(isNight()?'moon':'sun'):'cloud';
-  if(sky.dataset.icon!==kind){sky.innerHTML=detailed?detailed(code):svg(kind);sky.dataset.icon=kind}
+  const kind=missing?'unavailable':detailed?String(code):code===0?(isNight()?'moon':'sun'):'cloud';
+  if(sky.dataset.icon!==kind){sky.innerHTML=missing?'':detailed?detailed(code):svg(kind);sky.dataset.icon=kind}
   label.firstChild.textContent=city;label.lastChild.textContent=text;
   weather.dataset.hourTemp=Number.isFinite(temp)?String(temp):'';
   weather.dataset.hourCode=Number.isFinite(code)?String(code):'';
@@ -360,7 +364,7 @@
   weatherOpen=true;
   window.dispatchEvent(new Event('seyveo:home-forecast-shown'));
   refresh();
-  if(!hourSlots.length)window.SAYVI_WEATHER?.refresh?.();
+  if(hourSlots.every(slot=>slot.temp===null))window.SAYVI_WEATHER?.refresh?.();
   if(keyboard)back.focus({preventScroll:true});
  };
  weather.onclick=cityButton.onclick=()=>window.SEYVEO_WEATHER_PEEK?.open({anchor:weather,date:hourPreview()?.day||stationDay,origin:'home'});
