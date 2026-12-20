@@ -2422,3 +2422,55 @@ html:root body dialog#personalTaskDialog.sv-task-editor-v3 #personalTaskSave{
 html:root body dialog#personalTaskDialog.sv-task-editor-v3 .sv-place-heading .sv-place-suggestion-source{
  color:var(--sv-task-dock-ink,#176958)!important;
 }
+
+/* Task editor only: the existing mint surfaces, now frosted instead of flat. */
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open]{
+ --sv-task-top-inset:calc(4px + env(safe-area-inset-top,0px));
+ --sv-task-header-height:calc(var(--sv-task-top-inset) + 48px);
+ --sv-task-glass-header:var(--sv-frost-header,#edf5f2);
+ --sv-task-glass-dock:var(--sv-frost-dock,#e6f1ed);
+ --sv-task-glass-menu:var(--sv-frost-menu,#edf5f2);
+ --sv-task-glass-blur:var(--sv-frost-filter,none);
+ --sv-task-glass-line:var(--sv-frost-line,#bfd2cd);
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet{
+ --sv-task-glass-dock-safe:max(0px,calc(env(safe-area-inset-bottom,0px) - var(--sv-task-keyboard-inset,0px)));
+ --sv-task-glass-dock-height:max(58px,calc(55px + var(--sv-task-glass-dock-safe)));
+ position:relative!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet::before{content:none!important}
+/* The form scrolls under a single glass layer at each edge. */
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-header{
+ position:absolute!important;inset:0 0 auto!important;z-index:8!important;width:100%!important;
+ height:var(--sv-task-header-height)!important;min-height:var(--sv-task-header-height)!important;max-height:var(--sv-task-header-height)!important;
+ grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;
+ padding:var(--sv-task-top-inset) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))!important;
+ background:var(--sv-task-glass-header)!important;
+ -webkit-backdrop-filter:var(--sv-task-glass-blur)!important;backdrop-filter:var(--sv-task-glass-blur)!important;
+ border:0!important;border-bottom:1px solid var(--sv-task-glass-line)!important;pointer-events:none;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-header > button{pointer-events:auto}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > #personalTaskForm{
+ position:relative!important;z-index:1!important;
+ padding-top:calc(var(--sv-task-header-height) + 6px)!important;
+ scroll-padding-top:calc(var(--sv-task-header-height) + 6px)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet:not(.sv-task-keyboard-compact) > #personalTaskForm{
+ padding-bottom:calc(var(--sv-task-glass-dock-height) + 10px)!important;
+ scroll-padding-bottom:calc(var(--sv-task-glass-dock-height) + 10px)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock{
+ position:relative;z-index:6;
+ margin-top:calc(-1 * var(--sv-task-glass-dock-height));
+ background:var(--sv-task-glass-dock)!important;
+ -webkit-backdrop-filter:var(--sv-task-glass-blur)!important;backdrop-filter:var(--sv-task-glass-blur)!important;
+ border-top:1px solid var(--sv-task-glass-line);
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .sv-menu-select-popup{
+ --sv-menu-bg:var(--sv-task-glass-menu);
+ --sv-menu-blur:var(--sv-task-glass-blur);
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskCameraMenu{
+ background:var(--sv-task-glass-menu)!important;
+ -webkit-backdrop-filter:var(--sv-task-glass-blur)!important;backdrop-filter:var(--sv-task-glass-blur)!important;
+}

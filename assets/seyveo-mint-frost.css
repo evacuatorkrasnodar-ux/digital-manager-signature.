@@ -1,0 +1,106 @@
+/* SEYVEO navigation chrome. Paint shared surfaces, never change their layout.
+   Specific screens opt in here only if they don't already use the shared
+   header, menu or dock contracts. Keep reading canvases and controls crisp. */
+:root{
+ --sv-frost-header:#edf5f2;
+ --sv-frost-dock:#e6f1ed;
+ --sv-frost-menu:#edf5f2;
+ --sv-frost-line:#bfd2cd;
+ --sv-frost-filter:none;
+}
+:root[data-theme="dark"]{
+ --sv-frost-header:#142f2d;
+ --sv-frost-dock:#0b3737;
+ --sv-frost-menu:#173a36;
+ --sv-frost-line:#41665e;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ @media (prefers-reduced-transparency:no-preference){
+  :root{
+   --sv-frost-header:rgba(237,245,242,.70);
+   --sv-frost-dock:rgba(230,241,237,.64);
+   --sv-frost-menu:rgba(237,245,242,.77);
+   --sv-frost-filter:blur(16px) saturate(108%);
+  }
+  :root[data-theme="dark"]{
+   --sv-frost-header:rgba(20,47,45,.76);
+   --sv-frost-dock:rgba(11,55,55,.73);
+   --sv-frost-menu:rgba(23,58,54,.82);
+  }
+ }
+}
+@media (forced-colors:active){
+ :root,:root[data-theme="dark"]{
+  --sv-frost-header:Canvas;--sv-frost-dock:Canvas;--sv-frost-menu:Canvas;
+  --sv-frost-line:CanvasText;--sv-frost-filter:none;
+ }
+}
+@layer sv-mint-frost {
+ :root,:root[data-theme="light"],:root[data-theme="dark"]{
+  --sv-header-glass-face:var(--sv-frost-header)!important;
+  --sv-header-glass-filter:var(--sv-frost-filter)!important;
+  --sv-menu-reference-dark-bg:var(--sv-frost-menu)!important;
+  --sv-menu-bg:var(--sv-frost-menu)!important;
+  --sv-menu-blur:var(--sv-frost-filter)!important;
+  --sv-menu-border:1px solid var(--sv-frost-line)!important;
+ }
+ /* Reuse the canonical sheet and menu sizing, including the player corners. */
+ html body :is(.sv-menu-surface,#svNewTaskCameraMenu,#svNewTaskCalendarPopover,
+  #svNowMenu,#svMusicHistoryMenu,#svReplayPeriodMenu,#svMiniRemoteMenu,#svRadioArchiveDateMenu,
+  #svCalendarModeMenu,#calendarViewModes,#sayviMenu,#sayviHistoryMenu,
+  #svNotebookListMenu,#svNoteTopMenu,#svNoteAttachmentMenu,#svNoteFormatMenu,
+  .sv-mail-message-menu,.sv-mail-reply-menu,.sv-doc-list-menu,.sv-doc-folder-menu,
+  #svcpInboxMenu,#svcpAttachMenu,.svcp-message-menu):not([hidden]){
+  --sv-menu-bg:var(--sv-frost-menu)!important;
+  --sv-menu-blur:var(--sv-frost-filter)!important;
+  background:var(--sv-frost-menu)!important;
+  border-color:var(--sv-frost-line)!important;
+  -webkit-backdrop-filter:var(--sv-frost-filter)!important;
+  backdrop-filter:var(--sv-frost-filter)!important;
+ }
+ html body :is(.sv-menu-select-popup,#svNewTaskCameraMenu,#svCalendarModeMenu) :is(button,[role="option"]){
+  color:var(--sv-menu-text,#183a32)!important;
+ }
+ /* Canonical measured headers already paint their own layer from the tokens
+    above. Only add a material to the separate, unmeasured title bars. */
+ html body :is(
+  #svWorkShell:not(.sv-full-glass-ready) > seyveo-work-head,
+  #svGlobalSearch.sv-search-jade .sv-jade-head,
+  #lifePage > .life-heading,
+  #managePage > .manage-heading,
+  #calendarPage > .calendar-header,
+  #manageThemeScreen > .manage-theme-head,
+  #picturePage:not(.sv-scroll-glass-ready) > .picture-head,
+  #sayviMusicPage:not(.sv-editorial-cover-active) > .sv-music-head,
+  #sayviSurfacePage:not(.sv-full-glass-ready):not([data-sv-subject="mail"]) > .sv-deep-top,
+  #svcpWorkChatScreen:not(.sv-full-glass-ready) > .svcp-work-chat-header,
+  #svcpManagerPeople:not(.sv-full-glass-ready) > .sv-staff-head,
+  #svTaskPlaceViewer .sv-place-map-header,
+  #calendarSpaceTitleHeading,#sayviMusicSourcesDialog .sv-sources-head,
+  #seyveoContactsDialog > .sv-phonebook-toolbar,.sb-browser-sitebar,
+  .sv-note-reader-header,.sv-paper-top,
+  #sayviTopActions,.history-head
+ ){
+  background:var(--sv-frost-header)!important;
+  -webkit-backdrop-filter:var(--sv-frost-filter)!important;
+  backdrop-filter:var(--sv-frost-filter)!important;
+  border-bottom-color:var(--sv-frost-line)!important;
+ }
+ /* Keep the established single face: shared floating docks use ::after;
+    standalone docks already render their own in-flow backgrounds. */
+ html body footer.dock.sv-shared-dock::after{
+  background:var(--sv-frost-dock)!important;
+  -webkit-backdrop-filter:var(--sv-frost-filter)!important;
+  backdrop-filter:var(--sv-frost-filter)!important;
+  border-color:var(--sv-frost-line)!important;
+ }
+ html body :is(#svAgendaFlatDock,.s30-nav,#sayviComposer,#sayviSpeechBar,
+  #svCalendarTools > #svCalToday,#svCalendarTools .sv-cal-pair,#svCalendarTools .sv-cal-search,
+  .sv-note-home-new-dock,.sv-note-home-dock-row,#svPaperNewDock){
+  background:var(--sv-frost-dock)!important;
+  -webkit-backdrop-filter:var(--sv-frost-filter)!important;
+  backdrop-filter:var(--sv-frost-filter)!important;
+  border-top-color:var(--sv-frost-line)!important;
+ }
+ html body .s30-nav{border-radius:24px}
+}
