@@ -109,3 +109,38 @@ test('the upper-right bead and every hour align with the touch arc in both direc
  app.timeHit.events.pointerup(point(0));assert.equal(app.selected(),null);
  app.timeHit.events.pointermove(point(5));assert.equal(app.selected(),null);
 });
+
+test('only the active pointer can end the hour marks, and closing also clears them',()=>{
+ for(const end of ['pointerup','pointercancel','lostpointercapture','close']){
+  const app=launch();app.open();
+  const finger={button:0,pointerId:9,isPrimary:true,clientX:273,clientY:150,preventDefault(){}};
+  app.timeHit.events.pointerdown(finger);
+  assert.equal(app.timeDial.attrs['data-dragging'],true);
+  app.timeHit.events.pointerup({...finger,pointerId:1});
+  assert.equal(app.timeDial.attrs['data-dragging'],true);
+  if(end==='close')app.close();else app.timeHit.events[end](finger);
+  assert.equal(app.timeDial.attrs['data-dragging'],false,end);
+ }
+});
+
+test('each weather scene has a contrasting, non-scaling rim and a separate wide touch target',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../assets/seyveo-2030/interface.css'),'utf8');
+ const luminance=hex=>{
+  const [r,g,b]=hex.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255)
+    .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  return .2126*r+.7152*g+.0722*b;
+ };
+ // Keep the palette per scene. A stronger shared visibility selector used to
+ // apply daylight bronze on top of the night background.
+ assert.equal(css.match(/--time-rim:/g).length,2);
+ for(const [scene,surface] of [['day','#eef2f1'],['night','#103942']]){
+  const block=css.split('[data-s30-scene='+scene+'] #orbCluster .s30-time-dial{')[1]?.split('}')[0];
+  const rim=block?.match(/--time-rim:(#[\da-f]{6})/i)?.[1];
+  assert.ok(rim,scene);
+  const a=luminance(rim),b=luminance(surface);
+  assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=3,scene);
+ }
+ assert.match(css,/\.s30-time-dial path\{[^}]*vector-effect:non-scaling-stroke/);
+ assert.match(css,/\.s30-time-track\{stroke:var\(--time-rim\);stroke-width:[1-9][.\d]*px/);
+ assert.match(css,/\.s30-time-hit\{[^}]*stroke-width:44px[^}]*pointer-events:stroke/);
+});

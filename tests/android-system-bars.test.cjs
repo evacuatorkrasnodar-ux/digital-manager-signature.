@@ -66,14 +66,14 @@ test('night weather, search and Home restore the right edge after a theme change
   app.data.s30Scene='hello';app.change();
   assert.equal(app.edge,manifest.theme_color);
   app.data.s30Scene='night';app.change();
-  assert.equal(app.edge,'#053537');
+  assert.equal(app.edge,'#041925');
   app.apply('sapphire');
   assert.equal(app.meta.content,app.edge);
-  assert.equal(app.edge,'#053537');
+  assert.equal(app.edge,'#041925');
   app.classes.add('sv-global-search-open');app.change();
   assert.equal(app.edge,'#101724');
   app.classes.delete('sv-global-search-open');app.change();
-  assert.equal(app.edge,'#053537');
+  assert.equal(app.edge,'#041925');
   app.data.s30Scene='day';app.change();
   assert.equal(app.edge,manifest.theme_color);
   app.classes.delete('s30-home');app.classes.add('s30-world');app.change();

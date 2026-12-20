@@ -179,6 +179,7 @@
  };
  const xy=(fraction,radius)=>arcPoint(fraction,radius).map(n=>n.toFixed(3)).join(' ');
  const arcPath=xy(0)+' A41 41 0 1 1 '+xy(1);
+ const rimPath='M50 9 A41 41 0 0 1 '+arcPath;
  const tick=(fraction,inner,outer)=>'M'+xy(fraction,inner)+' L'+xy(fraction,outer);
  const accents=[-61,132].map(angle=>Array.from({length:7},(_,i)=>{
   const major=i===0||i===6;
@@ -192,14 +193,10 @@
     '<stop stop-color="#fffef5"/><stop offset=".16" stop-color="#fff9d5"/><stop offset=".40" stop-color="#edc16a"/>'+
     '<stop offset=".68" stop-color="#a26416"/><stop offset=".87" stop-color="#efc775"/><stop offset="1" stop-color="#926026"/>'+
    '</radialGradient>'+
-   '<linearGradient id="sv-weather-time-rim" gradientUnits="userSpaceOnUse" x1="0" y1="9" x2="0" y2="91">'+
-    '<stop stop-opacity=".20"/><stop offset=".22" stop-opacity=".78"/><stop offset=".56" stop-opacity=".94"/>'+
-    '<stop offset=".86" stop-opacity=".60"/><stop offset="1" stop-opacity="0"/>'+
-   '</linearGradient>'+
   '</defs>'+
-  '<path class="s30-time-track" d="M50 9 A41 41 0 0 1 '+arcPath+'"/>'+
+  '<path class="s30-time-contrast" d="'+rimPath+'"/><path class="s30-time-track" d="'+rimPath+'"/>'+
   '<path class="s30-time-accent" d="'+accents+'"/><path class="s30-time-hours" d="'+hourMarks+'"/>'+
-  '<circle class="s30-time-knob" r="1"/><path class="s30-time-hit" d="M'+arcPath+'"/></svg>');
+  '<circle class="s30-time-knob" r="1.2" fill="url(#sv-weather-time-gold) #efc775"/><path class="s30-time-hit" d="M'+arcPath+'"/></svg>');
  timeDial.hidden=true;
  timeDial.tabIndex=0;
  timeDial.setAttribute('role','slider');
@@ -256,6 +253,7 @@
  function endWeather(){
   weatherOpen=false;
   selectedHour=null;dragTime=null;timeDial.hidden=true;
+  timeDial.toggleAttribute('data-dragging',false);
   delete clock.dataset.timePreview;
   if(root.classList.contains('sv-home-weather-preview'))window.SEYVEO_WEATHER_PEEK?.close();
  }
@@ -322,6 +320,7 @@
   if(!event.isPrimary||event.button!==0||dragTime!==null||timeDial.hidden)return;
   event.preventDefault();
   dragTime=event.pointerId;timeHit.setPointerCapture(event.pointerId);
+  timeDial.toggleAttribute('data-dragging',true);
   timeDial.focus({preventScroll:true});dragHour(event);
  });
  timeHit.addEventListener('pointermove',event=>{if(event.pointerId===dragTime)dragHour(event)});
@@ -329,6 +328,7 @@
   if(event.pointerId!==dragTime)return;
   if(type==='pointerup')dragHour(event);
   dragTime=null;
+  timeDial.toggleAttribute('data-dragging',false);
  });
  timeDial.addEventListener('keydown',event=>{
   const current=Number(timeDial.getAttribute('aria-valuenow'));
