@@ -14,12 +14,14 @@ class Node{
   this.classList={toggle(){},add:name=>{this.className+=(this.className?' ':'')+name}};
  }
  prepend(...nodes){this.children.unshift(...nodes)}
+ focus(){}
  showModal(){this.open=true}
  close(){this.open=false}
  get childElementCount(){return this.children.length}
  getAttribute(key){return this.attributes[key]}
  querySelector(selector){return descendants(this).find(n=>n.className===selector.slice(1))}
  append(...nodes){for(const node of nodes){node.parent=this;this.children.push(node)}}
+ insertBefore(node,reference){node.parent=this;this.children.splice(this.children.indexOf(reference),0,node)}
  replaceChildren(...nodes){for(const child of this.children)child.parent=null;this.children=[];this.append(...nodes)}
  remove(){if(this.parent){this.parent.children=this.parent.children.filter(child=>child!==this);this.parent=null}}
  after(node){this.next=node}
@@ -67,6 +69,7 @@ test('a found branch stays a suggestion until the user confirms the real address
  assertOnlyMapCredit(panel,'sv-place-preview-credit');
  assert(descendants(panel).some(node=>node.className==='sv-place-map'&&node.tagName==='button'),
   'tapping the thumbnail must open an in-app map rather than a new browser tab');
+ assert.equal(panel.querySelector('.sv-place-confirm').textContent,'Выбрать это место');
  const mapButton=descendants(panel).find(node=>node.className==='sv-place-map');
  mapButton.click();
  const map=descendants(document.body).find(node=>node.className==='sv-place-map-overlay');
@@ -201,4 +204,39 @@ test('Yandex preview does not fetch a photograph or substitute an OpenStreetMap 
  map.listeners.cancel[0](cancel);
  assert(cancel.prevented);assert(!map.open);assert(dialog.open);
  assert.equal(editor.placeForSave(),null);
+});
+
+
+test('changing a selected place keeps it until a new candidate is explicitly chosen',async()=>{
+ const dialog=new Node('dialog');dialog.open=true;
+ const title=new Node('textarea');title.value='Встреча';
+ const panel=new Node('section');dialog.append(panel);
+ const store={personalTaskDialog:dialog,personalTaskTitle:title,svNewTaskPlacePanel:panel};
+ const saved={name:'Прежнее место',address:'Краснодар, ул. Старая, 10',lat:45.1,lon:38.98};
+ const different={name:'Новое место',address:'Краснодар, ул. Новая, 25',lat:45.12,lon:38.99};
+ let requested='';
+ const window={SEYVEO_TASK_PLACES:places,dispatchEvent(){},addEventListener(){},removeEventListener(){},
+  SEYVEO_SEARCH_HUB:{findPlace:async proposal=>{requested=proposal.query;return different}}};
+ const document={body:new Node('body'),createElementNS:(_,tag)=>new Node(tag),getElementById:id=>store[id],createElement:tag=>new Node(tag)};
+ class MutationObserver{observe(){}}
+ vm.runInNewContext(script,{window,document,MutationObserver,Event:class{},setTimeout,clearTimeout});
+ const editor=window.SEYVEO_TASK_PLACE_EDITOR;editor.load(saved);
+ assert.equal(panel.querySelector('.sv-place-edit-selected').textContent,'Изменить место');
+ assert.equal(panel.querySelector('.sv-place-confirm'),undefined);
+ const search=async()=>{
+  panel.querySelector('.sv-place-edit-selected').click();
+  assert.equal(editor.placeForSave().name,saved.name);
+  panel.querySelector('.sv-place-refine-input').value='Краснодар, ул. Новая, 25';
+  panel.querySelector('.sv-place-refine-apply').click();
+  await new Promise(resolve=>setImmediate(resolve));
+ };
+ await search();
+ assert.equal(requested,different.address);
+ assert.equal(editor.placeForSave().name,saved.name);
+ const cancel=descendants(panel).find(node=>node.textContent==='Отменить замену');
+ cancel.click();assert.equal(editor.placeForSave().name,saved.name);
+ await search();
+ panel.querySelector('.sv-place-confirm').click();
+ assert.equal(editor.placeForSave().name,different.name);
+ assert.equal(panel.querySelector('.sv-place-edit-selected').textContent,'Изменить место');
 });

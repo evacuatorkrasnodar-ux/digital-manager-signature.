@@ -10,7 +10,7 @@
  const meetingTime=document.getElementById('personalTaskTime');
  const meetingDate=document.getElementById('personalTaskDue');
  if(!places||!dialog||!title||!panel)return;
- let previewObserver=null,photoViewer=null;
+ let previewObserver=null,photoViewer=null,previousPlace=null;
  let proposal=null,place=null,confirmed=false,choices=[],choicesExpanded=false,choicesNearby=false,query='',sourceQuery='',status='idle',request=0,searchTimer=0,refining=false,refineText='',cityEditing=false,mapViewer=null,mapCleanup=null;
  function phraseForPlace(){
   // In multi-task input use only the meeting, never the following errands.
@@ -288,15 +288,15 @@
   clearTimeout(searchTimer);
   previewObserver?.disconnect();previewObserver=null;
   closePhotoViewer();closeMapViewer();
-  request++;proposal=null;place=null;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;query='';sourceQuery='';status='idle';refining=false;refineText='';cityEditing=false;
+  request++;proposal=null;place=null;confirmed=false;previousPlace=null;choices=[];choicesExpanded=false;choicesNearby=false;query='';sourceQuery='';status='idle';refining=false;refineText='';cityEditing=false;
   panel.replaceChildren();panel.hidden=true;
  }
  function load(saved){
   closePhotoViewer();closeMapViewer();
-  place=places.cleanPlace(saved);confirmed=Boolean(place);choices=[];choicesExpanded=false;choicesNearby=false;proposal=places.extract(phraseForPlace());
+  place=places.cleanPlace(saved);confirmed=Boolean(place);previousPlace=null;choices=[];choicesExpanded=false;choicesNearby=false;proposal=places.extract(phraseForPlace());
   query=proposal?.query||'';sourceQuery=query;status=place?'found':'idle';request++;render();
  }
- function placeForSave(){return confirmed?places.cleanPlace(place):null}
+ function placeForSave(){return places.cleanPlace(confirmed?place:previousPlace)}
  // Preview separates the recognized venue while choosing a place.
  // Saving still preserves unconfirmed addresses; never remove people or extra instructions.
  function compactTitle(value,forSave=false){
@@ -359,7 +359,7 @@
   if(panel.hidden)return;
   const heading=node('div','sv-place-heading');
   heading.append(node('strong','','Место'));
-  if(place){if(confirmed)heading.append(node('span','','Подтверждено'));}
+  if(place){if(confirmed)heading.append(node('span','','Место выбрано'));}
   else if(proposal){
    if(proposal.explicitCity)heading.append(node('span','','Поиск: '+proposal.city));
    else{
@@ -440,8 +440,13 @@
    link.append(placeMarker(place,'sv-place-map-pin'),label);
    if(!confirmed){
     const actions=node('div','sv-place-confirm-actions');
-    const accept=node('button','sv-place-confirm','Подтвердить');accept.type='button';
-    accept.addEventListener('click',()=>{confirmed=true;refining=false;refineText='';render();window.dispatchEvent(new Event('seyveo:task-place-updated'))});
+    const accept=node('button','sv-place-confirm','Выбрать это место');accept.type='button';
+    accept.addEventListener('click',()=>{
+     const focused=document.activeElement===accept;
+     confirmed=true;previousPlace=null;refining=false;refineText='';render();
+     if(focused)panel.querySelector('.sv-place-edit-selected')?.focus({preventScroll:true});
+     window.dispatchEvent(new Event('seyveo:task-place-updated'));
+    });
     const change=node('button','sv-place-refine-trigger',refining?'Свернуть поиск':'Другое место');change.type='button';
     change.setAttribute('aria-expanded',String(refining));
     change.addEventListener('click',()=>{
@@ -451,11 +456,15 @@
     actions.append(accept,change);panel.append(actions);
    }
    if(confirmed){
-    const actions=node('div','sv-place-confirm-actions');
-    const saved=node('span','sv-place-confirmed','Место подтверждено');
-    const change=node('button','sv-place-refine-trigger','Изменить');change.type='button';
-    change.addEventListener('click',()=>{confirmed=false;render();window.dispatchEvent(new Event('seyveo:task-place-updated'))});
-    actions.append(saved,change);panel.append(actions);
+    const actions=node('div','sv-place-selected-actions');
+    const change=node('button','sv-place-edit-selected',refining?'Отменить замену':'Изменить место');change.type='button';
+    change.setAttribute('aria-expanded',String(refining));
+    change.addEventListener('click',()=>{
+     refining=!refining;refineText='';if(refining)cityEditing=false;
+     render();
+     panel.querySelector(refining?'.sv-place-refine-input':'.sv-place-edit-selected')?.focus({preventScroll:true});
+    });
+    actions.append(change);panel.append(actions);
    }
    const details=places.venueInfo?.(place);
    if(details){
@@ -549,7 +558,20 @@
    input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();apply.click()}});
    row.append(makeSearchField(input),apply);panel.append(row);
   }
-  if(refining&&proposal){
+  if(previousPlace){
+   const row=node('div','sv-place-pending-switch');
+   row.append(node('span','','Текущее место сохранится, пока не выберешь новое.'));
+   const cancel=node('button','sv-place-edit-selected','Отменить замену');cancel.type='button';
+   cancel.addEventListener('click',()=>{
+    request++;place=previousPlace;previousPlace=null;confirmed=true;choices=[];choicesExpanded=false;choicesNearby=false;
+    refining=false;refineText='';cityEditing=false;status='found';
+    proposal=places.extract(phraseForPlace());query=proposal?.query||'';sourceQuery=query;
+    render();panel.querySelector('.sv-place-edit-selected')?.focus({preventScroll:true});
+    window.dispatchEvent(new Event('seyveo:task-place-updated'));
+   });
+   row.append(cancel);panel.append(row);
+  }
+  if(refining){
    const row=node('div','sv-place-refine-row');
    const input=node('input','sv-place-refine-input');input.type='text';input.maxLength=140;
    input.value=refineText;input.addEventListener('input',()=>{refineText=input.value});
@@ -558,9 +580,11 @@
    apply.addEventListener('click',()=>{
     const detail=input.value.replace(/\s+/gu,' ').trim();
     if(detail.length<4)return;
-    const base=proposal.kind&&proposal.venueName?proposal.kind+' '+proposal.venueName+', '+detail:detail;
-    proposal={...proposal,query:[base,proposal.city].filter(Boolean).join(', ').slice(0,140),
-     explicitAddress:Boolean(!proposal.kind),locationHint:detail};
+    const current=proposal||{};
+    const base=current.kind&&current.venueName?current.kind+' '+current.venueName+', '+detail:detail;
+    if(confirmed&&place)previousPlace=place;
+    proposal={...current,label:current.label||detail,query:[base,current.city].filter(Boolean).join(', ').slice(0,140),
+     explicitAddress:Boolean(!current.kind),locationHint:detail};
     query=proposal.query;place=null;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;status='idle';refining=false;refineText='';
     void lookup();
    });
@@ -578,7 +602,7 @@
   const next=places.extract(phraseForPlace());
   const nextQuery=next?.query||'';
   if(nextQuery!==sourceQuery){
-   request++;place=null;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;status='idle';query=nextQuery;sourceQuery=nextQuery;refining=false;refineText='';cityEditing=false;
+   request++;place=null;confirmed=false;previousPlace=null;choices=[];choicesExpanded=false;choicesNearby=false;status='idle';query=nextQuery;sourceQuery=nextQuery;refining=false;refineText='';cityEditing=false;
    proposal=next;
   }
   if(!proposal)proposal=next;
@@ -600,7 +624,7 @@
     choices=result.candidates.map(places.cleanPlace).filter(Boolean);
     choicesExpanded=false;choicesNearby=Boolean(result.nearby);
     place=null;confirmed=false;status=choices.length?'choose':'not-found';
-   }else{place=places.cleanPlace(result);confirmed=Boolean(place&&proposal?.explicitAddress);choices=[];status=place?'found':'not-found'}
+   }else{place=places.cleanPlace(result);confirmed=Boolean(place&&proposal?.explicitAddress&&!previousPlace);choices=[];status=place?'found':'not-found'}
   }catch(error){
    if(sequence!==request||requestedQuery!==query||!dialog.open)return;
    status=error?.message==='seyveo-place-server-restart-needed'?'restart':'error';

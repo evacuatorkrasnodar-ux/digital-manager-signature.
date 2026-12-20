@@ -67,8 +67,10 @@ function creatorOf(item){
 function creatorName(item){return creatorOf(item)==='sayvi'?'Сэйви':creatorOf(item)==='user'?'Вы':'Не указан';}
 function showCreator(item){
  const label=$('svTaskCreatedBy');if(!label)return;
- label.hidden=!item;
- label.textContent=item?'Кто создал: '+creatorName(item):'';
+ // Self-authored and older records without a known author need no byline.
+ const show=creatorOf(item)==='sayvi';
+ label.hidden=!show;
+ label.textContent=show?'Кто создал: '+creatorName(item):'';
 }
 function safeParse(raw){try{const v=JSON.parse(raw||'[]');return Array.isArray(v)?v:[]}catch{return []}}
 function read(){

@@ -584,12 +584,17 @@
   smartPreview.classList.toggle('is-multi',multi);
   const summaryGroup=document.createElement('div');summaryGroup.className='sv-task-smart-summary';
   if(!multi)smartDetails.append(summaryGroup);
-  for(const [index,item] of displayed.entries()){
+  for(const item of displayed){
+   const displayTitle=window.SEYVEO_TASK_PLACE_EDITOR?.compactTitle?.(item.title)||item.title;
+   // The editable smart phrase already names an existing task. For a new
+   // single task, keep the interpreted title only if it adds information.
+   const clean=value=>String(value||'').trim().replace(/\s+/g,' ');
+   if(!multi&&(isEditing()||clean(displayTitle)===raw))continue;
    const main=document.createElement('button');main.type='button';main.className='sv-task-smart-main';
    main.setAttribute('aria-label',empty?'Ввести название дела':'Изменить название дела');
    main.addEventListener('click',()=>title.focus({preventScroll:true}));
    const copy=document.createElement('div');copy.className='sv-task-smart-item-copy';
-   copy.append(createText('name',window.SEYVEO_TASK_PLACE_EDITOR?.compactTitle?.(item.title)||item.title));
+   copy.append(createText('name',displayTitle));
    if(multi){
     const whenText=item.date?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(new Date(item.date+'T12:00:00')):'';
     if(whenText||item.time)copy.append(createText('item-detail',[whenText,item.time].filter(Boolean).join(' · ')));
