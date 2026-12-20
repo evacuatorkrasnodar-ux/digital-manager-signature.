@@ -1089,12 +1089,12 @@ try {
   float z=sqrt(max(0.0,1.0-dot(p,p)));
   // Light transmitted through green glass. The longer path near the
   // silhouette absorbs more light, leaving a deep teal perimeter.
-  vec2 key=(p-vec2(-.60,.31))/vec2(.55,.58);
-  vec2 fill=(p-vec2(.59,-.60))/vec2(.33,.37);
+  vec2 key=(p-vec2(-.64,.32))/vec2(.51,.56);
+  vec2 fill=(p-vec2(.54,-.58))/vec2(.36,.40);
   float sky=exp(-dot(key,key));
   float pool=exp(-dot(fill,fill));
-  vec3 tone=vec3(.012,.155,.17)+vec3(.018,.218,.182)*z;
-  tone+=vec3(.171,.287,.253)*sky+vec3(.11,.37,.31)*pool;
+  vec3 tone=vec3(.008,.139,.129)+vec3(.018,.197,.153)*z;
+  tone+=vec3(.167,.342,.248)*sky+vec3(.118,.427,.291)*pool;
   vec2 scatter=p-vec2(-.26,-.066);
   vec2 diffusion=vec2(.92*scatter.x-.392*scatter.y,.392*scatter.x+.92*scatter.y)/vec2(.41,.148);
   tone+=vec3(.056,.179,.149)*exp(-dot(diffusion,diffusion));
@@ -1138,7 +1138,11 @@ try {
   float environment=.035+.09*smoothstep(-.40,.85,R.y);
   float incident=environment+.29*returnLight+.51*rig.w+
       svStudioPower*(.63*returnLight+dot(rig,vec4(.40,.55,.31,1.38))+.62*rig.w*rig.w);
-  float transmission=1.-fresnel*.68;
+  // Longer optical paths through the recessed center absorb more red
+  // and blue, while the lit shoulder keeps the glass visibly green.
+  float thickness=smoothstep(.15,.98,z);
+  tone*=mix(vec3(1.),vec3(.79,.88,.84),thickness*(1.-.72*sky));
+  float transmission=1.-fresnel*.58;
   // A narrow mint reflection inside the broad frosted window.
   vec2 gl=xy-vec2(-.615,.585);
   gl=vec2(.51*gl.x+.86*gl.y,.86*gl.x-.51*gl.y)/vec2(.222,.098);
@@ -1148,10 +1152,10 @@ try {
   // reflection through its thickness rather than painting a bright seam.
   float ribbon=exp(-pow(abs(p.y-.115)/.205,2.));
   float coreLine=exp(-pow(abs(dist.y-.025)/.023,2.));
-  vec3 seamLight=ribbon*(vec3(.11,.48,.32)*coreLine+vec3(.016,.16,.124)*exp(-dist.y/.065));
+  vec3 seamLight=ribbon*(vec3(.11,.49,.30)*coreLine+vec3(.022,.20,.139)*exp(-dist.y/.071));
   tone*=vec3(.57,.74,.675);
   return seamLight+svFitToRadiance(tone)*transmission+vec3(.78,1.,.98)*incident*fresnel*veil*veil+
-    vec3(.096,.42,.33)*glint*veil*veil;
+    vec3(.118,.49,.34)*glint*veil*veil;
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge,vec2 viewXY){
   vec3 n=normalize(localPos);
@@ -1263,17 +1267,34 @@ try {
   coat+=vec3(.19,.185,.180)*bounce;
   coat+=vec3(.038,.041,.045)*(1.-bounce);
   coat+=vec3(.06,.17,.10)*upper*exp(-abs(gap)*44.)*exp(-pow(abs(n.y-.10)/.22,2.));
-  // The glaze catches a compact studio softbox in front of the sphere.
-  // A soft penumbra around a shorter bright band makes it read as glaze
-  // rather than as another wash of diffuse white or a pin of light.
-  vec2 pane=viewXY/max(.001,length(localPos))-mix(vec2(-.43,-.38),vec2(.34,.62),upper);
-  pane=vec2(.89*pane.x-.456*pane.y,.456*pane.x+.89*pane.y);
-  vec2 paneUV=pane/mix(vec2(.26,.089),vec2(.24,.062),upper);
-  float reflection=1.0-smoothstep(.15,1.16,dot(paneUV,paneUV));
-  float penumbra=exp(-dot(paneUV,paneUV)*.72);
-  float onFace=smoothstep(.025,.110,inset)*smoothstep(.15,.43,abs(n.z));
-  coat+=vec3(1.,.992,.979)*svStudioPower*onFace*
-      mix(.42,1.0,upper)*(5.6*reflection+.49*penumbra);
+  // A rectangular studio window in reflection space. It bends over
+  // the sphere and follows the reflected view direction during a turn.
+  // Soft mullions distinguish a window reflection from a white sticker.
+  vec2 screen=viewXY/max(.001,length(localPos));
+  vec3 optN=normalize(vec3(screen,sqrt(max(.0,1.0-dot(screen,screen)))));
+  vec3 reflected=reflect(vec3(0.,0.,-1.),optN);
+  const vec3 studioWindowDir=vec3(.44160,.93347,-.02640);
+  vec3 wDir=normalize(studioWindowDir);
+  vec3 wRight=normalize(vec3(1.,0.,0.)-wDir*wDir.x);
+  vec3 wUp=cross(wDir,wRight);
+  float windowFacing=dot(reflected,wDir);
+  vec2 windowAt=vec2(dot(reflected,wRight),dot(reflected,wUp))/max(.18,windowFacing);
+  windowAt=vec2(.982*windowAt.x-.189*windowAt.y,.189*windowAt.x+.982*windowAt.y);
+  vec2 uv=windowAt/vec2(.475,.250);
+  float rect=max(abs(uv.x),abs(uv.y));
+  float paneEdge=1.-smoothstep(.81,1.10,rect);
+  float upright=mix(.055,1.,smoothstep(.031,.085,abs(uv.x-.075)));
+  float crossbar=mix(.04,1.,smoothstep(.040,.138,abs(uv.y+.014)));
+  float glazing=paneEdge*upright*crossbar*smoothstep(.16,.42,windowFacing);
+  float onFace=smoothstep(.025,.104,inset)*smoothstep(.15,.43,abs(n.z));
+  // Lower the broad fill under the window just enough to separate the
+  // panes without leaving a hard rectangle in the surrounding porcelain.
+  float windowShoulder=exp(-dot(uv,uv)*.36)*smoothstep(.14,.46,windowFacing);
+  coat*=1.-.30*upper*onFace*windowShoulder;
+  coat+=vec3(1.,.996,.984)*svStudioPower*onFace*upper*(4.55*glazing+.19*exp(-rect*rect*.76));
+  // A wide, quiet bounce on the lower lobe, not a second window.
+  vec2 bounceBox=(screen-vec2(-.44,-.38))/vec2(.29,.145);
+  coat+=vec3(.80,.86,.84)*(1.-upper)*.68*exp(-dot(bounceBox,bounceBox))*onFace;
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.

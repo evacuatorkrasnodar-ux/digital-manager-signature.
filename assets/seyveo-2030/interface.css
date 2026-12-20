@@ -769,7 +769,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   width:var(--s30-hero-art);isolation:isolate;
  }
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #orbCluster .s30-art .s30-hello{
-  background:transparent url("sayvi-porcelain.webp?v=glaze-v2") center/var(--s30-hero-side) var(--s30-hero-side) no-repeat;
+  background:transparent url("sayvi-porcelain.webp?v=studio-v3") center/var(--s30-hero-side) var(--s30-hero-side) no-repeat;
   -webkit-mask-image:none;mask-image:none;
  }
  html.s30-home[data-s30-scene=hello] #stage .s30-agenda{grid-area:5/1!important}
@@ -796,9 +796,14 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   position:absolute!important;inset:0!important;transform:none!important;pointer-events:none!important;
  }
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #orbCluster:has(#orb>canvas[data-signature-painted]) .s30-art .s30-hello{opacity:0!important;transition:none!important}
- html.s30-home[data-s30-scene=hello] #orbCluster:has(#orb>canvas[data-signature-painted]) .s30-art::after{
+ /* A small contact patch plus a broad studio penumbra; the rings keep
+    their existing animation. The floor is shared by the live and still poses. */
+ html.s30-home[data-s30-scene=hello] #orbCluster .s30-art::after{
   inset:auto auto auto 50%;top:calc(50% + min(29.5vw,var(--room30)*.149));width:61%;height:8%;border-radius:50%;transform:translate(-50%,-50%);
-  mix-blend-mode:normal;background:radial-gradient(ellipse,#0c493c45,transparent 69%);opacity:1;animation:none;
+  mix-blend-mode:normal;
+  background:radial-gradient(ellipse 29% 27% at 50% 49%,#162f296b 0%,#203a3152 19%,transparent 100%),
+   radial-gradient(ellipse 50% 49% at 50% 53%,#263d344c 0%,#34574b24 59%,transparent 100%);
+  opacity:1;animation:none;
  }
  /* The same rings accompany the WebGL sphere and its static cover. */
  html.s30-home[data-s30-scene=hello] #orbCluster .s30-glow{
