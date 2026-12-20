@@ -103,4 +103,19 @@
   border-top-color:var(--sv-frost-line)!important;
  }
  html body .s30-nav{border-radius:24px}
+ /* Shape the existing pearl-and-jade mark with a small contact shadow
+    and a softer falloff. Only the artwork changes, not the dock targets. */
+ html body :is(#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskVoice,
+  #svAgendaFlatDock > [data-agenda-dock-action="sayvi"]) > img{
+  width:40px!important;
+  height:40px!important;
+ }
+ @media (forced-colors:none){
+  html body :is(#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskVoice,
+   #svAgendaFlatDock > [data-agenda-dock-action="sayvi"],.s30-nav > .s30-mini) > img{
+   filter:contrast(1.045) saturate(1.11)
+    drop-shadow(0 2px 1.4px rgba(13,49,39,.28))
+    drop-shadow(0 4px 3.2px rgba(13,49,39,.19))!important;
+  }
+ }
 }
