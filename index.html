@@ -102,7 +102,7 @@ html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standa
 }
 }
 </style>
-<link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261211-slim-capsules-original-mic-v2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261211-slim-capsules-original-mic-v2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#eaf2ef" data-android-light="#eaf2ef">
 
 <script>
 /* Set the initial route before HTML or external assets can paint Home.
@@ -226,6 +226,9 @@ html.sv-work-first-paint[data-sv-work-entry="true"] body #homePage{
 /* Restore the selected appearance BEFORE the first stylesheet or first paint.
    The normal app controller below remains the single owner of theme changes. */
 (()=>{try{
+  const root=document.documentElement;
+  const android=navigator.userAgentData?.platform==='Android'||/\bAndroid\b/i.test(navigator.userAgent);
+  root.toggleAttribute('data-sv-android-system-bars',android);
   let choice='light';
   for(const key of ['dm-signature-living-v2','dm-signature-living-v1']){
     const saved=JSON.parse(localStorage.getItem(key)||'null');
@@ -237,7 +240,8 @@ html.sv-work-first-paint[data-sv-work-entry="true"] body #homePage{
   const isLight=resolved==='light';
   document.documentElement.dataset.theme=isLight?'light':'dark';
   document.documentElement.dataset.palette=isLight?'white':resolved==='graphite'?'graphite':resolved==='sapphire'?'sapphire':resolved==='plum'?'plum':'emerald';
-  document.querySelector('meta[name="theme-color"]').content=isLight?'#f9fafb':resolved==='graphite'?'#11161b':resolved==='sapphire'?'#101724':resolved==='plum'?'#1c1b1a':'#111917';
+  const chrome=document.querySelector('meta[name="theme-color"]');
+  chrome.content=isLight?(android?chrome.dataset.androidLight:'#f9fafb'):resolved==='graphite'?'#11161b':resolved==='sapphire'?'#101724':resolved==='plum'?'#1c1b1a':'#111917';
 }catch{}})();
 // On a direct Work reload, suppress the Home fallback frame as well.
 // Fallback guard prevents an empty screen if an old PWA script fails.
@@ -249,7 +253,7 @@ setTimeout(()=>{
  delete document.documentElement.dataset.svWorkEntry;
 },3000);
 </script>
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="Цифровой управляющий SEYVEO — персональный помощник для жизни и бизнеса."><title>SEYVEO</title><link rel="preload" as="image" href="assets/seyveo-sayvi-user-upload.svg?v=534"><link rel="manifest" href="manifest.webmanifest?v=20"><link rel="icon" type="image/svg+xml" href="assets/seyveo-sayvi-user-upload.svg?v=534"><link rel="apple-touch-icon" sizes="180x180" href="assets/seyveo-pwa-circular-s-apple-180.png?v=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SEYVEO"><style>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="Цифровой управляющий SEYVEO — персональный помощник для жизни и бизнеса."><title>SEYVEO</title><link rel="preload" as="image" href="assets/seyveo-sayvi-user-upload.svg?v=534"><link rel="manifest" href="manifest.webmanifest?v=21"><link rel="icon" type="image/svg+xml" href="assets/seyveo-sayvi-user-upload.svg?v=534"><link rel="apple-touch-icon" sizes="180x180" href="assets/seyveo-pwa-circular-s-apple-180.png?v=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SEYVEO"><style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-kerning:normal;font-optical-sizing:auto;--type-display:28px;--type-heading:22px;--type-body:15px;--type-body-compact:14px;--type-label:13px;--type-caption:12px;--type-eyebrow:11px;color-scheme:dark;--bg:#111917;--card:#192a25;--card2:#21332c;--text:#ffffff;--secondary:#d9dde1;--line:#35534a;--glass:#edf7f2;--shadow:#0007;--soft-line:#abcaba24;--seyveo-emerald:#91c9b5;--seyveo-emerald-deep:#345d50;--seyveo-velvet:#14241f;--seyveo-metal-peak:#fbfffd;--seyveo-metal-mid:#c6dcd2;--seyveo-specular:rgba(249,255,252,.072);--seyveo-hdr-outline:rgba(165,208,190,.20);--seyveo-hdr-active:rgba(148,197,173,.11);--seyveo-hdr-stage:radial-gradient(ellipse 100% 52% at 50% 0%,rgba(203,255,233,.050),transparent 78%),radial-gradient(ellipse 105% 58% at 55% 100%,rgba(95,175,144,.030),transparent 80%);--seyveo-hdr-glint:rgba(251,255,251,.115)}
 :root[data-theme=light]{color-scheme:light;--bg:#f9fafb;--card:#ffffff;--card2:#eff3f5;--text:#111214;--secondary:#36383D;--line:#d5e1e1;--glass:#315f57;--shadow:#698b8126;--soft-line:#285a4c22;--seyveo-emerald:#386d5b;--seyveo-emerald-deep:#345d50;--seyveo-velvet:#e9eef2;--seyveo-metal-peak:#ffffff;--seyveo-metal-mid:#819e95;--seyveo-specular:rgba(255,255,255,.70);--seyveo-hdr-outline:rgba(47,105,87,.15);--seyveo-hdr-active:rgba(64,148,121,.10);--seyveo-hdr-stage:radial-gradient(ellipse 100% 52% at 50% 0%,rgba(255,255,255,.95),transparent 78%),radial-gradient(ellipse 105% 58% at 55% 100%,rgba(160,188,199,.085),transparent 80%);--seyveo-hdr-glint:rgba(255,255,255,.96)}
 /* SEYVEO Black Velvet palettes. The existing emerald defaults above remain intact.
@@ -4075,9 +4079,11 @@ function applyTheme(){
   const palette=isLight?'white':resolved==='graphite'?'graphite':resolved==='sapphire'?'sapphire':resolved==='plum'?'plum':'emerald';
   if(document.documentElement.dataset.theme!==contrast)document.documentElement.dataset.theme=contrast;
   if(document.documentElement.dataset.palette!==palette)document.documentElement.dataset.palette=palette;
-  // Keep the browser's top chrome consistent with the selected app theme.
+  // Match Android system bars where the host honors the PWA theme color.
+  // Leave navigation mode, safe areas and the other platforms unchanged.
   const browserTheme=document.querySelector('meta[name="theme-color"]');
-  if(browserTheme)browserTheme.setAttribute('content',isLight?'#f9fafb':palette==='graphite'?'#11161b':palette==='sapphire'?'#101724':palette==='plum'?'#1c1b1a':'#111917');
+  const android=document.documentElement.hasAttribute('data-sv-android-system-bars');
+  if(browserTheme)browserTheme.setAttribute('content',isLight?(android?browserTheme.dataset.androidLight:'#f9fafb'):palette==='graphite'?'#11161b':palette==='sapphire'?'#101724':palette==='plum'?'#1c1b1a':'#111917');
   // Signature artwork is shared across themes.
   document.querySelectorAll('[data-theme-choice]').forEach(button=>{
     button.setAttribute('aria-pressed',String(button.dataset.themeChoice===state.theme));
