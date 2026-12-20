@@ -118,7 +118,7 @@ test('more city branches can be revealed without losing nearest-first ordering',
  assert.equal(descendants(visible[7]).find(el=>el.tagName==='strong').textContent,'Ромашка 8');
 });
 
-test('a known venue keeps its address and hours, with only a map for viewing',async()=>{
+test('a known venue keeps its address, hours, local photo and separate map',async()=>{
  const dialog=new Node('dialog');dialog.open=true;
  const title=new Node('textarea');title.value='завтра встреча с Романом в кафе вкусно и точка Краснодар';
  const panel=new Node('section');dialog.append(panel);
@@ -137,10 +137,22 @@ test('a known venue keeps its address and hours, with only a map for viewing',as
  const inside=descendants(panel);
  assert(inside.some(el=>el.className==='sv-place-map'));
  assert(inside.some(el=>el.textContent===known.address));
- assert(!inside.some(el=>el.tagName==='a'||el.href||el.className==='sv-place-photo-link'));
- const toggle=inside.find(el=>el.className==='sv-place-info-toggle');
+ assert(!inside.some(el=>el.tagName==='a'||el.href));
+ const preview=inside.find(el=>el.className==='sv-place-photo-link');
+ assert(preview,'the verified entrance photo is visible next to the map');
+ assert(descendants(preview).some(el=>el.src==='assets/seyveo-krasnaya-ploshchad-entrance-2024.jpg'));
+ preview.click();
+ const viewer=descendants(dialog).find(el=>el.className==='sv-place-photo-lightbox');
+ assert(viewer.open);
+ assert(descendants(viewer).some(el=>el.textContent==='Фото: Andrew Butko'));
+ assert(descendants(viewer).some(el=>el.textContent==='CC BY-SA 4.0'));
+ descendants(viewer).find(el=>el.className==='sv-place-photo-close').click();
+ assert(!viewer.open&&dialog.open);
+ editor.load(known);
+ assert(descendants(panel).some(el=>el.className==='sv-place-photo-link'));
+ const toggle=descendants(panel).find(el=>el.className==='sv-place-info-toggle');
  assert(descendants(toggle).some(el=>el.textContent===places.venueInfo(known).hours));
- const hoursContent=inside.find(el=>el.className==='sv-place-info-content');
+ const hoursContent=descendants(panel).find(el=>el.className==='sv-place-info-content');
  assert(hoursContent.hidden);
  toggle.click();assert(!hoursContent.hidden);
  assert(descendants(hoursContent).some(el=>el.textContent===places.venueInfo(known).hoursNote));

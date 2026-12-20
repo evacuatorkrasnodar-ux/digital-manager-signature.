@@ -10,7 +10,7 @@
  const meetingTime=document.getElementById('personalTaskTime');
  const meetingDate=document.getElementById('personalTaskDue');
  if(!places||!dialog||!title||!panel)return;
- let previewObserver=null;
+ let previewObserver=null,photoViewer=null;
  let proposal=null,place=null,confirmed=false,choices=[],choicesExpanded=false,choicesNearby=false,query='',sourceQuery='',status='idle',request=0,searchTimer=0,refining=false,refineText='',cityEditing=false,mapViewer=null,mapCleanup=null;
  function phraseForPlace(){
   // In multi-task input use only the meeting, never the following errands.
@@ -47,6 +47,7 @@
  function viewerIcon(name){
   const icons={
    down:'<path d="m6 9 6 6 6-6"/>',
+   close:'<path d="m6 6 12 12M18 6 6 18"/>',
    back:'<path d="m15 5-7 7 7 7"/>',
    plus:'<path d="M12 5v14M5 12h14"/>',
    minus:'<path d="M5 12h14"/>',
@@ -57,6 +58,43 @@
   svg.setAttribute('aria-hidden','true');
   svg.innerHTML=icons[name]||'';
   return svg;
+ }
+ // Serve only the already verified, bundled photograph. Do not fetch
+ // arbitrary venue pictures or replace an unavailable image with a lookalike.
+ function bundledVenuePhoto(target){
+  const src=places.photoURL(target,960);
+  if(src!=='assets/seyveo-krasnaya-ploshchad-entrance-2024.jpg')return null;
+  const info=places.photoInfo(target);
+  return info?{src,info}:null;
+ }
+ function closePhotoViewer(){
+  const view=photoViewer;if(!view)return;
+  photoViewer=null;if(view.open)view.close();view.remove();
+ }
+ function openPhotoViewer(photo){
+  closeMapViewer();closePhotoViewer();
+  const view=node('dialog','sv-place-photo-lightbox');
+  view.setAttribute('aria-label',photo.info.label);
+  const frame=node('div','sv-place-photo-viewer');
+  const close=node('button','sv-place-photo-close');close.type='button';
+  close.setAttribute('aria-label','Закрыть фотографию');close.append(viewerIcon('close'));
+  close.addEventListener('click',closePhotoViewer);
+  const image=node('img','sv-place-photo-large');image.src=photo.src;image.alt=photo.info.label;
+  const caption=node('div','sv-place-photo-caption');
+  caption.append(node('strong','',photo.info.label));
+  const credit=node('div','sv-place-photo-attribution');
+  const author=node('a','','Фото: '+photo.info.author);
+  author.href=photo.info.sourceURL;author.target='_blank';author.rel='noopener noreferrer';
+  const license=node('a','',photo.info.license);
+  license.href=photo.info.licenseURL;license.target='_blank';license.rel='noopener noreferrer';
+  credit.append(author,license);caption.append(credit);
+  frame.append(close,image,caption);view.append(frame);
+  view.addEventListener('click',event=>{if(event.target===view)closePhotoViewer()});
+  view.addEventListener('cancel',event=>{event.preventDefault();closePhotoViewer()});
+  image.addEventListener('error',()=>{
+   image.remove();caption.prepend(node('p','sv-place-photo-unavailable','Фото временно недоступно.'));
+  },{once:true});
+  photoViewer=view;dialog.append(view);view.showModal();close.focus?.({preventScroll:true});
  }
  // The map is a separate modal shared by the draft and saved task views.
  // The editor stays open underneath, with its input, scroll and selection intact.
@@ -72,7 +110,7 @@
  }
  function openMapViewer(value){
   const target=places.cleanPlace(value);if(!target)return;
-  closeMapViewer();
+  closePhotoViewer();closeMapViewer();
   const shade=node('dialog','sv-place-map-overlay');shade.id='svTaskPlaceViewer';
   shade.setAttribute('aria-label','Карта места встречи');
   const sheet=node('div','sv-place-map-sheet');sheet.addEventListener('click',event=>event.stopPropagation());
@@ -238,12 +276,12 @@
  function reset(){
   clearTimeout(searchTimer);
   previewObserver?.disconnect();previewObserver=null;
-  closeMapViewer();
+  closePhotoViewer();closeMapViewer();
   request++;proposal=null;place=null;confirmed=false;choices=[];choicesExpanded=false;choicesNearby=false;query='';sourceQuery='';status='idle';refining=false;refineText='';cityEditing=false;
   panel.replaceChildren();panel.hidden=true;
  }
  function load(saved){
-  closeMapViewer();
+  closePhotoViewer();closeMapViewer();
   place=places.cleanPlace(saved);confirmed=Boolean(place);choices=[];choicesExpanded=false;choicesNearby=false;proposal=places.extract(phraseForPlace());
   query=proposal?.query||'';sourceQuery=query;status=place?'found':'idle';request++;render();
  }
@@ -333,7 +371,22 @@
    copy.append(node('p','sv-place-address',place.address));
    card.append(copy);
    const visual=node('div','sv-place-visual');
-   card.classList.add('sv-place-card-map-only');
+   const photo=bundledVenuePhoto(place);
+   if(photo){
+    card.classList.add('sv-place-card-has-photo');
+    visual.classList.add('sv-place-visual-has-photo');
+    const thumbnail=node('button','sv-place-photo-link');thumbnail.type='button';
+    thumbnail.setAttribute('aria-label',photo.info.label+' — увеличить');
+    thumbnail.setAttribute('aria-haspopup','dialog');
+    const image=node('img');image.src=photo.src;image.alt='';image.loading='lazy';image.decoding='async';
+    image.addEventListener('error',()=>{
+     thumbnail.remove();
+     visual.classList.remove('sv-place-visual-has-photo');
+     card.classList.remove('sv-place-card-has-photo');card.classList.add('sv-place-card-map-only');
+    },{once:true});
+    thumbnail.append(image,node('span','sv-place-photo-label','Вход в ТРЦ'));
+    thumbnail.addEventListener('click',()=>openPhotoViewer(photo));visual.append(thumbnail);
+   }else card.classList.add('sv-place-card-map-only');
    const link=node('button','sv-place-map');link.type='button';
    link.setAttribute('aria-label','Посмотреть на карте внутри SEYVEO · '+place.name);
    link.setAttribute('aria-haspopup','dialog');
