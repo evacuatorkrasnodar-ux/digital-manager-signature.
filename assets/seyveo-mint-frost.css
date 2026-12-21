@@ -143,6 +143,18 @@
   :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]) #sv-dock-glass-ink .sv-dock-glass-rim{stop-color:#c1fae5}
   :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]) #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:#8cddc3}
   :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]) #sv-dock-glass-ink .sv-dock-glass-base{stop-color:#50ad95}
+  /* Night weather alone uses pale mint glass. Keep the existing raised
+     stroke, with a bright edge and a darker mint base rather than a flat fill. */
+  html:root.s30.s30-home[data-s30-scene="night"]{
+   --sv-night-weather-glyph-rim:#ecfff8;
+   --sv-night-weather-glyph-mid:#b6ddd5;
+   --sv-night-weather-glyph-base:#9bc9bf;
+   --sv-dock-glyph-reflection:rgba(224,255,247,.47);
+   --sv-dock-glyph-shadow:rgba(0,14,12,.54);
+  }
+  html:root.s30.s30-home[data-s30-scene="night"] #sv-dock-glass-ink .sv-dock-glass-rim{stop-color:var(--sv-night-weather-glyph-rim)}
+  html:root.s30.s30-home[data-s30-scene="night"] #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:var(--sv-night-weather-glyph-mid)}
+  html:root.s30.s30-home[data-s30-scene="night"] #sv-dock-glass-ink .sv-dock-glass-base{stop-color:var(--sv-night-weather-glyph-base)}
   :root{
    --sv-home-reply-ink:#005b46;
   }
