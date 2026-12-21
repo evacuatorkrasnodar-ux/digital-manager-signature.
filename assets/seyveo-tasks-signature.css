@@ -747,17 +747,17 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
 html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #personalTaskList .sv-sunset-landscape{
  background:transparent;
 }
+/* Switch the page as one palette. Preserve smooth movement only on art. */
+html:root body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])),
+html:root body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]))::before,
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) :is(.sv-agenda-sunset,#svAgendaFlatDock),
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) .sv-agenda-sunset::before{
+ transition:none!important;
+}
 @media (prefers-reduced-motion:no-preference){
- html:root body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])){
-  transition:background-color .17s linear;
- }
- html:root body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]))::before,
  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) .sv-sunset-landscape > :is(.sv-sunset-art,.sv-sunset-blue,.sv-sunset-warm,.sv-sunset-twilight,.sv-sunset-night),
  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) .sv-sunset-moon-gold{
   transition:opacity .17s linear;
- }
- html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) :is(.sv-agenda-sunset,#svAgendaFlatDock){
-  transition:background-color .17s linear;
  }
 }
 @layer sv-mint-frost {
@@ -798,11 +798,6 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
  background-image:var(--sv-calendar-backdrop);background-attachment:fixed;
  --sv-calendar-edge-fade:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);
  -webkit-mask-image:var(--sv-calendar-edge-fade);mask-image:var(--sv-calendar-edge-fade);
-}
-@media (prefers-reduced-motion:no-preference){
- html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #personalTaskList .sv-agenda-sunset::before{
-  transition:background-color .17s linear;
- }
 }
 /* Date captions and markers use the same real-time calendar palette. */
 html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #personalTaskList .sv-agenda-section-heading .sv-agenda-section-date{

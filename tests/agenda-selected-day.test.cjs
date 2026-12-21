@@ -253,14 +253,15 @@ test('Calendar follows civil dawn and dusk in the forecast timezone, not the sun
  assert.equal(s.svCalendarCivilTime(new Date(sampleDay+'T21:40Z'),'Europe/Moscow').iso,'2026-12-22');
  assert.equal(s.svCalendarCivilTime(new Date(sampleDay+'T21:40Z'),'Europe/Moscow').minutes,40);
 });
-test('moving the artwork control leaves Calendar chrome unchecked and unchanged',()=>{
- const s=sky(),scene=s.svAgendaSunset(sampleDay),range=scene.children[0].children.at(-1);
- let calls=0;s.svAgendaSyncCalendarLight=()=>{calls++};
- for(const [minutes,opacity] of [[720,'0.0000'],[1410,'1.0000'],[330,'1.0000'],[615,'0.0000']]){
+test('Calendar preview uses two palettes at civil dawn and dusk, not one per artwork phase',()=>{
+ const s=sky(),writes=[],shell={dataset:new Proxy({calendarLight:'day'},{set(target,key,value){writes.push(value);target[key]=value;return true}})};
+ s.list.closest=()=>shell;
+ const scene=s.svAgendaSunset(sampleDay),range=scene.children[0].children.at(-1);
+ for(const [minutes,light] of [[455,'day'],[720,'day'],[1005,'day'],[1025,'day'],[1035,'night'],[1410,'night'],[1034,'day'],[449,'day'],[448,'night']]){
   range.value=String(minutes);range.listeners.input();
-  assert.equal(scene.style['--sky-night'],opacity);
+  assert.equal(shell.dataset.calendarLight,light);
  }
- assert.equal(calls,0);
+ assert.deepEqual(writes,['night','day','night']);
 });
 test('a vertical drag on the date cells toggles month, ordinary taps and horizontal gestures do not',()=>{
  const node=()=>({dataset:{},listeners:{},attrs:{},style:{},children:[],

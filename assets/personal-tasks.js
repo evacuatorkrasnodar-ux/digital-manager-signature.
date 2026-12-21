@@ -704,8 +704,7 @@ function svSkyLight(minutes,sun){
  const afterglow=ease(set-90,set+8)*(1-ease(set+27,set+99));
  return {night,twilight,warm,blue,afterglow,label};
 }
-// Calendar chrome follows the real clock in the weather city's time zone.
- // The illustrated hour, selected date and scrolling never write this state.
+// Use the city's real clock until the person previews a different hour.
 function svCalendarCivilTime(now,zone){
  if(zone)try{
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',
@@ -728,18 +727,30 @@ function svCalendarTwilightMinutes(iso,latitude){
 }
 function svCalendarLightAt(now,station,zone,latitude){
  const {iso,minutes}=svCalendarCivilTime(now,station?.timezone||zone);
- const {rise,set}=svSkySun(iso,station?.daily||null);
- const twilight=svCalendarTwilightMinutes(iso,latitude);
+ return svCalendarLightForMinute(minutes,svSkySun(iso,station?.daily||null),svCalendarTwilightMinutes(iso,latitude));
+}
+function svCalendarLightForMinute(minutes,{rise,set},twilight){
  return minutes<rise-twilight||minutes>=set+twilight?'night':'day';
 }
+let svCalendarPreviewHour=null,svCalendarScrollIntentUntil=0;
+function svAgendaNoteScrollIntent(){svCalendarScrollIntentUntil=performance.now()+2200;}
+function svAgendaAllowsScrollPreview(){
+ const stamp=performance.now();
+ if(!svCalendarScrollIntentUntil||stamp>svCalendarScrollIntentUntil)return false;
+ svCalendarScrollIntentUntil=stamp+1500;
+ return true;
+}
+function svAgendaApplyCalendarLight(shell,light){
+ if(shell&&shell.dataset.calendarLight!==light)shell.dataset.calendarLight=light;
+}
 function svAgendaSyncCalendarLight(){
- if(!svAgendaDayOnly()||document.hidden)return;
+ if(!svAgendaDayOnly()||document.hidden||svCalendarPreviewHour)return;
  const shell=$('svWorkShell');
  if(!shell)return;
  const weather=window.SAYVI_WEATHER,station=weather?.getStationData?.(),place=weather?.getLocation?.();
  const zone=place?.name?.toLowerCase()==='краснодар'?'Europe/Moscow':'';
  const light=svCalendarLightAt(new Date(),station,zone,place?.latitude);
- if(shell.dataset.calendarLight!==light)shell.dataset.calendarLight=light;
+ svAgendaApplyCalendarLight(shell,light);
 }
 // Interpolate between measured row centres. Untimed rows take up space,
 // but never introduce a fictitious midnight into the schedule.
@@ -755,7 +766,7 @@ function svSkyMinutes(points,marker){
  const a=points[lo],b=points[hi];
  return a.minutes+(b.minutes-a.minutes)*(marker-a.y)/(b.y-a.y);
 }
-function svAgendaSkyAtScroll(force=false){
+function svAgendaSkyAtScroll(force=false,allowPreview=false){
  const scene=list.querySelector('[data-agenda-layout="pearl"] > .sv-agenda-sunset');
  const controller=svSkyControllers.get(scene);
  if(!controller||!list.clientHeight)return;
@@ -782,12 +793,14 @@ function svAgendaSkyAtScroll(force=false){
   controller.last=visible.length?center(visible[visible.length-1]):0;
   controller.key=key;
  }
- if(!measure&&controller.lastY===y)return;
+ const hadPosition=controller.lastY!==undefined;
+ const moved=controller.lastY!==y;
+ if(!measure&&!moved)return;
  controller.lastY=y;
  const fraction=travel>1?y/travel:0;
  const marker=controller.first+(controller.last-controller.first)*fraction;
  const minutes=svSkyMinutes(controller.points,marker);
- if(minutes!==null)controller.scroll(minutes,measure);
+ if(minutes!==null)controller.scroll(minutes,measure,allowPreview&&moved&&(hadPosition||y>0));
 }
 function svSkyPearl(minutes){
  const t=svSkyClamp(minutes/1439);
@@ -849,16 +862,26 @@ function svAgendaSunset(iso,showToggle=false){
  input.title='Проведите по дуге, чтобы изменить время';
  const label=element('span','sv-sunset-value');
  label.setAttribute('aria-hidden','true');
+ const shell=list.closest?.('#svWorkShell');
  let sun=svSkySun(iso),manual=false,frame=0,lastPaint=-1,night=null;
+ let twilight=svCalendarTwilightMinutes(iso,window.SAYVI_WEATHER?.getLocation?.()?.latitude);
  const now=new Date();
- let current=iso===svTaskISO(now)?now.getHours()*60+now.getMinutes():720,target=current;
+ let preview=Boolean(shell&&svCalendarPreviewHour?.iso===iso),lightOnlyActual=!preview;
+ let current=preview?svCalendarPreviewHour.minutes:iso===svTaskISO(now)?now.getHours()*60+now.getMinutes():720,target=current;
  const paint=(elapsed=0)=>{
   const minutes=Math.round(current);
   const phase=svSkyLight(current,sun);
-  // Limit a large jump (e.g. a flick across an empty afternoon) to a
-  // continuous fade. The landscape and the paper use the same coefficient.
-  const next=elapsed&&night!==null?svSkyClamp(phase.night,night-elapsed/230,night+elapsed/230):phase.night;
-  const settling=next!==phase.night;
+  const light=svCalendarLightForMinute(minutes,sun,twilight);
+  // One discrete page palette. Only the landscape crossfades.
+  if(preview&&shell){
+   svCalendarPreviewHour={iso,minutes};
+   svAgendaApplyCalendarLight(shell,light);
+  }
+  const word=light==='night'?'Ночь':minutes>=sun.set+8?'Вечер':
+   phase.label==='Ночь'?'Рассвет':phase.label;
+  const nightTarget=light==='night'?Math.max(.18,phase.night):phase.night;
+  const next=elapsed&&night!==null?svSkyClamp(nightTarget,night-elapsed/230,night+elapsed/230):nightTarget;
+  const settling=next!==nightTarget;
   if(next!==night){
    night=next;
    scene.style.setProperty('--sky-night',night.toFixed(4));
@@ -868,9 +891,9 @@ function svAgendaSunset(iso,showToggle=false){
   for(const key of ['twilight','warm','blue','afterglow'])scene.style.setProperty('--sky-'+key,phase[key].toFixed(3));
   bead.setAttribute('transform',svSkyPearl(minutes));
   const time=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
-  label.textContent=time+' · '+phase.label;
+  label.textContent=time+' · '+word;
   input.value=String(minutes);
-  input.setAttribute('aria-valuetext',phase.label+', '+time);
+  input.setAttribute('aria-valuetext',word+', '+time);
   return settling;
  };
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -893,15 +916,22 @@ function svAgendaSunset(iso,showToggle=false){
  for(const type of ['pointerup','pointercancel','lostpointercapture','blur'])
   input.addEventListener(type,()=>{manual=false});
  input.addEventListener('input',()=>{
-  stop();current=target=svSkyClamp(Number(input.value),0,1439);paint();
+  preview=Boolean(shell);lightOnlyActual=false;stop();current=target=svSkyClamp(Number(input.value),0,1439);paint();
  });
  stage.append(input);scene.append(stage,label);
  if(showToggle)scene.append(svAgendaSampleToggle());
  paint();
  svSkyControllers.set(scene,{
-  weather(){sun=svSkySun(iso);lastPaint=-1;this.scroll(target,false)},
-  scroll(minutes,instant){
+  weather(){
+   sun=svSkySun(iso);twilight=svCalendarTwilightMinutes(iso,window.SAYVI_WEATHER?.getLocation?.()?.latitude);
+   lastPaint=-1;paint();
+  },
+  scroll(minutes,instant,fromScroll=false){
    if(manual)return;
+   if(fromScroll){preview=Boolean(shell);lightOnlyActual=false;}
+   // Layout measurement on entry must not preview the first (possibly
+   // midnight) appointment before the person actually scrolls the list.
+   if(shell&&lightOnlyActual)return;
    if(instant||reduced.matches){stop();current=target=minutes;paint();return}
    target=minutes;
    if(!frame){lastFrame=performance.now();frame=requestAnimationFrame(step)}
@@ -992,7 +1022,7 @@ function svTaskPalette(task){return svTaskCategory(task)==='work'?'blue':'neutra
  * ticker in the legacy grouped agenda; Calendar instead selects one day. */
 function svAgendaMarkSelected(iso){
  if(!svTaskDate(iso))return;
- if(iso!==svTaskSelectedDate)svAgendaExpandedDay='';
+ if(iso!==svTaskSelectedDate){svAgendaExpandedDay='';svCalendarPreviewHour=null;svCalendarScrollIntentUntil=0;svAgendaSyncCalendarLight();}
  svTaskSelectedDate=iso;
  const nav=document.getElementById('svTasksDateNav');
  const todayButton=nav?.querySelector('.sv-agenda-today-return');
@@ -1210,9 +1240,10 @@ window.addEventListener('seyveo:tasks-focus-date',event=>{
  svAgendaQueueEntry();
 });
 function svAgendaSyncFromScroll(){
- if(svAgendaDayOnly()&&svAgendaHours){svAgendaHoursSky();return;}
+ const allowPreview=svAgendaDayOnly()&&svAgendaAllowsScrollPreview();
+ if(svAgendaDayOnly()&&svAgendaHours){svAgendaHoursSky(allowPreview);return;}
  svAgendaSyncPinnedDate();
- if(svAgendaDayOnly()){svAgendaSkyAtScroll();return;}
+ if(svAgendaDayOnly()){svAgendaSkyAtScroll(false,allowPreview);return;}
  if(Date.now()<svAgendaJumpThrough||Date.now()<svAgendaOpeningUntil||document.getElementById('svWorkShell')?.dataset.agendaScroll!=='true')return;
  const scrollRange=list.scrollHeight-list.clientHeight;
  if(scrollRange<35)return; // All days fit on screen: retain the explicitly chosen date.
@@ -1743,7 +1774,7 @@ function svAgendaHoursAlign(){
  }
  svAgendaHoursSky();
 }
-function svAgendaHoursSky(){
+function svAgendaHoursSky(allowPreview=false){
  const grid=list.querySelector('.sv-agenda-hours');
  const scene=list.querySelector('.sv-agenda-sunset');
  const ctrl=svSkyControllers.get(scene);
@@ -1753,7 +1784,9 @@ function svAgendaHoursSky(){
  for(const slot of slots){
   const rect=slot.getBoundingClientRect();
   if(rect.bottom>focus){
-   ctrl.scroll(Number(slot.dataset.agendaHour)*60+59*svSkyClamp((focus-rect.top)/Math.max(1,rect.height)),false);return;
+   const fromScroll=allowPreview&&ctrl.lastHourScroll!==list.scrollTop;
+   ctrl.lastHourScroll=list.scrollTop;
+   ctrl.scroll(Number(slot.dataset.agendaHour)*60+59*svSkyClamp((focus-rect.top)/Math.max(1,rect.height)),false,fromScroll);return;
   }
  }
 }
@@ -3142,6 +3175,7 @@ function svAgendaOpenAtToday(){
  if(!open){svAgendaWasOpen=false;return;}
  if(svAgendaWasOpen)return;
  svAgendaWasOpen=true;
+ svCalendarPreviewHour=null;svCalendarScrollIntentUntil=0;
  svAgendaSyncCalendarLight();
  const requestedDate=svAgendaRequestedDate;
  svAgendaRequestedDate='';
@@ -3168,6 +3202,16 @@ document.fonts?.ready?.then(()=>{svAgendaAnchorCache=null;if(!svAgendaInitiallyA
 list.addEventListener('pointerdown',svAgendaCancelDateJump,{passive:true});
 list.addEventListener('touchstart',svAgendaCancelDateJump,{passive:true});
 list.addEventListener('wheel',svAgendaCancelDateJump,{passive:true});
+for(const name of ['wheel','touchmove'])
+ list.addEventListener(name,svAgendaNoteScrollIntent,{passive:true});
+list.addEventListener('pointermove',event=>{
+ if(event.pointerType==='mouse'&&event.buttons===1&&!event.target.closest('button,input'))svAgendaNoteScrollIntent();
+},{passive:true});
+list.addEventListener('keydown',event=>{
+ if(event.target.matches('input,textarea,select'))return;
+ if(['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(event.key))svAgendaNoteScrollIntent();
+});
+
 list.addEventListener('scroll',()=>{
  svAgendaSyncDockFromScroll();
  if(svAgendaScrollFrame)return;
