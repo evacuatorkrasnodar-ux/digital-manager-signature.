@@ -111,7 +111,7 @@
  #svVinyl .vin-strip{
   display:grid;align-items:center;grid-template-columns:44px minmax(0,1fr) max-content;
   gap:clamp(9px,3vw,16px);min-width:0;margin:9px 4px 8px;padding:5px 13px 5px 10px;
-  border:1px solid #fff6;border-radius:15px;
+  border:1px solid #fff6;border-radius:22px / 21px;
   background:linear-gradient(164deg,#f9f6f3f5,#eee8e2ed 54%,#fbf8f5f7);
   box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 1px #fff3,0 5px 12px #503a261b,0 1px 2px #503a260a;
  }
@@ -143,7 +143,8 @@
  }
  html.sv-vinyl[data-theme=dark] #svVinyl .vin-strip .vin-time{color:#c3efdb}
  #svVinyl .vin-line{position:relative;height:44px;min-width:0}
- #svVinyl .vin-signal{display:block;position:absolute;inset:2px 0;pointer-events:none}
+ #svVinyl .vin-signal{display:block;position:absolute;inset:2px 0;color:#056541;pointer-events:none}
+ html.sv-vinyl[data-theme=dark] #svVinyl .vin-signal{color:#82dcb9}
  #svVinyl .vin-signal svg{
   position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
  }
@@ -152,17 +153,9 @@
   stroke-linecap:round!important;vector-effect:non-scaling-stroke;
  }
  #svVinyl .vin-signal:not([data-wave-ready]) svg>path,#svVinyl .vin-signal[data-wave-ready] g{display:none}
- #svVinyl .vin-signal svg:first-child{color:#0a573a}
- #svVinyl .vin-signal svg:last-child{
-  color:#033e29;clip-path:inset(0 calc(100% - var(--played,0%)) 0 0);
- }
- /* A dark upper lip and a warm lower catchlight make each cut look inset. */
- html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-signal path{
-  filter:drop-shadow(0 -.55px 0 #092e2069) drop-shadow(0 .9px 0 #fffaf1e6);
- }
- html.sv-vinyl[data-theme=dark] #svVinyl .vin-signal svg:first-child{color:#79cbae}
- html.sv-vinyl[data-theme=dark] #svVinyl .vin-signal svg:last-child{color:#b0f2d5}
- #svVinyl .vin-line:has(input:disabled) .vin-signal svg:first-child{opacity:.87}
+ #svVinyl .vin-signal svg:first-child{opacity:.89}
+ #svVinyl .vin-signal svg:last-child{clip-path:inset(0 calc(100% - var(--played,0%)) 0 0)}
+ #svVinyl .vin-line:has(input:disabled) .vin-signal svg:first-child{opacity:.82}
  #svVinyl .vin-line input{
   position:absolute!important;inset:0!important;width:100%!important;height:44px!important;margin:0!important;
   opacity:0!important;cursor:pointer;touch-action:pan-y;
