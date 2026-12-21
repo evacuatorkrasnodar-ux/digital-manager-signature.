@@ -275,7 +275,7 @@
   if(!wave||!modes)return;
   panel.dataset.silk='true';
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261221-studio-pearl-v2';
+  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261221-studio-polish-v1';
   root.append(link);
   wave.setAttribute('viewBox','0 0 480 255');
   wave.setAttribute('preserveAspectRatio','xMidYMid meet');

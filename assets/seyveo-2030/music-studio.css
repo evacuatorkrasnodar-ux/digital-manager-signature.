@@ -1,22 +1,22 @@
 /* Quick Studio only. Advanced shares the same DSP but keeps its own layout. */
 @layer svQuickSilk {
  :host .sv-quick-studio[data-silk]{
-  --qs-accent:#085a43;--qs-line:#d8d1c9;--qs-ink:#172522;--qs-face:#f0ebe6;--qs-wash:#f5f0ec;
+  --qs-accent:#085a43;--qs-line:#d8d1c9;--qs-ink:#172522;--qs-face:#f0ebe6;--qs-wash:#f5f0ec;--qs-control:#075b42;
   color:var(--qs-ink)!important;
   background:linear-gradient(#f7f2efaa,#f7f2efaa),linear-gradient(147deg,#f5edeb,#fdf9f7 47%,#efe8e4)!important;
  }
  :host .sv-quick-studio[data-silk][data-theme=dark]{
-  --qs-accent:#88dbb8;--qs-line:#37555d;--qs-ink:#effaf7;--qs-face:#18343b;--qs-wash:#0b252e;
+  --qs-accent:#88dbb8;--qs-line:#37555d;--qs-ink:#effaf7;--qs-face:#18343b;--qs-wash:#0b252e;--qs-control:#a9e3ca;
   background:radial-gradient(ellipse at 60% 5%,#174054,transparent 58%),linear-gradient(160deg,#061522,#072337)!important;
  }
  .sv-quick-studio-frame{
   box-sizing:border-box!important;width:min(100%,520px)!important;
-  padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+  padding:max(12px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
  }
  .sv-quick-studio-brand{display:none!important}
  .sv-quick-studio-head{
   grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;
-  min-height:48px!important;padding:0 12px!important;
+  min-height:44px!important;padding:0 12px!important;
  }
  .sv-quick-studio-head h1{
   grid-column:2!important;font-size:clamp(20px,5.6vw,27px)!important;
@@ -28,6 +28,14 @@
  }
  .sv-quick-studio-head [data-studio-advanced] svg,.sv-quick-studio-head [data-studio-back] svg{
   width:23px!important;height:23px!important;
+  color:var(--qs-control)!important;stroke:var(--qs-control)!important;
+ }
+ .sv-quick-studio-head :is([data-studio-back],[data-studio-advanced]) svg :is(path,circle){stroke:var(--qs-control)!important}
+ @media(max-width:699px) and (orientation:portrait){
+  .sv-quick-studio-head{
+   box-sizing:border-box!important;width:100vw!important;margin-left:calc(50% - 50vw)!important;
+   padding-inline:max(clamp(16px,5.6vw,34px),env(safe-area-inset-left,0px)) max(clamp(16px,5.6vw,34px),env(safe-area-inset-right,0px))!important;
+  }
  }
  .sv-quick-studio-wave{
   display:block!important;width:min(96%,480px)!important;height:clamp(150px,29dvh,290px)!important;
@@ -70,8 +78,14 @@
  }
  .sv-quick-studio-sliders .vin-level{font-variant-numeric:tabular-nums;font-weight:500}
  .sv-quick-studio-sliders input{grid-column:1/-1!important;height:29px!important;margin:0!important;cursor:pointer}
+ .sv-quick-studio-sliders input::-webkit-slider-runnable-track{
+  height:2px!important;border-radius:4px!important;
+  background:linear-gradient(to right,var(--qs-control) var(--qs-fill),var(--qs-line) var(--qs-fill))!important;
+ }
+ .sv-quick-studio-sliders input::-moz-range-track{height:2px!important;background:var(--qs-line)!important}
+ .sv-quick-studio-sliders input::-moz-range-progress{height:2px!important;background:var(--qs-control)!important}
  .sv-quick-studio-sliders input::-webkit-slider-thumb{
-  height:14px!important;width:14px!important;margin-top:-5.5px!important;
+  height:14px!important;width:14px!important;margin-top:-6px!important;
   background:radial-gradient(circle at 34% 22%,#e0fff8,#17a17a 23%,#02654f 52%,#003d28 78%,#12d791)!important;
   box-shadow:0 3px 4px #062d2438!important;
  }
@@ -105,7 +119,8 @@
   background:linear-gradient(transparent,var(--qs-wash) 24%);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);
  }
  .vin-studio-dock button{--qs-ink:var(--qs-accent);justify-self:center;width:54px!important;height:54px!important}
- .vin-studio-dock button svg{width:28px!important;height:28px!important}
+ .vin-studio-dock button svg{width:26px!important;height:26px!important;color:var(--qs-control)!important;stroke:var(--qs-control)!important}
+ .vin-studio-dock button svg path{stroke:var(--qs-control)!important;stroke-width:1.55!important}
  .vin-studio-dock .vin-studio-sayvi{
   background:transparent url("sayvi-porcelain.webp?v=balanced-light-v6") center/contain no-repeat!important;
   filter:drop-shadow(0 5px 4px #0e3c3438);
