@@ -14,6 +14,14 @@
   --vin-page:radial-gradient(ellipse at 60% 7%,#153b50,transparent 58%),linear-gradient(160deg,#061522,#072337);
   --vin-panel:rgba(16,45,59,.97);--vin-low:rgba(6,25,40,.87);
  }
+ /* Warm pearl only on "My Music". The veil keeps the existing relief quiet. */
+ html.sv-vinyl:not([data-theme=dark]) #sayviMusicPage[data-music-view=home]{
+  --vin-page:linear-gradient(#f7f2efaa,#f7f2efaa),url("home-relief.svg") center/100% 100% no-repeat,
+   linear-gradient(147deg,#f5edeb,#fdf9f7 47%,#efe8e4);
+ }
+ html.sv-vinyl:not([data-theme=dark]) body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=home]:not([hidden])) > #svVinylNav{
+  --vin-low:#f3ede9ec;
+ }
  html.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready:not([hidden]){
   background:var(--vin-page)!important;color:var(--vin-fg)!important;
   padding-bottom:calc(var(--vin-bottom) + 32px)!important;
