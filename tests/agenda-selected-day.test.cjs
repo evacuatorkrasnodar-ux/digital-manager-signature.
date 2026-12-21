@@ -119,35 +119,30 @@ function sky(reduced=true){
   svAgendaExpandedDay:'',render:()=>{env.renderedAt=list.scrollTop}
  };
  vm.runInNewContext(src.slice(src.indexOf('const SV_SAMPLE_DAY='),src.indexOf('function svAgendaReturnToday(')),env);
- const scene=env.svAgendaSunset(sampleDay,true);
+ const scene=env.svAgendaSunset(sampleDay);
  const timeline={children:[],offsetHeight:600};
  scene.offsetHeight=144;
  scene.parentElement={dataset:{agendaOverflow:'true'},querySelector:()=>timeline};
- list.querySelector=sel=>sel==='.sv-sunset-demo'?null:scene;
- return Object.assign(env,{scene,timeline,range:scene.children[0].children.at(-1),label:scene.children[1],toggle:scene.children[2]});
+ list.querySelector=()=>scene;
+ const range=scene.children[0].children.at(-1);
+ return Object.assign(env,{scene,timeline,range});
 }
 const slot=(top,height,minutes,hidden=false)=>({offsetTop:top,offsetHeight:height,hidden,
  dataset:minutes===null?{}:{skyTime:String(minutes)}});
-test('sample day is fully open, mixes with real events only for that date and hides without touching tasks',()=>{
+test('the explicit sample preview has twenty display-only entries and no panorama footer',()=>{
  const s=sky(),examples=s.svAgendaSampleRows(sampleDay);
  assert.equal(examples.length,20);
  assert.ok(examples.every(e=>e.due===sampleDay&&e.sample&&e.sourceStore==='scene'&&!e.id));
  assert.equal(examples[0].time,'05:30');
  assert.equal(examples.at(-1).time,'23:30');
  assert.equal(s.svAgendaSampleRows('2026-12-22').length,0);
- const [group]=show(sampleDay,[...entries,...examples],true,true);
+ const [group]=show(sampleDay,examples,true,true);
  assert.equal(group.dataset.agendaOverflow,'true');
  assert.equal(group.children.at(-1).cls,'sv-agenda-timeline');
- assert.equal(group.children.at(-1).children.filter(r=>!r.hidden).length,21);
+ assert.equal(group.children.at(-1).children.filter(r=>!r.hidden).length,20);
  assert.equal(s.storage.size,0);
- s.list.scrollTop=950;
- s.toggle.listeners.click();
- assert.equal(s.renderedAt,0);
- assert.equal(s.svAgendaSampleRows(sampleDay).length,0);
- assert.deepEqual([...s.storage],[['seyveo-calendar-samples-hidden-2026-12-21','1']]);
- assert.equal(show(sampleDay,entries,true,true)[0].children.at(-1).children[0].text,'Сегодня');
- s.toggle.listeners.click();
- assert.equal(s.svAgendaSampleRows(sampleDay).length,20);
+ assert.equal(s.scene.children.length,1);
+ assert.equal(show(sampleDay,entries,true)[0].children.at(-1).children[0].text,'Сегодня');
 });
 test('the timeline assigns minutes only to valid timed rows and sorts examples with real tasks',()=>{
  const rows=[],s=sky();
@@ -167,14 +162,14 @@ test('scrolling both ways follows measured row centres, skips hidden and untimed
  for(const [y,value,text] of [[-50,330,'05:30 · Ночь'],[250,555,'09:15 · Утро'],[500,780,'13:00 · День'],[1200,1410,'23:30 · Ночь'],[500,780,'13:00 · День'],[0,330,'05:30 · Ночь']]){
   s.list.scrollTop=y;s.svAgendaSkyAtScroll();
   assert.equal(s.range.value,String(value));
-  assert.equal(s.label.textContent,text);
+  assert.equal(s.range.attrs['aria-valuetext'],text.split(' · ').reverse().join(', '));
   assert.equal(s.bead.transform,s.svSkyPearl(value));
  }
  assert.equal(s.list.style['--sv-calendar-sticky'],'150px');
  s.timeline.children=[slot(0,120,613)];
  s.list.scrollHeight=s.list.clientHeight;
  s.svAgendaSkyAtScroll(true);
- assert.equal(s.label.textContent,'10:13 · Утро');
+ assert.equal(s.range.attrs['aria-valuetext'],'Утро, 10:13');
  assert.equal(s.svSkyMinutes([],32),null);
 });
 test('forecast controls sunrise and sunset for that date, seasonal fallback works offline',()=>{
@@ -187,7 +182,7 @@ test('forecast controls sunrise and sunset for that date, seasonal fallback work
  assert.equal(s.range.attrs['aria-valuetext'],'Закат, 16:50');
  s.daily.sunset[0]=sampleDay+'T19:45';
  s.handlers['seyveo:weather-updated']();
- assert.equal(s.label.textContent,'16:50 · День');
+ assert.equal(s.range.attrs['aria-valuetext'],'День, 16:50');
  s.window.SAYVI_WEATHER=null;
  assert.equal(s.svSkySun(sampleDay).set,1005);
 });
@@ -221,7 +216,7 @@ test('kinetic scrolling coalesces frames, direct input cancels them, and vertica
  s.range.listeners.pointerdown();
  assert.equal(s.frames.size,0);
  s.range.value='720';s.range.listeners.input();
- assert.equal(s.label.textContent,'12:00 · День');
+ assert.equal(s.range.attrs['aria-valuetext'],'День, 12:00');
  s.range.listeners.pointerup();
  s.list.scrollTop=0;s.svAgendaSkyAtScroll();
  assert.equal(s.frames.size,1);

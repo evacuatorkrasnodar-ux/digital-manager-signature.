@@ -417,7 +417,7 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
 /* Keep the dial, glass hills and moon in the same frame at all times.
    Only the artwork extends through the text gutters on phones and tablets. */
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset{
- position:relative;width:100%;margin:0 auto 5px;padding-bottom:19px;
+ position:relative;width:100%;margin:0 auto 6px;padding-bottom:0;
 }
 .sv-sunset-stage{
  position:relative;isolation:isolate;width:100%;aspect-ratio:640 / 260;
@@ -502,17 +502,7 @@ html[data-theme="dark"] .sv-sunset-moon-gold{opacity:var(--sky-night,0)}
 .sv-sunset-switch::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;background:transparent;border:0;box-shadow:none}
 .sv-sunset-switch::-moz-range-track{background:transparent;height:44px;border:0}
 .sv-sunset-switch::-moz-range-thumb{width:44px;height:44px;background:transparent;border:0;box-shadow:none}
-.sv-sunset-switch:focus-visible,.sv-sunset-demo:focus-visible{outline:2px solid var(--sv-agenda-accent);outline-offset:1px;border-radius:12px}
-.sv-sunset-value,.sv-sunset-demo{
- position:absolute;bottom:2px;white-space:nowrap;letter-spacing:0;
- color:var(--sv-agenda-muted);font:550 clamp(11px,3vw,13px)/1.25 system-ui,sans-serif;
- font-variant-numeric:tabular-nums;
-}
-.sv-sunset-value{right:1%;pointer-events:none}
-#svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-sunset-demo{
- left:0;bottom:-5px;min-height:44px;border:0;background:transparent;padding:16px 4px 0;
- color:var(--sv-agenda-accent);cursor:pointer;box-shadow:none;
-}
+.sv-sunset-switch:focus-visible{outline:2px solid var(--sv-agenda-accent);outline-offset:1px;border-radius:12px}
 .sv-agenda-sample-badge{
  grid-column:4;grid-row:1;align-self:start;margin-left:8px;
  font:500 11px/var(--sv-agenda-first-line) system-ui,sans-serif;color:var(--sv-agenda-muted);

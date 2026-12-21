@@ -621,9 +621,11 @@ let svAgendaIdleTimer=0,svAgendaPointerHeld=false,svAgendaRailAnchor='';
 const svAgendaDayOnly=()=>location.hash==='#agenda'&&
  $('svWorkShell')?.matches('[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])');
 const svAgendaPreviewMode=()=>new URLSearchParams(location.search).get('calendarPreview');
-const svAgendaPreview=()=>svAgendaDayOnly()&&['1','timeline'].includes(svAgendaPreviewMode());
+const svAgendaPreview=()=>svAgendaDayOnly()&&['1','timeline','samples'].includes(svAgendaPreviewMode());
 const SV_AGENDA_PREVIEW_DATE='2026-12-17';
+const svAgendaPreviewDate=()=>svAgendaPreviewMode()==='samples'?SV_SAMPLE_DAY:SV_AGENDA_PREVIEW_DATE;
 function svAgendaPreviewRecords(iso){
+ if(svAgendaPreviewMode()==='samples')return svAgendaSampleRows(iso);
  const entries=svAgendaPreviewMode()==='timeline'?[
   ['00:20','Ночной поезд'],['05:50','Встреча на вокзале'],['07:30','Утренняя прогулка'],
   ['09:00','Завтрак'],['10:00','Встреча в студии'],['12:15','Обед'],
@@ -639,11 +641,8 @@ function svAgendaPreviewRecords(iso){
 // View-only samples for the requested Monday. They never enter the event
 // store, notifications, date indicators, the assistant or the Home count.
 const SV_SAMPLE_DAY='2026-12-21';
-const svSampleHiddenKey='seyveo-calendar-samples-hidden-'+SV_SAMPLE_DAY;
-let svSamplesHidden=false;
-try{svSamplesHidden=localStorage.getItem(svSampleHiddenKey)==='1'}catch{}
 function svAgendaSampleRows(iso){
- if(iso!==SV_SAMPLE_DAY||svSamplesHidden)return [];
+ if(iso!==SV_SAMPLE_DAY)return [];
  return [
   ['05:30','Встретить ночной поезд'],['06:40','Кофе на вокзале'],
   ['07:25','Прогулка по набережной'],['08:00','Снять рассвет над Кубанью'],
@@ -656,19 +655,6 @@ function svAgendaSampleRows(iso){
   ['20:15','Концерт камерной музыки'],['21:50','Дорога домой'],
   ['22:40','Выбрать снимки дня'],['23:30','Почитать перед сном']
  ].map(([time,title])=>({time,title,due:iso,sourceStore:'scene',sample:true}));
-}
-function svAgendaSampleToggle(){
- const button=element('button','sv-sunset-demo',svSamplesHidden?'Показать демо':'Скрыть демо');
- button.type='button';
- button.addEventListener('click',()=>{
-  svSamplesHidden=!svSamplesHidden;
-  try{localStorage.setItem(svSampleHiddenKey,svSamplesHidden?'1':'0')}catch{}
-  svAgendaExpandedDay='';
-  list.scrollTop=0;
-  render();
-  list.querySelector('.sv-sunset-demo')?.focus({preventScroll:true});
- });
- return button;
 }
 const svSkyControllers=new WeakMap();
 const svSkyClamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
@@ -754,7 +740,7 @@ function svSkyPearl(minutes){
  // M150 106 Q320 -8 490 106, in the same coordinate system as the jewel.
  return 'translate('+(150+340*t).toFixed(2)+' '+(106-228*t*(1-t)).toFixed(2)+')';
 }
-function svAgendaSunset(iso,showToggle=false){
+function svAgendaSunset(iso){
  const scene=element('div','sv-agenda-sunset');
  const stage=element('div','sv-sunset-stage');
  stage.innerHTML=`
@@ -800,8 +786,6 @@ function svAgendaSunset(iso,showToggle=false){
  input.type='range';input.min='0';input.max='1439';input.step='1';
  input.setAttribute('aria-label','Время суток на пейзаже');
  input.title='Проведите по дуге, чтобы изменить время';
- const label=element('span','sv-sunset-value');
- label.setAttribute('aria-hidden','true');
  let sun=svSkySun(iso),manual=false,frame=0,lastPaint=-1;
  const now=new Date();
  let current=iso===svTaskISO(now)?now.getHours()*60+now.getMinutes():720,target=current;
@@ -813,7 +797,6 @@ function svAgendaSunset(iso,showToggle=false){
   for(const key of ['night','twilight','warm','blue'])scene.style.setProperty('--sky-'+key,phase[key].toFixed(3));
   bead.setAttribute('transform',svSkyPearl(minutes));
   const time=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
-  label.textContent=time+' · '+phase.label;
   input.value=String(minutes);
   input.setAttribute('aria-valuetext',phase.label+', '+time);
  };
@@ -839,8 +822,7 @@ function svAgendaSunset(iso,showToggle=false){
  input.addEventListener('input',()=>{
   stop();current=target=svSkyClamp(Number(input.value),0,1439);paint();
  });
- stage.append(input);scene.append(stage,label);
- if(showToggle)scene.append(svAgendaSampleToggle());
+ stage.append(input);scene.append(stage);
  paint();
  svSkyControllers.set(scene,{
   weather(){sun=svSkySun(iso);lastPaint=-1;paint()},
@@ -1687,7 +1669,7 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false,sampleDay=false){
   if(demo)group.dataset.demo='true';
   if(dayOnly){
    group.dataset.agendaLayout='pearl';
-   group.append(svAgendaSunset(iso,sampleDay));
+   group.append(svAgendaSunset(iso));
   }
   group.append(svAgendaSection(iso,preview?'Пример':demo?'Демо-записи':'',dayOnly));
   if(preview){
@@ -1930,8 +1912,7 @@ function render(reuseOnEntry=false){
  const today=svTaskISO(new Date()),dayOnly=svAgendaDayOnly(),previewMode=svAgendaPreview();
  if(!svTaskSelectedDate)svTaskSelectedDate=today;
  const events=svCalendarAgendaEvents();
- const sampleDay=dayOnly&&!previewMode&&svTaskSelectedDate===SV_SAMPLE_DAY;
- const samples=sampleDay?svAgendaSampleRows(svTaskSelectedDate):[];
+ const sampleDay=previewMode&&svAgendaPreviewMode()==='samples';
  const demo=!dayOnly&&!all.length&&!events.length&&!preview.length?svAgendaSceneEntries(today):[];
  const visibleActive=[...active,...svAgendaRecurringEvents(active,today),...events,...demo].sort((a,b)=>(a.due||'9999-12-31').localeCompare(b.due||'9999-12-31')||(a.time||'').localeCompare(b.time||''));
  // Keep the existing list/week on a normal re-entry only when
@@ -1939,7 +1920,7 @@ function render(reuseOnEntry=false){
  // countdown or continuation is deliberately rebuilt rather than cached.
  let model='';
  if(!justCompletedTaskId&&!open.some(item=>item.travel)){
-  try{model=JSON.stringify([today,svTaskSelectedDate,dayOnly,svAgendaHours,all,visibleActive,postponed,preview,previewMode,samples.length]);}catch{}
+  try{model=JSON.stringify([today,svTaskSelectedDate,dayOnly,svAgendaHours,all,visibleActive,postponed,preview,previewMode,sampleDay]);}catch{}
  }
  const rail=$('svTasksDateNav');
  if(reuseOnEntry===true&&model&&model===svAgendaRenderedModel&&rail?.dataset.modelSignature===svAgendaRenderedRail&&rail.querySelector('.sv-agenda-day[data-today="true"]')&&list.querySelector('.sv-agenda-section-heading[data-weather-date="'+today+'"]')){
@@ -1957,9 +1938,9 @@ function render(reuseOnEntry=false){
  svAgendaRenderNav(shown);
  list.replaceChildren();
  svAgendaAnchorCache=null;
- svAgendaRenderList(samples.length?[...shown,...samples]:shown,dayOnly,previewMode,sampleDay);
+ svAgendaRenderList(shown,dayOnly,previewMode,sampleDay);
  svAgendaUpdateNextEntry();
- list.dataset.long=String((dayOnly?samples.length+shown.filter(item=>item.due===svTaskSelectedDate).length:visibleActive.length+postponed.length)>=18);
+ list.dataset.long=String((dayOnly?shown.filter(item=>item.due===svTaskSelectedDate).length:visibleActive.length+postponed.length)>=18);
  if(hasDeferred&&!dayOnly){
   const group=element('section','sv-agenda-day-group');
   group.append(svAgendaSection(null,'Отложено'));
@@ -2960,7 +2941,7 @@ document.addEventListener('visibilitychange',()=>{
 function svAgendaAlignInitial(){
  if(svAgendaInitiallyAligned||svAgendaUserInteracted||!document.documentElement.classList.contains('sv-agenda-scroll-active')||!list.clientHeight)return;
  if(!$('svTasksDateNav')?.clientWidth)return;
- const preview=svAgendaPreview(),initial=preview?SV_AGENDA_PREVIEW_DATE:svAgendaDayOnly()&&svTaskSelectedDate?svTaskSelectedDate:svTaskISO(new Date());
+ const preview=svAgendaPreview(),initial=preview?svAgendaPreviewDate():svAgendaDayOnly()&&svTaskSelectedDate?svTaskSelectedDate:svTaskISO(new Date());
  svAgendaInitiallyAligned=true;
  svAgendaMarkSelected(initial);
  svAgendaPlaceDate(preview?svTaskShiftDay(initial,-3):initial,true);
@@ -3004,7 +2985,7 @@ function svAgendaOpenAtToday(){
  svAgendaCancelDateJump();
  svAgendaUserInteracted=false;svAgendaInitiallyAligned=false;
  svAgendaOpeningUntil=Date.now()+900;
- svTaskSelectedDate=svAgendaPreview()?SV_AGENDA_PREVIEW_DATE:requestedDate||svTaskISO(new Date());
+ svTaskSelectedDate=svAgendaPreview()?svAgendaPreviewDate():requestedDate||svTaskISO(new Date());
  render(true);
  // This entry already runs inside a coalesced frame. Align now, without
  // another frame showing an old scroll position. ResizeObserver can retry.
