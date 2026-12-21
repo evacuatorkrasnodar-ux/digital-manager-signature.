@@ -8,7 +8,7 @@ const code=src.slice(src.indexOf('const svAgendaClockMinutes='),src.indexOf('/* 
 function show(day,rows,only,sampleDay=false,hours=false){
  const element=(tag,cls,text='')=>({tag,cls,text,dataset:{},children:[],attrs:{},listeners:{},
   append(...children){this.children.push(...children)},prepend(child){this.children.unshift(child)},
-  get childElementCount(){return this.children.length},
+  get childElementCount(){return this.children.length},style:{setProperty(k,v){this[k]=v}},
   setAttribute(n,v){this.attrs[n]=v},addEventListener(n,v){this.listeners[n]=v},querySelector(){return null},scrollIntoView(){}
  });
  const list=element('main','list');
@@ -76,6 +76,8 @@ test('hours mode shows all 24 slots, untimed entries and an existing event throu
  assert.equal(grid.cls,'sv-agenda-hours');
  assert.equal(slots.length,24);
  assert.equal(grid.children[0].children[1].dataset.taskEdit,'untimed');
+ assert.equal(slots[10].style['--hour-lead'],'0.5000');
+ assert.equal(slots[10].children[2].style['--hour-fraction'],'0.5000');
  assert.equal(slots[10].children[1].children[0].children[0].text,'10:30–12:00');
  assert.equal(slots[10].children[1].children[0].dataset.calendarOpen,'meeting');
  assert.match(slots[11].children[1].children[0].text,/До 12:00/);

@@ -754,22 +754,33 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
   border-bottom:1px solid var(--sv-agenda-rule)!important;
  }
 }
-.sv-agenda-hours{font:500 clamp(13px,3.4vw,16px)/1.35 system-ui,sans-serif;color:var(--sv-agenda-text)}
+.sv-agenda-hours{--hour-unit:48px;--hour-rule:color-mix(in srgb,var(--sv-agenda-rule) 76%,transparent);font:500 clamp(13px,3.4vw,16px)/1.35 system-ui,sans-serif;color:var(--sv-agenda-text)}
 .sv-agenda-hours-untimed{padding:9px 0 11px 62px}
 .sv-agenda-hours-untimed > h4{margin:0 0 5px;color:var(--sv-agenda-muted);font:inherit}
 .sv-agenda-hour{
  --hour-gutter:clamp(54px,15vw,72px);
  position:relative;display:grid;grid-template-columns:var(--hour-gutter) minmax(0,1fr);
- min-height:48px;border-bottom:1px solid var(--sv-agenda-rule);
+ min-height:var(--hour-unit);border-bottom:1px solid var(--sv-agenda-rule);border-bottom-color:var(--hour-rule);
 }
 .sv-agenda-hour-label{padding:6px 5px 2px 0;color:var(--sv-agenda-muted);font-variant-numeric:tabular-nums}
 .sv-agenda-hour-slots{
- display:grid;align-content:center;gap:3px;padding:4px 3px 4px 7px;border-left:1px solid var(--sv-agenda-rule);
+ display:grid;align-content:start;gap:3px;padding:2px 3px 4px 7px;
+ padding-top:max(2px,calc(var(--hour-unit) * var(--hour-lead,0)));
+ border-left:1px solid var(--sv-agenda-rule);border-left-color:var(--hour-rule);
+}
+.sv-agenda-hour-tick{
+ position:absolute;z-index:2;left:var(--hour-gutter);top:calc(var(--hour-unit) * var(--hour-fraction));
+ width:5px;height:1px;background:var(--sv-agenda-accent);pointer-events:none;
+}
+.sv-agenda-hour-slots > .sv-agenda-hour-event{
+ margin-block-start:max(0px,calc(var(--hour-unit) * var(--hour-gap,0) - 31px));
 }
 #personalTaskList .sv-agenda-hour-event{
- display:flex;align-items:baseline;gap:6px 9px;min-height:34px;
- padding:6px 8px;border:0;border-inline-start:2px solid var(--sv-agenda-accent);
- border-radius:4px;background:color-mix(in srgb,var(--sv-agenda-accent) 9%,transparent);box-shadow:none;color:inherit;
+ position:relative;z-index:2;display:flex;align-items:baseline;gap:5px 8px;min-height:30px;
+ padding:4px 8px;border:0;border-inline-start:2px solid var(--sv-agenda-accent);
+ border-radius:5px;background:var(--sv-agenda-background);
+ background:color-mix(in srgb,var(--sv-agenda-background) 95%,var(--sv-agenda-accent));
+ box-shadow:none;color:inherit;
  font:inherit;text-align:start;
 }
 .sv-agenda-hour-time{color:var(--sv-agenda-accent);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -780,7 +791,7 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
  color:var(--sv-agenda-muted);font-size:.92em;
 }
 .sv-agenda-hour-now{
- position:absolute;isolation:isolate;left:0;top:var(--hour-fraction,0%);width:100%;height:1px;
+ position:absolute;isolation:isolate;left:0;top:calc(var(--hour-unit) * var(--hour-fraction,0));width:100%;height:1px;
  display:flex;align-items:center;color:var(--sv-agenda-accent);font-size:11px;font-weight:700;
  pointer-events:none;z-index:1;
 }

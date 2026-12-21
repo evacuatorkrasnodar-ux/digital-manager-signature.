@@ -1556,6 +1556,8 @@ function svAgendaHourCard(item,iso){
  if(item.sample)card.append(element('small','','Демо'));
  return card;
 }
+// Clock, start ticks and the first appointment use the same minute scale.
+const svAgendaHourFraction=minute=>String((minute/60).toFixed(4));
 function svAgendaPaintClock(container,iso){
  const now=new Date(),today=svTaskISO(now)===iso;
  const previous=container.querySelector('.sv-agenda-hour-now');
@@ -1566,7 +1568,7 @@ function svAgendaPaintClock(container,iso){
  const row=container.querySelector('[data-agenda-hour="'+now.getHours()+'"]');
  if(!row)return;
  const marker=element('span','sv-agenda-hour-now',svAgendaClockText(time));
- marker.style.setProperty('--hour-fraction',(now.getMinutes()/60*100).toFixed(2)+'%');
+ marker.style.setProperty('--hour-fraction',svAgendaHourFraction(now.getMinutes()));
  marker.setAttribute('aria-label','Сейчас '+svAgendaClockText(time));
  row.append(marker);
 }
@@ -1587,11 +1589,25 @@ function svAgendaRenderHours(iso,items){
   block.dataset.agendaHour=String(hour);
   block.append(element('time','sv-agenda-hour-label',svAgendaClockText(hour*60)));
   const slots=element('div','sv-agenda-hour-slots');
-  slots.append(...timed.filter(e=>Math.floor(e.start/60)===hour).map(e=>svAgendaHourCard(e.item,iso)));
+  const starts=timed.filter(e=>Math.floor(e.start/60)===hour);
   const ongoing=timed.filter(e=>e.start<hour*60&&(svAgendaHourEnd(e.item,e.start,iso)??-1)>hour*60);
-  for(const entry of ongoing)slots.prepend(element('span','sv-agenda-hour-continuation','До '+svAgendaClockText(svAgendaHourEnd(entry.item,entry.start,iso))+' · '+entry.item.title));
+  for(const entry of ongoing)slots.append(element('span','sv-agenda-hour-continuation','До '+svAgendaClockText(svAgendaHourEnd(entry.item,entry.start,iso))+' · '+entry.item.title));
+  if(starts.length&&!ongoing.length)block.style.setProperty('--hour-lead',svAgendaHourFraction(starts[0].start%60));
+  for(let i=0;i<starts.length;i++){
+   const entry=starts[i],card=svAgendaHourCard(entry.item,iso);
+   // Keep overlapping appointments readable; their ticks still show the exact minute.
+   if(i)card.style.setProperty('--hour-gap',svAgendaHourFraction(entry.start-starts[i-1].start));
+   slots.append(card);
+  }
   if(!slots.childElementCount)block.dataset.empty='true';
-  block.append(slots);grid.append(block);
+  block.append(slots);
+  for(const minute of new Set(starts.map(entry=>entry.start%60))){
+   const tick=element('span','sv-agenda-hour-tick');
+   tick.setAttribute('aria-hidden','true');
+   tick.style.setProperty('--hour-fraction',svAgendaHourFraction(minute));
+   block.append(tick);
+  }
+  grid.append(block);
  }
  svAgendaPaintClock(grid,iso);
  return grid;
@@ -1604,7 +1620,11 @@ function svAgendaHoursAlign(){
  const hour=today?now.getHours():first?Number(first.dataset.agendaHour):8;
  const row=grid.querySelector('[data-agenda-hour="'+Math.max(0,hour-1)+'"]');
  const header=grid.parentElement.querySelector('.sv-agenda-section-heading');
- if(row)list.scrollTop+=row.getBoundingClientRect().top-list.getBoundingClientRect().top-(header?.offsetHeight||44)-4;
+ if(row){
+  // Align a whole hour directly below the sticky date, with no sliver of the row above.
+  const stickyBottom=list.getBoundingClientRect().top+list.clientTop+(header?.offsetHeight||44);
+  list.scrollTop+=row.getBoundingClientRect().top-stickyBottom;
+ }
 }
 function svAgendaToggleHours(){
  if(!svAgendaDayOnly())return;
