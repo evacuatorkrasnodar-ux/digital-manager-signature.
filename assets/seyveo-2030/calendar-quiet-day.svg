@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="105" viewBox="0 0 300 105">
+ <defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2=".65" gradientUnits="objectBoundingBox"><stop stop-color="#b99b6f" stop-opacity=".16"/><stop offset=".54" stop-color="#b48b52"/><stop offset="1" stop-color="#c5a36d" stop-opacity=".26"/></linearGradient>
+  <radialGradient id="sun"><stop stop-color="#fff5dc"/><stop offset=".74" stop-color="#f8dda6"/><stop offset="1" stop-color="#f0c98e"/></radialGradient>
+  <radialGradient id="halo"><stop stop-color="#ffd791" stop-opacity=".38"/><stop offset="1" stop-color="#ffd791" stop-opacity="0"/></radialGradient>
+  <radialGradient id="pearl" cx=".35" cy=".27" r=".75"><stop stop-color="#fffefa"/><stop offset=".51" stop-color="#f3e5c7"/><stop offset="1" stop-color="#b18d5a"/></radialGradient>
+  <linearGradient id="hills" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a7c7b7" stop-opacity=".7"/><stop offset="1" stop-color="#ddebdf" stop-opacity="0"/></linearGradient>
+  <radialGradient id="fade"><stop stop-color="white"/><stop offset=".68" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>
+  <mask id="soft"><ellipse cx="150" cy="58" rx="150" ry="51" fill="url(#fade)"/></mask>
+ </defs>
+ <g mask="url(#soft)">
+  <ellipse cx="150" cy="57" rx="57" ry="38" fill="url(#halo)"/>
+  <path d="M56 62Q148-44 244 62" fill="none" stroke="url(#gold)" stroke-width="1.15"/>
+  <circle cx="191" cy="15" r="6" fill="url(#pearl)" stroke="#fff9ee" stroke-width=".5"/>
+  <circle cx="151" cy="64" r="23" fill="url(#sun)" opacity=".74"/>
+  <path d="M0 75C35 59 64 44 108 56c41 16 53 24 99 5 41-17 68-14 93 1v43H0z" fill="url(#hills)" stroke="#f8fcf8" stroke-opacity=".6"/>
+  <path d="M0 90c31-7 54-31 94-24 34 6 54 22 96 10 54-19 76-5 110 4v25H0z" fill="url(#hills)" stroke="#f9fcf8" stroke-opacity=".82"/>
+ </g>
+</svg>

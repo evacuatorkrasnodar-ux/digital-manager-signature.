@@ -611,6 +611,11 @@ let svAgendaUserInteracted=false;
 let svAgendaWasOpen=false,svAgendaOpeningUntil=0,svAgendaExplicitFocus=false;
 const SV_AGENDA_IDLE_RETURN=12000;
 let svAgendaIdleTimer=0,svAgendaPointerHeld=false,svAgendaRailAnchor='';
+// The Calendar's date rail is the source of truth. Keep the legacy grouped
+// agenda model outside this surface (including undated and deferred work).
+const svAgendaDayOnly=()=>location.hash==='#tasks'&&
+ $('svWorkShell')?.matches('[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])');
+
 function svAgendaReturnToday(){
  if(!svAgendaIsOpen())return;
  clearTimeout(svAgendaIdleTimer);
@@ -620,7 +625,7 @@ function svAgendaReturnToday(){
 }
 function svAgendaQueueIdleReturn(){
  clearTimeout(svAgendaIdleTimer);
- if(!svAgendaIsOpen()||document.hidden||svAgendaPointerHeld)return;
+ if(!svAgendaIsOpen()||svAgendaDayOnly()||document.hidden||svAgendaPointerHeld)return;
  const today=svTaskISO(new Date());
  if(svTaskSelectedDate===today&&svAgendaRailFirst()===today)return;
  svAgendaIdleTimer=setTimeout(()=>{
@@ -685,11 +690,13 @@ function svAgendaSceneEntries(today){
 }
 function svTaskPalette(task){return svTaskCategory(task)==='work'?'blue':'neutral';}
 /* The day ticker and agenda share one selected date. Scrolling updates the
- * ticker without rebuilding agenda rows and losing scroll position. */
+ * ticker in the legacy grouped agenda; Calendar instead selects one day. */
 function svAgendaMarkSelected(iso){
  if(!svTaskDate(iso))return;
  svTaskSelectedDate=iso;
  const nav=document.getElementById('svTasksDateNav');
+ const todayButton=nav?.querySelector('.sv-agenda-today-return');
+ if(todayButton)todayButton.hidden=iso===svTaskISO(new Date());
  if(!nav?.querySelector('.sv-agenda-day[data-day="'+iso+'"]')||
     iso<svTaskShiftDay(svAgendaRailAnchor,-19)||iso>svTaskShiftDay(svAgendaRailAnchor,32)){
   svAgendaRenderNav(svAgendaLastRows);
@@ -871,6 +878,14 @@ function svAgendaJumpToDate(iso){
  svAgendaPlaceDate(iso);
  svAgendaQueueIdleReturn();
  svAgendaUserInteracted=true;
+ if(svAgendaDayOnly()){
+  svAgendaCancelDateJump();
+  render();
+  list.scrollTop=0;
+  svAgendaAnchorCache=null;
+  svAgendaSyncPinnedDate();
+  return;
+ }
  const staleEmpty=list.querySelector('[data-empty-day]:not([data-empty-day="'+iso+'"])');
  if(!staleEmpty&&svAgendaScrollToDate(iso))return;
  // Dates without entries still have a selectable heading.
@@ -889,6 +904,7 @@ window.addEventListener('seyveo:tasks-focus-date',event=>{
 });
 function svAgendaSyncFromScroll(){
  svAgendaSyncPinnedDate();
+ if(svAgendaDayOnly())return;
  if(Date.now()<svAgendaJumpThrough||Date.now()<svAgendaOpeningUntil||document.getElementById('svWorkShell')?.dataset.agendaScroll!=='true')return;
  const scrollRange=list.scrollHeight-list.clientHeight;
  if(scrollRange<35)return; // All days fit on screen: retain the explicitly chosen date.
@@ -944,7 +960,8 @@ function svAgendaRenderNav(rows){
   if(!byDate.has(item.due))byDate.set(item.due,[]);
   byDate.get(item.due).push(item);
  }
- const signature=JSON.stringify([start,today,[...byDate]]);
+ const dayOnly=svAgendaDayOnly();
+ const signature=JSON.stringify([start,today,dayOnly,[...byDate]]);
  if(nav.dataset.modelSignature===signature&&nav.querySelector('.sv-agenda-day')){
   svAgendaMarkSelected(svTaskSelectedDate);
   return;
@@ -975,6 +992,14 @@ function svAgendaRenderNav(rows){
    svAgendaPlaceDate(date,true);
   });
   return button;
+ }
+ if(dayOnly){
+  const returnToday=element('button','sv-agenda-today-return','Сегодня');
+  returnToday.type='button';returnToday.dataset.agendaControl='return-today';
+  returnToday.hidden=svTaskSelectedDate===today;
+  returnToday.setAttribute('aria-label','Перейти к сегодняшнему дню');
+  returnToday.addEventListener('click',svAgendaReturnToday);
+  header.append(returnToday);
  }
  header.append(weekButton(-1),month,weekButton(1));
  const strip=element('div','sv-agenda-week');
@@ -1059,16 +1084,17 @@ function svAgendaAddRows(items,target=list){
  items.sort((a,b)=>(a.time||'00:00').localeCompare(b.time||'00:00')||a.title.localeCompare(b.title,'ru'));
  items.forEach(item=>target.append(row(item)));
 }
-function svAgendaRenderList(rows){
+function svAgendaRenderList(rows,dayOnly=false){
  const selected=svTaskSelectedDate||svTaskISO(new Date());
  const dated=new Map(),undated=[];
  for(const item of rows){
+  if(dayOnly&&item.due!==selected)continue;
   if(!item.due){undated.push(item);continue;}
   if(!dated.has(item.due))dated.set(item.due,[]);
   dated.get(item.due).push(item);
  }
  if(!dated.has(selected))dated.set(selected,[]);
- // Chronological sections permit scrolling both backward and forward in time.
+ // Only the legacy grouped agenda shows multiple dates together.
  for(const iso of [...dated.keys()].sort()){
   const items=dated.get(iso);
   const group=element('section','sv-agenda-day-group');
@@ -1082,7 +1108,7 @@ function svAgendaRenderList(rows){
   }
   else if(iso===selected){
    group.dataset.emptyDay=iso;
-   group.append(element('p','sv-agenda-empty-day',rows.length?'На этот день записей нет.':'Пока нет дел. Нажми +, чтобы добавить первое.'));
+   group.append(element('p','sv-agenda-empty-day',dayOnly||rows.length?'На этот день записей нет.':'Пока нет дел. Нажми +, чтобы добавить первое.'));
   }
   list.append(group);
  }
@@ -1291,17 +1317,17 @@ function render(reuseOnEntry=false){
  const preview=Array.isArray(living?.deferred?.())?living.deferred():[];
  const postponed=open.filter(item=>deferredIds.has(item.id));
  const active=open.filter(item=>!deferredIds.has(item.id));
- const today=svTaskISO(new Date());
- const events=svCalendarAgendaEvents();
- const demo=!all.length&&!events.length&&!preview.length?svAgendaSceneEntries(today):[];
- const visibleActive=[...active,...svAgendaRecurringEvents(active,today),...events,...demo].sort((a,b)=>(a.due||'9999-12-31').localeCompare(b.due||'9999-12-31')||(a.time||'').localeCompare(b.time||''));
+ const today=svTaskISO(new Date()),dayOnly=svAgendaDayOnly();
  if(!svTaskSelectedDate)svTaskSelectedDate=today;
+ const events=svCalendarAgendaEvents();
+ const demo=!dayOnly&&!all.length&&!events.length&&!preview.length?svAgendaSceneEntries(today):[];
+ const visibleActive=[...active,...svAgendaRecurringEvents(active,today),...events,...demo].sort((a,b)=>(a.due||'9999-12-31').localeCompare(b.due||'9999-12-31')||(a.time||'').localeCompare(b.time||''));
  // Keep the existing list/week on a normal re-entry only when
  // its complete model, date and actual rail are unchanged. A live travel
  // countdown or continuation is deliberately rebuilt rather than cached.
  let model='';
  if(!justCompletedTaskId&&!open.some(item=>item.travel)){
-  try{model=JSON.stringify([today,svTaskSelectedDate,all,visibleActive,postponed,preview]);}catch{}
+  try{model=JSON.stringify([today,svTaskSelectedDate,dayOnly,all,visibleActive,postponed,preview]);}catch{}
  }
  const rail=$('svTasksDateNav');
  if(reuseOnEntry===true&&model&&model===svAgendaRenderedModel&&rail?.dataset.modelSignature===svAgendaRenderedRail&&rail.querySelector('.sv-agenda-day[data-today="true"]')&&list.querySelector('.sv-agenda-section-heading[data-weather-date="'+today+'"]')){
@@ -1318,10 +1344,10 @@ function render(reuseOnEntry=false){
  svAgendaRenderNav(visibleActive);
  list.replaceChildren();
  svAgendaAnchorCache=null;
- svAgendaRenderList(visibleActive);
+ svAgendaRenderList(visibleActive,dayOnly);
  svAgendaUpdateNextEntry();
- list.dataset.long=String(visibleActive.length+postponed.length>=18);
- if(hasDeferred){
+ list.dataset.long=String((dayOnly?visibleActive.filter(item=>item.due===svTaskSelectedDate).length:visibleActive.length+postponed.length)>=18);
+ if(hasDeferred&&!dayOnly){
   const group=element('section','sv-agenda-day-group');
   group.append(svAgendaSection(null,'Отложено'));
   postponed.forEach(task=>group.append(row(task,false,true)));
@@ -1344,7 +1370,7 @@ function render(reuseOnEntry=false){
  }
  // A continuation is offered only after a real task has been completed.
  const completed=all.find(item=>item.id===justCompletedTaskId&&item.done);
- if(completed){
+ if(completed&&(!dayOnly||completed.due===svTaskSelectedDate)){
   const action=findContinuation(completed,all);
   if(action)list.prepend(continuationPrompt(completed,action));
  }
@@ -1353,7 +1379,7 @@ function render(reuseOnEntry=false){
  if(wasRendered){
   svAgendaAnchorCache=null;
   const matching=previousAnchor&&svAgendaGetAnchors().find(item=>item.key===previousAnchor.key);
-  const restore=matching?Math.max(0,matching.top+offsetWithinDay):previousScroll;
+  const restore=matching?Math.max(0,matching.top+offsetWithinDay):dayOnly?0:previousScroll;
   const selected=svAgendaGetAnchors().find(item=>item.iso===svTaskSelectedDate);
   if(selected&&matching?.iso===selected.iso)svAgendaEnsureReachable(Math.max(restore,selected.top));
   list.scrollTop=restore;
