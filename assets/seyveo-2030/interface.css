@@ -1009,8 +1009,8 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   font-weight:420!important;line-height:1.32!important;text-wrap:pretty;
  }
  @media(prefers-reduced-motion:no-preference){
-  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=night]) #stage #svHomeLivingLine:not([hidden]) .sv-home-living-copy-typed{
-   animation:s30-thought-in .38s ease-out both;
+  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeLivingLine:not([hidden]) .sv-home-living-copy-typed{
+   animation:s30-thought-in .52s ease-out both;
   }
  }
  @keyframes s30-thought-in{from{opacity:0}to{opacity:1}}

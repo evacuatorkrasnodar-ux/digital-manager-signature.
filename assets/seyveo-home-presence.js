@@ -270,14 +270,14 @@
  const ghost=document.createElement('span');
  ghost.className='sv-home-living-copy-ghost';
  ghost.setAttribute('aria-hidden','true');
- const typed=document.createElement('span');
+ let typed=document.createElement('span');
  typed.className='sv-home-living-copy-typed';
  let idleSince=Date.now(),idleHint='',idleTyped='',idleTyping=false,idleAction=null;
  let idleMusicWeather=false,lastMusicWeatherAt=0;
  const MUSIC_WEATHER_GAP=5*60*1000;
  let miniReply='',miniTyped='',miniTyping=false,miniTimer=0,miniHideTimer=0,miniSequence=0;
  let celebrationTimer=0,celebrationPending=false,celebrationIndex=0;
- let idleRevealTimer=0,idleTypeTimer=0,idleHideTimer=0;
+ let idleRevealTimer=0,idleHideTimer=0;
  let idleLastShownAt=0,idleIdeaIndex=0,introDone=false,introStep=0;
  let firstThoughtPending=true;
  let idleMarkupMounted=false,idleSequence=0;
@@ -381,7 +381,13 @@
    heading.hidden=!profileInvite;
    if(profileInvite)heading.textContent='Давай познакомимся';
    if(ghost.textContent!==phrase)ghost.textContent=phrase;
-   if(typed.textContent!==written)typed.textContent=written;
+   if(typed.textContent!==written){
+    // Swap one full phrase to restart the fade, even between two visible thoughts.
+    const next=document.createElement('span');
+    next.className=typed.className;
+    next.textContent=written;
+    typed.replaceWith(next);typed=next;
+   }
    if(!replyVisible&&idleAction){
     actionRow.hidden=false;
     actionRow.dataset.revealed=typing?'false':'true';
@@ -430,7 +436,6 @@
  }
  function dropIdle({resetClock=true}={}){
   clearTimeout(idleRevealTimer);idleRevealTimer=0;
-  clearTimeout(idleTypeTimer);idleTypeTimer=0;
   clearTimeout(idleHideTimer);idleHideTimer=0;
   ++idleSequence;
   if(resetClock)idleSince=Date.now();
@@ -464,31 +469,6 @@
   persistIdle();
   dropIdle({resetClock:false});
  }
- function typeIdle(sequence){
-  if(sequence!==idleSequence||!idleHint||!quietHome())return;
-  // Home and night weather reveal the full thought; keep day weather unchanged.
-  if(root.classList.contains('s30-home')&&root.dataset.s30Scene==='day'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   const letters=Array.from(idleHint);
-   let count=0;
-   const step=()=>{
-    if(sequence!==idleSequence||!idleHint||!quietHome())return;
-    count+=Math.max(1,Math.ceil(letters.length/64));
-    idleTyped=letters.slice(0,count).join('');
-    typed.textContent=idleTyped;
-    if(count<letters.length){idleTypeTimer=setTimeout(step,38);return;}
-    idleTypeTimer=0;
-    revealIdle(sequence);
-   };
-   step();return;
-  }
-  idleTyped=idleHint;
-  revealIdle(sequence);
- }
- function revealIdle(sequence){
-  idleTyping=false;
-  update();
-  idleHideTimer=setTimeout(()=>finishIdle(sequence),idleAction?HINT_HOLD_MS+6500:HINT_HOLD_MS);
- }
  function beginSuggestion(suggestion){
   idleMusicWeather=typeof suggestion==='object'&&suggestion.musicWeather===true;
   idleHint=typeof suggestion==='string'?suggestion:suggestion.text;
@@ -496,11 +476,11 @@
   // The pictogram belongs on the action button, not twice in one thought.
   if(idleAction?.icon&&idleHint.startsWith(idleAction.icon))
    idleHint=idleHint.slice(idleAction.icon.length).trimStart();
-  idleTyped='';idleTyping=true;
+  idleTyped=idleHint;idleTyping=false;
   const sequence=++idleSequence;
   firstThoughtPending=false;
   update();
-  typeIdle(sequence);
+  idleHideTimer=setTimeout(()=>finishIdle(sequence),idleAction?HINT_HOLD_MS+6500:HINT_HOLD_MS);
  }
  function showIdle({continuation=false}={}){
   idleRevealTimer=0;
@@ -543,7 +523,7 @@
  }
  function checkIdle(){
   if(!quietHome()){
-   if(idleHint||idleRevealTimer||idleTypeTimer||idleHideTimer)
+   if(idleHint||idleRevealTimer||idleHideTimer)
     dropIdle({resetClock:false});
    return;
   }

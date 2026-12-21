@@ -171,8 +171,6 @@
   :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]){
    --sv-home-reply-ink:#a6e9d2;
   }
-  /* Delicate pearl ink for night thoughts; keep the ordinary Home jade. */
-  html:root.s30.s30-home[data-s30-scene="night"]{--sv-home-reply-ink:#deeeeb}
   /* Use solid, readable jade for what Sayvi writes; reserve the
      glass highlight for symbols. Dates and weather data are not speech. */
   html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) #stage :is(
@@ -184,11 +182,12 @@
   ){
    color:var(--sv-home-reply-ink)!important;
   }
-  /* Quiet caption ink on Home: deep jade on light, luminous pearl on dark. */
-  html:root.s30.s30-home[data-s30-scene="hello"] #svHomeLivingLine{--sv-home-caption-ink:#245b53}
-  html:root.s30.s30-home[data-s30-scene="hello"][data-theme="dark"] #svHomeLivingLine{--sv-home-caption-ink:#deeeeb}
-  html:root.s30.s30-home[data-s30-scene="hello"] #stage #svHomeLivingLine :is(.sv-home-living-copy,.sv-home-living-copy-typed){
-   color:var(--sv-home-caption-ink)!important;
+  /* Home and daytime Weather both use a pearl background. The original
+     bright mint stays legible in the midnight Weather scene. */
+  html:root.s30.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"]) #svHomeLivingLine{--sv-home-caption-ink:#005b46}
+  html:root.s30.s30-home[data-s30-scene="night"] #svHomeLivingLine{--sv-home-caption-ink:#a6e9d2}
+  html:root.s30.s30-home #stage #svHomeLivingLine :is(.sv-home-living-copy,.sv-home-living-copy-typed){
+   color:var(--sv-home-caption-ink,var(--sv-home-reply-ink))!important;
   }
   html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) #stage #svHomeLivingLine .sv-home-living-copy-typed::after{
    background:currentColor!important;
