@@ -132,9 +132,6 @@ function svCalendarAgendaEvents(){
  .map(item=>({
   id:'calendar:'+item.id,calendarId:item.id,sourceStore:'calendar',
   title:item.title.trim().slice(0,140),due:item.date,
-  location:typeof item.location==='string'?item.location.trim().slice(0,250):'',
-  place:window.SEYVEO_TASK_PLACES?.cleanPlace?.(item.place)||null,
-  sourceNoteId:safeNoteId(item.sourceNoteId),
   time:/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time||'')?item.time:'',
   category:item.kind==='business'?'work':'personal',entryType:'event',done:false,
   createdAt:typeof item.createdAt==='string'?item.createdAt:'',createdBy:creatorOf(item)
@@ -626,15 +623,15 @@ const SV_AGENDA_PREVIEW_DATE='2026-12-17';
 function svAgendaPreviewRecords(iso){
  const entries=svAgendaPreviewMode()==='timeline'?[
   ['00:20','Ночной поезд'],['05:50','Встреча на вокзале'],['07:30','Утренняя прогулка'],
-  ['09:00','Завтрак'],['10:00','Встреча в студии','Студия 2'],['12:15','Обед'],
+  ['09:00','Завтрак'],['10:00','Встреча в студии'],['12:15','Обед'],
   ['14:30','Проверить звук'],['16:30','Репетиция'],['18:20','Вечерняя прогулка'],
   ['20:00','Ужин с семьёй'],['22:10','Вернуться домой'],['23:45','Подготовиться ко сну']
  ]:[
-  ['10:00','Встреча в студии','Студия 2'],
+  ['10:00','Встреча в студии'],
   ['14:30','Проверить звук'],
   ['20:00','Ужин с семьёй']
  ];
- return entries.map(([time,title,location],i)=>({location,id:'calendar-preview:'+i,due:iso,time,title,entryType:'event',sourceStore:'scene'}));
+ return entries.map(([time,title],i)=>({id:'calendar-preview:'+i,due:iso,time,title,entryType:'event',sourceStore:'scene'}));
 }
 // View-only samples for the requested Monday. They never enter the event
 // store, notifications, date indicators, the assistant or the Home count.
@@ -648,14 +645,14 @@ function svAgendaSampleRows(iso){
   ['05:30','Встретить ночной поезд'],['06:40','Кофе на вокзале'],
   ['07:25','Прогулка по набережной'],['08:00','Снять рассвет над Кубанью'],
   ['08:45','Завтрак с семьёй'],['09:30','Утвердить план съёмки'],
-  ['10:45','Забрать микрофон'],['11:30','Встреча в студии','Студия 2'],
+  ['10:45','Забрать микрофон'],['11:30','Встреча в студии'],
   ['12:15','Записать вступление'],['13:00','Обед в центре'],
   ['14:20','Послушать первый монтаж'],['15:40','Забрать фотографии'],
   ['16:25','Прогулка в парке'],['16:50','Снять вечерний свет'],
   ['17:40','Вернуть оборудование'],['18:30','Ужин с друзьями'],
   ['20:15','Концерт камерной музыки'],['21:50','Дорога домой'],
   ['22:40','Выбрать снимки дня'],['23:30','Почитать перед сном']
- ].map(([time,title,location])=>({time,title,location,due:iso,sourceStore:'scene',sample:true}));
+ ].map(([time,title])=>({time,title,due:iso,sourceStore:'scene',sample:true}));
 }
 function svAgendaSampleToggle(){
  const button=element('button','sv-sunset-demo',svSamplesHidden?'Показать демо':'Скрыть демо');
@@ -700,26 +697,6 @@ function svSkyLight(minutes,sun){
   minutes<rise+35?'Рассвет':minutes<Math.min(660,(rise+set)/2)?'Утро':
   minutes<set-55?'День':minutes<set+30?'Закат':'Вечер';
  return {night,twilight,warm,blue,label};
-}
-// Calendar light follows the time being read, independently of the app theme.
-// A cooler middle stop keeps dusk blue. Switch ink before contrast is lost.
-function svSkyPalette(night){
- const n=svSkyClamp(night),tint=4*n*(1-n);
- const rgb=[247-243*n-26*tint,243-223*n,237-200*n+28*tint].map(Math.round);
- const [r,g,b]=rgb.map(channel=>{
-  const c=channel/255;
-  return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
- });
- const light=.2126*r+.7152*g+.0722*b;
- const ink=light>.75?'day':light>.28?'shade':light>.179?'black':light>.08?'white':'night';
- return {paper:rgb.join(','),ink};
-}
-function svApplySkyPalette(shell,night){
- if(!shell)return;
- const {paper,ink}=svSkyPalette(night);
- if(shell.dataset.skyInk!==ink)shell.dataset.skyInk=ink;
- // Only the agenda selectors consume this variable, including the safe areas.
- shell.ownerDocument.body.style.setProperty('--sv-calendar-light-rgb',paper);
 }
 // Interpolate between measured row centres. Untimed rows take up space,
 // but never introduce a fictitious midnight into the schedule.
@@ -822,31 +799,20 @@ function svAgendaSunset(iso,showToggle=false){
  input.title='Проведите по дуге, чтобы изменить время';
  const label=element('span','sv-sunset-value');
  label.setAttribute('aria-hidden','true');
- const shell=list.closest?.('#svWorkShell');
- let sun=svSkySun(iso),manual=false,frame=0,lastPaint=-1,night=null;
+ let sun=svSkySun(iso),manual=false,frame=0,lastPaint=-1;
  const now=new Date();
  let current=iso===svTaskISO(now)?now.getHours()*60+now.getMinutes():720,target=current;
- const paint=(elapsed=0)=>{
+ const paint=()=>{
   const minutes=Math.round(current);
-  const phase=svSkyLight(current,sun);
-  // Limit a large jump (e.g. a flick across an empty afternoon) to a
-  // continuous fade. The landscape and the paper use the same coefficient.
-  const next=elapsed&&night!==null?svSkyClamp(phase.night,night-elapsed/230,night+elapsed/230):phase.night;
-  const settling=next!==phase.night;
-  if(next!==night){
-   night=next;
-   scene.style.setProperty('--sky-night',night.toFixed(4));
-   svApplySkyPalette(shell,night);
-  }
-  if(lastPaint===minutes&&!settling&&elapsed)return false;
+  if(lastPaint===minutes)return;
   lastPaint=minutes;
-  for(const key of ['twilight','warm','blue'])scene.style.setProperty('--sky-'+key,phase[key].toFixed(3));
+  const phase=svSkyLight(minutes,sun);
+  for(const key of ['night','twilight','warm','blue'])scene.style.setProperty('--sky-'+key,phase[key].toFixed(3));
   bead.setAttribute('transform',svSkyPearl(minutes));
   const time=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
   label.textContent=time+' · '+phase.label;
   input.value=String(minutes);
   input.setAttribute('aria-valuetext',phase.label+', '+time);
-  return settling;
  };
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  let lastFrame=0;
@@ -857,8 +823,8 @@ function svAgendaSunset(iso,showToggle=false){
   lastFrame=stamp;
   current+=(target-current)*(1-Math.exp(-elapsed/52));
   if(Math.abs(target-current)<.45)current=target;
-  const settling=paint(elapsed);
-  if(current!==target||settling)frame=requestAnimationFrame(step);
+  paint();
+  if(current!==target)frame=requestAnimationFrame(step);
  }
  function stop(){
   if(frame)cancelAnimationFrame(frame);
@@ -1287,7 +1253,7 @@ function svAgendaInstallZoom(nav,strip){
  const grip=element('button','sv-agenda-zoom-grip');
  grip.type='button';grip.dataset.agendaControl='zoom';
  grip.setAttribute('aria-controls',monthPane.id);grip.title='Неделя или месяц';
-
+ grip.innerHTML='<span aria-hidden="true"></span>';
  const heightOf=pane=>Math.ceil(pane.getBoundingClientRect().height);
  function draw(progress){
   const week=heightOf(weekPane),month=heightOf(monthPane);
@@ -1323,58 +1289,33 @@ function svAgendaInstallZoom(nav,strip){
   if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
   event.preventDefault();setZoom(event.key==='ArrowDown');
  });
- // Keep horizontal week paging native. Capture a date only after the
- // pointer commits to a vertical drag, so a tap still selects that date.
- function start(event){
-  if(!event.isPrimary||event.button!==0||drag)return;
-  skipClickUntil=0;
-  drag={id:event.pointerId,x:event.clientX,y:event.clientY,axis:''};
-  if(event.currentTarget===grip){
-   try{grip.setPointerCapture(event.pointerId)}catch{}
-  }
- }
- function move(event){
+ grip.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY};
+  try{grip.setPointerCapture(event.pointerId)}catch{}
+ });
+ grip.addEventListener('pointermove',event=>{
   if(drag?.id!==event.pointerId)return;
-  const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
-  if(!drag.axis){
-   if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
-   drag.axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
-   if(drag.axis==='y'){
-    try{event.currentTarget.setPointerCapture(event.pointerId)}catch{}
-   }
-  }
-  if(drag.axis!=='y')return;
+  const dy=event.clientY-drag.y;
+  if(Math.abs(dy)<8||Math.abs(event.clientX-drag.x)>Math.abs(dy))return;
   const progress=svSkyClamp((svAgendaMonthOpen?1:0)+dy/Math.max(100,heightOf(monthPane)-heightOf(weekPane)));
   nav.dataset.zoomDragging='true';
   draw(progress);
- }
+ });
  function finish(event,cancelled=false){
   if(drag?.id!==event.pointerId)return;
   const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
-  const vertical=drag.axis==='y'||(!drag.axis&&Math.abs(dy)>Math.abs(dx));
   drag=null;
   if(cancelled||Math.hypot(dx,dy)>9)skipClickUntil=performance.now()+400;
   delete nav.dataset.zoomDragging;
-  if(!vertical)return;
+  // Resolve the release from the height already under the finger.
   void viewport.offsetHeight;
-  if(!cancelled&&Math.abs(dy)>=30)setZoom(dy>0);
+  if(!cancelled&&Math.abs(dy)>=30&&Math.abs(dy)>Math.abs(dx))setZoom(dy>0);
   else draw(svAgendaMonthOpen?1:0);
  }
- for(const zone of [grip,viewport]){
-  zone.addEventListener('pointerdown',start);
-  zone.addEventListener('pointermove',move);
-  zone.addEventListener('pointerup',finish);
-  zone.addEventListener('pointercancel',event=>finish(event,true));
-  zone.addEventListener('lostpointercapture',event=>{
-   // A transfer from the day button to its viewport also fires this event.
-   if(event.target===zone)finish(event,true);
-  });
- }
- viewport.addEventListener('click',event=>{
-  if(event.detail&&performance.now()<skipClickUntil){
-   event.preventDefault();event.stopImmediatePropagation();
-  }
- },true);
+ grip.addEventListener('pointerup',finish);
+ grip.addEventListener('pointercancel',event=>finish(event,true));
+ grip.addEventListener('lostpointercapture',event=>finish(event,true));
  nav.append(viewport,grip);
  sync();
  svAgendaZoomSizeObserver?.disconnect();
@@ -1647,26 +1588,6 @@ function svAgendaUpdateNextEntry(){
  if(next)next.dataset.agendaNext='true';
 }
 
-// A plain room/ICS label needs no lookup. Only a confirmed, saved
-// place can open the same in-app map used by the task editor.
-function svAgendaPlaceLine(item){
- const place=item.place;
- const name=[place?.name,place?.address,item.location,item.subtitle]
-  .find(v=>typeof v==='string'&&v.trim())?.trim();
- if(!name)return null;
- const viewer=window.SEYVEO_TASK_PLACE_EDITOR;
- const map=Number.isFinite(place?.lat)&&Number.isFinite(place?.lon)&&
-  typeof viewer?.openMapViewer==='function';
- const line=element(map?'button':'small','sv-agenda-place');
- line.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>';
- line.append(element('span','sv-agenda-place-name',name));
- if(map){
-  line.type='button';
-  line.setAttribute('aria-label','Показать на карте — '+name);
-  line.addEventListener('click',()=>viewer.openMapViewer(place));
- }
- return line;
-}
 function row(item,compact=false,deferred=false){
  if(!compact&&item.sourceStore==='scene'){
   const section=element('div','personal-task-row sv-agenda-entry sv-agenda-scene');
@@ -1676,8 +1597,11 @@ function row(item,compact=false,deferred=false){
   marker.setAttribute('aria-hidden','true');
   const copy=element('span','personal-task-content');
   copy.append(element('time','sv-agenda-entry-time',item.time),element('span','personal-task-name',item.title));
-  const place=svAgendaPlaceLine(item);
-  if(place)copy.append(place);
+  if(item.subtitle){
+   const place=element('small','sv-agenda-scene-note');
+   place.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></svg>';
+   place.append(document.createTextNode(item.subtitle));copy.append(place);
+  }
   section.append(marker,copy);
   if(item.sample)section.append(element('small','sv-agenda-sample-badge','Демо'));
   return section;
@@ -1713,10 +1637,6 @@ function row(item,compact=false,deferred=false){
   label.append(element('span','sv-agenda-entry-time',timeLabel));
  }
  label.append(name);
- if(!compact&&svAgendaDayOnly()){
-  const place=svAgendaPlaceLine(item);
-  if(place)label.append(place);
- }
  if(!compact&&!item.done&&item.travel&&item.due&&item.time){
   const departure=window.SEYVEO_TASK_TRAVEL_CORE?.departure?.(item.due,item.time,item.travel);
   const left=departure?departure.at-Date.now():NaN;
@@ -1733,7 +1653,6 @@ function row(item,compact=false,deferred=false){
    const origin=element('button','personal-task-origin',inAgenda?'Открыть заметку':'Из Блокнота · Открыть запись');
    if(inAgenda)origin.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h4"/></svg>');
    origin.type='button';origin.dataset.taskOrigin=item.id;
-   if(item.sourceStore==='calendar')origin.dataset.calendarOrigin='true';
    origin.setAttribute('aria-label','Открыть исходную заметку для дела: '+item.title);
    label.append(origin);
   }
@@ -2593,7 +2512,7 @@ list.addEventListener('pointerdown',event=>{
  if(event.pointerType==='mouse'&&event.button!==0)return;
  const row=event.target.closest?.('.sv-agenda-entry[data-task-id]');
  if(!row||event.target.closest('[data-task-swipe-delete]'))return;
- if(event.target.closest('[data-task-toggle],[data-task-call],[data-task-origin],button.sv-agenda-place'))return;
+ if(event.target.closest('[data-task-toggle],[data-task-call],[data-task-origin]'))return;
  svSwipeIgnoreClickUntil=0;svSwipeIgnoredRow=null;
  svCloseTaskContext();svCloseTaskSwipe(row);
  svSwipePointer={id:event.pointerId,row,x:event.clientX,y:event.clientY,
@@ -2753,8 +2672,7 @@ list.addEventListener('click',e=>{
   focusTaskWriting();
  }
  else if(btn.dataset.taskOrigin){
-  const rows=btn.dataset.calendarOrigin?svCalendarAgendaEvents():read();
-  const target=rows.find(row=>row.id===btn.dataset.taskOrigin);
+  const target=read().find(row=>row.id===btn.dataset.taskOrigin);
   if(!target?.sourceNoteId)return;
   const detail={id:target.sourceNoteId};
   window.dispatchEvent(new CustomEvent('seyveo:note-open-source',{detail}));
