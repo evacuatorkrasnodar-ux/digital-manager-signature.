@@ -61,3 +61,17 @@ test('a busy day shows four and expands its own remaining records without replac
  assert.equal(timeline.children.filter(row=>!row.hidden).length,4);
  assert.equal(data.length,8);
 });
+
+test('month arrows clamp to the last day of the target month',()=>{
+ const code=src.slice(src.indexOf('function svAgendaStepMonth('),src.indexOf('function svAgendaPaintMonth('));
+ const result=vm.runInNewContext(code+`[
+  svAgendaStepMonth('2026-01-31',1),
+  svAgendaStepMonth('2028-01-31',1),
+  svAgendaStepMonth('2026-03-31',-1),
+  svAgendaStepMonth('2026-12-21',1)
+ ]`,{
+  svTaskDate:iso=>new Date(iso+'T12:00:00'),
+  svTaskISO:d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+ });
+ assert.deepEqual(Array.from(result),['2026-02-28','2028-02-29','2026-02-28','2027-01-21']);
+});

@@ -1184,9 +1184,10 @@ window.SEYVEO_CALENDAR_PICKER_DATA=Object.freeze({
 window.addEventListener('seyveo:calendar-focus-date',event=>{
  const day=at(event.detail?.date);
  if(!day)return;
- if(mode==='deadlines')mode='month';
+ if(event.detail?.view==='year')mode='year';
+ else if(mode==='deadlines')mode='month';
  updateFocus(day);
- revealSelectedDay();
+ if(mode!=='year')revealSelectedDay();
 });
 window.addEventListener('seyveo:calendar-open',()=>{render()});
 window.addEventListener('seyveo:calendar-imported',()=>{if(!page.hidden)render()});
