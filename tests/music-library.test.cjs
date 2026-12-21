@@ -1,0 +1,126 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const dock=read('assets/seyveo-music-dock.js');
+function span(start,end){
+ const a=dock.indexOf(start),b=dock.indexOf(end,a+start.length);
+ assert.ok(a>=0&&b>a,start);return dock.slice(a,b);
+}
+class Element {
+ constructor(){this.children=[];this.handlers={};this.attrs={};this.className='';this.dataset={};}
+ append(...nodes){this.children.push(...nodes)}
+ prepend(...nodes){this.children.unshift(...nodes)}
+ replaceChildren(...nodes){this.children=nodes}
+ addEventListener(name,fn){this.handlers[name]=fn}
+ setAttribute(key,value){this.attrs[key]=value}
+ click(){if(!this.disabled)this.handlers.click()}
+ querySelector(selector){
+  if(this.className.split(' ').includes(selector.slice(1)))return this;
+  for(const node of this.children){const found=node.querySelector(selector);if(found)return found}
+  return null;
+ }
+}
+const document={createElement:()=>new Element()};
+test('library has one recent shelf before the six browsing destinations',()=>{
+ const html=read('index.html');
+ const start=html.indexOf('class="sv-library-overview-list"');
+ const list=html.slice(start,html.indexOf('</div>',start));
+ assert.ok(html.indexOf('id="svLibraryAddedGrid"')>0&&html.indexOf('id="svLibraryAddedGrid"')<start);
+ assert.deepEqual([...list.matchAll(/data-(?:library-mode|music-view-action)="([^"]+)"/g)].map(m=>m[1]),
+  ['artists','albums','tracks','genres','downloads','podcasts']);
+ const {libraryOverviewEntries}=vm.runInNewContext(span('function libraryOverviewEntries(','function showLibraryCategory(')+';({libraryOverviewEntries})');
+ const items=libraryOverviewEntries([
+  {artist:'A',album:'One',addedAt:2,index:0},
+  {artist:'B',album:'One',addedAt:3,index:1},
+  {title:'Single',addedAt:4,index:2},
+  {artist:'a',album:'one',artwork:'real.jpg',addedAt:5,index:3}
+ ],[]);
+ assert.deepEqual(Array.from(items,i=>[i.kind,i.title,i.tracks.length]),[['album','One',2],['track','Single',1],['album','One',1]]);
+ assert.equal(items[0].cover.artwork,'real.jpg');
+});
+const tracks=[
+ {artKey:'genre',genreTags:['jazz'],artist:'A'},
+ {artKey:'excluded',artist:'B'},
+ {artKey:'artist',artist:' B '},
+ {artKey:'unmatched',artist:'C'}
+];
+function fixture(library=tracks){
+ const root=new Element(),calls=[],page=new Element(),player={
+  sharedGenreTaste:()=>[{tag:'jazz',score:2}],discoveryTaste:()=>[{key:'b',seconds:10,weight:1}],
+  playCollection:(ids,id)=>{calls.push([Array.from(ids),id]);return true},
+  state:()=>({loaded:true}),openQueue:()=>calls.push('queue')
+ };
+ const ctx={page,document,music:()=>player,canonicalIds:ids=>ids,tasteHidden:new Set(['excluded']),
+  personalLists:[],playlistOpen:'',playlistEditing:false,playlistFromLibrary:false,libraryMode:'playlists',
+  view:'library',last:'home',queueReturn:null,coverGeneration:0,trackCountLabel:n=>n+' tracks',
+  localStorage:{getItem:()=>null,setItem(){}},HIDDEN_SMART_KEY:'hidden',
+  setPlaylistDetail:p=>{ctx.detail=p},show:(view)=>{calls.push(view);ctx.view=view;return true},
+  renderTracks:()=>ctx.renderPlaylists(root,library),paintCover:()=>true,playlistCredit:()=>null,
+  historySwipe:b=>b,addTrackMore:r=>r,paintPlaylistCover(){},markPlaying(){},watchCover(){},
+  resetBulk(){},bulkUI:()=>null,showLibraryCategory:mode=>calls.push(mode),
+  get:id=>({click:()=>calls.push(id)}),openHomeCardMenu:(b,title,sub,actions)=>{ctx.menu=actions}};
+ vm.runInNewContext([
+  span('const smartIds=','function voiceRecommendations('),
+  span('function playlistButton(','function setPlaylistEditing('),
+  span('function directionCard(','const coverPalettes='),
+  span('function goBack()',"page.addEventListener('click'"),
+  span('function mountQueueHistory()','if(queuePanel){')
+ ].join('\n'),ctx);
+ ctx.renderTracks();
+ return {root,calls,ctx,player,find:cls=>root.querySelector('.'+cls)};
+}
+test('Твоё направление ranks songs from the existing listening profile, with exclusions and live refresh',()=>{
+ const {root,find,calls,ctx,player}=fixture();
+ assert.equal(root.children[0],find('sv-direction'));
+ assert.equal(find('sv-direction-play').attrs['aria-label'],'Слушать «Твоё направление»');
+ find('sv-direction-play').click();
+ assert.deepEqual(calls,[[['artist','genre'],undefined],'player']);
+ player.discoveryTaste=()=>[];
+ ctx.view='library';ctx.renderTracks();
+ find('sv-direction-open').click();
+ assert.equal(ctx.detail.id,'smart:taste');assert.equal(ctx.detail.name,'Твоё направление');
+ assert.deepEqual(Array.from(ctx.detail.ids),['genre']);
+ find('sv-music-library-track').click();
+ assert.deepEqual(calls[2],[['genre'],'genre']);
+ assert.equal(ctx.personalLists.length,0);
+});
+test('empty profile gives an action instead of playing unrelated songs',()=>{
+ for(const library of [[],[tracks[3]]]){
+  const {find,calls}=fixture(library);
+  assert.equal(find('sv-direction-play'),null);
+  find('sv-direction-open').click();
+  assert.equal(find('sv-pl-primary'),null);
+  find('sv-pl-apple-add').click();
+  assert.deepEqual(calls,[library.length?'tracks':'sayviMusicImport']);
+ }
+});
+test('the recommendation can be hidden and restored, and Back returns through Playlists',()=>{
+ const {find,ctx,calls}=fixture();
+ find('sv-direction-open').click();find('sv-pl-more').click();
+ ctx.menu.find(a=>a.key==='hide').run();
+ assert.equal(find('sv-direction'),null);
+ find('sv-direction-restore').click();find('sv-direction-open').click();
+ ctx.goBack();assert.ok(find('sv-direction'));assert.equal(ctx.playlistOpen,'');
+ ctx.goBack();assert.deepEqual(calls,['home']);
+});
+test('history appears once in the track queue and returns to the same queue',()=>{
+ const {ctx,calls}=fixture(),footer=new Element(),heading={textContent:'Очередь'},captions=[];
+ const current={before:node=>captions.push(node.textContent)};
+ ctx.view='player';ctx.page.dataset.sharedPlayerDetail='queue';
+ ctx.queuePanel={hidden:false,dataset:{collectionMode:'favorites'},querySelector:selector=>({
+  '.sv-queue-footer:not(.sv-queue-picker-footer)':footer,
+  '.sv-queue-section-head > strong':heading,'.sv-queue-current-row':current
+ })[selector]};
+ ctx.mountQueueHistory();assert.equal(footer.children.length,0);
+ ctx.queuePanel.dataset.collectionMode='tracks';ctx.mountQueueHistory();ctx.mountQueueHistory();
+ assert.equal(heading.textContent,'Далее');assert.deepEqual(captions,['Сейчас играет']);
+ assert.equal(footer.children.length,1);footer.children[0].click();
+ delete ctx.page.dataset.sharedPlayerDetail;
+ ctx.goBack();
+ assert.deepEqual(calls,['history','player','queue']);
+ assert.equal(ctx.page.dataset.sharedPlayerDetail,'queue');
+});

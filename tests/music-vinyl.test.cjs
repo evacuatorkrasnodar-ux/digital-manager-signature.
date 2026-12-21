@@ -124,11 +124,16 @@ test('Connect follows remote time only while visible, offline actions are disabl
 });
 test('add, favorites, playlists, navigation, studio, voice and search use application actions',()=>{
  const f=fixture();
- for(const k of ['add','lists','library','likes','studio','radio','new','back'])f.click(k);
+ f.click('add');assert.ok(f.ids.svVinylSections.open);
+ assert.deepEqual(f.calls,[]);
+ f.click('import',f.ids.svVinylSections);
+ f.ids.svVinylLibraryAdd.fire('click');assert.ok(f.ids.svVinylSections.open);
+ f.click('sources',f.ids.svVinylSections);
+ for(const k of ['lists','library','likes','studio','radio','new','back'])f.click(k);
  f.click('sections',f.ids.svVinylNav);assert.ok(f.ids.svVinylSections.open);
  f.click('queue',f.ids.svVinylSections);assert.ok(!f.ids.svVinylSections.open);
  f.click('sayvi',f.ids.svVinylNav);f.click('search',f.ids.svVinylNav);
- assert.deepEqual(f.calls,['sayviMusicImport','lists','library','sayviMusicFavoritesToggle','studio','radio','new','back','queue','voice','search']);
+ assert.deepEqual(f.calls,['sayviMusicImport','sayviMusicSourcesToggle','lists','library','sayviMusicFavoritesToggle','studio','radio','new','back','queue','voice','search']);
  assert.match(library,/openPlaylists:\(\)=>active&&openHomeCollections\(\)/);
  assert.match(index,/SEYVEO_STUDIO_VOICE_DRAFT=Object\.freeze\(\{\s+open:/);
  assert.match(engine,/studioToggle:play/);

@@ -57,13 +57,27 @@
  const sections=document.createElement('dialog');
  sections.id='svVinylSections';
  sections.setAttribute('aria-label','Разделы музыки');
- sections.innerHTML='<div class="vin-head"><h2>Музыка</h2>'+key('dismiss','Закрыть','add')+'</div>'+
+ const sectionMenu='<div class="vin-head"><h2>Музыка</h2>'+key('dismiss','Закрыть','add')+'</div>'+
   row('home','Моя музыка','grid')+row('player','Плеер','play')+row('queue','Очередь','list')+
   row('library','Медиатека','library')+row('new','Новинки','star')+row('radio','Радио','radio')+
   row('history','Недавно слушали','clock')+row('moods','Подборки по настроению','list')+
   row('replay','Мой музыкальный мир','grid')+row('recognize','Распознать музыку','lab')+
   row('studio','Студия звука','lab')+row('adaptive','Адаптивный звук','tune')+row('connect','SEYVEO Connect','connect');
+ const addMenu='<div class="vin-head"><h2>Добавить</h2>'+key('dismiss','Закрыть','add')+'</div>'+
+  row('import','Добавить музыку','add')+row('sources','Источники','library');
+ function showMenu(add){
+  sections.setAttribute('aria-label',add?'Добавить музыку или источник':'Разделы музыки');
+  sections.innerHTML=add?addMenu:sectionMenu;
+  sections.showModal();
+ }
  document.body.append(navigation,sections);
+ const libraryAdd=document.createElement('button');
+ libraryAdd.id='svVinylLibraryAdd';libraryAdd.type='button';
+ libraryAdd.setAttribute('aria-label','Добавить музыку или источник');
+ libraryAdd.setAttribute('aria-haspopup','dialog');
+ libraryAdd.innerHTML=icon('add');
+ libraryAdd.addEventListener('click',()=>showMenu(true));
+ page.querySelector('.sv-music-head')?.append(libraryAdd);
 
  const station=document.createElement('section');
  station.id='svVinylRadio';
@@ -186,7 +200,9 @@
   switch(action){
    case 'back':return player.minimize();
    case 'player':return views.openPlayer();
-   case 'add':return $('sayviMusicImport').click();
+   case 'add':return showMenu(true);
+   case 'import':return $('sayviMusicImport').click();
+   case 'sources':return $('sayviMusicSourcesToggle').click();
    case 'toggle':
     if(!player.ambientTrack?.()&&(player.state().libraryCount||page.dataset.connectTarget==='pc'))return views.openLibrary();
     return player.studioToggle();
@@ -206,7 +222,7 @@
    case 'home':case 'history':case 'moods':case 'replay':case 'new':case 'radio':return views.show(action);
    case 'sayvi':return window.SEYVEO_CONVERSATION_TOGGLE_VOICE?window.SEYVEO_CONVERSATION_TOGGLE_VOICE():$('assistantButton')?.click();
    case 'search':return window.SEYVEO_GLOBAL_SEARCH?window.SEYVEO_GLOBAL_SEARCH.open({source:button}):$('navManage')?.click();
-   case 'sections':return sections.showModal();
+   case 'sections':return showMenu(false);
    case 'prev':case 'air':case 'next':return radioAction(action);
   }
  }
