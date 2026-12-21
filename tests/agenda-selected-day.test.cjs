@@ -241,12 +241,15 @@ test('a short month viewport releases the full-width scene and restoring height 
  assert.equal(s.scene.offsetHeight,144);
 });
 
-test('Calendar changes at the real sunrise and sunset in the forecast timezone',()=>{
+test('Calendar follows civil dawn and dusk in the forecast timezone, not the sunset minute',()=>{
  const s=sky(),station={timezone:'Europe/Moscow',daily:s.daily};
- assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T04:58:59Z'),station),'night');
- assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T04:59:00Z'),station),'day');
- assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T13:44:59Z'),station),'day');
- assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T13:45:00Z'),station),'night');
+ assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T04:28:59Z'),station),'night');
+ assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T04:29:00Z'),station),'day');
+ assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T13:45:00Z'),station),'day');
+ assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T14:14:59Z'),station),'day');
+ assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T14:15:00Z'),station),'night');
+ const offset=s.svCalendarTwilightMinutes(sampleDay,45.03);
+ assert.ok(offset>=30&&offset<=40);
  assert.equal(s.svCalendarCivilTime(new Date(sampleDay+'T21:40Z'),'Europe/Moscow').iso,'2026-12-22');
  assert.equal(s.svCalendarCivilTime(new Date(sampleDay+'T21:40Z'),'Europe/Moscow').minutes,40);
 });

@@ -701,7 +701,8 @@ function svSkyLight(minutes,sun){
  const label=minutes<rise-60||minutes>=set+105?'Ночь':
   minutes<rise+35?'Рассвет':minutes<Math.min(660,(rise+set)/2)?'Утро':
   minutes<set-55?'День':minutes<set+30?'Закат':'Вечер';
- return {night,twilight,warm,blue,label};
+ const afterglow=ease(set-90,set+8)*(1-ease(set+27,set+99));
+ return {night,twilight,warm,blue,afterglow,label};
 }
 // Calendar chrome follows the real clock in the weather city's time zone.
  // The illustrated hour, selected date and scrolling never write this state.
@@ -714,18 +715,30 @@ function svCalendarCivilTime(now,zone){
  }catch{}
  return {iso:svTaskISO(now),minutes:now.getHours()*60+now.getMinutes()};
 }
-function svCalendarLightAt(now,station,zone){
+function svCalendarTwilightMinutes(iso,latitude){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+ if(!m||!Number.isFinite(latitude)||Math.abs(latitude)>66)return 30;
+ const day=(Date.UTC(+m[1],+m[2]-1,+m[3])-Date.UTC(+m[1],0,0))/86400000;
+ const rad=Math.PI/180,lat=latitude*rad;
+ const dec=23.44*rad*Math.sin(2*Math.PI*(day-81)/365.2422);
+ const angle=height=>Math.acos((Math.sin(height*rad)-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec)));
+ // Forecast sunset is the apparent horizon; civil dusk is six degrees below it.
+ const minutes=(angle(-6)-angle(-.833))/rad*4;
+ return Number.isFinite(minutes)?Math.round(svSkyClamp(minutes,15,85)):30;
+}
+function svCalendarLightAt(now,station,zone,latitude){
  const {iso,minutes}=svCalendarCivilTime(now,station?.timezone||zone);
  const {rise,set}=svSkySun(iso,station?.daily||null);
- return minutes<rise||minutes>=set?'night':'day';
+ const twilight=svCalendarTwilightMinutes(iso,latitude);
+ return minutes<rise-twilight||minutes>=set+twilight?'night':'day';
 }
 function svAgendaSyncCalendarLight(){
  if(!svAgendaDayOnly()||document.hidden)return;
  const shell=$('svWorkShell');
  if(!shell)return;
- const weather=window.SAYVI_WEATHER,station=weather?.getStationData?.();
- const zone=weather?.getLocation?.()?.name?.toLowerCase()==='краснодар'?'Europe/Moscow':'';
- const light=svCalendarLightAt(new Date(),station,zone);
+ const weather=window.SAYVI_WEATHER,station=weather?.getStationData?.(),place=weather?.getLocation?.();
+ const zone=place?.name?.toLowerCase()==='краснодар'?'Europe/Moscow':'';
+ const light=svCalendarLightAt(new Date(),station,zone,place?.latitude);
  if(shell.dataset.calendarLight!==light)shell.dataset.calendarLight=light;
 }
 // Interpolate between measured row centres. Untimed rows take up space,
@@ -845,7 +858,7 @@ function svAgendaSunset(iso,showToggle=false){
   }
   if(lastPaint===minutes&&!settling&&elapsed)return false;
   lastPaint=minutes;
-  for(const key of ['twilight','warm','blue'])scene.style.setProperty('--sky-'+key,phase[key].toFixed(3));
+  for(const key of ['twilight','warm','blue','afterglow'])scene.style.setProperty('--sky-'+key,phase[key].toFixed(3));
   bead.setAttribute('transform',svSkyPearl(minutes));
   const time=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
   label.textContent=time+' · '+phase.label;
