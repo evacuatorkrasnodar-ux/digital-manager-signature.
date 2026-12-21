@@ -800,6 +800,13 @@ function svAgendaSunset(iso,showToggle=false){
  stage.innerHTML=`
  <svg class="sv-sunset-dial" viewBox="0 0 640 260" aria-hidden="true" focusable="false">
   <defs>
+   <filter id="sv-calendar-moon-on-paper" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .2126 .7152 .0722 0 0"/>
+    <feComponentTransfer result="lightOnly">
+     <feFuncA type="table" tableValues="0 0 .11 .36 .62 .81 .93 1 1 1 1"/>
+    </feComponentTransfer>
+    <feComposite in="SourceGraphic" in2="lightOnly" operator="in"/>
+   </filter>
    <linearGradient id="sv-sunset-gold" x1="0" x2="1" y1="0" y2="0">
     <stop stop-color="#ae772e"/><stop offset=".14" stop-color="#e1ae55"/>
     <stop offset=".21" stop-color="#fff5c3"/><stop offset=".29" stop-color="#cf9a43"/>

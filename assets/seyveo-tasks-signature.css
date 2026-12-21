@@ -450,6 +450,10 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
  -webkit-mask-image:var(--sky-edge),var(--sky-side);-webkit-mask-composite:source-in;
  mask-image:var(--sky-edge),var(--sky-side);mask-composite:intersect;
 }
+#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="night"] .sv-sunset-landscape{
+ --sv-art-sun:url("seyveo-2030/calendar-sun-sapphire.webp?v=1");
+ --sv-art-dusk:url("seyveo-2030/calendar-twilight.svg?v=1");
+}
 /* Downsample the fine illuminated ridges before display. Each screen
    requests one size per layer. Keep the originals for larger displays. */
 @media(max-width:430px) and (max-resolution:3dppx),(max-width:600px) and (max-resolution:2dppx){
@@ -457,18 +461,24 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
   --sv-art-sun:url("seyveo-2030/calendar-day-1200.webp");
   --sv-art-moon:url("seyveo-2030/calendar-night-1200.webp");
  }
+ #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="night"] .sv-sunset-landscape{
+  --sv-art-sun:url("seyveo-2030/calendar-dawn-1200.webp");
+ }
 }
 @media(max-width:640px) and (max-resolution:1.25dppx){
  .sv-sunset-landscape{
   --sv-art-sun:url("seyveo-2030/calendar-day-640.webp");
   --sv-art-moon:url("seyveo-2030/calendar-night-640.webp");
  }
+ #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="night"] .sv-sunset-landscape{
+  --sv-art-sun:url("seyveo-2030/calendar-dawn-640.webp");
+ }
 }
 .sv-sunset-landscape > *{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:auto}
 /* The selected hour changes the light inside the illustration only. */
 .sv-sunset-art{
  background:var(--sv-art-sun) center/100% 100% no-repeat;
- opacity:1;
+ opacity:calc(1 - var(--sky-night,0));
 }
 .sv-sunset-blue{
  background:radial-gradient(ellipse 66% 39% at 49% 39%,#ccedfc82,transparent),
@@ -482,38 +492,31 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
 }
 .sv-sunset-twilight{
  background:var(--sv-art-dusk) center/100% 100% no-repeat;
- opacity:var(--sky-twilight,0);
+ opacity:calc(var(--sky-twilight,0) * (1 - var(--sky-night,0)));
 }
 .sv-sunset-twilight::after{
  content:"";position:absolute;inset:0;
  background:radial-gradient(ellipse 60% 36% at 50% 43%,#f6a17f6b,#aa75bc55 52%,transparent 93%);
  opacity:var(--sky-afterglow,0);
 }
-/* Keep the actual moon image on the real dark canvas. In the light
-   calendar a late appointment gets cool ivory twilight, not a navy tile. */
+/* Preview every hour on either page palette. On cream paper remove the
+   dark raster sky; the illuminated glass, water and moon remain. */
 .sv-sunset-night{
  background:var(--sv-art-moon) center/100% 100% no-repeat;
- opacity:0;
-}
-#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="night"] .sv-sunset-night{opacity:1}
-#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="night"] :is(.sv-sunset-art,.sv-sunset-twilight){opacity:0}
-#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="night"] :is(.sv-sunset-blue,.sv-sunset-warm){z-index:1}
-#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="night"] .sv-sunset-blue{
- background:radial-gradient(ellipse 42% 34% at 49% 46%,#c9eeff26,transparent);
-}
-#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="night"] .sv-sunset-warm{
- background:radial-gradient(ellipse 60% 48% at 50% 49%,#e997652e,transparent);
-}
-#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="day"] .sv-sunset-twilight::before{
- content:"";position:absolute;inset:0;
- background:radial-gradient(ellipse 57% 40% at 49% 46%,#8ca5c67a 0%,#a7b3d154 52%,transparent 100%);
  opacity:var(--sky-night,0);
+}
+#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="day"] .sv-sunset-night{
+ background:radial-gradient(ellipse 52% 43% at 50% 54%,#35546c9e 0%,#6f93ac8f 34%,#9fbac84a 67%,transparent 100%);
+}
+#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="day"] .sv-sunset-night::before{
+ content:"";position:absolute;inset:0;
+ background:var(--sv-art-moon) center/100% 100% no-repeat;
+ filter:url("#sv-calendar-moon-on-paper");
 }
 .sv-agenda-sunset .sv-sunset-dial{
  position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;pointer-events:none;shape-rendering:geometricPrecision;
 }
-.sv-sunset-moon-gold{opacity:0}
-#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-calendar-light="night"] .sv-sunset-moon-gold{opacity:1}
+.sv-sunset-moon-gold{opacity:var(--sky-night,0)}
 .sv-agenda-sunset .sv-sunset-bead{
  filter:brightness(1.1) drop-shadow(0 1px 1.2px #71461e35) drop-shadow(0 5px 4px #78441040);
 }
