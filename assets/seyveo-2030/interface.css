@@ -1244,3 +1244,177 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  > .s30-shared-player-note{
  right:calc(max(22px,env(safe-area-inset-right,0px)) + 50px);
 }
+
+/* Ocean. One still illustration, one rotating playhead. Reuse the live
+   SEYVEO controls in the home player. All detail sheets keep their themes. */
+@layer city2030 {
+ .s30-ocean{display:none}
+ html.s30-home[data-s30-scene=song][data-s30-ocean]{
+  --wash30:#032426;--silk-opacity:0;--ink30:#fffefa;--leaf30:#f5f4ed;--text30:#fffcf6;
+  --ocean-deck:clamp(235px,calc(var(--room30)*.345),336px);
+  --ocean-foot:calc(var(--size30) + 14px);
+  --ocean-space:calc(var(--room30) - var(--ocean-deck) - var(--ocean-foot));
+  --ocean-art:min(100vw,calc(var(--ocean-space)*.967));
+  --s30-player-ink:#fffcf6;--s30-player-muted:#c6e2de;--s30-player-accent:#91f2d4;--s30-player-track:#50716f;
+  --sv-frost-dock:transparent;--sv-frost-filter:none;--sv-frost-line:transparent;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage{
+  background:radial-gradient(ellipse at 50% 79%,#0a3939,transparent 58%),#032426!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage :is(.s30-player-sunset,.s30-art,.s30-relief-light){display:none!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage{
+  grid-template-rows:55px minmax(0,1fr) var(--ocean-deck) var(--ocean-foot)!important;
+  grid-template-columns:100%!important;width:min(100%,760px)!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage #orbCluster{
+  grid-area:1/1/3/2!important;align-self:stretch!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #orbCluster .s30-ocean{
+  display:block;position:absolute;left:50%;bottom:calc(var(--ocean-art)*-.21);
+  width:var(--ocean-art);aspect-ratio:1122/1402;transform:translateX(-50%);pointer-events:none;
+  /* The plate ends below the title. Fade its outside, not the porcelain. */
+  background:url("player-ocean.webp") center/100% 100% no-repeat;
+  --ocean-fade:linear-gradient(transparent,#000 10%,#000 73%,#000d 80%,#0003 89%,transparent 99%);
+  --ocean-side:clamp(0px,calc((100vw - var(--ocean-art))*6),11%);
+  --ocean-sides:linear-gradient(to right,transparent,#000 var(--ocean-side),#000 calc(100% - var(--ocean-side)),transparent);
+  -webkit-mask-image:var(--ocean-fade),var(--ocean-sides);mask-image:var(--ocean-fade),var(--ocean-sides);
+  -webkit-mask-composite:source-in;mask-composite:intersect;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage #orbCluster #orb{
+  position:absolute!important;inset:auto auto calc(var(--ocean-art)*.41) 50%!important;
+  transform:translate(-50%,50%)!important;width:calc(var(--ocean-art)*.7)!important;height:auto!important;aspect-ratio:1;
+ }
+ .s30-ocean svg{display:block;width:100%;height:auto;overflow:visible}
+ .s30-ocean:not([data-ocean-timed]) :is(svg,i){visibility:hidden}
+ .s30-ocean-orbit{
+  position:absolute;display:block;left:49.02%;top:50.93%;width:79.32%;aspect-ratio:1;
+  transform:translate(-50%,-50%) rotate(var(--ocean-angle,-131.4deg));
+ }
+ @media(prefers-reduced-motion:no-preference){
+  .s30-ocean[data-ocean-advancing] .s30-ocean-orbit{transition:transform .19s linear}
+ }
+ .s30-ocean-orbit::after{
+  content:"";position:absolute;left:50%;top:0;width:3.25%;min-width:8px;aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle at 34% 26%,#fff 4%,#fffce7 14%,#ffda80 30%,#bb671e 64%,#ffedab 81%);
+  box-shadow:inset 0 0 0 .65px #ffe4a3,0 1px 3px #37190ba1,0 0 7px 2px #ffc761a3,0 0 17px 4px #f7a15569;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage #svHomeMusicWheel{
+  width:min(89%,456px)!important;height:var(--ocean-deck)!important;
+  grid-template-rows:24% 20% 21% 16% 19%!important;align-items:center!important;
+  --wave-active:#fffcf3;--wave-inactive:#d5f3ed59;--wave-label:#d3e6e1;
+  --sv-mw-ink:#fffefa;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-meta{
+  min-width:0!important;grid-template-columns:minmax(0,1fr);gap:3px;align-content:center;
+  text-shadow:0 1px 8px #00242294;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-meta strong{
+  color:#fffefa!important;font:610 clamp(17px,min(5.35vw,calc(var(--room30)*.028)),26px)/1.16 var(--font30)!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-meta small{
+  color:#d5e7e2!important;font:430 clamp(13px,calc(var(--room30)*.0185),17px)/1.18 var(--font30)!important;letter-spacing:.015em!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-times{font-size:clamp(11px,calc(var(--room30)*.0155),14px)}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-scrub[data-wave-ready=true] > svg{stroke-width:1.55!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-volume-row{
+  color:#e4f2ee!important;--leaf30:#75e3be;--mw-volume-track:#527370;
+  --mw-volume-thumb:radial-gradient(circle at 34% 26%,white,#f3eee6 43%,#c2bbad 74%,#fffff8);
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel :is(.sv-mw-volume-row input,input[data-mw-seek]){
+  appearance:none;-webkit-appearance:none;background:transparent;touch-action:none!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel input[data-mw-seek]{
+  position:absolute;inset:50% auto auto 0;transform:translateY(-50%);height:40px!important;margin:0;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel input::-webkit-slider-thumb{
+  appearance:none;-webkit-appearance:none;border-radius:50%;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-control:is([data-mw=radio],[data-mw=output],[data-mw=queue],[data-mw=music],[data-mw=karaoke]){
+  grid-area:auto!important;top:90.5%!important;opacity:1!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-control:is([data-mw=radio],[data-mw=output],[data-mw=queue],[data-mw=music],[data-mw=karaoke]) svg{
+  width:21px!important;height:21px!important;color:#d4ede7!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel :is(button,input):focus-visible{outline:2px solid #fff4bf;outline-offset:1px}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-control[data-mw=play]{width:52px;height:48px}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-volume-row input{height:40px!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel :is(.sv-mw-meta,.sv-mw-favorite,.sv-mw-seek-row,.sv-mw-volume-row){translate:none}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-scrub{height:28px!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-scrub[data-wave-ready=true] > svg{height:26px!important}
+ /* Remote tracks have timing but no decoded samples. Draw elapsed
+    ticks under the real thumb, without downloading audio to build a wave. */
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-scrub:not([data-wave-ready]):has(input:enabled)::before{
+  content:"";position:absolute;inset:calc(50% - 5px) 6px;pointer-events:none;
+  background:linear-gradient(to right,#ffeec7 var(--sv-mw-progress),#d2eee75c var(--sv-mw-progress));
+  -webkit-mask:repeating-linear-gradient(to right,#000 0 1.4px,transparent 1.4px 5px);
+  mask:repeating-linear-gradient(to right,#000 0 1.4px,transparent 1.4px 5px);
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-scrub:not([data-wave-ready]) > input::-webkit-slider-runnable-track{
+  background:linear-gradient(to right,#fff9ea99 var(--sv-mw-progress),#d2eee724 var(--sv-mw-progress))!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-scrub:not([data-wave-ready]) > input::-webkit-slider-thumb{background:#fffcf6!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-volume-row input::-webkit-slider-thumb{
+  height:16px!important;width:16px!important;margin-top:-6.5px!important;box-shadow:0 2px 6px #001413aa!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-control svg{
+  color:#fffefa!important;--sv-mw-ink:currentColor!important;filter:drop-shadow(0 1px 1.8px #001b1a66)!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-control[data-mw=play] svg{width:39px!important;height:39px!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-control:is([data-mw=previous],[data-mw=next]) svg{width:27px!important;height:27px!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-control[aria-pressed=true]{background:transparent!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-control:is([aria-pressed=true],[data-connected=true]) svg{color:#7ef4ca!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-favorite[aria-pressed=true]{color:#ffdc91!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-control[data-mw]:disabled{opacity:.36!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #stage :is(.s30-player-menu,#svAdaptiveQuickGroup){
+  --pearl30:#103735;--seam30:#fffdea29;--shade30:0 12px 32px #00000047;
+  color:#fffefa;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #stage .s30-player-menu{
+  max-height:calc(var(--room30) - 65px);overflow-y:auto;overscroll-behavior:contain;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] body > .s30-nav{
+  width:min(91%,520px)!important;--sv-frost-dock:transparent;--sv-frost-filter:none;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] .s30-nav .s30-mini img{width:88%;max-width:48px}
+ @media(max-width:699px) and (orientation:portrait){
+  html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage>.sv-sayvi-home-online{
+   top:calc(max(12px,var(--sky30)) + 22px)!important;transform:translate(-50%,-50%)!important;
+   font-size:clamp(10px,2.95vw,13px)!important;letter-spacing:.16em!important;
+  }
+  html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage .s30-player-more{
+   position:absolute;top:calc(max(12px,var(--sky30)) - var(--sky30));right:max(16px,5.6vw);margin:0;
+  }
+ }
+ /* Two columns in landscape. The artwork and controls share the
+    remaining height after the safe areas and the dock. */
+ @media(orientation:landscape),(min-width:960px){
+  html.s30-home[data-s30-scene=song][data-s30-ocean]{
+   --size30:clamp(44px,6vh,56px);--ocean-foot:calc(var(--size30) + 8px);
+   --ocean-space:calc(var(--room30) - 46px - var(--ocean-foot));
+   --ocean-deck:clamp(212px,var(--ocean-space),410px);
+   --ocean-art:min(47vw,calc(var(--ocean-space)*.97),565px);
+  }
+  html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage{
+   grid-template-columns:50% 50%!important;grid-template-rows:46px minmax(0,1fr) var(--ocean-foot)!important;
+   width:min(100%,1220px)!important;
+  }
+  html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage #orbCluster{grid-area:2/1/3/3!important}
+  html.s30-home[data-s30-scene=song][data-s30-ocean] #orbCluster .s30-ocean{
+   left:25%;bottom:calc(50% - var(--ocean-art)*.64);
+   --ocean-side:11%;
+  }
+  html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage #orbCluster #orb{left:25%!important;bottom:50%!important}
+  html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage #svHomeMusicWheel{
+   inset:0 0 0 50%!important;margin:auto!important;width:min(46%,475px)!important;
+  }
+  html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage>.sv-sayvi-home-online{top:calc(var(--sky30) + 23px)!important}
+  html.s30-home[data-s30-scene=song][data-s30-ocean] body > .s30-nav{width:min(90%,880px)!important}
+ }
+ @media(orientation:landscape) and (max-height:350px){
+  html.s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage #svHomeMusicWheel{grid-template-rows:44px 42px 44px 38px 44px!important}
+ }
+ @media(forced-colors:active){
+  .s30-ocean{visibility:hidden}
+ }
+}

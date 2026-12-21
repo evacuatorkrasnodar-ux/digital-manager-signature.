@@ -179,7 +179,30 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   };
   if(window.requestIdleCallback)window.requestIdleCallback(compute,{timeout:1000});else setTimeout(compute,150);
  }
+ // The same playback clock drives both indicators, including Connect
+ // and scrubbing. No synthetic elapsed time or second audio analyser.
+ function syncOceanDial(host,now,total,dragging){
+  if(!host)return;
+  const timed=Number.isFinite(total)&&total>0;
+  host.toggleAttribute('data-ocean-timed',timed);
+  if(!timed){
+   host.removeAttribute('data-ocean-advancing');
+   host.style.removeProperty('--ocean-angle');
+   return;
+  }
+  const fraction=Math.max(0,Math.min(1,(Number(now)||0)/total));
+  const angle=(-131.4+262.8*fraction).toFixed(3)+'deg';
+  const previous=host.style.getPropertyValue('--ocean-angle');
+  if(angle===previous)return;
+  const delta=parseFloat(angle)-parseFloat(previous);
+  host.toggleAttribute('data-ocean-advancing',!dragging&&delta>0&&delta<3);
+  host.style.setProperty('--ocean-angle',angle);
+ }
  function syncTimeline(layer,seek,now,total){
+  if(!Number.isFinite(total)||total<=0)total=0;
+  if(!Number.isFinite(now)||now<0)now=0;
+  if(total)now=Math.min(now,total);
+  syncOceanDial(layer.parentElement?.querySelector('.s30-ocean'),now,total,seek.dataset.dragging==='true');
   const control=layer.querySelector('.sv-mw-scrub');
   const progress=(Number(seek.value)/10)+'%';
   seek.style.setProperty('--sv-mw-progress',progress);

@@ -97,6 +97,23 @@
   const button=make(playerMenu,'button','');
   button.textContent=caption;button.onclick=()=>openFullPlayerAction(id);
  }
+ // This is a player skin. Keep library artwork, app colours and audio preferences intact.
+ const oceanKey='seyveo-music-ocean-v1';
+ const oceanSwitch=make(playerMenu,'button','s30-ocean-toggle');
+ oceanSwitch.type='button';
+ function oceanAppearance(enabled){
+  root.toggleAttribute('data-s30-ocean',enabled);
+  oceanSwitch.textContent=enabled?'Обычный вид и обложки':'Включить «Океан»';
+ }
+ let oceanEnabled=true;
+ try{oceanEnabled=localStorage.getItem(oceanKey)!=='off'}catch{}
+ oceanAppearance(oceanEnabled);
+ oceanSwitch.onclick=()=>{
+  const enabled=!root.hasAttribute('data-s30-ocean');
+  oceanAppearance(enabled);
+  try{localStorage.setItem(oceanKey,enabled?'on':'off')}catch{}
+  closePlayerMenu(true);
+ };
  const adaptiveMenu=make(playerMenu,'button','','Звучание');
  adaptiveMenu.onclick=()=>{closePlayerMenu(true);window.SEYVEO_MUSIC_SMART?.openHomeSound?.()};
  morePlayer.onclick=()=>{
@@ -175,6 +192,17 @@
  }
  const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-cover"></span>');
  art.setAttribute('aria-hidden','true');
+ // Match the porcelain rim of the 1122 by 1402 artwork. The original
+ // orb and range input remain the only interactive surfaces here.
+ const ocean=make(cluster,'span','s30-ocean',
+  '<svg viewBox="0 0 1122 1402" focusable="false" aria-hidden="true">'+
+   '<defs><linearGradient id="sv-ocean-gold" x1="0" x2="0" y1="0" y2="1">'+
+   '<stop stop-color="#fff5c9"/><stop offset=".47" stop-color="#ffd285"/><stop offset="1" stop-color="#ffda91" stop-opacity=".26"/>'+
+   '</linearGradient></defs>'+
+   '<path d="M216 1008 A445 445 0 1 1 884 1008" stroke="#382414" opacity=".23" stroke-width="4" fill="none"/>'+
+   '<path d="M216 1008 A445 445 0 1 1 884 1008" stroke="url(#sv-ocean-gold)" stroke-width="2.1" fill="none"/>'+
+  '</svg><i class="s30-ocean-orbit"></i>');
+ ocean.setAttribute('aria-hidden','true');
  const songCover=art.querySelector('.s30-song-cover'),approvedCover=$('sayviMusicArtwork');
  function syncSongCover(){
   const image=approvedCover&&!approvedCover.hidden?approvedCover.style.backgroundImage:'';

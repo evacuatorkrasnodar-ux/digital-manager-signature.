@@ -1,0 +1,119 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const read = file => fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const player = read('assets/seyveo-home-music.js');
+const city = read('assets/seyveo-2030/interface.js');
+const page = read('index.html');
+const extract = (source,start,end) => {
+ const from=source.indexOf(start),to=source.indexOf(end,from+1);
+ assert.ok(from>=0&&to>from,start);
+ return source.slice(from,to);
+};
+function node(){
+ const attrs=new Set(),styles=new Map();
+ return {
+  attrs,styles,dataset:{},
+  setAttribute(name,value){this[name]=value},
+  toggleAttribute(name,on){if(on)attrs.add(name);else attrs.delete(name)},
+  hasAttribute(name){return attrs.has(name)},
+  removeAttribute(name){attrs.delete(name)},
+  style:{
+   setProperty(name,value){styles.set(name,value)},
+   getPropertyValue(name){return styles.get(name)||''},
+   removeProperty(name){styles.delete(name)}
+  }
+ };
+}
+function controls(){
+ const context={};
+ vm.runInNewContext(player.match(/const fmt=n=>[^\n]+/)[0]+'\n'+
+  extract(player,'function syncOceanDial(','function radialSync('),context);
+ const host=node(),seek=node(),wave=node(),elapsed=node(),remaining=node();
+ const layer={parentElement:{querySelector:()=>host},querySelector:sel=>({
+  '.sv-mw-scrub':wave,'[data-mw-now]':elapsed,'[data-mw-end]':remaining
+ })[sel]};
+ function sync(position,duration,dragging=false){
+  seek.value=duration?String(Math.round(position/duration*1000)):'0';
+  seek.dataset.dragging=String(dragging);
+  context.syncTimeline(layer,seek,position,duration);
+  return parseFloat(host.styles.get('--ocean-angle'));
+ }
+ return {host,seek,wave,elapsed,remaining,sync};
+}
+test('the dial uses the same elapsed and remaining time as the seek control',()=>{
+ const {host,seek,wave,elapsed,remaining,sync}=controls();
+ assert.equal(sync(0,200),-131.4);
+ assert.equal(sync(100,200),0);
+ assert.equal(wave.styles.get('--sv-mw-progress'),'50%');
+ assert.equal(remaining.textContent,'−1:40');
+ assert.equal(elapsed.textContent,'1:40');
+ assert.equal(seek['aria-valuetext'],'1:40 из 3:20');
+ assert.equal(sync(200,200),131.4);
+ assert.equal(sync(202,200),131.4);
+ assert.equal(sync(-2,200),-131.4);
+ assert.ok(host.hasAttribute('data-ocean-timed'));
+});
+test('only small forward ticks glide, dragging and track changes are immediate',()=>{
+ const {host,sync}=controls();
+ sync(60,200);sync(60.25,200);
+ assert.ok(host.hasAttribute('data-ocean-advancing'));
+ sync(60.5,200,true);
+ assert.ok(!host.hasAttribute('data-ocean-advancing'));
+ sync(80,200);
+ assert.ok(!host.hasAttribute('data-ocean-advancing'));
+ sync(0,121);
+ assert.ok(!host.hasAttribute('data-ocean-advancing'));
+});
+test('live radio and unavailable time clear the dial without starting a timer',()=>{
+ const {host,remaining,sync}=controls();
+ for(const duration of [0,NaN,Infinity]){
+  sync(40,100);sync(0,duration);
+  assert.ok(!host.hasAttribute('data-ocean-timed'));
+  assert.ok(!host.styles.has('--ocean-angle'));
+  assert.equal(remaining.textContent,'—');
+ }
+});
+function scene(localStorage){
+ const root=node(),button={};
+ const env={root,localStorage,playerMenu:{},make:()=>button,closePlayerMenu:()=>{}};
+ vm.runInNewContext(extract(city,'const oceanKey=','const adaptiveMenu='),env);
+ return {root,button};
+}
+test('switching scenes persists only the ocean preference, including after reload',()=>{
+ const values=new Map([['seyveo-music-appearance-v2','light']]);
+ const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+ const first=scene(storage);
+ assert.ok(first.root.hasAttribute('data-s30-ocean'));
+ first.button.onclick();
+ const second=scene(storage);
+ assert.ok(!second.root.hasAttribute('data-s30-ocean'));
+ assert.match(second.button.textContent,/Океан/);
+ second.button.onclick();
+ assert.ok(scene(storage).root.hasAttribute('data-s30-ocean'));
+ assert.equal(values.get('seyveo-music-appearance-v2'),'light');
+ assert.equal(values.size,2);
+});
+test('storage restrictions do not block access to the standard player',()=>{
+ const deny=()=>{throw Error('Storage disabled')};
+ const {root,button}=scene({getItem:deny,setItem:deny});
+ button.onclick();
+ assert.ok(!root.hasAttribute('data-s30-ocean'));
+});
+test('Android uses the ocean edge only in this player and restores other surfaces',()=>{
+ const root=node(),meta={dataset:{androidLight:'#eaf2ef'}},classes=new Set(['s30-home']);
+ root.classList={contains:name=>classes.has(name)};
+ root.dataset={theme:'light',s30Scene:'song',s30PlayerTheme:'light'};
+ root.toggleAttribute('data-sv-android-system-bars',true);
+ root.toggleAttribute('data-s30-ocean',true);
+ const env={document:{documentElement:root,querySelector:()=>meta}};
+ vm.runInNewContext(extract(page,'function syncSeyveoSystemBars()','/* Restore the selected appearance'),env);
+ for(const [section,color] of [['song','#032426'],['hello','#eaf2ef'],['night','#062529']]){
+  root.dataset.s30Scene=section;env.syncSeyveoSystemBars();
+  assert.equal(meta.content,color);
+ }
+ root.dataset.s30Scene='song';root.toggleAttribute('data-s30-ocean',false);
+ env.syncSeyveoSystemBars();assert.equal(meta.content,'#ffffff');
+});
