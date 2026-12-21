@@ -758,6 +758,7 @@ function beginLiveVoice(press){
  sr.onerror=e=>{if(!active()||delivered)return;failed=true;clearListening();liveHint(e.error==='not-allowed'||e.error==='service-not-allowed'?'Разреши доступ к микрофону.':e.error==='no-speech'?'Не расслышала. Попробуй ещё раз.':'Голосовой ввод недоступен.');};
  sr.onend=()=>{if(liveVoice!==sr)return;liveVoice=null;clearListening();if(!delivered&&!failed&&dialog?.open&&face==='live')liveHint('Не расслышала. Попробуй ещё раз.');};
  liveHint('Включаю микрофон…');
+ window.SEYVEO_VOICE_READY_TONE?.bind(sr,()=>active()&&livePress===press&&!delivered&&!failed);
  try{sr.start()}catch{liveVoice=null;clearListening();liveHint('Микрофон недоступен.');}
 }
 function announceLiveTime(){

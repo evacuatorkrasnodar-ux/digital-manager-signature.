@@ -2360,6 +2360,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 }
 </style>
 <script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script>
+<script src="assets/seyveo-voice-ready-tone.js?v=1"></script>
 <script src="assets/seyveo-today-brief.js?v=20261220-today-brief-v1"></script>
 <link rel="stylesheet" href="assets/seyveo-today-brief.css?v=20261220-today-brief-v1">
 </head>
@@ -5415,6 +5416,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
    clearSpeech();
    status.textContent='Safari не ответил на голосовой ввод. Попробуйте ещё раз или диктовку клавиатуры.';
   },30000);
+  window.SEYVEO_VOICE_READY_TONE?.bind(r,()=>speechSession===r&&generation===speechGeneration&&!speechStopping&&!speechAborted);
   try{r.start()}catch{
    ++speechGeneration;try{r.abort()}catch{}
    speechSession=null;clearSpeech();
