@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="588" viewBox="0 0 1440 588" preserveAspectRatio="none">
+ <!-- Paint the sky down to the same rear ridge as the sun and moon.
+      Both outer edges stay at the calendar's ivory paper colour. -->
+ <defs>
+  <radialGradient id="sky" cx=".49" cy="1" r="1">
+   <stop stop-color="#ffebbc"/>
+   <stop offset=".16" stop-color="#ffcf9c"/>
+   <stop offset=".33" stop-color="#edc4c6"/>
+   <stop offset=".57" stop-color="#c1cbea"/>
+   <stop offset=".79" stop-color="#ede7eb"/>
+   <stop offset="1" stop-color="#f7f3ed"/>
+  </radialGradient>
+  <radialGradient id="glow">
+   <stop stop-color="#fff5c3"/>
+   <stop offset=".42" stop-color="#ffb365" stop-opacity=".55"/>
+   <stop offset="1" stop-color="#ed949f" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="lake" x2="0" y2="1">
+   <stop stop-color="#f7f3ed" stop-opacity="0"/>
+   <stop offset=".46" stop-color="#516aab" stop-opacity=".42"/>
+   <stop offset=".63" stop-color="#278aa2" stop-opacity=".35"/>
+   <stop offset=".8" stop-color="#bea8c4" stop-opacity=".27"/>
+   <stop offset="1" stop-color="#f7f3ed" stop-opacity="0"/>
+  </linearGradient>
+  <clipPath id="skyline"><path d="M0 0H1440V230C1320 186 1239 197 1140 231C993 276 833 324 718 345C597 329 382 224 246 228C157 228 77 259 0 292Z"/></clipPath>
+ </defs>
+ <rect width="1440" height="588" fill="url(#lake)"/>
+ <g clip-path="url(#skyline)">
+  <rect width="1440" height="345" fill="url(#sky)"/>
+  <ellipse cx="705" cy="340" rx="450" ry="202" fill="url(#glow)"/>
+ </g>
+ <ellipse cx="705" cy="411" rx="330" ry="39" fill="url(#glow)" opacity=".84"/>
+ <ellipse cx="705" cy="449" rx="99" ry="79" fill="url(#glow)" opacity=".62"/>
+</svg>

@@ -789,10 +789,8 @@ function svAgendaSunset(iso,showToggle=false){
  const bead=stage.querySelector('.sv-sunset-bead');
  const landscape=element('div','sv-sunset-landscape');
  landscape.setAttribute('aria-hidden','true');
- const art=element('img','sv-sunset-art');
- art.alt='';art.decoding='async';art.draggable=false;
- art.src='assets/seyveo-2030/calendar-horizon-glass.webp?v=2';
- landscape.append(art,element('div','sv-sunset-blue'),element('div','sv-sunset-warm'),
+ // CSS picks an aligned set of backgrounds from the active SEYVEO theme.
+ landscape.append(element('div','sv-sunset-art'),element('div','sv-sunset-blue'),element('div','sv-sunset-warm'),
   element('div','sv-sunset-twilight'),element('div','sv-sunset-night'));
  stage.prepend(landscape);
  const input=element('input','sv-sunset-switch');
