@@ -140,16 +140,16 @@
   if(!remote||offline){clearInterval(remoteTimer);remoteTimer=0}
   paintClock();
   // Only reuse the local file and its bounded, idle-time analyser.
-  window.SEYVEO_HOME_MUSIC_WHEEL?.syncWave?.(signal,radio||remote?null:music().rhythmFile?.(),position().total);
+  window.SEYVEO_HOME_MUSIC_WHEEL?.syncWave?.(signal,radio||remote?null:music().rhythmFile?.(),position().total,'mini');
  }
  function fallbackWave(){
   // Static preview when the current source has no decoded waveform.
-  const count=54, step=240/count;
+  const count=52, step=240/count;
   return Array.from({length:count},(_,i)=>{
    const x=(i+.5)/count;
    const body=Math.exp(-((x-.43)**2)/.027), tail=.48*Math.exp(-((x-.86)**2)/.006);
    const detail=.3+.7*Math.abs(Math.sin(.76*i)*Math.cos(.34*i));
-   const h=1.2+(1.6+7.7*(body+tail))*detail;
+   const h=.95+(1.6+9.3*(body+tail))*detail;
    return 'M'+(step*(i+.5)).toFixed(2)+' '+(12-h).toFixed(2)+'V'+(12+h).toFixed(2);
   }).join(' ');
  }

@@ -129,11 +129,11 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
  function radialFinish(){clearTimeout(radialTimer);clearTimeout(radialOpening);radial?.remove();radial=null;centerHit?.remove();centerHit=null;radialClosing=false;cluster?.removeAttribute('data-home-music-wheel');root.classList.remove('sv-home-music-wheel');schedule();}
  function radialClose(instant=false){if(!radial)return;if(instant){radialFinish();return;}if(radialClosing)return;radialClosing=true;cluster?.setAttribute('data-home-music-wheel','folding');clearTimeout(radialOpening);radial.classList.remove('is-open');radial.classList.add('is-folding');radialTimer=setTimeout(radialFinish,matchMedia('(prefers-reduced-motion: reduce)').matches?0:900);}
  // Decode the local file on demand, without touching the live audio graph.
- // Cache only the small SVG path, not the decoded PCM.
+ // Cache only the two small SVG paths, not the decoded PCM.
  const waveCache=new WeakMap();
  let waveJob=null;
- function wavePath(buffer){
-  const count=80,envelope=[];
+ function wavePath(buffer,mini=false){
+  const count=mini?52:80,envelope=[];
   const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
   for(let bin=0;bin<count;bin++){
    const start=Math.floor(bin*buffer.length/count),end=Math.floor((bin+1)*buffer.length/count);
@@ -148,15 +148,26 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   const floor=Math.min(ceiling*.72,sorted[Math.floor(count*.15)]*.85);
   return envelope.map((value,i)=>{
    const strength=Math.max(0,Math.min(1,(value-floor)/(ceiling-floor)));
-   const x=(1.5+3*i).toFixed(1),height=.65+6.85*Math.pow(strength,1.3);
+   const x=((i+.5)*240/count).toFixed(1);
+   let height=.65 + 6.85*Math.pow(strength,1.3);
+   if(mini){
+    // Break up plateaus in the compact pill without adding peaks to silence.
+    const phase=(i+.5)/count;
+    const arc=Math.pow(Math.sin(Math.PI*phase),.58);
+    const crest=.43+.57*(.68*Math.abs(Math.sin(i*.48))+.32*Math.abs(Math.sin(i*.91+.5)));
+    const taper=Math.min(1,phase*9,(1-phase)*9);
+    const shaped=12.4*Math.pow(strength,.83)*(.52+.48*arc)*crest*taper;
+    height=.66+Math.min(10.65,shaped);
+   }
    return 'M'+x+' '+(12-height).toFixed(2)+'V'+(12+height).toFixed(2);
   }).join(' ');
  }
- function syncWave(control,file,duration){
+ function syncWave(control,file,duration,variant){
   if(!control)return;
   const Decoder=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   const allowed=file instanceof Blob&&file.size>0&&file.size<=30*1024*1024&&duration>0&&duration<=420&&!!Decoder;
-  const path=allowed?waveCache.get(file):null;
+  const paths=allowed?waveCache.get(file):null;
+  const path=variant==='mini'?paths?.mini:paths?.regular;
   if(path){
    if(control.dataset.waveReady!=='true'||control.querySelector('path').getAttribute('d')!==path){
     control.querySelectorAll('path:not([data-placeholder])').forEach(line=>line.setAttribute('d',path));
@@ -173,7 +184,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
      const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsArrayBuffer(file);
     });
     const decoded=await new Promise((resolve,reject)=>context.decodeAudioData(bytes,resolve,reject));
-    waveCache.set(file,wavePath(decoded));
+    waveCache.set(file,{regular:wavePath(decoded),mini:wavePath(decoded,true)});
    }catch{waveCache.set(file,null)}
    finally{waveJob=null;if(!document.hidden){radialSync();document.dispatchEvent(new Event('seyveo:wave-ready'))}}
   };
