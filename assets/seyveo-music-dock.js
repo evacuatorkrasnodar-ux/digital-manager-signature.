@@ -752,78 +752,6 @@ function init(){
   // Rediscover less recently heard tracks among the already taste-matched set.
   return taste.map((id,rank)=>({id,rank,played:Number(byId.get(id).playedAt)||0})).sort((a,b)=>a.played-b.played||a.rank-b.rank).slice(0,12).map(t=>t.id);
  }
- // Metadata-only duration probe. Never attaches to the playback or DSP graph.
- const homeMixDurations=new WeakMap();
- let homeMixDurationRequest=null,homeMixDurationBusy=false;
- function homeMixTimeLabel(seconds){
-  if(seconds>0&&seconds<60)return Math.max(1,Math.round(seconds))+' сек';
-  const minutes=Math.floor(seconds/60),h=Math.floor(minutes/60),m=minutes%60;
-  return h?(h+' ч'+(m?' '+m+' мин':'')):m+' мин';
- }
- function homeMixStatsLabel(files,count,cache){
-  const prefix=trackCountLabel(count);
-  if(!count)return prefix;
-  if(files.length!==count)return prefix+' · время недоступно';
-  const values=files.map(file=>cache.get(file));
-  if(values.some(v=>v===null))return prefix+' · время недоступно';
-  if(values.some(v=>!Number.isFinite(v)||v<=0))return prefix+' · уточняем время';
-  return prefix+' · '+homeMixTimeLabel(values.reduce((sum,v)=>sum+v,0));
- }
- function readHomeMixDuration(file){
-  return new Promise(resolve=>{
-   let probe,url,timer,done=false;
-   const finish=value=>{
-    if(done)return;done=true;clearTimeout(timer);
-    if(probe){probe.onloadedmetadata=null;probe.ondurationchange=null;probe.onerror=null;try{probe.removeAttribute('src');probe.load()}catch{}}
-    if(url)URL.revokeObjectURL(url);
-    resolve(Number.isFinite(value)&&value>0?value:null);
-   };
-   try{
-    probe=new Audio();probe.preload='metadata';probe.muted=true;
-    const ready=()=>{if(Number.isFinite(probe.duration)&&probe.duration>0)finish(probe.duration)};
-    probe.onloadedmetadata=ready;probe.ondurationchange=ready;probe.onerror=()=>finish(null);
-    timer=setTimeout(()=>finish(null),8000);url=URL.createObjectURL(file);probe.src=url;probe.load();
-   }catch{finish(null)}
-  });
- }
- function paintHomeMixStats(request){
-  if(homeMixDurationRequest!==request||!active||view!=='home'||!request.b.isConnected)return;
-  const label=homeMixStatsLabel(request.files,request.count,homeMixDurations);
-  const el=request.b.querySelector('#svMusicHomeMixStats');
-  if(el&&el.textContent!==label)el.textContent=label;
-  request.b.setAttribute('aria-label','Ваше направление — персональный микс · '+label+(request.count?', Play':''));
- }
- async function runHomeMixDuration(){
-  if(homeMixDurationBusy)return;homeMixDurationBusy=true;
-  try{
-   while(active&&view==='home'&&!document.hidden&&homeMixDurationRequest){
-    const request=homeMixDurationRequest;
-    const file=request.files.find(f=>!homeMixDurations.has(f));
-    if(!file)break;
-    homeMixDurations.set(file,await readHomeMixDuration(file));
-    if(homeMixDurationRequest)paintHomeMixStats(homeMixDurationRequest);
-    // Yield between files; do not decode PCM or start any playback.
-    await new Promise(resolve=>setTimeout(resolve,80));
-   }
-  }finally{homeMixDurationBusy=false}
- }
- function updateHomeMixStats(b,ids){
-  const byId=new Map((music()?.recognitionLibrary?.()||[]).map(t=>[t.id,t.file]));
-  const files=ids.map(id=>byId.get(id)).filter(f=>f&&typeof f==='object');
-  const previous=homeMixDurationRequest;
-  const same=previous&&previous.b===b&&previous.count===ids.length&&previous.files.length===files.length&&files.every((f,i)=>f===previous.files[i]);
-  if(!same)homeMixDurationRequest={b,files,count:ids.length};
-  paintHomeMixStats(homeMixDurationRequest);
-  if(!document.hidden)void runHomeMixDuration();
- }
- function renderHomeSayviPick(library,lists){
-  const b=get('svMusicHomeSayviPick');if(!b)return;
-  const ids=sayviHomeRecommendations(library,lists,new Set(canonicalIds([...tasteHidden])));
-  updateHomeMixStats(b,ids);
-  b.onclick=()=>{if(!ids.length){window.alert('Ваше направление появится по мере прослушивания музыки.');return}if(music()?.playCollection?.(canonicalIds(ids)))show('player')};
-  bindHomeCollectionContext(b,'Ваше направление',ids,b.onclick);
-  b.hidden=false;
- }
  const moodDefinitions=[["energy","Энергия","energy","dance|house|techno|trance|edm|drum.?and.?bass|танцев|хаус|техно|транс","Заряд на день"],["calm","Релакс","calm","ambient|chill|lounge|acoustic|downtempo|classical|джаз|эмбиент|акустик|классик|релакс|спокой|lo.?fi","Спокойный ритм"],["road","В дорогу","road","pop|rock|funk|disco|indie|synthpop|поп|рок|фанк|диско|инди","Ритм движения"],["night","Ночной ритм","night","night|synthwave|retrowave|deep house|ночн|синтвейв","После заката"],["love","Романтика","love","romance|romantic|love|ballad|романс|романтик|любов|баллад","Для двоих"],["summer","Летнее настроение","summer","summer|tropical|reggae|bossa nova|летн|лето|тропик|регги","Солнечный ритм"],["bass","Глубокий бас","bass","bass|dubstep|trap|drum.?and.?bass|бас|дабстеп|трэп","Низкие частоты"],["space","Космическое настроение","space","space|cosmic|psychedelic|kosmische|космос|космич|психодел","Другой мир"],["workout","Для тренировки","energy","workout|fitness|training|спорт|тренир|фитнес","Держи темп"],["sleep","Для сна","calm","sleep|meditation|lullaby|сон|медитац|колыбель","Тихий вечер"]];
  function moodPriority(mood,hour,month){const night=hour>=22||hour<6;const morning=hour>=6&&hour<11;const evening=hour>=18&&hour<22;return (night?({sleep:6,night:5,calm:4,space:2}[mood]||0):morning?({energy:5,workout:4,road:3}[mood]||0):evening?({calm:4,love:3,night:2}[mood]||0):({road:3,energy:2,workout:1}[mood]||0))+(month>=5&&month<=7&&mood==='summer'?3:0)}
  function rankMoodCollections(defs,taste,hour,month){const preferred=new Set(taste);return defs.filter(x=>x.ids.length).map((x,i)=>({...x,rank:moodPriority(x.mood,hour,month)+4*x.ids.filter(id=>preferred.has(id)).length/x.ids.length+Math.min(x.ids.length,10)*.15,order:i})).sort((a,b)=>b.rank-a.rank||a.order-b.order)}
@@ -851,7 +779,7 @@ function init(){
  function renderHomePicks(){
   const el=get('svMusicHomePicks');if(!el)return;
   const library=music()?.browseTracks?.()||[],lists=smartLists(library),defs=availableMoodCollections(library,lists);
-  renderHomeSayviPick(library,lists);renderMoodCards(el,defs);
+  renderMoodCards(el,defs);
   const heading=el.previousElementSibling;if(heading)heading.hidden=!defs.length;
   el.hidden=!defs.length;
   const more=get('svMusicMoodsOpen');if(more)more.hidden=defs.length<=3;

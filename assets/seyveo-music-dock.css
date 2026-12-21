@@ -494,9 +494,6 @@ html:root body #sayviMusicMini .sv-music-mini-transport :is(#sayviMusicMiniPlay,
 
 /* Signature material: subtle relief on the existing white and neutral ink.
    No background, layout, glyph size or theme color changes. */
-html:root body #sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-sayvi-pick-play svg{
- filter:drop-shadow(0 -.35px .25px rgba(255,255,255,.55)) drop-shadow(0 .9px .55px rgba(9,43,41,.35))!important;
-}
 html:root body #sayviMusicMini .sv-music-mini-transport :is(#sayviMusicMiniPlay,#sayviMusicMiniNext) svg{
  filter:drop-shadow(0 -.45px .25px rgba(255,255,255,.60)) drop-shadow(0 .8px .50px rgba(25,35,39,.25))!important;
 }
