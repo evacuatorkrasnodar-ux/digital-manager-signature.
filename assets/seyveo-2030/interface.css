@@ -1065,6 +1065,14 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   background:url("city-night-winter.webp?v=1") center/100% 100% no-repeat;
   -webkit-mask:none;mask:none;
  }
+ /* Daylight changes the material's exposure, not its outline. Reuse
+    the exact registered shell, including its original glossy reflection. */
+ html.s30-home[data-s30-scene=day] .s30-art .s30-night::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:inherit;filter:saturate(.22) contrast(.86) brightness(1.32);
+  -webkit-mask:url("city-fixed-shell-porcelain.svg") center/100% 100% no-repeat;
+  mask:url("city-fixed-shell-porcelain.svg") center/100% 100% no-repeat;
+ }
  .s30-art .s30-day{
   z-index:1;background-position:0 31.23%;
   -webkit-mask:url("city-fixed-shell-opening.svg") center/100% 100% no-repeat;

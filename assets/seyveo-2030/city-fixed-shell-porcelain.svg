@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="431.17" height="445.57" viewBox="43.8267 4.8276 431.1685 445.57245" preserveAspectRatio="none">
+ <defs>
+  <filter id="feather" x="-14%" y="-14%" width="128%" height="128%">
+   <feGaussianBlur stdDeviation="3.7"/>
+  </filter>
+ </defs>
+ <!-- Feather only the existing porcelain faces. The gold return, emerald
+      glass and city aperture keep their original color and texture. -->
+ <g fill="#fff" filter="url(#feather)">
+  <path d="M183 65 C198 37 232 24 265 24 C338 20 407 79 436 170
+   Q440 184 442 199 C417 169 373 151 320 136
+   C270 122 210 108 190 96 C177 88 175 78 183 65Z"/>
+  <path d="M84 190 C73 211 80 239 114 265 C149 293 181 304 222 319
+   C266 335 291 349 291 374 C290 402 270 417 244 422
+   C170 421 104 371 80 306 C65 266 65 221 84 190Z"/>
+ </g>
+</svg>
