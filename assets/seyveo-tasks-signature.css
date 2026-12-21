@@ -590,28 +590,43 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDateNav .sv-agenda-zoom-week .sv-agenda-week{
  padding-bottom:7px!important;border-bottom:0!important;touch-action:pan-x!important;
 }
+/* Year is an overview, not another copy of the selected day's agenda.
+   Keep the scroller in flow so leaving the overview doesn't reset its place. */
+#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #tasksPage:has(#svTasksDateNav[data-zoom="year"]) :is(#personalTaskList,#svAgendaPinnedDate){
+ visibility:hidden!important;pointer-events:none!important;
+}
+#svTasksDateNav[data-zoom="year"] .sv-agenda-month-name{display:none!important}
+html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav[data-zoom="year"] .sv-agenda-month-heading .sv-agenda-year{
+ color:var(--sv-agenda-text)!important;font-weight:620!important;
+}
 #svTasksDateNav .sv-agenda-year-cells{
- display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px clamp(4px,2vw,20px);
- padding:0 0 7px;color:var(--sv-agenda-text);
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,2.4dvh,23px) clamp(6px,2.5vw,25px);
+ padding:0 0 8px;color:var(--sv-agenda-text);
 }
 #svTasksDateNav .sv-agenda-year-month{
- display:grid;grid-template-rows:auto 1fr;gap:4px;align-content:start;min-width:0;
- padding:4px clamp(2px,1vw,8px);margin:0;border:0;border-radius:6px;box-shadow:none;
+ display:grid;grid-template-rows:auto 1fr;gap:6px;align-content:start;min-width:0;
+ padding:6px clamp(2px,1vw,8px);margin:0;border:0;border-radius:6px;box-shadow:none;
  background:transparent;color:inherit;text-align:center;cursor:pointer;
 }
 #svTasksDateNav .sv-agenda-year-month strong{
- color:inherit;font:620 clamp(11px,3vw,15px)/1.15 system-ui,sans-serif;
+ color:inherit;font:600 clamp(12px,min(3.8vw,2.1dvh),18px)/1.14 system-ui,sans-serif;
 }
 #svTasksDateNav .sv-agenda-year-month[aria-pressed="true"] strong{color:var(--sv-agenda-accent)}
 #svTasksDateNav .sv-agenda-mini-days{
  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,1fr);
- color:var(--sv-agenda-muted);font:500 clamp(8px,2.1vw,11px)/1.2 system-ui,sans-serif;
+ color:var(--sv-agenda-muted);font:500 clamp(9px,min(3vw,1.9dvh),14px)/1.32 system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;
 }
 #svTasksDateNav .sv-agenda-mini-days :is(.is-today,.is-selected){
  border-radius:4px;color:var(--sv-agenda-accent);font-weight:750;
 }
 #svTasksDateNav .sv-agenda-mini-days .is-selected{background:var(--sv-agenda-selected);color:#fff}
 @media(min-width:700px){#svTasksDateNav .sv-agenda-year-cells{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-height:680px){
+ #svTasksDateNav .sv-agenda-year-cells{row-gap:5px}
+ #svTasksDateNav .sv-agenda-year-month{padding-block:3px;gap:4px}
+ #svTasksDateNav .sv-agenda-mini-days{line-height:1.13}
+}
 @media(max-height:520px) and (orientation:landscape){
  #svTasksDateNav .sv-agenda-year-cells{grid-template-columns:repeat(6,minmax(0,1fr))}
  #svTasksDateNav .sv-agenda-zoom-month .sv-agenda-month-day{min-height:24px}

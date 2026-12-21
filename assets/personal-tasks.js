@@ -933,6 +933,8 @@ function svAgendaMarkSelected(iso){
   const name=nav.querySelector('.sv-agenda-month-name'),year=nav.querySelector('.sv-agenda-year');
   if(name)name.textContent=month.charAt(0).toLocaleUpperCase('ru-RU')+month.slice(1);
   if(year)year.textContent=String(date.getFullYear());
+  if(year&&nav.dataset.zoom==='year')
+   nav.querySelector('.sv-agenda-month-heading')?.setAttribute('aria-label',year.textContent+' · Свернуть до недели');
   // The month displayed in the shared Work header must follow the day rail.
   document.dispatchEvent(new CustomEvent('seyveo:agenda-month-changed',{
    detail:{month:name?.textContent,year:year?.textContent}
@@ -1250,6 +1252,7 @@ function svAgendaPaintYear(nav,iso){
    button.append(days);
    button.addEventListener('click',()=>{
     const target=svAgendaStepMonth(svTaskSelectedDate,m-(svTaskDate(svTaskSelectedDate)?.getMonth()??m));
+    svAgendaHours=false;svAgendaListBeforeHours=null;
     nav.svAgendaSetZoom?.('month');
     svAgendaJumpToDate(target);
     $('svTasksDateNav')?.querySelector('[data-month-day="'+target+'"]')?.focus({preventScroll:true});
@@ -1293,7 +1296,8 @@ function svAgendaInstallZoom(nav,strip){
   if(panes.some((p,j)=>j!==i&&p.contains(focused)))heading.focus({preventScroll:true});
   panes.forEach((p,j)=>{p.inert=j!==i;p.setAttribute('aria-hidden',String(j!==i))});
   draw(i);
-  heading.setAttribute('aria-label',['Развернуть месяц','Развернуть год','Свернуть до недели'][i]);
+  const modeAction=['Развернуть месяц','Развернуть год','Свернуть до недели'][i];
+  heading.setAttribute('aria-label',i===2?heading.querySelector('.sv-agenda-year').textContent+' · '+modeAction:modeAction);
   nav.querySelector('[data-agenda-control="prev"]')?.setAttribute('aria-label',['Предыдущая неделя','Предыдущий месяц','Предыдущий год'][i]);
   nav.querySelector('[data-agenda-control="next"]')?.setAttribute('aria-label',['Следующая неделя','Следующий месяц','Следующий год'][i]);
   if(i===0)svAgendaPlaceDate(svTaskSelectedDate,false,strip);

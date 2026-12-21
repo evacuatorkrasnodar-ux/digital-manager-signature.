@@ -309,7 +309,7 @@
 }
  .agenda-title{display:none}
 :host([data-agenda="true"]) .title:not(.agenda-title){display:none!important}
-:host([data-agenda="true"]) .agenda-title{display:block;grid-column:2;grid-row:1;font-size:clamp(24px,6.1vw,36px);font-weight:650;}
+:host([data-agenda="true"]) .agenda-title{display:block;grid-column:2;grid-row:1;font-size:clamp(24px,6.1vw,36px);font-weight:600;}
 .agenda-title button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0 6px;min-height:44px;cursor:pointer}
 .agenda-title button:focus-visible{outline:2px solid currentColor;outline-offset:-2px;border-radius:6px}
 :host([data-agenda="true"]) .month{display:none!important}
