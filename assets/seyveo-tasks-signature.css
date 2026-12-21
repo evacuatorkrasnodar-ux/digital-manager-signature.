@@ -262,6 +262,10 @@ html:root[data-sv-weather-mode="true"] body #svWorkShell[data-signature-agenda="
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] :is(.sv-agenda-entry-time,.personal-task-name){
  color:var(--sv-agenda-accent)!important;font-weight:690!important;
 }
+/* On the selected-day agenda, the time and bead carry the accent. */
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList [data-agenda-layout="pearl"] .sv-agenda-timeline [data-agenda-next] .personal-task-name{
+ color:var(--sv-agenda-text)!important;font-weight:560!important;
+}
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] .personal-task-art::before,
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] .sv-task-swipe-foreground:not(:has(button.personal-task-art)) > .personal-task-check::after{
  content:"";position:absolute;box-sizing:border-box;width:16px;height:16px;
