@@ -38,7 +38,7 @@ const noteTools=[
 ].map(([id,name,mode,destination])=>({id,name,action:()=>{
  const api=window.SEYVEO_NOTE_LAUNCH;if(!api?.launch)return false;api.launch(mode);return !!document.getElementById(destination)?.open;
 }}));
-const taskApp={id:'tasks',name:'Мои дела',action:()=>{
+const taskApp={id:'tasks',name:'Мои дела',shortName:'Дела',action:()=>{
  const api=window.SEYVEO_WORK_SHELL;if(!api?.openPersonalList)return false;api.openPersonalList();return true;
 }};
 const apps=[...primaryApps,taskApp,...noteTools,...walletTools];
@@ -130,7 +130,7 @@ const rail=document.createElement('nav');rail.id='svHomeFavorites';rail.classNam
 const personalRow=document.createElement('div');personalRow.className='sv-home-favorites-row';personalRow.setAttribute('role','group');personalRow.setAttribute('aria-label','Первые приложения');rail.append(personalRow);
 const smartTile=document.createElement('div');smartTile.className='sv-home-favorite-tile';smartTile.dataset.favoriteId='smart';
 const card=document.createElement('button');card.type='button';card.className='sv-home-favorite sv-home-review-entry';
-card.setAttribute('aria-label','Открыть дела Сэйви');card.setAttribute('title','Дела для разбора');card.dataset.icon='cards';
+card.setAttribute('aria-label','Открыть карточки Сэйви');card.setAttribute('title','Входящие карточки');card.dataset.icon='cards';
 const symbol=document.createElement('span');symbol.className='sv-home-favorite-icon';
 symbol.innerHTML=icon('cards');
 const badge=document.createElement('span');badge.className='sv-home-review-badge';badge.hidden=true;badge.setAttribute('aria-hidden','true');
@@ -147,7 +147,7 @@ const businessList=document.createElement('div');businessList.className='sv-home
 stage.append(rail);
 card.addEventListener('click',e=>{
  if(editing||suppressClick){e.preventDefault();suppressClick=false;return}
- if(cardCount>0)window.dispatchEvent(new Event('seyveo:open-card-review'));
+ if(smartShowsCards())window.dispatchEvent(new Event('seyveo:open-card-review'));
  else launch(fallbackId);
 });
 function icon(id){const lib=window.SEYVEO_APP_ICONS;return lib.svg(lib.has(id)?id:'generic').outerHTML;}
@@ -183,11 +183,24 @@ function persist(){
 }
 function totalSlots(){return preference.items.length+(preference.showSmart?1:0)}
 function visibleBusiness(){return businessEnabled()?preference.businessItems.slice(0,Math.max(0,MAX_TOTAL-totalSlots())):[];}
+// Do not let the inbox replace the task entrance or overwrite pinned apps.
+// With a full Home, keep Tasks on Home and Cards on its existing dock.
+function separateTaskShortcut(){
+ return preference.showSmart&&!editing&&cardCount>0&&!preference.items.includes('tasks')&&
+  totalSlots()+visibleBusiness().length<MAX_TOTAL;
+}
+function smartShowsCards(){
+ return cardCount>0&&(preference.items.includes('tasks')||separateTaskShortcut());
+}
+function visiblePersonal(){
+ return separateTaskShortcut()?[...preference.items,'tasks']:preference.items;
+}
+
 function columnsFor(slots){return slots>MAX_COUNT?Math.ceil(slots/2):Math.max(1,slots)}
 function syncEditControls(){
  smartTile.hidden=!preference.showSmart;
  rail.classList.toggle('is-editing',editing);
- const appSlots=preference.items.length+visibleBusiness().length;
+ const appSlots=visiblePersonal().length+visibleBusiness().length;
  const usedSlots=appSlots+(smartTile.hidden?0:1);
  add.hidden=!editing||usedSlots>=MAX_TOTAL;
  const cols=columnsFor(usedSlots+(add.hidden?0:1));
@@ -286,7 +299,7 @@ function syncHomeModeButtons(){
 function renderItems(){
  const oldHeight=rail.hidden?0:rail.getBoundingClientRect().height;
  list.replaceChildren();businessList.replaceChildren();
- const selectedIds=[...preference.items,...visibleBusiness()];
+ const selectedIds=[...visiblePersonal(),...visibleBusiness()];
  const usedSlots=selectedIds.length+Number(preference.showSmart);
  const cols=columnsFor(usedSlots+Number(editing&&usedSlots<MAX_TOTAL));
  const firstIds=selectedIds.slice(0,cols);
@@ -303,9 +316,13 @@ function renderItems(){
    if(editing||suppressClick){suppressClick=false;e.preventDefault();return}
    launch(id);
   });
-  tile.append(button,minusButton(id,app.name));bindHold(button);bindReorder(button,tile,id);(firstIds.includes(id)?list:businessList).append(tile);
+  tile.append(button);bindHold(button);
+  if(id!=='tasks'||preference.items.includes('tasks')){
+   tile.append(minusButton(id,app.name));bindReorder(button,tile,id);
+  }
+  (firstIds.includes(id)?list:businessList).append(tile);
  }
- syncEditControls();syncHomeModeButtons();
+ syncEditControls();syncHomeModeButtons();updateCount();
  if(!rail.hidden&&Math.abs(rail.getBoundingClientRect().height-oldHeight)>1){
   homeShortcutTopLocked=false;
  }
@@ -578,7 +595,7 @@ const show=()=>{
  }
 };
 function updateCount(){
- const pending=cardCount>0;
+ const pending=smartShowsCards();
  badge.hidden=!pending;
  badge.textContent=cardCount>99?'99+':String(cardCount);
  card.classList.toggle('sv-home-review-entry',pending);
@@ -587,11 +604,11 @@ function updateCount(){
    symbol.innerHTML=icon('cards');
    symbol.append(badge);card.dataset.icon='cards';
   }
-  caption.textContent='Дела';
-  card.setAttribute('aria-label','Открыть дела Сэйви: '+cardCount);
-  card.title='Дел для разбора: '+cardCount;
+  caption.textContent='Карточки';
+  card.setAttribute('aria-label','Открыть карточки Сэйви: '+cardCount);
+  card.title='Входящие карточки: '+cardCount;
  }else{
-  fallbackId=chooseFallback();
+  fallbackId=cardCount>0&&!preference.items.includes('tasks')?'tasks':chooseFallback();
   const item=byId[fallbackId];
   if(card.dataset.icon!==fallbackId){
    symbol.innerHTML=icon(fallbackId);
@@ -602,7 +619,12 @@ function updateCount(){
   card.title=item.name+' · умный быстрый доступ';
  }
 }
-window.addEventListener('seyveo:review-count',e=>{cardCount=Math.max(0,Number(e.detail?.count)||0);updateCount();show()});
+window.addEventListener('seyveo:review-count',event=>{
+ const hadSeparateTasks=separateTaskShortcut();
+ cardCount=Math.max(0,Number(event.detail?.count)||0);
+ if(hadSeparateTasks!==separateTaskShortcut())renderItems();else updateCount();
+ show();
+});
 for(const name of ['seyveo:home-sayvi-arrived','seyveo:route-changed','seyveo:cinema-finished','hashchange','focus'])
  window.addEventListener(name,show);
 window.addEventListener('seyveo:preview-role-changed',()=>{renderItems();show();});
