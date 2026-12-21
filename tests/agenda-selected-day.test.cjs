@@ -12,7 +12,7 @@ function show(day,rows,only,sampleDay=false,hours=false){
   setAttribute(n,v){this.attrs[n]=v},addEventListener(n,v){this.listeners[n]=v},querySelector(){return null},scrollIntoView(){}
  });
  const list=element('main','list');
- const env={element,list,day,rows,only,sampleDay,svAgendaHours:hours,svAgendaSkyAtScroll(force){list.children[0].refreshed=force},svAgendaExpandedDay:'',svAgendaAnchorCache:null,svTaskSelectedDate:day,svTaskISO:()=>day,svAgendaSection:iso=>element('h3','date',iso),
+ const env={element,list,day,rows,only,sampleDay,svAgendaHours:hours,svAgendaHoliday:iso=>iso==='2026-01-07'?'Рождество Христово':'',svAgendaSkyAtScroll(force){list.children[0].refreshed=force},svAgendaExpandedDay:'',svAgendaAnchorCache:null,svTaskSelectedDate:day,svTaskISO:()=>day,svAgendaSection:iso=>element('h3','date',iso),
   svAgendaSunset:()=>element('div','sunset'),
   svAgendaAddRows:(items,target)=>target.append(...items.map(item=>element('div','entry',item.title)))};
  vm.runInNewContext(code+'\nsvAgendaRenderList(rows,only,false,sampleDay)',env);
@@ -38,6 +38,11 @@ test('a different date gets its own empty state, not the next event or today',()
  assert.equal(rows[0].dataset.emptyDay,'2026-11-27');
  assert.deepEqual(rows[0].children.map(child=>child.cls),['sunset','date','sv-agenda-empty-day']);
  assert.equal(rows[0].children[2].text,'На этот день записей нет.');
+});
+test('selected-day agenda names a holiday without storing it as a task',()=>{
+ const [group]=show('2026-01-07',[],true);
+ assert.equal(group.children.find(child=>child.cls==='sv-agenda-holiday-name').text,'Рождество Христово');
+ assert.equal(group.children.at(-1).cls,'sv-agenda-empty-day');
 });
 test('legacy grouped agenda still includes all dates and undated records',()=>{
  const rows=show('2026-11-26',entries,false);

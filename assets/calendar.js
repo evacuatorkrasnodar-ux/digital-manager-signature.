@@ -1114,6 +1114,11 @@ window.SEYVEO_CALENDAR_DATE=iso;
 // Read-only agenda for shared date pickers. Scope follows the same calendar
 // permissions, never changes the visible calendar or creates records.
 window.SEYVEO_CALENDAR_PICKER_DATA=Object.freeze({
+ // Reuse the official holiday catalog in the compact agenda; no event is created.
+ holidayForDate(value){
+  const date=at(value);
+  return date?publicHoliday(date):null;
+ },
  // Read only personal calendar events, not notes, spaces or business entries.
  voiceList(){
   if(window.SEYVEO_DISCREET_MODE===true)return null;

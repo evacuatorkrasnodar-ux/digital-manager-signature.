@@ -1180,6 +1180,15 @@ function svAgendaStepMonth(iso,step){
  month.setDate(Math.min(date.getDate(),last));
  return svTaskISO(month);
 }
+const svAgendaIsWeekend=day=>day.getDay()===0||day.getDay()===6;
+function svAgendaHoliday(iso){
+ const holiday=window.SEYVEO_CALENDAR_PICKER_DATA?.holidayForDate?.(iso);
+ return holiday?.kind==='public'?holiday.name:'';
+}
+function svAgendaHolidayDot(cell){
+ const dot=element('i','sv-agenda-holiday-dot');
+ dot.setAttribute('aria-hidden','true');cell.append(dot);
+}
 function svAgendaPaintMonth(nav,rows,iso){
  const grid=nav?.querySelector('.sv-agenda-month-cells');
  const chosen=svTaskDate(iso);
@@ -1190,13 +1199,14 @@ function svAgendaPaintMonth(nav,rows,iso){
  const size=Math.ceil((count+(first.getDay()+6)%7)/7)*7;
  const entries=new Set(rows.filter(row=>row.due&&row.sourceStore!=='scene'&&!row.done).map(row=>row.due));
  const month=iso.slice(0,7),today=svTaskISO(new Date());
- const signature=JSON.stringify([month,today,[...entries].sort()]);
+ const signature=JSON.stringify([month,today,!!window.SEYVEO_CALENDAR_PICKER_DATA?.holidayForDate,[...entries].sort()]);
  if(grid.dataset.monthSignature!==signature){
   grid.dataset.monthSignature=signature;
   grid.replaceChildren();
   for(let i=0;i<7;i++){
    const label=svDateFormatter({weekday:'short'}).format(svTaskDate(svTaskShiftDay(start,i))).replace('.','');
    const node=element('span','sv-agenda-month-weekday',label);
+   if(i>=5)node.dataset.weekend='true';
    node.setAttribute('aria-hidden','true');grid.append(node);
   }
   for(let i=0;i<size;i++){
@@ -1206,8 +1216,11 @@ function svAgendaPaintMonth(nav,rows,iso){
    button.append(element('span','sv-agenda-month-number',String(day.getDate())));
    if(date.slice(0,7)!==month)button.dataset.outside='true';
    if(entries.has(date))button.dataset.hasEntries='true';
+   if(svAgendaIsWeekend(day))button.dataset.weekend='true';
+   const holiday=svAgendaHoliday(date);
+   if(holiday)svAgendaHolidayDot(button);
    if(date===today)button.setAttribute('aria-current','date');
-   button.setAttribute('aria-label',svDateFormatter({weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(day)+(entries.has(date)?', есть записи':''));
+   button.setAttribute('aria-label',svDateFormatter({weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(day)+(holiday?', '+holiday:'')+(entries.has(date)?', есть записи':''));
    button.addEventListener('click',()=>svAgendaJumpToDate(date));
    button.addEventListener('keydown',event=>{
     const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
@@ -1229,8 +1242,9 @@ function svAgendaPaintYear(nav,iso){
  const grid=nav?.querySelector('.sv-agenda-year-cells'),date=svTaskDate(iso);
  if(!grid||!date)return;
  const year=date.getFullYear(),today=svTaskISO(new Date());
- if(grid.dataset.year!==String(year)){
-  grid.dataset.year=String(year);
+ const yearSignature=String(year)+'/'+Boolean(window.SEYVEO_CALENDAR_PICKER_DATA?.holidayForDate);
+ if(grid.dataset.yearSignature!==yearSignature){
+  grid.dataset.yearSignature=yearSignature;
   grid.replaceChildren();
   for(let m=0;m<12;m++){
    const first=new Date(year,m,1,12),month=svTaskISO(first).slice(0,7);
@@ -1246,6 +1260,8 @@ function svAgendaPaintYear(nav,iso){
    for(let i=1;i<=count;i++){
     const cell=element('span','',String(i));
     cell.dataset.miniDay=month+'-'+String(i).padStart(2,'0');
+    if((first.getDay()+6+i-1)%7>=5)cell.dataset.weekend='true';
+    if(svAgendaHoliday(cell.dataset.miniDay))cell.dataset.holiday='true';
     if(cell.dataset.miniDay===today)cell.className='is-today';
     days.append(cell);
    }
@@ -1384,7 +1400,7 @@ function svAgendaRenderNav(rows){
   byDate.get(item.due).push(item);
  }
  const dayOnly=svAgendaDayOnly();
- const signature=JSON.stringify([start,today,dayOnly,[...byDate]]);
+ const signature=JSON.stringify([start,today,dayOnly,!!window.SEYVEO_CALENDAR_PICKER_DATA?.holidayForDate,[...byDate]]);
  if(nav.dataset.modelSignature===signature&&nav.querySelector('.sv-agenda-day')){
   svAgendaMarkSelected(svTaskSelectedDate);
   return;
@@ -1440,11 +1456,14 @@ function svAgendaRenderNav(rows){
   btn.setAttribute('aria-pressed',String(iso===svTaskSelectedDate));
   btn.tabIndex=iso===svTaskSelectedDate?0:-1;
   const dayLabel=svDateFormatter({weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(day);
-  btn.setAttribute('aria-label',dayLabel+(entries.length?', записей: '+entries.length:', записей нет'));
+  const holiday=dayOnly?svAgendaHoliday(iso):'';
+  if(dayOnly&&svAgendaIsWeekend(day))btn.dataset.weekend='true';
+  btn.setAttribute('aria-label',dayLabel+(holiday?', '+holiday:'')+(entries.length?', записей: '+entries.length:', записей нет'));
   if(iso===today){btn.dataset.today='true';btn.setAttribute('aria-current','date');}
   if(iso===svTaskSelectedDate)btn.dataset.selected='true';
   const shortDay=svDateFormatter({weekday:'short'}).format(day).replace('.','');
   btn.append(element('span','sv-agenda-weekday',shortDay),element('span','sv-agenda-day-number',String(day.getDate())));
+  if(holiday)svAgendaHolidayDot(btn);
   btn.addEventListener('click',()=>svAgendaJumpToDate(iso));
   btn.addEventListener('keydown',event=>{
    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
@@ -1696,6 +1715,8 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false,sampleDay=false){
    group.append(svAgendaSunset(iso));
   }
   group.append(svAgendaSection(iso,preview?'Пример':demo?'Демо-записи':'',dayOnly));
+  const holiday=dayOnly?svAgendaHoliday(iso):'';
+  if(holiday)group.append(element('p','sv-agenda-holiday-name',holiday));
   if(preview){
    const info=element('p','sv-agenda-preview-note','Примеры не сохраняются · ');
    const exit=element('a','sv-agenda-preview-exit','Обычный календарь');

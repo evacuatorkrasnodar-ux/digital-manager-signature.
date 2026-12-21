@@ -600,12 +600,12 @@ html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav[data-z
  color:var(--sv-agenda-text)!important;font-weight:620!important;
 }
 #svTasksDateNav .sv-agenda-year-cells{
- display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,2.4dvh,23px) clamp(6px,2.5vw,25px);
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,1.2dvh,12px) clamp(6px,2vw,20px);
  padding:0 0 8px;color:var(--sv-agenda-text);
 }
 #svTasksDateNav .sv-agenda-year-month{
  display:grid;grid-template-rows:auto 1fr;gap:6px;align-content:start;min-width:0;
- padding:6px clamp(2px,1vw,8px);margin:0;border:0;border-radius:6px;box-shadow:none;
+ padding:5px clamp(1px,.5vw,5px);margin:0;border:0;border-radius:6px;box-shadow:none;
  background:transparent;color:inherit;text-align:center;cursor:pointer;
 }
 #svTasksDateNav .sv-agenda-year-month strong{
@@ -614,8 +614,14 @@ html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav[data-z
 #svTasksDateNav .sv-agenda-year-month[aria-pressed="true"] strong{color:var(--sv-agenda-accent)}
 #svTasksDateNav .sv-agenda-mini-days{
  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,1fr);
- color:var(--sv-agenda-muted);font:500 clamp(9px,min(3vw,1.9dvh),14px)/1.32 system-ui,sans-serif;
+ color:var(--sv-agenda-text);font:500 clamp(9px,min(2.85vw,1.85dvh),14px)/1.45 system-ui,sans-serif;
  font-variant-numeric:tabular-nums;
+}
+#svTasksDateNav .sv-agenda-mini-days > span{position:relative;text-align:center}
+#svTasksDateNav .sv-agenda-mini-days > [data-weekend="true"]:not(.is-today,.is-selected){color:var(--sv-agenda-muted)}
+#svTasksDateNav .sv-agenda-mini-days > [data-holiday="true"]::after{
+ content:"";position:absolute;bottom:0;left:50%;width:2.5px;height:2.5px;border-radius:50%;
+ background:var(--sv-holiday-ink);transform:translateX(-50%);pointer-events:none;
 }
 #svTasksDateNav .sv-agenda-mini-days :is(.is-today,.is-selected){
  border-radius:4px;color:var(--sv-agenda-accent);font-weight:750;
@@ -625,7 +631,8 @@ html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav[data-z
 @media (max-height:680px){
  #svTasksDateNav .sv-agenda-year-cells{row-gap:5px}
  #svTasksDateNav .sv-agenda-year-month{padding-block:3px;gap:4px}
- #svTasksDateNav .sv-agenda-mini-days{line-height:1.13}
+ #svTasksDateNav .sv-agenda-mini-days{font-size:clamp(8.5px,2.7vw,10.5px);line-height:1.13}
+ #svTasksDateNav .sv-agenda-mini-days > [data-holiday="true"]::after{width:2px;height:2px;bottom:-1px}
 }
 @media(max-height:520px) and (orientation:landscape){
  #svTasksDateNav .sv-agenda-year-cells{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -850,4 +857,32 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,#fffc))
    drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,#07382b3d));
  }
+}
+
+/* Weekends are a quieter ink; gold is for a named public holiday, not tasks. */
+#svWorkShell[data-signature-agenda="true"]{--sv-holiday-ink:#956018}
+html[data-theme="dark"] #svWorkShell[data-signature-agenda="true"]{--sv-holiday-ink:#e0b56d}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDateNav
+ :is(.sv-agenda-day[data-weekend="true"]:not([data-selected="true"],[data-today="true"]) .sv-agenda-day-number,
+ .sv-agenda-month-day[data-weekend="true"]:not([aria-pressed="true"],[aria-current="date"]) .sv-agenda-month-number){
+ color:var(--sv-agenda-muted)!important;
+}
+#svTasksDateNav .sv-agenda-holiday-dot{
+ position:absolute;display:block;left:50%;width:3.5px;height:3.5px;border-radius:50%;
+ background:var(--sv-holiday-ink);transform:translateX(-50%);pointer-events:none;
+}
+#svTasksDateNav .sv-agenda-week .sv-agenda-holiday-dot{top:calc(100% + 2px)}
+#svTasksDateNav .sv-agenda-month-day .sv-agenda-holiday-dot{bottom:1px}
+html:not([data-sv-weather-mode="true"]) #svTasksDateNav .sv-agenda-day[data-agenda-has-entries] .sv-agenda-holiday-dot,
+#svTasksDateNav .sv-agenda-month-day[data-has-entries] .sv-agenda-holiday-dot{margin-left:5px}
+html:root:not([data-sv-weather-mode="true"]) body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDateNav
+ :is(.sv-agenda-day[data-agenda-has-entries],.sv-agenda-month-day[data-has-entries]):has(.sv-agenda-holiday-dot)::after{margin-left:-3px}
+#svTasksDateNav .sv-agenda-day .sv-agenda-holiday-dot{visibility:visible}
+html[data-sv-weather-mode="true"] #svTasksDateNav .sv-agenda-day .sv-agenda-holiday-dot{display:none}
+#svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-holiday-name{
+ margin:1px 0 7px;padding:0;color:var(--sv-holiday-ink);
+ font:550 clamp(12px,3.4vw,16px)/1.35 system-ui,sans-serif;
+}
+@media (forced-colors:active){
+ #svWorkShell[data-signature-agenda="true"]{--sv-holiday-ink:LinkText}
 }
