@@ -795,20 +795,27 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
  font-weight:620!important;
 }
 @media (forced-colors:none){
- html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav
- :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
+ /* The bevel belongs to the standalone today-ring, not to the selection. */
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
  .sv-agenda-month-day[aria-current="date"]:not([aria-pressed="true"]) .sv-agenda-month-number){
-  border-color:var(--sv-agenda-accent)!important;
-  box-shadow:inset 0 .65px .45px var(--sv-dock-glyph-reflection,#fffc),
-   inset 0 -.7px 1.25px var(--sv-dock-glyph-shadow,#07382b3d),
-   0 .85px 1.5px var(--sv-dock-glyph-shadow,#07382b3d)!important;
+  position:relative;border-color:transparent!important;box-shadow:none!important;
+  --sv-today-rim:linear-gradient(151deg,#3b9479 8%,#196b55 25%,#004735 68%,#073829 90%);
  }
- html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav
- :is(.sv-agenda-day[data-selected="true"] .sv-agenda-day-number,.sv-agenda-month-day[aria-pressed="true"] .sv-agenda-month-number){
-  background:radial-gradient(ellipse at 32% 10%,#ffffff26,transparent 58%),
-   linear-gradient(155deg,var(--sv-agenda-selected) 22%,color-mix(in srgb,var(--sv-agenda-selected) 72%,#00281e))!important;
-  border-color:transparent!important;
-  box-shadow:inset 0 .8px 0 #ffffff46,inset 0 -1px 1.2px #002c2359,0 1px 2px #072f2838!important;
+ html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
+ .sv-agenda-month-day[aria-current="date"]:not([aria-pressed="true"]) .sv-agenda-month-number){
+  --sv-today-rim:linear-gradient(151deg,#d2fff0 8%,#9ce4cd 25%,#54a98f 67%,#267d67 90%);
+ }
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
+ .sv-agenda-month-day[aria-current="date"]:not([aria-pressed="true"]) .sv-agenda-month-number)::before{
+  content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(145deg,#ffffffb3 0%,transparent 34%,transparent 75%,#ffffff48 94%),var(--sv-today-rim);
+  -webkit-mask-image:radial-gradient(farthest-side,transparent calc(100% - 2.2px),#000 calc(100% - 1.65px));
+  mask-image:radial-gradient(farthest-side,transparent calc(100% - 2.2px),#000 calc(100% - 1.65px));
+ }
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
+ .sv-agenda-month-day[aria-current="date"]:not([aria-pressed="true"]) .sv-agenda-month-number)::after{
+  content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+  box-shadow:0 1px 1.65px var(--sv-dock-glyph-shadow,#07382b3d);
  }
  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage
  :is(#personalTaskList,#svAgendaPinnedDate) .sv-agenda-weather-icon svg[data-sv-nav-glyph="cloud"]{
