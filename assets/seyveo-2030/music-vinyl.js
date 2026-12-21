@@ -18,6 +18,7 @@
   tune:'M3 7h9m5 0h4M3 17h4m5 0h9M17 7a2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 5 0Zm-5 10a2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 5 0Z',
   prevTrack:'M5 5v14m14-14L8 12l11 7z', nextTrack:'M19 5v14M5 5l11 7-11 7z',
   radio:'M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
+  connect:'M3 9V4h18v14h-7M3 13a8 8 0 0 1 8 8M3 17a4 4 0 0 1 4 4M3 21h.01',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 6v6l4 2'
  };
  // Only static strings and icon paths enter the templates. Library metadata
@@ -47,11 +48,7 @@
    </div>
    ${row('library','Медиатека','library')}${row('lists','Плейлисты','list')}${row('likes','Избранное','star')}${row('studio','Студия звука','lab')}
   </div>`;
- const extra=document.createElement('div');
- extra.id='svVinylMore';
- extra.innerHTML=row('queue','Очередь','list')+row('adaptive','Адаптивный звук','tune');
  home.prepend(homeView);
- home.append(extra);
  const navigation=document.createElement('nav');
  navigation.id='svVinylNav';
  navigation.setAttribute('aria-label','Быстрый доступ к музыке');
@@ -63,7 +60,9 @@
  sections.innerHTML='<div class="vin-head"><h2>Музыка</h2>'+key('dismiss','Закрыть','add')+'</div>'+
   row('home','Моя музыка','grid')+row('player','Плеер','play')+row('queue','Очередь','list')+
   row('library','Медиатека','library')+row('new','Новинки','star')+row('radio','Радио','radio')+
-  row('history','Недавно слушали','clock')+row('studio','Студия звука','lab');
+  row('history','Недавно слушали','clock')+row('moods','Подборки по настроению','list')+
+  row('replay','Мой музыкальный мир','grid')+row('recognize','Распознать музыку','lab')+
+  row('studio','Студия звука','lab')+row('adaptive','Адаптивный звук','tune')+row('connect','SEYVEO Connect','connect');
  document.body.append(navigation,sections);
 
  const station=document.createElement('section');
@@ -197,16 +196,21 @@
    case 'likes':return $('sayviMusicFavoritesToggle').click();
    case 'studio':return window.SEYVEO_STUDIO_VOICE_DRAFT?.open?.();
    case 'adaptive':return $('svAdaptiveSoundOpen')?.click();
+   case 'recognize':return $('svMusicRecognizeHome')?.click();
+   case 'connect':{
+    const options={title:'SEYVEO Connect',opener:navigation.querySelector('[data-vkey=sections]')};
+    return window.SEYVEO_AUDIO_OUTPUT?.open?.(options)||window.SEYVEO_MUSIC_CONNECT?.open?.(options);
+   }
    case 'queue':return player.state().loaded?player.openQueue():views.openLibrary();
    case 'archive':return views.show('radio-archive');
-   case 'home':case 'history':case 'new':case 'radio':return views.show(action);
+   case 'home':case 'history':case 'moods':case 'replay':case 'new':case 'radio':return views.show(action);
    case 'sayvi':return window.SEYVEO_CONVERSATION_TOGGLE_VOICE?window.SEYVEO_CONVERSATION_TOGGLE_VOICE():$('assistantButton')?.click();
    case 'search':return window.SEYVEO_GLOBAL_SEARCH?window.SEYVEO_GLOBAL_SEARCH.open({source:button}):$('navManage')?.click();
    case 'sections':return sections.showModal();
    case 'prev':case 'air':case 'next':return radioAction(action);
   }
  }
- for(const el of [homeView,extra,navigation,sections,station])el.addEventListener('click',handle);
+ for(const el of [homeView,navigation,sections,station])el.addEventListener('click',handle);
  sections.addEventListener('click',e=>{if(e.target===sections)sections.close()});
  document.addEventListener('seyveo:music-view',()=>{if(sections.open)sections.close();sync()});
  for(const type of ['seyveo:music-state','seyveo:wave-ready','seyveo:connect-state','visibilitychange'])document.addEventListener(type,sync);

@@ -33,41 +33,35 @@
   padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))!important;
   scroll-behavior:auto!important;
  }
+ /* The Vinyl landing owns this screen. Keep the legacy controls for
+    their existing handlers, but not as a second page below the landing. */
  .sv-vinyl-ready[data-music-view=home]>.sv-music-head,
- .sv-vinyl-ready[data-music-view=home] #svMusicHome .sv-music-scene :is(canvas,.sv-music-scene-copy,.sv-music-scene-palette){display:none!important}
+ .sv-vinyl-ready[data-music-view=home] #svMusicHome > :not(#svVinyl){display:none!important}
+ html.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready[data-music-view=home]:not([hidden]){
+  padding-bottom:var(--vin-bottom)!important;
+  scroll-padding-bottom:var(--vin-bottom)!important;
+ }
  .sv-vinyl-ready #svMusicHome:not([hidden]){
   display:block!important;width:min(100%,520px)!important;max-width:none!important;margin:0 auto!important;
   overflow:visible!important;min-height:0!important;height:auto!important;max-height:none!important;
   padding:0!important;transform:none!important;background:transparent!important;
  }
- .sv-vinyl-ready #svMusicHome .sv-music-scene{
-  position:relative!important;inset:auto!important;margin:12px auto!important;width:100%!important;
-  min-height:56px!important;height:56px!important;padding:0!important;display:block!important;
-  background:var(--vin-panel)!important;border-radius:20px!important;overflow:hidden!important;
- }
- .sv-vinyl-ready #svMusicHome .sv-music-scene::before,
- .sv-vinyl-ready #svMusicHome .sv-music-scene::after{content:none!important}
- .sv-vinyl-ready #svMusicHome .sv-music-scene-actions{
-  display:flex!important;position:static!important;height:100%!important;align-items:center!important;
-  justify-content:space-evenly!important;margin:0!important;width:100%!important;transform:none!important;
- }
- .sv-vinyl-ready #svMusicHome .sv-music-scene-actions :is(button,span,svg){color:var(--vin-jade)!important}
- :is(#svVinyl,#svVinylNav,#svVinylSections,#svVinylRadio,#svVinylMore){
+ :is(#svVinyl,#svVinylNav,#svVinylSections,#svVinylRadio){
   font-family:var(--font30,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)!important;
   color:var(--vin-fg)!important;line-height:1.22!important;box-sizing:border-box!important;
  }
- :is(#svVinyl,#svVinylNav,#svVinylSections,#svVinylRadio,#svVinylMore) button{
+ :is(#svVinyl,#svVinylNav,#svVinylSections,#svVinylRadio) button{
   appearance:none!important;display:grid!important;place-items:center!important;position:relative!important;
   color:inherit!important;font:inherit!important;letter-spacing:-.018em!important;
   box-sizing:border-box!important;min-width:0!important;min-height:44px!important;padding:0!important;
   margin:0!important;border:0!important;background:none!important;box-shadow:none!important;
   border-radius:0!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent;
  }
- :is(#svVinyl,#svVinylNav,#svVinylSections,#svVinylRadio,#svVinylMore) button:active{opacity:.64!important}
- :is(#svVinyl,#svVinylNav,#svVinylSections,#svVinylRadio,#svVinylMore) svg:not(.vin-signal svg){
+ :is(#svVinyl,#svVinylNav,#svVinylSections,#svVinylRadio) button:active{opacity:.64!important}
+ :is(#svVinyl,#svVinylNav,#svVinylSections,#svVinylRadio) svg:not(.vin-signal svg){
   width:24px!important;height:24px!important;color:var(--vin-jade)!important;pointer-events:none!important;
  }
- :is(#svVinyl,#svVinylSections,#svVinylMore,#svVinylRadio) .vin-row{
+ :is(#svVinyl,#svVinylSections,#svVinylRadio) .vin-row{
   width:100%!important;grid-template-columns:34px minmax(0,1fr) 24px!important;column-gap:9px!important;
   font-size:clamp(16px,4.4vw,19px)!important;text-align:left!important;font-weight:510!important;
   min-height:clamp(44px,5.75dvh,55px)!important;
@@ -77,7 +71,7 @@
   content:"";position:absolute;inset:auto 0 0 43px;height:1px;
   background:linear-gradient(to bottom,var(--vin-hair) 50%,transparent 50%);
  }
- :is(#svVinyl,#svVinylSections,#svVinylMore,#svVinylRadio) .vin-row svg:last-child{width:18px!important;height:18px!important}
+ :is(#svVinyl,#svVinylSections,#svVinylRadio) .vin-row svg:last-child{width:18px!important;height:18px!important}
  .vin-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
  :is(#svVinyl,#svVinylSections) .vin-head :is(h1,h2){
   grid-column:2!important;margin:0!important;text-align:center!important;
@@ -168,7 +162,7 @@
   position:absolute!important;inset:0!important;width:100%!important;height:44px!important;margin:0!important;
   opacity:0!important;cursor:pointer;touch-action:pan-y;
  }
- .vin-line:focus-within,:is(#svVinyl,#svVinylNav,#svVinylSections,#svVinylRadio,#svVinylMore) button:focus-visible{
+ .vin-line:focus-within,:is(#svVinyl,#svVinylNav,#svVinylSections,#svVinylRadio) button:focus-visible{
   outline:2px solid var(--vin-jade)!important;outline-offset:1px!important;
  }
  @media (max-height:740px){
@@ -307,7 +301,6 @@
  .sv-vinyl-ready .sv-discovery-releases{gap:14px!important}
  .sv-vinyl-ready #svDiscoveryPublicList:not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .sv-vinyl-ready #svDiscoveryPublicList .sv-discovery-tile{min-width:0!important;width:100%!important}
- .sv-vinyl-ready #svMusicHome .sv-music-scene-actions button strong{color:var(--vin-jade)!important}
  #svVinyl .vin-track [data-vkey=player]{grid-template-columns:minmax(0,1fr)!important}
  @media (min-width:780px){
   html.sv-vinyl.sv-music-browse body>.app,.sv-vinyl-ready[data-music-view=home]{max-width:1080px!important}
