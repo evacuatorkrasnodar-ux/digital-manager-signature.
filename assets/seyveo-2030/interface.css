@@ -1055,8 +1055,22 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   --time-gold:#724610;--time-rim:#946022;--time-contrast:#ffffffae;
  }
  html.s30-home[data-s30-scene=night] #orbCluster .s30-time-dial{
-  --time-gold:#fff2c2;--time-rim:#ebc47d;--time-contrast:#071025e0;
+  --time-gold:#f7d99a;--time-rim:#d3ad73;--time-contrast:#0e151d99;
  }
+ html.s30-home[data-s30-scene=night]:not(.sv-home-weather-preview) #orbCluster .s30-time-dial:not([hidden]){
+  width:min(calc(var(--s30-hero-side)*1.37),calc(100vw - 22px));
+ }
+ html.s30-home[data-s30-scene=night] #orbCluster .s30-time-contrast{stroke-width:1.75px}
+ html.s30-home[data-s30-scene=night] #orbCluster .s30-time-track{
+  stroke:url(#sv-weather-time-gold-rim);stroke-width:1px;
+ }
+ html.s30-home[data-s30-scene=night] #orbCluster :is(.s30-time-accent,.s30-time-hours){
+  stroke:url(#sv-weather-time-gold-rim);
+ }
+ html.s30-home[data-s30-scene=night] #orbCluster .s30-time-knob{
+  r:1.35px;stroke-width:.7px;filter:drop-shadow(0 1px 1.25px #101318aa);
+ }
+ html.s30-home[data-s30-scene=night] #orbCluster .s30-time-dial:focus-visible .s30-time-knob{stroke-width:2px}
  .s30-time-dial>svg{display:block!important;width:100%!important;height:100%!important;overflow:visible}
  /* Anchor line weights in CSS pixels. A transparent gradient used to erase
     the lower arc and made the upper section subpixel on small phones. */
@@ -1083,14 +1097,19 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   font:570 clamp(10px,2.7vw,13px)/1.1 var(--font30);letter-spacing:.015em;white-space:nowrap;color:#795120;
  }
  html.s30-home[data-s30-scene=night] #s30-clock[data-time-preview]::after{color:#f5d894}
- /* Night weather has diffuse reflected light. */
+ /* Reflections lie on the floor plane at the porcelain contact point.
+    Tight left and warm right highlights precede a soft cast into the floor. */
  html.s30-home[data-s30-scene=night] #orbCluster .s30-art::after{
-  top:88%;width:92%;height:16%;
+  top:95%;width:118%;height:24%;
   background:
-   radial-gradient(ellipse 24% 18% at 50% 43%,#02091cbf,#08142e79 46%,transparent),
-   radial-gradient(ellipse 15% 10% at 34% 45%,#77cdb562,#42948838 38%,transparent),
-   radial-gradient(ellipse 18% 12% at 67% 46%,#fed69a74,#c5814b39 35%,transparent),
-   radial-gradient(ellipse 47% 42% at 50% 55%,#303b4483,#202a3145 53%,transparent);
+   radial-gradient(ellipse 8% 3.6% at 34% 43%,#bcfff1f5,#66f4cba3 44%,transparent 100%),
+   radial-gradient(ellipse 12% 9% at 34% 44%,#48d7b3b0,#2daf974e 52%,transparent 100%),
+   radial-gradient(ellipse 29% 14% at 34% 44%,#27aa9073,#23675e3b 52%,transparent 100%),
+   radial-gradient(ellipse 9% 3.0% at 66% 45%,#ffddb1d9,#efb36c8b 43%,transparent 100%),
+   radial-gradient(ellipse 21% 10% at 68% 47%,#c88a4675,#9267403d 56%,transparent 100%),
+   radial-gradient(ellipse 10% 12% at 57% 64%,#6fe8c6b8,#44b99165 37%,#2b8c753d 67%,transparent 100%),
+   radial-gradient(ellipse 26% 25% at 56% 65%,#25695c67,#23483d47 53%,transparent 100%),
+   radial-gradient(ellipse 40% 15% at 50% 43%,#080d13ec,#0a1219a6 52%,transparent 100%);
  }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-city-target{
   width:min(71vw,calc(var(--room30)*.31))!important

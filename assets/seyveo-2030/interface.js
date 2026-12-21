@@ -189,6 +189,12 @@
  const timeDial=make(cluster,'div','s30-time-dial',
   '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
   '<defs>'+
+   '<linearGradient id="sv-weather-time-gold-rim" gradientUnits="userSpaceOnUse" x1="8" y1="65" x2="95" y2="31">'+
+    '<stop stop-color="#95744d" stop-opacity=".73"/><stop offset=".18" stop-color="#cbac7b"/>'+
+    '<stop offset=".32" stop-color="#a28150"/><stop offset=".48" stop-color="#e7c591"/>'+
+    '<stop offset=".63" stop-color="#a78554"/><stop offset=".79" stop-color="#ffdfaa"/>'+
+    '<stop offset=".91" stop-color="#cba364"/><stop offset="1" stop-color="#ecd09a"/>'+
+   '</linearGradient>'+
    '<radialGradient id="sv-weather-time-gold" cx="37%" cy="30%" r="72%">'+
     '<stop stop-color="#fffef5"/><stop offset=".16" stop-color="#fff9d5"/><stop offset=".40" stop-color="#edc16a"/>'+
     '<stop offset=".68" stop-color="#a26416"/><stop offset=".87" stop-color="#efc775"/><stop offset="1" stop-color="#926026"/>'+
