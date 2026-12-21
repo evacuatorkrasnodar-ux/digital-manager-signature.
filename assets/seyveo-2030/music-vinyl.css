@@ -108,27 +108,54 @@
  #svVinyl .vin-track small{font-size:clamp(14px,4vw,17px)!important;color:var(--vin-soft)!important}
  #svVinyl [data-vkey=star][aria-pressed=true] svg{fill:currentColor!important}
  #svVinyl button:disabled,#svVinylRadio button:disabled{opacity:.42!important;cursor:default!important}
- .vin-strip{
-  display:grid;align-items:center;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;margin:9px 0 8px;
-  background:var(--vin-panel);padding:5px 16px 5px 8px;border-radius:42px;
-  box-shadow:inset 0 1px 1px #ffffff86,0 6px 13px #153d3021,0 2px 3px #153d300c;
+ #svVinyl .vin-strip{
+  display:grid;align-items:center;grid-template-columns:44px minmax(0,1fr) max-content;
+  gap:clamp(9px,3vw,16px);min-width:0;margin:9px 3px 8px;padding:7px 13px 7px 10px;
+  border:1px solid #fff9;border-radius:32px;
+  background:linear-gradient(164deg,#f9f6f3f5,#eee8e2ed 54%,#fbf8f5f7);
+  box-shadow:inset 0 1px 1px #fffd,inset 0 -1px 1px #fff8,0 6px 12px #503a2622,0 1px 3px #503a260b;
  }
- #svVinyl [data-vkey=toggle],#svVinylRadio [data-vkey=air]{
+ html.sv-vinyl[data-theme=dark] #svVinyl .vin-strip{
+  background:linear-gradient(164deg,#213c46,#112932 57%,#1d3641);
+  border-color:#a6c8c42b;box-shadow:inset 0 1px 1px #e1fff52e,0 6px 12px #0005;
+ }
+ #svVinyl .vin-strip > button[data-vkey=toggle]{
+  width:44px!important;height:44px!important;border-radius:50%!important;isolation:isolate;
+ }
+ #svVinyl .vin-strip > button[data-vkey=toggle]::before{
+  content:"";position:absolute;inset:1px;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(ellipse at 38% 0%,#c2ffdb80,transparent 58%),
+   linear-gradient(164deg,#40966d,#087650 35%,#004d36 72%,#039264 90%,#42d3a0);
+  box-shadow:inset 0 1px 1px #eaffeeae,inset 0 -1px 1px #86ffd3a3,0 3px 5px #143b2540;
+ }
+ #svVinyl .vin-strip > button[data-vkey=toggle] svg{width:20px!important;height:20px!important}
+ #svVinyl .vin-strip > button[data-vkey=toggle] svg path{
+  fill:#fff!important;stroke:#fff!important;stroke-width:1!important;
+ }
+ #svVinylRadio [data-vkey=air]{
   height:44px!important;width:44px!important;border-radius:50%!important;background:var(--vin-key)!important;
   box-shadow:inset .5px 1px 1px #c7fff9b0,0 2px 4px #18342a22!important;
  }
- #svVinyl [data-vkey=toggle] svg,#svVinylRadio [data-vkey=air] svg{color:white!important;fill:currentColor!important}
- .vin-time{color:var(--vin-jade);font-size:15px;min-width:3.3ch;font-variant-numeric:tabular-nums}
- .vin-line{position:relative;height:44px;min-width:0}
- .vin-signal{display:block;position:absolute;inset:2px 0;color:var(--vin-jade);pointer-events:none}
+ #svVinylRadio [data-vkey=air] svg{color:white!important;fill:currentColor!important}
+ #svVinyl .vin-strip .vin-time{
+  color:#114a35;font-size:clamp(14px,4vw,16px);font-weight:550;min-width:4.5ch;
+  text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;
+ }
+ html.sv-vinyl[data-theme=dark] #svVinyl .vin-strip .vin-time{color:#c3efdb}
+ #svVinyl .vin-line{position:relative;height:44px;min-width:0}
+ #svVinyl .vin-signal{display:block;position:absolute;inset:3px 0;color:#08734e;pointer-events:none}
+ html.sv-vinyl[data-theme=dark] #svVinyl .vin-signal{color:#82dcb9}
  #svVinyl .vin-signal svg{
   position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
-  stroke:currentColor!important;stroke-width:1.52!important;stroke-linecap:round!important;
  }
- .vin-signal:not([data-wave-ready]) svg>path,.vin-signal[data-wave-ready] g{display:none}
- .vin-signal svg:first-child{opacity:.5}
- .vin-signal svg:last-child{clip-path:inset(0 calc(100% - var(--played,0%)) 0 0)}
- .vin-line:has(input:disabled) .vin-signal svg:first-child{opacity:.64}
+ #svVinyl .vin-signal path{
+  fill:none!important;stroke:currentColor!important;stroke-width:clamp(1.05px,.38vw,1.7px)!important;
+  stroke-linecap:round!important;vector-effect:non-scaling-stroke;
+ }
+ #svVinyl .vin-signal:not([data-wave-ready]) svg>path,#svVinyl .vin-signal[data-wave-ready] g{display:none}
+ #svVinyl .vin-signal svg:first-child{opacity:.68}
+ #svVinyl .vin-signal svg:last-child{clip-path:inset(0 calc(100% - var(--played,0%)) 0 0)}
+ #svVinyl .vin-line:has(input:disabled) .vin-signal svg:first-child{opacity:.62}
  #svVinyl .vin-line input{
   position:absolute!important;inset:0!important;width:100%!important;height:44px!important;margin:0!important;
   opacity:0!important;cursor:pointer;touch-action:pan-y;

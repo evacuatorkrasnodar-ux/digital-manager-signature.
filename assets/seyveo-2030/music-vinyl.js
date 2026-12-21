@@ -143,10 +143,14 @@
   window.SEYVEO_HOME_MUSIC_WHEEL?.syncWave?.(signal,radio||remote?null:music().rhythmFile?.(),position().total);
  }
  function fallbackWave(){
-  return Array.from({length:80},(_,i)=>{
-   const a=Math.sin(i*.27),b=Math.cos(i*.83);
-   const h=.7+Math.sin(Math.PI*i/80)*(1.2+Math.abs(a*b)*6+Math.abs(a)*1.5);
-   return 'M'+(1.5+3*i)+' '+(12-h).toFixed(2)+'V'+(12+h).toFixed(2);
+  // Static preview when the current source has no decoded waveform.
+  const count=54, step=240/count;
+  return Array.from({length:count},(_,i)=>{
+   const x=(i+.5)/count;
+   const body=Math.exp(-((x-.43)**2)/.027), tail=.48*Math.exp(-((x-.86)**2)/.006);
+   const detail=.3+.7*Math.abs(Math.sin(.76*i)*Math.cos(.34*i));
+   const h=1.2+(1.6+7.7*(body+tail))*detail;
+   return 'M'+(step*(i+.5)).toFixed(2)+' '+(12-h).toFixed(2)+'V'+(12+h).toFixed(2);
   }).join(' ');
  }
  const still=fallbackWave();
