@@ -123,10 +123,20 @@
  }
  @media (forced-colors:none){
   html body :is(#personalTaskDialog .sv-new-task-flat-dock > #svNewTaskVoice,
-   #svAgendaFlatDock > [data-agenda-dock-action="sayvi"],.s30-nav > .s30-mini) > img{
+   #svAgendaFlatDock > [data-agenda-dock-action="sayvi"]) > img{
    filter:contrast(1.045) saturate(1.11)
     drop-shadow(0 2px 1.4px rgba(13,49,39,.28))
     drop-shadow(0 4px 3.2px rgba(13,49,39,.19))!important;
+  }
+  /* The studio render supplies the gloss. A tight contact and a soft
+     falloff add depth only to the artwork; the button stays transparent. */
+  html body .s30-nav > .s30-mini > img{
+   filter:drop-shadow(0 1.8px 1.15px rgba(26,39,34,.34))
+    drop-shadow(0 4.5px 3.3px rgba(32,59,48,.23))!important;
+  }
+  html.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"][data-s30-player-theme="dark"]) body .s30-nav > .s30-mini > img{
+   filter:drop-shadow(0 1.5px 1.2px rgba(1,13,16,.68))
+    drop-shadow(0 4px 3.4px rgba(2,19,21,.46))!important;
   }
  }
  /* The calendar and task editor use the same 24-unit line icons.

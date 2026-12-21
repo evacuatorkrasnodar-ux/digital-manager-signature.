@@ -265,7 +265,8 @@
  playerBack.setAttribute('aria-label','Назад');
  playerBack.onclick=()=>window.SEYVEO_HOME_MUSIC_WHEEL?.back?.();
  window.addEventListener('seyveo:home-player-lyrics',()=>openFullPlayerAction('svNowKaraoke'));
- const mini=make(nav,'button','s30-mini','<img src="assets/seyveo-watch/signature.webp" alt="">');
+ // Reuse the studio porcelain cover on the existing dock button; no second 3D canvas.
+ const mini=make(nav,'button','s30-mini','<img src="assets/seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6" alt="" decoding="async">');
  nav.insertBefore(mini,search);
  mini.setAttribute('aria-label','Говорить с Сэйви');
  mini.onclick=()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.();
