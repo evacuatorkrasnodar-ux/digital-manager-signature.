@@ -934,6 +934,7 @@ function svAgendaMarkSelected(iso){
   if(name)name.textContent=month.charAt(0).toLocaleUpperCase('ru-RU')+month.slice(1);
   if(year)year.textContent=String(date.getFullYear());
   nav.dataset.agendaYear=String(date.getFullYear());
+  svAgendaPaintYearEmblem(nav.querySelector('.sv-agenda-year-emblem'),date.getFullYear());
   if(year&&nav.dataset.zoom==='year')
    nav.querySelector('.sv-agenda-month-heading')?.setAttribute('aria-label',year.textContent+' · Свернуть до недели');
   // The month displayed in the shared Work header must follow the day rail.
@@ -1239,6 +1240,30 @@ function svAgendaPaintMonth(nav,rows,iso){
   button.setAttribute('aria-pressed',String(selected));button.tabIndex=selected?0:-1;
  }
 }
+// Decorative civil-year emblem: lunar-cycle artwork, not a label for individual days.
+const SV_AGENDA_YEAR_SIGNS = [
+ ["M8 23C4 22 3 19 5.2 16.4c1.7-2 4.1-3.1 7.3-3.6 1-2.7 2.8-4.1 5-4.4.4-2.7 3.9-3.7 5.4-1.6.7 1 .8 2.3.2 3.4l6 2.5c1.3.6 1.3 2 .3 2.7-2.5 1.9-5.8 1.4-8 2.7-1.6.9-1 2.2-3.4 3.5l4.4.7-.5 2.2H10.7c-5.9 1.4-9.6.2-9.8-2.7-.1-1.1.4-2 1.3-2.7-1 3.6 3.1 4.7 5.8 3.8Z","M18.1 10.1q1.6-2.1 3-1.6M23.4 12.2l.8.2"],
+ ["M10.1 9.1C7.2 8.6 5 6.8 3.4 4c-.5 4.1.7 7 3.7 8.4L3.2 14l3.3 2.6 4-.8 1 5.8 4.5 5.2 4.5-5.2 1-5.8 4 .8 3.3-2.6-3.9-1.6C28 11 29.2 8.1 28.6 4c-1.6 2.8-3.8 4.6-6.7 5.1-3.3-2.5-8.5-2.5-11.8 0Z","M13 21q3-1.7 6 0M11 13.5h2m6 0h2"],
+ ["M7.1 11.1C3.9 8.9 5.5 4.2 9 5.2l3.2 2c2.4-.8 5.3-.8 7.6 0l3.2-2c3.5-1 5.1 3.7 1.9 5.9 2.3 3.5 3.1 7.9 1.1 10.7-2 2.8-6.3 4.2-10 5.1-3.7-.9-8-2.3-10-5.1-2-2.8-1.2-7.2 1.1-10.7Z","M16 8.5v3.7M10.1 10.3l2.4 2m9.4-2-2.4 2M8 15.4l3.5 1m12.5-1-3.5 1M9 19.3l3.5.8m10.5-.8-3.5.8M13.5 21.5l2.5 2 2.5-2"],
+ ["M11.5 26.8c-4-1.6-5.9-5-4.9-8.7.7-2.5 2.6-4 5.3-4.9-2.9-3.2-5.2-8.5-4-10.9 1.2-2.6 5.8 1.1 7.6 8.7.1-6.6 2.3-10.9 4.6-9.3 2.4 1.6-.4 8.3-1.8 11.5 3.4.3 4.9 1.8 5.9 4.1l2.9 2.8c.8.8.3 2-1 2.4l-3.7.7c-1.3 2.5-5.1 4.4-10.9 3.6Z","M10 5q2.3 2.3 3.4 6.8m5-7.2q.4 2.5-1.1 7m3.3 6.1.6.2"],
+ ["M7.8 26.7c-1.8-4.2-.7-8.1 2.2-10.7l-4.4-.1L8 12.4 4 11l5-3.1L7.7 4.6l5.1 2.6L16 2.8l1.5 4.1 4.2-2 .5 4.2 5.9 2.6 1.1 4.5-5.4 1.9-3.4-.9-2.9 2.1 4.2.7c-.8 2.6-3 3.7-5.8 3.2l-1.2 4.4Z","M21.3 11.7l2.2.5M14.4 11q-3.5 2.2-4.8 5.5M25.4 16.1q3.7 1.6 3.1 5.1"],
+ ["M7.6 25.9c-3.4 0-5.4-1.6-5.4-4.1 0-3.3 3.9-4.6 7.1-4.6H18c1.6 0 2.6-.5 2.6-1.3 0-1.1-1.4-1.5-3.9-1.5-4.7 0-7.1-2-7.1-5 0-3.8 4-6.4 8.4-6.4h3.4c3.9 0 7.5 2.5 8.2 5.4-2.7 2-7.6 2.8-10.9 1.4-1.3-.5-2.5-.6-2.6.2-.1.9 1.7 1 3.8 1.2 4.2.4 7 2.2 7 5 0 3.1-3.1 5.5-7.7 5.5H9.8c-.9 0-1.4.3-1.4.9s.7.8 1.6.8h11.3c-2.3 2.7-7.5 2.5-13.7 2.5Z","M22.8 6.5l1 .1"],
+ ["M4.6 27.1c1.1-4.8 4.5-8.8 9.4-11.6l-.1-2.8 3-3.2.4-6.1 3.2 2.4 3.4-2.2-.6 5 3.2 4.1 3.1 5.1-2 3.9-3.5.2-3.2-3c-1.7 2.6-3 5.1-3.3 8.2Z","M6.9 25.3c1.7-3.6 5.1-7.2 9.4-9.5M22 12.4l1.2.5M26.1 17.9l.8.8"],
+ ["M5.2 9.8c-2.1-4 1.1-7.8 5.8-7 3.2.5 5.1 2.9 4.9 5.5 1.4-3.7 4.4-5.7 7.5-5.5 5.2.3 6.7 5.6 2.8 8.3l2.4 3.2-4.2.7-3.3-1-1.2 6.2-1.8 5.9-2.4-1.8-2.3 1.8-1.9-5.8-1.2-6.2-3.4.9-4.2-.7 2.5-3.2Z","M10 9C5.7 10 5.5 5.3 9 4.9q3.5-.4 4.6 3.8m8.3 0q1.8-1.3 3 .1m-13.4 6 .8.2m7.4-.2.8-.2"],
+ ["M16 5.8c4.8 0 8.4 2.7 9.2 6.1a4.1 4.1 0 1 1 1 7.5c-.9 4.5-5.1 7.7-10.2 7.7S6.7 23.9 5.8 19.4a4.1 4.1 0 1 1 1-7.5c.8-3.4 4.4-6.1 9.2-6.1Z","M11.2 11.2Q14 9.6 16 13q2-3.4 4.8-1.8M11.8 17.5h.8m6.8 0h.8M12.5 22q3.5 2 7 0M4.8 15.5l.7.8m21-1 .7-.8"],
+ ["M6.7 26.4c-.3-4.1 2.7-7.6 6.9-10.2l.7-4.6c-3.8-1.1-5.5-4.1-3.7-5.3 1-.7 2.4-.2 3.5 1-.5-2 .1-4 1.6-4.2 1.5-.2 2.2 1.6 2.4 3.3.4-2 1.9-3.3 3.1-2.3 1 .9.8 2.7.5 3.4 3.2.8 4.8 2.9 5 5.6l3.2 2.6-4.2 1.4c.5 2.8-1.8 4.5-3.2 3.6-.5 2.4-.2 3.7.6 5.7Z","M20.8 13.5l1.1.3M13.6 24.7c.8-2.8 2.3-4.9 4.1-6.3"],
+ ["M6.2 26.7c.1-4.7 2.3-7.7 6-10l-.7-4.5-4 4.3-.8-3.3 2.5-6.1L14 3.4l5 2.3 2.8 5.9 6.7 3.6-.7 4-4.1 2.2-3.3-.8-.9 6.1Z","M14.2 8.4q2 1.6.6 5.6l-2.1 3.5M20.2 12.8l1 .4m3.8 3.1 1 .3"],
+ ["M5.1 18.5c0-3.6 1.7-6.1 4.7-7.5l-.5-6 5.6 3.7q3.4-1 6.7.2l3-3.4.7 6.1 2.1 2.8 2.9.9-.2 5.7-4.9 2.6-4.6.1c-4.2 2.9-11.9 2.1-14.4-1.2-.9-1.1-1.1-2.7-1.1-4Z","M13 10.1l-1.8-2.4m11.3 6 .6.2M26.2 16.5l3 .7m-2.9 2.2.3-.8m1.3 1.2.3-.7"]
+];
+function svAgendaPaintYearEmblem(emblem,year){
+ if(!emblem)return;
+ const count=SV_AGENDA_YEAR_SIGNS.length;
+ const index=((year-2020)%count+count)%count;
+ if(emblem.dataset.sign===String(index))return;
+ emblem.dataset.sign=String(index);
+ const [outline,etch]=SV_AGENDA_YEAR_SIGNS[index];
+ emblem.innerHTML=`<svg viewBox="0 0 32 32" fill="none" focusable="false" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="sv-agenda-jade-relief" x1=".13" y1="0" x2=".8" y2="1"><stop/><stop offset=".36"/><stop offset=".75"/><stop offset="1"/></linearGradient></defs><path class="sv-year-shade" d="${outline}" stroke-width="1.75" opacity=".19" transform="translate(.14 .4)"/><path class="sv-year-ink" d="${outline}" stroke-width="1.48"/><path class="sv-year-glint" d="${outline}" stroke-width=".34" opacity=".63" transform="translate(-.24 -.28)"/><path class="sv-year-ink" d="${etch}" opacity=".85" stroke-width=".91"/></svg>`;
+}
 function svAgendaPaintYear(nav,iso){
  const grid=nav?.querySelector('.sv-agenda-year-cells'),date=svTaskDate(iso);
  if(!grid||!date)return;
@@ -1301,6 +1326,14 @@ function svAgendaInstallZoom(nav,strip){
  const index=()=>SV_AGENDA_SCALES.indexOf(svAgendaZoom);
  const height=i=>Math.ceil(panes[i].getBoundingClientRect().height);
  function draw(progress){
+  const dock=$('svAgendaFlatDock');
+  const dockRect=dock?.getBoundingClientRect();
+  const top=viewport.getBoundingClientRect().top;
+  // Measure the usable area, including device insets and the real dock height.
+  const available=dockRect?.height?Math.max(0,Math.floor(dockRect.top-top-10)):0;
+  const target=available+'px';
+  if(yearCells.style.getPropertyValue('--sv-year-room')!==target)
+   yearCells.style.setProperty('--sv-year-room',target);
   const first=Math.floor(progress),last=Math.min(2,first+1),t=progress-first;
   const h1=height(first),h2=height(last)||h1;
   if(h1)viewport.style.height=(h1+(h2-h1)*t)+'px';
@@ -1376,6 +1409,9 @@ function svAgendaInstallZoom(nav,strip){
  if(window.ResizeObserver){
   svAgendaZoomSizeObserver=new ResizeObserver(()=>{if(!drag)draw(index());});
   for(const p of panes)svAgendaZoomSizeObserver.observe(p);
+  for(const box of [$('svAgendaFlatDock'),$('svWorkShell'),nav.querySelector('.sv-agenda-week-heading')]){
+   if(box)svAgendaZoomSizeObserver.observe(box);
+  }
  }
 }
 function svAgendaRenderNav(rows){
@@ -1424,11 +1460,10 @@ function svAgendaRenderNav(rows){
  nav.dataset.agendaYear=String(picked.getFullYear());
  month.append(monthLabel,year);
  if(dayOnly){
-  // Decorative emblem for this civil-year view. Do not tag calendar days with it.
   const emblem=element('span','sv-agenda-year-emblem');
   emblem.setAttribute('aria-hidden','true');
-  emblem.innerHTML='<svg viewBox="0 0 24 24" fill="none" focusable="false"><defs><linearGradient id="sv-agenda-horse-gold" x1="0" x2="0" y1="4" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0"/><stop offset=".48"/><stop offset="1"/></linearGradient></defs><path d="M5.2 20.5c3.4-1.1 5-3.1 4-6-1.5.1-2.4 1.8-4 1.7l-1.4-.6q-.9-.4-.4-1.4l2.8-3.6q1-2 2.9-3.3l-.5-3.5q2.2.9 3 2.4l1.9-2.6q.8 1.6.8 3.1c4.3 1.1 6.2 3.3 4.6 6.8-1.2 2.5-3.9 2.6-3.2 5.1q.5 1.6 3.3 2.2"/><circle cx="9.15" cy="10.65" r=".7"/></svg>';
   month.append(emblem);
+  svAgendaPaintYearEmblem(emblem,picked.getFullYear());
  }
 
  const header=element('div','sv-agenda-week-heading');
