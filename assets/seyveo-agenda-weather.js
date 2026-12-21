@@ -165,6 +165,28 @@
   };
   return '<svg viewBox="0 0 26 26" width="23" height="23" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">'+pieces[kind]+'</svg>';
  }
+ function signatureForecast(node){
+  return !!node?.closest('#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])');
+ }
+ function agendaGlyph(kind,code){
+  const cloud=window.SEYVEO_NAV_GLYPHS?.spec.cloud?.d||'M6 17.8h12a4 4 0 1 0-.2-8A6 6 0 0 0 6.2 9a4.4 4.4 0 0 0-.2 8.8Z';
+  const cloudPath='<path d="'+cloud+'"/>';
+  const brief=window.SEYVEO_WEATHER_BRIEF?.weatherGlyph;
+  const tag=svg=>svg.replace('<svg ','<svg data-sv-agenda-forecast-glyph="'+kind+'" ');
+  if(kind==='moon')return tag(nightSVG());
+  if(brief&&['sun','fog','rain','snow'].includes(kind))return tag(brief(code));
+  // Cloud matches Home; distinct symbols keep partly cloudy and storms legible.
+  const shapes={
+   cloud:cloudPath,
+   partly:'<path d="M3.3 13a3.1 3.1 0 1 1 5.8-2.2M6.2 3.3v1.5M2.1 6l1.2 1m7.5-1.6-1.1 1.2"/><g transform="translate(2 2) scale(.9)">'+cloudPath+'</g>',
+   storm:'<g transform="translate(0 -2)">'+cloudPath+'</g><path d="m13.5 14.8-2.7 3.5h2.1l-1.5 3.5"/>',
+   sun:'<circle cx="12" cy="12" r="4.3"/><path d="M12 2.4v2.1M12 19.5v2.1M2.4 12h2.1M19.5 12h2.1M5.2 5.2l1.5 1.5M17.3 17.3l1.5 1.5M18.8 5.2l-1.5 1.5M6.7 17.3l-1.5 1.5"/>',
+   fog:cloudPath+'<path d="M6 20.5h12"/>',
+   rain:cloudPath+'<path d="m8 19.8-.8 1.8m4.8-1.8-.8 1.8m4.8-1.8-.8 1.8"/>',
+   snow:cloudPath+'<path d="M8 19.8v1.9m4-1.9v1.9m4-1.9v1.9"/>'
+  };
+  return tag('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+shapes[kind]+'</svg>');
+ }
  function temperature(value){return Math.round(value)+'°';}
  /* Each calendar day has separate day and night readings. Prefer
     actual hourly Moscow-time temperatures: day 08:00–19:59 of its date,
@@ -209,6 +231,7 @@
    wanted.add([date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),
     String(date.getDate()).padStart(2,'0')].join('-'));
   }
+  const signature=signatureForecast(rail);
   rail.querySelectorAll('.sv-agenda-day[data-day]').forEach(button=>{
    const key=button.dataset.day;
    const day=wanted.has(key)?days.get(key):null;
@@ -238,8 +261,8 @@
     line.append(pic,number);return line;
    };
    badge.replaceChildren(
-    row('sv-agenda-weather-half-day',iconSVG(kind),values.high),
-    row('sv-agenda-weather-half-night',nightSVG(),values.low)
+    row('sv-agenda-weather-half-day',signature?agendaGlyph(kind,day.code):iconSVG(kind),values.high),
+    row('sv-agenda-weather-half-night',signature?agendaGlyph('moon'):nightSVG(),values.low)
    );
    if(button.dataset.svWeatherBaseLabel===undefined)
     button.dataset.svWeatherBaseLabel=button.getAttribute('aria-label')||'';
@@ -268,11 +291,7 @@
    const high=document.createElement('span');high.className='sv-agenda-weather-high';high.textContent=temperature(item.max);
    const low=document.createElement('span');low.className='sv-agenda-weather-low';low.textContent='/'+temperature(item.min);
    const icon=document.createElement('span');icon.className='sv-agenda-weather-icon';
-   // Calendar's cloudy glyph uses the same outline as the Home forecast.
-   // Preserve the actual condition and keep the original symbols elsewhere.
-   const signatureCloud=kind==='cloud'&&heading.closest('#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])')
-    &&window.SEYVEO_NAV_GLYPHS?.svg('cloud');
-   icon.innerHTML=signatureCloud||iconSVG(kind);
+   icon.innerHTML=signatureForecast(heading)?agendaGlyph(kind,item.code):iconSVG(kind);
    badge.replaceChildren(high,low,icon);
    badge.hidden=false;
    const tooltip='Прогноз для '+location.name+': '+description+', '+temperature(item.max)+' / '+temperature(item.min)+

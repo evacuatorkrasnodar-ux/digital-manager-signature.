@@ -817,11 +817,9 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
   content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
   box-shadow:0 1px 1.65px var(--sv-dock-glyph-shadow,#07382b3d);
  }
- html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage
- :is(#personalTaskList,#svAgendaPinnedDate) .sv-agenda-weather-icon svg[data-sv-nav-glyph="cloud"]{
+ #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] svg[data-sv-agenda-forecast-glyph]{
   fill:none;stroke:url("#sv-dock-glass-ink") var(--sv-agenda-accent);
   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,#fffc))
    drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,#07382b3d));
  }
 }
-#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] .sv-agenda-weather-icon svg[data-sv-nav-glyph="cloud"]{fill:none;stroke:currentColor}

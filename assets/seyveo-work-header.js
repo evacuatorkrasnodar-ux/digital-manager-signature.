@@ -323,11 +323,15 @@
 }
 :host([data-agenda="true"]) .back{grid-column:1!important}
 :host([data-agenda="true"]) .action{grid-column:3!important}
-:host([data-agenda="true"]) .bar :is(.back,.action) svg{filter:none;width:25px;height:25px}
+ .bar :is(.back,.action) .sv-agenda-weather-control{display:none}
+:host([data-agenda="true"]) .bar :is(.back,.action):has(.sv-agenda-weather-control) > svg:not(.sv-agenda-weather-control){display:none}
+:host([data-agenda="true"]) .bar :is(.back,.action) .sv-agenda-weather-control{
+ display:block;width:24px;height:24px;stroke-width:1.7;filter:none;
+}
 /* Same lit emerald stroke as the Calendar dock, with no button surface. */
 @media (forced-colors:none){
  :host([data-agenda="true"]) .bar :is(.back,.action):not([hidden]){color:var(--sv-agenda-accent,#075841)!important}
- :host([data-agenda="true"]) .bar :is(.back,.action) svg{
+ :host([data-agenda="true"]) .bar :is(.back,.action) .sv-agenda-weather-control{
   stroke:url("#sv-work-agenda-glass") currentColor;
   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,#fffc))
    drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,#07382b3d));
@@ -349,10 +353,16 @@
  const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
  const PLUS=window.SEYVEO_NAV_GLYPHS?.svg('plus')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>';
  const SEARCH=window.SEYVEO_NAV_GLYPHS?.svg('search')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.7 15.7 L21 21"/></svg>';
+ function agendaControl(kind,fallback){
+  const shared=window.SEYVEO_NAV_GLYPHS?.svg(kind)||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+fallback+'"/></svg>';
+  return shared.replace('<svg ','<svg class="sv-agenda-weather-control" ');
+ }
+ const HEADER_BACK=BACK+agendaControl('weatherBack','M15.5 4 7.5 12l8 8');
+ const HEADER_PLUS=PLUS+agendaControl('weatherPlus','M12 4v16M4 12h16');
  function create(){
   const host=document.createElement('seyveo-work-head');
   const shadow=host.attachShadow({mode:'open'});
-  shadow.innerHTML='<style>'+styles+'</style><header class="bar"><button class="control back sv-canonical-back" type="button" aria-label="Вернуться назад">'+BACK+'</button><button class="month" type="button" aria-label="Открыть календарь" hidden><span class="month-name">Ноябрь</span><span class="month-year">2026</span></button><button class="company" type="button" aria-label="Открыть профиль компании" hidden><span class="company-name">Моя компания</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><h1 class="title">Мои дела</h1><h1 class="title agenda-title"><button type="button" class="agenda-calendars" aria-label="Открыть все календари">Календарь</button></h1><button class="control action" type="button" aria-label="Добавить дело">'+PLUS+'</button></header>';
+  shadow.innerHTML='<style>'+styles+'</style><header class="bar"><button class="control back sv-canonical-back" type="button" aria-label="Вернуться назад">'+HEADER_BACK+'</button><button class="month" type="button" aria-label="Открыть календарь" hidden><span class="month-name">Ноябрь</span><span class="month-year">2026</span></button><button class="company" type="button" aria-label="Открыть профиль компании" hidden><span class="company-name">Моя компания</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><h1 class="title">Мои дела</h1><h1 class="title agenda-title"><button type="button" class="agenda-calendars" aria-label="Открыть все календари">Календарь</button></h1><button class="control action" type="button" aria-label="Добавить дело">'+HEADER_PLUS+'</button></header>';
   // Paint servers live inside the same shadow tree as the two header icons.
   const source=document.getElementById('sv-dock-glass-ink');
   if(source){
@@ -370,7 +380,7 @@
   const company=shadow.querySelector('.company');
   const add=shadow.querySelector('.action');
   host.dataset.theme=document.documentElement.dataset.theme==='dark'?'dark':'light';
-  return {host,back,title,month,company,add,icons:{plus:PLUS,search:SEARCH}};
+  return {host,back,title,month,company,add,icons:{plus:HEADER_PLUS,search:SEARCH}};
  }
  window.SEYVEO_WORK_HEADER=Object.freeze({create});
 })();

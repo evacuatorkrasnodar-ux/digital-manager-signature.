@@ -59,7 +59,7 @@
  const heading=make(stage,'div','s30-top','<button id="s30-clock" type="button"></button><button type="button" class="s30-weather" aria-label="Прогноз погоды"><span class="s30-sky"></span><span class="s30-forecast"><span></span><span></span></span></button>');
  const clock=$('s30-clock'), weather=heading.lastElementChild;
  const compactWeather=make(stage,'button','s30-quick-weather','<span class="s30-sky"></span><span></span><strong></strong>');
- const back=make(stage,'button','s30-weather-back','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4 7.5 12l8 8"/></svg>');
+ const back=make(stage,'button','s30-weather-back',window.SEYVEO_NAV_GLYPHS?.svg('weatherBack')||'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4 7.5 12l8 8"/></svg>');
  back.setAttribute('aria-label','Закрыть погоду');
  back.onclick=()=>closeWeather();
  const message=make(stage,'div','s30-headline');
