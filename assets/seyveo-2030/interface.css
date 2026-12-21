@@ -19,9 +19,9 @@ html.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"]),html.s30[data
  --wash30:radial-gradient(ellipse at 50% 46%,#13514f 0%,#073d3e 55%,#032c30 100%);
  --shade30:0 10px 24px -8px #001c2090,inset 0 1px 0 #7bad9c59;--seam30:#bcf9e52e;
 }
-/* Digital Hi-Fi steel belongs to the clock-controlled weather scene only. */
+/* The midnight ocean tint belongs to the clock-controlled weather scene only. */
 html.s30-home[data-s30-scene=night]{
- --wash30:radial-gradient(ellipse at 51% 39%,#252d34 0%,#191e24 45%,#101418 85%);
+ --wash30:radial-gradient(ellipse 75% 42% at 48% 93%,#164b4170,transparent 76%),radial-gradient(ellipse at 60% 41%,#16434a 0%,#0d3338 40%,#062529 79%,#041b20 100%);
  --silk-opacity:.09;
 }
 html.s30-home[data-s30-scene=song]{--wash30:radial-gradient(ellipse at 50% 43%,#225a54,#093b38 57%,#063531)}

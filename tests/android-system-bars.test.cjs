@@ -66,14 +66,14 @@ test('night weather, search and Home restore the right edge after a theme change
   app.data.s30Scene='hello';app.change();
   assert.equal(app.edge,manifest.theme_color);
   app.data.s30Scene='night';app.change();
-  assert.equal(app.edge,'#191e24');
+  assert.equal(app.edge,'#062529');
   app.apply('sapphire');
   assert.equal(app.meta.content,app.edge);
-  assert.equal(app.edge,'#191e24');
+  assert.equal(app.edge,'#062529');
   app.classes.add('sv-global-search-open');app.change();
   assert.equal(app.edge,'#101724');
   app.classes.delete('sv-global-search-open');app.change();
-  assert.equal(app.edge,'#191e24');
+  assert.equal(app.edge,'#062529');
   app.data.s30Scene='day';app.change();
   assert.equal(app.edge,manifest.theme_color);
   app.classes.delete('s30-home');app.classes.add('s30-world');app.change();
@@ -85,14 +85,14 @@ test('night weather, search and Home restore the right edge after a theme change
   assert.equal(app.writes,before);
 });
 
-test('Digital Hi-Fi steel is exclusive to the weather night scene',()=>{
-  assert.match(css,/html\.s30-home\[data-s30-scene=night\]\{\s*--wash30:radial-gradient\(ellipse at 51% 39%,#252d34 0%,#191e24 45%,#101418 85%\)/);
+test('ocean tint is exclusive to the weather night scene',()=>{
+  assert.match(css,/html\.s30-home\[data-s30-scene=night\]\{\s*--wash30:[^\n]*#16434a 0%,#0d3338 40%,#062529 79%,#041b20 100%/);
   assert.match(html,/<strong>Classic Graphite<\/strong>/);
   assert.doesNotMatch(html,/data-sv-dark-sapphire/);
   const app=launch({theme:'graphite'});assert.equal(app.meta.content,'#11161b');
   app.classes.add('s30-home');app.data.s30Scene='hello';app.change();
   assert.equal(app.edge,manifest.theme_color);
-  app.data.s30Scene='night';app.change();assert.equal(app.edge,'#191e24');
+  app.data.s30Scene='night';app.change();assert.equal(app.edge,'#062529');
   app.data.s30Scene='day';app.change();assert.equal(app.edge,manifest.theme_color);
 });
 
