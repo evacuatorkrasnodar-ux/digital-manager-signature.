@@ -165,32 +165,20 @@
   html:root.s30.s30-home[data-s30-scene="night"] #sv-dock-glass-ink .sv-dock-glass-rim{stop-color:var(--sv-night-weather-glyph-rim)}
   html:root.s30.s30-home[data-s30-scene="night"] #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:var(--sv-night-weather-glyph-mid)}
   html:root.s30.s30-home[data-s30-scene="night"] #sv-dock-glass-ink .sv-dock-glass-base{stop-color:var(--sv-night-weather-glyph-base)}
-  :root{
-   --sv-home-reply-ink:#005b46;
+  /* Only the final action is an accent; ordinary speech keeps neutral ink. */
+  html:root.s30.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"]) #svHomeLivingLine{
+   --sv-home-caption-ink:#343b43;
+   --sv-home-action-ink:#005b46;
   }
-  :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]){
-   --sv-home-reply-ink:#a6e9d2;
+  html:root.s30.s30-home[data-s30-scene="night"] #svHomeLivingLine{
+   --sv-home-caption-ink:#e6ebf0;
+   --sv-home-action-ink:#a6e9d2;
   }
-  /* Use solid, readable jade for what Sayvi writes; reserve the
-     glass highlight for symbols. Dates and weather data are not speech. */
-  html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) #stage :is(
-   .s30-headline,
-   #svHomeLivingLine .sv-home-living-heading,
-   #svHomeLivingLine .sv-home-living-copy,
-   #svHomeLivingLine .sv-home-living-copy-typed,
-   #svHomeLivingLine .sv-home-living-action
-  ){
-   color:var(--sv-home-reply-ink)!important;
+  html:root.s30.s30-home #stage #svHomeLivingLine :is(.sv-home-living-heading,.sv-home-living-copy,.sv-home-living-copy-typed,.sv-home-living-action){
+   color:var(--sv-home-caption-ink,var(--ink30))!important;
   }
-  /* Home and daytime Weather both use a pearl background. The original
-     bright mint stays legible in the midnight Weather scene. */
-  html:root.s30.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"]) #svHomeLivingLine{--sv-home-caption-ink:#005b46}
-  html:root.s30.s30-home[data-s30-scene="night"] #svHomeLivingLine{--sv-home-caption-ink:#a6e9d2}
-  html:root.s30.s30-home #stage #svHomeLivingLine :is(.sv-home-living-copy,.sv-home-living-copy-typed){
-   color:var(--sv-home-caption-ink,var(--sv-home-reply-ink))!important;
-  }
-  html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) #stage #svHomeLivingLine .sv-home-living-copy-typed::after{
-   background:currentColor!important;
+  html:root.s30.s30-home #stage #svHomeLivingLine .sv-home-living-action-label{
+   color:var(--sv-home-action-ink,var(--leaf30))!important;
   }
   html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) #stage .s30-agenda svg [stroke="none"][fill="currentColor"],
   html.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"],[data-s30-scene="night"]) #svHomeFavorites .sv-home-favorite-icon svg [data-ink="accent"]{
