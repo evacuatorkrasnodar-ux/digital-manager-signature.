@@ -337,12 +337,8 @@ html:root[data-theme="dark"] #svWorkShell[data-signature-agenda="true"] > #svAge
 }
 #svAgendaFlatDock > [data-agenda-dock-action="cards"]{grid-column:1}
 #svAgendaFlatDock > [data-agenda-dock-action="calendars"]{grid-column:2}
-#svAgendaFlatDock > [data-agenda-dock-action="calendars"][hidden]{display:none!important}
-html:not([data-s30-dock-playing]) #svWorkShell[data-signature-agenda="true"][data-personal-list="false"] > #svAgendaFlatDock{
- grid-template-columns:repeat(3,minmax(0,1fr));
-}
-html:not([data-s30-dock-playing]) #svWorkShell[data-personal-list="false"] > #svAgendaFlatDock > [data-agenda-dock-action="sayvi"]{grid-column:2}
-html:not([data-s30-dock-playing]) #svWorkShell[data-personal-list="false"] > #svAgendaFlatDock > [data-agenda-dock-action="search"]{grid-column:3}
+/* Keep all five tracks when optional items are absent. */
+#svAgendaFlatDock > button[hidden]{display:none!important}
 #svAgendaFlatDock > [data-agenda-dock-action="sayvi"]{grid-column:3}
 #svAgendaFlatDock > [data-agenda-dock-action="music"]{grid-column:4}
 #svAgendaFlatDock > [data-agenda-dock-action="search"]{grid-column:5}
@@ -353,8 +349,25 @@ html:not([data-s30-dock-playing]) #svWorkShell[data-personal-list="false"] > #sv
  display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;
  stroke-linecap:round;stroke-linejoin:round;
 }
+#svAgendaFlatDock > [data-agenda-dock-action="search"] > svg{
+ width:28px;height:28px;stroke-width:1.55;
+}
 html:not([data-s30-dock-playing]) #svAgendaFlatDock > [data-agenda-dock-action="music"]{display:none}
-html[data-s30-dock-playing] #svAgendaFlatDock > [data-agenda-dock-action="music"] > svg{stroke-width:2.1}
+@media (forced-colors:none){
+ html[data-s30-dock-playing] body #svAgendaFlatDock > [data-agenda-dock-action="music"]{
+  color:#fff;background:radial-gradient(circle closest-side,var(--s30-player-dot,#216d68) 96%,transparent 100%) center/31px 31px no-repeat;
+ }
+ html[data-s30-dock-playing] body #svAgendaFlatDock > [data-agenda-dock-action="music"] > svg{
+  width:21px;height:21px;stroke-width:1.6;
+ }
+}
+@layer sv-mint-frost{
+ @media (forced-colors:none){
+  html[data-s30-dock-playing] body #svAgendaFlatDock > [data-agenda-dock-action="music"] > svg{
+   stroke:currentColor!important;filter:none!important;
+  }
+ }
+}
 @layer city2030 {
 html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #personalTaskList.personal-tasks-list{
  padding-bottom:12px!important;scroll-padding-bottom:12px!important;

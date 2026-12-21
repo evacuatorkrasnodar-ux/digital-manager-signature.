@@ -302,8 +302,8 @@
   ['cards','Входящие карточки','#svAgendaCards','<rect x="3" y="6" width="15" height="15" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12M6 10h9M6 14h6"/>'],
   ['calendars','Календарь',null,'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h.01m4 0h.01m4 0h.01m-8 3h.01m4 0h.01m4 0h.01"/>'],
   ['sayvi','Говорить с Сэйви',null,''],
-  ['music','Открыть музыкальный плеер','.s30-shared-player-note','<path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.3"/><ellipse cx="18" cy="16" rx="3" ry="2.3"/>'],
-  ['search','Умный поиск SEYVEO','#svAgendaSearch','<circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/>']
+  ['music','Открыть музыкальный плеер','.s30-shared-player-note','<path d="M8.2 17.5V6L20 3v12"/><ellipse cx="5.6" cy="17.8" rx="2.7" ry="2.5"/><ellipse cx="17.4" cy="15.3" rx="2.7" ry="2.5"/>'],
+  ['search','Умный поиск SEYVEO','#svAgendaSearch','<circle cx="10.6" cy="10.6" r="7.7"/><path d="m16.5 16.5 5 5"/>']
  ];
  for(const [key,label,selector,glyph] of agendaDockActions){
   const button=document.createElement('button');
@@ -915,7 +915,8 @@
   setData(shell,'agendaScroll',String(innerScroll));
   setData(shell,'signatureAgenda',String(showMonth||personalList));
   setHidden(agendaDock,!showMonth&&!personalList);
-  setHidden(agendaDock.querySelector('[data-agenda-dock-action=calendars]'),!personalList);
+  for(const action of ['cards','calendars'])
+   setHidden(agendaDock.querySelector('[data-agenda-dock-action='+action+']'),!personalList);
   agendaDock.setAttribute('aria-label',personalList?'Панель дел':'Панель календаря');
   document.documentElement.classList.toggle('sv-agenda-scroll-active',innerScroll);
   // A dock hidden by a prior agenda flick must reappear in «Все дела».
