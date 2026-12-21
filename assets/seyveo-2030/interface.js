@@ -122,7 +122,9 @@
  reliefLight.setAttribute('aria-hidden','true');
  const reduceReliefMotion=matchMedia('(prefers-reduced-motion: reduce)');
  // Opt-in preview only: the regular home still responds solely to speech.
- let reliefPreview=new URLSearchParams(location.search).get('reliefPreview')==='1';
+ const previews=new URLSearchParams(location.search);
+ const floorPreview=previews.get('floorPreview')==='1';
+ let reliefPreview=previews.get('reliefPreview')==='1'||floorPreview;
  let reliefPass,reliefPreviewTimer=0;
  function playReliefLight(){
   if(reduceReliefMotion.matches||document.hidden||typeof reliefLight.animate!=='function')return;
@@ -141,6 +143,19 @@
  const reliefKey=text=>String(text||'').toLocaleLowerCase('ru').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const reliefHandoffMs=12000;
  let visibleReliefKey='',lastWrittenRelief=null,reliefReply=null;
+ let writtenWaveTimer=0;
+ function clearWrittenWave(){
+  if(!writtenWaveTimer)return;
+  clearTimeout(writtenWaveTimer);
+  writtenWaveTimer=0;
+  delete root.dataset.s30WrittenWave;
+ }
+ function playWrittenWave(){
+  if(reduceReliefMotion.matches||document.hidden||writtenWaveTimer)return;
+  root.dataset.s30WrittenWave='';
+  writtenWaveTimer=setTimeout(clearWrittenWave,1750);
+ }
+
  function syncWrittenRelief(){
   const key=reliefLine?.matches(':not([hidden]):is([data-sv-presence=idle],[data-sv-presence=reply])')
    ?reliefKey(reliefLine.getAttribute('aria-label')):'';
@@ -149,6 +164,7 @@
   if(!key||!root.matches('.s30-home[data-s30-scene=hello]:not(.sv-cinema-boot):not([data-s30-voice=speaking])'))return;
   const now=performance.now();
   if(lastWrittenRelief?.key===key&&now-lastWrittenRelief.at<reliefHandoffMs)return;
+  playWrittenWave();
   if(playReliefLight())lastWrittenRelief={key,at:now};
  }
  function replyAlreadyLit(){
@@ -209,7 +225,7 @@
  timeDial.setAttribute('aria-label','Шкала времени, погода и дела на ближайшие сутки');
  timeDial.setAttribute('aria-valuemin','0');
  const timeFace=timeDial.firstElementChild,timeKnob=timeFace.querySelector('.s30-time-knob'),timeHit=timeFace.lastElementChild;
- const glow=make(cluster,'span','s30-glow','<i></i><i></i><i></i>');
+ const glow=make(cluster,'span','s30-glow','<i></i>');
  glow.setAttribute('aria-hidden','true');
  const line=make(stage,'button','s30-agenda',svg('agendaCalendar')+'<strong></strong><span></span>'+svg('next'));
  const wave='<span class="s30-speech" aria-hidden="true">'+Array.from({length:15},(_,i)=>
@@ -556,6 +572,7 @@
   const next=song?'song':!weatherOpen?'hello':isNight()?'night':'day';
   if(!active||next!=='hello'){
    reliefPass?.cancel();
+   clearWrittenWave();
    clearTimeout(reliefPreviewTimer);reliefPreviewTimer=0;
   }else{
    if(speechStarted&&!replyAlreadyLit())playReliefLight();
@@ -564,7 +581,8 @@
      reliefPreviewTimer=0;
      if(document.hidden||!root.matches('.s30-home[data-s30-scene=hello]:not(.sv-cinema-boot)'))return;
      reliefPreview=false;
-     playReliefLight();
+     if(floorPreview)playWrittenWave();
+     else playReliefLight();
     },1800);
    }
   }
@@ -621,7 +639,7 @@
   sync();
  });
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){renderAgenda(new Date());return}
+  if(document.hidden){clearWrittenWave();renderAgenda(new Date());return}
   refresh();
  });
  function minute(){setTimeout(()=>{if(!document.hidden&&(!home.hidden||!world.hidden))refresh();minute()},60020-Date.now()%60000)}
