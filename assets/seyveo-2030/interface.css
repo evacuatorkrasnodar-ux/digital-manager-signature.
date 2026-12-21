@@ -5,7 +5,8 @@
 .s30-brand,.s30-nav,.s30-top,.s30-art,.s30-agenda,.s30-speech,.s30-headline,.s30-quick-weather,.s30-city-target,.s30-weather-back,.s30-glow{display:none!important}
 .s30{
  --ink30:#103732;--leaf30:#005943;--text30:#142928;--pearl30:#f8faf9;
- --wash30:radial-gradient(ellipse at 51% 37%,#fff 0%,#f6f9f8 39%,transparent 73%),linear-gradient(154deg,#eef2f1,#eef6f4 74%,#deefeb);
+ --s30-light-wash:radial-gradient(ellipse at 51% 37%,#fff 0%,#f6f9f8 39%,transparent 73%),linear-gradient(154deg,#eef2f1,#eef6f4 74%,#deefeb);
+ --wash30:var(--s30-light-wash);
  --sky30:env(safe-area-inset-top,0px);--floor30:env(safe-area-inset-bottom,0px);
  --room30:calc(100vh - var(--sky30) - var(--floor30));
  --size30:clamp(44px,calc(var(--room30)*.068),61px);
@@ -748,13 +749,13 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   -webkit-mask-image:var(--s30-relief-fade);
   mask-image:var(--s30-relief-fade);
  }
- /* Tint just the assistant page. The relief and the moving glint use
-    the same path and vertical registration in all screen sizes. */
+ /* Share the light weather base, with only a local mint reflection
+    below the assistant. Preserve the relief and glint registration. */
  html.s30-home[data-s30-scene=hello] #homePage{
   --wash30:
-   radial-gradient(ellipse 51% 31% at 50% 31%,#f0fffa 0%,#e0faf3a3 51%,transparent 100%),
-   linear-gradient(to bottom,#eaf2ef 0%,#e3f1ee 21%,#daeeea 39%,#d4eee9 56%,#e5f3ef 75%,#eaf2ef 100%);
-  --silk-opacity:.69;
+   radial-gradient(ellipse min(34vw,260px) 9% at 50% 55%,#c9ece294 0%,#daf3eb52 48%,transparent 100%),
+   var(--s30-light-wash);
+  --silk-opacity:.52;
  }
  /* A short reflection masked to the original relief, below all content. */
  .s30-relief-light{display:none}
