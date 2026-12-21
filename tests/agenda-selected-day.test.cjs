@@ -9,6 +9,7 @@ function show(day,rows,only){
  const element=(tag,cls,text='')=>({tag,cls,text,dataset:{},children:[],append(...children){this.children.push(...children)}});
  const list=element('main','list');
  const env={element,list,day,rows,only,svTaskSelectedDate:day,svTaskISO:()=>day,svAgendaSection:iso=>element('h3','date',iso),
+  svAgendaSunset:()=>element('div','sunset'),
   svAgendaAddRows:(items,target)=>target.append(...items.map(item=>element('div','entry',item.title)))};
  vm.runInNewContext(code+'\nsvAgendaRenderList(rows,only)',env);
  return list.children;
