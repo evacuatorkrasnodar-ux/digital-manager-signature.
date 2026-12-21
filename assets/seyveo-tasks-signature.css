@@ -732,34 +732,63 @@ html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav[data-z
  }
 }
 /* A single hued glass face: use the paper itself, not a second tint. */
-html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]),
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"][data-personal-list="true"] > seyveo-work-head:not([hidden]){
  --agenda-dock-face:var(--sv-agenda-background);
  --sv-frost-dock:var(--agenda-dock-face);
  --sv-frost-line:rgba(78,66,55,.12);
  --sv-frost-filter:none;
 }
-html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
+html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]),
+html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"][data-personal-list="true"] > seyveo-work-head:not([hidden]){
  --sv-frost-line:rgba(203,238,232,.16);
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  @media (forced-colors:none) and (prefers-reduced-transparency:no-preference){
-  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
+  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]),
+  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"][data-personal-list="true"] > seyveo-work-head:not([hidden]){
    --sv-calendar-dock-opacity:.56;
    --sv-frost-dock:rgba(var(--sv-calendar-paper-rgb),var(--sv-calendar-dock-opacity));
    --sv-frost-filter:blur(11px);
   }
-  html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
+  html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]),
+  html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"][data-personal-list="true"] > seyveo-work-head:not([hidden]){
    --sv-calendar-dock-opacity:.68;
   }
  }
 }
 @media (prefers-reduced-transparency:reduce),(forced-colors:active){
- html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]),
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"][data-personal-list="true"] > seyveo-work-head:not([hidden]){
   --sv-frost-dock:var(--agenda-dock-face)!important;--sv-frost-filter:none!important;
  }
 }
 @media (forced-colors:active){
  #svWorkShell[data-signature-agenda="true"] > #svAgendaFlatDock{--agenda-dock-face:Canvas!important;--sv-frost-line:CanvasText!important}
+}
+
+/* The task list scrolls beneath its header, using the same matte face as the dock. */
+#svWorkShell[data-signature-agenda="true"][data-personal-list="true"]{
+ --sv-task-list-header-height:calc(max(6px,env(safe-area-inset-top,0px)) + 52px);
+}
+html:root body #svWorkShell[data-signature-agenda="true"][data-personal-list="true"] > seyveo-work-head:not([hidden]){
+ position:relative!important;z-index:8!important;
+}
+html:root body #svWorkShell[data-signature-agenda="true"][data-personal-list="true"] > seyveo-work-head:not([hidden])::before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:var(--sv-frost-dock,var(--sv-agenda-background));
+ -webkit-backdrop-filter:var(--sv-frost-filter,none);backdrop-filter:var(--sv-frost-filter,none);
+ border-bottom:1px solid var(--sv-frost-line,var(--sv-agenda-rule));
+}
+@layer sv-mint-frost{
+ html:root body #svWorkShell[data-signature-agenda="true"][data-personal-list="true"] > seyveo-work-head:not([hidden]){
+  background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+}
+@media (forced-colors:active){
+ html:root body #svWorkShell[data-signature-agenda="true"][data-personal-list="true"] > seyveo-work-head:not([hidden])::before{
+  background:Canvas;border-bottom-color:CanvasText;
+ }
 }
 
 /* Only the Calendar agenda needs a full-width canvas. Keep one set of

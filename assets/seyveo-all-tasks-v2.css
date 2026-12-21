@@ -262,7 +262,9 @@ html:root body #svWorkShell[data-personal-list="true"] > #svAllTasksView:not([hi
 }
 html:root body #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"] #svAllTasksView .sv-personal-checklist{
  padding:clamp(8px,2.4vw,16px) max(clamp(18px,7vw,36px),env(safe-area-inset-right,0px)) calc(20px + var(--sv-calendar-dock,58px)) max(clamp(18px,7vw,36px),env(safe-area-inset-left,0px))!important;
- scroll-padding:12px 0 calc(12px + var(--sv-calendar-dock,58px))!important;
+ margin-top:calc(-1 * var(--sv-task-list-header-height,58px))!important;
+ padding-top:calc(clamp(8px,2.4vw,16px) + var(--sv-task-list-header-height,58px))!important;
+ scroll-padding:calc(12px + var(--sv-task-list-header-height,58px)) 0 calc(12px + var(--sv-calendar-dock,58px))!important;
 }
 #svAllTasksView .sv-checklist-group{color:inherit;margin:0 auto 15px;max-width:620px}
 #svAllTasksView .sv-checklist-heading{
