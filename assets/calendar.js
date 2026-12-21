@@ -1202,7 +1202,7 @@ window.addEventListener('seyveo:calendar-open-entry',event=>{
  if(typeof id==='string'&&id.startsWith('ics:')){window.SEYVEO_CALENDAR_IMPORT?.openEvent(id);return;}
  const entry=typeof id==='string'?events().find(item=>item.id===id):null;
  if(!entry)return;
- if(location.hash!=='#calendar')location.hash='#calendar';
+ if(location.hash!=='#agenda'&&location.hash!=='#calendar')location.hash='#agenda';
  if(entry.kind==='business'&&managerPreview())scope='all';
  const day=at(entry.date);if(day)updateFocus(day);
  openEvent(entry.id);

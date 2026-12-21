@@ -300,7 +300,7 @@
  agendaDock.setAttribute('aria-label','Панель календаря');
  const agendaDockActions=[
   ['cards','Входящие карточки','#svAgendaCards','<rect x="3" y="6" width="15" height="15" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12M6 10h9M6 14h6"/>'],
-  ['calendars','Все календари','#svAgendaCalendars','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h.01m4 0h.01m4 0h.01m-8 3h.01m4 0h.01m4 0h.01"/>'],
+  ['calendars','Календарь',null,'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h.01m4 0h.01m4 0h.01m-8 3h.01m4 0h.01m4 0h.01"/>'],
   ['sayvi','Говорить с Сэйви',null,''],
   ['music','Открыть музыкальный плеер','.s30-shared-player-note','<path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.3"/><ellipse cx="18" cy="16" rx="3" ry="2.3"/>'],
   ['search','Умный поиск SEYVEO','#svAgendaSearch','<circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/>']
@@ -318,7 +318,7 @@
   }else{
    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph+'</svg>';
    button.addEventListener('click',()=>{
-    if(key==='calendars')location.hash='#calendar';
+    if(key==='calendars')openAgenda();
     else document.querySelector(selector)?.click();
    });
   }
@@ -915,6 +915,7 @@
   setData(shell,'agendaScroll',String(innerScroll));
   setData(shell,'signatureAgenda',String(showMonth||personalList));
   setHidden(agendaDock,!showMonth&&!personalList);
+  setHidden(agendaDock.querySelector('[data-agenda-dock-action=calendars]'),!personalList);
   agendaDock.setAttribute('aria-label',personalList?'Панель дел':'Панель календаря');
   document.documentElement.classList.toggle('sv-agenda-scroll-active',innerScroll);
   // A dock hidden by a prior agenda flick must reappear in «Все дела».
@@ -1034,7 +1035,7 @@
   }
   // ONE has no manager-calendar legacy tabs, so use the original routes.
   if(!window.SEYVEO_PREVIEW?.isManager?.()&&!window.SEYVEO_PREVIEW?.isEmployee?.()){
-   if(target==='calendar')location.hash='#calendar';
+   if(target==='calendar')openAgenda();
    else if(target==='personal')window.SEYVEO_UNIFIED_TASKS?.openPersonal?.();
    resetWorkScroll();
    scheduleSync();

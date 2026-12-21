@@ -1124,8 +1124,7 @@ function svAgendaJumpToDate(iso){
  render();
  svAgendaScrollToDate(iso);
 }
-/* The visible month in the shared header is a one-tap Today shortcut.
-   Keep the full Calendar behind its separate “Все календари” control. */
+/* Keep imported events and Today navigation in sync with the unified agenda. */
 window.addEventListener('seyveo:calendar-imported',()=>{if(!$('tasksPage')?.hidden)render()});
 window.addEventListener('seyveo:agenda-go-today',svAgendaReturnToday);
 // A verified Sayvi save can take the person to the exact date of that task.
@@ -2816,7 +2815,6 @@ list.addEventListener('click',e=>{
  else if(btn.dataset.calendarOpen){
   const event=svCalendarAgendaEvents().find(item=>item.calendarId===btn.dataset.calendarOpen);
   if(!event)return;
-  if(!event.calendarId.startsWith('ics:'))location.hash='#calendar';
   window.dispatchEvent(new CustomEvent('seyveo:calendar-open-entry',{detail:{id:event.calendarId}}));
  }
  else if(btn.dataset.taskEdit){
