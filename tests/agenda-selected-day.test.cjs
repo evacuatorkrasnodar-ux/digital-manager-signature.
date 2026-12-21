@@ -24,14 +24,16 @@ test('Calendar shows only the picked day while preserving the original records',
  const rows=show('2026-11-26',entries,true);
  assert.equal(rows.length,1);
  assert.equal(rows[0].dataset.agendaDate,'2026-11-26');
- assert.equal(rows[0].children[1].children[0].text,'26 ноября');
+ assert.deepEqual(rows[0].children.map(child=>child.cls),['sunset','date','sv-agenda-timeline','sv-agenda-all-tasks']);
+ assert.equal(rows[0].children[2].children[0].text,'26 ноября');
  assert.equal(entries.length,4);
 });
 test('a different date gets its own empty state, not the next event or today',()=>{
  const rows=show('2026-11-27',entries,true);
  assert.equal(rows.length,1);
  assert.equal(rows[0].dataset.emptyDay,'2026-11-27');
- assert.equal(rows[0].children[1].text,'На этот день записей нет.');
+ assert.deepEqual(rows[0].children.map(child=>child.cls),['sunset','date','sv-agenda-empty-day','sv-agenda-all-tasks']);
+ assert.equal(rows[0].children[2].text,'На этот день записей нет.');
 });
 test('legacy grouped agenda still includes all dates and undated records',()=>{
  const rows=show('2026-11-26',entries,false);

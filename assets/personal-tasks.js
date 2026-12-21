@@ -1170,6 +1170,10 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false){
   group.dataset.agendaDate=iso;
   const demo=items.length>0&&items.every(item=>item.sourceStore==='scene');
   if(demo)group.dataset.demo='true';
+  if(dayOnly){
+   group.dataset.agendaLayout='pearl';
+   group.append(svAgendaSunset());
+  }
   group.append(svAgendaSection(iso,preview?'Пример':demo?'Демо-записи':''));
   if(preview){
    const info=element('p','sv-agenda-preview-note','Примеры не сохраняются · ');
@@ -1177,7 +1181,7 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false){
    const url=new URL(location.href);url.searchParams.delete('calendarPreview');
    exit.href=url.href;
    info.append(exit);
-   group.append(info,svAgendaSunset());
+   group.append(info);
   }
   if(items.length){
    const timeline=element('div','sv-agenda-timeline');
@@ -1186,7 +1190,11 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false){
   else if(iso===selected){
    group.dataset.emptyDay=iso;
    group.append(element('p','sv-agenda-empty-day',dayOnly||rows.length?'На этот день записей нет.':'Пока нет дел. Нажми +, чтобы добавить первое.'));
-   if(dayOnly&&!preview)group.append(svAgendaSunset());
+
+  }
+  if(dayOnly){
+   const allTasks=element('button','sv-agenda-all-tasks','Все дела');
+   allTasks.type='button';group.append(allTasks);
   }
   list.append(group);
  }
@@ -1270,7 +1278,9 @@ function row(item,compact=false,deferred=false){
  if(compact&&(due||item.done||deferred))label.append(element('small','',item.done?'Завершено':deferred?'Отложено':due));
  if(!compact){
   if(item.sourceNoteId){
-   const origin=element('button','personal-task-origin','Из Блокнота · Открыть запись');
+   const inAgenda=svAgendaDayOnly();
+   const origin=element('button','personal-task-origin',inAgenda?'Открыть заметку':'Из Блокнота · Открыть запись');
+   if(inAgenda)origin.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h4"/></svg>');
    origin.type='button';origin.dataset.taskOrigin=item.id;
    origin.setAttribute('aria-label','Открыть исходную заметку для дела: '+item.title);
    label.append(origin);
@@ -2201,7 +2211,13 @@ list.addEventListener('click',e=>{
   if(row)svOpenTaskEditor(row);
   return;
  }
- if(btn.dataset.taskSwipeDelete)svDeleteTaskWithUndo(btn.dataset.taskSwipeDelete);
+ if(btn.classList.contains('sv-agenda-all-tasks')){
+  const url=new URL(location.href);
+  if(url.searchParams.has('calendarPreview')){url.searchParams.delete('calendarPreview');history.replaceState(history.state,'',url);}
+  if(window.SEYVEO_WORK_SHELL?.openPersonalList)window.SEYVEO_WORK_SHELL.openPersonalList();
+  else location.hash='#tasks';
+ }
+ else if(btn.dataset.taskSwipeDelete)svDeleteTaskWithUndo(btn.dataset.taskSwipeDelete);
  else if(btn.dataset.deferredSayvi){
   const kind=btn.dataset.deferredSayvi;
   const item=(window.SEYVEO_LIVING_MOMENT?.deferred?.()||[]).find(entry=>entry.kind===kind);

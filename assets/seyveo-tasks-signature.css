@@ -382,8 +382,8 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
 /* The scene is an illustration; the pearl is a separate, real binary
    range control. Only the landscape changes, never the app-wide theme. */
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset{
- position:relative;isolation:isolate;width:min(100%,520px);aspect-ratio:640 / 260;
- margin:7px auto 13px;background:url("seyveo-2030/calendar-horizon-day.webp?v=1") center/contain no-repeat;
+ position:relative;isolation:isolate;width:min(100%,520px,calc(clamp(104px,19dvh,184px) * 2.4615));aspect-ratio:640 / 260;
+ margin:2px auto 5px;background:url("seyveo-2030/calendar-horizon-day.webp?v=1") center/contain no-repeat;
 }
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset[data-sky="night"]{
  background-image:url("seyveo-2030/calendar-horizon-night.webp?v=1");
@@ -416,4 +416,36 @@ html:root body #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-
 @media (forced-colors:active){
  .sv-agenda-sunset .sv-sunset-switch{appearance:auto;-webkit-appearance:auto}
  .sv-agenda-sunset .sv-sunset-dial{opacity:.42}
+}
+
+/* A compact illustrated header above the selected-day timeline, never
+   inside the empty state or taking the place of schedule entries. */
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #personalTaskList [data-agenda-layout="pearl"] .sv-agenda-entry .sv-agenda-entry-time{
+ color:var(--sv-agenda-accent)!important;
+}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList [data-agenda-layout="pearl"] .sv-agenda-timeline > .sv-agenda-entry:not(:last-child){
+ border-bottom:1px solid var(--sv-agenda-rule)!important;
+}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList [data-agenda-layout="pearl"] .personal-task-origin{
+ display:inline-flex!important;justify-self:start;align-items:center;gap:7px;
+ min-height:44px!important;margin:0!important;padding:0 6px 0 0!important;
+ color:var(--sv-agenda-accent)!important;font-size:clamp(12px,3.55vw,16px)!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
+#tasksPage #personalTaskList [data-agenda-layout="pearl"] .personal-task-origin::before{display:none;content:none}
+#tasksPage #personalTaskList [data-agenda-layout="pearl"] .personal-task-origin::after{
+ content:"";width:5px;height:5px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);
+}
+[data-agenda-layout="pearl"] .personal-task-origin > svg{width:17px;height:17px;flex:none}
+html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-all-tasks{
+ display:flex;align-items:center;justify-content:center;gap:9px;
+ width:100%;min-height:44px;margin:6px 0 0;padding:0;
+ background:transparent;border:0;border-top:1px solid var(--sv-agenda-rule);border-radius:0;box-shadow:none;
+ color:var(--sv-agenda-accent);font:560 clamp(14px,3.8vw,18px)/1.2 system-ui,sans-serif;cursor:pointer;
+}
+.sv-agenda-all-tasks::after{
+ content:"";width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);
+}
+.sv-agenda-all-tasks:focus-visible,.personal-task-origin:focus-visible{
+ outline:2px solid var(--sv-agenda-accent);outline-offset:-2px;
 }
