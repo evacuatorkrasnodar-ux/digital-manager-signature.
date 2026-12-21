@@ -586,35 +586,25 @@
   smartPreview.classList.toggle('is-multi',multi);
   const summaryGroup=document.createElement('div');summaryGroup.className='sv-task-smart-summary';
   if(!multi)smartDetails.append(summaryGroup);
-  for(const item of displayed){
+  // A single task has one editable title. Preview cards are only for a batch.
+  if(multi)for(const item of displayed){
    const displayTitle=window.SEYVEO_TASK_PLACE_EDITOR?.compactTitle?.(item.title)||item.title;
-   // The editable smart phrase already names an existing task. For a new
-   // single task, keep the interpreted title only if it adds information.
-   const clean=value=>String(value||'').trim().replace(/\s+/g,' ');
-   if(!multi&&(isEditing()||clean(displayTitle)===raw))continue;
    const main=document.createElement('button');main.type='button';main.className='sv-task-smart-main';
-   main.setAttribute('aria-label',empty?'Ввести название дела':'Изменить название дела');
+   main.setAttribute('aria-label','Изменить название дела');
    main.addEventListener('click',()=>title.focus({preventScroll:true}));
    const copy=document.createElement('div');copy.className='sv-task-smart-item-copy';
    copy.append(createText('name',displayTitle));
-   if(multi){
-    const whenText=item.date?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(new Date(item.date+'T12:00:00')):'';
-    if(whenText||item.time)copy.append(createText('item-detail',[whenText,item.time].filter(Boolean).join(' · ')));
-   }
-   if(!empty&&multi){
-    const dot=document.createElement('span');dot.className='sv-task-smart-dot is-'+item.category;
-
-    dot.setAttribute('aria-hidden','true');main.append(dot);
-   }
-   main.append(copy);
-   if(multi){
-    const row=document.createElement('div');row.className='sv-task-smart-row';
-    const badge=document.createElement('span');
-    badge.className='sv-task-smart-category-label is-'+(item.category==='work'?'work':'personal');
-    badge.textContent=item.category==='work'?'Работа':'Личное';
-    badge.setAttribute('aria-label','Тип дела: '+badge.textContent);
-    row.append(main,badge);smartDetails.append(row);
-   }else summaryGroup.append(main);
+   const whenText=item.date?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(new Date(item.date+'T12:00:00')):'';
+   if(whenText||item.time)copy.append(createText('item-detail',[whenText,item.time].filter(Boolean).join(' · ')));
+   const dot=document.createElement('span');dot.className='sv-task-smart-dot is-'+item.category;
+   dot.setAttribute('aria-hidden','true');
+   main.append(dot,copy);
+   const row=document.createElement('div');row.className='sv-task-smart-row';
+   const badge=document.createElement('span');
+   badge.className='sv-task-smart-category-label is-'+(item.category==='work'?'work':'personal');
+   badge.textContent=item.category==='work'?'Работа':'Личное';
+   badge.setAttribute('aria-label','Тип дела: '+badge.textContent);
+   row.append(main,badge);smartDetails.append(row);
   }
   if(!multi){
   const when=document.createElement('button');when.type='button';when.className='sv-task-smart-when';
