@@ -933,6 +933,7 @@ function svAgendaMarkSelected(iso){
   const name=nav.querySelector('.sv-agenda-month-name'),year=nav.querySelector('.sv-agenda-year');
   if(name)name.textContent=month.charAt(0).toLocaleUpperCase('ru-RU')+month.slice(1);
   if(year)year.textContent=String(date.getFullYear());
+  nav.dataset.agendaYear=String(date.getFullYear());
   if(year&&nav.dataset.zoom==='year')
    nav.querySelector('.sv-agenda-month-heading')?.setAttribute('aria-label',year.textContent+' · Свернуть до недели');
   // The month displayed in the shared Work header must follow the day rail.
@@ -1420,7 +1421,16 @@ function svAgendaRenderNav(rows){
  const monthName=svDateFormatter({month:'long'}).format(picked);
  const monthLabel=element('strong','sv-agenda-month-name',monthName.charAt(0).toLocaleUpperCase('ru-RU')+monthName.slice(1));
  const year=element('span','sv-agenda-year',String(picked.getFullYear()));
+ nav.dataset.agendaYear=String(picked.getFullYear());
  month.append(monthLabel,year);
+ if(dayOnly){
+  // Decorative emblem for this civil-year view. Do not tag calendar days with it.
+  const emblem=element('span','sv-agenda-year-emblem');
+  emblem.setAttribute('aria-hidden','true');
+  emblem.innerHTML='<svg viewBox="0 0 24 24" fill="none" focusable="false"><defs><linearGradient id="sv-agenda-horse-gold" x1="0" x2="0" y1="4" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0"/><stop offset=".48"/><stop offset="1"/></linearGradient></defs><path d="M5.2 20.5c3.4-1.1 5-3.1 4-6-1.5.1-2.4 1.8-4 1.7l-1.4-.6q-.9-.4-.4-1.4l2.8-3.6q1-2 2.9-3.3l-.5-3.5q2.2.9 3 2.4l1.9-2.6q.8 1.6.8 3.1c4.3 1.1 6.2 3.3 4.6 6.8-1.2 2.5-3.9 2.6-3.2 5.1q.5 1.6 3.3 2.2"/><circle cx="9.15" cy="10.65" r=".7"/></svg>';
+  month.append(emblem);
+ }
+
  const header=element('div','sv-agenda-week-heading');
  function weekButton(step){
   const button=element('button','sv-agenda-week-step');

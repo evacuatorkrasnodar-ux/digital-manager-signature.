@@ -596,6 +596,28 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDat
  visibility:hidden!important;pointer-events:none!important;
 }
 #svTasksDateNav[data-zoom="year"] .sv-agenda-month-name{display:none!important}
+#svTasksDateNav .sv-agenda-year-emblem{display:none}
+#svTasksDateNav[data-zoom="year"][data-agenda-year="2026"] .sv-agenda-year-emblem{
+ display:inline-flex;flex:none;align-items:center;margin-inline-start:1px;
+ color:#946323;line-height:0;
+}
+#svTasksDateNav .sv-agenda-year-emblem svg{width:clamp(20px,4.4vw,25px);height:auto;overflow:visible}
+#svTasksDateNav .sv-agenda-year-emblem path{
+ stroke:url("#sv-agenda-horse-gold") currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;
+}
+#svTasksDateNav .sv-agenda-year-emblem circle{fill:currentColor}
+#svTasksDateNav .sv-agenda-year-emblem stop:first-child{stop-color:#98703b}
+#svTasksDateNav .sv-agenda-year-emblem stop:nth-child(2){stop-color:#b48742}
+#svTasksDateNav .sv-agenda-year-emblem stop:last-child{stop-color:#7b501a}
+html[data-theme="dark"] #svTasksDateNav .sv-agenda-year-emblem{color:#e4b979}
+html[data-theme="dark"] #svTasksDateNav .sv-agenda-year-emblem stop:first-child{stop-color:#edc787}
+html[data-theme="dark"] #svTasksDateNav .sv-agenda-year-emblem stop:nth-child(2){stop-color:#ffdfa3}
+html[data-theme="dark"] #svTasksDateNav .sv-agenda-year-emblem stop:last-child{stop-color:#af793e}
+@media (forced-colors:active){
+ #svTasksDateNav .sv-agenda-year-emblem path{stroke:ButtonText}
+ #svTasksDateNav .sv-agenda-year-emblem circle{fill:ButtonText}
+}
+
 html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav[data-zoom="year"] .sv-agenda-month-heading .sv-agenda-year{
  color:var(--sv-agenda-text)!important;font-weight:620!important;
 }
