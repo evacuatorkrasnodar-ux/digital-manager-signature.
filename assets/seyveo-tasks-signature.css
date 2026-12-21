@@ -355,12 +355,13 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
 /* One paper colour for the date rail, the sticky landscape and the
    scrolling surface. Keep Home and the separate task list unchanged. */
 html:root body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])){
- --sv-calendar-paper:#f7f3ed;
+ --sv-calendar-paper-rgb:247,243,237;
+ --sv-calendar-paper:rgb(var(--sv-calendar-paper-rgb));
  --wash30:var(--sv-calendar-paper);
  background:var(--sv-calendar-paper)!important;
 }
 html:root[data-theme="dark"] body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])){
- --sv-calendar-paper:#041425;
+ --sv-calendar-paper-rgb:4,20,37;
 }
 @layer city2030 {
 html:root.s30[data-theme] body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]))::before{
@@ -384,9 +385,7 @@ html:root:not([data-theme="dark"]) body #svWorkShell[data-signature-agenda="true
  html:root:not([data-theme="dark"]) body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > seyveo-work-head{
   --sv-frost-header:var(--sv-agenda-background);--sv-frost-line:#d9d4c9;
  }
- html:root:not([data-theme="dark"]) body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock{
-  --agenda-dock-face:#f1ede6;--sv-frost-dock:#f1ede6;--sv-frost-line:#d9d4c9;
- }
+
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav .sv-agenda-week-heading:has(.sv-agenda-today-return){
  grid-template-columns:minmax(0,1fr) max-content 44px 44px;
@@ -661,16 +660,25 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDat
   scroll-padding-top:var(--sv-calendar-sticky,4px)!important;
  }
 }
+/* A single hued glass face: use the paper itself, not a second tint. */
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+ --agenda-dock-face:var(--sv-agenda-background);
+ --sv-frost-dock:var(--agenda-dock-face);
+ --sv-frost-line:rgba(78,66,55,.12);
+ --sv-frost-filter:none;
+}
+html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+ --sv-frost-line:rgba(203,238,232,.16);
+}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- @media (forced-colors:none){
+ @media (forced-colors:none) and (prefers-reduced-transparency:no-preference){
   html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
-   /* Match the task editor’s glass; only Calendar’s tint stays distinct. */
-   --sv-frost-dock:rgba(251,249,245,var(--sv-frost-dock-alpha,1));
-   --sv-frost-line:rgba(115,106,82,.16);
+   --sv-calendar-dock-opacity:.56;
+   --sv-frost-dock:rgba(var(--sv-calendar-paper-rgb),var(--sv-calendar-dock-opacity));
+   --sv-frost-filter:blur(11px);
   }
   html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
-   --sv-frost-dock:rgba(12,38,38,var(--sv-frost-dock-alpha,1));
-   --sv-frost-line:rgba(229,255,246,.18);
+   --sv-calendar-dock-opacity:.68;
   }
  }
 }
@@ -680,7 +688,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #svTasksDat
  }
 }
 @media (forced-colors:active){
- #svWorkShell[data-signature-agenda="true"] > #svAgendaFlatDock{--agenda-dock-face:Canvas!important}
+ #svWorkShell[data-signature-agenda="true"] > #svAgendaFlatDock{--agenda-dock-face:Canvas!important;--sv-frost-line:CanvasText!important}
 }
 
 /* Only the Calendar agenda needs a full-width canvas. Keep one set of
