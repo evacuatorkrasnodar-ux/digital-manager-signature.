@@ -3354,7 +3354,6 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
     <label class="sv-task-input-capsule sv-task-notes-capsule"><span>Заметки</span><textarea id="personalTaskNotes" rows="2" maxlength="1000" placeholder="Добавить подробности" aria-label="Заметки к делу"></textarea></label>
     <input id="personalTaskURL" type="url" maxlength="500" hidden aria-hidden="true" tabindex="-1">
    </section>
-   <button id="svTaskManualWhen" type="button" aria-expanded="false"><span>Дата и время</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
    <div id="svTaskCreatedBy" class="sv-task-created-by" aria-label="Кто создал дело" hidden></div>
    <section id="svNewTaskAttachmentPreview" class="sv-task-attachment-preview" aria-label="Вложение к делу" hidden></section>
    <div id="svNewTaskSmartPreview" class="sv-new-task-smart-preview" role="region" aria-label="Сэйви распознала" hidden>
@@ -3389,7 +3388,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
  </div>
 </dialog>
 <script src="assets/seyveo-task-attachments.js?v=20261125-sheet-navigation-v1" defer></script>
-<script src="assets/seyveo-meeting-guidance.js?v=20261126-task-polish-v64" defer></script>
+<script src="assets/seyveo-meeting-guidance.js?v=20261221-editor-clean-v1" defer></script>
 
 <dialog id="seyveoContactsDialog" class="cal-form-dialog personal-contacts-dialog" aria-labelledby="seyveoContactsTitle">
  <button type="button" class="seyveo-close-control seyveo-dialog-close seyveo-text-close sv-nav-arrow" id="seyveoContactsClose" aria-label="Вернуться в Мой мир"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5-7 7 7 7"/></svg></button>
@@ -7098,7 +7097,7 @@ window.addEventListener('load',()=>{
   }
  }catch(error){console.warn('SEYVEO Browser search handoff failed.',error)}
 },{once:true});
-</script><script src="assets/seyveo-home-presence.js?v=20261221-sayvi-action-ink-v1"></script><script src="assets/seyveo-intelligence-core.js?v=2"></script><script src="assets/seyveo-work-header.js?v=20261221-calendar-year-overview-v1"></script><script src="assets/seyveo-work-shell.js?v=20261221-editor-detail-v1"></script><script src="assets/seyveo-task-smart-nl.js?v=20261219-repeat-hints-v1"></script><script src="assets/seyveo-task-places.js?v=20261126-meeting-context-v52"></script><script src="assets/seyveo-search-hub.js?v=20261214-recovery-v36"></script><script src="assets/seyveo-task-ai-policy.js?v=2"></script><script src="assets/seyveo-task-ai.js?v=2"></script><script src="assets/seyveo-task-travel-core.js?v=2"></script><script src="assets/seyveo-menu-select.js?v=20261220-compact-menu-v1"></script><script src="assets/seyveo-task-editor-v3.js?v=20261221-editor-detail-v1"></script><script src="assets/seyveo-yandex-map.js?v=20261126-jade-map-v75"></script><script src="assets/seyveo-task-places-ui.js?v=20261220-field-suggestions-v1"></script><script src="assets/seyveo-meeting-place-picker.js?v=20261126-smart-meeting-v53"></script><script src="assets/seyveo-task-travel-ui.js?v=20261220-task-map-v1"></script><script src="assets/seyveo-task-travel-reminders.js?v=1"></script><script src="assets/seyveo-smart-connections.js?v=1"></script><script id="sv-note-editor-tools">
+</script><script src="assets/seyveo-home-presence.js?v=20261221-sayvi-action-ink-v1"></script><script src="assets/seyveo-intelligence-core.js?v=2"></script><script src="assets/seyveo-work-header.js?v=20261221-calendar-year-overview-v1"></script><script src="assets/seyveo-work-shell.js?v=20261221-editor-detail-v1"></script><script src="assets/seyveo-task-smart-nl.js?v=20261219-repeat-hints-v1"></script><script src="assets/seyveo-task-places.js?v=20261126-meeting-context-v52"></script><script src="assets/seyveo-search-hub.js?v=20261214-recovery-v36"></script><script src="assets/seyveo-task-ai-policy.js?v=2"></script><script src="assets/seyveo-task-ai.js?v=2"></script><script src="assets/seyveo-task-travel-core.js?v=2"></script><script src="assets/seyveo-menu-select.js?v=20261220-compact-menu-v1"></script><script src="assets/seyveo-task-editor-v3.js?v=20261221-editor-clean-v1"></script><script src="assets/seyveo-yandex-map.js?v=20261126-jade-map-v75"></script><script src="assets/seyveo-task-places-ui.js?v=20261220-field-suggestions-v1"></script><script src="assets/seyveo-meeting-place-picker.js?v=20261126-smart-meeting-v53"></script><script src="assets/seyveo-task-travel-ui.js?v=20261220-task-map-v1"></script><script src="assets/seyveo-task-travel-reminders.js?v=1"></script><script src="assets/seyveo-smart-connections.js?v=1"></script><script id="sv-note-editor-tools">
 (function(){
  const dlg=document.getElementById('noteReviewDialog'),field=document.getElementById('noteReviewText');if(!dlg||!field)return;
  // Keyboard visibility is measured from the resting visual viewport, not a

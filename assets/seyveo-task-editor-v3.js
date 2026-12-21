@@ -549,18 +549,17 @@
   }
   leadControl.value=String(value);
  }
- function updateSchedule(visible){
+ function updateSchedule(visible,hasSummaryWhen=false){
   if(!schedule)return;
   schedule.hidden=!visible;
   const hasDay=Boolean(date.value),hasTime=Boolean(timeInput?.value);
   if(repeatControl)repeatControl.disabled=!hasDay;
   if(leadControl)leadControl.disabled=!hasDay||!hasTime;
   scheduleNotice.hidden=!hasDay||!hasTime||!Number(leadControl?.value);
-  scheduleWhen.hidden=hasDay&&hasTime;
-  scheduleWhen.textContent=hasDay?'Указать время для напоминания':'Указать дату для повтора';
+  scheduleWhen.hidden=hasSummaryWhen||(hasDay&&hasTime);
+  scheduleWhen.textContent='Дата и время';
   for(const menu of scheduleMenus)menu?.refresh();
  }
- document.getElementById('svTaskManualWhen')?.addEventListener('click',()=>openQuickWheel('date'));
  scheduleWhen?.addEventListener('click',()=>openQuickWheel(date.value?'time':'date'));
  leadControl?.addEventListener('change',()=>{manualLead=true;updateSmartPreview()});
  function updateSmartPreview(){
@@ -568,13 +567,6 @@
   refreshOneField();
   const raw=title.value.trim().replace(/\s+/g,' ');
   const empty=!raw;
-  const manualWhen=document.getElementById('svTaskManualWhen');
-  if(manualWhen){
-   manualWhen.hidden=!empty;
-   manualWhen.setAttribute('aria-expanded',String(quickDateOpen&&empty));
-   const dateLabel=date.value?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(new Date(date.value+'T12:00:00')):'';
-   manualWhen.firstElementChild.textContent=[dateLabel,timeInput?.value||''].filter(Boolean).join(' · ')||'Дата и время';
-  }
   const parsed=typeof readPhrase==='function'?readPhrase(title.value):null;
   const plan=proposedPlan();
   const recognized=Boolean(parsed||date.value||timeInput?.value||plan?.items?.length>1||extraFields().some(field=>field.value.trim())||Boolean(window.SEYVEO_TASK_PLACES?.extract?.(raw))||/(?:встреч|встрет|свидан|переговор|совещан|пообед|поужин)/iu.test(raw));
@@ -587,7 +579,7 @@
   if(empty||!recognized){updateSchedule(!empty);return;}
   const drafts=empty?[]:draftsForSave();
   const multi=drafts.length>1;
-  updateSchedule(!multi);
+  updateSchedule(!multi,true);
   const displayed=drafts.length?drafts:[{title:effectiveTitle(),category:selectedCategory(),entryType:selectedType(),tone:'orange'}];
   const category=displayed[0].category,kind=displayed[0].entryType;
   smartPreview.classList.toggle('is-work',category==='work');

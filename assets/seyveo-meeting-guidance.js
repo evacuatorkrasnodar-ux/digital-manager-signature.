@@ -82,11 +82,8 @@
    localDistanceKm(place.lat,place.lon,location.latitude,location.longitude)>45;
   if(forecast&&location&&!separateCity)parts.unshift(weatherText(forecast,location.name));
   if(!parts.length)return;
-  const mark=document.createElement('img');mark.className='sv-task-meeting-advice-mark';
-  mark.src='assets/seyveo-sayvi-user-upload.svg?v=3';mark.alt='';
-  mark.decoding='async';mark.setAttribute('aria-hidden','true');
   const copy=document.createElement('p');copy.textContent=parts.join(' ');
-  advice.append(mark,copy);advice.hidden=false;
+  advice.append(copy);advice.hidden=false;
  }
  function queue(){if(frame)return;frame=requestAnimationFrame(update)}
  for(const control of [title,due,time]){
