@@ -412,7 +412,8 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
 #svWorkShell[data-signature-agenda="true"] #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child{
  position:sticky;top:0;z-index:3;
  --sv-sun-height:clamp(76px,15dvh,144px);
- background:linear-gradient(to bottom,var(--sv-agenda-background) 0%,var(--sv-agenda-background) 92%,transparent);
+ background:var(--sv-agenda-background);
+ box-shadow:0 3px 4px var(--sv-agenda-background);
 }
  #svTasksDateNav[data-zoom="month"] ~ #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child{
  --sv-sun-height:clamp(52px,11dvh,104px);
