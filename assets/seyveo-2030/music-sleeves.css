@@ -1,0 +1,109 @@
+/* Same two paint layers in the front sleeve and the full-size player.
+   The original still remains the fallback if the controller does not mount. */
+@layer svMusicVinyl {
+ #svVinyl .vin-covers[data-turntable]{
+  background:none!important;opacity:1!important;filter:none;
+  touch-action:pan-y pinch-zoom!important;user-select:none;-webkit-user-select:none;
+  container-type:size;overflow:visible!important;
+ }
+ #svVinyl .vin-covers[data-turntable]::before{content:none!important}
+ #svVinyl .vin-crate{
+  position:absolute;display:block;left:50%;top:50%;pointer-events:none;
+  width:min(100%,max(156px,calc((var(--vin-height) - 426px)*1.5)));aspect-ratio:3/2;
+  margin:0;translate:-50% -50%;transform:translateX(var(--drag,0px));
+  --distance:520px;
+ }
+ @supports (width:1cqh){
+  #svVinyl .vin-crate{width:min(100%,150cqh);--distance:min(145cqw,217.5cqh)}
+ }
+ #svVinyl .vin-crate::before{
+  content:"";position:absolute;inset:89% 4% -1%;
+  background:radial-gradient(ellipse at center,#0328204a,transparent 68%);filter:blur(3px);
+ }
+ #svVinyl .vin-slot{
+  position:absolute;display:block;aspect-ratio:1;top:50%;
+  transform:translateY(-50%) perspective(var(--distance)) rotateZ(var(--tilt)) skewX(var(--lean)) rotateY(-27deg);
+ }
+ #svVinyl .vin-front{left:1.6%;width:58%;--lean:-11deg;--tilt:-2deg;z-index:3}
+ #svVinyl .vin-middle{left:21.5%;width:53%;--lean:-14deg;--tilt:-1deg;z-index:2}
+ #svVinyl .vin-back{left:42.5%;width:46%;--lean:-17deg;--tilt:1deg;z-index:1}
+ #svVinyl .vin-jacket{
+  position:absolute;display:block;inset:0;isolation:isolate;overflow:hidden;
+  border-radius:6.5%;background:#0b3736;
+  box-shadow:1px 1px 1px #fff9,2px 2px 2px #243a36aa,4px 6px 9px #0e171c50;
+ }
+ #svVinyl .vin-jacket::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:2;
+  background:linear-gradient(115deg,#ffffff26,transparent 34%,transparent 86%,#fff1);
+  box-shadow:inset 0 0 0 1px #ffffff57,inset 0 2px 2px #fff4;
+ }
+ #svVinyl .vin-record,#orbCluster .vin-landscape .vin-print[data-print=small]::before{
+  position:absolute;display:block;aspect-ratio:1;border-radius:50%;
+  box-shadow:0 2px 6px #0006,inset 0 0 0 1px #ddd9,inset 0 0 0 3px #111;
+  background:repeating-radial-gradient(circle,#fff1 0 .45px,#0002 .65px 1.7px),
+   conic-gradient(from -24deg,#0f0f11,#262627 10%,#0b0b0c 19%,#464648 28%,#111 39%,#0c0c0e 60%,#333 78%,#101013);
+ }
+ #svVinyl .vin-record{
+  top:5.5%;width:89%;left:29%;transition:transform .68s cubic-bezier(.22,.7,.25,1);
+ }
+ #svVinyl .vin-record::before{
+  content:"";position:absolute;inset:1%;border-radius:50%;
+  background:
+   radial-gradient(circle at 93% 50%,#ffe8b7 0 .65%,#c0914d .85%,transparent 1.15%),
+   conic-gradient(transparent 8%,#fff2 12%,#fff7 15%,#fff2 17%,transparent 23% 48%,#fff5 55%,transparent 62% 79%,#fff2 83%,transparent 91%);
+  animation:vin-rotate 4.8s linear infinite paused;
+ }
+ #svVinyl [data-spinning] .vin-record{transform:translateX(5%)}
+ #svVinyl [data-spinning] .vin-record::before{animation-play-state:running}
+ @keyframes vin-rotate{to{transform:rotate(1turn)}}
+
+ :is(#svVinyl,#orbCluster) .vin-print{
+  position:absolute;display:block;inset:0;pointer-events:none;opacity:0;
+  background-repeat:no-repeat;background-size:201% 201%;transition:opacity 0s .85s;
+ }
+ :is(#svVinyl,#orbCluster) .vin-print[data-current]{opacity:1;z-index:1;transition:opacity .85s ease-in-out}
+ :is(#svVinyl,#orbCluster) .vin-print[data-cut]{transition:none}
+ :is(#svVinyl,#orbCluster) .vin-print:is([data-print=lake],[data-print=aurora],[data-print=dunes],[data-print=forest]){
+  background-image:url("music-prints-pearl.webp");
+ }
+ :is(#svVinyl,#orbCluster) .vin-print:is([data-print=coast],[data-print=peaks],[data-print=moon],[data-print=city]){
+  background-image:url("music-prints-coast.webp");
+ }
+ :is(#svVinyl,#orbCluster) .vin-print:is([data-print=aurora],[data-print=peaks]){background-position:right top}
+ :is(#svVinyl,#orbCluster) .vin-print:is([data-print=dunes],[data-print=moon]){background-position:left bottom}
+ :is(#svVinyl,#orbCluster) .vin-print:is([data-print=forest],[data-print=city]){background-position:right bottom}
+ :is(#svVinyl,#orbCluster) .vin-print[data-print=ocean]{background:url("player-ocean.webp") center/cover no-repeat}
+ #svVinyl .vin-print:is([data-print=album],[data-print=small]){background:var(--sleeve-image) center/cover no-repeat}
+
+ /* Preserve the original time orbit, touch surface and portrait/landscape fit. */
+ #orbCluster .s30-ocean[data-prints]{background:none!important}
+ #orbCluster .vin-landscape{position:absolute;display:block;inset:0;z-index:0}
+ #orbCluster .s30-ocean[data-prints]>svg{position:relative;z-index:1}
+ #orbCluster .s30-ocean[data-prints]>.s30-ocean-orbit{z-index:2}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-favorite svg{
+  color:#fffefa!important;stroke:currentColor!important;filter:drop-shadow(0 1px 2px #001c23a6);
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-favorite[aria-pressed=true] svg{
+  color:#ffdc91!important;fill:currentColor!important;
+ }
+ #orbCluster .vin-landscape .vin-print:not([data-print=ocean]){
+  inset:10.91% 0 auto;aspect-ratio:1;
+  --fade:linear-gradient(transparent,#000 15%,#000 82%,transparent);
+  -webkit-mask-image:var(--fade);mask-image:var(--fade);
+ }
+ #orbCluster .vin-landscape .vin-print:is([data-print=small],[data-print=album])::after,
+ #orbCluster .vin-landscape .vin-print[data-print=small]::before{
+  content:"";position:absolute;left:49.02%;top:50%;transform:translate(-50%,-50%);aspect-ratio:1;
+ }
+ #orbCluster .vin-landscape .vin-print:is([data-print=small],[data-print=album])::after{
+  width:56%;background:var(--sleeve-image) center/cover no-repeat;border-radius:8%;
+  box-shadow:0 10px 24px #001c23a6,inset 0 0 0 1px #ffffff61;
+ }
+ #orbCluster .vin-landscape .vin-print[data-print=small]::before{width:75%}
+ #orbCluster .vin-landscape .vin-print[data-print=small]::after{width:min(42%,160px)}
+ @media(prefers-reduced-motion:reduce){
+  #svVinyl .vin-record,#svVinyl .vin-record::before,:is(#svVinyl,#orbCluster) .vin-print{
+   transition:none!important;animation:none!important;
+  }
+ }
+}
