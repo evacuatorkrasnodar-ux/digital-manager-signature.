@@ -856,8 +856,10 @@ function svAgendaSunset(iso,showToggle=false){
  const landscape=element('div','sv-sunset-landscape');
  landscape.setAttribute('aria-hidden','true');
  // CSS picks an aligned set of backgrounds from the active SEYVEO theme.
+ const moon=element('div','sv-sunset-night');
+ moon.append(element('div','sv-sunset-night-glow'));
  landscape.append(element('div','sv-sunset-art'),element('div','sv-sunset-blue'),element('div','sv-sunset-warm'),
-  element('div','sv-sunset-twilight'),element('div','sv-sunset-night'));
+  element('div','sv-sunset-twilight'),moon);
  stage.prepend(landscape);
  const input=element('input','sv-sunset-switch');
  input.type='range';input.min='0';input.max='1439';input.step='1';
@@ -867,6 +869,7 @@ function svAgendaSunset(iso,showToggle=false){
  label.setAttribute('aria-hidden','true');
  const shell=list.closest?.('#svWorkShell');
  let sun=svSkySun(iso),manual=false,frame=0,lastPaint=-1,night=null;
+ let direct=false,follow=95;
  let twilight=svCalendarTwilightMinutes(iso,window.SAYVI_WEATHER?.getLocation?.()?.latitude);
  const now=new Date();
  let preview=Boolean(shell&&svCalendarPreviewHour?.iso===iso),lightOnlyActual=!preview;
@@ -875,7 +878,7 @@ function svAgendaSunset(iso,showToggle=false){
   const minutes=Math.round(current);
   const phase=svSkyLight(current,sun);
   const light=svCalendarLightForMinute(minutes,sun,twilight);
-  // One discrete page palette. Only the landscape crossfades.
+  // Choose only one day/night boundary. CSS blends the two surfaces briefly.
   if(preview&&shell){
    svCalendarPreviewHour={iso,minutes};
    svAgendaApplyCalendarLight(shell,light);
@@ -889,13 +892,14 @@ function svAgendaSunset(iso,showToggle=false){
    night=next;
    scene.style.setProperty('--sky-night',night.toFixed(4));
   }
-  if(lastPaint===minutes&&!settling&&elapsed)return false;
+  // Sub-minute values still move the pearl along the actual curve.
+  bead.setAttribute('transform',svSkyPearl(current));
+  if(lastPaint===minutes&&!settling&&elapsed&&current!==target)return false;
   lastPaint=minutes;
   for(const key of ['twilight','warm','blue','afterglow'])scene.style.setProperty('--sky-'+key,phase[key].toFixed(3));
-  bead.setAttribute('transform',svSkyPearl(minutes));
   const time=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
   label.textContent=time+' · '+word;
-  input.value=String(minutes);
+  if(!direct||current===target)input.value=String(minutes);
   input.setAttribute('aria-valuetext',word+', '+time);
   return settling;
  };
@@ -906,20 +910,34 @@ function svAgendaSunset(iso,showToggle=false){
   if(!scene.isConnected)return;
   const elapsed=svSkyClamp(stamp-lastFrame,1,80);
   lastFrame=stamp;
-  current+=(target-current)*(1-Math.exp(-elapsed/52));
+  current+=(target-current)*(1-Math.exp(-elapsed/follow));
   if(Math.abs(target-current)<.45)current=target;
   const settling=paint(elapsed);
   if(current!==target||settling)frame=requestAnimationFrame(step);
+  else direct=false;
  }
  function stop(){
   if(frame)cancelAnimationFrame(frame);
   frame=0;target=current;
  }
- input.addEventListener('pointerdown',()=>{manual=true;stop()});
+ function moveTo(minutes,tau=95,instant=false,fromDial=false){
+  const next=svSkyClamp(minutes,0,1439);
+  if(!Number.isFinite(next))return;
+  follow=tau;direct=fromDial;
+  if(instant||reduced.matches){
+   stop();current=target=next;paint();direct=false;return;
+  }
+  target=next;
+  // Retarget the current animation instead of restarting it on every
+  // wheel tick or dragged pixel. The bead travels from where it is.
+  if(!frame){lastFrame=performance.now();frame=requestAnimationFrame(step);}
+ }
+ input.addEventListener('pointerdown',()=>{manual=true;});
  for(const type of ['pointerup','pointercancel','lostpointercapture','blur'])
-  input.addEventListener(type,()=>{manual=false});
+  input.addEventListener(type,()=>{manual=false;});
  input.addEventListener('input',()=>{
-  preview=Boolean(shell);lightOnlyActual=false;stop();current=target=svSkyClamp(Number(input.value),0,1439);paint();
+  preview=Boolean(shell);lightOnlyActual=false;
+  moveTo(Number(input.value),manual?56:93,false,true);
  });
  stage.append(input);scene.append(stage,label);
  if(showToggle)scene.append(svAgendaSampleToggle());
@@ -927,9 +945,7 @@ function svAgendaSunset(iso,showToggle=false){
  svSkyControllers.set(scene,{
   clock(minutes){
    if(preview||manual||!lightOnlyActual||minutes===Math.round(current))return;
-   target=minutes;
-   if(reduced.matches){current=minutes;paint();return;}
-   if(!frame){lastFrame=performance.now();frame=requestAnimationFrame(step);}
+   moveTo(minutes,85);
   },
   weather(){
    sun=svSkySun(iso);twilight=svCalendarTwilightMinutes(iso,window.SAYVI_WEATHER?.getLocation?.()?.latitude);
@@ -941,9 +957,7 @@ function svAgendaSunset(iso,showToggle=false){
    // Layout measurement on entry must not preview the first (possibly
    // midnight) appointment before the person actually scrolls the list.
    if(shell&&lightOnlyActual)return;
-   if(instant||reduced.matches){stop();current=target=minutes;paint();return}
-   target=minutes;
-   if(!frame){lastFrame=performance.now();frame=requestAnimationFrame(step)}
+   moveTo(minutes,95,instant&&!preview&&!fromScroll);
   }
  });
  return scene;

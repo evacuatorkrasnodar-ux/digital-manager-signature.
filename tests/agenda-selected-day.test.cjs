@@ -188,27 +188,38 @@ test('the pearl tracks the quadratic arc and lighting stays continuous across ev
   prev=phase;
  }
 });
-test('kinetic scrolling coalesces frames, direct input cancels them, and vertical scrolling resumes',()=>{
+test('scrolling and the dial retarget one animation; the pearl crosses the arc without a jump',()=>{
  const s=sky(false);
+ const points=[];
+ const x=()=>+s.bead.transform.match(/translate\(([-.0-9]+)/)[1];
+ let stamp=0;
+ const step=()=>{
+  const [id,cb]=s.frames.entries().next().value;s.frames.delete(id);cb(stamp+=16);
+  points.push(x());
+ };
  s.timeline.children=[slot(0,50,330),slot(200,50,1410)];
  s.svAgendaSkyAtScroll();
  s.list.scrollTop=500;s.svAgendaSkyAtScroll();
  s.list.scrollTop=1000;s.svAgendaSkyAtScroll();
  assert.equal(s.frames.size,1);
- for(let stamp=16;s.frames.size&&stamp<=640;stamp+=16){
-  const [id,cb]=s.frames.entries().next().value;s.frames.delete(id);cb(stamp);
- }
+ while(s.frames.size&&stamp<=1200)step();
  assert.equal(s.frames.size,0);assert.equal(s.range.value,'1410');
- s.list.scrollTop=300;s.svAgendaSkyAtScroll();
+ assert.ok(points.length>10&&points.every((p,i)=>!i||p>=points[i-1]));
+ const end=x();
  s.range.listeners.pointerdown();
- assert.equal(s.frames.size,0);
  s.range.value='720';s.range.listeners.input();
- assert.equal(s.label.textContent,'12:00 · День');
+ assert.equal(x(),end);
+ assert.equal(s.frames.size,1);
+ step();
+ assert.ok(x()<end&&x()>320);
+ assert.equal(s.range.value,'720');
  s.range.listeners.pointerup();
+ while(s.frames.size&&stamp<=2500)step();
+ assert.equal(s.label.textContent,'12:00 · День');
+ assert.ok(Math.abs(x()-320.12)<.02);
  s.list.scrollTop=0;s.svAgendaSkyAtScroll();
  assert.equal(s.frames.size,1);
 });
-
 test('the moon rises only after the sun has disappeared, including in summer and winter',()=>{
  const s=sky();
  for(const date of [sampleDay,'2026-06-21']){
