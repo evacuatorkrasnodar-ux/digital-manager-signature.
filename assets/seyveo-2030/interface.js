@@ -173,7 +173,7 @@
   return !!lastWrittenRelief&&lastWrittenRelief.key===key&&
    Math.abs(lastWrittenRelief.at-at)<reliefHandoffMs;
  }
- const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-cover"></span>');
+ const art=make(cluster,'span','s30-art','<i class="s30-day"><span class="s30-city-light"></span></i><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-cover"></span>');
  art.setAttribute('aria-hidden','true');
  const songCover=art.querySelector('.s30-song-cover'),approvedCover=$('sayviMusicArtwork');
  function syncSongCover(){

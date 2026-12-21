@@ -110,7 +110,7 @@ html.s30-home .s30-top .s30-weather{display:flex!important;align-items:center!im
 .s30-art .s30-song{background-image:url('sound.webp');background-position:100% 30%;
  -webkit-mask-image:radial-gradient(ellipse 49% 53% at center,black 63%,transparent 99%);
  mask-image:radial-gradient(ellipse 49% 53% at center,black 63%,transparent 99%)}
-[data-s30-scene=night] .s30-art .s30-night,[data-s30-scene=day] .s30-art .s30-day,
+html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-art .s30-day,
 [data-s30-scene=hello] .s30-art .s30-hello,
 [data-s30-scene=song] .s30-art .s30-song{opacity:1}
 .s30-home .s30-art::after{content:'';position:absolute;inset:7% 10%;border-radius:50%;background:radial-gradient(ellipse at 31% 32%,#e0fff690,transparent 25%);mix-blend-mode:screen;animation:s30-light 7s ease-in-out infinite;pointer-events:none}
@@ -741,7 +741,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   --s30-composition-drop:clamp(0px,calc(var(--room30)*.12 - var(--size30) - 18px),30px);
  }
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #homePage{
-  --s30-relief-y:calc(var(--s30-composition-drop) + var(--s30-city-headroom,0px));
+  --s30-relief-y:var(--s30-composition-drop);
  }
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #homePage::before{
   background-position:center var(--s30-relief-y)!important;
@@ -1057,18 +1057,34 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   z-index:4;pointer-events:none;
  }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-top button{pointer-events:auto!important}
- /* The daylight sprite includes a printed backdrop. The night asset has
-    its own alpha edge and reflected light, so it needs neither day mask. */
+ /* One silhouette and city composition for both weather modes.
+    Re-light the existing city atlas inside its opening, never the shell. */
  .s30-art .s30-day{
   -webkit-mask:url("city-sphere-day-mask.svg") center/100% 100% no-repeat;
   mask:url("city-sphere-day-mask.svg") center/100% 100% no-repeat;
   translate:-.10% 2.67%;
  }
- .s30-art .s30-night{
-  /* Center the visible disc, excluding the transparent image margins. */
-  inset:.76% auto auto 8.27%;width:84.6%;height:99.36%;
-  background:url("city-night-winter.webp?v=1") center/100% 100% no-repeat;
-  -webkit-mask:none;mask:none;
+ .s30-art .s30-city-light{
+  position:absolute;inset:0;pointer-events:none;opacity:0;
+  -webkit-mask:url("city-interior-light-mask.svg") center/100% 100% no-repeat;
+  mask:url("city-interior-light-mask.svg") center/100% 100% no-repeat;
+  transition:opacity .48s ease;
+ }
+ html.s30-home[data-s30-scene=night] .s30-art .s30-city-light{opacity:1}
+ .s30-art .s30-city-light::before,.s30-art .s30-city-light::after{
+  content:"";position:absolute;inset:0;
+ }
+ .s30-art .s30-city-light::before{
+  background:url("city.webp") 0 31.7%/300% auto no-repeat;
+  filter:brightness(.46) saturate(.70) contrast(1.08);
+ }
+ .s30-art .s30-city-light::after{
+  background:
+   url("city-interior-lanterns.svg") center/100% 100% no-repeat,
+   linear-gradient(165deg,#0632504f 17%,#0d38567d 47%,#10486061 75%,#11454e4d 93%);
+ }
+ @media(prefers-reduced-motion:reduce){
+  .s30-art .s30-city-light{transition:none}
  }
  /* Register the actual Home porcelain pass with the 512 × 450 city atlas.
     Its softbox reflection stays on the upper petal, clear of the skyline. */

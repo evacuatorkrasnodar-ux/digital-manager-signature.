@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="450" viewBox="0 0 512 450" preserveAspectRatio="none">
+ <defs>
+  <filter id="soft-edge"><feGaussianBlur stdDeviation="1.5"/></filter>
+ </defs>
+ <!-- Same 512 × 450 coordinates as the existing daytime city artwork.
+      The outer porcelain, rim and contact edge never change. -->
+ <path fill="white" filter="url(#soft-edge)"
+  d="M92 168
+     C91 138 107 97 143 70 C157 59 176 50 190 44
+     C180 61 182 74 197 84 C230 105 273 111 315 123
+     C371 139 425 161 442 200
+     C448 223 442 253 433 278 C419 320 391 347 360 368
+     C330 389 294 404 264 407
+     C279 400 294 380 295 363 C295 340 270 323 235 310
+     C190 295 143 280 112 251 C86 228 73 202 82 180 Z"/>
+</svg>
