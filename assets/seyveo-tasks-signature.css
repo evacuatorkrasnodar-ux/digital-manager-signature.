@@ -585,3 +585,32 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 @media (forced-colors:active){
  #svWorkShell[data-signature-agenda="true"] > #svAgendaFlatDock{--agenda-dock-face:Canvas!important}
 }
+
+/* Only the Calendar agenda needs a full-width canvas. Keep one set of
+   readable content gutters instead of stacking the base app and date padding. */
+html:root.sv-agenda-scroll-active body > .app:has(> #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])){
+ inline-size:100%!important;max-inline-size:none!important;max-width:none!important;
+ padding-inline:0!important;margin-inline:0!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]){
+ --sv-calendar-edge:clamp(12px,3.8vw,20px);
+ --sv-calendar-center:max(0px,calc((100% - 840px) / 2));
+ --sv-calendar-left:max(var(--sv-calendar-edge),var(--sv-calendar-center),env(safe-area-inset-left,0px));
+ --sv-calendar-right:max(var(--sv-calendar-edge),var(--sv-calendar-center),env(safe-area-inset-right,0px));
+}
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #tasksPage #svTasksDateNav,
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #tasksPage #personalTaskList .sv-agenda-day-group{
+ padding-left:var(--sv-calendar-left)!important;padding-right:var(--sv-calendar-right)!important;
+}
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+ padding-left:var(--sv-calendar-left);padding-right:var(--sv-calendar-right);
+}
+@media(min-width:700px){
+ html:root.sv-agenda-scroll-active body > .app:has(> #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])){
+  padding-block-start:env(safe-area-inset-top,0px)!important;
+ }
+ #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > seyveo-work-head{
+  --work-left:var(--sv-calendar-left);--work-right:var(--sv-calendar-right);
+ }
+}
