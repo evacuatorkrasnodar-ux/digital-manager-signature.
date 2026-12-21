@@ -750,12 +750,18 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   -webkit-mask-image:var(--s30-relief-fade);
   mask-image:var(--s30-relief-fade);
  }
- /* Share the light weather base, with only a local mint reflection
-    below the assistant. Preserve the relief and glint registration. */
+ /* Use the same warm pearl as My Music for the assistant's light Home.
+    Weather and the song scene keep their existing washes. */
+ html.s30-home[data-s30-scene=hello]:not([data-theme=dark]){
+  --s30-home-pearl:
+   linear-gradient(#f7f2efaa,#f7f2efaa),
+   linear-gradient(147deg,#f5edeb,#fdf9f7 47%,#efe8e4);
+  --wash30:var(--s30-home-pearl);
+ }
  html.s30-home[data-s30-scene=hello] #homePage{
   --wash30:
    radial-gradient(ellipse min(34vw,260px) 9% at 50% 55%,#c9ece294 0%,#daf3eb52 48%,transparent 100%),
-   var(--s30-light-wash);
+   var(--s30-home-pearl,var(--s30-light-wash));
   --silk-opacity:.52;
  }
  /* A short reflection masked to the original relief, below all content. */
