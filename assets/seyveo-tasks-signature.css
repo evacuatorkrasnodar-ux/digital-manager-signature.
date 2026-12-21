@@ -555,7 +555,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
  position:absolute;inset:auto 0 0;z-index:10;
  min-height:var(--sv-calendar-dock);
- box-shadow:inset 0 1px 0 #ffffff45,0 -6px 20px #4c483508;
+ box-shadow:none;
 }
 @layer city2030 {
  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #tasksPage #personalTaskList.personal-tasks-list{
@@ -567,12 +567,12 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  @media (forced-colors:none){
   html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
-   --sv-frost-filter:blur(19px) saturate(128%);
-   --sv-frost-dock:rgba(251,249,245,.58);
+   /* Match the task editor’s glass; only Calendar’s tint stays distinct. */
+   --sv-frost-dock:rgba(251,249,245,var(--sv-frost-dock-alpha,1));
    --sv-frost-line:rgba(115,106,82,.16);
   }
   html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
-   --sv-frost-dock:rgba(12,38,38,.68);
+   --sv-frost-dock:rgba(12,38,38,var(--sv-frost-dock-alpha,1));
    --sv-frost-line:rgba(229,255,246,.18);
   }
  }

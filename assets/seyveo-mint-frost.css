@@ -18,13 +18,15 @@
  @media (prefers-reduced-transparency:no-preference){
   :root{
    --sv-frost-header:rgba(237,245,242,.70);
-   --sv-frost-dock:rgba(230,241,237,.64);
+   --sv-frost-dock-alpha:.64;
+   --sv-frost-dock:rgba(230,241,237,var(--sv-frost-dock-alpha));
    --sv-frost-menu:rgba(237,245,242,.77);
    --sv-frost-filter:blur(16px) saturate(108%);
   }
   :root[data-theme="dark"]{
    --sv-frost-header:rgba(20,47,45,.76);
-   --sv-frost-dock:rgba(11,55,55,.73);
+   --sv-frost-dock-alpha:.73;
+   --sv-frost-dock:rgba(11,55,55,var(--sv-frost-dock-alpha));
    --sv-frost-menu:rgba(23,58,54,.82);
   }
  }
