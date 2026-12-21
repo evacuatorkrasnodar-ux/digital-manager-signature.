@@ -208,3 +208,35 @@ test('kinetic scrolling coalesces frames, direct input cancels them, and vertica
  s.list.scrollTop=0;s.svAgendaSkyAtScroll();
  assert.equal(s.frames.size,1);
 });
+
+test('the moon rises only after the sun has disappeared, including in summer and winter',()=>{
+ const s=sky();
+ for(const date of [sampleDay,'2026-06-21']){
+  const sun=s.svSkySun(date);
+  assert.equal(s.svSkyLight(0,sun).night,1);
+  assert.equal(s.svSkyLight(720,sun).twilight,0);
+  assert.equal(s.svSkyLight(sun.set+28,sun).twilight,1);
+  assert.equal(s.svSkyLight(sun.set+28,sun).night,0);
+  let prev=s.svSkyLight(0,sun).twilight;
+  for(let i=0;i<1440;i++){
+   const {twilight,night}=s.svSkyLight(i,sun);
+   assert.ok(night===0||twilight===1);
+   assert.ok(twilight>=0&&twilight<=1&&Math.abs(twilight-prev)<.036);
+   prev=twilight;
+  }
+ }
+});
+test('a short month viewport releases the full-width scene and restoring height pins it again',()=>{
+ const s=sky();
+ s.timeline.children=[slot(0,40,330),slot(150,60,780),slot(270,40,1410)];
+ s.list.ownerDocument={getElementById:()=>({offsetHeight:92})};
+ s.list.clientHeight=290;
+ s.svAgendaSkyAtScroll();
+ assert.equal(s.scene.dataset.skyUnpinned,'true');
+ assert.equal(s.list.style['--sv-calendar-sticky'],'4px');
+ s.list.clientHeight=460;
+ s.svAgendaSkyAtScroll();
+ assert.equal(s.scene.dataset.skyUnpinned,undefined);
+ assert.equal(s.list.style['--sv-calendar-sticky'],'150px');
+ assert.equal(s.scene.offsetHeight,144);
+});

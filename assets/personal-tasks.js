@@ -685,8 +685,10 @@ function svSkySun(iso){
 function svSkyLight(minutes,sun){
  const {rise,set}=sun;
  const ease=(a,b)=>{const x=svSkyClamp((minutes-a)/(b-a));return x*x*(3-2*x)};
- const morning=ease(rise-90,rise+20);
- const dusk=ease(set-14,set+100);
+ // Separate dawn/dusk from the moon so the discs never overlap.
+ const twilight=Math.max(1-ease(rise-28,rise+14),ease(set-14,set+28));
+ const morning=ease(rise-96,rise-28);
+ const dusk=ease(set+28,set+96);
  const night=1-morning*(1-dusk);
  const warm=Math.max(ease(rise-60,rise+5)*(1-ease(rise+12,rise+100))*.58,
   ease(set-120,set)*(1-ease(set+15,set+90)));
@@ -694,7 +696,7 @@ function svSkyLight(minutes,sun){
  const label=minutes<rise-60||minutes>=set+105?'Ночь':
   minutes<rise+35?'Рассвет':minutes<Math.min(660,(rise+set)/2)?'Утро':
   minutes<set-55?'День':minutes<set+30?'Закат':'Вечер';
- return {night,warm,blue,label};
+ return {night,twilight,warm,blue,label};
 }
 // Interpolate between measured row centres. Untimed rows take up space,
 // but never introduce a fictitious midnight into the schedule.
@@ -721,7 +723,13 @@ function svAgendaSkyAtScroll(force=false){
  const key=[list.clientWidth,list.clientHeight,timeline.offsetHeight,travel].join('/');
  const measure=force||controller.key!==key;
  if(measure){
-  const sticky=scene.parentElement.dataset.agendaOverflow?scene.offsetHeight+6:4;
+  // If the month or a short landscape viewport leaves less than a row,
+  // let the full panorama scroll away so no appointment is obscured.
+  const dock=list.ownerDocument?.getElementById('svAgendaFlatDock')?.offsetHeight||58;
+  const fits=list.clientHeight>=scene.offsetHeight+dock+64;
+  if(fits)delete scene.dataset.skyUnpinned;
+  else scene.dataset.skyUnpinned='true';
+  const sticky=scene.parentElement.dataset.agendaOverflow&&fits?scene.offsetHeight+6:4;
   list.style.setProperty('--sv-calendar-sticky',sticky+'px');
   const visible=Array.from(timeline.children).filter(row=>!row.hidden);
   const center=row=>row.offsetTop+row.offsetHeight/2;
@@ -750,10 +758,11 @@ function svAgendaSunset(iso,showToggle=false){
  <svg class="sv-sunset-dial" viewBox="0 0 640 260" aria-hidden="true" focusable="false">
   <defs>
    <linearGradient id="sv-sunset-gold" x1="0" x2="1" y1="0" y2="0">
-    <stop stop-color="#aa7d3b"/><stop offset=".18" stop-color="#cd9347"/>
-    <stop offset=".31" stop-color="#fff3cd"/><stop offset=".42" stop-color="#c59a53"/>
-    <stop offset=".67" stop-color="#a57638"/><stop offset=".82" stop-color="#edc578"/>
-    <stop offset="1" stop-color="#ad7c38"/>
+    <stop stop-color="#ae772e"/><stop offset=".14" stop-color="#e1ae55"/>
+    <stop offset=".21" stop-color="#fff5c3"/><stop offset=".29" stop-color="#cf9a43"/>
+    <stop offset=".53" stop-color="#b77e29"/><stop offset=".70" stop-color="#f0c46d"/>
+    <stop offset=".81" stop-color="#ffeeb2"/><stop offset=".93" stop-color="#c88a34"/>
+    <stop offset="1" stop-color="#ab7123"/>
    </linearGradient>
    <radialGradient id="sv-sunset-porcelain" cx=".35" cy=".24" r=".8">
     <stop stop-color="#fff"/><stop offset=".23" stop-color="#fffdf8"/>
@@ -765,13 +774,16 @@ function svAgendaSunset(iso,showToggle=false){
     <stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#ffeac3" stop-opacity="0"/>
    </radialGradient>
   </defs>
-  <path d="M150 106 Q320 -8 490 106" fill="none" stroke="#996425" opacity=".18" stroke-width="3.6"/>
-  <path d="M150 106 Q320 -8 490 106" fill="none" stroke="url(#sv-sunset-gold) #c69851" stroke-width="2.05" stroke-linecap="round"/>
+  <g fill="none" stroke-linecap="round">
+   <path d="M150 106 Q320 -8 490 106" stroke="#995812" opacity=".29" stroke-width="3.3"/>
+   <path d="M150 106 Q320 -8 490 106" stroke="url(#sv-sunset-gold) #d7a94f" stroke-width="2.35"/>
+   <path class="sv-sunset-moon-gold" d="M150 106 Q320 -8 490 106" stroke="#ffdb83" stroke-width="1.25"/>
+   <path d="M150 106 Q320 -8 490 106" transform="translate(0 -.85)" stroke="#fff1ba" stroke-width=".58"/>
+  </g>
   <g class="sv-sunset-bead">
-   <circle r="29" fill="url(#sv-pearl-light)"/>
-   <circle r="19.8" fill="url(#sv-sunset-porcelain)" stroke="#fffaee" stroke-width="1"/>
-   <ellipse cx="-4.8" cy="-9.3" rx="6.9" ry="3.6" fill="white" opacity=".95" transform="rotate(-16 -4.8 -9.3)"/>
-   <ellipse cx="4" cy="12" rx="7.5" ry="2.1" fill="#ffefc6" opacity=".72" transform="rotate(-12 4 12)"/>
+   <circle r="33" fill="url(#sv-pearl-light)"/>
+   <circle r="20" fill="url(#sv-sunset-porcelain)"/>
+   <image href="assets/seyveo-2030/calendar-pearl.webp?v=1" x="-25.5" y="-26" width="52" height="52"/>
   </g>
  </svg>`;
  const bead=stage.querySelector('.sv-sunset-bead');
@@ -780,7 +792,8 @@ function svAgendaSunset(iso,showToggle=false){
  const art=element('img','sv-sunset-art');
  art.alt='';art.decoding='async';art.draggable=false;
  art.src='assets/seyveo-2030/calendar-horizon-glass.webp?v=2';
- landscape.append(art,element('div','sv-sunset-blue'),element('div','sv-sunset-warm'),element('div','sv-sunset-night'));
+ landscape.append(art,element('div','sv-sunset-blue'),element('div','sv-sunset-warm'),
+  element('div','sv-sunset-twilight'),element('div','sv-sunset-night'));
  stage.prepend(landscape);
  const input=element('input','sv-sunset-switch');
  input.type='range';input.min='0';input.max='1439';input.step='1';
@@ -796,7 +809,7 @@ function svAgendaSunset(iso,showToggle=false){
   if(lastPaint===minutes)return;
   lastPaint=minutes;
   const phase=svSkyLight(minutes,sun);
-  for(const key of ['night','warm','blue'])scene.style.setProperty('--sky-'+key,phase[key].toFixed(3));
+  for(const key of ['night','twilight','warm','blue'])scene.style.setProperty('--sky-'+key,phase[key].toFixed(3));
   bead.setAttribute('transform',svSkyPearl(minutes));
   const time=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
   label.textContent=time+' · '+phase.label;

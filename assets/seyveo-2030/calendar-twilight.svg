@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="588" viewBox="0 0 1440 588" preserveAspectRatio="none">
+ <!-- The sky ends on the rear ridge of the two glass panoramas. This
+      intermediate light hides the solar disc before the moon appears. -->
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#193356"/>
+   <stop offset=".37" stop-color="#53689b"/>
+   <stop offset=".67" stop-color="#ce8c93"/>
+   <stop offset=".88" stop-color="#ffbf81"/>
+   <stop offset="1" stop-color="#ffe2a2"/>
+  </linearGradient>
+  <radialGradient id="lastLight" cx=".49" cy="1" r=".55" gradientTransform="translate(0 -.52) scale(1 1.52)">
+   <stop stop-color="#fff5c3"/>
+   <stop offset=".27" stop-color="#ffb365" stop-opacity=".7"/>
+   <stop offset=".69" stop-color="#fd989d" stop-opacity=".14"/>
+   <stop offset="1" stop-color="#ed949f" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="lake" x2="0" y2="1">
+   <stop stop-color="#112e55" stop-opacity=".64"/>
+   <stop offset=".53" stop-color="#083256" stop-opacity=".54"/>
+   <stop offset=".68" stop-color="#075060" stop-opacity=".27"/>
+   <stop offset=".8" stop-color="#12315b" stop-opacity=".52"/>
+   <stop offset="1" stop-color="#0b2848" stop-opacity=".81"/>
+  </linearGradient>
+  <radialGradient id="ripple">
+   <stop stop-color="#ffebbc" stop-opacity=".86"/>
+   <stop offset="1" stop-color="#ff974e" stop-opacity="0"/>
+  </radialGradient>
+  <path id="ridge" d="M0 0H1440V230C1320 186 1239 197 1140 231C993 276 833 324 718 345C597 329 382 224 246 228C157 228 77 259 0 292Z"/>
+ </defs>
+ <path fill="url(#lake)" d="M0 0H1440V588H0Z"/>
+ <use href="#ridge" fill="url(#sky)"/>
+ <use href="#ridge" fill="url(#lastLight)"/>
+ <ellipse cx="706" cy="410" rx="360" ry="43" fill="url(#ripple)"/>
+ <ellipse cx="707" cy="449" rx="110" ry="80" fill="url(#ripple)"/>
+</svg>

@@ -379,40 +379,54 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
  color:var(--sv-agenda-muted)!important;padding:13px 0 16px!important;
  font-size:clamp(13px,3.4vw,16px)!important;
 }
-/* The photo, lighting and gold dial share the same fixed view box.
-   Only opacity and the position of the jewel change while scrolling. */
+/* Keep the dial, glass hills and moon in the same frame at all times.
+   Only the artwork extends through the text gutters on phones and tablets. */
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset{
- position:relative;width:100%;margin:2px auto 5px;
- --sv-sun-height:clamp(104px,19dvh,184px);
- padding-bottom:10px;
+ position:relative;width:100%;margin:0 auto 5px;padding-bottom:19px;
 }
 .sv-sunset-stage{
- position:relative;isolation:isolate;width:min(100%,520px,calc(var(--sv-sun-height) * 2.45));
- aspect-ratio:640 / 260;margin:auto;
+ position:relative;isolation:isolate;width:100%;aspect-ratio:640 / 260;
+ margin:0 auto;user-select:none;-webkit-user-select:none;
+}
+@media (max-width:879px){
+ #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #personalTaskList [data-agenda-layout="pearl"] .sv-sunset-stage{
+  width:calc(100% + var(--sv-calendar-left) + var(--sv-calendar-right));
+  max-width:none;
+  margin-left:calc(0px - var(--sv-calendar-left));
+  margin-right:calc(0px - var(--sv-calendar-right));
+ }
 }
 .sv-sunset-landscape{
- position:absolute;inset:0;z-index:-1;pointer-events:none;
- --sky-fade:radial-gradient(ellipse 52% 52% at center,#000 52%,rgba(0,0,0,.94) 70%,transparent 100%);
+ position:absolute;inset:0;pointer-events:none;overflow:hidden;
+ /* Paper meets the sky and the water vertically. No vignette on the sides. */
+ --sky-fade:linear-gradient(to bottom,transparent,#0003 4%,#000c 12%,#000 20%,#000 80%,#000e 85%,#0003 96%,transparent);
  -webkit-mask-image:var(--sky-fade);mask-image:var(--sky-fade);
 }
 .sv-sunset-landscape > *{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:fill}
 .sv-sunset-blue{
- background:linear-gradient(#9fccedb8,#cbeef15e 39%,transparent 65%),
-  radial-gradient(ellipse 22% 28% at 49% 53%,#fffef8b8,transparent);
+ background:linear-gradient(#aedaf580,#d8f6f638 36%,transparent 61%),
+  radial-gradient(ellipse 22% 28% at 49% 53%,#fffef885,transparent);
  opacity:var(--sky-blue,0);
 }
 .sv-sunset-warm{
- background:linear-gradient(#c27b9dbf,#ffae748c 36%,#ffc65826 60%,#ffb88847 83%,transparent),
+ background:linear-gradient(#df9f9e99,#ffbd8159 36%,#ffc6581a 56%,#ffb88829 83%,transparent),
   radial-gradient(ellipse 33% 24% at 49% 60%,#fffcd679,transparent);
  opacity:var(--sky-warm,0);
 }
+.sv-sunset-twilight{
+ background:url("seyveo-2030/calendar-twilight.svg?v=1") center/100% 100% no-repeat;
+ opacity:var(--sky-twilight,0);
+}
 .sv-sunset-night{
- background:url("seyveo-2030/calendar-moonlight.svg?v=1") center/100% 100% no-repeat;
+ background:url("seyveo-2030/calendar-horizon-sapphire.webp?v=1") center/100% 100% no-repeat;
  opacity:var(--sky-night,0);
 }
-.sv-agenda-sunset .sv-sunset-dial{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
+.sv-agenda-sunset .sv-sunset-dial{
+ position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;pointer-events:none;
+}
+.sv-sunset-moon-gold{opacity:var(--sky-night,0)}
 .sv-agenda-sunset .sv-sunset-bead{
- filter:drop-shadow(0 1px 1.3px #87582045) drop-shadow(0 4px 3px #68421126);
+ filter:brightness(1.1) drop-shadow(0 1px 1.2px #71461e35) drop-shadow(0 5px 4px #78441040);
 }
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-sunset-switch{
  position:absolute;z-index:2;left:50%;top:29.81%;transform:translate(-50%,-50%);
@@ -420,17 +434,10 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
  border:0!important;box-shadow:none!important;background:transparent!important;
  appearance:none;-webkit-appearance:none;opacity:1;cursor:ew-resize;touch-action:pan-y;
 }
-#svWorkShell[data-signature-agenda="true"] #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child{
+#svWorkShell[data-signature-agenda="true"] #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child:not([data-sky-unpinned]){
  position:sticky;top:0;z-index:5;
- --sv-sun-height:clamp(76px,16.9dvh,166px);
  background:var(--sv-agenda-background);
  box-shadow:0 3px 4px var(--sv-agenda-background);
-}
-#svWorkShell[data-signature-agenda="true"] #svTasksDateNav[data-zoom="month"] ~ #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child{
- --sv-sun-height:clamp(52px,11dvh,104px);
-}
-@media (max-height:510px){
- #svWorkShell[data-signature-agenda="true"] #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child{--sv-sun-height:55px}
 }
 .sv-sunset-switch::-webkit-slider-runnable-track{background:transparent;height:44px;border:0}
 .sv-sunset-switch::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;background:transparent;border:0;box-shadow:none}
@@ -559,6 +566,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 }
 @layer city2030 {
  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #tasksPage #personalTaskList.personal-tasks-list{
+  padding-inline:0!important;
   padding-bottom:calc(var(--sv-calendar-dock) + 12px)!important;
   scroll-padding-bottom:calc(var(--sv-calendar-dock) + 12px)!important;
   scroll-padding-top:var(--sv-calendar-sticky,4px)!important;
