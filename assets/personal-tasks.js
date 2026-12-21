@@ -749,8 +749,11 @@ function svAgendaSyncCalendarLight(){
  if(!shell)return;
  const weather=window.SAYVI_WEATHER,station=weather?.getStationData?.(),place=weather?.getLocation?.();
  const zone=place?.name?.toLowerCase()==='краснодар'?'Europe/Moscow':'';
- const light=svCalendarLightAt(new Date(),station,zone,place?.latitude);
+ const now=new Date(),civil=svCalendarCivilTime(now,station?.timezone||zone);
+ const light=svCalendarLightForMinute(civil.minutes,svSkySun(civil.iso,station?.daily||null),svCalendarTwilightMinutes(civil.iso,place?.latitude));
  svAgendaApplyCalendarLight(shell,light);
+ const scene=list.querySelector('[data-agenda-date="'+civil.iso+'"] > .sv-agenda-sunset');
+ svSkyControllers.get(scene)?.clock(civil.minutes);
 }
 // Interpolate between measured row centres. Untimed rows take up space,
 // but never introduce a fictitious midnight into the schedule.
@@ -922,6 +925,12 @@ function svAgendaSunset(iso,showToggle=false){
  if(showToggle)scene.append(svAgendaSampleToggle());
  paint();
  svSkyControllers.set(scene,{
+  clock(minutes){
+   if(preview||manual||!lightOnlyActual||minutes===Math.round(current))return;
+   target=minutes;
+   if(reduced.matches){current=minutes;paint();return;}
+   if(!frame){lastFrame=performance.now();frame=requestAnimationFrame(step);}
+  },
   weather(){
    sun=svSkySun(iso);twilight=svCalendarTwilightMinutes(iso,window.SAYVI_WEATHER?.getLocation?.()?.latitude);
    lastPaint=-1;paint();
