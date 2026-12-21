@@ -1188,7 +1188,7 @@ function updateTime(){
 // The original file and its full-size player artwork remain untouched.
 const trackPreviewJobs=new WeakMap();
 let trackPreviewQueue=Promise.resolve();
-function makeTrackThumbnail(blob,sleeve=false){
+function makeTrackThumbnail(blob){
  return new Promise(resolve=>{
   if(!blob||!['image/jpeg','image/png'].includes(blob.type)||blob.size>1800000){resolve(null);return}
   const reader=new FileReader();
@@ -1197,51 +1197,21 @@ function makeTrackThumbnail(blob,sleeve=false){
    const value=reader.result;
    if(typeof value!=='string'||!/^data:image\/(?:png|jpeg);base64,/i.test(value)){resolve(null);return}
    const probe=new Image();
-   if(sleeve)probe.decoding='async';
    probe.onerror=()=>resolve(null);
    probe.onload=()=>{
     try{
      const side=Math.min(probe.naturalWidth,probe.naturalHeight);
      if(!side){resolve(null);return}
-     // Keep the original pixels on a sleeve. The 112px list preview has
-     // its own cache and must never be the source of a larger rendering.
-     if(sleeve&&Math.max(probe.naturalWidth,probe.naturalHeight)<=900){resolve(value);return}
-     const size=sleeve?Math.min(side,900):112;
-     const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+     const canvas=document.createElement('canvas');canvas.width=112;canvas.height=112;
      const ctx=canvas.getContext('2d');if(!ctx){resolve(null);return}
-     if(sleeve)ctx.imageSmoothingQuality='high';
-     ctx.drawImage(probe,(probe.naturalWidth-side)/2,(probe.naturalHeight-side)/2,side,side,0,0,size,size);
-     resolve(canvas.toDataURL('image/jpeg',sleeve ? .96 : .84));
+     ctx.drawImage(probe,(probe.naturalWidth-side)/2,(probe.naturalHeight-side)/2,side,side,0,0,112,112);
+     resolve(canvas.toDataURL('image/jpeg',.84));
     }catch{resolve(null)}
    };
    probe.src=value;
   };
   try{reader.readAsDataURL(blob)}catch{resolve(null)}
  });
-}
-// A read-only window onto manual navigation. Never regenerate shuffle order
-// or pick a random successor just to preview a sleeve.
-function sleeveWindow(){
- if(remoteDevice()||isRadio()||!tracks[index])return [];
- const order=shuffle?shuffleOrder:tracks,at=shuffle?shufflePosition:index;
- const current=tracks[index],chapters=chapterRows.length>1?chapterRows.length:1;
- const chapter=chapters>1?Math.max(0,chapterAt(audio.currentTime)):0;
- return [-1,0,1,2,3].map(offset=>{
-  if(!offset)return current;
-  if(chapters>1){
-   if(order.length===1||chapter+offset>=0&&chapter+offset<chapters)return current;
-   if(offset>0)offset-=chapters-1-chapter;
-  }
-  if(order.length<2||order[at]!==current)return null;
-  const pos=at+offset;
-  return shuffle?order[pos]||null:order[(pos+order.length)%order.length];
- });
-}
-async function sleeveCover(file){
- if(!file||file.radio||remoteDevice()||!sleeveWindow().includes(file))return null;
- const art=trackDescriptions.get(file)?.artwork||(await metadata?.readId3?.(file))?.artwork;
- if(!art||!sleeveWindow().includes(file))return null;
- return makeTrackThumbnail(art,true);
 }
 function prepareTrackPreview(trackIndex){
  const file=localTracks[Number(trackIndex)];
@@ -2440,7 +2410,6 @@ const localMusic={
  playRadio,resumeLocalMusic,replaySummary,replayPortrait,enrichReplayPortrait,discoveryTaste,sharedGenreTaste,genreTasteTags,removeRecentHistory,removeFavoriteFromList,removeLibraryTracks,
  understand,open,minimize:minimizeMusic,openQueue:showQueue,toggleQueue,closePanels:hidePanels,
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
- sleeveWindow,sleeveCover,
  // Read-only access to the selected local File for optional visual analysis.
  rhythmFile:()=>isRadio()?null:tracks[index]||null,
  diagnostics:()=>({title:index>=0?infoFor(tracks[index]).title:null,artist:index>=0?infoFor(tracks[index]).artist:null,mixPhase:mix?.phase||'idle',mixSkipReason,preload:nextPreload?nextPreload.deck.readyState>=3?'ready':'loading':mixPrep?mixPrep.buffer?'ready':'preparing':'idle',activeDecks:Number(!audio.paused&&!audio.ended)+Number(!!mix&&!mix.deck.paused&&!mix.deck.ended),radioRetry,radioFallback,beatMode:lastBeatMode,beatError:lastBeatError,harmony:lastHarmony,harmonyWindow:lastHarmonyWindow,counts:{...soundLabCounts},transitionTrace:transitionTrace.slice()}),

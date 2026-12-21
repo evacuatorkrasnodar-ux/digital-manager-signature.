@@ -53,7 +53,9 @@ function setup(){
   constructor(callback){this.callback=callback}
   observe(target){target.changed=this.callback}
  }
- vm.runInNewContext(src,{window,document,location,MutationObserver,performance:{now:()=>now},
+ class FileReader{readAsDataURL(blob){this.result=blob.data;this.onload()}}
+ class Image{set src(value){this.naturalWidth=this.naturalHeight=640;this.onload()}}
+ vm.runInNewContext(src,{window,document,location,MutationObserver,FileReader,Image,performance:{now:()=>now},
   setTimeout(callback,ms){timers.set(++id,{callback,at:now+ms});return id},
   clearTimeout(key){timers.delete(key)}
  });
@@ -253,9 +255,13 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 test('queue artwork travels with its own sleeve, missing art uses a local scene',async()=>{
  const s=carousel(),files=['z','a','b','c','d','e'].map(name=>({name}));
  const images={a:'data:image/png;base64,QQ==',b:'data:image/jpeg;base64,Qg==',z:'data:image/png;base64,Wg=='};
- s.player.sleeveWindow=()=>files.slice(s.state.trackId==='a'?0:1,s.state.trackId==='a'?5:6);
+ s.player.studioQueue=()=>files;
+ s.player.rhythmFile=()=>files.find(f=>f.name===s.state.trackId);
  const reads=[];
- s.player.sleeveCover=async file=>{reads.push(file);return images[file.name]};
+ s.window.SEYVEO_MUSIC_METADATA={readId3:async file=>{
+  reads.push(file);const data=images[file.name];
+  return {artwork:data&&{type:data.split(/[:;]/)[1],size:99,data}};
+ }};
  s.sync();await flush();
  const url=i=>s.current(s.jacket(i)).style.get('--sleeve-image');
  assert.equal(url(0),'url("'+images.a+'")');assert.equal(url(1),'url("'+images.b+'")');
@@ -272,47 +278,51 @@ test('queue artwork travels with its own sleeve, missing art uses a local scene'
 test('late artwork from a replaced queue is discarded, including on a rejected navigation',async()=>{
  const s=carousel(),old={},fresh={};
  let current=old,resolve;
- s.player.sleeveWindow=()=>[null,current,null,null,null];
- s.player.sleeveCover=file=>file===old?new Promise(r=>resolve=r):Promise.resolve('data:image/jpeg;base64,Qg==');
+ s.player.studioQueue=()=>[current];s.player.rhythmFile=()=>current;
+ const picture=data=>({artwork:{data,type:'image/jpeg',size:99}});
+ s.window.SEYVEO_MUSIC_METADATA={readId3:file=>file===old?new Promise(r=>resolve=r):Promise.resolve(picture('data:image/jpeg;base64,Qg=='))};
  s.sync();current=fresh;s.state.trackId='b';s.sync();
- resolve('data:image/jpeg;base64,QQ==');await flush();
+ resolve(picture('data:image/jpeg;base64,QQ=='));await flush();
  const front=s.slot(0);
  assert.equal(s.front().style.get('--sleeve-image'),'url("data:image/jpeg;base64,Qg==")');
  s.player.studioNavigate=()=>false;
  s.swipe(90);s.frame(450);assert.equal(front,s.slot(0));
  assert.equal(s.front().style.get('--sleeve-image'),'url("data:image/jpeg;base64,Qg==")');
 });
-const engine=read('assets/seyveo-music.js');
-function engineWindow(){
- const ctx={tracks:['a','b','c','d','e'],index:1,shuffle:false,shuffleOrder:['d','b','a','e','c'],shufflePosition:1,
-  remoteDevice:()=>null,isRadio:()=>false,chapterRows:[],audio:{currentTime:0},chapterAt:()=>1};
- vm.runInNewContext(engine.slice(engine.indexOf('function makeTrackThumbnail'),engine.indexOf('function prepareTrackPreview')),ctx);
- return ctx;
-}
-test('real queue window follows reordered music, shuffle, chapters and local-only limits',()=>{
- const e=engineWindow(),names=()=>Array.from(e.sleeveWindow());
+test('public Studio queue supplies ordered sleeves, shuffle and compilation chapters without transport changes',()=>{
+ const ctx={document:{getElementById:()=>({textContent:ctx.label})}};
+ vm.runInNewContext(src.slice(src.indexOf('function sleeveWindow('),src.indexOf('async function sleeveCover(')),ctx);
+ const state={source:'local-file',shuffle:false};
+ let order=['a','b','c','d','e'],current='b';
+ const player={studioQueue:()=>order,rhythmFile:()=>current};
+ const names=()=>Array.from(ctx.sleeveWindow(player,state));
  assert.deepEqual(names(),['a','b','c','d','e']);
- e.tracks=['a','b','d','e','c'];assert.deepEqual(names(),['a','b','d','e','c']);
- e.shuffle=true;assert.deepEqual(names(),['d','b','a','e','c']);
- e.chapterRows=[0,1,2];assert.deepEqual(names(),['b','b','b','a','e']);
- e.chapterRows=[];e.index=2;e.shufflePosition=0;
- assert.deepEqual(names(),[null,'d','b','a','e']);
- e.remoteDevice=()=>({});assert.deepEqual(names(),[]);
- e.remoteDevice=()=>null;e.isRadio=()=>true;assert.deepEqual(names(),[]);
+ order=['a','b','d','e','c'];assert.deepEqual(names(),['a','b','d','e','c']);
+ state.shuffle=true;order=['d','b','a','e','c'];assert.deepEqual(names(),['d','b','a','e','c']);
+ ctx.label='Сборник · 2 из 3';assert.deepEqual(names(),['b','b','b','a','e']);
+ ctx.label='';current='d';assert.deepEqual(names(),[null,'d','b','a','e']);
+ state.source='remote-pc';assert.deepEqual(names(),[]);
+ state.source='radio';assert.deepEqual(names(),[]);
 });
-test('original covers are retained up to 900px, larger ones use a high quality sample and list thumbnails remain 112px',async()=>{
- const e=engineWindow(),sizes=[];
+test('original covers are retained up to 900px and larger ones use a high quality sample',async()=>{
+ const sizes=[],file={};
  const value='data:image/png;base64,QQ==';
- let side=640;
- e.FileReader=class{readAsDataURL(){this.result=value;this.onload()}};
- e.Image=class{set src(url){this.naturalHeight=this.naturalWidth=side;this.onload()}};
- e.document={createElement:()=>({getContext:()=>({drawImage(){}}),toDataURL(type,q){sizes.push([this.width,this.height,q]);return 'scaled'}})};
- const artwork={type:'image/png',size:999};
- e.trackDescriptions=new Map([['b',{artwork}]]);
- assert.equal(await e.sleeveCover('b'),value);
- side=1600;assert.equal(await e.sleeveCover('b'),'scaled');
- await e.makeTrackThumbnail(artwork);
- assert.deepEqual(sizes,[[900,900,.96],[112,112,.84]]);
- assert.equal(await e.makeTrackThumbnail({type:'image/svg+xml',size:90},true),null);
- assert.equal(await e.makeTrackThumbnail({type:'image/jpeg',size:1800001},true),null);
+ let side=640,artwork={type:'image/png',size:999};
+ const ctx={files:[file],window:{SEYVEO_MUSIC_METADATA:{readId3:async()=>({artwork})}}};
+ ctx.FileReader=class{readAsDataURL(){this.result=value;this.onload()}};
+ ctx.Image=class{set src(url){this.naturalHeight=this.naturalWidth=side;this.onload()}};
+ ctx.document={createElement:()=>({getContext:()=>({drawImage(){}}),toDataURL(type,q){sizes.push([this.width,this.height,q]);return 'scaled'}})};
+ vm.runInNewContext(src.slice(src.indexOf('async function sleeveCover('),src.indexOf('const covers=')),ctx);
+ assert.equal(await ctx.sleeveCover(file),value);
+ side=1600;assert.equal(await ctx.sleeveCover(file),'scaled');
+ assert.deepEqual(sizes,[[900,900,.96]]);
+ artwork={type:'image/svg+xml',size:90};assert.equal(await ctx.sleeveCover(file),'');
+ artwork={type:'image/jpeg',size:1800001};assert.equal(await ctx.sleeveCover(file),'');
+});
+test('a player without the optional file accessors still shows the existing artwork and supports navigation',()=>{
+ const s=carousel();
+ assert.equal(s.player.rhythmFile,undefined);
+ s.full.style.backgroundImage='url("data:image/png;base64,QQ==")';s.full.changed();
+ assert.equal(s.front().dataset.print,'album');
+ s.swipe(-100);s.frame(500);assert.deepEqual(s.calls,[1]);
 });

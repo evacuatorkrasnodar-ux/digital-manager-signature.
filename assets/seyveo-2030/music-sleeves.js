@@ -56,17 +56,69 @@
  const browsing=()=>!document.hidden&&!page.hidden&&page.dataset.musicView==='home'&&location.hash==='#sayvi-music';
  const expanded=()=>!document.hidden&&root.classList.contains('s30-home')&&root.dataset.s30Scene==='song'&&root.hasAttribute('data-s30-ocean');
 
+ // Use the same public queue and file references as Studio. The player
+ // remains independently updatable, including installations with local edits.
+ function sleeveWindow(player,state){
+  if(state.source==='remote-pc'||state.source==='radio')return [];
+  const current=player?.rhythmFile?.();
+  if(!current||current.radio)return [];
+  const order=player.studioQueue?.()||[];
+  const at=order.indexOf(current);
+  const label=document.getElementById('sayviMusicArtist')?.textContent||'';
+  const parts=/^Сборник · (\d+) из (\d+)$/.exec(label);
+  const chapter=parts?Number(parts[1])-1:0,chapters=parts?Number(parts[2]):1;
+  return [-1,0,1,2,3].map(offset=>{
+   if(!offset)return current;
+   if(chapters>1){
+    if(order.length===1||chapter+offset>=0&&chapter+offset<chapters)return current;
+    if(offset>0)offset-=chapters-1-chapter;
+   }
+   if(order.length<2||at<0)return null;
+   const pos=at+offset;
+   return state.shuffle?order[pos]||null:order[(pos+order.length)%order.length];
+  });
+ }
+ async function sleeveCover(file){
+  const blob=(await window.SEYVEO_MUSIC_METADATA?.readId3?.(file))?.artwork;
+  if(!files.includes(file)||!blob||!['image/jpeg','image/png'].includes(blob.type)||blob.size>1800000)return '';
+  return new Promise(resolve=>{
+   const reader=new FileReader();
+   reader.onerror=reader.onabort=()=>resolve('');
+   reader.onload=()=>{
+    const value=reader.result;
+    if(!files.includes(file)||typeof value!=='string'||!/^data:image\/(?:png|jpeg);base64,/i.test(value)){resolve('');return}
+    const probe=new Image();
+    probe.decoding='async';
+    probe.onerror=()=>resolve('');
+    probe.onload=()=>{
+     const w=probe.naturalWidth,h=probe.naturalHeight,side=Math.min(w,h);
+     if(!side||!files.includes(file)){resolve('');return}
+     if(Math.max(w,h)<=900){resolve(value);return}
+     try{
+      const size=Math.min(side,900),canvas=document.createElement('canvas');
+      canvas.width=canvas.height=size;
+      const ctx=canvas.getContext('2d');
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(probe,(w-side)/2,(h-side)/2,side,side,0,0,size,size);
+      resolve(canvas.toDataURL('image/jpeg',.96));
+     }catch{resolve('')}
+    };
+    probe.src=value;
+   };
+   reader.readAsDataURL(blob);
+  });
+ }
  // Load one original at a time, only for the small visible queue window.
  // A slow decode from an old queue cannot repaint another file.
  const covers=new Map();
  let files=[],reading=false;
- function syncWindow(){
-  files=local?(music()?.sleeveWindow?.()||[]):[];
+ function syncWindow(player,state){
+  files=local?sleeveWindow(player,state):[];
   for(const file of covers.keys())if(!files.includes(file))covers.delete(file);
   warm();
  }
  async function warm(ready=false){
-  if(reading||drag||settling||!files.length||!music()?.sleeveCover)return;
+  if(reading||drag||settling||!files.length)return;
   const priority=browsing()?[1,2,0,3,4]:expanded()?[1]:[];
   const file=priority.map(i=>files[i]).find(f=>f&&!covers.has(f));
   if(!file)return;
@@ -77,13 +129,13 @@
   }
   let src='';
   try{
-   const value=await music().sleeveCover(file);
+   const value=await sleeveCover(file);
    if(value)src=safeImage('url("'+value+'")');
   }catch{}
   reading=false;
   if(files.includes(file)){
    covers.set(file,src);
-   if(src){paint();updateClock()}
+   if(src||file===files[1]){paint();updateClock()}
   }
   warm();
  }
@@ -140,7 +192,7 @@
   const offline=remote&&!s.connectedServices;
   canSkip=!!(hasTrack&&!offline&&track.canNavigate);
   playing=!!s.playing&&!offline;
-  syncWindow();paint();updateVisibility();
+  syncWindow(player,s);paint();updateVisibility();
   const help=canSkip?'Смахните влево или вправо, чтобы сменить трек':!real?'Смахните, чтобы сменить пейзаж':'';
   button.setAttribute('aria-label','Открыть плеер'+(help?'. '+help:''));
  }
