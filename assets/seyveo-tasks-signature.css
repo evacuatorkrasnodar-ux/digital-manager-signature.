@@ -383,22 +383,20 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
    range control. Only the landscape changes, never the app-wide theme. */
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset{
  position:relative;isolation:isolate;width:min(100%,520px);aspect-ratio:640 / 260;
- margin:7px auto 13px;background:url("seyveo-2030/calendar-quiet-day.svg?v=2") center/contain no-repeat;
+ margin:7px auto 13px;background:url("seyveo-2030/calendar-horizon-day.webp?v=1") center/contain no-repeat;
 }
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset[data-sky="night"]{
- background-image:url("seyveo-2030/calendar-quiet-night.svg?v=2");
+ background-image:url("seyveo-2030/calendar-horizon-night.webp?v=1");
 }
 html:root[data-theme="dark"] #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset:not([data-sky="night"]){
  opacity:.94;
 }
 .sv-agenda-sunset .sv-sunset-dial{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
 .sv-agenda-sunset .sv-sunset-bead{
- filter:drop-shadow(0 3px 4px rgba(106,73,28,.32));transform:translateX(0);
+ filter:drop-shadow(0 2px 2px rgba(86,58,27,.38)) drop-shadow(0 5px 5px rgba(106,73,28,.25));
+ transform:translateX(0);
 }
 .sv-agenda-sunset[data-sky="night"] .sv-sunset-bead{transform:translateX(-194px)}
-@media(prefers-reduced-motion:no-preference){
- .sv-agenda-sunset .sv-sunset-bead{transition:transform .28s cubic-bezier(.25,.65,.3,1)}
-}
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-sunset-switch{
  position:absolute;z-index:2;left:50%;top:38.1%;transform:translate(-50%,-50%);
  width:calc(30.3% + 44px)!important;height:44px!important;margin:0!important;padding:0!important;

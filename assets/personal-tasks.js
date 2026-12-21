@@ -628,13 +628,35 @@ let svAgendaSunsetMode='day';
 function svAgendaSunset(){
  const scene=element('div','sv-agenda-sunset');
  scene.innerHTML='<svg class="sv-sunset-dial" viewBox="0 0 640 260" aria-hidden="true" focusable="false">'+
-  '<defs><linearGradient id="sv-sunset-gold" x2="1" y2=".6"><stop stop-color="#917044"/><stop offset=".29" stop-color="#b68e49"/><stop offset=".66" stop-color="#edca89"/><stop offset="1" stop-color="#936629"/></linearGradient>'+
-  '<radialGradient id="sv-sunset-porcelain" cx=".35" cy=".29" r=".75"><stop stop-color="#fffefa"/><stop offset=".23" stop-color="#fbf4e3"/><stop offset=".61" stop-color="#dfcaa3"/><stop offset=".83" stop-color="#b99b6f"/><stop offset="1" stop-color="#ead6ad"/></radialGradient></defs>'+
-  '<path d="M158 149Q320 -7 482 149" fill="none" stroke="#79562a" stroke-opacity=".3" stroke-width="2.85"/>'+
+  '<defs><linearGradient id="sv-sunset-gold" x1="0" y1=".5" x2="1" y2=".3">'+
+   '<stop stop-color="#917044" stop-opacity=".67"/><stop offset=".24" stop-color="#ab7934"/>'+
+   '<stop offset=".45" stop-color="#efcd89"/><stop offset=".65" stop-color="#c4934e"/>'+
+   '<stop offset=".83" stop-color="#f4d395"/><stop offset="1" stop-color="#916329" stop-opacity=".79"/></linearGradient>'+
+   '<radialGradient id="sv-sunset-porcelain" cx=".35" cy=".28" r=".75">'+
+   '<stop stop-color="#fffef9"/><stop offset=".24" stop-color="#fff6e2"/><stop offset=".52" stop-color="#ead9b6"/>'+
+   '<stop offset=".73" stop-color="#b39a70"/><stop offset=".89" stop-color="#e4cca1"/><stop offset="1" stop-color="#b79462"/></radialGradient></defs>'+
+  '<path d="M158 149Q320 -7 482 149" fill="none" stroke="#886339" stroke-opacity=".33" stroke-width="2.8"/>'+
   '<path d="M158 149Q320 -7 482 149" fill="none" stroke="url(#sv-sunset-gold)" stroke-width="1.85"/>'+
-  '<path d="M189 124Q320 22 447 124" fill="none" stroke="#fff1d2" stroke-opacity=".71" stroke-width=".58"/>'+
-  '<g class="sv-sunset-bead"><circle cx="417" cy="99" r="18" fill="url(#sv-sunset-porcelain)" stroke="#fffdf3" stroke-width="1.3"/>'+
-  '<ellipse cx="414" cy="92.5" rx="6.8" ry="3.7" fill="#fffffb" opacity=".84" transform="rotate(-16 414 92.5)"/></g></svg>';
+  '<path d="M158 148.25Q320 -7.75 482 148.25" fill="none" stroke="#fff1d2" stroke-opacity=".73" stroke-width=".66"/>'+
+  '<g class="sv-sunset-bead"><circle cx="417" cy="99" r="18" fill="url(#sv-sunset-porcelain)" stroke="#fffdfa" stroke-width="1.25"/>'+
+  '<ellipse cx="413" cy="91.7" rx="6.8" ry="3.9" fill="#fffffb" opacity=".92" transform="rotate(-16 413 91.7)"/>'+
+  '<ellipse cx="421" cy="111" rx="5.6" ry="1.25" fill="#fff1ce" opacity=".58" transform="rotate(-15 421 111)"/></g></svg>';
+ const bead=scene.querySelector('.sv-sunset-bead');
+ const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const position=t=>({transform:'translate('+(158+324*t-417).toFixed(2)+'px,'+(149-312*t*(1-t)-99).toFixed(2)+'px)'});
+ let sweep=null,from=.8,to=.8;
+ function slide(night){
+  if(motion.matches||!bead?.animate)return;
+  const end=night ? .2 : .8;
+  const progress=sweep?.effect?.getComputedTiming().progress;
+  const start=progress!=null?from+(to-from)*progress:(night ? .8 : .2);
+  sweep?.cancel();
+  from=start;to=end;
+  sweep=bead.animate(Array.from({length:17},(_,i)=>position(start+(end-start)*i/16)),{
+   duration:390,easing:'cubic-bezier(.27,.69,.32,1)'
+  });
+ }
+
  const input=element('input','sv-sunset-switch');
  input.type='range';input.min='0';input.max='1';input.step='1';
  input.setAttribute('aria-label','Освещение пейзажа');
@@ -649,8 +671,10 @@ function svAgendaSunset(){
   input.setAttribute('aria-valuetext',word);
  };
  input.addEventListener('input',()=>{
-  svAgendaSunsetMode=input.value==='0'?'night':'day';
-  paint();
+  const mode=input.value==='0'?'night':'day';
+  if(mode===svAgendaSunsetMode)return;
+  svAgendaSunsetMode=mode;
+  paint();slide(mode==='night');
  });
  scene.append(input,label);paint();
  return scene;
