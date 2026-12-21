@@ -1111,7 +1111,7 @@ $('calendarSpaces').addEventListener('click',event=>{
   return;
  }
  if(name==='calendar'){
-  if(location.hash!=='#calendar')location.hash='calendar';
+  if(location.hash!=='#agenda')location.hash='#agenda';
   return;
  }
  if(name==='notes'){

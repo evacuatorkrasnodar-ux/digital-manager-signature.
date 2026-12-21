@@ -495,8 +495,8 @@
  if(setting)setting.addEventListener('change',()=>{write(visibility,setting.checked?'1':'0');agenda(new Date())});
  line.onclick=()=>{
   const selected=hourPreview(),calendarDate=selected?iso(new Date(selected.ms)):date;
-  link('calendar');
-  requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('seyveo:calendar-focus-date',{detail:{date:calendarDate}})));
+  if(window.SEYVEO_WORK_SHELL?.openAgenda)window.SEYVEO_WORK_SHELL.openAgenda(calendarDate);
+  else link('agenda');
  };
  function refresh(){
   const now=new Date();

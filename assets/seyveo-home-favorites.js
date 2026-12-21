@@ -13,7 +13,7 @@ const primaryApps=[
  {id:'documents',name:'Документы',selector:'[data-calendar-space="documents"]'},
  {id:'notebook',name:'Блокнот',action:()=>window.SEYVEO_NOTES_API?.openNotes?.()},
  {id:'wallet',name:'Кошелёк',selector:'[data-calendar-space="wallet"]'},
- {id:'calendar',name:'Календарь',action:()=>{location.hash='#calendar'}},
+ {id:'calendar',name:'Календарь',action:()=>{location.hash='#agenda'}},
  {id:'health',name:'Здоровье',selector:'[data-calendar-space="health"]'},
  {id:'browser',name:'Браузер',selector:'[data-calendar-space="browser"]'},
  {id:'mail',name:'Почта',selector:'[data-calendar-space="mail"]'},
@@ -39,7 +39,7 @@ const noteTools=[
  const api=window.SEYVEO_NOTE_LAUNCH;if(!api?.launch)return false;api.launch(mode);return !!document.getElementById(destination)?.open;
 }}));
 const taskApp={id:'tasks',name:'Мои дела',action:()=>{
- const api=window.SEYVEO_UNIFIED_TASKS;if(!api?.openPersonal)return false;api.openPersonal();return true;
+ const api=window.SEYVEO_WORK_SHELL;if(!api?.openPersonalList)return false;api.openPersonalList();return true;
 }};
 const apps=[...primaryApps,taskApp,...noteTools,...walletTools];
 const automaticApps=apps.filter(a=>!a.planned);

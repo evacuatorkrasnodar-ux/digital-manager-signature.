@@ -470,7 +470,7 @@ function searchContext(){
  if(route==='#sayvi-mail')return {kind:'mail'};
  if(route==='#sayvi-music')return {kind:'music'};
  if(route==='#tasks')return {kind:'tasks'};
- if(route==='#calendar')return {kind:'calendar'};
+ if(route==='#calendar'||route==='#agenda')return {kind:'calendar'};
  if(route==='#life')return {kind:'life'};
  if(route==='#picture')return {kind:'picture'};
  if(route==='#sayvi-health')return {kind:'health'};
@@ -1579,7 +1579,7 @@ function visit(action,{reveal=false}={}){
   return;
  }
  if(action==='tasks'){location.hash='#tasks';return;}
- if(action==='calendar'){location.hash='#calendar';return;}
+ if(action==='calendar'){location.hash='#agenda';return;}
  if(action==='manage'){location.hash='#manage';return;}
  if(action==='music'){
   const state=window.SEYVEO_MUSIC?.state?.();
@@ -1590,8 +1590,7 @@ function visit(action,{reveal=false}={}){
  if(action==='space:life'){location.hash='#life';return;}
  if(action.startsWith('date:')){
   const date=action.slice(5);
-  location.hash='#calendar';
-  requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('seyveo:calendar-focus-date',{detail:{date}})));
+  window.dispatchEvent(new CustomEvent('seyveo:tasks-focus-date',{detail:{date}}));
   return;
  }
  if(action.startsWith('space:')){

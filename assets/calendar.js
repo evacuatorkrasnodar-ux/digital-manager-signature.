@@ -95,7 +95,7 @@ let calendarLastRoute=location.hash||'#home';
 window.addEventListener('hashchange',()=>{
  const next=location.hash||'#home';
  if(next==='#calendar'&&calendarLastRoute!=='#calendar'){
-  calendarReturnRoute=['#life','#tasks','#home','#manage','#picture'].includes(calendarLastRoute)
+  calendarReturnRoute=['#life','#tasks','#agenda','#home','#manage','#picture'].includes(calendarLastRoute)
    ?calendarLastRoute:'#life';
  }
  calendarLastRoute=next;

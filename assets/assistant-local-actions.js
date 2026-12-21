@@ -554,10 +554,7 @@ function showReceipt(j,result){
  view.addEventListener('click',()=>{
   receipt?.remove();receipt=null;
   if(j.plan.kind==='task'){
-   window.SEYVEO_UNIFIED_TASKS?.openPersonal?.();location.hash='#tasks';
-   window.requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('seyveo:tasks-focus-date',{
-    detail:{date:j.plan.draft.date}
-   })));
+   window.dispatchEvent(new CustomEvent('seyveo:tasks-focus-date',{detail:{date:j.plan.draft.date}}));
   }
   else{location.hash='#calendar';window.dispatchEvent(new CustomEvent('seyveo:calendar-focus-date',{detail:{date:j.plan.draft.date}}))}
  });

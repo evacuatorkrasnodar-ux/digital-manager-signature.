@@ -128,7 +128,7 @@
  const searchIcon=workHeader.icons.search;
  const agendaCalendarTitle=heading.shadowRoot?.querySelector('.agenda-calendars');
  const agendaListTitle=agendaCalendarTitle?document.createElement('span'):null;
- if(agendaListTitle){agendaListTitle.textContent='Дела';agendaListTitle.hidden=true;agendaCalendarTitle.after(agendaListTitle);}
+ if(agendaListTitle){agendaListTitle.textContent='Мои дела';agendaListTitle.hidden=true;agendaCalendarTitle.after(agendaListTitle);}
  // The landing uses the three-action capsule. In nested All Tasks, Search
  // becomes one 44px circle; choosing records lives in the bottom capsule.
  const historyBar=heading.shadowRoot?.querySelector('.bar');
@@ -254,6 +254,7 @@
    return;
   }
   if(!calendar.hidden){legacyCalendarBack?.click();return}
+  if(location.hash==='#agenda'){location.hash=agendaOrigin;return}
   if(legacyTasksBack&&!legacyTasksBack.hidden){legacyTasksBack.click();return}
   document.getElementById('navHome')?.click();
  });
@@ -316,7 +317,10 @@
    });
   }else{
    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph+'</svg>';
-   button.addEventListener('click',()=>document.querySelector(selector)?.click());
+   button.addEventListener('click',()=>{
+    if(key==='calendars')location.hash='#calendar';
+    else document.querySelector(selector)?.click();
+   });
   }
   agendaDock.append(button);
  }
@@ -666,7 +670,7 @@
   if(inPersonal){
    back.hidden=!nested;
    back.setAttribute('aria-label',nested?'Вернуться к моим делам':'Вернуться назад');
-   title.textContent=toolMode==='list'?'Дела':nested?'Все дела':'Мои дела';
+   title.textContent=toolMode==='list'?'Мои дела':nested?'Все дела':'Мои дела';
    month.hidden=nested;
    title.hidden=!nested; // The tab capsule already says «Мои дела».
   }
@@ -711,10 +715,10 @@
   paint();
  }
  window.SEYVEO_TASK_INLINE=Object.freeze({
-  open:()=>{if(!toolMode)setMode('all')},
+  open:()=>{if(toolMode!=='all')setMode('all')},
   openCompleted(value){
    if(activeSection()!=='personal'||location.hash!=='#tasks')return false;
-   if(!toolMode)setMode('all');
+   if(toolMode!=='all')setMode('all');
    selectionActive=false;selected.clear();filter='done';
    query=String(value||'').trim().slice(0,140);searchOpen=true;
    paint();syncToolHeader();return true;
@@ -729,16 +733,20 @@
  window.addEventListener('focus',()=>{if(toolMode==='list')paintPersonalList()});
  window.addEventListener('storage',event=>{if(toolMode==='list'&&event.key==='seyveo-personal-tasks-v1')paintPersonalList()});
  function openPersonalList(){
-  const origin=['#life','#calendar','#tasks'].includes(location.hash)?location.hash:'#home';
+  const origin=['#life','#calendar','#agenda'].includes(location.hash)?location.hash:'#home';
   pendingListOrigin=origin;
   if(window.SEYVEO_UNIFIED_TASKS?.openPersonal)window.SEYVEO_UNIFIED_TASKS.openPersonal();
   else if(location.hash!=='#tasks')location.hash='#tasks';
   scheduleSync();
  }
+ let agendaOrigin='#home',previousWorkRoute=location.hash||'#home';
+ function openAgenda(date){
+  if(date)window.dispatchEvent(new CustomEvent('seyveo:tasks-focus-date',{detail:{date}}));
+  else if(location.hash!=='#agenda')location.hash='#agenda';
+ }
  function exitPersonalList(){
   const target=listOrigin||'#home';
-  setMode('');
-  if(target!=='#tasks')location.hash=target;
+  location.hash=target;
  }
  document.addEventListener('keydown',event=>{
   if(event.key!=='Escape'||event.defaultPrevented||!toolMode||document.querySelector('dialog[open]')||
@@ -797,7 +805,14 @@
   // Preview roles are an interface demo, not verified company authorization.
   // Only the Work routes own this in-flow screen. An old open notebook
   // or wallet must never expose Work on top of Home or another route.
-  const workRoute=location.hash==='#tasks'||location.hash==='#calendar';
+  const route=location.hash||'#home';
+  const agendaRoute=route==='#agenda';
+  if(route!==previousWorkRoute){
+   if(agendaRoute&&previousWorkRoute!=='#calendar')agendaOrigin=previousWorkRoute;
+   if(route==='#tasks'&&!pendingListOrigin)listOrigin='#home';
+   previousWorkRoute=route;
+  }
+  const workRoute=route==='#tasks'||route==='#calendar'||agendaRoute;
   const visible=workRoute&&(!!walletDialog?.open||!!notesPage?.open||!tasks.hidden||!calendar.hidden);
   setHidden(shell,!visible);
   if(visible){if(shell.style.getPropertyValue('display'))shell.style.removeProperty('display');}
@@ -820,7 +835,11 @@
    listOrigin=pendingListOrigin;pendingListOrigin='';completedOpen=true;
    setMode('list');return;
   }
+  const personalRoute=visible&&active==='personal'&&!history;
+  if(agendaRoute&&toolMode){setMode('');return;}
+  if(route==='#tasks'&&personalRoute&&!toolMode){setMode('list');return;}
   const personalList=toolMode==='list'&&active==='personal'&&visible&&!history;
+  setData(shell,'personalList',String(personalList));
   const nested=visible&&active==='personal'&&!history&&!!toolMode;
   setHidden(nav,true);
   nav.style.setProperty("display","none","important");
@@ -873,7 +892,7 @@
   setAttr(nav,'aria-label',managerMode?'Мои дела, Блокнот, Кошелёк и Кабинет':employeeMode?'Мои дела и Моя работа':'Мои дела, Блокнот и Кошелёк');
   setData(heading,'taskSelecting',String(String(nested)));
   setData(heading,'selectionActive',String(String(selectionActive)));
-  const nextTitle=history?'История':personalList?'Дела':nested?'Все дела':active==='notes'?'Блокнот':active==='calendar'?'Календарь':active==='business'?'Кабинет':active==='employee'?'Моя работа':'Календарь';
+  const nextTitle=history?'История':personalList?'Мои дела':nested?'Все дела':active==='notes'?'Блокнот':active==='calendar'?'Календарь':active==='business'?'Кабинет':active==='employee'?'Моя работа':'Календарь';
   const showCalendarPeriod=active==='calendar'&&!history&&!nested;
   if(!showCalendarPeriod||!calendarPeriodLabel){
    delete title.dataset.calendarLabel;
@@ -885,7 +904,7 @@
   setHidden(title,(!history&&!nested&&!nav.hidden)||(active==='business'&&!history));
   setData(heading,'calendarPeriod',String(showCalendarPeriod));
   if(showCalendarPeriod)syncCalendarPeriod();
-  const showMonth=active==='personal'&&!history&&!nested&&visible;
+  const showMonth=agendaRoute&&personalRoute&&!nested;
   setHidden(month,!showMonth);
   setData(heading,'agenda',String(showMonth||personalList));
   if(agendaCalendarTitle)setHidden(agendaCalendarTitle,personalList);
@@ -1072,7 +1091,7 @@
   document.addEventListener('DOMContentLoaded',finishFirstPaint,{once:true});
  else finishFirstPaint();
  window.SEYVEO_WORK_SHELL=Object.freeze({
-  version:31,sync,openPersonalList,
+  version:32,sync,openPersonalList,openAgenda,
   isNotesInline:()=>true,
   canSearchTasks:()=>!!toolMode&&activeSection()==='personal'&&!tasks.classList.contains('sah-history-open'),
   searchTasks(value){if(!toolMode||activeSection()!=='personal'||tasks.classList.contains('sah-history-open'))return false;query=String(value||'').trim().slice(0,120);if(toolMode==='list')filter='all';searchOpen=true;paint();syncToolHeader();return true;}

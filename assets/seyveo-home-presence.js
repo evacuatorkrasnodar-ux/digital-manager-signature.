@@ -347,7 +347,7 @@
    if(nav){nav.click();return true;}
    location.hash='#tasks';return true;
   }
-  if(kind==='calendar'){location.hash='#calendar';return true;}
+  if(kind==='calendar'){location.hash='#agenda';return true;}
   if(kind==='chat'){
    if(!window.SEYVEO_CONVERSATION?.open)return false;
    window.SEYVEO_CONVERSATION.open();return true;

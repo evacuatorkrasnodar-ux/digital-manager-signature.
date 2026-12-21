@@ -608,12 +608,12 @@ let svTaskSelectedDate='';
 let svAgendaLastRows=[],svAgendaScrollFrame=0,svAgendaJumpThrough=0;
 let svAgendaAnchorCache=null,svAgendaInitiallyAligned=false;
 let svAgendaUserInteracted=false;
-let svAgendaWasOpen=false,svAgendaOpeningUntil=0,svAgendaExplicitFocus=false;
+let svAgendaWasOpen=false,svAgendaOpeningUntil=0,svAgendaRequestedDate='';
 const SV_AGENDA_IDLE_RETURN=12000;
 let svAgendaIdleTimer=0,svAgendaPointerHeld=false,svAgendaRailAnchor='';
 // The Calendar's date rail is the source of truth. Keep the legacy grouped
 // agenda model outside this surface (including undated and deferred work).
-const svAgendaDayOnly=()=>location.hash==='#tasks'&&
+const svAgendaDayOnly=()=>location.hash==='#agenda'&&
  $('svWorkShell')?.matches('[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])');
 const svAgendaPreview=()=>svAgendaDayOnly()&&new URLSearchParams(location.search).get('calendarPreview')==='1';
 const SV_AGENDA_PREVIEW_DATE='2026-12-17';
@@ -965,7 +965,11 @@ window.addEventListener('seyveo:agenda-go-today',svAgendaReturnToday);
 // This only moves the existing agenda viewport; it never creates a record.
 window.addEventListener('seyveo:tasks-focus-date',event=>{
  const iso=event.detail?.date;
- if(svTaskDate(iso))svAgendaJumpToDate(iso);
+ if(!svTaskDate(iso))return;
+ if(svAgendaIsOpen()&&svAgendaWasOpen){svAgendaJumpToDate(iso);return;}
+ svAgendaRequestedDate=iso;
+ if(location.hash!=='#agenda')location.hash='#agenda';
+ svAgendaQueueEntry();
 });
 function svAgendaSyncFromScroll(){
  svAgendaSyncPinnedDate();
@@ -1593,7 +1597,7 @@ sampleButton.addEventListener('click',()=>{
  render();
  window.dispatchEvent(new Event('seyveo:personal-tasks-changed'));
 });
-function openDialog({focusWriting=true}={}){
+function openDialog({focusWriting=true,selectedDay=''}={}){
  if(!dialog.open&&dialog.dataset.svTaskPlayerPreview){
   dialog.dispatchEvent(new Event('sv-task-search-return'));
   return false;
@@ -1609,9 +1613,8 @@ function openDialog({focusWriting=true}={}){
  const newCategory=form.querySelector('input[name="personalTaskCategory"][value="personal"]');
  if(newCategory)newCategory.checked=true;
  svSyncTaskListChoice();
- /* Smart-first composer never invents a due date. It is filled from the phrase
-    or explicitly through "Уточнить вручную". */
- date.value='';
+ // Only a deliberate opening from the date rail supplies a due date.
+ date.value=svTaskDate(selectedDay)?selectedDay:'';
  dialog.dispatchEvent(new Event('sv-task-editor-sync'));syncDueDateDisplay();syncTaskSaveState();$('personalTaskStatus').textContent='';
  if(!dialog.open)dialog.showModal();
  form.scrollTop=0;
@@ -2012,11 +2015,11 @@ window.addEventListener('seyveo:home-task-open',event=>{
  if(location.hash!=='#tasks')location.hash='#tasks';
  const showTarget=()=>{
   if($('tasksPage')?.hidden)return;
-  const item=[...list.querySelectorAll('.personal-task-row[data-task-id]')]
-   .find(row=>row.dataset.taskId===id);
+  const item=[...document.querySelectorAll('#svWorkShell .sv-personal-checklist .sv-checklist-row')]
+   .find(row=>row.dataset.id===id);
   if(!item)return;
   item.scrollIntoView({block:'center',behavior:'auto'});
-  item.querySelector('[data-task-menu]')?.focus({preventScroll:true});
+  item.querySelector('.sv-checklist-copy')?.focus({preventScroll:true});
  };
  window.requestAnimationFrame(()=>window.setTimeout(showTarget,100));
 });
@@ -2187,7 +2190,7 @@ document.addEventListener('keydown',event=>{
 window.addEventListener('hashchange',()=>{svCloseTaskContext();svCloseTaskSwipe();});
 form.addEventListener('submit',put);
 $('personalAddHome').addEventListener('click',openDialog);
-$('personalAddTasks').addEventListener('click',openDialog);
+$('personalAddTasks').addEventListener('click',()=>openDialog({selectedDay:svAgendaDayOnly()&&!svAgendaPreview()?svTaskSelectedDate:''}));
 $('personalTaskCancel').addEventListener('click',exitTaskEditor);
 list.addEventListener('click',e=>{
  const btn=e.target.closest('button');
@@ -2436,7 +2439,7 @@ function svAgendaAlignInitial(){
 /* Every fresh entry starts with today, including a PWA resume. */
 function svAgendaIsOpen(){
  const shell=$('svWorkShell');
- return location.hash==='#tasks'&&!$('tasksPage')?.hidden&&
+ return location.hash==='#agenda'&&!$('tasksPage')?.hidden&&
   document.documentElement.classList.contains('sv-agenda-scroll-active')&&
   (!shell||(shell.dataset.active==='personal'&&shell.dataset.taskToolMode!=='all'));
 }
@@ -2451,11 +2454,12 @@ function svAgendaOpenAtToday(){
  if(!open){svAgendaWasOpen=false;return;}
  if(svAgendaWasOpen)return;
  svAgendaWasOpen=true;
- if(svAgendaExplicitFocus){svAgendaExplicitFocus=false;return;}
+ const requestedDate=svAgendaRequestedDate;
+ svAgendaRequestedDate='';
  svAgendaCancelDateJump();
  svAgendaUserInteracted=false;svAgendaInitiallyAligned=false;
  svAgendaOpeningUntil=Date.now()+900;
- svTaskSelectedDate=svAgendaPreview()?SV_AGENDA_PREVIEW_DATE:svTaskISO(new Date());
+ svTaskSelectedDate=svAgendaPreview()?SV_AGENDA_PREVIEW_DATE:requestedDate||svTaskISO(new Date());
  render(true);
  // This entry already runs inside a coalesced frame. Align now, without
  // another frame showing an old scroll position. ResizeObserver can retry.
@@ -2516,9 +2520,9 @@ try{
  const focused=sessionStorage.getItem('seyveo.sayvi.task-focus-date.v1');
  sessionStorage.removeItem('seyveo.sayvi.task-focus-date.v1');
  if(svTaskDate(focused)){
-  svAgendaExplicitFocus=true;
-  svAgendaUserInteracted=true;
-  requestAnimationFrame(()=>svAgendaJumpToDate(focused));
+  svAgendaRequestedDate=focused;
+  if(location.hash!=='#agenda')location.hash='#agenda';
+  svAgendaQueueEntry();
  }
 }catch{}
 })();

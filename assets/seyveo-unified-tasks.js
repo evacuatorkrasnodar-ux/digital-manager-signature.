@@ -1073,6 +1073,7 @@
    if(managerCalendarTabs)managerCalendarTabs.hidden=true;
   }
   if(location.hash==='#tasks')routePending();
+  else if(location.hash==='#agenda'){pending=null;select('personal');window.SEYVEO_WORK_SHELL?.sync?.();}
   else{
    closeWorkChat({restoreFocus:false});
    pending=null;
@@ -1090,7 +1091,7 @@
   openBusiness,openPersonal,openEmployee,openChat,openPulse,returnFromPulse,openPeople,previewRole:switchPreviewRole
  });
  window.SEYVEO_PREVIEW=Object.freeze({getMode:()=>previewMode,isManager,isEmployee});
- syncBack();updatePulseAccess();select(isEmployee()?'employee':'personal');
+ syncBack();updatePulseAccess();select(isEmployee()&&location.hash!=='#agenda'?'employee':'personal');
 })();
 
 

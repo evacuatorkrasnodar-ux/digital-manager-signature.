@@ -133,12 +133,12 @@ function show(next){
  const title=document.createElement('strong');title.className='seyveo-reminder-title';
  const copy=document.createElement('p');copy.className='seyveo-reminder-copy';
  const controls=document.createElement('div');controls.className='seyveo-reminder-actions';
- const open=document.createElement('button');open.type='button';open.textContent=isTask?'Мои дела':'Календарь';open.setAttribute('aria-label',isTask?'Открыть мои дела':'Открыть календарь');
+ const open=document.createElement('button');open.type='button';open.textContent=isTask&&!next.item.date?'Мои дела':'Календарь';open.setAttribute('aria-label','Открыть '+(isTask&&!next.item.date?'мои дела':'календарь'));
  const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Понятно';dismiss.setAttribute('aria-label','Закрыть напоминание');
  open.addEventListener('click',()=>{
   const date=current?.item?.date;
   close();
-  if(isTask){if(location.hash!=='#tasks')location.hash='#tasks';if(date)window.dispatchEvent(new CustomEvent('seyveo:tasks-focus-date',{detail:{date}}));}
+  if(isTask){if(date)window.dispatchEvent(new CustomEvent('seyveo:tasks-focus-date',{detail:{date}}));else if(location.hash!=='#tasks')location.hash='#tasks';}
   else{if(location.hash!=='#calendar')location.hash='#calendar';else window.dispatchEvent(new Event('seyveo:calendar-open'));if(date)window.dispatchEvent(new CustomEvent('seyveo:calendar-focus-date',{detail:{date}}));}
  });
  dismiss.addEventListener('click',close);
