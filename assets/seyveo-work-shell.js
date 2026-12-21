@@ -916,6 +916,12 @@
   setData(shell,'signatureAgenda',String(showMonth||personalList));
   setHidden(agendaDock,!showMonth&&!personalList);
   agendaDock.setAttribute('aria-label',personalList?'Панель дел':'Панель календаря');
+  const viewButton=agendaDock.querySelector('[data-agenda-dock-action="calendars"]');
+  if(viewButton){
+   viewButton.title=showMonth?'Виды календаря':'Все календари';
+   viewButton.setAttribute('aria-label',viewButton.title);
+   if(!showMonth){viewButton.removeAttribute('aria-expanded');viewButton.removeAttribute('aria-controls');}
+  }
   document.documentElement.classList.toggle('sv-agenda-scroll-active',innerScroll);
   // A dock hidden by a prior agenda flick must reappear in «Все дела».
   if((nested||!visible)&&document.documentElement.classList.contains('sv-agenda-dock-minimized'))

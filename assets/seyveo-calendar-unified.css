@@ -1,0 +1,99 @@
+/* The agenda keeps one date and one dock while the scale or day layout changes. */
+#svTasksDateNav .sv-agenda-zoom-year{position:absolute;inset:0 0 auto;opacity:0}
+#svTasksDateNav[data-zoom="year"] .sv-agenda-month-name{display:none}
+#svTasksDateNav:is([data-zoom="month"],[data-zoom="week"]) .sv-agenda-zoom-viewport{touch-action:pan-x}
+#svTasksDateNav[data-zoom="month"] .sv-agenda-zoom-viewport{touch-action:none}
+#svTasksDateNav[data-zoom="year"] .sv-agenda-zoom-viewport{touch-action:pan-y}
+html:root body #svWorkShell[data-agenda-scroll="true"] #tasksPage #svTasksDateNav[data-zoom="year"] ~ #personalTaskList{
+ display:none!important;
+}
+.sv-agenda-year-cells{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;
+ max-height:calc(100dvh - 205px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));
+ overflow:auto;overscroll-behavior:contain;touch-action:pan-y;color:var(--sv-agenda-text);
+ padding:2px 2px 6px;scrollbar-width:thin;
+}
+@media(min-width:700px){.sv-agenda-year-cells{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
+#svTasksDateNav .sv-agenda-year-month{
+ display:grid;align-content:start;min-width:0;gap:6px;padding:8px 3px 7px;
+ border:1px solid transparent;border-radius:12px;background:none;color:inherit;box-shadow:none;
+ text-align:left;-webkit-tap-highlight-color:transparent;
+}
+#svTasksDateNav .sv-agenda-year-month[aria-pressed="true"]{border-color:var(--sv-agenda-rule)}
+.sv-agenda-year-month > strong{
+ padding-left:3px;color:var(--sv-agenda-ink);text-transform:capitalize;
+ font:650 clamp(11px,3.3vw,16px)/1.2 system-ui,sans-serif;
+}
+.sv-agenda-mini-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:clamp(12px,2.1dvh,20px)}
+.sv-agenda-mini-days > span{
+ display:grid;place-items:center;min-width:0;color:var(--sv-agenda-text);
+ font:500 clamp(8px,2.25vw,12px)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+.sv-agenda-mini-days > .is-today{color:var(--sv-agenda-accent);font-weight:780}
+.sv-agenda-mini-days > .is-selected{background:var(--sv-agenda-selected);color:#fff;border-radius:99px}
+#svAgendaViewMenu{
+ position:absolute;z-index:24;bottom:calc(var(--sv-calendar-dock,58px) + 10px);
+ left:max(14px,calc((100% - 840px) / 2),env(safe-area-inset-left,0px));
+ display:grid;width:min(218px,calc(100% - 28px));padding:5px 8px;
+ border:1px solid var(--sv-agenda-rule);border-radius:16px;
+ background:var(--sv-agenda-background);color:var(--sv-agenda-text);
+ box-shadow:0 8px 24px #081c2324;
+}
+#svAgendaViewMenu > button{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ min-height:44px;padding:0 9px;border:0;border-bottom:1px solid var(--sv-agenda-rule);border-radius:0;
+ color:inherit;background:none;box-shadow:none;text-align:left;
+}
+#svAgendaViewMenu > button:last-child{border-bottom:0}
+#svAgendaViewMenu > button[aria-pressed="true"]{color:var(--sv-agenda-accent);font-weight:650}
+#svAgendaViewMenu > button[aria-pressed="true"]::after{content:"✓"}
+#svWorkShell[data-agenda-scroll="true"] #personalTaskList .sv-agenda-day-view{
+ display:inline-flex;align-items:center;gap:7px;min-height:44px;
+ margin:-5px 0;padding:0;border:0;background:none;color:inherit;
+ box-shadow:none;font:inherit;white-space:nowrap;touch-action:manipulation;
+}
+.sv-agenda-day-view-chevron{
+ width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+ transform:translateY(-2px) rotate(45deg);
+}
+.sv-agenda-day-view[aria-pressed="true"] .sv-agenda-day-view-chevron{transform:translateY(2px) rotate(225deg)}
+@layer city2030 {
+ html:root.s30[data-theme] body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group[data-agenda-hours="true"] > .sv-agenda-section-heading{
+  position:sticky!important;top:0!important;z-index:6!important;
+  background:var(--sv-agenda-background)!important;
+  border-bottom:1px solid var(--sv-agenda-rule)!important;
+ }
+}
+.sv-agenda-hours{font:500 clamp(13px,3.4vw,16px)/1.35 system-ui,sans-serif;color:var(--sv-agenda-text)}
+.sv-agenda-hours-untimed{padding:9px 0 11px 62px}
+.sv-agenda-hours-untimed > h4{margin:0 0 5px;color:var(--sv-agenda-muted);font:inherit}
+.sv-agenda-hour{
+ --hour-gutter:clamp(54px,15vw,72px);
+ position:relative;display:grid;grid-template-columns:var(--hour-gutter) minmax(0,1fr);
+ min-height:48px;border-bottom:1px solid var(--sv-agenda-rule);
+}
+.sv-agenda-hour-label{padding:6px 5px 2px 0;color:var(--sv-agenda-muted);font-variant-numeric:tabular-nums}
+.sv-agenda-hour-slots{
+ display:grid;align-content:center;gap:3px;padding:4px 3px 4px 7px;border-left:1px solid var(--sv-agenda-rule);
+}
+#personalTaskList .sv-agenda-hour-event{
+ display:flex;align-items:baseline;gap:6px 9px;min-height:34px;
+ padding:6px 8px;border:0;border-inline-start:2px solid var(--sv-agenda-accent);
+ border-radius:4px;background:color-mix(in srgb,var(--sv-agenda-accent) 9%,transparent);box-shadow:none;color:inherit;
+ font:inherit;text-align:start;
+}
+.sv-agenda-hour-time{color:var(--sv-agenda-accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sv-agenda-hour-title{min-width:0;overflow-wrap:anywhere}
+.sv-agenda-hour-event small{margin-left:auto;color:var(--sv-agenda-muted)}
+.sv-agenda-hour-continuation{
+ padding:3px 8px;border-inline-start:2px solid var(--sv-agenda-accent);
+ color:var(--sv-agenda-muted);font-size:.92em;
+}
+.sv-agenda-hour-now{
+ position:absolute;isolation:isolate;left:0;top:var(--hour-fraction,0%);width:100%;height:1px;
+ display:flex;align-items:center;color:var(--sv-agenda-accent);font-size:11px;font-weight:700;
+ pointer-events:none;z-index:1;
+}
+.sv-agenda-hour-now::after{
+ content:"";height:1px;flex:1;margin-left:6px;background:currentColor;opacity:.65;
+}

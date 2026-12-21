@@ -136,6 +136,8 @@ function svCalendarAgendaEvents(){
   place:window.SEYVEO_TASK_PLACES?.cleanPlace?.(item.place)||null,
   sourceNoteId:safeNoteId(item.sourceNoteId),
   time:/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time||'')?item.time:'',
+  duration:typeof item.duration==='number'&&item.duration>0?Math.min(item.duration,1440):0,
+  endTime:typeof item.endTime==='string'?item.endTime:'',endDate:typeof item.endDate==='string'?item.endDate:'',
   category:item.kind==='business'?'work':'personal',entryType:'event',done:false,
   createdAt:typeof item.createdAt==='string'?item.createdAt:'',createdBy:creatorOf(item)
  })).filter(item=>item.title);
@@ -609,7 +611,8 @@ window.SEYVEO_TASK_ASSIST=Object.freeze({open:askSayviForTask});
  * Data, task actions and the global shell remain owned by Personal Tasks. */
 let svTaskSelectedDate='';
 let svAgendaExpandedDay='';
-let svAgendaMonthOpen=false,svAgendaYearReturn='';
+let svAgendaZoom='week',svAgendaHours=false,svAgendaListBeforeHours=0;
+const SV_AGENDA_VIEWS=Object.freeze({day:'День · по часам',week:'Неделя',month:'Месяц',year:'Год'});
 let svAgendaLastRows=[],svAgendaScrollFrame=0,svAgendaJumpThrough=0;
 let svAgendaAnchorCache=null,svAgendaInitiallyAligned=false;
 let svAgendaUserInteracted=false;
@@ -720,6 +723,7 @@ function svApplySkyPalette(shell,night){
  if(shell.dataset.skyInk!==ink)shell.dataset.skyInk=ink;
  // Only the agenda selectors consume this variable, including the safe areas.
  shell.ownerDocument.body.style.setProperty('--sv-calendar-light-rgb',paper);
+ shell.ownerDocument.body.style.setProperty('--sv-calendar-night',svSkyClamp(night).toFixed(4));
 }
 // Interpolate between measured row centres. Untimed rows take up space,
 // but never introduce a fictitious midnight into the schedule.
@@ -874,7 +878,7 @@ function svAgendaSunset(iso,showToggle=false){
  if(showToggle)scene.append(svAgendaSampleToggle());
  paint();
  svSkyControllers.set(scene,{
-  weather(){sun=svSkySun(iso);lastPaint=-1;paint()},
+  weather(){sun=svSkySun(iso);lastPaint=-1;this.scroll(target,false)},
   scroll(minutes,instant){
    if(manual)return;
    if(instant||reduced.matches){stop();current=target=minutes;paint();return}
@@ -988,6 +992,7 @@ function svAgendaMarkSelected(iso){
   }));
  }
  svAgendaPaintMonth(nav,svAgendaLastRows,iso);
+ if(svAgendaZoom==='year')svAgendaPaintYear(nav,iso);
  for(const button of nav.querySelectorAll('.sv-agenda-day')){
   const selected=button.dataset.day===iso;
   button.setAttribute('aria-pressed',String(selected));
@@ -1159,7 +1164,7 @@ function svAgendaJumpToDate(iso){
   list.scrollTop=0;
   svAgendaAnchorCache=null;
   svAgendaSyncPinnedDate();
-  svAgendaSkyAtScroll(true);
+  if(svAgendaHours)svAgendaHoursAlign();else svAgendaSkyAtScroll(true);
   return;
  }
  const staleEmpty=list.querySelector('[data-empty-day]:not([data-empty-day="'+iso+'"])');
@@ -1183,6 +1188,7 @@ window.addEventListener('seyveo:tasks-focus-date',event=>{
  svAgendaQueueEntry();
 });
 function svAgendaSyncFromScroll(){
+ if(svAgendaDayOnly()&&svAgendaHours){svAgendaHoursSky();return;}
  svAgendaSyncPinnedDate();
  if(svAgendaDayOnly()){svAgendaSkyAtScroll();return;}
  if(Date.now()<svAgendaJumpThrough||Date.now()<svAgendaOpeningUntil||document.getElementById('svWorkShell')?.dataset.agendaScroll!=='true')return;
@@ -1271,117 +1277,194 @@ function svAgendaPaintMonth(nav,rows,iso){
   button.setAttribute('aria-pressed',String(selected));button.tabIndex=selected?0:-1;
  }
 }
+function svAgendaPaintYear(nav,iso){
+ const grid=nav?.querySelector('.sv-agenda-year-cells'),date=svTaskDate(iso);
+ if(!grid||!date)return;
+ const year=date.getFullYear(),today=svTaskISO(new Date());
+ if(grid.dataset.year!==String(year)){
+  grid.dataset.year=String(year);
+  grid.replaceChildren();
+  for(let m=0;m<12;m++){
+   const first=new Date(year,m,1,12),month=svTaskISO(first).slice(0,7);
+   const name=svDateFormatter({month:'long'}).format(first);
+   const button=element('button','sv-agenda-year-month');
+   button.type='button';button.dataset.yearMonth=month;
+   button.setAttribute('aria-label',name+' '+year);
+   button.append(element('strong','',name));
+   const days=element('span','sv-agenda-mini-days');
+   days.setAttribute('aria-hidden','true');
+   const count=new Date(year,m+1,0,12).getDate();
+   for(let i=0;i<(first.getDay()+6)%7;i++)days.append(element('span'));
+   for(let i=1;i<=count;i++){
+    const cell=element('span','',String(i));
+    cell.dataset.miniDay=month+'-'+String(i).padStart(2,'0');
+    if(cell.dataset.miniDay===today)cell.className='is-today';
+    days.append(cell);
+   }
+   button.append(days);
+   button.addEventListener('click',()=>{
+    const target=svAgendaStepMonth(svTaskSelectedDate,m-(svTaskDate(svTaskSelectedDate)?.getMonth()??m));
+    nav.svAgendaSetZoom?.('month');
+    svAgendaJumpToDate(target);
+    $('svTasksDateNav')?.querySelector('[data-month-day="'+target+'"]')?.focus({preventScroll:true});
+   });
+   grid.append(button);
+  }
+ }
+ for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.yearMonth===iso.slice(0,7)));
+ for(const mark of grid.querySelectorAll('.is-selected'))mark.classList.remove('is-selected');
+ grid.querySelector('[data-mini-day="'+iso+'"]')?.classList.add('is-selected');
+}
+function svAgendaSetMode(mode){
+ if(!svAgendaDayOnly()||!Object.hasOwn(SV_AGENDA_VIEWS,mode))return;
+ const nav=$('svTasksDateNav');
+ const hours=mode==='day',changed=svAgendaHours!==hours;
+ if(changed&&hours)svAgendaListBeforeHours=list.scrollTop;
+ svAgendaHours=hours;
+ nav?.svAgendaSetZoom?.(hours?'week':mode);
+ if(!changed)return;
+ render();
+ if(hours)svAgendaHoursAlign();
+ else if(svAgendaZoom==='week')list.scrollTop=svAgendaListBeforeHours;
+}
+function svAgendaMenu(anchor){
+ const shell=$('svWorkShell');
+ if(!shell||!svAgendaDayOnly())return;
+ const old=shell.querySelector('#svAgendaViewMenu');
+ if(old){old.closeMenu(true);return;}
+ const menu=element('div','sv-agenda-view-menu');
+ menu.id='svAgendaViewMenu';menu.setAttribute('role','group');menu.setAttribute('aria-label','Вид календаря');
+ anchor.setAttribute('aria-expanded','true');
+ anchor.setAttribute('aria-controls',menu.id);
+ menu.closeMenu=restore=>{
+  menu.remove();anchor.setAttribute('aria-expanded','false');
+  document.removeEventListener('pointerdown',outside,true);
+  document.removeEventListener('keydown',escape,true);
+  window.removeEventListener('hashchange',leave);
+  if(restore&&anchor.isConnected)anchor.focus({preventScroll:true});
+ };
+ const outside=e=>{if(!menu.contains(e.target)&&!anchor.contains(e.target))menu.closeMenu(false)};
+ const escape=e=>{if(e.key==='Escape'){e.preventDefault();menu.closeMenu(true);}};
+ const leave=()=>menu.closeMenu(false);
+ const active=svAgendaHours?'day':svAgendaZoom;
+ for(const [mode,label] of Object.entries(SV_AGENDA_VIEWS)){
+  const b=element('button','',label);b.type='button';b.dataset.agendaMode=mode;
+  b.setAttribute('aria-pressed',String(mode===active));
+  b.addEventListener('click',()=>{menu.closeMenu(true);svAgendaSetMode(mode);});menu.append(b);
+ }
+ shell.append(menu);
+ document.addEventListener('pointerdown',outside,true);
+ document.addEventListener('keydown',escape,true);
+ window.addEventListener('hashchange',leave);
+ menu.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+}
+document.addEventListener('click',event=>{
+ const anchor=event.target.closest?.('[data-agenda-dock-action="calendars"]');
+ if(!anchor||!svAgendaDayOnly())return;
+ event.preventDefault();event.stopPropagation();svAgendaMenu(anchor);
+},true);
 let svAgendaZoomSizeObserver=null;
 function svAgendaInstallZoom(nav,strip){
- const weekPane=element('div','sv-agenda-zoom-pane sv-agenda-zoom-week');
- const weekClip=element('div','sv-agenda-zoom-clip');
- weekClip.append(strip);weekPane.append(weekClip);
- const monthPane=element('div','sv-agenda-zoom-pane sv-agenda-zoom-month');
- monthPane.id='svAgendaMonthPane';
- const monthClip=element('div','sv-agenda-zoom-clip');
+ const pane=(mode,child)=>{
+  const panel=element('div','sv-agenda-zoom-pane sv-agenda-zoom-'+mode);
+  const clip=element('div','sv-agenda-zoom-clip');
+  clip.append(child);panel.append(clip);return panel;
+ };
  const monthCells=element('div','sv-agenda-month-cells');
  monthCells.setAttribute('role','group');monthCells.setAttribute('aria-label','Даты месяца');
- monthClip.append(monthCells);monthPane.append(monthClip);
- const viewport=element('div','sv-agenda-zoom-viewport');
- viewport.append(weekPane,monthPane);
+ const yearCells=element('div','sv-agenda-year-cells');
+ yearCells.setAttribute('role','group');yearCells.setAttribute('aria-label','Месяцы года');
+ const modes=['week','month','year'],panes=[pane('week',strip),pane('month',monthCells),pane('year',yearCells)];
+ const viewport=element('div','sv-agenda-zoom-viewport');viewport.id='svAgendaZoomViewport';viewport.append(...panes);
  const grip=element('button','sv-agenda-zoom-grip');
  grip.type='button';grip.dataset.agendaControl='zoom';
- grip.setAttribute('aria-controls',monthPane.id);grip.title='Неделя или месяц';
-
- const heightOf=pane=>Math.ceil(pane.getBoundingClientRect().height);
+ grip.setAttribute('aria-controls',viewport.id);grip.title='Потяните, чтобы изменить вид календаря';
+ grip.innerHTML='<span aria-hidden="true"></span>';
+ let drag=null,skipClickUntil=0;
+ const index=()=>modes.indexOf(svAgendaZoom);
+ const height=i=>Math.ceil(panes[i].getBoundingClientRect().height);
  function draw(progress){
-  const week=heightOf(weekPane),month=heightOf(monthPane);
-  if(!week||!month)return;
-  viewport.style.height=(week+(month-week)*progress)+'px';
-  weekPane.style.opacity=String(Math.max(0,1-progress*2.15));
-  monthPane.style.opacity=String(Math.min(1,Math.max(0,(progress-.36)*1.75)));
+  const first=Math.floor(progress),last=Math.min(2,first+1),t=progress-first;
+  const h1=height(first),h2=height(last)||h1;
+  if(h1)viewport.style.height=(h1+(h2-h1)*t)+'px';
+  panes.forEach((p,i)=>{p.style.opacity=String(Math.max(0,1-Math.abs(i-progress)*1.8))});
  }
  function sync(){
-  draw(svAgendaMonthOpen?1:0);
-  nav.dataset.zoom=svAgendaMonthOpen?'month':'week';
-  weekPane.inert=svAgendaMonthOpen;
-  monthPane.inert=!svAgendaMonthOpen;
-  weekPane.setAttribute('aria-hidden',String(svAgendaMonthOpen));
-  monthPane.setAttribute('aria-hidden',String(!svAgendaMonthOpen));
-  grip.setAttribute('aria-expanded',String(svAgendaMonthOpen));
-  grip.setAttribute('aria-label',svAgendaMonthOpen?'Свернуть до недели':'Развернуть месяц');
-  nav.querySelector('[data-agenda-control="prev"]')?.setAttribute('aria-label',svAgendaMonthOpen?'Предыдущий месяц':'Предыдущая неделя');
-  nav.querySelector('[data-agenda-control="next"]')?.setAttribute('aria-label',svAgendaMonthOpen?'Следующий месяц':'Следующая неделя');
-  if(!svAgendaMonthOpen)svAgendaPlaceDate(svTaskSelectedDate,false,strip);
+  const i=index();
+  nav.dataset.zoom=svAgendaZoom;
+  nav.dataset.dayView=svAgendaHours?'hours':'list';
+  if(i===2)svAgendaPaintYear(nav,svTaskSelectedDate);
+  draw(i);
+  panes.forEach((p,j)=>{p.toggleAttribute('inert',j!==i);p.setAttribute('aria-hidden',String(j!==i))});
+  grip.setAttribute('aria-expanded',String(i>0));
+  grip.setAttribute('aria-label',['Развернуть месяц','Развернуть год; потяните вверх для недели','Свернуть до месяца'][i]);
+  nav.querySelector('[data-agenda-control="prev"]')?.setAttribute('aria-label',['Предыдущая неделя','Предыдущий месяц','Предыдущий год'][i]);
+  nav.querySelector('[data-agenda-control="next"]')?.setAttribute('aria-label',['Следующая неделя','Следующий месяц','Следующий год'][i]);
+  if(i===0)svAgendaPlaceDate(svTaskSelectedDate,false,strip);
  }
- let drag=null,skipClickUntil=0;
- function setZoom(open){
-  svAgendaMonthOpen=open;sync();
-  svAgendaAnchorCache=null;
-  svAgendaPauseDockMotion();
- }
+ nav.svAgendaSetZoom=mode=>{
+  svAgendaZoom=mode;sync();svAgendaAnchorCache=null;svAgendaPauseDockMotion();
+  if(!svAgendaHours)requestAnimationFrame(()=>svAgendaSkyAtScroll());
+ };
+ const step=n=>svAgendaSetMode(modes[svSkyClamp(index()+n,0,2)]);
  grip.addEventListener('click',event=>{
   if(event.detail&&performance.now()<skipClickUntil)return;
-  setZoom(!svAgendaMonthOpen);
+  step(index()===2?-1:1);
  });
  grip.addEventListener('keydown',event=>{
   if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
-  event.preventDefault();setZoom(event.key==='ArrowDown');
+  event.preventDefault();step(event.key==='ArrowDown'?1:-1);
  });
- // Keep horizontal week paging native. Capture a date only after the
- // pointer commits to a vertical drag, so a tap still selects that date.
  function start(event){
   if(!event.isPrimary||event.button!==0||drag)return;
   skipClickUntil=0;
   drag={id:event.pointerId,x:event.clientX,y:event.clientY,axis:''};
-  if(event.currentTarget===grip){
-   try{grip.setPointerCapture(event.pointerId)}catch{}
-  }
+  if(event.currentTarget===grip){try{grip.setPointerCapture(event.pointerId)}catch{}}
  }
  function move(event){
   if(drag?.id!==event.pointerId)return;
-  const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
+  const dy=event.clientY-drag.y,dx=event.clientX-drag.x,i=index();
   if(!drag.axis){
    if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
    drag.axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
-   if(drag.axis==='y'){
-    try{event.currentTarget.setPointerCapture(event.pointerId)}catch{}
-   }
+   if((drag.axis==='y'&&i<2)||(drag.axis==='x'&&i>0)||event.currentTarget===grip){try{event.currentTarget.setPointerCapture(event.pointerId)}catch{}}
   }
-  if(drag.axis!=='y')return;
-  const progress=svSkyClamp((svAgendaMonthOpen?1:0)+dy/Math.max(100,heightOf(monthPane)-heightOf(weekPane)));
+  if(drag.axis!=='y'||(i===2&&event.currentTarget!==grip))return;
+  const next=svSkyClamp(i+Math.sign(dy),0,2);
+  if(next===2)svAgendaPaintYear(nav,svTaskSelectedDate);
   nav.dataset.zoomDragging='true';
-  draw(progress);
+  draw(svSkyClamp(i+dy/Math.max(100,Math.abs(height(next)-height(i))),Math.min(i,next),Math.max(i,next)));
  }
  function finish(event,cancelled=false){
   if(drag?.id!==event.pointerId)return;
-  const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
-  const vertical=drag.axis==='y'||(!drag.axis&&Math.abs(dy)>Math.abs(dx));
+  const dy=event.clientY-drag.y,dx=event.clientX-drag.x,axis=drag.axis;
   drag=null;
   if(cancelled||Math.hypot(dx,dy)>9)skipClickUntil=performance.now()+400;
   delete nav.dataset.zoomDragging;
-  if(!vertical)return;
+  if(!cancelled&&axis==='x'&&index()>0&&event.currentTarget===viewport&&Math.abs(dx)>=36){
+   svAgendaJumpToDate(svAgendaStepMonth(svTaskSelectedDate,(dx<0?1:-1)*(index()===2?12:1)));return;
+  }
+  if(axis!=='y')return;
   void viewport.offsetHeight;
-  if(!cancelled&&Math.abs(dy)>=30)setZoom(dy>0);
-  else draw(svAgendaMonthOpen?1:0);
+  if(!cancelled&&Math.abs(dy)>=30&&(index()<2||event.currentTarget===grip))step(dy>0?1:-1);
+  else draw(index());
  }
  for(const zone of [grip,viewport]){
   zone.addEventListener('pointerdown',start);
   zone.addEventListener('pointermove',move);
   zone.addEventListener('pointerup',finish);
   zone.addEventListener('pointercancel',event=>finish(event,true));
-  zone.addEventListener('lostpointercapture',event=>{
-   // A transfer from the day button to its viewport also fires this event.
-   if(event.target===zone)finish(event,true);
-  });
+  zone.addEventListener('lostpointercapture',event=>{if(event.target===zone)finish(event,true)});
  }
  viewport.addEventListener('click',event=>{
-  if(event.detail&&performance.now()<skipClickUntil){
-   event.preventDefault();event.stopImmediatePropagation();
-  }
+  if(event.detail&&performance.now()<skipClickUntil){event.preventDefault();event.stopImmediatePropagation();}
  },true);
  nav.append(viewport,grip);
  sync();
  svAgendaZoomSizeObserver?.disconnect();
  if(window.ResizeObserver){
-  svAgendaZoomSizeObserver=new ResizeObserver(()=>{if(!drag)draw(svAgendaMonthOpen?1:0);});
-  svAgendaZoomSizeObserver.observe(weekPane);
-  svAgendaZoomSizeObserver.observe(monthPane);
+  svAgendaZoomSizeObserver=new ResizeObserver(()=>{if(!drag)draw(index());});
+  for(const p of panes)svAgendaZoomSizeObserver.observe(p);
  }
 }
 function svAgendaRenderNav(rows){
@@ -1423,9 +1506,7 @@ function svAgendaRenderNav(rows){
  month.setAttribute('aria-label',dayOnly?'Показать год':'Вернуться к сегодняшнему дню');
  month.addEventListener('click',()=>{
   if(!dayOnly){svAgendaReturnToday();return;}
-  svAgendaYearReturn=svTaskSelectedDate;
-  location.hash='#calendar';
-  requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('seyveo:calendar-focus-date',{detail:{date:svAgendaYearReturn,view:'year'}})));
+  svAgendaSetMode(svAgendaZoom==='year'?'month':'year');
  });
  const monthName=svDateFormatter({month:'long'}).format(picked);
  const monthLabel=element('strong','sv-agenda-month-name',monthName.charAt(0).toLocaleUpperCase('ru-RU')+monthName.slice(1));
@@ -1438,7 +1519,7 @@ function svAgendaRenderNav(rows){
   button.setAttribute('aria-label',step<0?'Предыдущая неделя':'Следующая неделя');
   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(step<0?'m14 5-7 7 7 7':'m10 5 7 7-7 7')+'"/></svg>';
   button.addEventListener('click',()=>{
-   if(dayOnly&&svAgendaMonthOpen){svAgendaJumpToDate(svAgendaStepMonth(svTaskSelectedDate,step));return;}
+   if(dayOnly&&svAgendaZoom!=='week'){svAgendaJumpToDate(svAgendaStepMonth(svTaskSelectedDate,step*(svAgendaZoom==='year'?12:1)));return;}
    const date=svTaskShiftDay(svAgendaRailFirst()||svTaskSelectedDate,step*7);
    svAgendaJumpToDate(date);
    svAgendaPlaceDate(date,true);
@@ -1484,7 +1565,7 @@ function svAgendaRenderNav(rows){
  let settleTimer=0;
  const settle=()=>{
   clearTimeout(settleTimer);
-  if(!strip.isConnected||!svAgendaIsOpen()||svAgendaMonthOpen)return;
+  if(!strip.isConnected||!svAgendaIsOpen()||svAgendaZoom!=='week')return;
   if(svAgendaPointerHeld){settleTimer=setTimeout(settle,160);return;}
   const first=svAgendaRailFirst(strip);
   if(first&&first!==strip.dataset.leadingDate){
@@ -1516,7 +1597,7 @@ function svAgendaRenderNav(rows){
   detail:{month:monthLabel.textContent,year:year.textContent}
  }));
 }
-function svAgendaSection(iso,titleOverride){
+function svAgendaSection(iso,titleOverride,interactive=false){
  const header=element('h3','sv-agenda-section-heading');
  const day=svTaskDate(iso);
  const today=svTaskISO(new Date()),tomorrow=svTaskShiftDay(today,1);
@@ -1526,7 +1607,21 @@ function svAgendaSection(iso,titleOverride){
    svDateFormatter({weekday:'long'}).format(day);
  }
  if(iso===today)header.dataset.today='true';
- header.append(element('strong','',caption.toLocaleUpperCase('ru-RU')));
+ const label=element('strong','',caption.toLocaleUpperCase('ru-RU'));
+ if(interactive&&day){
+  const button=element('button','sv-agenda-day-view');
+  button.type='button';
+  button.setAttribute('aria-pressed',String(svAgendaHours));
+  button.setAttribute('aria-label',caption+(svAgendaHours?': вернуться к списку':': открыть расписание по часам'));
+  button.title=svAgendaHours?'Список событий':'Расписание по часам';
+  const arrow=element('span','sv-agenda-day-view-chevron');
+  arrow.setAttribute('aria-hidden','true');button.append(label,arrow);
+  button.addEventListener('click',()=>{
+   svAgendaSetMode(svAgendaHours?'week':'day');
+   list.querySelector('.sv-agenda-day-view')?.focus({preventScroll:true});
+  });
+  header.append(button);
+ }else header.append(label);
  if(day){
   header.dataset.weatherDate=iso;
   header.append(element('span','sv-agenda-section-date',svDateFormatter({day:'numeric',month:'numeric',year:'numeric'}).format(day)));
@@ -1546,6 +1641,99 @@ function svAgendaAddRows(items,target=list){
   }
   target.append(entry);
  });
+}
+const svAgendaClockMinutes=value=>{
+ const m=typeof value==='string'&&/^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+ return m?Number(m[1])*60+Number(m[2]):null;
+};
+function svAgendaHourEnd(item,start,iso){
+ if(item.endDate&&item.endDate>iso)return 1440;
+ const explicit=svAgendaClockMinutes(item.endTime);
+ if(explicit!==null&&explicit>start)return explicit;
+ return item.duration>0?Math.min(1440,start+item.duration):null;
+}
+function svAgendaClockText(minutes){
+ return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+}
+function svAgendaHourCard(item,iso){
+ const real=item.sourceStore!=='scene'&&!item.seriesOccurrence;
+ const card=element(real?'button':'div','sv-agenda-hour-event');
+ const start=svAgendaClockMinutes(item.time);
+ const end=start!==null?svAgendaHourEnd(item,start,iso):null;
+ if(real){
+  card.type='button';
+  if(item.sourceStore==='calendar')card.dataset.calendarOpen=item.calendarId;
+  else card.dataset.taskEdit=item.id;
+ }
+ if(start!==null)card.append(element('span','sv-agenda-hour-time',item.time+(end!==null?'–'+svAgendaClockText(end):'')));
+ card.append(element('span','sv-agenda-hour-title',item.title));
+ if(item.sample)card.append(element('small','','Демо'));
+ return card;
+}
+function svAgendaPaintClock(container,iso){
+ const now=new Date(),today=svTaskISO(now)===iso;
+ container.querySelector('.sv-agenda-hour-now')?.remove();
+ if(!today)return;
+ const time=now.getHours()*60+now.getMinutes();
+ const row=container.querySelector('[data-agenda-hour="'+now.getHours()+'"]');
+ if(!row)return;
+ const marker=element('span','sv-agenda-hour-now',svAgendaClockText(time));
+ marker.style.setProperty('--hour-fraction',(now.getMinutes()/60*100).toFixed(2)+'%');
+ marker.setAttribute('aria-label','Сейчас '+svAgendaClockText(time));
+ row.append(marker);
+}
+function svAgendaRenderHours(iso,items){
+ const grid=element('div','sv-agenda-hours');
+ grid.id='svAgendaHours';grid.dataset.hourDate=iso;
+ grid.setAttribute('role','group');grid.setAttribute('aria-label','Расписание на день по часам');
+ const timed=items.map(item=>({item,start:svAgendaClockMinutes(item.time)})).filter(e=>e.start!==null)
+  .sort((a,b)=>a.start-b.start);
+ const untimed=items.filter(item=>svAgendaClockMinutes(item.time)===null);
+ if(untimed.length){
+  const header=element('div','sv-agenda-hours-untimed');
+  header.append(element('h4','','Весь день и без времени'),...untimed.map(item=>svAgendaHourCard(item,iso)));
+  grid.append(header);
+ }
+ for(let hour=0;hour<24;hour++){
+  const block=element('div','sv-agenda-hour');
+  block.dataset.agendaHour=String(hour);
+  block.append(element('time','sv-agenda-hour-label',svAgendaClockText(hour*60)));
+  const slots=element('div','sv-agenda-hour-slots');
+  slots.append(...timed.filter(e=>Math.floor(e.start/60)===hour).map(e=>svAgendaHourCard(e.item,iso)));
+  const ongoing=timed.filter(e=>e.start<hour*60&&(svAgendaHourEnd(e.item,e.start,iso)??-1)>hour*60);
+  for(const entry of ongoing)slots.prepend(element('span','sv-agenda-hour-continuation','До '+svAgendaClockText(svAgendaHourEnd(entry.item,entry.start,iso))+' · '+entry.item.title));
+  if(!slots.childElementCount)block.dataset.empty='true';
+  block.append(slots);grid.append(block);
+ }
+ svAgendaPaintClock(grid,iso);
+ return grid;
+}
+function svAgendaHoursAlign(){
+ const grid=list.querySelector('.sv-agenda-hours');
+ if(!grid)return;
+ const now=new Date(),today=svTaskISO(now)===grid.dataset.hourDate;
+ const first=Array.from(grid.querySelectorAll('.sv-agenda-hour')).find(el=>!el.dataset.empty);
+ const hour=today?now.getHours():first?Number(first.dataset.agendaHour):8;
+ const row=grid.querySelector('[data-agenda-hour="'+Math.max(0,hour-1)+'"]');
+ if(row){
+  const header=grid.parentElement.querySelector('.sv-agenda-section-heading');
+  list.scrollTop=list.scrollTop+row.getBoundingClientRect().top-list.getBoundingClientRect().top-(header?.offsetHeight||44)-4;
+ }
+ svAgendaHoursSky();
+}
+function svAgendaHoursSky(){
+ const grid=list.querySelector('.sv-agenda-hours');
+ const scene=list.querySelector('.sv-agenda-sunset');
+ const ctrl=svSkyControllers.get(scene);
+ if(!grid||!ctrl||!list.clientHeight)return;
+ const focus=list.getBoundingClientRect().top+(grid.parentElement.querySelector('.sv-agenda-section-heading')?.offsetHeight||44);
+ const slots=grid.querySelectorAll('.sv-agenda-hour');
+ for(const slot of slots){
+  const rect=slot.getBoundingClientRect();
+  if(rect.bottom>focus){
+   ctrl.scroll(Number(slot.dataset.agendaHour)*60+59*svSkyClamp((focus-rect.top)/Math.max(1,rect.height)),false);return;
+  }
+ }
 }
 const SV_AGENDA_SUMMARY_LIMIT=4;
 function svAgendaDayDisclosure(iso,timeline){
@@ -1599,7 +1787,7 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false,sampleDay=false){
    group.dataset.agendaLayout='pearl';
    group.append(svAgendaSunset(iso,sampleDay));
   }
-  group.append(svAgendaSection(iso,preview?'Пример':demo?'Демо-записи':''));
+  group.append(svAgendaSection(iso,preview?'Пример':demo?'Демо-записи':'',dayOnly));
   if(preview){
    const info=element('p','sv-agenda-preview-note','Примеры не сохраняются · ');
    const exit=element('a','sv-agenda-preview-exit','Обычный календарь');
@@ -1608,7 +1796,9 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false,sampleDay=false){
    info.append(exit);
    group.append(info);
   }
-  if(items.length){
+  if(dayOnly&&svAgendaHours){
+   group.dataset.agendaHours='true';group.append(svAgendaRenderHours(iso,items));
+  }else if(items.length){
    const timeline=element('div','sv-agenda-timeline');
    svAgendaAddRows(items,timeline);group.append(timeline);
    if(dayOnly){
@@ -1869,7 +2059,7 @@ function render(reuseOnEntry=false){
  // countdown or continuation is deliberately rebuilt rather than cached.
  let model='';
  if(!justCompletedTaskId&&!open.some(item=>item.travel)){
-  try{model=JSON.stringify([today,svTaskSelectedDate,dayOnly,all,visibleActive,postponed,preview,previewMode,samples.length]);}catch{}
+  try{model=JSON.stringify([today,svTaskSelectedDate,dayOnly,all,visibleActive,postponed,preview,previewMode,samples.length,svAgendaHours]);}catch{}
  }
  const rail=$('svTasksDateNav');
  if(reuseOnEntry===true&&model&&model===svAgendaRenderedModel&&rail?.dataset.modelSignature===svAgendaRenderedRail&&rail.querySelector('.sv-agenda-day[data-today="true"]')&&list.querySelector('.sv-agenda-section-heading[data-weather-date="'+today+'"]')){
@@ -2675,8 +2865,9 @@ list.addEventListener('click',e=>{
  else if(btn.dataset.calendarOpen){
   const event=svCalendarAgendaEvents().find(item=>item.calendarId===btn.dataset.calendarOpen);
   if(!event)return;
-  if(!event.calendarId.startsWith('ics:'))location.hash='#calendar';
-  window.dispatchEvent(new CustomEvent('seyveo:calendar-open-entry',{detail:{id:event.calendarId}}));
+  const keepAgenda=svAgendaDayOnly();
+  if(!keepAgenda&&!event.calendarId.startsWith('ics:'))location.hash='#calendar';
+  window.dispatchEvent(new CustomEvent('seyveo:calendar-open-entry',{detail:{id:event.calendarId,keepAgenda}}));
  }
  else if(btn.dataset.taskEdit){
   window.dispatchEvent(new CustomEvent('seyveo:home-task-edit',{detail:{id:btn.dataset.taskEdit}}));
@@ -2929,8 +3120,8 @@ function svAgendaOpenAtToday(){
  if(!open){svAgendaWasOpen=false;return;}
  if(svAgendaWasOpen)return;
  svAgendaWasOpen=true;
- const requestedDate=svAgendaRequestedDate||svAgendaYearReturn;
- svAgendaRequestedDate='';svAgendaYearReturn='';
+ const requestedDate=svAgendaRequestedDate;
+ svAgendaRequestedDate='';
  svAgendaExpandedDay='';
  svAgendaCancelDateJump();
  svAgendaUserInteracted=false;svAgendaInitiallyAligned=false;
@@ -2946,7 +3137,7 @@ new MutationObserver(()=>{svAgendaAnchorCache=null;})
 if(window.ResizeObserver)new ResizeObserver(()=>{
  svAgendaAnchorCache=null;
  svAgendaPrepareTail();
- if(svAgendaDayOnly())svAgendaSkyAtScroll();
+ if(svAgendaDayOnly()){if(svAgendaHours)svAgendaHoursSky();else svAgendaSkyAtScroll();}
  if(!svAgendaInitiallyAligned)requestAnimationFrame(svAgendaAlignInitial);
 }).observe(list);
 window.addEventListener('resize',()=>{svAgendaAnchorCache=null;if(!svAgendaInitiallyAligned)requestAnimationFrame(svAgendaAlignInitial);},{passive:true});
@@ -2987,7 +3178,12 @@ window.addEventListener('seyveo:route-changed',()=>svAgendaQueueEntry());
 if(svAgendaDockMedia.addEventListener)svAgendaDockMedia.addEventListener('change',svAgendaPauseDockMotion);
 render();
 svAgendaQueueEntry();
-setInterval(()=>{if(!document.hidden&&svAgendaIsOpen())svAgendaUpdateNextEntry();},15000);
+setInterval(()=>{
+ if(document.hidden||!svAgendaIsOpen())return;
+ svAgendaUpdateNextEntry();
+ const grid=svAgendaHours&&list.querySelector('.sv-agenda-hours');
+ if(grid)svAgendaPaintClock(grid,grid.dataset.hourDate);
+},15000);
 window.addEventListener('pageshow',()=>{
  svAgendaWasOpen=false;
  svAgendaQueueEntry();

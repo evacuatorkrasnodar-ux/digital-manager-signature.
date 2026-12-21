@@ -11,7 +11,7 @@ function show(day,rows,only,sampleDay=false){
   setAttribute(n,v){this.attrs[n]=v},addEventListener(n,v){this.listeners[n]=v},querySelector(){return null},scrollIntoView(){}
  });
  const list=element('main','list');
- const env={element,list,day,rows,only,sampleDay,svAgendaSkyAtScroll(force){list.children[0].refreshed=force},svAgendaExpandedDay:'',svAgendaAnchorCache:null,svTaskSelectedDate:day,svTaskISO:()=>day,svAgendaSection:iso=>element('h3','date',iso),
+ const env={element,list,day,rows,only,sampleDay,svAgendaSkyAtScroll(force){list.children[0].refreshed=force},svAgendaExpandedDay:'',svAgendaHours:false,svAgendaAnchorCache:null,svTaskSelectedDate:day,svTaskISO:()=>day,svAgendaSection:iso=>element('h3','date',iso),
   svAgendaSunset:()=>element('div','sunset'),
   svAgendaAddRows:(items,target)=>target.append(...items.map(item=>element('div','entry',item.title)))};
  vm.runInNewContext(code+'\nsvAgendaRenderList(rows,only,false,sampleDay)',env);
@@ -98,7 +98,7 @@ function sky(reduced=true){
   window:{addEventListener(k,v){handlers[k]=v},matchMedia:()=>({matches:reduced}),SAYVI_WEATHER:{getStationData:()=>({daily})}},
   performance:{now:()=>0},requestAnimationFrame:cb=>{frames.set(++frame,cb);return frame},cancelAnimationFrame:id=>frames.delete(id),
   localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},svTaskISO:()=>sampleDay,
-  svAgendaExpandedDay:'',render:()=>{env.renderedAt=list.scrollTop}
+  svAgendaExpandedDay:'',svAgendaHours:false,render:()=>{env.renderedAt=list.scrollTop}
  };
  vm.runInNewContext(src.slice(src.indexOf('const SV_SAMPLE_DAY='),src.indexOf('function svAgendaReturnToday(')),env);
  const scene=env.svAgendaSunset(sampleDay,true);
@@ -249,7 +249,8 @@ test('calendar light and dark track the same time as the panorama in both direct
   range.value=String(minutes);range.listeners.input();
   assert.equal(shell.dataset.skyInk,ink);
   assert.equal(props['--sv-calendar-light-rgb'],rgb);
-  assert.equal(Object.keys(props).length,1);
+  assert.equal(props['--sv-calendar-night'],ink==='night'?'1.0000':'0.0000');
+  assert.equal(Object.keys(props).length,2);
  }
  const levels=new Set();
  for(let i=0;i<=1000;i++){
@@ -265,17 +266,18 @@ test('a vertical drag on the date cells toggles month, ordinary taps and horizon
   append(...items){this.children.push(...items)},
   querySelector(){return null},getBoundingClientRect(){return {height:80}},
   setAttribute(name,value){this.attrs[name]=value},addEventListener(key,listener){this.listeners[key]=listener},
-  setPointerCapture(){this.captured=true}
+  setPointerCapture(){this.captured=true},toggleAttribute(name,on){this.attrs[name]=on}
  });
- const env={element:node,svTaskSelectedDate:sampleDay,svAgendaMonthOpen:false,svAgendaPlaceDate(){},
+ const env={element:node,svTaskSelectedDate:sampleDay,svAgendaZoom:'week',svAgendaHours:false,svAgendaPlaceDate(){},svAgendaPaintYear(){},
   svAgendaAnchorCache:null,svAgendaPauseDockMotion(){},window:{},performance:{now:()=>12},
-  svSkyClamp:x=>Math.min(1,Math.max(0,x))};
+  svSkyClamp:(x,min=0,max=1)=>Math.min(max,Math.max(min,x)),requestAnimationFrame(){}};
  vm.runInNewContext(src.slice(src.indexOf('let svAgendaZoomSizeObserver='),src.indexOf('function svAgendaRenderNav(')),env);
  const nav=node();
+ env.svAgendaSetMode=mode=>nav.svAgendaSetZoom(mode);
  env.svAgendaInstallZoom(nav,node());
  const [viewport,grip]=nav.children;
  assert.equal(grip.attrs['aria-expanded'],'false');
- assert.equal(grip.innerHTML,undefined);
+ assert.ok(grip.innerHTML.includes('aria-hidden'));
  const dispatch=(type,x,y)=>viewport.listeners[type]({clientX:x,clientY:y,isPrimary:true,pointerId:1,button:0,currentTarget:viewport});
  dispatch('pointerdown',10,10);dispatch('pointerup',10,10);
  assert.equal(viewport.captured,undefined);
@@ -293,6 +295,10 @@ test('a vertical drag on the date cells toggles month, ordinary taps and horizon
  dispatch('pointerdown',10,65);dispatch('pointermove',11,12);dispatch('pointerup',11,10);
  assert.equal(nav.dataset.zoom,'week');
  grip.listeners.keydown({key:'ArrowDown',preventDefault(){}});
+ assert.equal(nav.dataset.zoom,'month');
+ grip.listeners.keydown({key:'ArrowDown',preventDefault(){}});
+ assert.equal(nav.dataset.zoom,'year');
+ grip.listeners.keydown({key:'ArrowUp',preventDefault(){}});
  assert.equal(nav.dataset.zoom,'month');
 });
 test('locations render as text and only confirmed places open the in-app map',()=>{
@@ -321,4 +327,17 @@ test('calendar projection preserves the source note and imported room without wr
  const [first,imported]=env.svCalendarAgendaEvents();
  assert.equal(first.sourceNoteId,'note-1');assert.equal(imported.sourceNoteId,'');
  assert.equal(imported.location,'Зал 2');
+});
+
+test('hour grid uses actual duration or end time, never an invented booking',()=>{
+ const env={};
+ vm.runInNewContext(src.slice(src.indexOf('const svAgendaClockMinutes='),src.indexOf('function svAgendaHourCard('))+
+  '\nObject.assign(this,{svAgendaClockMinutes,svAgendaHourEnd,svAgendaClockText})',env);
+ assert.equal(env.svAgendaClockMinutes('09:30'),570);
+ assert.equal(env.svAgendaClockMinutes('24:00'),null);
+ assert.equal(env.svAgendaHourEnd({time:'09:30'},570,'2026-12-21'),null);
+ assert.equal(env.svAgendaHourEnd({duration:90},570,'2026-12-21'),660);
+ assert.equal(env.svAgendaHourEnd({endTime:'10:15'},570,'2026-12-21'),615);
+ assert.equal(env.svAgendaHourEnd({endDate:'2026-12-22'},570,'2026-12-21'),1440);
+ assert.equal(env.svAgendaClockText(1440),'24:00');
 });

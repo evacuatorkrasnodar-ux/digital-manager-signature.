@@ -1197,9 +1197,12 @@ window.addEventListener('seyveo:calendar-open-entry',event=>{
  if(typeof id==='string'&&id.startsWith('ics:')){window.SEYVEO_CALENDAR_IMPORT?.openEvent(id);return;}
  const entry=typeof id==='string'?events().find(item=>item.id===id):null;
  if(!entry)return;
- if(location.hash!=='#calendar')location.hash='#calendar';
- if(entry.kind==='business'&&managerPreview())scope='all';
- const day=at(entry.date);if(day)updateFocus(day);
+ const keepAgenda=event.detail?.keepAgenda===true&&location.hash==='#agenda';
+ if(!keepAgenda){
+  if(location.hash!=='#calendar')location.hash='#calendar';
+  if(entry.kind==='business'&&managerPreview())scope='all';
+  const day=at(entry.date);if(day)updateFocus(day);
+ }
  openEvent(entry.id);
 });
 window.addEventListener('seyveo:calendar-manager-context',event=>{

@@ -733,3 +733,86 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
   --work-left:var(--sv-calendar-left);--work-right:var(--sv-calendar-right);
  }
 }
+
+/* The agenda keeps the Weather ocean as one viewport-fixed layer. Only
+   its opacity changes with time; nothing that measures the rail or artwork
+   changes when the palette crosses a day/night ink threshold. */
+html:root body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])){
+ --sv-calendar-ocean:radial-gradient(ellipse 75% 42% at 48% 93%,#164b4170,transparent 76%),radial-gradient(ellipse at 60% 41%,#16434a 0%,#0d3338 40%,#062529 79%,#041b20 100%);
+ --sv-calendar-ocean-opacity:clamp(0,calc((var(--sv-calendar-night,0) - .70) / .30),1);
+ background-color:var(--sv-calendar-paper)!important;
+}
+html:root[data-theme="dark"] body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])){
+ --sv-calendar-rgb:13,51,56;
+ --sv-calendar-ocean-opacity:1;
+}
+@layer city2030 {
+ html:root.s30[data-theme] body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]))::before{
+  opacity:var(--sv-calendar-ocean-opacity)!important;
+  background:var(--sv-calendar-ocean)!important;
+ }
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]){
+  background:transparent!important;
+ }
+}
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > seyveo-work-head{
+ --sv-frost-header:transparent;
+}
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #svTasksDateNav .sv-agenda-zoom-grip{
+ margin-bottom:-20px;
+ position:relative;z-index:6;
+}
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #personalTaskList .sv-sunset-landscape{
+ background:transparent;
+}
+@media (prefers-reduced-motion:no-preference){
+ html:root body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])){
+  transition:background-color .17s linear;
+ }
+ html:root body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]))::before,
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) .sv-sunset-landscape > :is(.sv-sunset-blue,.sv-sunset-warm,.sv-sunset-twilight,.sv-sunset-night),
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) .sv-sunset-moon-gold{
+  transition:opacity .17s linear;
+ }
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) :is(.sv-agenda-sunset,#svAgendaFlatDock){
+  transition:background-color .17s linear;
+ }
+}
+@layer sv-mint-frost {
+ @media (forced-colors:none){
+  html:root:is([data-theme="dark"]:has(#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])),:has(#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-sky-ink="night"])) #sv-dock-glass-ink .sv-dock-glass-rim{stop-color:#fffefa}
+  html:root:is([data-theme="dark"]:has(#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])),:has(#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-sky-ink="night"])) #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:#f1ece4}
+  html:root:is([data-theme="dark"]:has(#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])),:has(#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-sky-ink="night"])) #sv-dock-glass-ink .sv-dock-glass-base{stop-color:#c3bdb3}
+  html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) :is(#svAgendaFlatDock > button,.sv-agenda-week-step) > svg,
+  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])[data-sky-ink="night"] :is(#svAgendaFlatDock > button,.sv-agenda-week-step) > svg{
+   stroke:url("#sv-dock-glass-ink") #f1ece4!important;
+   filter:drop-shadow(0 -.65px .15px rgba(255,249,238,.56)) drop-shadow(0 1.2px .65px rgba(10,18,17,.57))!important;
+  }
+ }
+}
+/* The pinned horizon needs an opaque backing over rows, but not a visible
+   card edge between the artwork and the viewport. */
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #personalTaskList [data-agenda-overflow="true"] > .sv-agenda-sunset:first-child:not([data-sky-unpinned]){
+ background:transparent;
+ isolation:isolate;
+}
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #personalTaskList [data-agenda-overflow="true"] > .sv-agenda-sunset:first-child:not([data-sky-unpinned])::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ inset:0 max(-30px,calc(0px - var(--sv-calendar-right))) 0 max(-30px,calc(0px - var(--sv-calendar-left)));
+ background-color:var(--sv-agenda-background);
+ --sv-calendar-edge-fade:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);
+ -webkit-mask-image:var(--sv-calendar-edge-fade);mask-image:var(--sv-calendar-edge-fade);
+}
+@media (prefers-reduced-motion:no-preference){
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #personalTaskList .sv-agenda-sunset::before{
+  transition:background-color .17s linear;
+ }
+}
+/* The scrolling light may be nocturnal while the device is still in light
+   mode. Use the same contrast-aware ink for the date that rows already use. */
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #personalTaskList .sv-agenda-section-heading .sv-agenda-section-date{
+ color:var(--sv-agenda-muted)!important;
+}
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #personalTaskList .sv-agenda-section-heading[data-today="true"] :is(strong,.sv-agenda-section-date){
+ color:var(--sv-agenda-accent)!important;
+}
