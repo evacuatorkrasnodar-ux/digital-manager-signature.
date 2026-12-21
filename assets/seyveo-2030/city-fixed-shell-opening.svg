@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="450" viewBox="0 0 512 450" preserveAspectRatio="none">
+ <defs>
+  <filter id="feather"><feGaussianBlur stdDeviation="1.25"/></filter>
+ </defs>
+ <!-- Opening traced in the common atlas coordinates; both porcelain
+      petals, their highlights and the emerald ribbon remain untouched. -->
+ <path fill="#fff" filter="url(#feather)"
+  d="M151 107
+     C174 133 232 147 310 144
+     C359 154 410 177 432 200
+     C448 216 445 239 437 262
+     C423 310 394 346 359 373
+     C330 394 297 409 270 415
+     C288 404 296 386 295 372
+     C291 342 265 330 225 315
+     C183 301 144 288 113 263
+     C91 245 75 228 78 209 C80 200 89 190 96 190
+     C119 206 151 217 186 222
+     C231 228 265 232 306 251
+     C328 261 347 278 360 295
+     C354 272 330 251 310 239
+     C275 217 242 205 201 189
+     C177 179 156 165 143 149
+     C130 134 132 118 151 107 Z"/>
+</svg>
