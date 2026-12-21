@@ -606,7 +606,7 @@ window.SEYVEO_TASK_ASSIST=Object.freeze({open:askSayviForTask});
  * Data, task actions and the global shell remain owned by Personal Tasks. */
 let svTaskSelectedDate='';
 let svAgendaExpandedDay='';
-let svAgendaMonthOpen=false,svAgendaYearReturn='';
+let svAgendaZoom='week';
 let svAgendaLastRows=[],svAgendaScrollFrame=0,svAgendaJumpThrough=0;
 let svAgendaAnchorCache=null,svAgendaInitiallyAligned=false;
 let svAgendaUserInteracted=false;
@@ -954,6 +954,7 @@ function svAgendaMarkSelected(iso){
   }));
  }
  svAgendaPaintMonth(nav,svAgendaLastRows,iso);
+ if(svAgendaZoom==='year')svAgendaPaintYear(nav,iso);
  for(const button of nav.querySelectorAll('.sv-agenda-day')){
   const selected=button.dataset.day===iso;
   button.setAttribute('aria-pressed',String(selected));
@@ -1237,92 +1238,138 @@ function svAgendaPaintMonth(nav,rows,iso){
   button.setAttribute('aria-pressed',String(selected));button.tabIndex=selected?0:-1;
  }
 }
+function svAgendaPaintYear(nav,iso){
+ const grid=nav?.querySelector('.sv-agenda-year-cells'),date=svTaskDate(iso);
+ if(!grid||!date)return;
+ const year=date.getFullYear(),today=svTaskISO(new Date());
+ if(grid.dataset.year!==String(year)){
+  grid.dataset.year=String(year);
+  grid.replaceChildren();
+  for(let m=0;m<12;m++){
+   const first=new Date(year,m,1,12),month=svTaskISO(first).slice(0,7);
+   const name=svDateFormatter({month:'long'}).format(first);
+   const button=element('button','sv-agenda-year-month');
+   button.type='button';button.dataset.yearMonth=month;
+   button.setAttribute('aria-label',name+' '+year);
+   button.append(element('strong','',name));
+   const days=element('span','sv-agenda-mini-days');
+   days.setAttribute('aria-hidden','true');
+   const count=new Date(year,m+1,0,12).getDate();
+   for(let i=0;i<(first.getDay()+6)%7;i++)days.append(element('span'));
+   for(let i=1;i<=count;i++){
+    const cell=element('span','',String(i));
+    cell.dataset.miniDay=month+'-'+String(i).padStart(2,'0');
+    if(cell.dataset.miniDay===today)cell.className='is-today';
+    days.append(cell);
+   }
+   button.append(days);
+   button.addEventListener('click',()=>{
+    const target=svAgendaStepMonth(svTaskSelectedDate,m-(svTaskDate(svTaskSelectedDate)?.getMonth()??m));
+    nav.svAgendaSetZoom?.('month');
+    svAgendaJumpToDate(target);
+    $('svTasksDateNav')?.querySelector('[data-month-day="'+target+'"]')?.focus({preventScroll:true});
+   });
+   grid.append(button);
+  }
+ }
+ for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.yearMonth===iso.slice(0,7)));
+ for(const mark of grid.querySelectorAll('.is-selected'))mark.classList.remove('is-selected');
+ grid.querySelector('[data-mini-day="'+iso+'"]')?.classList.add('is-selected');
+}
+const SV_AGENDA_SCALES=['week','month','year'];
 let svAgendaZoomSizeObserver=null;
 function svAgendaInstallZoom(nav,strip){
- const weekPane=element('div','sv-agenda-zoom-pane sv-agenda-zoom-week');
- const weekClip=element('div','sv-agenda-zoom-clip');
- weekClip.append(strip);weekPane.append(weekClip);
- const monthPane=element('div','sv-agenda-zoom-pane sv-agenda-zoom-month');
- monthPane.id='svAgendaMonthPane';
- const monthClip=element('div','sv-agenda-zoom-clip');
+ const pane=(mode,child)=>{
+  const panel=element('div','sv-agenda-zoom-pane sv-agenda-zoom-'+mode);
+  panel.append(child);return panel;
+ };
  const monthCells=element('div','sv-agenda-month-cells');
  monthCells.setAttribute('role','group');monthCells.setAttribute('aria-label','Даты месяца');
- monthClip.append(monthCells);monthPane.append(monthClip);
+ const yearCells=element('div','sv-agenda-year-cells');
+ yearCells.setAttribute('role','group');yearCells.setAttribute('aria-label','Месяцы года');
+ const panes=[pane('week',strip),pane('month',monthCells),pane('year',yearCells)];
  const viewport=element('div','sv-agenda-zoom-viewport');
- viewport.append(weekPane,monthPane);
- const grip=element('button','sv-agenda-zoom-grip');
- grip.type='button';grip.dataset.agendaControl='zoom';
- grip.setAttribute('aria-controls',monthPane.id);grip.title='Неделя или месяц';
- grip.innerHTML='<span aria-hidden="true"></span>';
- const heightOf=pane=>Math.ceil(pane.getBoundingClientRect().height);
+ viewport.id='svAgendaZoomViewport';viewport.append(...panes);
+ const heading=nav.querySelector('.sv-agenda-month-heading');
+ heading.setAttribute('aria-controls',viewport.id);
+ let drag=null,skipClickUntil=0;
+ const index=()=>SV_AGENDA_SCALES.indexOf(svAgendaZoom);
+ const height=i=>Math.ceil(panes[i].getBoundingClientRect().height);
  function draw(progress){
-  const week=heightOf(weekPane),month=heightOf(monthPane);
-  if(!week||!month)return;
-  viewport.style.height=(week+(month-week)*progress)+'px';
-  weekPane.style.opacity=String(Math.max(0,1-progress*2.15));
-  monthPane.style.opacity=String(Math.min(1,Math.max(0,(progress-.36)*1.75)));
+  const first=Math.floor(progress),last=Math.min(2,first+1),t=progress-first;
+  const h1=height(first),h2=height(last)||h1;
+  if(h1)viewport.style.height=(h1+(h2-h1)*t)+'px';
+  panes.forEach((p,i)=>{p.style.opacity=String(Math.max(0,1-Math.abs(i-progress)))});
  }
  function sync(){
-  draw(svAgendaMonthOpen?1:0);
-  nav.dataset.zoom=svAgendaMonthOpen?'month':'week';
-  weekPane.inert=svAgendaMonthOpen;
-  monthPane.inert=!svAgendaMonthOpen;
-  weekPane.setAttribute('aria-hidden',String(svAgendaMonthOpen));
-  monthPane.setAttribute('aria-hidden',String(!svAgendaMonthOpen));
-  grip.setAttribute('aria-expanded',String(svAgendaMonthOpen));
-  grip.setAttribute('aria-label',svAgendaMonthOpen?'Свернуть до недели':'Развернуть месяц');
-  nav.querySelector('[data-agenda-control="prev"]')?.setAttribute('aria-label',svAgendaMonthOpen?'Предыдущий месяц':'Предыдущая неделя');
-  nav.querySelector('[data-agenda-control="next"]')?.setAttribute('aria-label',svAgendaMonthOpen?'Следующий месяц':'Следующая неделя');
-  if(!svAgendaMonthOpen)svAgendaPlaceDate(svTaskSelectedDate,false,strip);
+  const i=index(),focused=document.activeElement;
+  nav.dataset.zoom=svAgendaZoom;
+  if(i===2)svAgendaPaintYear(nav,svTaskSelectedDate);
+  if(panes.some((p,j)=>j!==i&&p.contains(focused)))heading.focus({preventScroll:true});
+  panes.forEach((p,j)=>{p.inert=j!==i;p.setAttribute('aria-hidden',String(j!==i))});
+  draw(i);
+  heading.setAttribute('aria-label',['Развернуть месяц','Развернуть год','Свернуть до недели'][i]);
+  nav.querySelector('[data-agenda-control="prev"]')?.setAttribute('aria-label',['Предыдущая неделя','Предыдущий месяц','Предыдущий год'][i]);
+  nav.querySelector('[data-agenda-control="next"]')?.setAttribute('aria-label',['Следующая неделя','Следующий месяц','Следующий год'][i]);
+  if(i===0)svAgendaPlaceDate(svTaskSelectedDate,false,strip);
  }
- let drag=null,skipClickUntil=0;
- function setZoom(open){
-  svAgendaMonthOpen=open;sync();
-  svAgendaAnchorCache=null;
-  svAgendaPauseDockMotion();
- }
- grip.addEventListener('click',event=>{
-  if(event.detail&&performance.now()<skipClickUntil)return;
-  setZoom(!svAgendaMonthOpen);
- });
- grip.addEventListener('keydown',event=>{
+ nav.svAgendaSetZoom=mode=>{
+  if(!SV_AGENDA_SCALES.includes(mode))return;
+  svAgendaZoom=mode;sync();svAgendaAnchorCache=null;svAgendaPauseDockMotion();
+ };
+ const step=n=>nav.svAgendaSetZoom(SV_AGENDA_SCALES[svSkyClamp(index()+n,0,2)]);
+ heading.addEventListener('click',()=>nav.svAgendaSetZoom(SV_AGENDA_SCALES[(index()+1)%3]));
+ heading.addEventListener('keydown',event=>{
   if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
-  event.preventDefault();setZoom(event.key==='ArrowDown');
+  event.preventDefault();step(event.key==='ArrowDown'?1:-1);
  });
- grip.addEventListener('pointerdown',event=>{
-  if(!event.isPrimary||event.button!==0)return;
-  drag={id:event.pointerId,x:event.clientX,y:event.clientY};
-  try{grip.setPointerCapture(event.pointerId)}catch{}
+ viewport.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0||drag)return;
+  skipClickUntil=0;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,axis:''};
  });
- grip.addEventListener('pointermove',event=>{
+ viewport.addEventListener('pointermove',event=>{
   if(drag?.id!==event.pointerId)return;
-  const dy=event.clientY-drag.y;
-  if(Math.abs(dy)<8||Math.abs(event.clientX-drag.x)>Math.abs(dy))return;
-  const progress=svSkyClamp((svAgendaMonthOpen?1:0)+dy/Math.max(100,heightOf(monthPane)-heightOf(weekPane)));
+  const dy=event.clientY-drag.y,dx=event.clientX-drag.x,i=index();
+  if(!drag.axis){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+   drag.axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
+   if(drag.axis==='y'||i>0){try{viewport.setPointerCapture(event.pointerId)}catch{}}
+  }
+  if(drag.axis!=='y')return;
+  const next=svSkyClamp(i+Math.sign(dy),0,2);
+  if(next===2)svAgendaPaintYear(nav,svTaskSelectedDate);
   nav.dataset.zoomDragging='true';
-  draw(progress);
+  draw(svSkyClamp(i+dy/Math.max(100,Math.abs(height(next)-height(i))),Math.min(i,next),Math.max(i,next)));
  });
  function finish(event,cancelled=false){
   if(drag?.id!==event.pointerId)return;
-  const dy=event.clientY-drag.y,dx=event.clientX-drag.x;
+  const dy=event.clientY-drag.y,dx=event.clientX-drag.x,axis=drag.axis;
   drag=null;
   if(cancelled||Math.hypot(dx,dy)>9)skipClickUntil=performance.now()+400;
   delete nav.dataset.zoomDragging;
-  // Resolve the release from the height already under the finger.
+  if(!cancelled&&axis==='x'&&index()>0&&Math.abs(dx)>=36){
+   svAgendaJumpToDate(svAgendaStepMonth(svTaskSelectedDate,(dx<0?1:-1)*(index()===2?12:1)));return;
+  }
+  if(axis!=='y')return;
   void viewport.offsetHeight;
-  if(!cancelled&&Math.abs(dy)>=30&&Math.abs(dy)>Math.abs(dx))setZoom(dy>0);
-  else draw(svAgendaMonthOpen?1:0);
+  if(!cancelled&&Math.abs(dy)>=30)step(dy>0?1:-1);
+  else draw(index());
  }
- grip.addEventListener('pointerup',finish);
- grip.addEventListener('pointercancel',event=>finish(event,true));
- grip.addEventListener('lostpointercapture',event=>finish(event,true));
- nav.append(viewport,grip);
- sync();
+ viewport.addEventListener('pointerup',finish);
+ viewport.addEventListener('pointercancel',event=>finish(event,true));
+ viewport.addEventListener('lostpointercapture',event=>{if(event.target===viewport)finish(event,true)});
+ viewport.addEventListener('pointerleave',event=>{
+  if(event.pointerType==='mouse'&&!viewport.hasPointerCapture(event.pointerId))finish(event,true);
+ });
+ viewport.addEventListener('click',event=>{
+  if(event.detail&&performance.now()<skipClickUntil){event.preventDefault();event.stopImmediatePropagation();}
+ },true);
+ nav.append(viewport);sync();
  svAgendaZoomSizeObserver?.disconnect();
  if(window.ResizeObserver){
-  svAgendaZoomSizeObserver=new ResizeObserver(()=>{if(!drag)draw(svAgendaMonthOpen?1:0);});
-  svAgendaZoomSizeObserver.observe(weekPane);
-  svAgendaZoomSizeObserver.observe(monthPane);
+  svAgendaZoomSizeObserver=new ResizeObserver(()=>{if(!drag)draw(index());});
+  for(const p of panes)svAgendaZoomSizeObserver.observe(p);
  }
 }
 function svAgendaRenderNav(rows){
@@ -1360,14 +1407,11 @@ function svAgendaRenderNav(rows){
  nav.dataset.monthSelected=svTaskSelectedDate.slice(0,7);
  const picked=svTaskDate(svTaskSelectedDate)||new Date();
  const month=element('button','sv-agenda-month-heading');
- month.type='button';month.dataset.agendaControl=dayOnly?'year':'today';
- month.setAttribute('aria-label',dayOnly?'Показать год':'Вернуться к сегодняшнему дню');
- month.addEventListener('click',()=>{
-  if(!dayOnly){svAgendaReturnToday();return;}
-  svAgendaYearReturn=svTaskSelectedDate;
-  location.hash='#calendar';
-  requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('seyveo:calendar-focus-date',{detail:{date:svAgendaYearReturn,view:'year'}})));
- });
+ month.type='button';month.dataset.agendaControl=dayOnly?'zoom':'today';
+ if(!dayOnly){
+  month.setAttribute('aria-label','Вернуться к сегодняшнему дню');
+  month.addEventListener('click',svAgendaReturnToday);
+ }
  const monthName=svDateFormatter({month:'long'}).format(picked);
  const monthLabel=element('strong','sv-agenda-month-name',monthName.charAt(0).toLocaleUpperCase('ru-RU')+monthName.slice(1));
  const year=element('span','sv-agenda-year',String(picked.getFullYear()));
@@ -1379,7 +1423,7 @@ function svAgendaRenderNav(rows){
   button.setAttribute('aria-label',step<0?'Предыдущая неделя':'Следующая неделя');
   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(step<0?'m14 5-7 7 7 7':'m10 5 7 7-7 7')+'"/></svg>';
   button.addEventListener('click',()=>{
-   if(dayOnly&&svAgendaMonthOpen){svAgendaJumpToDate(svAgendaStepMonth(svTaskSelectedDate,step));return;}
+   if(dayOnly&&svAgendaZoom!=='week'){svAgendaJumpToDate(svAgendaStepMonth(svTaskSelectedDate,step*(svAgendaZoom==='year'?12:1)));return;}
    const date=svTaskShiftDay(svAgendaRailFirst()||svTaskSelectedDate,step*7);
    svAgendaJumpToDate(date);
    svAgendaPlaceDate(date,true);
@@ -1425,7 +1469,7 @@ function svAgendaRenderNav(rows){
  let settleTimer=0;
  const settle=()=>{
   clearTimeout(settleTimer);
-  if(!strip.isConnected||!svAgendaIsOpen()||svAgendaMonthOpen)return;
+  if(!strip.isConnected||!svAgendaIsOpen()||svAgendaZoom!=='week')return;
   if(svAgendaPointerHeld){settleTimer=setTimeout(settle,160);return;}
   const first=svAgendaRailFirst(strip);
   if(first&&first!==strip.dataset.leadingDate){
@@ -2847,8 +2891,8 @@ function svAgendaOpenAtToday(){
  if(!open){svAgendaWasOpen=false;return;}
  if(svAgendaWasOpen)return;
  svAgendaWasOpen=true;
- const requestedDate=svAgendaRequestedDate||svAgendaYearReturn;
- svAgendaRequestedDate='';svAgendaYearReturn='';
+ const requestedDate=svAgendaRequestedDate;
+ svAgendaRequestedDate='';
  svAgendaExpandedDay='';
  svAgendaCancelDateJump();
  svAgendaUserInteracted=false;svAgendaInitiallyAligned=false;
