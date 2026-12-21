@@ -466,7 +466,8 @@
  }
  function typeIdle(sequence){
   if(sequence!==idleSequence||!idleHint||!quietHome())return;
-  if(root.classList.contains('s30-home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  // Night weather reveals the whole line softly instead of showing an unfinished word.
+  if(root.classList.contains('s30-home')&&root.dataset.s30Scene!=='night'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    const letters=Array.from(idleHint);
    let count=0;
    const step=()=>{
