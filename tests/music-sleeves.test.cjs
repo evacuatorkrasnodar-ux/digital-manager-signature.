@@ -59,7 +59,9 @@ function setup(){
  });
  const stage=button.children[0];
  const current=el=>el.children.find(c=>c.hasAttribute('data-current'));
- const jacket=i=>stage.children[i].children.at(-1);
+ // Check the physical position, as the same nodes travel through the stack.
+ const slot=i=>stage.children.find(n=>n.classList.contains('vin-'+['previous','front','middle','back','tail'][i+1]));
+ const jacket=i=>slot(i).children.at(-1);
  const front=()=>current(jacket(0));
  const hero=()=>current(ocean.children.find(c=>c.className==='vin-landscape'));
  const sync=()=>document.fire('seyveo:music-state');
@@ -71,7 +73,7 @@ function setup(){
   return button.fire('click',{detail:1});
  };
  return {button,full,thumb,front,hero,window,document,location,root,ocean,orbit,page,state,track,sync,
-  calls,motion,swipe,advance,timers,jacket,current,stage};
+  calls,motion,swipe,advance,timers,jacket,current,stage,slot};
 }
 
 test('music page loads sleeves once, after the vinyl and ocean controllers',()=>{
@@ -173,4 +175,144 @@ test('reduced motion stops automatic animation, manual change remains available 
  s.swipe(-80);assert.equal(s.hero().dataset.print,'ocean');
  s.swipe(80);assert.equal(s.hero().dataset.print,'lake');
  assert.deepEqual(s.calls,[]);
+});
+
+// Drive requestAnimationFrame explicitly. The transport emits a synchronous
+// music-state event just like switchTrack(), independent of animation time.
+function carousel(){
+ const s=setup();
+ const frames=new Map();
+ let seq=0,now=0;
+ s.window.requestAnimationFrame=fn=>{frames.set(++seq,fn);return seq};
+ s.window.cancelAnimationFrame=id=>frames.delete(id);
+ s.frame=ms=>{
+  s.advance(ms);now+=ms;
+  for(const [id,fn] of [...frames]){frames.delete(id);fn(now)}
+ };
+ s.player=s.window.SEYVEO_MUSIC;
+ s.player.studioNavigate=d=>{
+  s.calls.push(d);
+  s.state.trackId=String.fromCharCode(s.state.trackId.charCodeAt(0)+d);
+  s.sync();return true;
+ };
+ s.point=(type,x,y=100)=>s.button.fire('pointer'+type,{pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y});
+ s.pose=i=>s.slot(i).style.get('transform');
+ return s;
+}
+test('the actual second sleeve becomes the first, and a reverse drag brings the previous track back',()=>{
+ const s=carousel(),one=s.slot(0),two=s.slot(1),three=s.slot(2);
+ const start=[s.pose(0),s.pose(1),s.pose(2)];
+ s.point('down',260);s.point('move',173);
+ assert.deepEqual(s.calls,[]);
+ for(let i=0;i<3;i++)assert.notEqual(s.pose(i),start[i]);
+ const mid=s.pose(0);
+ s.point('up',173);
+ assert.equal(s.pose(0),mid);
+ assert.deepEqual(s.calls,[1]);
+ s.frame(85);assert.notEqual(s.pose(0),mid);assert.equal(s.slot(0),one);
+ s.frame(450);
+ assert.equal(s.slot(0),two);assert.equal(s.slot(1),three);
+ assert.equal(s.pose(0),start[0]);
+ assert.equal(s.front().dataset.print,'ocean');
+ s.swipe(90);s.frame(480);
+ assert.equal(s.slot(0),one);assert.equal(s.front().dataset.print,'lake');
+ assert.deepEqual(s.calls,[1,-1]);
+ assert.equal(s.stage.children.length,5);
+});
+test('short drag and lost capture return smoothly, fast flick advances exactly once',()=>{
+ const s=carousel(),start=s.pose(0);
+ s.point('down',210);s.point('move',185);s.point('up',185);
+ assert.notEqual(s.pose(0),start);
+ assert.ok(s.button.fire('click',{detail:1}).stopped);
+ s.frame(440);assert.equal(s.pose(0),start);
+ s.point('down',190);s.point('move',80);s.point('cancel',80);s.frame(440);
+ assert.deepEqual(s.calls,[]);assert.equal(s.pose(0),start);
+ s.point('down',240);s.frame(28);s.point('move',209);s.point('up',209);s.frame(440);
+ assert.deepEqual(s.calls,[1]);
+ s.point('down',190);s.point('move',90);s.point('move',280);s.point('up',280);s.frame(440);
+ assert.deepEqual(s.calls,[1,-1]);
+});
+test('fast repeated swipes reuse five nodes and never advance music on a vertical scroll',()=>{
+ const s=carousel();
+ for(let i=0;i<8;i++){s.swipe(-76);s.frame(70)}
+ s.frame(500);
+ assert.equal(s.calls.length,8);
+ assert.equal(s.stage.children.length,5);
+ assert.equal(s.front().dataset.print,'forest');
+ s.swipe(-10,120);s.frame(500);assert.equal(s.calls.length,8);
+ for(const i of [-1,0,1,2,3])assert.doesNotMatch(s.pose(i),/undefined|NaN/);
+});
+test('no music loaded allows previewing the artwork without touching playback',()=>{
+ const s=carousel();s.state.loaded=0;s.sync();
+ assert.equal(s.front().dataset.print,'coast');
+ s.swipe(-120);s.frame(500);assert.equal(s.front().dataset.print,'peaks');
+ s.swipe(95);s.frame(500);assert.equal(s.front().dataset.print,'coast');
+ assert.deepEqual(s.calls,[]);
+});
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+test('queue artwork travels with its own sleeve, missing art uses a local scene',async()=>{
+ const s=carousel(),files=['z','a','b','c','d','e'].map(name=>({name}));
+ const images={a:'data:image/png;base64,QQ==',b:'data:image/jpeg;base64,Qg==',z:'data:image/png;base64,Wg=='};
+ s.player.sleeveWindow=()=>files.slice(s.state.trackId==='a'?0:1,s.state.trackId==='a'?5:6);
+ const reads=[];
+ s.player.sleeveCover=async file=>{reads.push(file);return images[file.name]};
+ s.sync();await flush();
+ const url=i=>s.current(s.jacket(i)).style.get('--sleeve-image');
+ assert.equal(url(0),'url("'+images.a+'")');assert.equal(url(1),'url("'+images.b+'")');
+ assert.equal(url(2),undefined);
+ const next=s.slot(1);s.swipe(-110);await flush();
+ assert.equal(url(0),'url("'+images.a+'")');
+ s.frame(450);assert.equal(s.slot(0),next);
+ assert.equal(url(0),'url("'+images.b+'")');
+ assert.equal(s.hero().style.get('--sleeve-image'),url(0));
+ assert.equal(url(-1),'url("'+images.a+'")');
+ assert.equal(s.timers.size,0);
+ assert.equal(reads.filter(f=>f.name==='b').length,1);
+});
+test('late artwork from a replaced queue is discarded, including on a rejected navigation',async()=>{
+ const s=carousel(),old={},fresh={};
+ let current=old,resolve;
+ s.player.sleeveWindow=()=>[null,current,null,null,null];
+ s.player.sleeveCover=file=>file===old?new Promise(r=>resolve=r):Promise.resolve('data:image/jpeg;base64,Qg==');
+ s.sync();current=fresh;s.state.trackId='b';s.sync();
+ resolve('data:image/jpeg;base64,QQ==');await flush();
+ const front=s.slot(0);
+ assert.equal(s.front().style.get('--sleeve-image'),'url("data:image/jpeg;base64,Qg==")');
+ s.player.studioNavigate=()=>false;
+ s.swipe(90);s.frame(450);assert.equal(front,s.slot(0));
+ assert.equal(s.front().style.get('--sleeve-image'),'url("data:image/jpeg;base64,Qg==")');
+});
+const engine=read('assets/seyveo-music.js');
+function engineWindow(){
+ const ctx={tracks:['a','b','c','d','e'],index:1,shuffle:false,shuffleOrder:['d','b','a','e','c'],shufflePosition:1,
+  remoteDevice:()=>null,isRadio:()=>false,chapterRows:[],audio:{currentTime:0},chapterAt:()=>1};
+ vm.runInNewContext(engine.slice(engine.indexOf('function makeTrackThumbnail'),engine.indexOf('function prepareTrackPreview')),ctx);
+ return ctx;
+}
+test('real queue window follows reordered music, shuffle, chapters and local-only limits',()=>{
+ const e=engineWindow(),names=()=>Array.from(e.sleeveWindow());
+ assert.deepEqual(names(),['a','b','c','d','e']);
+ e.tracks=['a','b','d','e','c'];assert.deepEqual(names(),['a','b','d','e','c']);
+ e.shuffle=true;assert.deepEqual(names(),['d','b','a','e','c']);
+ e.chapterRows=[0,1,2];assert.deepEqual(names(),['b','b','b','a','e']);
+ e.chapterRows=[];e.index=2;e.shufflePosition=0;
+ assert.deepEqual(names(),[null,'d','b','a','e']);
+ e.remoteDevice=()=>({});assert.deepEqual(names(),[]);
+ e.remoteDevice=()=>null;e.isRadio=()=>true;assert.deepEqual(names(),[]);
+});
+test('original covers are retained up to 900px, larger ones use a high quality sample and list thumbnails remain 112px',async()=>{
+ const e=engineWindow(),sizes=[];
+ const value='data:image/png;base64,QQ==';
+ let side=640;
+ e.FileReader=class{readAsDataURL(){this.result=value;this.onload()}};
+ e.Image=class{set src(url){this.naturalHeight=this.naturalWidth=side;this.onload()}};
+ e.document={createElement:()=>({getContext:()=>({drawImage(){}}),toDataURL(type,q){sizes.push([this.width,this.height,q]);return 'scaled'}})};
+ const artwork={type:'image/png',size:999};
+ e.trackDescriptions=new Map([['b',{artwork}]]);
+ assert.equal(await e.sleeveCover('b'),value);
+ side=1600;assert.equal(await e.sleeveCover('b'),'scaled');
+ await e.makeTrackThumbnail(artwork);
+ assert.deepEqual(sizes,[[900,900,.96],[112,112,.84]]);
+ assert.equal(await e.makeTrackThumbnail({type:'image/svg+xml',size:90},true),null);
+ assert.equal(await e.makeTrackThumbnail({type:'image/jpeg',size:1800001},true),null);
 });

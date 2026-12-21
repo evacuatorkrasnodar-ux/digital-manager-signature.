@@ -1,5 +1,6 @@
-/* A single set of covers for Music and the full player. No network lookups.
-   The player owns transport, artwork validation, shuffle order and the seek dial. */
+/* One playback queue, five reusable sleeves (previous, current and three
+   successors). Dragging changes only the pose. Commit on pointer-up so
+   the audio engine keeps its original user activation on mobile. */
 (() => {
  'use strict';
  const root=document.documentElement;
@@ -12,54 +13,91 @@
  const audio=document.getElementById('sayviMusicAudio');
  const less=window.matchMedia('(prefers-reduced-motion: reduce)');
  const music=()=>window.SEYVEO_MUSIC;
- const prints=['lake','ocean','aurora','coast','dunes','city','peaks','forest','moon'];
+ const prints=['lake','ocean','aurora','coast','peaks','moon','dunes','city','forest'];
+ const index=n=>(n%prints.length+prints.length)%prints.length;
  const interval=40000;
  const element=(parent,cls)=>{
   const el=document.createElement('span');
   el.className=cls;el.setAttribute('aria-hidden','true');parent.append(el);return el;
  };
  const stage=element(button,'vin-crate');
- const faces=['front','middle','back'].map((name,i)=>{
-  const slot=element(stage,'vin-slot vin-'+name);
-  if(i<2)element(slot,'vin-record');
-  return element(slot,'vin-jacket');
+ const slots=[0,1,2,-1,3].map(offset=>{
+  const el=element(stage,'vin-slot');
+  const disc=element(el,'vin-record'),face=element(el,'vin-jacket');
+  return {el,face,disc,offset};
  });
  const hero=ocean&&element(ocean,'vin-landscape');
  const views=new Map();
- for(const target of [...faces,hero].filter(Boolean)){
+ for(const target of [...slots.map(s=>s.face),hero].filter(Boolean)){
   views.set(target,{layers:[element(target,'vin-print'),element(target,'vin-print')],which:0,name:'',art:''});
  }
- // Swap complete local illustrations, never stretch a small thumbnail across
- // the full display. The golden progress dial remains above both layers.
- function show(target,name,art=''){
+ function show(target,name,art='',cut=false){
   const view=views.get(target);
   if(!view||view.name===name&&view.art===art)return;
   const old=view.layers[view.which],next=view.layers[1-view.which];
   next.dataset.print=name;
   if(art)next.style.setProperty('--sleeve-image',art);
   else next.style.removeProperty('--sleeve-image');
-  next.toggleAttribute('data-cut',!!view.art||!!art);
+  next.toggleAttribute('data-cut',cut||!view.name||!!view.art||!!art);
   next.toggleAttribute('data-current',true);
   old.toggleAttribute('data-current',false);
   if(view.art){
-   // Do not retain the last track's embedded image in an off-screen layer.
    old.style.removeProperty('--sleeve-image');delete old.dataset.print;
   }
   view.name=name;view.art=art;view.which=1-view.which;
  }
- function safeSurface(node){
-  if(!node||node.hidden)return '';
-  const src=node.style.backgroundImage;
-  if(!src||src.length>2450000)return '';
-  return /^url\("data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}"\)$/i.test(src)?src:'';
+ function safeImage(src){
+  return src&&src.length<=2450000&&/^url\("data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}"\)$/i.test(src)?src:'';
  }
- let approved='',preview='',identity='',scene=0,hasTrack=false,real='',playing=false,canSkip=false;
- let running=false,timer=null,remaining=interval,started=0;
- const index=n=>(n%prints.length+prints.length)%prints.length;
- function paint(){
-  const name=real?(approved?'album':'small'):hasTrack?prints[scene]:'coast';
-  const rear=hasTrack?[prints[index(scene+1)],prints[index(scene+2)]]:['peaks','moon'];
-  show(faces[0],name,real);show(faces[1],rear[0]);show(faces[2],rear[1]);
+ function safeSurface(node){return node&&!node.hidden?safeImage(node.style.backgroundImage):''}
+ let approved='',preview='',identity='',scene=0,emptyScene=3,hasTrack=false,real='',playing=false,canSkip=false;
+ let running=false,timer=null,remaining=interval,started=0,local=false;
+ let drag=null,settling=null,requested=0,suppressUntil=0,travel=0;
+ const browsing=()=>!document.hidden&&!page.hidden&&page.dataset.musicView==='home'&&location.hash==='#sayvi-music';
+ const expanded=()=>!document.hidden&&root.classList.contains('s30-home')&&root.dataset.s30Scene==='song'&&root.hasAttribute('data-s30-ocean');
+
+ // Load one original at a time, only for the small visible queue window.
+ // A slow decode from an old queue cannot repaint another file.
+ const covers=new Map();
+ let files=[],reading=false;
+ function syncWindow(){
+  files=local?(music()?.sleeveWindow?.()||[]):[];
+  for(const file of covers.keys())if(!files.includes(file))covers.delete(file);
+  warm();
+ }
+ async function warm(ready=false){
+  if(reading||drag||settling||!files.length||!music()?.sleeveCover)return;
+  const priority=browsing()?[1,2,0,3,4]:expanded()?[1]:[];
+  const file=priority.map(i=>files[i]).find(f=>f&&!covers.has(f));
+  if(!file)return;
+  reading=true;
+  if(!ready&&file!==files[1]&&window.requestIdleCallback){
+   window.requestIdleCallback(()=>{reading=false;warm(true)},{timeout:600});
+   return;
+  }
+  let src='';
+  try{
+   const value=await music().sleeveCover(file);
+   if(value)src=safeImage('url("'+value+'")');
+  }catch{}
+  reading=false;
+  if(files.includes(file)){
+   covers.set(file,src);
+   if(src){paint();updateClock()}
+  }
+  warm();
+ }
+ function paint(cut=false){
+  const pending=files[1]&&!covers.has(files[1]);
+  real=local?(approved||covers.get(files[1])||(pending?'':preview)):'';
+  if(drag||settling)return;
+  const name=real?(approved?'album':'small'):hasTrack?prints[scene]:prints[emptyScene];
+  const base=hasTrack?scene:emptyScene;
+  for(const {face,offset} of slots){
+   const art=covers.get(files[offset+1])||'';
+   if(!offset)show(face,name,real,cut);
+   else show(face,art?'album':prints[index(base+offset)],art,cut);
+  }
   show(hero,hasTrack?name:'ocean',real);
  }
  function stopClock(reset=false){
@@ -70,8 +108,7 @@
   if(reset)remaining=interval;
  }
  function updateClock(){
-  const rotate=running&&!real&&!less.matches;
-  if(!rotate){stopClock();return}
+  if(!running||real||drag||settling||less.matches){stopClock();return}
   if(timer!==null)return;
   started=performance.now();
   timer=setTimeout(()=>{
@@ -82,87 +119,146 @@
   },remaining);
  }
  function updateVisibility(){
-  const browsing=!document.hidden&&!page.hidden&&page.dataset.musicView==='home'&&location.hash==='#sayvi-music';
-  const expanded=!document.hidden&&root.classList.contains('s30-home')&&root.dataset.s30Scene==='song'&&root.hasAttribute('data-s30-ocean');
-  running=hasTrack&&playing&&(browsing||expanded);
-  button.toggleAttribute('data-spinning',!!(browsing&&playing&&hasTrack&&!less.matches));
-  updateClock();
+  const home=browsing();
+  if((!home||less.matches)&&(drag||settling))finish();
+  running=hasTrack&&playing&&(home||expanded());
+  button.toggleAttribute('data-spinning',!!(home&&playing&&hasTrack&&!less.matches));
+  warm();updateClock();
  }
  function refresh(){
   const player=music(),s=player?.state?.()||{},track=player?.ambientTrack?.();
   const live=s.source==='radio'||track?.radio,remote=s.source==='remote-pc'||page.dataset.connectTarget==='pc';
   hasTrack=!!s.loaded&&!!track;
+  local=hasTrack&&!live&&!remote;
   const id=hasTrack?s.source+':'+(s.trackId||s.stationId||track.title):'';
   if(id!==identity){
-   if(identity&&id)scene=index(scene+1);
-   identity=id;stopClock(true);
-   // The engine clears the previous surfaces during a track switch.
-   // A music-state event can arrive before the mutation observer fires.
+   if(identity&&id)scene=index(scene+(requested||1));
+   requested=0;identity=id;stopClock(true);
    readSurfaces();
+   if(drag)finish();
   }
   const offline=remote&&!s.connectedServices;
   canSkip=!!(hasTrack&&!offline&&track.canNavigate);
   playing=!!s.playing&&!offline;
-  real=hasTrack&&!live&&!remote?(approved||preview):'';
-  const help=canSkip?'Смахните влево или вправо, чтобы сменить трек':!real&&hasTrack?'Смахните, чтобы сменить пейзаж':'';
+  syncWindow();paint();updateVisibility();
+  const help=canSkip?'Смахните влево или вправо, чтобы сменить трек':!real?'Смахните, чтобы сменить пейзаж':'';
   button.setAttribute('aria-label','Открыть плеер'+(help?'. '+help:''));
-  paint();updateVisibility();
  }
  function readSurfaces(){
-  // These two surfaces are populated by the existing local decoder after
-  // its source/version checks. Do not fetch a URL from a tag or radio logo.
   approved=safeSurface(full);
   preview=thumb?.classList.contains('sv-track-cover')?safeSurface(thumb):'';
  }
  function readArtwork(){readSurfaces();refresh()}
- const artObserver=new MutationObserver(readArtwork);
- for(const el of [full,thumb])if(el)artObserver.observe(el,{attributes:true,attributeFilter:['hidden','style','class']});
- new MutationObserver(updateVisibility).observe(root,{attributes:true,attributeFilter:['class','data-s30-scene','data-s30-ocean']});
- new MutationObserver(updateVisibility).observe(page,{attributes:true,attributeFilter:['hidden','data-music-view']});
- window.addEventListener('hashchange',updateVisibility);
- for(const type of ['seyveo:music-view','seyveo:music-state','seyveo:connect-state','visibilitychange'])document.addEventListener(type,refresh);
- for(const type of ['playing','pause','ended','emptied'])audio?.addEventListener(type,refresh);
- window.addEventListener('pagehide',()=>{running=false;button.removeAttribute('data-spinning');stopClock()});
- window.addEventListener('pageshow',readArtwork);
- if(less.addEventListener)less.addEventListener('change',updateVisibility);
- else less.addListener?.(updateVisibility);
 
- function change(direction){
-  if(canSkip){
-   const player=music();
-   if(player)player.studioNavigate(direction);
-  }else if(hasTrack&&!real){
-   scene=index(scene+direction);stopClock(true);paint();updateClock();
-  }else return;
-  if(!less.matches)stage.animate?.([
-   {transform:'translateX('+(-direction*5)+'%) rotate('+(-direction*2)+'deg)'},
-   {transform:'translateX(0) rotate(0)'}
-  ],{duration:480,easing:'cubic-bezier(.15,.83,.3,1)'});
+ // Fixed oversampled planes. Only transforms and opacity change while
+ // scrubbing. The vinyl keeps its rotation phase as its sleeve moves.
+ // Positions: centre x, rise, scale, tilt, shear, yaw, opacity, disc.
+ const poses=[
+  [-29,1,.51,-9,-4,-55,0,1],
+  [30.5,0,.58,-1.7,-11,-25,1,1],
+  [48.3,0,.525,-1,-14,-26,1,1],
+  [66.4,0,.46,1,-17,-27,1,0],
+  [79,0,.37,4,-18,-45,0,0]
+ ];
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ function layout(progress){
+  travel=progress;
+  for(const {el,disc,offset} of slots){
+   const pos=clamp(offset-progress,-1,3);
+   const i=Math.min(3,Math.floor(pos+1)),t=pos+1-i;
+   const mix=k=>poses[i][k]+(poses[i+1][k]-poses[i][k])*t;
+   const depth=pos<0?Math.sin(t*Math.PI)*.035:0;
+   const opacity=pos<0?Math.min(1,t*2.35):mix(6);
+   const move='translate3d('+mix(0)+'%,'+mix(1)+'%,0) perspective(var(--distance)) '+
+    'rotateZ('+mix(3)+'deg) skewX('+mix(4)+'deg) rotateY('+mix(5)+'deg) scale('+(mix(2)-depth)+') translate(-50%,-50%)';
+   el.style.setProperty('transform',move);
+   el.style.setProperty('opacity',String(opacity));
+   disc.style.setProperty('opacity',String(mix(7)));
+  }
  }
- // Native tap still opens the shared player. Vertical pans scroll the page.
- let drag=null,suppressUntil=0;
+ function rest(){
+  for(const s of slots){
+   s.el.className='vin-slot vin-'+['previous','front','middle','back','tail'][s.offset+1];
+   s.el.style.setProperty('z-index',String(4-s.offset));
+  }
+  layout(0);
+ }
+ function finish(){
+  if(settling?.frame)window.cancelAnimationFrame(settling.frame);
+  const direction=settling?.direction||0;
+  if(direction)for(const slot of slots)slot.offset=((slot.offset-direction+6)%5)-1;
+  settling=null;drag=null;requested=0;
+  rest();paint(true);warm();updateClock();
+ }
+ function settle(direction,speed=0){
+  const from=travel;
+  drag=null;
+  const job=settling={direction};
+  stopClock();
+  if(direction){
+   if(canSkip){
+    requested=direction;
+    if(music()?.studioNavigate(direction)===false){job.direction=0;requested=0}
+   }else if(!real){
+    if(hasTrack)scene=index(scene+direction);
+    else emptyScene=index(emptyScene+direction);
+    stopClock(true);
+   }else job.direction=0;
+  }
+  if(settling!==job)return;
+  const target=job.direction;
+  if(less.matches||!window.requestAnimationFrame||Math.abs(target-from)<.002){finish();return}
+  const duration=clamp(170+Math.abs(target-from)*235-Math.abs(speed)*52,160,410);
+  const start=performance.now();
+  function frame(now){
+   if(settling!==job)return;
+   const t=clamp((now-start)/duration,0,1);
+   if(t===1){finish();return}
+   layout(target+(from-target)*Math.pow(1-t,3));
+   job.frame=window.requestAnimationFrame(frame);
+  }
+  job.frame=window.requestAnimationFrame(frame);
+ }
  button.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0)return;
+  if(!e.isPrimary||e.button!==0||drag)return;
+  if(settling)finish();
   suppressUntil=0;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  const width=stage.getBoundingClientRect?.().width||340;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,at:performance.now(),width,speed:0};
+  stopClock();
   button.setPointerCapture?.(e.pointerId);
  });
  function cancel(e){
   if(drag?.id!==e.pointerId)return;
-  drag=null;stage.style.removeProperty('--drag');
+  suppressUntil=performance.now()+550;settle(0);
  }
  button.addEventListener('pointermove',e=>{
   if(drag?.id!==e.pointerId)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){cancel(e);return}
-  if(Math.abs(dx)>8&&!less.matches)stage.style.setProperty('--drag',Math.max(-24,Math.min(24,dx*.32))+'px');
+  if(!drag.horizontal){
+   if(Math.abs(dy)>9&&Math.abs(dy)>Math.abs(dx)){cancel(e);return}
+   if(Math.abs(dx)<6||Math.abs(dx)<1.25*Math.abs(dy))return;
+   drag.horizontal=true;
+  }
+  const now=performance.now(),dt=now-drag.at;
+  if(dt>=5){
+   drag.speed=(e.clientX-drag.last)/dt;
+   drag.at=now;drag.last=e.clientX;
+  }
+  if(!less.matches){
+   const p=-dx/(drag.width*.61);
+   layout(canSkip||!real?clamp(p,-1,1):Math.tanh(p)*.12);
+  }
  });
  button.addEventListener('pointerup',e=>{
   if(drag?.id!==e.pointerId)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  cancel(e);
-  if(Math.abs(dx)<34||Math.abs(dx)<1.4*Math.abs(dy))return;
-  suppressUntil=performance.now()+550;change(dx<0?1:-1);
+  const speed=performance.now()-drag.at<95?drag.speed:0;
+  const horizontal=Math.abs(dx)>1.25*Math.abs(dy);
+  const flick=Math.abs(dx)>=19&&speed*Math.sign(dx)>.48;
+  const commit=horizontal&&(Math.abs(dx)>=clamp(drag.width*.16,34,72)||flick);
+  if(drag.horizontal||commit||Math.abs(dy)>9)suppressUntil=performance.now()+550;
+  settle(commit?(dx<0?1:-1):0,speed);
  });
  for(const type of ['pointercancel','lostpointercapture'])button.addEventListener(type,cancel);
  button.addEventListener('click',e=>{
@@ -172,9 +268,24 @@
  },true);
  button.addEventListener('keydown',e=>{
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
-  e.preventDefault();if(!e.repeat)change(e.key==='ArrowRight'?1:-1);
+  e.preventDefault();if(e.repeat||drag)return;
+  if(settling)finish();
+  settle(e.key==='ArrowRight'?1:-1);
  });
- readArtwork();
+ const artObserver=new MutationObserver(readArtwork);
+ for(const el of [full,thumb])if(el)artObserver.observe(el,{attributes:true,attributeFilter:['hidden','style','class']});
+ new MutationObserver(updateVisibility).observe(root,{attributes:true,attributeFilter:['class','data-s30-scene','data-s30-ocean']});
+ new MutationObserver(updateVisibility).observe(page,{attributes:true,attributeFilter:['hidden','data-music-view']});
+ window.addEventListener('hashchange',updateVisibility);
+ for(const type of ['seyveo:music-view','seyveo:music-state','seyveo:connect-state','visibilitychange'])document.addEventListener(type,refresh);
+ for(const type of ['playing','pause','ended','emptied'])audio?.addEventListener(type,refresh);
+ window.addEventListener('pagehide',()=>{
+  running=false;button.removeAttribute('data-spinning');finish();stopClock();
+ });
+ window.addEventListener('pageshow',readArtwork);
+ if(less.addEventListener)less.addEventListener('change',updateVisibility);
+ else less.addListener?.(updateVisibility);
+ rest();readArtwork();
  button.setAttribute('data-turntable','');
  if(ocean)ocean.setAttribute('data-prints','');
 })();
