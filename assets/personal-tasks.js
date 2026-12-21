@@ -675,8 +675,7 @@ function svAgendaSampleToggle(){
 }
 const svSkyControllers=new WeakMap();
 const svSkyClamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
-function svSkySun(iso){
- const daily=window.SAYVI_WEATHER?.getStationData?.()?.daily;
+function svSkySun(iso,daily=window.SAYVI_WEATHER?.getStationData?.()?.daily){
  const i=daily?.time?.indexOf(iso)??-1;
  const read=value=>{
   const match=typeof value==='string'&&value.slice(0,10)===iso&&/T([01]\d|2[0-3]):([0-5]\d)/.exec(value);
@@ -704,26 +703,30 @@ function svSkyLight(minutes,sun){
   minutes<set-55?'День':minutes<set+30?'Закат':'Вечер';
  return {night,twilight,warm,blue,label};
 }
-// Calendar light follows the time being read, independently of the app theme.
-// A cooler middle stop keeps dusk blue. Switch ink before contrast is lost.
-function svSkyPalette(night){
- const n=svSkyClamp(night),tint=4*n*(1-n);
- const rgb=[247-243*n-26*tint,243-223*n,237-200*n+28*tint].map(Math.round);
- const [r,g,b]=rgb.map(channel=>{
-  const c=channel/255;
-  return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
- });
- const light=.2126*r+.7152*g+.0722*b;
- const ink=light>.75?'day':light>.28?'shade':light>.179?'black':light>.08?'white':'night';
- return {paper:rgb.join(','),ink};
+// Calendar chrome follows the real clock in the weather city's time zone.
+ // The illustrated hour, selected date and scrolling never write this state.
+function svCalendarCivilTime(now,zone){
+ if(zone)try{
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',
+   day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+  const fields=Object.fromEntries(parts.map(({type,value})=>[type,value]));
+  return {iso:fields.year+'-'+fields.month+'-'+fields.day,minutes:Number(fields.hour)*60+Number(fields.minute)};
+ }catch{}
+ return {iso:svTaskISO(now),minutes:now.getHours()*60+now.getMinutes()};
 }
-function svApplySkyPalette(shell,night){
+function svCalendarLightAt(now,station,zone){
+ const {iso,minutes}=svCalendarCivilTime(now,station?.timezone||zone);
+ const {rise,set}=svSkySun(iso,station?.daily||null);
+ return minutes<rise||minutes>=set?'night':'day';
+}
+function svAgendaSyncCalendarLight(){
+ if(!svAgendaDayOnly()||document.hidden)return;
+ const shell=$('svWorkShell');
  if(!shell)return;
- const {paper,ink}=svSkyPalette(night);
- if(shell.dataset.skyInk!==ink)shell.dataset.skyInk=ink;
- // Only the agenda selectors consume this variable, including the safe areas.
- shell.ownerDocument.body.style.setProperty('--sv-calendar-light-rgb',paper);
- shell.ownerDocument.body.style.setProperty('--sv-calendar-night',svSkyClamp(night).toFixed(4));
+ const weather=window.SAYVI_WEATHER,station=weather?.getStationData?.();
+ const zone=weather?.getLocation?.()?.name?.toLowerCase()==='краснодар'?'Europe/Moscow':'';
+ const light=svCalendarLightAt(new Date(),station,zone);
+ if(shell.dataset.calendarLight!==light)shell.dataset.calendarLight=light;
 }
 // Interpolate between measured row centres. Untimed rows take up space,
 // but never introduce a fictitious midnight into the schedule.
@@ -826,7 +829,6 @@ function svAgendaSunset(iso,showToggle=false){
  input.title='Проведите по дуге, чтобы изменить время';
  const label=element('span','sv-sunset-value');
  label.setAttribute('aria-hidden','true');
- const shell=list.closest?.('#svWorkShell');
  let sun=svSkySun(iso),manual=false,frame=0,lastPaint=-1,night=null;
  const now=new Date();
  let current=iso===svTaskISO(now)?now.getHours()*60+now.getMinutes():720,target=current;
@@ -840,7 +842,6 @@ function svAgendaSunset(iso,showToggle=false){
   if(next!==night){
    night=next;
    scene.style.setProperty('--sky-night',night.toFixed(4));
-   svApplySkyPalette(shell,night);
   }
   if(lastPaint===minutes&&!settling&&elapsed)return false;
   lastPaint=minutes;
@@ -889,6 +890,7 @@ function svAgendaSunset(iso,showToggle=false){
  return scene;
 }
 window.addEventListener('seyveo:weather-updated',()=>{
+ svAgendaSyncCalendarLight();
  const scene=list.querySelector('.sv-agenda-sunset');
  svSkyControllers.get(scene)?.weather();
 });
@@ -3120,6 +3122,7 @@ function svAgendaOpenAtToday(){
  if(!open){svAgendaWasOpen=false;return;}
  if(svAgendaWasOpen)return;
  svAgendaWasOpen=true;
+ svAgendaSyncCalendarLight();
  const requestedDate=svAgendaRequestedDate;
  svAgendaRequestedDate='';
  svAgendaExpandedDay='';
@@ -3180,6 +3183,7 @@ render();
 svAgendaQueueEntry();
 setInterval(()=>{
  if(document.hidden||!svAgendaIsOpen())return;
+ svAgendaSyncCalendarLight();
  svAgendaUpdateNextEntry();
  const grid=svAgendaHours&&list.querySelector('.sv-agenda-hours');
  if(grid)svAgendaPaintClock(grid,grid.dataset.hourDate);

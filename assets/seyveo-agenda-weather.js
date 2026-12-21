@@ -299,7 +299,8 @@
     next.set(date,{max,min,code});
   }
   if(!next.size)throw Error('Empty daily forecast');
-  const details={current:json?.current||null,hourly:json?.hourly||null,daily:json?.daily||null};
+  const details={current:json?.current||null,hourly:json?.hourly||null,daily:json?.daily||null,
+   timezone:typeof json?.timezone==='string'?json.timezone.slice(0,80):''};
   return {days:next,station:validStation(details)?details:null,
    geomagnetic:validGeomagnetic(json?.geomagnetic)?json.geomagnetic:null};
  }

@@ -97,7 +97,7 @@ function sky(reduced=true){
  const env={element,list,bead,daily,storage,handlers,frames,
   window:{addEventListener(k,v){handlers[k]=v},matchMedia:()=>({matches:reduced}),SAYVI_WEATHER:{getStationData:()=>({daily})}},
   performance:{now:()=>0},requestAnimationFrame:cb=>{frames.set(++frame,cb);return frame},cancelAnimationFrame:id=>frames.delete(id),
-  localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},svTaskISO:()=>sampleDay,
+  localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},svTaskISO:()=>sampleDay,svAgendaDayOnly:()=>false,
   svAgendaExpandedDay:'',svAgendaHours:false,render:()=>{env.renderedAt=list.scrollTop}
  };
  vm.runInNewContext(src.slice(src.indexOf('const SV_SAMPLE_DAY='),src.indexOf('function svAgendaReturnToday(')),env);
@@ -241,25 +241,23 @@ test('a short month viewport releases the full-width scene and restoring height 
  assert.equal(s.scene.offsetHeight,144);
 });
 
-test('calendar light and dark track the same time as the panorama in both directions',()=>{
- const s=sky(),props={},shell={dataset:{},ownerDocument:{body:{style:{setProperty:(name,value)=>props[name]=value}}}};
- s.list.closest=()=>shell;
- const scene=s.svAgendaSunset(sampleDay),range=scene.children[0].children.at(-1);
- for(const [minutes,ink,rgb] of [[720,'day','247,243,237'],[1410,'night','4,20,37'],[330,'night','4,20,37'],[615,'day','247,243,237']]){
+test('Calendar changes at the real sunrise and sunset in the forecast timezone',()=>{
+ const s=sky(),station={timezone:'Europe/Moscow',daily:s.daily};
+ assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T04:58:59Z'),station),'night');
+ assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T04:59:00Z'),station),'day');
+ assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T13:44:59Z'),station),'day');
+ assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T13:45:00Z'),station),'night');
+ assert.equal(s.svCalendarCivilTime(new Date(sampleDay+'T21:40Z'),'Europe/Moscow').iso,'2026-12-22');
+ assert.equal(s.svCalendarCivilTime(new Date(sampleDay+'T21:40Z'),'Europe/Moscow').minutes,40);
+});
+test('moving the artwork control leaves Calendar chrome unchecked and unchanged',()=>{
+ const s=sky(),scene=s.svAgendaSunset(sampleDay),range=scene.children[0].children.at(-1);
+ let calls=0;s.svAgendaSyncCalendarLight=()=>{calls++};
+ for(const [minutes,opacity] of [[720,'0.0000'],[1410,'1.0000'],[330,'1.0000'],[615,'0.0000']]){
   range.value=String(minutes);range.listeners.input();
-  assert.equal(shell.dataset.skyInk,ink);
-  assert.equal(props['--sv-calendar-light-rgb'],rgb);
-  assert.equal(props['--sv-calendar-night'],ink==='night'?'1.0000':'0.0000');
-  assert.equal(Object.keys(props).length,2);
+  assert.equal(scene.style['--sky-night'],opacity);
  }
- const levels=new Set();
- for(let i=0;i<=1000;i++){
-  const p=s.svSkyPalette(i/1000);
-  levels.add(p.ink);
-  const [r,g,b]=p.paper.split(',').map(Number);
-  assert.ok([r,g,b].every(v=>v>=0&&v<=255));
- }
- assert.deepEqual([...levels],['day','shade','black','white','night']);
+ assert.equal(calls,0);
 });
 test('a vertical drag on the date cells toggles month, ordinary taps and horizontal gestures do not',()=>{
  const node=()=>({dataset:{},listeners:{},attrs:{},style:{},children:[],
@@ -320,7 +318,7 @@ test('locations render as text and only confirmed places open the in-app map',()
 });
 test('calendar projection preserves the source note and imported room without writing to stores',()=>{
  const event={id:'a',title:'Встреча',date:sampleDay,sourceNoteId:'note-1'};
- const env={svTaskSelectedDate:sampleDay,svTaskISO:()=>sampleDay,creatorOf:()=>'',localStorage:{getItem:()=>JSON.stringify([event])},
+ const env={svTaskSelectedDate:sampleDay,svTaskISO:()=>sampleDay,svAgendaDayOnly:()=>false,creatorOf:()=>'',localStorage:{getItem:()=>JSON.stringify([event])},
   window:{SEYVEO_CALENDAR_IMPORT:{rows:()=>[{...event,id:'ics:meeting',sourceNoteId:undefined,location:'Зал 2'}]}}};
  vm.runInNewContext(src.slice(src.indexOf('function safeNoteId('),src.indexOf('\n',src.indexOf('function safeNoteId(')))+
   '\n'+src.slice(src.indexOf('const CAL_EVENTS_KEY='),src.indexOf('function save(items)')),env);
