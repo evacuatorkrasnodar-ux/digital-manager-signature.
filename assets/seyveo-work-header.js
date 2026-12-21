@@ -324,6 +324,19 @@
 :host([data-agenda="true"]) .back{grid-column:1!important}
 :host([data-agenda="true"]) .action{grid-column:3!important}
 :host([data-agenda="true"]) .bar :is(.back,.action) svg{filter:none;width:25px;height:25px}
+/* Same lit emerald stroke as the Calendar dock, with no button surface. */
+@media (forced-colors:none){
+ :host([data-agenda="true"]) .bar :is(.back,.action):not([hidden]){color:var(--sv-agenda-accent,#075841)!important}
+ :host([data-agenda="true"]) .bar :is(.back,.action) svg{
+  stroke:url("#sv-work-agenda-glass") currentColor;
+  filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,#fffc))
+   drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,#07382b3d));
+ }
+ :host([data-theme="dark"]) #sv-work-agenda-glass > stop:first-child{stop-color:#c1fae5}
+ :host([data-theme="dark"]) #sv-work-agenda-glass > stop:nth-child(2){stop-color:#8cddc3}
+ :host([data-theme="dark"]) #sv-work-agenda-glass > stop:last-child{stop-color:#50ad95}
+}
+
 
 :host([data-business-tools="true"]) .bar{grid-template-columns:var(--sv-nav-single-size,44px) minmax(0,1fr) var(--sv-nav-double-width,92px)!important;column-gap:8px!important}
 :host([data-business-tools="true"]) .company{grid-column:2!important;padding:0!important;font-size:clamp(16px,4.5vw,22px)}
@@ -340,6 +353,16 @@
   const host=document.createElement('seyveo-work-head');
   const shadow=host.attachShadow({mode:'open'});
   shadow.innerHTML='<style>'+styles+'</style><header class="bar"><button class="control back sv-canonical-back" type="button" aria-label="Вернуться назад">'+BACK+'</button><button class="month" type="button" aria-label="Открыть календарь" hidden><span class="month-name">Ноябрь</span><span class="month-year">2026</span></button><button class="company" type="button" aria-label="Открыть профиль компании" hidden><span class="company-name">Моя компания</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button><h1 class="title">Мои дела</h1><h1 class="title agenda-title"><button type="button" class="agenda-calendars" aria-label="Открыть все календари">Календарь</button></h1><button class="control action" type="button" aria-label="Добавить дело">'+PLUS+'</button></header>';
+  // Paint servers live inside the same shadow tree as the two header icons.
+  const source=document.getElementById('sv-dock-glass-ink');
+  if(source){
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   const defs=document.createElementNS(svg.namespaceURI,'defs');
+   const paint=source.cloneNode(true);paint.id='sv-work-agenda-glass';
+   svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');
+   svg.style.cssText='position:absolute;pointer-events:none';
+   defs.append(paint);svg.append(defs);shadow.append(svg);
+  }
   const back=shadow.querySelector('.back');
   const title=shadow.querySelector('.title');
   shadow.querySelector('.agenda-calendars').addEventListener('click',()=>document.getElementById('svAgendaCalendars')?.click());

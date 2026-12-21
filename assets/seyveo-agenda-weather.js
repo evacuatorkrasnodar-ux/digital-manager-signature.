@@ -267,7 +267,12 @@
    const [kind,description]=condition(item.code);
    const high=document.createElement('span');high.className='sv-agenda-weather-high';high.textContent=temperature(item.max);
    const low=document.createElement('span');low.className='sv-agenda-weather-low';low.textContent='/'+temperature(item.min);
-   const icon=document.createElement('span');icon.className='sv-agenda-weather-icon';icon.innerHTML=iconSVG(kind);
+   const icon=document.createElement('span');icon.className='sv-agenda-weather-icon';
+   // Calendar's cloudy glyph uses the same outline as the Home forecast.
+   // Preserve the actual condition and keep the original symbols elsewhere.
+   const signatureCloud=kind==='cloud'&&heading.closest('#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])')
+    &&window.SEYVEO_NAV_GLYPHS?.svg('cloud');
+   icon.innerHTML=signatureCloud||iconSVG(kind);
    badge.replaceChildren(high,low,icon);
    badge.hidden=false;
    const tooltip='Прогноз для '+location.name+': '+description+', '+temperature(item.max)+' / '+temperature(item.min)+

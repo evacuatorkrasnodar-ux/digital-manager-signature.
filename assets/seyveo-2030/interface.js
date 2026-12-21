@@ -31,7 +31,7 @@
   search:'<circle cx="10.6" cy="10.6" r="7.7"/><path d="m16.5 16.5 5 5"/>',
   moon:'<path d="M20.9 14.7A9.3 9.3 0 0 1 9.3 3.1a9.3 9.3 0 1 0 11.6 11.6Z"/>',
   sun:'<circle cx="12" cy="12" r="5.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2m0-15.6-2.2 2.2M6.4 17.6l-2.2 2.2"/>',
-  cloud:'<path d="M6 17.8h12a4 4 0 1 0-.2-8A6 6 0 0 0 6.2 9a4.4 4.4 0 0 0-.2 8.8Z"/>',
+  cloud:'<path d="'+(window.SEYVEO_NAV_GLYPHS?.spec.cloud?.d||'M6 17.8h12a4 4 0 1 0-.2-8A6 6 0 0 0 6.2 9a4.4 4.4 0 0 0-.2 8.8Z')+'"/>',
   next:'<path d="m9 5 7 7-7 7"/>', close:'<path d="m5 5 14 14m0-14L5 19"/>',
   stop:'<rect x="4" y="4" width="16" height="16" rx="3.5" fill="currentColor" stroke="none"/>'
  };

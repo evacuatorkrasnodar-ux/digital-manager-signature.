@@ -8,6 +8,7 @@
   back:Object.freeze({d:'M14.5 5.5 8 12l6.5 6.5',size:22,stroke:1.55}),
   plus:Object.freeze({d:'M12 5.5v13M5.5 12h13',size:24,stroke:1.4}),
   search:Object.freeze({d:'M15.7 15.7 L21 21',size:25,stroke:1.65}),
+  cloud:Object.freeze({d:'M6 17.8h12a4 4 0 1 0-.2-8A6 6 0 0 0 6.2 9a4.4 4.4 0 0 0-.2 8.8Z',size:20,stroke:1.4}),
   history:Object.freeze({d:'M3.8 11.4a8.2 8.2 0 1 1 2.4 6M3.8 6.6v4.8h4.8M12 7.3V12l3.2 2',size:24,stroke:1.65})
  });
  // V144: Sky uses the same approved SEYVEO Back glyph as every other header.
