@@ -2474,3 +2474,136 @@ html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #sv
  background:var(--sv-task-glass-menu)!important;
  -webkit-backdrop-filter:var(--sv-task-glass-blur)!important;backdrop-filter:var(--sv-task-glass-blur)!important;
 }
+
+/* Task editor and agenda share the paper, emerald ink and fixed dock slots.
+   The native form, date wheel, place dialogs and existing scroll owners stay intact. */
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open]{
+ --sv-ed-paper:247,243,237;--sv-ed-text:#182321;--sv-ed-muted:#5e665d;
+ --sv-ed-accent:#075841;--sv-ed-head-ink:#193f35;--sv-ed-line:#d9d4c9;
+ --sv-ed-field:#fbf8f2;--sv-ed-action:#075841;--sv-ed-action-ink:#fff;
+ --sv-ed-glass-alpha:.56;
+ --sv-task-dock-ink:var(--sv-ed-accent);--sv-task-dock-rule:var(--sv-ed-line);
+ --sv-task-glass-line:var(--sv-ed-line);
+ --sv-task-glass-header:rgb(var(--sv-ed-paper));--sv-task-glass-dock:rgb(var(--sv-ed-paper));
+ --sv-task-glass-menu:rgb(var(--sv-ed-paper));--sv-task-glass-blur:none;
+ --sv-task-dock-face:rgb(var(--sv-ed-paper));
+ --sv-task-field-rim:1px solid var(--sv-ed-line);--sv-task-field-fill:var(--sv-ed-field);
+ --sv-task-field-shadow:none;--sv-task-field-blur:none;
+ background:rgb(var(--sv-ed-paper))!important;color:var(--sv-ed-text)!important;
+}
+html:root[data-theme="dark"] body dialog#personalTaskDialog.sv-task-editor-v3[open]{
+ --sv-ed-paper:4,20,37;--sv-ed-text:#ecf6f7;--sv-ed-muted:#b2c9c1;
+ --sv-ed-accent:#9be0ca;--sv-ed-head-ink:#ecf6f7;--sv-ed-line:#2b4853;
+ --sv-ed-field:#10283a;--sv-ed-action:#92d8c0;--sv-ed-action-ink:#032c24;
+ --sv-ed-glass-alpha:.68;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ @media (forced-colors:none) and (prefers-reduced-transparency:no-preference){
+  html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open]{
+   --sv-task-glass-header:rgba(var(--sv-ed-paper),.88);
+   --sv-task-glass-dock:rgba(var(--sv-ed-paper),var(--sv-ed-glass-alpha));
+   --sv-task-glass-blur:blur(11px);
+  }
+ }
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet{
+ background:rgb(var(--sv-ed-paper))!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-new-task-header h2{
+ color:var(--sv-ed-head-ink)!important;font-size:clamp(18px,5vw,25px)!important;
+ font-weight:600!important;letter-spacing:-.02em!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-new-task-header > :is(#personalTaskCancel,#personalTaskSave) svg{
+ width:24px!important;height:24px!important;
+}
+/* One calm reading field. Keep the textarea and its highlighting mirror aligned. */
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-input-capsule{
+ border-radius:16px!important;background:var(--sv-ed-field)!important;
+ border-color:var(--sv-ed-line)!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-input-capsule:focus-within{
+ border-color:var(--sv-ed-accent)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-phrase-mirror,
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-input-capsule textarea,
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-smart-when-date{
+ color:var(--sv-ed-text)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-title-capsule.sv-task-phrase-colored:not(.is-grouped:not(.is-editing)) #personalTaskTitle{
+ color:transparent!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-input-capsule > span,
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-input-capsule textarea::placeholder{
+ color:var(--sv-ed-muted)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-phrase-mirror span[data-kind],
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskSmartDetails .sv-task-smart-when-time{
+ color:var(--sv-ed-accent)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskSmartDetails .sv-task-smart-summary > .sv-task-smart-when{
+ border-color:var(--sv-ed-line)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svTaskSchedule .sv-task-schedule-row{
+ font-size:clamp(14px,3.8vw,16px);
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svTaskSchedule .sv-task-schedule-note{
+ color:var(--sv-ed-muted);opacity:1;
+}
+/* The location stays a real map and a separately tappable photo, not a second form. */
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-card.sv-place-card-has-photo{
+ gap:9px!important;padding:8px 10px 9px!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-name{color:var(--sv-ed-text)!important}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-address{color:var(--sv-ed-muted)!important}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-visual-has-photo,
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-visual-has-photo :is(.sv-place-photo-link,.sv-place-map){
+ height:clamp(96px,29vw,122px)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-visual-has-photo :is(.sv-place-photo-link,.sv-place-map){
+ border-radius:13px!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-visual-has-photo .sv-place-map-label{bottom:8px}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-confirm-actions > :is(.sv-place-confirm,.sv-place-refine-trigger){
+ min-height:44px!important;height:auto!important;border-radius:12px!important;font-size:clamp(13px,3.6vw,15px)!important;
+ box-shadow:none!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-confirm-actions > .sv-place-confirm:not(:disabled){
+ background:var(--sv-ed-action)!important;color:var(--sv-ed-action-ink)!important;border:0!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-confirm-actions > .sv-place-refine-trigger{
+ background:none!important;color:var(--sv-ed-accent)!important;border:1px solid var(--sv-ed-line)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > #svNewTaskSearch:not([hidden]) svg{
+ width:28px!important;height:28px!important;
+}
+@layer sv-mint-frost{
+ @media (forced-colors:none){
+  html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > #svNewTaskMusic:not([hidden]){
+   color:white!important;
+   background:radial-gradient(circle closest-side,#216d68 96%,transparent 100%) center/31px 31px no-repeat!important;
+  }
+  html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .personal-task-sheet > .sv-new-task-flat-dock > #svNewTaskMusic:not([hidden]) svg{
+   width:21px!important;height:21px!important;stroke:currentColor!important;filter:none!important;stroke-width:1.6!important;
+  }
+ }
+}
+@media (forced-colors:active){
+ html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-title-capsule.sv-task-phrase-colored:not(.is-grouped:not(.is-editing)) #personalTaskTitle{
+  color:CanvasText!important;
+ }
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel :is(.sv-place-retry,.sv-place-refine-apply){
+ min-height:44px!important;border-radius:10px!important;border:1px solid var(--sv-ed-line)!important;
+ background:transparent!important;color:var(--sv-ed-accent)!important;box-shadow:none!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel :is(.sv-place-manual-map,.sv-place-city-trigger){
+ color:var(--sv-ed-accent)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskCalendarPopover .sv-new-task-calendar-days > button.is-selected .sv-task-cal-number{
+ background:var(--sv-ed-action)!important;color:var(--sv-ed-action-ink)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskCalendarPopover .sv-new-task-calendar-days > button.is-today:not(.is-selected) .sv-task-cal-number{
+ background:none!important;color:var(--sv-ed-accent)!important;
+ outline:1px solid var(--sv-ed-accent);outline-offset:-1px;
+}

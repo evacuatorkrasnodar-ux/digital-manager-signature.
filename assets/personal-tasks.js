@@ -2171,16 +2171,17 @@ const SV_TASK_SAMPLES=[
  [4,'15:00','Посещение выставки','personal','event','red'],
  [null,'','Навести порядок в рабочей папке','work','task','yellow']
 ];
+const taskExamplesEnabled=()=>new URLSearchParams(location.search).get('taskExamples')==='1';
 const sampleButton=element('button','sv-task-example-launch','Добавить 20 примеров');
 sampleButton.type='button';sampleButton.hidden=true;
 form.querySelector('.sv-new-task-main')?.after(sampleButton);
 function syncTaskSampleButton(){
- sampleButton.hidden=!!editingTaskId||!!input.value.trim()||read().some(t=>t.id.startsWith(SV_TASK_SAMPLE_PREFIX));
+ sampleButton.hidden=!taskExamplesEnabled()||!!editingTaskId||!!input.value.trim()||read().some(t=>t.id.startsWith(SV_TASK_SAMPLE_PREFIX));
 }
 input.addEventListener('input',syncTaskSampleButton);
 dialog.addEventListener('sv-task-editor-sync',syncTaskSampleButton);
 sampleButton.addEventListener('click',()=>{
- if(editingTaskId||input.value.trim())return;
+ if(!taskExamplesEnabled()||editingTaskId||input.value.trim())return;
  const all=read();
  if(all.some(t=>t.id.startsWith(SV_TASK_SAMPLE_PREFIX))){syncTaskSampleButton();return;}
  if(all.length+SV_TASK_SAMPLES.length>MAX){
