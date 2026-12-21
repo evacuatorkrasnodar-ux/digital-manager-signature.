@@ -295,6 +295,7 @@ html:root body #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"
 #svAllTasksView .sv-checklist-copy{display:grid;align-content:center;justify-items:start;text-align:start;padding:9px 3px 9px 0;min-height:44px;overflow-wrap:anywhere}
 #svAllTasksView .sv-checklist-copy strong{font-size:clamp(16px,4vw,20px);line-height:1.25;font-weight:550}
 #svAllTasksView .sv-checklist-copy small{color:var(--sv-agenda-accent);font-family:inherit;font-size:13px;font-weight:500;line-height:1.35;margin-top:3px}
+#svAllTasksView .sv-checklist-row[data-done="true"] .sv-checklist-copy small{color:var(--sv-agenda-muted)}
 #svAllTasksView .sv-checklist-completed{
  display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;
  text-align:start;padding:0;font-size:clamp(17px,4.2vw,21px)!important;

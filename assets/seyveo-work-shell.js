@@ -339,7 +339,7 @@
  actionCapsule.setAttribute('aria-label','Действия с выбранными делами');
  document.body.append(actionCapsule);
  let toolMode='',filter='all',query='',selectionActive=false,searchOpen=false;
- let pendingListOrigin='',listOrigin='',completedOpen=true;
+ let pendingListOrigin='',listOrigin='',completedOpen=false;
  const selected=new Set();
  // The floating bulk capsule rests while reading, without resizing the list.
  let bulkScrollTimer=0;
@@ -811,7 +811,10 @@
   const agendaRoute=route==='#agenda';
   if(route!==previousWorkRoute){
    if(agendaRoute&&previousWorkRoute!=='#calendar')agendaOrigin=previousWorkRoute;
-   if(route==='#tasks'&&!pendingListOrigin)listOrigin='#home';
+   if(route==='#tasks'){
+    completedOpen=false;
+    if(!pendingListOrigin)listOrigin='#home';
+   }
    previousWorkRoute=route;
   }
   const workRoute=route==='#tasks'||route==='#calendar'||agendaRoute;
@@ -834,7 +837,7 @@
   // the permanent dock remain available; other Work views are unchanged.
   const calendarOnly=active==='calendar';
   if(pendingListOrigin&&visible&&location.hash==='#tasks'&&active==='personal'&&!history){
-   listOrigin=pendingListOrigin;pendingListOrigin='';completedOpen=true;
+   listOrigin=pendingListOrigin;pendingListOrigin='';completedOpen=false;
    setMode('list');return;
   }
   const personalRoute=visible&&active==='personal'&&!history;
