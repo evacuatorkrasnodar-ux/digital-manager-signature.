@@ -4,14 +4,15 @@ const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const src=readFileSync(join(__dirname,'../assets/personal-tasks.js'),'utf8');
-const code=src.slice(src.indexOf('const SV_AGENDA_SUMMARY_LIMIT='),src.indexOf('/* The next timed entry'));
-function show(day,rows,only,sampleDay=false){
+const code=src.slice(src.indexOf('const svAgendaClockMinutes='),src.indexOf('/* The next timed entry'));
+function show(day,rows,only,sampleDay=false,hours=false){
  const element=(tag,cls,text='')=>({tag,cls,text,dataset:{},children:[],attrs:{},listeners:{},
-  append(...children){this.children.push(...children)},
+  append(...children){this.children.push(...children)},prepend(child){this.children.unshift(child)},
+  get childElementCount(){return this.children.length},
   setAttribute(n,v){this.attrs[n]=v},addEventListener(n,v){this.listeners[n]=v},querySelector(){return null},scrollIntoView(){}
  });
  const list=element('main','list');
- const env={element,list,day,rows,only,sampleDay,svAgendaSkyAtScroll(force){list.children[0].refreshed=force},svAgendaExpandedDay:'',svAgendaAnchorCache:null,svTaskSelectedDate:day,svTaskISO:()=>day,svAgendaSection:iso=>element('h3','date',iso),
+ const env={element,list,day,rows,only,sampleDay,svAgendaHours:hours,svAgendaSkyAtScroll(force){list.children[0].refreshed=force},svAgendaExpandedDay:'',svAgendaAnchorCache:null,svTaskSelectedDate:day,svTaskISO:()=>day,svAgendaSection:iso=>element('h3','date',iso),
   svAgendaSunset:()=>element('div','sunset'),
   svAgendaAddRows:(items,target)=>target.append(...items.map(item=>element('div','entry',item.title)))};
  vm.runInNewContext(code+'\nsvAgendaRenderList(rows,only,false,sampleDay)',env);
@@ -63,6 +64,23 @@ test('a busy day shows four and expands its own remaining records without replac
  assert.equal(data.length,8);
 });
 
+test('hours mode shows all 24 slots, untimed entries and an existing event through its known end',()=>{
+ const day='2026-11-26';
+ const [group]=show(day,[
+  {due:day,title:'Длительная встреча',time:'10:30',duration:90,sourceStore:'calendar',calendarId:'meeting'},
+  {due:day,title:'Без времени',id:'untimed'},
+  {due:'2026-11-27',title:'Завтра',time:'12:00',id:'tomorrow'}
+ ],true,false,true);
+ const grid=group.children.at(-1),slots=grid.children.filter(node=>node.cls==='sv-agenda-hour');
+ assert.equal(group.dataset.agendaHours,'true');
+ assert.equal(grid.cls,'sv-agenda-hours');
+ assert.equal(slots.length,24);
+ assert.equal(grid.children[0].children[1].dataset.taskEdit,'untimed');
+ assert.equal(slots[10].children[1].children[0].children[0].text,'10:30–12:00');
+ assert.equal(slots[10].children[1].children[0].dataset.calendarOpen,'meeting');
+ assert.match(slots[11].children[1].children[0].text,/До 12:00/);
+ assert.equal(slots[12].dataset.empty,'true');
+});
 test('month arrows clamp to the last day of the target month',()=>{
  const code=src.slice(src.indexOf('function svAgendaStepMonth('),src.indexOf('function svAgendaPaintMonth('));
  const result=vm.runInNewContext(code+`[

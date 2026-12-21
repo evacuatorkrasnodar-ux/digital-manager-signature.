@@ -134,6 +134,9 @@ function svCalendarAgendaEvents(){
   title:item.title.trim().slice(0,140),due:item.date,
   time:/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time||'')?item.time:'',
   category:item.kind==='business'?'work':'personal',entryType:'event',done:false,
+  duration:[30,60,90,120].includes(Number(item.duration))?Number(item.duration):0,
+  endTime:typeof item.endTime==='string'?item.endTime:'',
+  endDate:/^\d{4}-\d{2}-\d{2}$/.test(item.endDate||'')?item.endDate:'',
   createdAt:typeof item.createdAt==='string'?item.createdAt:'',createdBy:creatorOf(item)
  })).filter(item=>item.title);
 }
@@ -606,7 +609,7 @@ window.SEYVEO_TASK_ASSIST=Object.freeze({open:askSayviForTask});
  * Data, task actions and the global shell remain owned by Personal Tasks. */
 let svTaskSelectedDate='';
 let svAgendaExpandedDay='';
-let svAgendaZoom='week';
+let svAgendaZoom='week',svAgendaHours=false,svAgendaListBeforeHours=null;
 let svAgendaLastRows=[],svAgendaScrollFrame=0,svAgendaJumpThrough=0;
 let svAgendaAnchorCache=null,svAgendaInitiallyAligned=false;
 let svAgendaUserInteracted=false;
@@ -1126,7 +1129,7 @@ function svAgendaJumpToDate(iso){
   list.scrollTop=0;
   svAgendaAnchorCache=null;
   svAgendaSyncPinnedDate();
-  svAgendaSkyAtScroll(true);
+  if(svAgendaHours)svAgendaHoursAlign();else svAgendaSkyAtScroll(true);
   return;
  }
  const staleEmpty=list.querySelector('[data-empty-day]:not([data-empty-day="'+iso+'"])');
@@ -1501,7 +1504,7 @@ function svAgendaRenderNav(rows){
   detail:{month:monthLabel.textContent,year:year.textContent}
  }));
 }
-function svAgendaSection(iso,titleOverride){
+function svAgendaSection(iso,titleOverride,interactive=false){
  const header=element('h3','sv-agenda-section-heading');
  const day=svTaskDate(iso);
  const today=svTaskISO(new Date()),tomorrow=svTaskShiftDay(today,1);
@@ -1511,7 +1514,18 @@ function svAgendaSection(iso,titleOverride){
    svDateFormatter({weekday:'long'}).format(day);
  }
  if(iso===today)header.dataset.today='true';
- header.append(element('strong','',caption.toLocaleUpperCase('ru-RU')));
+ const label=element('strong','',caption.toLocaleUpperCase('ru-RU'));
+ if(interactive&&day){
+  const button=element('button','sv-agenda-day-view');
+  button.type='button';
+  button.setAttribute('aria-pressed',String(svAgendaHours));
+  button.setAttribute('aria-label',caption+(svAgendaHours?': вернуться к списку':': открыть расписание по часам'));
+  button.title=svAgendaHours?'Список событий':'Расписание по часам';
+  const arrow=element('span','sv-agenda-day-view-chevron');
+  arrow.setAttribute('aria-hidden','true');button.append(label,arrow);
+  button.addEventListener('click',svAgendaToggleHours);
+  header.append(button);
+ }else header.append(label);
  if(day){
   header.dataset.weatherDate=iso;
   header.append(element('span','sv-agenda-section-date',svDateFormatter({day:'numeric',month:'numeric',year:'numeric'}).format(day)));
@@ -1531,6 +1545,97 @@ function svAgendaAddRows(items,target=list){
   }
   target.append(entry);
  });
+}
+const svAgendaClockMinutes=value=>{
+ const m=typeof value==='string'&&/^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+ return m?Number(m[1])*60+Number(m[2]):null;
+};
+function svAgendaHourEnd(item,start,iso){
+ if(item.endDate&&item.endDate>iso)return 1440;
+ const explicit=svAgendaClockMinutes(item.endTime);
+ if(explicit!==null&&explicit>start)return explicit;
+ return item.duration>0?Math.min(1440,start+item.duration):null;
+}
+function svAgendaClockText(minutes){
+ return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+}
+function svAgendaHourCard(item,iso){
+ const real=item.sourceStore!=='scene'&&!item.seriesOccurrence;
+ const card=element(real?'button':'div','sv-agenda-hour-event');
+ const start=svAgendaClockMinutes(item.time);
+ const end=start!==null?svAgendaHourEnd(item,start,iso):null;
+ if(real){
+  card.type='button';
+  if(item.sourceStore==='calendar')card.dataset.calendarOpen=item.calendarId;
+  else card.dataset.taskEdit=item.id;
+ }
+ if(start!==null)card.append(element('span','sv-agenda-hour-time',item.time+(end!==null?'–'+svAgendaClockText(end):'')));
+ card.append(element('span','sv-agenda-hour-title',item.title));
+ if(item.sample)card.append(element('small','','Демо'));
+ return card;
+}
+function svAgendaPaintClock(container,iso){
+ const now=new Date(),today=svTaskISO(now)===iso;
+ const previous=container.querySelector('.sv-agenda-hour-now');
+ const time=now.getHours()*60+now.getMinutes();
+ if(today&&previous?.textContent===svAgendaClockText(time))return;
+ previous?.remove();
+ if(!today)return;
+ const row=container.querySelector('[data-agenda-hour="'+now.getHours()+'"]');
+ if(!row)return;
+ const marker=element('span','sv-agenda-hour-now',svAgendaClockText(time));
+ marker.style.setProperty('--hour-fraction',(now.getMinutes()/60*100).toFixed(2)+'%');
+ marker.setAttribute('aria-label','Сейчас '+svAgendaClockText(time));
+ row.append(marker);
+}
+function svAgendaRenderHours(iso,items){
+ const grid=element('div','sv-agenda-hours');
+ grid.id='svAgendaHours';grid.dataset.hourDate=iso;
+ grid.setAttribute('role','group');grid.setAttribute('aria-label','Расписание на день по часам');
+ const timed=items.map(item=>({item,start:svAgendaClockMinutes(item.time)})).filter(e=>e.start!==null)
+  .sort((a,b)=>a.start-b.start);
+ const untimed=items.filter(item=>svAgendaClockMinutes(item.time)===null);
+ if(untimed.length){
+  const header=element('div','sv-agenda-hours-untimed');
+  header.append(element('h4','','Весь день и без времени'),...untimed.map(item=>svAgendaHourCard(item,iso)));
+  grid.append(header);
+ }
+ for(let hour=0;hour<24;hour++){
+  const block=element('div','sv-agenda-hour');
+  block.dataset.agendaHour=String(hour);
+  block.append(element('time','sv-agenda-hour-label',svAgendaClockText(hour*60)));
+  const slots=element('div','sv-agenda-hour-slots');
+  slots.append(...timed.filter(e=>Math.floor(e.start/60)===hour).map(e=>svAgendaHourCard(e.item,iso)));
+  const ongoing=timed.filter(e=>e.start<hour*60&&(svAgendaHourEnd(e.item,e.start,iso)??-1)>hour*60);
+  for(const entry of ongoing)slots.prepend(element('span','sv-agenda-hour-continuation','До '+svAgendaClockText(svAgendaHourEnd(entry.item,entry.start,iso))+' · '+entry.item.title));
+  if(!slots.childElementCount)block.dataset.empty='true';
+  block.append(slots);grid.append(block);
+ }
+ svAgendaPaintClock(grid,iso);
+ return grid;
+}
+function svAgendaHoursAlign(){
+ const grid=list.querySelector('.sv-agenda-hours');
+ if(!grid)return;
+ const now=new Date(),today=svTaskISO(now)===grid.dataset.hourDate;
+ const first=grid.querySelector('.sv-agenda-hour:not([data-empty])');
+ const hour=today?now.getHours():first?Number(first.dataset.agendaHour):8;
+ const row=grid.querySelector('[data-agenda-hour="'+Math.max(0,hour-1)+'"]');
+ const header=grid.parentElement.querySelector('.sv-agenda-section-heading');
+ if(row)list.scrollTop+=row.getBoundingClientRect().top-list.getBoundingClientRect().top-(header?.offsetHeight||44)-4;
+}
+function svAgendaToggleHours(){
+ if(!svAgendaDayOnly())return;
+ if(!svAgendaHours)svAgendaListBeforeHours={date:svTaskSelectedDate,top:list.scrollTop};
+ svAgendaHours=!svAgendaHours;
+ svAgendaCancelDateJump();svAgendaPauseDockMotion();
+ render();
+ list.querySelector('.sv-agenda-day-view')?.focus({preventScroll:true});
+ if(svAgendaHours)svAgendaHoursAlign();
+ else{
+  list.scrollTop=svAgendaListBeforeHours?.date===svTaskSelectedDate?svAgendaListBeforeHours.top:0;
+  svAgendaListBeforeHours=null;svAgendaSkyAtScroll(true);
+ }
 }
 const SV_AGENDA_SUMMARY_LIMIT=4;
 function svAgendaDayDisclosure(iso,timeline){
@@ -1584,7 +1689,7 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false,sampleDay=false){
    group.dataset.agendaLayout='pearl';
    group.append(svAgendaSunset(iso,sampleDay));
   }
-  group.append(svAgendaSection(iso,preview?'Пример':demo?'Демо-записи':''));
+  group.append(svAgendaSection(iso,preview?'Пример':demo?'Демо-записи':'',dayOnly));
   if(preview){
    const info=element('p','sv-agenda-preview-note','Примеры не сохраняются · ');
    const exit=element('a','sv-agenda-preview-exit','Обычный календарь');
@@ -1593,7 +1698,9 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false,sampleDay=false){
    info.append(exit);
    group.append(info);
   }
-  if(items.length){
+  if(dayOnly&&svAgendaHours){
+   group.dataset.agendaHours='true';group.append(svAgendaRenderHours(iso,items));
+  }else if(items.length){
    const timeline=element('div','sv-agenda-timeline');
    svAgendaAddRows(items,timeline);group.append(timeline);
    if(dayOnly){
@@ -1832,7 +1939,7 @@ function render(reuseOnEntry=false){
  // countdown or continuation is deliberately rebuilt rather than cached.
  let model='';
  if(!justCompletedTaskId&&!open.some(item=>item.travel)){
-  try{model=JSON.stringify([today,svTaskSelectedDate,dayOnly,all,visibleActive,postponed,preview,previewMode,samples.length]);}catch{}
+  try{model=JSON.stringify([today,svTaskSelectedDate,dayOnly,svAgendaHours,all,visibleActive,postponed,preview,previewMode,samples.length]);}catch{}
  }
  const rail=$('svTasksDateNav');
  if(reuseOnEntry===true&&model&&model===svAgendaRenderedModel&&rail?.dataset.modelSignature===svAgendaRenderedRail&&rail.querySelector('.sv-agenda-day[data-today="true"]')&&list.querySelector('.sv-agenda-section-heading[data-weather-date="'+today+'"]')){
@@ -2949,7 +3056,12 @@ window.addEventListener('seyveo:route-changed',()=>svAgendaQueueEntry());
 if(svAgendaDockMedia.addEventListener)svAgendaDockMedia.addEventListener('change',svAgendaPauseDockMotion);
 render();
 svAgendaQueueEntry();
-setInterval(()=>{if(!document.hidden&&svAgendaIsOpen())svAgendaUpdateNextEntry();},15000);
+setInterval(()=>{
+ if(document.hidden||!svAgendaIsOpen())return;
+ svAgendaUpdateNextEntry();
+ const grid=svAgendaHours&&list.querySelector('.sv-agenda-hours');
+ if(grid)svAgendaPaintClock(grid,grid.dataset.hourDate);
+},15000);
 window.addEventListener('pageshow',()=>{
  svAgendaWasOpen=false;
  svAgendaQueueEntry();

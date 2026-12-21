@@ -31,6 +31,7 @@ html:root body #svWorkShell[data-signature-agenda="true"]{
  --sv-agenda-list-start:max(clamp(12px,4.2vw,22px),env(safe-area-inset-left,0px));
  --sv-agenda-time:clamp(40px,11.8vw,60px);
  --sv-agenda-dot:clamp(26px,7vw,34px);
+ --sv-agenda-point:8px;
  --sv-agenda-first-line:clamp(22px,5.3vw,30px);
  background:transparent!important;
 }
@@ -174,8 +175,9 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline :is(.sv-agenda-scene-dot,.personal-task-art){
  display:block!important;grid-column:2!important;grid-row:1!important;justify-self:center!important;align-self:start!important;
- position:relative!important;inset:auto!important;margin:calc(var(--sv-agenda-first-line)/2 - 4px) 0 0!important;
- width:8px!important;min-width:8px!important;height:8px!important;min-height:8px!important;border:0!important;
+ position:relative!important;inset:auto!important;margin:calc(var(--sv-agenda-first-line)/2 - var(--sv-agenda-point)/2) 0 0!important;
+ width:var(--sv-agenda-point)!important;min-width:var(--sv-agenda-point)!important;
+ height:var(--sv-agenda-point)!important;min-height:var(--sv-agenda-point)!important;border:0!important;
  border-radius:50%!important;background:var(--sv-agenda-accent)!important;
 }
 #svWorkShell[data-signature-agenda="true"] .sv-agenda-timeline .personal-task-art::after{display:none!important}
@@ -209,8 +211,13 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 
 /* Completion shares the single jade timeline mark. */
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList [data-agenda-layout="pearl"] .sv-agenda-timeline{
- --sv-jade-bead:radial-gradient(circle at 30% 20%,#f2ffea 0,#bbffe2 7%,transparent 23%),
-  radial-gradient(circle at 37% 29%,#52d79a 0,#079467 33%,#00513d 72%,#07312b 88%,#55be9d);
+ --sv-agenda-point:clamp(9px,2.55vw,11px);
+ /* Window glint, wide curved highlight, reflected rim, and deep jade core. */
+ --sv-jade-bead:
+  radial-gradient(ellipse 20% 14% at 29% 21%,#fafffa 0%,#d1fff0dc 49%,transparent 100%),
+  radial-gradient(ellipse 43% 35% at 32% 28%,#a7f9dca8 0%,#5edfb260 55%,transparent 100%),
+  radial-gradient(ellipse 46% 35% at 72% 96%,#58e2ad87 0%,#21a57b55 54%,transparent 100%),
+  radial-gradient(circle at 34% 30%,#58d4a0 0%,#098760 35%,#00553e 59%,#012c24 79%,#05654f 100%);
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-entry .personal-task-check::before{
  background:var(--sv-agenda-accent)!important;
@@ -218,7 +225,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList [data-agenda-layout="pearl"] .sv-agenda-timeline .sv-agenda-entry :is(.sv-agenda-scene-dot,.personal-task-art),
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList [data-agenda-layout="pearl"] .sv-agenda-timeline .sv-agenda-entry .personal-task-check::before{
  background:var(--sv-jade-bead)!important;
- box-shadow:inset 0 0 0 .45px #033c364a,0 1px 1.5px #1428202b!important;
+ box-shadow:inset 0 0 0 .45px #023d32a0,inset 0 -.55px .65px #91e8c546,0 1px 1.35px #052d2370!important;
 }
 @media (forced-colors:active){
  html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList [data-agenda-layout="pearl"] .sv-agenda-timeline .sv-agenda-entry :is(.sv-agenda-scene-dot,.personal-task-art),
@@ -235,7 +242,8 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
  margin:-12px 0 -12px!important;
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline .sv-task-swipe-foreground:not(:has(button.personal-task-art)) > .personal-task-check::before{
- top:calc(12px + var(--sv-agenda-first-line)/2 - 4px);right:calc(var(--sv-agenda-dot)/2 - 4px);width:8px;height:8px;
+ top:calc(12px + var(--sv-agenda-first-line)/2 - var(--sv-agenda-point)/2);right:calc(var(--sv-agenda-dot)/2 - var(--sv-agenda-point)/2);
+ width:var(--sv-agenda-point);height:var(--sv-agenda-point);
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline .sv-task-swipe-foreground:has(button.personal-task-art) > .personal-task-check::before{
  content:none;
@@ -261,7 +269,7 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
  opacity:.54;animation:sv-calendar-next-ring 3.2s ease-in-out infinite;
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] .personal-task-art::before{
- inset:-4px auto auto -4px;
+ inset:calc(var(--sv-agenda-point)/2 - 8px) auto auto calc(var(--sv-agenda-point)/2 - 8px);
 }
 html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-timeline [data-agenda-next] .sv-task-swipe-foreground:not(:has(button.personal-task-art)) > .personal-task-check::after{
  inset:calc(12px + var(--sv-agenda-first-line)/2 - 8px) calc(var(--sv-agenda-dot)/2 - 8px) auto auto;
@@ -712,4 +720,72 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
  #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > seyveo-work-head{
   --work-left:var(--sv-calendar-left);--work-right:var(--sv-calendar-right);
  }
+}
+
+
+/* Selected-day list / hours switch. The agenda and other routes stay separate. */
+#svWorkShell[data-agenda-scroll="true"] #personalTaskList .sv-agenda-day-view{
+ display:inline-flex;align-items:center;gap:7px;min-height:44px;
+ margin:-5px 0;padding:0;border:0;background:none;color:var(--sv-agenda-accent);
+ box-shadow:none;font:inherit;white-space:nowrap;touch-action:manipulation;cursor:pointer;
+}
+.sv-agenda-day-view-chevron{
+ width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+ transform:translateY(-2px) rotate(45deg);
+}
+.sv-agenda-day-view[aria-pressed="true"] .sv-agenda-day-view-chevron{transform:translateY(2px) rotate(225deg)}
+/* Shared dock lights give the lettering relief without a capsule. */
+@media (forced-colors:none){
+ #svWorkShell[data-agenda-scroll="true"] #personalTaskList .sv-agenda-day-view > strong{
+  color:var(--sv-agenda-accent)!important;
+  text-shadow:0 -.65px 0 var(--sv-dock-glyph-reflection,#fffc),
+   0 .85px 1px var(--sv-dock-glyph-shadow,#07382b3d);
+ }
+ #svWorkShell[data-agenda-scroll="true"] #personalTaskList .sv-agenda-day-view-chevron{
+  filter:drop-shadow(0 -.65px 0 var(--sv-dock-glyph-reflection,#fffc))
+   drop-shadow(0 .75px .65px var(--sv-dock-glyph-shadow,#07382b3d));
+ }
+}
+#svWorkShell[data-agenda-scroll="true"] #personalTaskList :is(.sv-agenda-day-view,button.sv-agenda-hour-event):focus-visible{
+ outline:2px solid var(--sv-agenda-accent);outline-offset:2px;border-radius:4px;
+}
+@layer city2030 {
+ html:root.s30[data-theme] body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTaskList .sv-agenda-day-group[data-agenda-hours="true"] > .sv-agenda-section-heading{
+  position:sticky!important;inset:0 auto auto!important;z-index:6!important;
+  background:var(--sv-agenda-background)!important;
+  border-bottom:1px solid var(--sv-agenda-rule)!important;
+ }
+}
+.sv-agenda-hours{font:500 clamp(13px,3.4vw,16px)/1.35 system-ui,sans-serif;color:var(--sv-agenda-text)}
+.sv-agenda-hours-untimed{padding:9px 0 11px 62px}
+.sv-agenda-hours-untimed > h4{margin:0 0 5px;color:var(--sv-agenda-muted);font:inherit}
+.sv-agenda-hour{
+ --hour-gutter:clamp(54px,15vw,72px);
+ position:relative;display:grid;grid-template-columns:var(--hour-gutter) minmax(0,1fr);
+ min-height:48px;border-bottom:1px solid var(--sv-agenda-rule);
+}
+.sv-agenda-hour-label{padding:6px 5px 2px 0;color:var(--sv-agenda-muted);font-variant-numeric:tabular-nums}
+.sv-agenda-hour-slots{
+ display:grid;align-content:center;gap:3px;padding:4px 3px 4px 7px;border-left:1px solid var(--sv-agenda-rule);
+}
+#personalTaskList .sv-agenda-hour-event{
+ display:flex;align-items:baseline;gap:6px 9px;min-height:34px;
+ padding:6px 8px;border:0;border-inline-start:2px solid var(--sv-agenda-accent);
+ border-radius:4px;background:color-mix(in srgb,var(--sv-agenda-accent) 9%,transparent);box-shadow:none;color:inherit;
+ font:inherit;text-align:start;
+}
+.sv-agenda-hour-time{color:var(--sv-agenda-accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sv-agenda-hour-title{min-width:0;overflow-wrap:anywhere}
+.sv-agenda-hour-event small{margin-left:auto;color:var(--sv-agenda-muted)}
+.sv-agenda-hour-continuation{
+ padding:3px 8px;border-inline-start:2px solid var(--sv-agenda-accent);
+ color:var(--sv-agenda-muted);font-size:.92em;
+}
+.sv-agenda-hour-now{
+ position:absolute;isolation:isolate;left:0;top:var(--hour-fraction,0%);width:100%;height:1px;
+ display:flex;align-items:center;color:var(--sv-agenda-accent);font-size:11px;font-weight:700;
+ pointer-events:none;z-index:1;
+}
+.sv-agenda-hour-now::after{
+ content:"";height:1px;flex:1;margin-left:6px;background:currentColor;opacity:.65;
 }
