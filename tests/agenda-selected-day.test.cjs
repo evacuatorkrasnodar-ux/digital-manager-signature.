@@ -240,3 +240,85 @@ test('a short month viewport releases the full-width scene and restoring height 
  assert.equal(s.list.style['--sv-calendar-sticky'],'150px');
  assert.equal(s.scene.offsetHeight,144);
 });
+
+test('calendar light and dark track the same time as the panorama in both directions',()=>{
+ const s=sky(),props={},shell={dataset:{},ownerDocument:{body:{style:{setProperty:(name,value)=>props[name]=value}}}};
+ s.list.closest=()=>shell;
+ const scene=s.svAgendaSunset(sampleDay),range=scene.children[0].children.at(-1);
+ for(const [minutes,ink,rgb] of [[720,'day','247,243,237'],[1410,'night','4,20,37'],[330,'night','4,20,37'],[615,'day','247,243,237']]){
+  range.value=String(minutes);range.listeners.input();
+  assert.equal(shell.dataset.skyInk,ink);
+  assert.equal(props['--sv-calendar-light-rgb'],rgb);
+  assert.equal(Object.keys(props).length,1);
+ }
+ const levels=new Set();
+ for(let i=0;i<=1000;i++){
+  const p=s.svSkyPalette(i/1000);
+  levels.add(p.ink);
+  const [r,g,b]=p.paper.split(',').map(Number);
+  assert.ok([r,g,b].every(v=>v>=0&&v<=255));
+ }
+ assert.deepEqual([...levels],['day','shade','black','white','night']);
+});
+test('a vertical drag on the date cells toggles month, ordinary taps and horizontal gestures do not',()=>{
+ const node=()=>({dataset:{},listeners:{},attrs:{},style:{},children:[],
+  append(...items){this.children.push(...items)},
+  querySelector(){return null},getBoundingClientRect(){return {height:80}},
+  setAttribute(name,value){this.attrs[name]=value},addEventListener(key,listener){this.listeners[key]=listener},
+  setPointerCapture(){this.captured=true}
+ });
+ const env={element:node,svTaskSelectedDate:sampleDay,svAgendaMonthOpen:false,svAgendaPlaceDate(){},
+  svAgendaAnchorCache:null,svAgendaPauseDockMotion(){},window:{},performance:{now:()=>12},
+  svSkyClamp:x=>Math.min(1,Math.max(0,x))};
+ vm.runInNewContext(src.slice(src.indexOf('let svAgendaZoomSizeObserver='),src.indexOf('function svAgendaRenderNav(')),env);
+ const nav=node();
+ env.svAgendaInstallZoom(nav,node());
+ const [viewport,grip]=nav.children;
+ assert.equal(grip.attrs['aria-expanded'],'false');
+ assert.equal(grip.innerHTML,undefined);
+ const dispatch=(type,x,y)=>viewport.listeners[type]({clientX:x,clientY:y,isPrimary:true,pointerId:1,button:0,currentTarget:viewport});
+ dispatch('pointerdown',10,10);dispatch('pointerup',10,10);
+ assert.equal(viewport.captured,undefined);
+ dispatch('pointerdown',10,10);dispatch('pointermove',60,16);dispatch('pointerup',94,18);
+ assert.equal(nav.dataset.zoom,'week');assert.equal(viewport.captured,undefined);
+ dispatch('pointerdown',10,10);dispatch('pointermove',12,48);
+ viewport.listeners.lostpointercapture({pointerId:1,target:node()});
+ dispatch('pointerup',12,50);
+ assert.equal(nav.dataset.zoom,'month');assert.equal(grip.attrs['aria-expanded'],'true');
+ let blocked=false;
+ viewport.listeners.click({detail:1,preventDefault(){blocked=true},stopImmediatePropagation(){}});
+ assert.equal(blocked,true);
+ dispatch('pointerdown',10,65);dispatch('pointermove',11,12);dispatch('pointercancel',11,10);
+ assert.equal(nav.dataset.zoom,'month');
+ dispatch('pointerdown',10,65);dispatch('pointermove',11,12);dispatch('pointerup',11,10);
+ assert.equal(nav.dataset.zoom,'week');
+ grip.listeners.keydown({key:'ArrowDown',preventDefault(){}});
+ assert.equal(nav.dataset.zoom,'month');
+});
+test('locations render as text and only confirmed places open the in-app map',()=>{
+ const s=sky(),opened=[];
+ s.window.SEYVEO_TASK_PLACE_EDITOR={openMapViewer:p=>opened.push(p)};
+ vm.runInNewContext(src.slice(src.indexOf('function svAgendaPlaceLine('),src.indexOf('function row(item,')),s);
+ assert.equal(s.svAgendaPlaceLine({}),null);
+ assert.equal(s.svAgendaPlaceLine({location:'  '}),null);
+ const studio=s.svAgendaSampleRows(sampleDay).find(x=>x.title==='Встреча в студии');
+ const room=s.svAgendaPlaceLine(studio);
+ assert.equal(room.tag,'small');assert.equal(room.children[0].textContent,'Студия 2');
+ const note=s.svAgendaPlaceLine({location:'<b>Зал</b>'});
+ assert.ok(!note.innerHTML.includes('<b>'));assert.equal(note.children[0].textContent,'<b>Зал</b>');
+ const place={name:'Музей',address:'Краснодар',lat:45,lon:39};
+ const map=s.svAgendaPlaceLine({place});
+ assert.equal(map.tag,'button');assert.equal(map.children[0].textContent,'Музей');
+ assert.equal(opened.length,0);
+ map.listeners.click();assert.deepEqual(opened,[place]);
+});
+test('calendar projection preserves the source note and imported room without writing to stores',()=>{
+ const event={id:'a',title:'Встреча',date:sampleDay,sourceNoteId:'note-1'};
+ const env={svTaskSelectedDate:sampleDay,svTaskISO:()=>sampleDay,creatorOf:()=>'',localStorage:{getItem:()=>JSON.stringify([event])},
+  window:{SEYVEO_CALENDAR_IMPORT:{rows:()=>[{...event,id:'ics:meeting',sourceNoteId:undefined,location:'Зал 2'}]}}};
+ vm.runInNewContext(src.slice(src.indexOf('function safeNoteId('),src.indexOf('\n',src.indexOf('function safeNoteId(')))+
+  '\n'+src.slice(src.indexOf('const CAL_EVENTS_KEY='),src.indexOf('function save(items)')),env);
+ const [first,imported]=env.svCalendarAgendaEvents();
+ assert.equal(first.sourceNoteId,'note-1');assert.equal(imported.sourceNoteId,'');
+ assert.equal(imported.location,'Зал 2');
+});
