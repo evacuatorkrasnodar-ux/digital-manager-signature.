@@ -142,9 +142,9 @@ test('empty library and restored library are distinct states',()=>{
 });
 test('studio enhances a mounted shadow tree once; controls and disabled state survive',()=>{
  const f=fixture(),root=f.document.createElement(),panel=root.querySelector('.sv-quick-studio');
- const fields=['bass','vocal','scene'].map((name,i)=>{
+ const fields=['bass','vocal','treble'].map((name,i)=>{
   const el=f.document.createElement();el.parentElement=f.document.createElement();
-  el.disabled=true;el.value=['3','-1.5','112'][i];el.dataset.studioControl=name;
+  el.disabled=true;el.value=['3','-1.5','2'][i];el.dataset.studioControl=name;
   el.before=n=>el.parentElement.parts['.vin-level']=n;return el;
  });
  panel.querySelectorAll=()=>fields;
@@ -152,9 +152,9 @@ test('studio enhances a mounted shadow tree once; controls and disabled state su
  assert.equal(root.children.length,1);
  assert.match(root.children[0].href,/music-studio\.css/);
  assert.equal(fields.every(x=>x.disabled),true);
- assert.deepEqual(fields.map(el=>el.parentElement.parts['.vin-level'].textContent),['+3','-1,5','112%']);
+ assert.deepEqual(fields.map(el=>el.parentElement.parts['.vin-level'].textContent),['+3','-1,5','+2']);
  const svg=panel.querySelector('.sv-quick-studio-wave').markup;
- assert.equal(svg.match(/<path /g).length,65);assert.doesNotMatch(svg,/NaN|undefined/);
+ assert.equal(svg.match(/<path /g).length,89);assert.doesNotMatch(svg,/NaN|undefined/);
 });
 test('real engine sends a fraction to Connect and clamps local elapsed time',()=>{
  const calls=[],env={remoteDevice:()=>null,remoteControl:(...args)=>calls.push(args),audio:{duration:200},index:0,

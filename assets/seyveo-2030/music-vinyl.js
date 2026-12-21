@@ -224,21 +224,49 @@
  // Sound Lab is mounted on demand inside its own shadow tree. Enhance the
  // quick view once, retaining the native controls, DSP and advanced console.
  function studioWave(){
-  let lines='';
-  for(let i=0;i<65;i++){
-   const t=i/64;
-   const stroke=t<.30?'url(#svSilkGold)':'url(#svSilkJade)';
-   const d='M15 139 C78 '+(14+193*t)+' 151 '+(234+45*t)+' 246 '+(113+38*t)+
-    ' S385 '+(-62+255*t)+' 465 123';
-   lines+='<path stroke="'+stroke+'" d="'+d+'"/>';
+  // Two ruled surfaces: porcelain winds behind a jade ribbon. Both are
+  // vector paths (not a picture of the controls), with separate reflected light.
+  const jade=[
+   [50,114,106,237,164,230, 219,223,246,61,319,37, 376,17,424,82,466,132],
+   [63,104,108,151,166,153, 223,154,239,107,306,100, 368,88,431,119,466,132]
+  ];
+  const pearl=[
+   [62,121,96,23,152,45, 202,65,226,164,304,205, 379,247,421,150,466,132],
+   [66,139,112,82,161,107, 206,131,243,156,306,156, 367,159,418,126,466,132]
+  ];
+  const draw=p=>'M14 146 C'+p.slice(0,6).join(' ')+' C'+p.slice(6,12).join(' ')+' C'+p.slice(12).join(' ');
+  function outline(pair){
+   const b=pair[1];
+   const reverse=[...b.slice(14,16),...b.slice(12,14),...b.slice(10,12),...b.slice(8,10),...b.slice(6,8),...b.slice(4,6),...b.slice(2,4),...b.slice(0,2),14,146];
+   return draw(pair[0])+' C'+reverse.slice(0,6).join(' ')+' C'+reverse.slice(6,12).join(' ')+' C'+reverse.slice(12).join(' ')+' Z';
+  }
+  function strands(pair,count,base,glint){
+   return Array.from({length:count},(_,i)=>{
+    const u=i/(count-1),t=u+.035*Math.sin(u*Math.PI*2);
+    const points=pair[0].map((v,n)=>(v+(pair[1][n]-v)*t).toFixed(2));
+    const opacity=(.37+.53*Math.sin(Math.PI*(.17+.77*t))+.06*Math.cos(i*.79)).toFixed(2);
+    return '<path stroke="url(#'+(i%8===0?glint:base)+')" opacity="'+opacity+'" d="'+draw(points)+'"/>';
+   }).join('');
   }
   return `<defs>
-   <linearGradient id="svSilkGold"><stop stop-color="#958669"/><stop offset=".5" stop-color="#f8d9a1"/><stop offset="1" stop-color="#bc9452"/></linearGradient>
-   <linearGradient id="svSilkJade"><stop stop-color="#17775e"/><stop offset=".17" stop-color="#4fbe99"/><stop offset=".42" stop-color="#004133"/><stop offset=".58" stop-color="#008765"/><stop offset=".78" stop-color="#38b386"/><stop offset="1" stop-color="#004b35"/></linearGradient>
+   <linearGradient id="svPearlBack" x1="0%" y1="0%" x2="95%" y2="90%"><stop stop-color="#fffaf0"/><stop offset=".24" stop-color="#d6d3c8"/><stop offset=".54" stop-color="#fffdf8"/><stop offset=".83" stop-color="#fff2dc"/><stop offset="1" stop-color="#d8ba85"/></linearGradient>
+   <linearGradient id="svPearlThread"><stop stop-color="#8f876e"/><stop offset=".27" stop-color="#858f86"/><stop offset=".5" stop-color="#e5d7ac"/><stop offset=".73" stop-color="#bd945c"/><stop offset="1" stop-color="#cba366"/></linearGradient>
+   <linearGradient id="svJadeBody" x1="4%" y1="80%" x2="97%" y2="10%"><stop stop-color="#195846"/><stop offset=".19" stop-color="#12a575"/><stop offset=".37" stop-color="#036747"/><stop offset=".51" stop-color="#003a31"/><stop offset=".65" stop-color="#008765"/><stop offset=".79" stop-color="#0e8a63"/><stop offset="1" stop-color="#4f7154"/></linearGradient>
+   <linearGradient id="svJadeThread" x1="0%" y1="15%" x2="100%" y2="90%"><stop stop-color="#07372d"/><stop offset=".20" stop-color="#96edc7"/><stop offset=".35" stop-color="#034738"/><stop offset=".48" stop-color="#137e60"/><stop offset=".63" stop-color="#adffe2"/><stop offset=".79" stop-color="#1b6d54"/><stop offset="1" stop-color="#dfd5a5"/></linearGradient>
+   <linearGradient id="svJadeGlint" x1="0%" y1="20%" x2="100%" y2="75%"><stop stop-color="#b1d5ac"/><stop offset=".21" stop-color="#d7ffec"/><stop offset=".45" stop-color="#266a53"/><stop offset=".63" stop-color="#d7fff1"/><stop offset=".94" stop-color="#e5e3bc"/></linearGradient>
+   <radialGradient id="svJadeLight"><stop stop-color="#bbffe0" stop-opacity=".85"/><stop offset=".44" stop-color="#29ecb0" stop-opacity=".50"/><stop offset="1" stop-color="#1edca0" stop-opacity="0"/></radialGradient>
    <radialGradient id="svSilkBead" cx=".35" cy=".28" r=".7"><stop stop-color="white"/><stop offset=".32" stop-color="#fff1b8"/><stop offset=".65" stop-color="#c88e3e"/><stop offset=".87" stop-color="#945417"/><stop offset="1" stop-color="#f3d996"/></radialGradient>
-   <radialGradient id="svSilkShade"><stop stop-color="#086a54" stop-opacity=".28"/><stop offset="1" stop-color="#087e59" stop-opacity="0"/></radialGradient>
-  </defs><ellipse cx="225" cy="254" rx="211" ry="12" fill="url(#svSilkShade)"/>
-  ${lines}<g fill="url(#svSilkBead)"><circle cx="15" cy="139" r="8"/><circle cx="465" cy="123" r="8"/></g>`;
+   <radialGradient id="svSilkShade"><stop stop-color="#155641" stop-opacity=".28"/><stop offset=".55" stop-color="#386b59" stop-opacity=".18"/><stop offset="1" stop-color="#087e59" stop-opacity="0"/></radialGradient>
+   <clipPath id="svJadeClip"><path d="${outline(jade)}"/></clipPath>
+  </defs>
+  <ellipse cx="227" cy="241" rx="211" ry="15" fill="url(#svSilkShade)"/>
+  <ellipse cx="136" cy="244" rx="114" ry="9" fill="url(#svSilkShade)" opacity=".7"/>
+  <path class="sv-silk-face" d="${outline(pearl)}" fill="url(#svPearlBack)" opacity=".76"/>
+  <g class="sv-silk-thread">${strands(pearl,39,'svPearlThread','svPearlBack')}</g>
+  <path class="sv-silk-face" d="${outline(jade)}" fill="url(#svJadeBody)"/>
+  <g clip-path="url(#svJadeClip)"><ellipse cx="131" cy="189" rx="73" ry="31" fill="url(#svJadeLight)" transform="rotate(-37 131 189)"/><ellipse cx="296" cy="88" rx="75" ry="30" fill="url(#svJadeLight)" transform="rotate(-40 296 88)"/></g>
+  <g class="sv-silk-thread">${strands(jade,47,'svJadeThread','svJadeGlint')}</g>
+  <g fill="url(#svSilkBead)"><circle cx="14" cy="146" r="7"/><circle cx="466" cy="132" r="7"/></g>`;
  }
  function tuneStudio(root){
   const panel=root.querySelector('.sv-quick-studio');
@@ -247,14 +275,41 @@
   if(!wave||!modes)return;
   panel.dataset.silk='true';
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261221-vinyl-1';
+  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261221-studio-pearl-v2';
   root.append(link);
-  wave.setAttribute('viewBox','0 0 480 270');
+  wave.setAttribute('viewBox','0 0 480 255');
   wave.setAttribute('preserveAspectRatio','xMidYMid meet');
   wave.innerHTML=studioWave();
   const heading=document.createElement('h2');
   heading.innerHTML=icon('radio')+'Объёмный звук';
   modes.before(heading);
+  const footer=document.createElement('nav');
+  footer.className='vin-studio-dock';footer.setAttribute('aria-label','Разделы Студии звука');
+  footer.innerHTML=key('sections','Разделы музыки','grid')+
+   '<button type="button" class="vin-studio-sayvi" data-vkey="sayvi" aria-label="Говорить с Сэйви"></button>'+key('search','Поиск','search');
+  footer.addEventListener('click',event=>{
+   const action=event.target.closest('button[data-vkey]')?.dataset.vkey;
+   const dialog=root.host?.closest('dialog');
+   if(!action||!dialog?.open)return;
+   dialog.addEventListener('close',()=>{
+    if(action==='sections'){
+     const open=()=>navigation.querySelector('[data-vkey=sections]')?.click();
+     if(location.hash==='#sayvi-music')return open();
+     const arrived=event=>{if(event.detail?.view==='home'){document.removeEventListener('seyveo:music-view',arrived);open()}};
+     document.addEventListener('seyveo:music-view',arrived);
+     location.hash='#sayvi-music';
+     setTimeout(()=>document.removeEventListener('seyveo:music-view',arrived),1800);
+    }else if(action==='sayvi'){
+     if(window.SEYVEO_CONVERSATION_TOGGLE_VOICE)window.SEYVEO_CONVERSATION_TOGGLE_VOICE();
+     else $('assistantButton')?.click();
+    }else if(action==='search'){
+     const source=location.hash==='#sayvi-music'?navigation.querySelector('[data-vkey=search]'):document.activeElement;
+     if(!window.SEYVEO_GLOBAL_SEARCH?.open({source}))$('navManage')?.click();
+    }
+   },{once:true});
+   dialog.close();
+  });
+  panel.append(footer);
   const fields=Array.from(panel.querySelectorAll('input[data-studio-control]'));
   function update(field){
    const value=Number(field.value);
