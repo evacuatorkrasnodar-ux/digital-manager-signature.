@@ -862,27 +862,32 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
  font-weight:620!important;
 }
 @media (forced-colors:none){
- /* The bevel belongs to the standalone today-ring, not to the selection. */
+ /* Shade the emerald band itself, never the number or the paper inside it. */
  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
  .sv-agenda-month-day[aria-current="date"]:not([aria-pressed="true"]) .sv-agenda-month-number){
-  position:relative;border-color:transparent!important;box-shadow:none!important;
-  --sv-today-rim:linear-gradient(151deg,#3b9479 8%,#196b55 25%,#004735 68%,#073829 90%);
+  position:relative;background:transparent!important;box-shadow:none!important;text-shadow:none!important;
+  --sv-today-rim:linear-gradient(150deg,#8ad2b2 2%,#379b79 24%,#116e54 51%,#064e3c 75%,#0a5944 100%);
+  --sv-today-rim-inner:#053c2ec2;--sv-today-rim-glint:#d7ffec8c;
  }
  html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
  .sv-agenda-month-day[aria-current="date"]:not([aria-pressed="true"]) .sv-agenda-month-number){
-  --sv-today-rim:linear-gradient(151deg,#d2fff0 8%,#9ce4cd 25%,#54a98f 67%,#267d67 90%);
+  --sv-today-rim:linear-gradient(150deg,#c8ffe9 2%,#91dfc2 24%,#55b695 51%,#31826b 75%,#56ae91 100%);
+  --sv-today-rim-inner:#073d33c2;--sv-today-rim-glint:#ebfff591;
  }
- html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
+ @supports (mask-image:radial-gradient(#000,transparent)) or (-webkit-mask-image:radial-gradient(#000,transparent)){
+  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
+ .sv-agenda-month-day[aria-current="date"]:not([aria-pressed="true"]) .sv-agenda-month-number){border-color:transparent!important}
+  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
  .sv-agenda-month-day[aria-current="date"]:not([aria-pressed="true"]) .sv-agenda-month-number)::before{
-  content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(145deg,#ffffffb3 0%,transparent 34%,transparent 75%,#ffffff48 94%),var(--sv-today-rim);
-  -webkit-mask-image:radial-gradient(farthest-side,transparent calc(100% - 2.2px),#000 calc(100% - 1.65px));
-  mask-image:radial-gradient(farthest-side,transparent calc(100% - 2.2px),#000 calc(100% - 1.65px));
- }
- html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] #tasksPage #svTasksDateNav :is(.sv-agenda-day[data-today="true"]:not([data-selected="true"]) .sv-agenda-day-number,
- .sv-agenda-month-day[aria-current="date"]:not([aria-pressed="true"]) .sv-agenda-month-number)::after{
-  content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
-  box-shadow:0 1px 1.65px var(--sv-dock-glyph-shadow,#07382b3d);
+   content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+   background:radial-gradient(circle closest-side,
+    var(--sv-today-rim-inner) calc(100% - 2.7px),transparent calc(100% - 1.9px),
+    transparent calc(100% - .95px),var(--sv-today-rim-glint) calc(100% - .48px),transparent 100%),
+    var(--sv-today-rim);
+   --sv-today-cut:radial-gradient(circle closest-side,transparent calc(100% - 3.05px),
+     #000 calc(100% - 2.5px),#000 calc(100% - .45px),transparent 100%);
+   -webkit-mask-image:var(--sv-today-cut);mask-image:var(--sv-today-cut);
+  }
  }
  #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] svg[data-sv-agenda-forecast-glyph]{
   fill:none;stroke:url("#sv-dock-glass-ink") var(--sv-agenda-accent);
