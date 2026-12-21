@@ -15,13 +15,13 @@ function launch(){
  const node=()=>({dataset:{},attrs:{},events:{},focus(){},setPointerCapture(){},matches:()=>false,
   setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},
   toggleAttribute(k,v){this.attrs[k]=v},addEventListener(k,f){this.events[k]=f}});
- const timeDial=node(),timeHit=node(),clock=node(),weather=node(),compactWeather=node();
+ const timeDial=node(),timeHit=node(),timeKnob=node(),clock=node(),weather=node(),compactWeather=node();
  const sky=node(),label={firstChild:{},lastChild:{}};
  Object.assign(weather,{firstElementChild:sky,lastElementChild:label});
  Object.assign(compactWeather,{firstElementChild:node(),children:[{},{}],lastElementChild:{}});
  const parts={strong:{},span:{}},line={...node(),querySelector:key=>parts[key]};
  const app={now:new Date('2026-12-21T20:43:00Z'),feed:null,requests:0,plans:[]};
- const context={app,timeDial,timeHit,timeKnob:node(),clock,weather,compactWeather,cityButton:node(),line,sky,
+ const context={app,timeDial,timeHit,timeKnob,clock,weather,compactWeather,cityButton:node(),line,sky,
   timeFace:{getBoundingClientRect:()=>({width:300,height:300,top:0,left:0})},
   window:{addEventListener(){},dispatchEvent(){},SEYVEO_CALENDAR_PICKER_DATA:{voiceSchedule:()=>app.plans},
    SAYVI_WEATHER:{getStationData:()=>app.feed,refresh:()=>app.requests++}},
@@ -35,7 +35,7 @@ function launch(){
   "function refresh(){date=iso(app.now);mode='day';forecast(app.now);agenda(app.now)}",
   'Object.assign(app,{refresh,close:endWeather,selected:hourPreview})'
  ].join('\n'),context);
- return Object.assign(app,{open:compactWeather.onclick,clock,timeDial,timeHit,weather,sky,line,
+ return Object.assign(app,{open:compactWeather.onclick,clock,timeDial,timeHit,timeKnob,weather,sky,line,
   key:key=>timeDial.events.keydown({key,preventDefault(){}})});
 }
 
@@ -90,21 +90,35 @@ test('dragging without a feed still previews allowed plans and respects discreet
 
 test('the upper-right bead and every hour align with the touch arc in both directions',()=>{
  const app=launch();app.open();
- const point=step=>{
+ const location=step=>{
   const a=(-44+270*step/24)*Math.PI/180;
+  const tilt=-28*Math.PI/180,c=Math.cos(tilt),s=Math.sin(tilt);
+  const x=41*Math.cos(a),y=41*Math.sin(a);
+  const u=(x*c+y*s)*1.018,v=(-x*s+y*c)*.901;
+  return [50+c*u-s*v,50+s*u+c*v];
+ };
+ const point=step=>{
+  const [x,y]=location(step);
   return {button:0,pointerId:7,isPrimary:true,preventDefault(){},
-   clientX:150+123*Math.cos(a),clientY:150+123*Math.sin(a)};
+   clientX:3*x,clientY:3*y};
+ };
+ const atBead=step=>{
+  const [x,y]=location(step);
+  assert.equal(app.timeKnob.attrs.transform,'translate('+x.toFixed(3)+' '+y.toFixed(3)+')');
  };
  app.timeHit.events.pointerdown(point(0));
  assert.equal(app.selected(),null);
+ atBead(0);
  for(let i=1;i<=24;i++){
   app.timeHit.events.pointermove(point(i));
   assert.equal(app.timeDial.attrs['aria-valuenow'],String(i));
+  atBead(i);
   assert.equal(app.selected().ms,Date.parse('2026-12-21T20:00:00Z')+i*3600000);
  }
  for(let i=23;i>=0;i--){
   app.timeHit.events.pointermove(point(i));
   assert.equal(app.timeDial.attrs['aria-valuenow'],String(i));
+  atBead(i);
  }
  app.timeHit.events.pointerup(point(0));assert.equal(app.selected(),null);
  app.timeHit.events.pointermove(point(5));assert.equal(app.selected(),null);
@@ -143,4 +157,5 @@ test('each weather scene has a contrasting, non-scaling rim and a separate wide 
  assert.match(css,/\.s30-time-dial path\{[^}]*vector-effect:non-scaling-stroke/);
  assert.match(css,/\.s30-time-track\{stroke:var\(--time-rim\);stroke-width:[1-9][.\d]*px/);
  assert.match(css,/\.s30-time-hit\{[^}]*stroke-width:44px[^}]*pointer-events:stroke/);
+ assert.match(css,/\.s30-time-dial\{touch-action:none\}/);
 });

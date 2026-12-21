@@ -189,13 +189,22 @@
  cityButton.setAttribute('aria-label','Подробный прогноз погоды');
  // "Now" sits on the upper right. Keep all 24 hours on the same clockwise arc.
  const arcStart=-44,arcSweep=270;
+ // An inclined orbit, projected into the screen. The bead itself stays
+ // round. Use the inverse projection for hit testing, not screen angle.
+ const orbitTilt=-28,orbitMajor=1.018,orbitMinor=.901;
+ const orbitAngle=orbitTilt*Math.PI/180;
+ const orbitCos=Math.cos(orbitAngle),orbitSin=Math.sin(orbitAngle);
+ const rotateOrbit=(x,y)=>[x*orbitCos-y*orbitSin,x*orbitSin+y*orbitCos];
+ const unrotateOrbit=(x,y)=>[x*orbitCos+y*orbitSin,-x*orbitSin+y*orbitCos];
  const arcPoint=(fraction,radius=41)=>{
   const angle=(arcStart+arcSweep*fraction)*Math.PI/180;
-  return [50+radius*Math.cos(angle),50+radius*Math.sin(angle)];
+  const [u,v]=unrotateOrbit(radius*Math.cos(angle),radius*Math.sin(angle));
+  return rotateOrbit(u*orbitMajor,v*orbitMinor).map(n=>n+50);
  };
  const xy=(fraction,radius)=>arcPoint(fraction,radius).map(n=>n.toFixed(3)).join(' ');
- const arcPath=xy(0)+' A41 41 0 1 1 '+xy(1);
- const rimPath='M50 9 A41 41 0 0 1 '+arcPath;
+ const sweepArc=(from,to)=>'M'+xy(from)+' A'+41*orbitMajor+' '+41*orbitMinor+' '+orbitTilt+' '+(arcSweep*(to-from)>180?1:0)+' 1 '+xy(to);
+ const arcPath=sweepArc(0,1);
+ const rimPath=sweepArc((-94-arcStart)/arcSweep,1);
  const tick=(fraction,inner,outer)=>'M'+xy(fraction,inner)+' L'+xy(fraction,outer);
  const accents=[-61,132].map(angle=>Array.from({length:7},(_,i)=>{
   const major=i===0||i===6;
@@ -205,26 +214,43 @@
  const timeDial=make(cluster,'div','s30-time-dial',
   '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
   '<defs>'+
-   '<linearGradient id="sv-weather-time-gold-rim" gradientUnits="userSpaceOnUse" x1="8" y1="65" x2="95" y2="31">'+
-    '<stop stop-color="#95744d" stop-opacity=".73"/><stop offset=".18" stop-color="#cbac7b"/>'+
-    '<stop offset=".32" stop-color="#a28150"/><stop offset=".48" stop-color="#e7c591"/>'+
-    '<stop offset=".63" stop-color="#a78554"/><stop offset=".79" stop-color="#ffdfaa"/>'+
-    '<stop offset=".91" stop-color="#cba364"/><stop offset="1" stop-color="#ecd09a"/>'+
+   '<linearGradient id="sv-weather-time-gold-rim" gradientUnits="userSpaceOnUse" x1="13" y1="27" x2="95" y2="68">'+
+    '<stop stop-color="#846c50" stop-opacity=".32"/><stop offset=".23" stop-color="#aa865b" stop-opacity=".63"/>'+
+    '<stop offset=".46" stop-color="#d8ae75"/><stop offset=".66" stop-color="#e4bd85"/>'+
+    '<stop offset=".81" stop-color="#a16f37"/><stop offset=".94" stop-color="#ffdaa3"/>'+
+    '<stop offset="1" stop-color="#b88749"/>'+
    '</linearGradient>'+
-   '<radialGradient id="sv-weather-time-gold" cx="37%" cy="30%" r="72%">'+
-    '<stop stop-color="#fffef5"/><stop offset=".16" stop-color="#fff9d5"/><stop offset=".40" stop-color="#edc16a"/>'+
-    '<stop offset=".68" stop-color="#a26416"/><stop offset=".87" stop-color="#efc775"/><stop offset="1" stop-color="#926026"/>'+
+   '<linearGradient id="sv-weather-time-gold-polish" gradientUnits="userSpaceOnUse" x1="16" y1="32" x2="87" y2="53">'+
+    '<stop stop-color="#edc48b" stop-opacity="0"/><stop offset=".40" stop-color="#ffdfaa" stop-opacity=".18"/>'+
+    '<stop offset=".65" stop-color="#fff0cb" stop-opacity=".85"/><stop offset=".82" stop-color="#ffdfa1" stop-opacity=".20"/>'+
+    '<stop offset="1" stop-color="#fff0cb" stop-opacity=".82"/>'+
+   '</linearGradient>'+
+   '<linearGradient id="sv-weather-time-gold-day" gradientUnits="userSpaceOnUse" x1="5" y1="31" x2="91" y2="63">'+
+    '<stop stop-color="#987852" stop-opacity=".58"/><stop offset=".31" stop-color="#ac885a"/>'+
+    '<stop offset=".59" stop-color="#8f631f"/><stop offset=".83" stop-color="#a97932"/>'+
+    '<stop offset="1" stop-color="#946620"/>'+
+   '</linearGradient>'+
+   '<radialGradient id="sv-weather-time-gold" cx="33%" cy="28%" r="77%">'+
+    '<stop stop-color="#fffceb"/><stop offset=".18" stop-color="#f9dda0"/>'+
+    '<stop offset=".38" stop-color="#dca752"/><stop offset=".59" stop-color="#6b3d18"/>'+
+    '<stop offset=".78" stop-color="#a46a25"/><stop offset=".91" stop-color="#edc176"/>'+
+    '<stop offset="1" stop-color="#9c672d"/>'+
    '</radialGradient>'+
   '</defs>'+
   '<path class="s30-time-contrast" d="'+rimPath+'"/><path class="s30-time-track" d="'+rimPath+'"/>'+
+  '<path class="s30-time-polish" d="'+rimPath+'"/>'+
   '<path class="s30-time-accent" d="'+accents+'"/><path class="s30-time-hours" d="'+hourMarks+'"/>'+
-  '<circle class="s30-time-knob" r="1.2" fill="url(#sv-weather-time-gold) #efc775"/><path class="s30-time-hit" d="M'+arcPath+'"/></svg>');
+  '<g class="s30-time-bead"><circle class="s30-time-knob" r="1.32" fill="url(#sv-weather-time-gold) #efc775"/>'+
+   '<ellipse cx="-.38" cy="-.48" rx=".36" ry=".19" transform="rotate(-28 -.38 -.48)" fill="#fffdf3" opacity=".91"/>'+
+   '<ellipse cx=".27" cy=".88" rx=".31" ry=".10" transform="rotate(-13 .27 .88)" fill="#ffdb8d" opacity=".56"/>'+
+  '</g><path class="s30-time-hit" d="'+arcPath+'"/></svg>');
+
  timeDial.hidden=true;
  timeDial.tabIndex=0;
  timeDial.setAttribute('role','slider');
  timeDial.setAttribute('aria-label','Шкала времени, погода и дела на ближайшие сутки');
  timeDial.setAttribute('aria-valuemin','0');
- const timeFace=timeDial.firstElementChild,timeKnob=timeFace.querySelector('.s30-time-knob'),timeHit=timeFace.lastElementChild;
+ const timeFace=timeDial.firstElementChild,timeKnob=timeFace.querySelector('.s30-time-bead'),timeHit=timeFace.lastElementChild;
  const glow=make(cluster,'span','s30-glow','<i></i>');
  glow.setAttribute('aria-hidden','true');
  const line=make(stage,'button','s30-agenda',svg('agendaCalendar')+'<strong></strong><span></span>'+svg('next'));
@@ -316,7 +342,7 @@
  function syncTimeDial(){
   const item=hourPreview(),index=item?hourSlots.indexOf(item)+1:0,max=hourSlots.length;
   const [x,y]=arcPoint(max?index/max:0);
-  timeKnob.setAttribute('cx',x.toFixed(3));timeKnob.setAttribute('cy',y.toFixed(3));
+  timeKnob.setAttribute('transform','translate('+x.toFixed(3)+' '+y.toFixed(3)+')');
   timeDial.setAttribute('aria-valuemax',String(max));
   timeDial.setAttribute('aria-valuenow',String(index));
   timeDial.setAttribute('aria-valuetext',item?hourLabel.format(item.ms)+', '+item.time+', '+(item.temp===null?'Нет прогноза':displayTemp(item.temp)):'Сейчас');
@@ -334,7 +360,9 @@
   if(!(box.width>0))return;
   const x=(event.clientX-box.left)/box.width-.5,y=(event.clientY-box.top)/box.height-.5;
   if(Math.hypot(x,y)<.13)return;
-  let degrees=(Math.atan2(y,x)*180/Math.PI-arcStart+360)%360;
+  const [u,v]=unrotateOrbit(x,y);
+  const [p,q]=rotateOrbit(u/orbitMajor,v/orbitMinor);
+  let degrees=(Math.atan2(q,p)*180/Math.PI-arcStart+360)%360;
   if(degrees>arcSweep)degrees=degrees-arcSweep<=360-degrees?arcSweep:0;
   selectTime(Math.round(degrees/arcSweep*hourSlots.length));
  }
