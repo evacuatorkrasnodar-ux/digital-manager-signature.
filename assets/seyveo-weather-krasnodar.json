@@ -1,7 +1,7 @@
 {
   "latitude": 45.027065,
   "longitude": 38.95273,
-  "generationtime_ms": 5.199074745178223,
+  "generationtime_ms": 1.476883888244629,
   "utc_offset_seconds": 10800,
   "timezone": "Europe/Moscow",
   "timezone_abbreviation": "GMT+3",
@@ -21,17 +21,17 @@
     "is_day": ""
   },
   "current": {
-    "time": "2026-12-21T09:15",
+    "time": "2026-12-21T09:30",
     "interval": 900,
-    "temperature_2m": 5.2,
-    "relative_humidity_2m": 55,
-    "apparent_temperature": 1.9,
+    "temperature_2m": 5.4,
+    "relative_humidity_2m": 54,
+    "apparent_temperature": 2.1,
     "weather_code": 3,
-    "cloud_cover": 88,
+    "cloud_cover": 86,
     "wind_speed_10m": 4.8,
     "wind_direction_10m": 132,
-    "surface_pressure": 1023.5,
-    "pressure_msl": 1026.8,
+    "surface_pressure": 1023.4,
+    "pressure_msl": 1026.7,
     "is_day": 1
   },
   "hourly_units": {
@@ -2387,7 +2387,7 @@
   },
   "geomagnetic": {
     "source": "NOAA SWPC",
-    "fetched_at": "2026-12-21T06:21:45.815Z",
+    "fetched_at": "2026-12-21T06:34:16.584Z",
     "days": [
       {
         "date": "2026-12-14",
@@ -2446,5 +2446,5 @@
       }
     ]
   },
-  "fetched_at": "2026-12-21T06:21:45.815Z"
+  "fetched_at": "2026-12-21T06:34:16.585Z"
 }
