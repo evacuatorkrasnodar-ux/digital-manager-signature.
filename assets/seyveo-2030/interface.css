@@ -843,13 +843,13 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   left:50%;top:50%;width:var(--s30-hero-side);aspect-ratio:1;transform:translate(-50%,-50%);
   clip-path:circle(45.25%);opacity:0;
   background:
-   radial-gradient(ellipse 29% 14% at 49% 92%,#dbfff2bb,#b5ecda68 52%,transparent),
-   radial-gradient(ellipse 16% 11% at 72% 86%,#ddfff18a,#a5e5ce48 50%,transparent);
+   radial-gradient(ellipse 29% 14% at 49% 92%,#ebfff3d4,#a4e0ca82 52%,transparent),
+   radial-gradient(ellipse 16% 11% at 72% 86%,#d9fff1a6,#91d7be60 50%,transparent);
  }
  html.s30-home[data-s30-scene=hello] #orbCluster .s30-glow{
   display:block!important;position:absolute;left:50%;top:calc(50% + var(--s30-hero-side)*.454);z-index:-1;
   width:min(94%,calc(var(--s30-hero-side)*1.46));
-  height:min(calc(var(--s30-hero-side)*.24),calc(var(--room30)*.14 - 26px));
+  height:min(calc(var(--s30-hero-side)*.258),calc(var(--room30)*.14 - 26px));
   transform:translate(-50%,-50%);pointer-events:none;isolation:isolate;
   opacity:0;
  }
@@ -860,21 +860,28 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
    radial-gradient(ellipse 15% 11% at 50% 49%,#eafff5dc,#c1f3df83 54%,transparent),
    radial-gradient(ellipse 43% 29% at 50% 52%,#a7e6d094,#def7ee52 65%,transparent);
  }
- .s30-glow i{
-  position:absolute;inset:0;border-radius:50%;border:1px solid #f2fffc;
-  box-shadow:0 0 4px #a6e3d1,inset 0 0 4px #e6fffa;
-  opacity:0;transform:scale(.36,.43);
+ .s30-glow i,.s30-glow::after{
+  position:absolute;inset:0;border-radius:50%;box-sizing:border-box;
+  /* A shaded jade edge keeps the pearl highlight visible on a mint floor. */
+  border:1.55px solid #f5fffb;
+  box-shadow:0 1px 1.2px #4ba890a6,0 0 5px #80ccb5a8,inset 0 -.7px 1.2px #8cd9c2a8;
+  opacity:0;transform:scale(.38,.47);
  }
+ .s30-glow::after{content:"";pointer-events:none;border-width:1.2px}
+
  html.s30-home[data-s30-scene=hello]{
-  --s30-wave-time:1.75s;--s30-wave-count:1;--s30-floor-peak:.64;
+  --s30-wave-time:1.75s;--s30-wave-count:1;--s30-floor-peak:.74;
  }
  html.s30-home[data-s30-scene=hello][data-s30-voice]{
-  --s30-wave-time:2.6s;--s30-wave-count:infinite;--s30-floor-peak:.79;
+  --s30-wave-time:2.6s;--s30-wave-count:infinite;--s30-floor-peak:.88;
  }
  html.s30-home[data-s30-scene=hello][data-s30-voice=thinking]{--s30-floor-peak:.54}
  @media(prefers-reduced-motion:no-preference){
   html.s30-home[data-s30-scene=hello]:is([data-s30-voice],[data-s30-written-wave]) #orbCluster .s30-glow i{
    animation:s30-floor-ring var(--s30-wave-time) ease-out var(--s30-wave-count) both;
+  }
+  html.s30-home[data-s30-scene=hello]:is([data-s30-voice=speaking],[data-s30-voice=listening]) #orbCluster .s30-glow::after{
+   animation:s30-floor-echo var(--s30-wave-time) ease-out .67s infinite both;
   }
   html.s30-home[data-s30-scene=hello]:is([data-s30-voice],[data-s30-written-wave]) #orbCluster .s30-glow::before,
   html.s30-home[data-s30-scene=hello]:is([data-s30-voice],[data-s30-written-wave]) #stage #orbCluster::after{
@@ -886,10 +893,16 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   html.s30-home[data-s30-scene=hello][data-s30-voice] #stage #orbCluster::after{opacity:.34}
  }
  @keyframes s30-floor-ring{
-  0%{opacity:0;transform:scale(.36,.43)}
-  24%{opacity:var(--s30-floor-peak)}
-  62%{opacity:.43}
-  100%{opacity:0;transform:scale(1.02,.92)}
+  0%{opacity:0;transform:scale(.38,.47)}
+  21%{opacity:var(--s30-floor-peak)}
+  62%{opacity:.61}
+  100%{opacity:0;transform:scale(1.02,.96)}
+ }
+ @keyframes s30-floor-echo{
+  0%{opacity:0;transform:scale(.36,.44)}
+  24%{opacity:.58}
+  57%{opacity:.40}
+  100%{opacity:0;transform:scale(1.02,.96)}
  }
  @keyframes s30-floor-light{
   0%,100%{opacity:0}
