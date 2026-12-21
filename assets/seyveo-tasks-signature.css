@@ -383,10 +383,22 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
    range control. Only the landscape changes, never the app-wide theme. */
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset{
  position:relative;isolation:isolate;width:min(100%,520px,calc(clamp(104px,19dvh,184px) * 2.4615));aspect-ratio:640 / 260;
- margin:2px auto 5px;background:url("seyveo-2030/calendar-horizon-day.webp?v=1") center/contain no-repeat;
+ margin:2px auto 5px;background:transparent;
+}
+#svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset[data-sky="day"]::before{
+ /* Blend only the artwork into the calendar paper. The gold arc,
+    pearl and slider are independent foreground layers. */
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:url("seyveo-2030/calendar-horizon-glass.webp?v=1") center/contain no-repeat;
+ -webkit-mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 82%,transparent),
+                    linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 82%,transparent),
+            linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);
+ mask-composite:intersect;
 }
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset[data-sky="night"]{
- background-image:url("seyveo-2030/calendar-horizon-night.webp?v=1");
+ background:url("seyveo-2030/calendar-horizon-night.webp?v=1") center/contain no-repeat;
 }
 html:root[data-theme="dark"] #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset:not([data-sky="night"]){
  opacity:.94;
