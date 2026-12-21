@@ -605,6 +605,7 @@ window.SEYVEO_TASK_ASSIST=Object.freeze({open:askSayviForTask});
 /* SEYVEO Agenda · one renderer for the iOS-style date ticker and event list.
  * Data, task actions and the global shell remain owned by Personal Tasks. */
 let svTaskSelectedDate='';
+let svAgendaExpandedDay='';
 let svAgendaLastRows=[],svAgendaScrollFrame=0,svAgendaJumpThrough=0;
 let svAgendaAnchorCache=null,svAgendaInitiallyAligned=false;
 let svAgendaUserInteracted=false;
@@ -758,6 +759,7 @@ function svTaskPalette(task){return svTaskCategory(task)==='work'?'blue':'neutra
  * ticker in the legacy grouped agenda; Calendar instead selects one day. */
 function svAgendaMarkSelected(iso){
  if(!svTaskDate(iso))return;
+ if(iso!==svTaskSelectedDate)svAgendaExpandedDay='';
  svTaskSelectedDate=iso;
  const nav=document.getElementById('svTasksDateNav');
  const todayButton=nav?.querySelector('.sv-agenda-today-return');
@@ -1153,6 +1155,36 @@ function svAgendaAddRows(items,target=list){
  items.sort((a,b)=>(a.time||'00:00').localeCompare(b.time||'00:00')||a.title.localeCompare(b.title,'ru'));
  items.forEach(item=>target.append(row(item)));
 }
+const SV_AGENDA_SUMMARY_LIMIT=4;
+function svAgendaDayDisclosure(iso,timeline){
+ const rows=Array.from(timeline.children);
+ const extra=rows.slice(SV_AGENDA_SUMMARY_LIMIT);
+ if(!extra.length)return null;
+ timeline.id='svAgendaSelectedDayTimeline';
+ const more=element('button','sv-agenda-more-day');
+ more.type='button';
+ more.setAttribute('aria-controls',timeline.id);
+ function paint(){
+  const expanded=svAgendaExpandedDay===iso;
+  for(const entry of extra)entry.hidden=!expanded;
+  more.setAttribute('aria-expanded',String(expanded));
+  more.textContent=expanded?'Свернуть расписание':'Ещё '+extra.length+' на этот день';
+ }
+ more.addEventListener('click',()=>{
+  const opening=svAgendaExpandedDay!==iso;
+  svAgendaExpandedDay=opening?iso:'';
+  paint();
+  svAgendaAnchorCache=null;
+  // Continue reading from the first additional entry, not from a new route.
+  if(opening){
+   const first=extra[0],link=first.querySelector('button.personal-task-name');
+   if(link)link.focus({preventScroll:true});
+   first.scrollIntoView({block:'nearest',behavior:'instant'});
+  }else more.scrollIntoView({block:'nearest',behavior:'instant'});
+ });
+ paint();
+ return more;
+}
 function svAgendaRenderList(rows,dayOnly=false,preview=false){
  const selected=svTaskSelectedDate||svTaskISO(new Date());
  const dated=new Map(),undated=[];
@@ -1186,15 +1218,15 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false){
   if(items.length){
    const timeline=element('div','sv-agenda-timeline');
    svAgendaAddRows(items,timeline);group.append(timeline);
+   if(dayOnly){
+    const more=svAgendaDayDisclosure(iso,timeline);
+    if(more){group.dataset.agendaOverflow='true';group.append(more);}
+   }
   }
   else if(iso===selected){
    group.dataset.emptyDay=iso;
    group.append(element('p','sv-agenda-empty-day',dayOnly||rows.length?'На этот день записей нет.':'Пока нет дел. Нажми +, чтобы добавить первое.'));
 
-  }
-  if(dayOnly){
-   const allTasks=element('button','sv-agenda-all-tasks','Все дела');
-   allTasks.type='button';group.append(allTasks);
   }
   list.append(group);
  }
@@ -2211,13 +2243,7 @@ list.addEventListener('click',e=>{
   if(row)svOpenTaskEditor(row);
   return;
  }
- if(btn.classList.contains('sv-agenda-all-tasks')){
-  const url=new URL(location.href);
-  if(url.searchParams.has('calendarPreview')){url.searchParams.delete('calendarPreview');history.replaceState(history.state,'',url);}
-  if(window.SEYVEO_WORK_SHELL?.openPersonalList)window.SEYVEO_WORK_SHELL.openPersonalList();
-  else location.hash='#tasks';
- }
- else if(btn.dataset.taskSwipeDelete)svDeleteTaskWithUndo(btn.dataset.taskSwipeDelete);
+ if(btn.dataset.taskSwipeDelete)svDeleteTaskWithUndo(btn.dataset.taskSwipeDelete);
  else if(btn.dataset.deferredSayvi){
   const kind=btn.dataset.deferredSayvi;
   const item=(window.SEYVEO_LIVING_MOMENT?.deferred?.()||[]).find(entry=>entry.kind===kind);
@@ -2474,6 +2500,7 @@ function svAgendaOpenAtToday(){
  svAgendaWasOpen=true;
  const requestedDate=svAgendaRequestedDate;
  svAgendaRequestedDate='';
+ svAgendaExpandedDay='';
  svAgendaCancelDateJump();
  svAgendaUserInteracted=false;svAgendaInitiallyAligned=false;
  svAgendaOpeningUntil=Date.now()+900;
