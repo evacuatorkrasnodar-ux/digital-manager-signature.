@@ -376,36 +376,36 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
 
 
 /* One paper colour for the date rail, the sticky landscape and the
-   scrolling surface. Keep Home and the separate task list unchanged. */
-html:root body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])){
+   scrolling surface. Calendar and My Tasks share the same face. */
+html:root body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]){
  --sv-calendar-paper-rgb:247,243,237;
  --sv-calendar-paper:rgb(var(--sv-calendar-paper-rgb));
  --wash30:var(--sv-calendar-paper);
  background:var(--sv-calendar-paper)!important;
 }
-html:root[data-theme="dark"] body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"])){
+html:root[data-theme="dark"] body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]){
  --sv-calendar-paper-rgb:4,20,37;
 }
 @layer city2030 {
-html:root.s30[data-theme] body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]))::before{
+html:root.s30[data-theme] body:has(.app > #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"])::before{
  opacity:0!important;
 }
-html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]){
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]{
  background:var(--sv-agenda-background)!important;
 }
 }
-html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]){
+html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]{
  --sv-agenda-background:var(--sv-calendar-paper,#041425);
  --sv-agenda-row-head:var(--sv-agenda-background);
  --sv-frost-header:var(--sv-agenda-background);
 }
-html:root:not([data-theme="dark"]) body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]){
+html:root:not([data-theme="dark"]) body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]{
  --sv-agenda-ink:#193f35;--sv-agenda-text:#182321;--sv-agenda-muted:#5e665d;
  --sv-agenda-accent:#075841;--sv-agenda-selected:#075841;--sv-agenda-rule:#d9d4c9;
  --sv-agenda-background:var(--sv-calendar-paper,#f7f3ed);--sv-agenda-row-head:var(--sv-agenda-background);
 }
 @media (forced-colors:none){
- html:root:not([data-theme="dark"]) body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > seyveo-work-head{
+ html:root:not([data-theme="dark"]) body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > seyveo-work-head{
   --sv-frost-header:var(--sv-agenda-background);--sv-frost-line:#d9d4c9;
  }
 
@@ -715,10 +715,10 @@ html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav[data-z
 
 /* Let rows travel underneath the Calendar glass. Reserve the entire dock
    plus the gesture inset after the last row, including during focus scroll. */
-#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]){
+#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]{
  --sv-calendar-dock:calc(58px + env(safe-area-inset-bottom,0px));
 }
-#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
  position:absolute;inset:auto 0 0;z-index:10;
  min-height:var(--sv-calendar-dock);
  box-shadow:none;
@@ -732,29 +732,29 @@ html:root body #svWorkShell[data-signature-agenda="true"] #svTasksDateNav[data-z
  }
 }
 /* A single hued glass face: use the paper itself, not a second tint. */
-html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
  --agenda-dock-face:var(--sv-agenda-background);
  --sv-frost-dock:var(--agenda-dock-face);
  --sv-frost-line:rgba(78,66,55,.12);
  --sv-frost-filter:none;
 }
-html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
  --sv-frost-line:rgba(203,238,232,.16);
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  @media (forced-colors:none) and (prefers-reduced-transparency:no-preference){
-  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
    --sv-calendar-dock-opacity:.56;
    --sv-frost-dock:rgba(var(--sv-calendar-paper-rgb),var(--sv-calendar-dock-opacity));
    --sv-frost-filter:blur(11px);
   }
-  html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+  html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
    --sv-calendar-dock-opacity:.68;
   }
  }
 }
 @media (prefers-reduced-transparency:reduce),(forced-colors:active){
- html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"] > #svAgendaFlatDock:not([hidden]){
   --sv-frost-dock:var(--agenda-dock-face)!important;--sv-frost-filter:none!important;
  }
 }

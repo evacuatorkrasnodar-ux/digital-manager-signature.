@@ -502,7 +502,7 @@
     ring.setAttribute('role','img');ring.setAttribute('aria-label','Сегодня выполнено '+n+' из '+allToday.length);
     ring.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" pathLength="100"/><circle cx="24" cy="24" r="20" pathLength="100"/></svg>';
     if(n){ring.classList.add('has-progress');ring.querySelector('circle:last-child').setAttribute('stroke-dasharray',100*n/allToday.length+' 100');}
-    const count=make('span','',n+'/'+allToday.length);count.setAttribute('aria-hidden','true');ring.append(count);header.append(ring);
+    const count=make('span','',n+' из '+allToday.length);count.setAttribute('aria-hidden','true');ring.append(count);header.append(ring);
    }
    group.append(header);
    const rows=make('div','sv-checklist-rows');
