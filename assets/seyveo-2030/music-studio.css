@@ -1,0 +1,69 @@
+/* Styles loaded only in the Sound Lab shadow root. */
+@layer svQuickSilk {
+ :host .sv-quick-studio[data-silk]{
+  --qs-accent:#075e49;--qs-line:#d3dcd9;--qs-ink:#0b2523;--qs-face:#ffffffa8;
+  color:var(--qs-ink)!important;
+  background:url("home-relief.svg") center/100% 100% no-repeat,linear-gradient(145deg,#edf7f4,#fdfcf9 50%,#e0eeec)!important;
+ }
+ :host .sv-quick-studio[data-silk][data-theme=dark]{
+  --qs-accent:#76e3bd;--qs-line:#35525f;--qs-ink:#f4fffe;--qs-face:#183447;
+  background:radial-gradient(ellipse at 60% 5%,#174664,transparent 58%),linear-gradient(160deg,#061522,#072337)!important;
+ }
+ .sv-quick-studio-frame{box-sizing:border-box!important;width:min(100%,520px)!important;
+  padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important}
+ .sv-quick-studio-brand{display:none!important}
+ .sv-quick-studio-head{padding-block:0!important;min-height:44px!important}
+ .sv-quick-studio-head h1{font-size:clamp(22px,6.45vw,29px)!important;font-weight:650!important}
+ .sv-quick-studio-wave{
+  width:100%!important;height:clamp(128px,26dvh,270px)!important;margin:2px auto 0!important;
+  overflow:visible!important;
+ }
+ .sv-quick-studio-wave path{stroke-width:1.04px!important;opacity:.92!important;fill:none!important;vector-effect:none!important}
+ .sv-quick-studio-wave path[stroke="url(#svSilkJade)"]{stroke:url(#svSilkJade)!important}
+ .sv-quick-studio-wave path[stroke="url(#svSilkGold)"]{stroke:url(#svSilkGold)!important}
+ .sv-quick-studio-body>h2{
+  text-align:center!important;letter-spacing:-.03em!important;color:var(--qs-ink)!important;
+  font-size:clamp(20px,5.5vw,25px)!important;line-height:1.25!important;margin:0 0 15px!important;
+ }
+ .sv-quick-studio-body>h2 svg{color:var(--qs-accent)!important;width:30px!important;height:30px!important;display:block!important;margin:0 auto 2px!important}
+ .sv-quick-studio nav{
+  background:var(--qs-face)!important;border-radius:28px!important;padding:3px!important;
+  box-shadow:inset 0 1px 1px #ffffff57,0 6px 12px #03241d1f!important;margin:0 0 clamp(14px,2.4dvh,26px)!important;
+ }
+ .sv-quick-studio nav button{border-radius:24px!important;font-weight:530!important;font-size:17px!important}
+ .sv-quick-studio nav button[aria-pressed=true]{
+  color:white!important;background:linear-gradient(168deg,#06b387,#007954 48%,#004b39 97%)!important;
+  box-shadow:inset 0 1px 1px #c7ffec8c,0 2px 6px #002d201f!important;
+ }
+ .sv-quick-studio nav button::after{display:none!important}
+ .sv-quick-studio-sliders label{
+  grid-template-columns:1fr auto!important;gap:0!important;align-items:center!important;
+  min-height:clamp(59px,7.8dvh,84px)!important;font-size:17px!important;font-weight:490!important;
+ }
+ .sv-quick-studio-sliders .vin-level{font-variant-numeric:tabular-nums;font-weight:500}
+ .sv-quick-studio-sliders input{grid-column:1/-1!important;height:38px!important;margin:0!important;cursor:pointer}
+ .sv-quick-studio-sliders input::-webkit-slider-thumb{
+  height:16px!important;width:16px!important;margin-top:-6.5px!important;
+  background:radial-gradient(circle at 34% 22%,#e0fff8,#17a17a 23%,#02654f 52%,#003d28 78%,#12d791)!important;
+  box-shadow:0 3px 4px #062d2438!important;
+ }
+ .sv-quick-studio-sliders input::-moz-range-thumb{
+  width:16px!important;height:16px!important;background:radial-gradient(circle at 34% 22%,#e0fff8,#17a17a 23%,#02654f 52%,#003d28 78%,#12d791)!important;
+ }
+ .sv-quick-studio [data-studio-advanced]{
+  width:100%!important;justify-content:space-between!important;border-top:1px solid var(--qs-line)!important;
+  font-size:17px!important;font-weight:510!important;color:var(--qs-ink)!important;
+ }
+ .sv-quick-studio-track{margin-block:5px!important}
+ @media(max-height:700px){
+  .sv-quick-studio-wave{height:clamp(92px,18dvh,126px)!important}
+  .sv-quick-studio-body>h2{font-size:19px!important;margin-bottom:8px!important}
+  .sv-quick-studio-body>h2 svg{display:none!important}
+  .sv-quick-studio-sliders label{min-height:53px!important}
+ }
+ @media(min-width:820px) and (orientation:landscape){
+  .sv-quick-studio-frame{display:grid!important;grid-template-columns:1.08fr 1fr;width:min(100%,1080px)!important;align-items:center}
+  .sv-quick-studio-head{grid-column:1/-1;margin-bottom:5vh}
+  .sv-quick-studio-wave{height:auto!important}
+ }
+}

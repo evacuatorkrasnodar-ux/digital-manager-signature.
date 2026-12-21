@@ -159,7 +159,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   const path=allowed?waveCache.get(file):null;
   if(path){
    if(control.dataset.waveReady!=='true'||control.querySelector('path').getAttribute('d')!==path){
-    control.querySelectorAll('path').forEach(line=>line.setAttribute('d',path));
+    control.querySelectorAll('path:not([data-placeholder])').forEach(line=>line.setAttribute('d',path));
     control.dataset.waveReady='true';
    }
   }else if(control.dataset.waveReady)delete control.dataset.waveReady;
@@ -175,7 +175,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
     const decoded=await new Promise((resolve,reject)=>context.decodeAudioData(bytes,resolve,reject));
     waveCache.set(file,wavePath(decoded));
    }catch{waveCache.set(file,null)}
-   finally{waveJob=null;if(!document.hidden)radialSync()}
+   finally{waveJob=null;if(!document.hidden){radialSync();document.dispatchEvent(new Event('seyveo:wave-ready'))}}
   };
   if(window.requestIdleCallback)window.requestIdleCallback(compute,{timeout:1000});else setTimeout(compute,150);
  }
@@ -352,7 +352,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   const key=restoreMusic;restoreMusic=null;
   if(event.detail.view!==key)window.SEYVEO_MUSIC_DOCK?.show?.(key);
  });
- window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({open:openSharedPlayer,back:backFromSharedPlayer,close:()=>{radialRequested=false;radialClose(true);},active:()=>!!radial&&!radialClosing,quickPlay:toggleHomeMusic});
+ window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({open:openSharedPlayer,back:backFromSharedPlayer,close:()=>{radialRequested=false;radialClose(true);},active:()=>!!radial&&!radialClosing,quickPlay:toggleHomeMusic,syncWave});
  for(const name of ['playing','play','pause','ended','timeupdate','durationchange','loadedmetadata','volumechange'])audio.addEventListener(name,radialSync);
  for(const name of ['seyveo:music-state','seyveo:volume-state','seyveo:adaptive-sound','seyveo:audio-route'])document.addEventListener(name,radialSync);
  audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',radialSync);

@@ -83,6 +83,10 @@ function init(){
  }
  function paintPlaylistCover(el,p){
   const photo=validPhoto(p.photo),src=photo||coverArtwork(p.name,p.id||'');
+  // Keep uploaded photographs and attributed album artwork intact.
+  if(!photo&&coverTheme(p.name,p.id||'')[0]==='abstract'){
+   el.dataset.vinylCover=/прилив|океан|волн|море/i.test(p.name)?'surf':'lake';
+  }else delete el.dataset.vinylCover;
   if(el.dataset.coverSource===src)return;
   el.dataset.coverSource=src;el.classList.add('sv-pl-visual-cover');
   el.replaceChildren();
@@ -390,7 +394,13 @@ function init(){
   const getTracks=p=>canonicalIds(p.ids).map(id=>byId.get(id)).filter(Boolean);
   const selected=personalLists.find(p=>p.id===playlistOpen);if(!selected)playlistOpen='';
   setPlaylistDetail(selected);
-  const play=(p,t)=>{if(music()?.playCollection?.(getTracks(p).map(x=>x.artKey),t?.artKey))show('player')};
+  const play=(p,t,random=false)=>{
+   const ids=getTracks(p).map(x=>x.artKey);
+   if(random)for(let i=ids.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];
+   }
+   if(music()?.playCollection?.(ids,t?.artKey))show('player');
+  };
   if(selected){
    const items=getTracks(selected),custom=!selected.id.startsWith('smart:');
    const scope=selected.id,removable=custom||scope==='smart:favorites'||scope==='smart:recent'||scope==='smart:taste';
@@ -405,6 +415,13 @@ function init(){
    const actions=document.createElement('div');actions.className='sv-pl-actions';
    const count=document.createElement('span');count.className='sv-pl-detail-count';count.textContent=trackCountLabel(items.length);actions.append(count);
    const playBtn=playlistButton('Слушать',()=>play(selected),'sv-pl-primary');playBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13L19 12z"/></svg><span>Слушать</span>';playBtn.disabled=!items.length;actions.append(playBtn);
+   if(items.length>1&&music()?.state?.().source!=='remote-pc'&&!page.dataset.connectTarget){
+    const shuffle=playlistButton('',()=>play(selected,null,true),'sv-pl-random');
+    shuffle.setAttribute('aria-label','Перемешать и слушать');
+    shuffle.title='Перемешать и слушать';
+    shuffle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>';
+    actions.append(shuffle);
+   }
    if(custom){
     const wrap=document.createElement('div');wrap.className='sv-pl-more-wrap';
     const more=playlistButton('',()=>{const open=menu.hidden;menu.hidden=!open;more.setAttribute('aria-expanded',String(open));if(open)edit.focus({preventScroll:true})},'sv-pl-more');
@@ -1287,7 +1304,7 @@ function init(){
  document.addEventListener('seyveo:music-state',()=>{const wasActive=active;refresh();if(wasActive)queueMusicRender()});
  document.addEventListener('seyveo:adaptive-sound',()=>{if(active&&['home','moods'].includes(view))queueMusicRender()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(musicRenderFrame);musicRenderFrame=0;cancelAnimationFrame(recentFitFrame);recentFitFrame=0}else queueMusicRender()});
- window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openPlayerDetails,openNew,openRadio,openLibrary,closePlayer,removeLibrary,searchTrackSwipe,addTrackToPlaylist,recommendLessTrack:id=>hideTaste([canonicalId(id)]),voiceRecommendations,voiceMoodRecommendations,isLibraryPinned,toggleLibraryPin,trackPinActions,browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
+ window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openPlayerDetails,openNew,openRadio,openLibrary,openPlaylists:()=>active&&openHomeCollections(),closePlayer,removeLibrary,searchTrackSwipe,addTrackToPlaylist,recommendLessTrack:id=>hideTaste([canonicalId(id)]),voiceRecommendations,voiceMoodRecommendations,isLibraryPinned,toggleLibraryPin,trackPinActions,browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
  refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
@@ -1443,7 +1460,7 @@ html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="
  async function onlineSearch(q,signal){const term=String(q||'').trim().slice(0,100);if(term.length<2)return localSearch(term);const words=norm(term).split(/\s+/);const countries={'россия':'RU','финляндия':'FI','германия':'DE','франция':'FR','италия':'IT','испания':'ES','великобритания':'GB','сша':'US','армения':'AM','япония':'JP','бразилия':'BR','турция':'TR','греция':'GR','польша':'PL','швеция':'SE','норвегия':'NO','канада':'CA','австралия':'AU'};const languages={'русский':'russian','английский':'english','французский':'french','немецкий':'german','испанский':'spanish','итальянский':'italian','финский':'finnish','армянский':'armenian'};const country=words.find(w=>countries[w]),language=words.find(w=>languages[w]);const rest=words.filter(w=>w!==country&&w!==language&&w!=='радио').join(' ');const genres=window.SEYVEO_MUSIC?.genreTasteTags?.(rest)||[];const params={};if(country)params.countrycode=countries[country];if(language)params.language=languages[language];if(genres.length)params.tag=genres[0];else if(rest)params.name=country||language?rest:term;if(!Object.keys(params).length)params.name=term;const rows=await fetchStations(params,signal);return [...new Map([...localSearch(term),...register(rows)].map(s=>[s.id,s])).values()]}
  function currentStation(){const state=window.SEYVEO_MUSIC?.state?.();const station=state?.source==='radio'?stations.find(s=>s.id===state.stationId):null;return station?{id:station.id,name:station.name,quality:station.quality,location:station.city||station.country}:null}
  function playLast(){const state=window.SEYVEO_MUSIC?.state?.();if(state?.source==='radio'&&state.stationId){rememberLastRadio(state.stationId);if(state.playing&&!window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())return true;window.SEYVEO_MUSIC?.studioToggle?.();return true}const available=id=>stations.some(s=>s.id===id&&s.stream);const id=[lastRadioId,...history,...favorites.map(f=>f.id),...stations.filter(s=>countryOf(s)===regionInfo.code&&!isHidden(s.id)).map(s=>s.id),...stations.filter(s=>!isHidden(s.id)).map(s=>s.id)].find(available);return id?openStation(id):false}
- window.SEYVEO_RADIO=Object.freeze({recent,removeRecentHistory,play:openStation,playLast,currentStation,search:localSearch,searchOnline:onlineSearch,isFavorite,isHidden,toggleFavorite});
+ window.SEYVEO_RADIO=Object.freeze({recent,removeRecentHistory,play:openStation,playLast,currentStation,catalogue:()=>sortedStations().map(({id,name,quality})=>({id,name,quality})),search:localSearch,searchOnline:onlineSearch,isFavorite,isHidden,toggleFavorite});
  document.addEventListener('seyveo:music-state',()=>{const state=window.SEYVEO_MUSIC?.state?.();if(state?.source==='radio'&&state.stationId)rememberLastRadio(state.stationId)});
  audio.addEventListener('playing',()=>{const state=window.SEYVEO_MUSIC?.state?.();if(state?.source!=='radio'||!stations.some(x=>x.id===state.stationId))return;history=[state.stationId,...history.filter(id=>id!==state.stationId)].slice(0,6);playedAt[state.stationId]=Date.now();playedAt=Object.fromEntries(history.map(id=>[id,playedAt[id]||0]));try{localStorage.setItem(historyKey,JSON.stringify(history));localStorage.setItem(timeKey,JSON.stringify(playedAt))}catch{}if(isHidden(state.stationId))setHidden(state.stationId,false);document.dispatchEvent(new Event('seyveo:radio-history'))});
  document.dispatchEvent(new Event('seyveo:radio-history'));
@@ -1525,7 +1542,15 @@ html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="
    cover.addEventListener('pointerdown',()=>{delete row.dataset.svHeld});
    cover.setAttribute('aria-description','Двойное нажатие — сохранить станцию в начале списка');cover.addEventListener('click',e=>{if(row.dataset.svHeld){delete row.dataset.svHeld;return}tapStation(station.id,e.detail===0)});
    buttons.set(station.id,cover);
-   cover.title=station.name;row.append(cover);bindRadioHold(row,station);list.append(row);
+   const label=document.createElement('span');label.className='vin-station-name';label.textContent=station.name;
+   const band=document.createElement('small');band.className='vin-band';band.textContent=station.quality||'';
+   cover.title=station.name;cover.append(label,band);
+   const star=document.createElement('button');star.type='button';star.className='vin-radio-star';
+   star.setAttribute('aria-label','Избранное · '+station.name);star.setAttribute('aria-pressed',String(isFavorite(station.id)));
+   star.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m12 2.4 3.06 6.24 6.9.98-5 4.86 1.18 6.86L12 18.1l-6.14 3.24 1.18-6.86-5-4.86 6.9-.98Z"/></svg>';
+   star.addEventListener('pointerdown',e=>e.stopPropagation());
+   star.addEventListener('click',()=>{cancelPause();if(toggleFavorite(station.id))buttons.get(station.id)?.nextElementSibling?.focus({preventScroll:true})});
+   row.append(cover,star);bindRadioHold(row,station);list.append(row);
   }
   if(!list.children.length){const empty=document.createElement('p');empty.className='sv-radio-empty';empty.textContent='Станции не найдены';list.append(empty)}
   drawRadio();

@@ -1,0 +1,174 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+const code=read('assets/seyveo-2030/music-vinyl.js');
+const engine=read('assets/seyveo-music.js');
+const library=read('assets/seyveo-music-dock.js');
+const index=read('index.html');
+function extract(src,start,end){
+ const a=src.indexOf(start), b=src.indexOf(end,a+1);
+ assert.ok(a>=0&&b>a,start);return src.slice(a,b);
+}
+// The view binds to the same exposed transport as Sound Lab. Exercise its
+// registered events with an in-memory page. No browser, accounts or network.
+function fixture(){
+ const calls=[],ids={},timers=new Set();
+ class Element{
+  constructor(){
+   this.dataset={};this.handlers={};this.children=[];this.parts={};this.classList={add(){}};
+   this.style={setProperty:(name,val)=>{this.style[name]=val}};
+   this.attrs={};this.textContent='';this.hidden=false;
+  }
+  set id(v){ids[v]=this;this.name=v}
+  set innerHTML(html){
+   this.markup=html;
+   if(this.name==='svVinyl'){
+    const signal=this.querySelector('.vin-signal');signal.children=[new Element(),new Element()];
+   }
+  }
+  querySelector(q){return this.parts[q]??=new Element()}
+  querySelectorAll(){return []}
+  append(...els){this.children.push(...els)}
+  prepend(el){this.children.unshift(el)}
+  before(el){this.sibling=el}
+  setAttribute(k,v){this.attrs[k]=v}
+  getAttribute(k){return this.attrs[k]}
+  addEventListener(type,listener){(this.handlers[type]??=[]).push(listener)}
+  fire(type,more={}){for(const listener of this.handlers[type]||[])listener({target:this,...more})}
+  insertAdjacentHTML(where,text){this.markup+=text}
+  showModal(){this.open=true}
+  close(){this.open=false}
+  click(){calls.push(this.name)}
+ }
+ const document=new Element();
+ document.documentElement=new Element();document.body=new Element();
+ for(const [,name] of index.matchAll(/\sid="([\w-]+)"/g))new Element().id=name;
+ document.createElement=document.createElementNS=()=>new Element();
+ document.getElementById=k=>ids[k];
+ const page=ids.sayviMusicPage;page.dataset.musicView='home';
+ const state={loaded:1,libraryCount:3,trackId:'id',playing:false,source:'local-file'};
+ const track={title:'<b>Self Aware</b>',artist:'Temper City',favorite:false};
+ const clock={duration:180,position:30};
+ const log=k=>()=>calls.push(k);
+ const stations=[{name:'One',id:'1'},{name:'Радио 107',id:'krd107'}];
+ const window={
+  SEYVEO_MUSIC:{
+   state:()=>state,ambientTrack:()=>state.loaded?track:null,playbackPosition:()=>clock,
+   studioSeek:v=>calls.push(['seek',v]),studioToggle:log('toggle'),openQueue:log('queue'),
+   toggleCurrentFavorite(){track.favorite=!track.favorite},minimize:log('back')
+  },
+  SEYVEO_MUSIC_DOCK:{show:k=>calls.push(k),openPlaylists:log('lists'),openLibrary:log('library'),openPlayer:log('player')},
+  SEYVEO_RADIO:{catalogue:()=>stations,currentStation:()=>null,play:id=>calls.push(id)},
+  SEYVEO_STUDIO_VOICE_DRAFT:{open:log('studio')},
+  SEYVEO_CONVERSATION_TOGGLE_VOICE:log('voice'),SEYVEO_GLOBAL_SEARCH:{open:log('search')}
+ };
+ const env={window,document,location:{hash:'#sayvi-music'},MutationObserver:class{observe(){}},
+  setInterval:fn=>{timers.add(fn);return fn},clearInterval:id=>timers.delete(id)};
+ vm.runInNewContext(code,env);
+ const vinyl=ids.svVinyl;
+ function click(action,inside=vinyl){
+  assert.ok(inside.markup.includes('data-vkey="'+action+'"'),action);
+  const target=inside.querySelector('[data-vkey="'+action+'"]');
+  target.dataset.vkey=action;target.closest=()=>target;
+  inside.fire('click',{target});
+ }
+ return {ids,document,calls,click,vinyl,clock,track,state,timers,page,seek:vinyl.querySelector('input'),
+  update:()=>document.fire('seyveo:music-state')};
+}
+test('real metadata is text; opening the album never starts or restarts music',()=>{
+ const f=fixture();
+ assert.equal(f.vinyl.querySelector('strong').textContent,f.track.title);
+ assert.equal(f.vinyl.querySelector('small').textContent,'Temper City');
+ assert.equal(f.vinyl.querySelector('.vin-time').textContent,'0:30');
+ f.click('player');f.click('toggle');f.click('star');
+ assert.deepEqual(f.calls,['player','toggle']);
+ assert.equal(f.vinyl.querySelector('[data-vkey="star"]').attrs['aria-pressed'],'true');
+ assert.doesNotMatch(code,/new Audio|createObjectURL|\.currentTime\s*=|\.play\(\)|\bfetch\(/);
+});
+test('scrubbing previews only, commits once on release, resets on cancel',()=>{
+ const f=fixture(),seek=f.seek;
+ assert.equal(seek.value,'167');
+ seek.value='500';seek.fire('input');
+ assert.equal(f.vinyl.querySelector('.vin-time').textContent,'1:30');
+ f.ids.sayviMusicAudio.fire('timeupdate');
+ assert.equal(seek.value,'500');assert.deepEqual(f.calls,[]);
+ seek.fire('change');assert.deepEqual(f.calls,[['seek',.5]]);
+ seek.value='0';seek.fire('input');
+ assert.equal(f.vinyl.querySelector('.vin-time').textContent,'0:00');
+ seek.fire('pointercancel');assert.equal(seek.value,'167');
+});
+test('radio and infinite durations block seeking, radio has station controls',()=>{
+ const f=fixture();f.clock.duration=Infinity;f.update();
+ assert.equal(f.seek.disabled,true);
+ f.clock.duration=230;f.state.source='radio';f.update();
+ assert.equal(f.vinyl.querySelector('.vin-time').textContent,'Эфир');
+ f.seek.fire('change');f.click('star');assert.deepEqual(f.calls,[]);
+ f.page.dataset.musicView='radio';f.update();
+ const radio=f.ids.svVinylRadio;assert.equal(f.ids.svMusicRadioStations.sibling,radio);
+ assert.equal(radio.querySelector('strong').textContent,'Радио 107');
+ for(const k of ['air','next','prev','archive'])f.click(k,radio);
+ assert.deepEqual(f.calls,['krd107','1','1','radio-archive']);
+});
+test('Connect follows remote time only while visible, offline actions are disabled',()=>{
+ const f=fixture();f.state.source='remote-pc';f.state.connectedServices=1;f.update();f.update();
+ assert.equal(f.timers.size,1);
+ f.seek.value='800';f.seek.fire('change');
+ assert.deepEqual(f.calls,[['seek',.8]]);
+ f.document.hidden=true;f.document.fire('visibilitychange');assert.equal(f.timers.size,0);
+ f.document.hidden=false;f.state.connectedServices=0;f.update();
+ f.click('star');f.click('toggle');f.seek.fire('change');
+ assert.equal(f.seek.disabled,true);assert.equal(f.timers.size,0);assert.equal(f.calls.length,1);
+});
+test('add, favorites, playlists, navigation, studio, voice and search use application actions',()=>{
+ const f=fixture();
+ for(const k of ['add','lists','library','likes','studio','radio','new','back'])f.click(k);
+ f.click('sections',f.ids.svVinylNav);assert.ok(f.ids.svVinylSections.open);
+ f.click('queue',f.ids.svVinylSections);assert.ok(!f.ids.svVinylSections.open);
+ f.click('sayvi',f.ids.svVinylNav);f.click('search',f.ids.svVinylNav);
+ assert.deepEqual(f.calls,['sayviMusicImport','lists','library','sayviMusicFavoritesToggle','studio','radio','new','back','queue','voice','search']);
+ assert.match(library,/openPlaylists:\(\)=>active&&openHomeCollections\(\)/);
+ assert.match(index,/SEYVEO_STUDIO_VOICE_DRAFT=Object\.freeze\(\{\s+open:/);
+ assert.match(engine,/studioToggle:play/);
+});
+test('empty library and restored library are distinct states',()=>{
+ const f=fixture();f.state.loaded=0;f.state.libraryCount=0;f.clock.duration=0;f.update();
+ assert.equal(f.vinyl.querySelector('strong').textContent,'Добавить музыку');
+ f.click('star');f.click('toggle');
+ f.state.libraryCount=8;f.update();f.click('toggle');
+ assert.deepEqual(f.calls,['toggle','library']);
+});
+test('studio enhances a mounted shadow tree once; controls and disabled state survive',()=>{
+ const f=fixture(),root=f.document.createElement(),panel=root.querySelector('.sv-quick-studio');
+ const fields=['bass','vocal','scene'].map((name,i)=>{
+  const el=f.document.createElement();el.parentElement=f.document.createElement();
+  el.disabled=true;el.value=['3','-1.5','112'][i];el.dataset.studioControl=name;
+  el.before=n=>el.parentElement.parts['.vin-level']=n;return el;
+ });
+ panel.querySelectorAll=()=>fields;
+ for(let i=0;i<2;i++)f.document.fire('seyveo:studio-ready',{detail:root});
+ assert.equal(root.children.length,1);
+ assert.match(root.children[0].href,/music-studio\.css/);
+ assert.equal(fields.every(x=>x.disabled),true);
+ assert.deepEqual(fields.map(el=>el.parentElement.parts['.vin-level'].textContent),['+3','-1,5','112%']);
+ const svg=panel.querySelector('.sv-quick-studio-wave').markup;
+ assert.equal(svg.match(/<path /g).length,65);assert.doesNotMatch(svg,/NaN|undefined/);
+});
+test('real engine sends a fraction to Connect and clamps local elapsed time',()=>{
+ const calls=[],env={remoteDevice:()=>null,remoteControl:(...args)=>calls.push(args),audio:{duration:200},index:0,
+  isRadio:()=>false,mixCancel(){},clearTimeout(){},seekTimer:0,seekPreview:0,updateTime(){},savePosition(){}};
+ vm.runInNewContext(extract(engine,'function studioSeek(','function restartCurrentQueue('),env);
+ assert.equal(env.studioSeek(.75),true);assert.equal(env.audio.currentTime,150);
+ env.studioSeek(2);assert.equal(env.audio.currentTime,200);
+ env.remoteDevice=()=>({});env.studioSeek(.25);
+ assert.deepEqual(calls,[['seek',.25]]);assert.equal(env.audio.currentTime,200);
+});
+test('shuffle is temporary and preserves every saved ID',()=>{
+ const env={getTracks:p=>p,music:()=>({playCollection:ids=>env.played=Array.from(ids)}),show(){}};
+ vm.runInNewContext(extract(library,'const play=(p,t,random=false)=>','if(selected){')+'this.start=play',env);
+ const list=['a','b','c','d'].map(artKey=>Object.freeze({artKey}));
+ env.start(Object.freeze(list),null,true);assert.deepEqual(env.played.sort(),['a','b','c','d']);
+ env.start(list);assert.deepEqual(env.played,['a','b','c','d']);
+});
