@@ -1615,6 +1615,8 @@ function openDialog({focusWriting=true,selectedDay=''}={}){
  svSyncTaskListChoice();
  // Only a deliberate opening from the date rail supplies a due date.
  date.value=svTaskDate(selectedDay)?selectedDay:'';
+ if(date.value)dialog.dataset.svCalendarDate=date.value;
+ else delete dialog.dataset.svCalendarDate;
  dialog.dispatchEvent(new Event('sv-task-editor-sync'));syncDueDateDisplay();syncTaskSaveState();$('personalTaskStatus').textContent='';
  if(!dialog.open)dialog.showModal();
  form.scrollTop=0;
@@ -2423,7 +2425,7 @@ document.addEventListener('visibilitychange',()=>{
 function svAgendaAlignInitial(){
  if(svAgendaInitiallyAligned||svAgendaUserInteracted||!document.documentElement.classList.contains('sv-agenda-scroll-active')||!list.clientHeight)return;
  if(!$('svTasksDateNav')?.clientWidth)return;
- const preview=svAgendaPreview(),initial=preview?SV_AGENDA_PREVIEW_DATE:svTaskISO(new Date());
+ const preview=svAgendaPreview(),initial=preview?SV_AGENDA_PREVIEW_DATE:svAgendaDayOnly()&&svTaskSelectedDate?svTaskSelectedDate:svTaskISO(new Date());
  svAgendaInitiallyAligned=true;
  svAgendaMarkSelected(initial);
  svAgendaPlaceDate(preview?svTaskShiftDay(initial,-3):initial,true);

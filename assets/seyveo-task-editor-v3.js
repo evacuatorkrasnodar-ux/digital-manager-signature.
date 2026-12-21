@@ -956,7 +956,7 @@
   if(!dialog.open)return;
   if(dialog.dataset.svTaskPlayerPreview){syncMusicButton();return;}
   syncMusicButton();
-  manualDate=false;manualTime=false;manualPriority=false;manualRepeat=false;manualLead=false;quickDateOpen=false;
+  manualDate=Boolean(dialog.dataset.svCalendarDate);manualTime=false;manualPriority=false;manualRepeat=false;manualLead=false;quickDateOpen=false;
   setCalendarOpen(false);closeQuickWheel(false);
   queueKeyboardPosition();
   date.dispatchEvent(new Event('change',{bubbles:true}));
@@ -965,8 +965,12 @@
  });
  observer.observe(dialog,{attributes:true,attributeFilter:['open']});
  window.addEventListener('seyveo:task-place-updated',()=>{if(dialog.open)updateSmartPreview()});
- dialog.addEventListener('sv-task-editor-sync',()=>{sync();updateSmartPreview();sizePhrase()});
+ dialog.addEventListener('sv-task-editor-sync',()=>{
+  if(dialog.dataset.svCalendarDate)manualDate=true;
+  sync();updateSmartPreview();sizePhrase();
+ });
  dialog.addEventListener('close',()=>{
+  delete dialog.dataset.svCalendarDate;
   manualLead=false;setLead(0);
   stopVoice();
   setCalendarOpen(false);
