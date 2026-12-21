@@ -2607,3 +2607,97 @@ html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] #sv
  background:none!important;color:var(--sv-ed-accent)!important;
  outline:1px solid var(--sv-ed-accent);outline-offset:-1px;
 }
+
+/* Same action geometry as the Calendar, including the close and save marks. */
+@layer sv-mint-frost{
+ @media (forced-colors:none){
+  html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-new-task-header > :is(#personalTaskCancel,#personalTaskSave) svg,
+  html:root body dialog#svTaskPlaceViewer .sv-place-map-header button svg{
+   stroke:url("#sv-dock-glass-ink") currentColor!important;
+   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,#fffc))
+    drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,#07382b3d))!important;
+  }
+ }
+}
+html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-new-task-header > :is(#personalTaskCancel,#personalTaskSave){
+ width:44px!important;height:44px!important;min-height:44px!important;
+}
+html:root body dialog#personalTaskDialog.sv-task-editor-v3[open] .sv-new-task-header > :is(#personalTaskCancel,#personalTaskSave) svg{
+ stroke-width:1.75!important;stroke-linecap:round;stroke-linejoin:round;
+}
+#personalTaskDialog #svNewTaskCalendarButton[hidden]{display:none!important}
+#personalTaskDialog #svTaskManualWhen[hidden]{display:none!important}
+#personalTaskDialog #svTaskManualWhen{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ width:100%;min-height:44px;margin:0 0 8px;padding:4px 10px;
+ background:none;color:var(--sv-ed-accent);border:0;border-bottom:1px solid var(--sv-ed-line);
+ text-align:start;font:550 14px/1.35 system-ui,sans-serif;cursor:pointer;
+}
+#personalTaskDialog #svTaskManualWhen svg{
+ width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;
+}
+#personalTaskDialog #personalTaskStatus:has(> .sv-task-edit-hint:only-child){display:none!important}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open]{
+ --sv-date-sheet-light:rgb(var(--sv-ed-paper));--sv-date-sheet-dark:rgb(var(--sv-ed-paper));
+ --sv-date-sheet-filter:none;--sv-date-sheet-ink:var(--sv-ed-text);
+ --sv-date-sheet-blue:var(--sv-ed-accent);
+ --sv-wheel-segment-fill:color-mix(in srgb,var(--sv-ed-paper-color) 94%,var(--sv-ed-accent));
+ --sv-wheel-segment-selected:var(--sv-ed-field);
+ --sv-wheel-selection-fill:color-mix(in srgb,var(--sv-ed-paper-color) 89%,var(--sv-ed-accent));
+ --sv-ed-paper-color:rgb(var(--sv-ed-paper));
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ @media (forced-colors:none) and (prefers-reduced-transparency:no-preference){
+  html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open]{
+   --sv-date-sheet-light:rgba(var(--sv-ed-paper),.94);--sv-date-sheet-dark:rgba(var(--sv-ed-paper),.96);
+   --sv-date-sheet-filter:blur(12px);
+  }
+ }
+}
+html:root[data-theme] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-wheel-sheet-host .sv-task-wheel-sheet-head strong{
+ color:var(--sv-ed-head-ink)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3[open] .sv-task-wheel-tabs button:not(.is-active){
+ color:var(--sv-ed-muted)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3[open] .sv-unified-wheel-option{
+ color:var(--sv-ed-text)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3[open] .sv-unified-wheel-option.is-selected{
+ color:var(--sv-ed-accent)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog.sv-task-editor-v3[open] > .sv-menu-select-popup{
+ --sv-menu-text:var(--sv-ed-text);--sv-menu-bg:var(--sv-ed-field);
+ --sv-menu-border:1px solid var(--sv-ed-line);--sv-menu-rule:var(--sv-ed-line);
+ --sv-menu-item:var(--sv-wheel-segment-fill);--sv-menu-item-selected:var(--sv-wheel-selection-fill);
+}
+html:root[data-theme] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-refine-row .sv-place-refine-apply{
+ color:var(--sv-ed-accent)!important;
+}
+html:root[data-theme] body dialog#personalTaskDialog#personalTaskDialog.sv-task-editor-v3[open] #svNewTaskPlacePanel .sv-place-refine-row .sv-place-refine-input{
+ color:var(--sv-ed-text)!important;background:var(--sv-ed-field)!important;border-color:var(--sv-ed-line)!important;
+}
+
+/* Place viewers wear the same material; map tiles and author credits are untouched. */
+html:root[data-theme] body dialog#svTaskPlaceViewer{
+ --map-paper:#f7f3ed;--map-ink:#193f35;--map-muted:#5e665d;--map-green:#075841;--map-line:#d9d4c9;
+ --sv-frost-header:var(--map-paper);--sv-frost-line:var(--map-line);
+}
+html:root[data-theme="dark"] body dialog#svTaskPlaceViewer{
+ --map-paper:#041425;--map-ink:#ecf6f7;--map-muted:#b2c9c1;--map-green:#9be0ca;--map-line:#2b4853;
+}
+html:root body #svTaskPlaceViewer .sv-place-map-title{font-size:clamp(18px,5vw,25px);font-weight:600}
+html:root body #svTaskPlaceViewer .sv-place-map-header button svg{width:24px;height:24px}
+html:root body #svTaskPlaceViewer .sv-place-map-controls{border:1px solid var(--map-line)}
+html:root[data-theme] body #personalTaskDialog.sv-task-editor-v3 .sv-place-photo-viewer{
+ background:var(--sv-ed-field)!important;border-color:var(--sv-ed-line)!important;border-radius:18px!important;
+}
+html:root[data-theme] body #personalTaskDialog.sv-task-editor-v3 .sv-place-photo-close{
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+ background:rgb(var(--sv-ed-paper))!important;color:var(--sv-ed-accent)!important;border-color:var(--sv-ed-line)!important;
+}
+html:root[data-theme] body #personalTaskDialog.sv-task-editor-v3 .sv-place-photo-close svg{width:24px;height:24px}
+html:root[data-theme] body #personalTaskDialog.sv-task-editor-v3 .sv-place-photo-caption strong{color:var(--sv-ed-text)!important}
+html:root[data-theme] body #personalTaskDialog.sv-task-editor-v3 :is(.sv-place-photo-source,.sv-place-photo-attribution a,.sv-place-photo-change){
+ color:var(--sv-ed-muted)!important;
+}

@@ -560,6 +560,7 @@
   scheduleWhen.textContent=hasDay?'Указать время для напоминания':'Указать дату для повтора';
   for(const menu of scheduleMenus)menu?.refresh();
  }
+ document.getElementById('svTaskManualWhen')?.addEventListener('click',()=>openQuickWheel('date'));
  scheduleWhen?.addEventListener('click',()=>openQuickWheel(date.value?'time':'date'));
  leadControl?.addEventListener('change',()=>{manualLead=true;updateSmartPreview()});
  function updateSmartPreview(){
@@ -567,6 +568,13 @@
   refreshOneField();
   const raw=title.value.trim().replace(/\s+/g,' ');
   const empty=!raw;
+  const manualWhen=document.getElementById('svTaskManualWhen');
+  if(manualWhen){
+   manualWhen.hidden=!empty;
+   manualWhen.setAttribute('aria-expanded',String(quickDateOpen&&empty));
+   const dateLabel=date.value?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(new Date(date.value+'T12:00:00')):'';
+   manualWhen.firstElementChild.textContent=[dateLabel,timeInput?.value||''].filter(Boolean).join(' · ')||'Дата и время';
+  }
   const parsed=typeof readPhrase==='function'?readPhrase(title.value):null;
   const plan=proposedPlan();
   const recognized=Boolean(parsed||date.value||timeInput?.value||plan?.items?.length>1||extraFields().some(field=>field.value.trim())||Boolean(window.SEYVEO_TASK_PLACES?.extract?.(raw))||/(?:встреч|встрет|свидан|переговор|совещан|пообед|поужин)/iu.test(raw));

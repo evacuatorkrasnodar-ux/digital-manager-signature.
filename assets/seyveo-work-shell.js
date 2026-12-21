@@ -311,7 +311,7 @@
   button.type='button';button.dataset.agendaDockAction=key;
   button.setAttribute('aria-label',label);button.title=label;
   if(key==='sayvi'){
-   button.innerHTML='<img src="assets/seyveo-watch/signature.webp" width="32" height="32" alt="" aria-hidden="true">';
+   button.innerHTML='<img src="assets/seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6" width="32" height="32" alt="" aria-hidden="true">';
    button.addEventListener('click',()=>{
     if(typeof window.SEYVEO_CONVERSATION_TOGGLE_VOICE==='function')window.SEYVEO_CONVERSATION_TOGGLE_VOICE();
     else document.getElementById('assistantButton')?.click();
