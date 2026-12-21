@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="588" viewBox="0 0 580 237" preserveAspectRatio="none">
+ <!-- Light pass registered to the existing glass landscape. Below the
+      ridge the original waves and reflections remain visible through it. -->
+ <defs>
+  <linearGradient id="lake" x2="0" y2="1">
+   <stop stop-color="#081936" stop-opacity=".92"/>
+   <stop offset=".48" stop-color="#0b2548" stop-opacity=".90"/>
+   <stop offset=".65" stop-color="#092b46" stop-opacity=".65"/>
+   <stop offset=".72" stop-color="#063558" stop-opacity=".57"/>
+   <stop offset="1" stop-color="#06142e" stop-opacity=".97"/>
+  </linearGradient>
+  <radialGradient id="sky" cx=".49" cy="1" r=".66">
+   <stop stop-color="#a1d6e8"/>
+   <stop offset=".24" stop-color="#4f809c"/>
+   <stop offset=".61" stop-color="#24496c"/>
+   <stop offset="1" stop-color="#102441"/>
+  </radialGradient>
+  <radialGradient id="halo">
+   <stop stop-color="#fffdec" stop-opacity=".98"/>
+   <stop offset=".46" stop-color="#d5faff" stop-opacity=".66"/>
+   <stop offset="1" stop-color="#9ce6ff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="pearl" cx=".36" cy=".35" r=".75">
+   <stop stop-color="#fffef2"/><stop offset=".77" stop-color="#ebf9fc"/><stop offset="1" stop-color="#c1dfef"/>
+  </radialGradient>
+  <clipPath id="skyline">
+   <path d="M0 0H580V93C486 54 376 119 289 143C204 119 112 57 0 118Z"/>
+  </clipPath>
+ </defs>
+ <path fill="url(#lake)" d="M0 0H580V237H0Z"/>
+ <g clip-path="url(#skyline)">
+  <path fill="url(#sky)" d="M0 0H580V146H0Z"/>
+  <g fill="#e1faff">
+   <circle cx="98" cy="76" r="1.1"/><circle cx="123" cy="50" r=".8"/>
+   <circle cx="150" cy="64" r="1.2"/><circle cx="169" cy="91" r=".7"/>
+   <circle cx="204" cy="34" r=".9"/><circle cx="215" cy="81" r=".8"/>
+   <circle cx="254" cy="60" r="1.1"/><circle cx="281" cy="21" r="1"/>
+   <circle cx="329" cy="71" r=".7"/><circle cx="348" cy="35" r=".9"/>
+   <circle cx="363" cy="82" r="1.2"/><circle cx="396" cy="60" r=".7"/>
+   <circle cx="427" cy="42" r="1.1"/><circle cx="469" cy="72" r="1.3"/>
+  </g>
+  <circle cx="282" cy="91" r="53" fill="url(#halo)"/>
+  <circle cx="282" cy="91" r="20" fill="url(#pearl)"/>
+ </g>
+ <ellipse cx="284" cy="170" rx="74" ry="6" fill="url(#halo)" opacity=".8"/>
+ <ellipse cx="283" cy="181" rx="20" ry="28" fill="url(#halo)" opacity=".42"/>
+ <ellipse cx="407" cy="167" rx="45" ry="7" fill="url(#halo)" opacity=".56"/>
+</svg>

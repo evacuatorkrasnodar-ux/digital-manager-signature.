@@ -284,7 +284,7 @@ html:root:not([data-sv-weather-mode="true"]) body #svWorkShell[data-signature-ag
  }
 }
 
-/* An opaque, flat dock in the calendar column, outside the list's scrollport. */
+/* Shared dock controls for the personal list and the calendar. */
 @layer city2030 {
 html:root body:has(#svWorkShell[data-signature-agenda="true"]) > :is(#svAgendaCards,#svAgendaCalendars,#svAgendaSearch,.s30-shared-player-note){
  display:none!important;
@@ -379,11 +379,12 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
  color:var(--sv-agenda-muted)!important;padding:13px 0 16px!important;
  font-size:clamp(13px,3.4vw,16px)!important;
 }
-/* Keep the landscape still as its light changes. A single CSS mask
-   softens the boundary without stacking separate resampled masks. */
+/* The photo, lighting and gold dial share the same fixed view box.
+   Only opacity and the position of the jewel change while scrolling. */
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-sunset{
- width:100%;margin:2px auto 5px;
+ position:relative;width:100%;margin:2px auto 5px;
  --sv-sun-height:clamp(104px,19dvh,184px);
+ padding-bottom:10px;
 }
 .sv-sunset-stage{
  position:relative;isolation:isolate;width:min(100%,520px,calc(var(--sv-sun-height) * 2.45));
@@ -391,45 +392,65 @@ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="tr
 }
 .sv-sunset-landscape{
  position:absolute;inset:0;z-index:-1;pointer-events:none;
- mask-image:radial-gradient(ellipse 52% 52% at center,#000 58%,rgba(0,0,0,.98) 74%,transparent 100%);
+ --sky-fade:radial-gradient(ellipse 52% 52% at center,#000 52%,rgba(0,0,0,.94) 70%,transparent 100%);
+ -webkit-mask-image:var(--sky-fade);mask-image:var(--sky-fade);
 }
-.sv-sunset-art,.sv-sunset-warm{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+.sv-sunset-landscape > *{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:fill}
+.sv-sunset-blue{
+ background:linear-gradient(#9fccedb8,#cbeef15e 39%,transparent 65%),
+  radial-gradient(ellipse 22% 28% at 49% 53%,#fffef8b8,transparent);
+ opacity:var(--sky-blue,0);
+}
 .sv-sunset-warm{
- background:radial-gradient(ellipse at 50% 54%,#ed914d,transparent 71%);
- mix-blend-mode:color;opacity:var(--sky-warm,0);
+ background:linear-gradient(#c27b9dbf,#ffae748c 36%,#ffc65826 60%,#ffb88847 83%,transparent),
+  radial-gradient(ellipse 33% 24% at 49% 60%,#fffcd679,transparent);
+ opacity:var(--sky-warm,0);
 }
-.sv-sunset-night{opacity:var(--sky-night,0)}
+.sv-sunset-night{
+ background:url("seyveo-2030/calendar-moonlight.svg?v=1") center/100% 100% no-repeat;
+ opacity:var(--sky-night,0);
+}
 .sv-agenda-sunset .sv-sunset-dial{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
 .sv-agenda-sunset .sv-sunset-bead{
- filter:drop-shadow(0 2px 2px rgba(86,58,27,.38)) drop-shadow(0 5px 5px rgba(106,73,28,.25));
+ filter:drop-shadow(0 1px 1.3px #87582045) drop-shadow(0 4px 3px #68421126);
 }
 #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-sunset-switch{
- position:absolute;z-index:2;left:50%;top:38.1%;transform:translate(-50%,-50%);
- width:calc(46.6% + 44px)!important;height:max(44px,30%)!important;margin:0!important;padding:0!important;
+ position:absolute;z-index:2;left:50%;top:29.81%;transform:translate(-50%,-50%);
+ width:calc(53.125% + 44px)!important;height:calc(22% + 44px)!important;margin:0!important;padding:0!important;
  border:0!important;box-shadow:none!important;background:transparent!important;
  appearance:none;-webkit-appearance:none;opacity:1;cursor:ew-resize;touch-action:pan-y;
 }
 #svWorkShell[data-signature-agenda="true"] #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child{
- position:sticky;top:0;z-index:3;
- --sv-sun-height:clamp(76px,15dvh,144px);
+ position:sticky;top:0;z-index:5;
+ --sv-sun-height:clamp(76px,16.9dvh,166px);
  background:var(--sv-agenda-background);
  box-shadow:0 3px 4px var(--sv-agenda-background);
 }
- #svTasksDateNav[data-zoom="month"] ~ #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child{
+#svWorkShell[data-signature-agenda="true"] #svTasksDateNav[data-zoom="month"] ~ #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child{
  --sv-sun-height:clamp(52px,11dvh,104px);
 }
 @media (max-height:510px){
- #svWorkShell[data-signature-agenda="true"] #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child{position:relative}
-}
-@media (prefers-reduced-motion:no-preference){
- .sv-sunset-night,.sv-sunset-warm{transition:opacity 140ms linear}
+ #svWorkShell[data-signature-agenda="true"] #personalTaskList [data-agenda-overflow="true"] .sv-agenda-sunset:first-child{--sv-sun-height:55px}
 }
 .sv-sunset-switch::-webkit-slider-runnable-track{background:transparent;height:44px;border:0}
 .sv-sunset-switch::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;background:transparent;border:0;box-shadow:none}
 .sv-sunset-switch::-moz-range-track{background:transparent;height:44px;border:0}
 .sv-sunset-switch::-moz-range-thumb{width:44px;height:44px;background:transparent;border:0;box-shadow:none}
-.sv-sunset-switch:focus-visible{outline:2px solid var(--sv-agenda-accent);outline-offset:3px;border-radius:22px}
-.sv-sunset-value{position:absolute;right:4%;bottom:3%;color:var(--sv-agenda-muted);font:560 11px/1.1 system-ui,sans-serif}
+.sv-sunset-switch:focus-visible,.sv-sunset-demo:focus-visible{outline:2px solid var(--sv-agenda-accent);outline-offset:1px;border-radius:12px}
+.sv-sunset-value,.sv-sunset-demo{
+ position:absolute;bottom:2px;white-space:nowrap;letter-spacing:0;
+ color:var(--sv-agenda-muted);font:550 clamp(11px,3vw,13px)/1.25 system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;
+}
+.sv-sunset-value{right:1%;pointer-events:none}
+#svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-sunset-demo{
+ left:0;bottom:-5px;min-height:44px;border:0;background:transparent;padding:16px 4px 0;
+ color:var(--sv-agenda-accent);cursor:pointer;box-shadow:none;
+}
+.sv-agenda-sample-badge{
+ grid-column:4;grid-row:1;align-self:start;margin-left:8px;
+ font:500 11px/var(--sv-agenda-first-line) system-ui,sans-serif;color:var(--sv-agenda-muted);
+}
 html:root body #svWorkShell[data-signature-agenda="true"] #personalTaskList .sv-agenda-preview-note{
  margin:1px 0 0;padding:0;color:var(--sv-agenda-muted);font:490 11px/1.35 system-ui,sans-serif;
 }
@@ -524,4 +545,43 @@ html:root body #svWorkShell[data-signature-agenda="true"] #tasksPage #personalTa
 }
 @media (prefers-reduced-motion:reduce){
  #svTasksDateNav :is(.sv-agenda-zoom-viewport,.sv-agenda-zoom-pane){transition:none}
+}
+
+/* Let rows travel underneath the Calendar glass. Reserve the entire dock
+   plus the gesture inset after the last row, including during focus scroll. */
+#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]){
+ --sv-calendar-dock:calc(58px + env(safe-area-inset-bottom,0px));
+}
+#svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+ position:absolute;inset:auto 0 0;z-index:10;
+ min-height:var(--sv-calendar-dock);
+ box-shadow:inset 0 1px 0 #ffffff45,0 -6px 20px #4c483508;
+}
+@layer city2030 {
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) #tasksPage #personalTaskList.personal-tasks-list{
+  padding-bottom:calc(var(--sv-calendar-dock) + 12px)!important;
+  scroll-padding-bottom:calc(var(--sv-calendar-dock) + 12px)!important;
+  scroll-padding-top:var(--sv-calendar-sticky,4px)!important;
+ }
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ @media (forced-colors:none){
+  html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+   --sv-frost-filter:blur(19px) saturate(128%);
+   --sv-frost-dock:rgba(251,249,245,.58);
+   --sv-frost-line:rgba(115,106,82,.16);
+  }
+  html:root[data-theme="dark"] body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+   --sv-frost-dock:rgba(12,38,38,.68);
+   --sv-frost-line:rgba(229,255,246,.18);
+  }
+ }
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){
+ html:root body #svWorkShell[data-signature-agenda="true"][data-agenda-scroll="true"]:not([data-personal-list="true"]) > #svAgendaFlatDock:not([hidden]){
+  --sv-frost-dock:var(--agenda-dock-face)!important;--sv-frost-filter:none!important;
+ }
+}
+@media (forced-colors:active){
+ #svWorkShell[data-signature-agenda="true"] > #svAgendaFlatDock{--agenda-dock-face:Canvas!important}
 }

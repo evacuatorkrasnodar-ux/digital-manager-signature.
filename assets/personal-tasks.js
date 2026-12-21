@@ -633,100 +633,216 @@ function svAgendaPreviewRecords(iso){
  ];
  return entries.map(([time,title],i)=>({id:'calendar-preview:'+i,due:iso,time,title,entryType:'event',sourceStore:'scene'}));
 }
+// View-only samples for the requested Monday. They never enter the event
+// store, notifications, date indicators, the assistant or the Home count.
+const SV_SAMPLE_DAY='2026-12-21';
+const svSampleHiddenKey='seyveo-calendar-samples-hidden-'+SV_SAMPLE_DAY;
+let svSamplesHidden=false;
+try{svSamplesHidden=localStorage.getItem(svSampleHiddenKey)==='1'}catch{}
+function svAgendaSampleRows(iso){
+ if(iso!==SV_SAMPLE_DAY||svSamplesHidden)return [];
+ return [
+  ['05:30','Встретить ночной поезд'],['06:40','Кофе на вокзале'],
+  ['07:25','Прогулка по набережной'],['08:00','Снять рассвет над Кубанью'],
+  ['08:45','Завтрак с семьёй'],['09:30','Утвердить план съёмки'],
+  ['10:45','Забрать микрофон'],['11:30','Встреча в студии'],
+  ['12:15','Записать вступление'],['13:00','Обед в центре'],
+  ['14:20','Послушать первый монтаж'],['15:40','Забрать фотографии'],
+  ['16:25','Прогулка в парке'],['16:50','Снять вечерний свет'],
+  ['17:40','Вернуть оборудование'],['18:30','Ужин с друзьями'],
+  ['20:15','Концерт камерной музыки'],['21:50','Дорога домой'],
+  ['22:40','Выбрать снимки дня'],['23:30','Почитать перед сном']
+ ].map(([time,title])=>({time,title,due:iso,sourceStore:'scene',sample:true}));
+}
+function svAgendaSampleToggle(){
+ const button=element('button','sv-sunset-demo',svSamplesHidden?'Показать демо':'Скрыть демо');
+ button.type='button';
+ button.addEventListener('click',()=>{
+  svSamplesHidden=!svSamplesHidden;
+  try{localStorage.setItem(svSampleHiddenKey,svSamplesHidden?'1':'0')}catch{}
+  svAgendaExpandedDay='';
+  list.scrollTop=0;
+  render();
+  list.querySelector('.sv-sunset-demo')?.focus({preventScroll:true});
+ });
+ return button;
+}
 const svSkyControllers=new WeakMap();
 const svSkyClamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
-function svSkyLight(minutes){
+function svSkySun(iso){
+ const daily=window.SAYVI_WEATHER?.getStationData?.()?.daily;
+ const i=daily?.time?.indexOf(iso)??-1;
+ const read=value=>{
+  const match=typeof value==='string'&&value.slice(0,10)===iso&&/T([01]\d|2[0-3]):([0-5]\d)/.exec(value);
+  return match?Number(match[1])*60+Number(match[2]):NaN;
+ };
+ const rise=read(daily?.sunrise?.[i]),set=read(daily?.sunset?.[i]);
+ if(i>=0&&set-rise>180)return {rise,set};
+ // Approximate seasonal daylight in Krasnodar when the forecast is offline.
+ const winter=Math.cos((Number(iso.slice(5,7))%12)*Math.PI/6);
+ return {rise:385+95*winter,set:1115-110*winter};
+}
+function svSkyLight(minutes,sun){
+ const {rise,set}=sun;
  const ease=(a,b)=>{const x=svSkyClamp((minutes-a)/(b-a));return x*x*(3-2*x)};
- const day=ease(280,455)*(1-ease(1040,1230));
- const dawn=ease(285,350)*(1-ease(365,505));
- const dusk=ease(945,1075)*(1-ease(1125,1220));
- return {night:1-day,warm:Math.max(dawn*.23,dusk*.54),
-  label:minutes<285||minutes>=1200?'Ночь':minutes<455?'Рассвет':minutes<990?'День':'Закат'};
+ const morning=ease(rise-90,rise+20);
+ const dusk=ease(set-14,set+100);
+ const night=1-morning*(1-dusk);
+ const warm=Math.max(ease(rise-60,rise+5)*(1-ease(rise+12,rise+100))*.58,
+  ease(set-120,set)*(1-ease(set+15,set+90)));
+ const blue=ease(rise+5,rise+130)*(1-ease(set-145,set-15));
+ const label=minutes<rise-60||minutes>=set+105?'Ночь':
+  minutes<rise+35?'Рассвет':minutes<Math.min(660,(rise+set)/2)?'Утро':
+  minutes<set-55?'День':minutes<set+30?'Закат':'Вечер';
+ return {night,warm,blue,label};
 }
-function svAgendaSkyAtScroll(){
- const group=list.querySelector('[data-agenda-layout="pearl"][data-agenda-overflow]');
- const scene=group?.querySelector('.sv-agenda-sunset');
- const controller=svSkyControllers.get(scene);
- if(!controller)return;
- const timeline=group.querySelector('.sv-agenda-timeline');
- const rows=timeline.querySelectorAll('[data-sky-time]:not([hidden])');
- const travel=list.scrollHeight-list.clientHeight;
- const y=list.scrollTop;
- if(rows.length<2||travel<4||controller.lastY===y)return;
- controller.lastY=y;
- const pos=i=>rows[i].offsetTop+rows[i].offsetHeight*.5;
- const first=pos(0),last=pos(rows.length-1);
- const marker=first+(last-first)*svSkyClamp(y/travel);
- const minutes=i=>Number(rows[i].dataset.skyTime);
- for(let i=1;i<rows.length;i++){
-  const right=pos(i);
-  if(marker<=right||i===rows.length-1){
-   const left=pos(i-1),t=right===left?1:svSkyClamp((marker-left)/(right-left));
-   controller.scroll(minutes(i-1)+(minutes(i)-minutes(i-1))*t);
-   return;
-  }
+// Interpolate between measured row centres. Untimed rows take up space,
+// but never introduce a fictitious midnight into the schedule.
+function svSkyMinutes(points,marker){
+ if(!points.length)return null;
+ if(marker<=points[0].y)return points[0].minutes;
+ let lo=0,hi=points.length-1;
+ if(marker>=points[hi].y)return points[hi].minutes;
+ while(hi-lo>1){
+  const mid=(lo+hi)>>1;
+  if(points[mid].y<=marker)lo=mid;else hi=mid;
  }
+ const a=points[lo],b=points[hi];
+ return a.minutes+(b.minutes-a.minutes)*(marker-a.y)/(b.y-a.y);
 }
-let svAgendaSunsetMode='day';
-function svAgendaSunset(){
+function svAgendaSkyAtScroll(force=false){
+ const scene=list.querySelector('[data-agenda-layout="pearl"] > .sv-agenda-sunset');
+ const controller=svSkyControllers.get(scene);
+ if(!controller||!list.clientHeight)return;
+ const timeline=scene.parentElement.querySelector('.sv-agenda-timeline');
+ if(!timeline)return;
+ const travel=Math.max(0,list.scrollHeight-list.clientHeight);
+ const y=svSkyClamp(list.scrollTop,0,travel);
+ const key=[list.clientWidth,list.clientHeight,timeline.offsetHeight,travel].join('/');
+ const measure=force||controller.key!==key;
+ if(measure){
+  const sticky=scene.parentElement.dataset.agendaOverflow?scene.offsetHeight+6:4;
+  list.style.setProperty('--sv-calendar-sticky',sticky+'px');
+  const visible=Array.from(timeline.children).filter(row=>!row.hidden);
+  const center=row=>row.offsetTop+row.offsetHeight/2;
+  controller.points=visible.filter(row=>row.dataset.skyTime!==undefined)
+   .map(row=>({y:center(row),minutes:Number(row.dataset.skyTime)}));
+  controller.first=visible.length?center(visible[0]):0;
+  controller.last=visible.length?center(visible[visible.length-1]):0;
+  controller.key=key;
+ }
+ if(!measure&&controller.lastY===y)return;
+ controller.lastY=y;
+ const fraction=travel>1?y/travel:0;
+ const marker=controller.first+(controller.last-controller.first)*fraction;
+ const minutes=svSkyMinutes(controller.points,marker);
+ if(minutes!==null)controller.scroll(minutes,measure);
+}
+function svSkyPearl(minutes){
+ const t=svSkyClamp(minutes/1439);
+ // M150 106 Q320 -8 490 106, in the same coordinate system as the jewel.
+ return 'translate('+(150+340*t).toFixed(2)+' '+(106-228*t*(1-t)).toFixed(2)+')';
+}
+function svAgendaSunset(iso,showToggle=false){
  const scene=element('div','sv-agenda-sunset');
  const stage=element('div','sv-sunset-stage');
- stage.innerHTML='<svg class="sv-sunset-dial" viewBox="0 0 640 260" aria-hidden="true" focusable="false">'+
-  '<defs><linearGradient id="sv-sunset-gold" x1="0" y1=".5" x2="1" y2=".3">'+
-   '<stop stop-color="#917044" stop-opacity=".67"/><stop offset=".24" stop-color="#ab7934"/>'+
-   '<stop offset=".45" stop-color="#efcd89"/><stop offset=".65" stop-color="#c4934e"/>'+
-   '<stop offset=".83" stop-color="#f4d395"/><stop offset="1" stop-color="#916329" stop-opacity=".79"/></linearGradient>'+
-   '<radialGradient id="sv-sunset-porcelain" cx=".35" cy=".28" r=".75">'+
-   '<stop stop-color="#fffef9"/><stop offset=".24" stop-color="#fff6e2"/><stop offset=".52" stop-color="#ead9b6"/>'+
-   '<stop offset=".73" stop-color="#b39a70"/><stop offset=".89" stop-color="#e4cca1"/><stop offset="1" stop-color="#b79462"/></radialGradient></defs>'+
-  '<path d="M158 149Q320 -7 482 149" fill="none" stroke="url(#sv-sunset-gold)" stroke-width="2.2"/>'+
-  '<g class="sv-sunset-bead"><circle cx="417" cy="99" r="18" fill="url(#sv-sunset-porcelain)" stroke="#fffdfa" stroke-width="1.25"/>'+
-  '<ellipse cx="413" cy="91.7" rx="6.8" ry="3.9" fill="#fffffb" opacity=".92" transform="rotate(-16 413 91.7)"/>'+
-  '<ellipse cx="421" cy="111" rx="5.6" ry="1.25" fill="#fff1ce" opacity=".58" transform="rotate(-15 421 111)"/></g></svg>';
+ stage.innerHTML=`
+ <svg class="sv-sunset-dial" viewBox="0 0 640 260" aria-hidden="true" focusable="false">
+  <defs>
+   <linearGradient id="sv-sunset-gold" x1="0" x2="1" y1="0" y2="0">
+    <stop stop-color="#aa7d3b"/><stop offset=".18" stop-color="#cd9347"/>
+    <stop offset=".31" stop-color="#fff3cd"/><stop offset=".42" stop-color="#c59a53"/>
+    <stop offset=".67" stop-color="#a57638"/><stop offset=".82" stop-color="#edc578"/>
+    <stop offset="1" stop-color="#ad7c38"/>
+   </linearGradient>
+   <radialGradient id="sv-sunset-porcelain" cx=".35" cy=".24" r=".8">
+    <stop stop-color="#fff"/><stop offset=".23" stop-color="#fffdf8"/>
+    <stop offset=".42" stop-color="#f6eee4"/><stop offset=".62" stop-color="#e4d3bc"/>
+    <stop offset=".80" stop-color="#c1a577"/><stop offset=".93" stop-color="#f4dca6"/>
+    <stop offset="1" stop-color="#fff8e9"/>
+   </radialGradient>
+   <radialGradient id="sv-pearl-light">
+    <stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#ffeac3" stop-opacity="0"/>
+   </radialGradient>
+  </defs>
+  <path d="M150 106 Q320 -8 490 106" fill="none" stroke="#996425" opacity=".18" stroke-width="3.6"/>
+  <path d="M150 106 Q320 -8 490 106" fill="none" stroke="url(#sv-sunset-gold) #c69851" stroke-width="2.05" stroke-linecap="round"/>
+  <g class="sv-sunset-bead">
+   <circle r="29" fill="url(#sv-pearl-light)"/>
+   <circle r="19.8" fill="url(#sv-sunset-porcelain)" stroke="#fffaee" stroke-width="1"/>
+   <ellipse cx="-4.8" cy="-9.3" rx="6.9" ry="3.6" fill="white" opacity=".95" transform="rotate(-16 -4.8 -9.3)"/>
+   <ellipse cx="4" cy="12" rx="7.5" ry="2.1" fill="#ffefc6" opacity=".72" transform="rotate(-12 4 12)"/>
+  </g>
+ </svg>`;
  const bead=stage.querySelector('.sv-sunset-bead');
- const img=(name,kind)=>{
-  const el=element('img','sv-sunset-art sv-sunset-'+kind);
-  el.alt='';el.decoding='async';el.draggable=false;
-  el.src='assets/seyveo-2030/calendar-horizon-'+name+'.webp?v='+ (kind==='day'?'2':'1');
-  return el;
- };
  const landscape=element('div','sv-sunset-landscape');
  landscape.setAttribute('aria-hidden','true');
- landscape.append(img('glass','day'),element('div','sv-sunset-warm'),img('night','night'));
+ const art=element('img','sv-sunset-art');
+ art.alt='';art.decoding='async';art.draggable=false;
+ art.src='assets/seyveo-2030/calendar-horizon-glass.webp?v=2';
+ landscape.append(art,element('div','sv-sunset-blue'),element('div','sv-sunset-warm'),element('div','sv-sunset-night'));
  stage.prepend(landscape);
  const input=element('input','sv-sunset-switch');
  input.type='range';input.min='0';input.max='1439';input.step='1';
  input.setAttribute('aria-label','Время суток на пейзаже');
+ input.title='Проведите по дуге, чтобы изменить время';
  const label=element('span','sv-sunset-value');
  label.setAttribute('aria-hidden','true');
- let manual=false;
- const paint=minutes=>{
-  const phase=svSkyLight(minutes),t=.04+.92*minutes/1439;
-  scene.style.setProperty('--sky-night',phase.night.toFixed(3));
-  scene.style.setProperty('--sky-warm',phase.warm.toFixed(3));
-  bead.setAttribute('transform','translate('+(158+324*t-417).toFixed(2)+' '+(149-312*t*(1-t)-99).toFixed(2)+')');
-  if(label.textContent!==phase.label)label.textContent=phase.label;
-  const rounded=Math.round(minutes);
-  input.value=String(rounded);
-  const time=String(Math.floor(rounded/60)).padStart(2,'0')+':'+String(rounded%60).padStart(2,'0');
+ let sun=svSkySun(iso),manual=false,frame=0,lastPaint=-1;
+ const now=new Date();
+ let current=iso===svTaskISO(now)?now.getHours()*60+now.getMinutes():720,target=current;
+ const paint=()=>{
+  const minutes=Math.round(current);
+  if(lastPaint===minutes)return;
+  lastPaint=minutes;
+  const phase=svSkyLight(minutes,sun);
+  for(const key of ['night','warm','blue'])scene.style.setProperty('--sky-'+key,phase[key].toFixed(3));
+  bead.setAttribute('transform',svSkyPearl(minutes));
+  const time=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+  label.textContent=time+' · '+phase.label;
+  input.value=String(minutes);
   input.setAttribute('aria-valuetext',phase.label+', '+time);
  };
- input.title='Перетащите жемчужину, чтобы изменить время';
- input.addEventListener('pointerdown',()=>{manual=true;});
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ let lastFrame=0;
+ function step(stamp){
+  frame=0;
+  if(!scene.isConnected)return;
+  const elapsed=svSkyClamp(stamp-lastFrame,1,80);
+  lastFrame=stamp;
+  current+=(target-current)*(1-Math.exp(-elapsed/52));
+  if(Math.abs(target-current)<.45)current=target;
+  paint();
+  if(current!==target)frame=requestAnimationFrame(step);
+ }
+ function stop(){
+  if(frame)cancelAnimationFrame(frame);
+  frame=0;target=current;
+ }
+ input.addEventListener('pointerdown',()=>{manual=true;stop()});
  for(const type of ['pointerup','pointercancel','lostpointercapture','blur'])
-  input.addEventListener(type,()=>{manual=false;});
+  input.addEventListener(type,()=>{manual=false});
  input.addEventListener('input',()=>{
-  const minutes=Number(input.value);
-  svAgendaSunsetMode=svSkyLight(minutes).night>.5?'night':'day';
-  paint(minutes);
+  stop();current=target=svSkyClamp(Number(input.value),0,1439);paint();
  });
- stage.append(input,label);scene.append(stage);paint(svAgendaSunsetMode==='night'?0:720);
- svSkyControllers.set(scene,{lastY:0,scroll(minutes){
-  if(!manual)paint(minutes);
- }});
+ stage.append(input);scene.append(stage,label);
+ if(showToggle)scene.append(svAgendaSampleToggle());
+ paint();
+ svSkyControllers.set(scene,{
+  weather(){sun=svSkySun(iso);lastPaint=-1;paint()},
+  scroll(minutes,instant){
+   if(manual)return;
+   if(instant||reduced.matches){stop();current=target=minutes;paint();return}
+   target=minutes;
+   if(!frame){lastFrame=performance.now();frame=requestAnimationFrame(step)}
+  }
+ });
  return scene;
 }
-
+window.addEventListener('seyveo:weather-updated',()=>{
+ const scene=list.querySelector('.sv-agenda-sunset');
+ svSkyControllers.get(scene)?.weather();
+});
 
 function svAgendaReturnToday(){
  if(!svAgendaIsOpen())return;
@@ -915,7 +1031,7 @@ function svAgendaEnsureReachable(top){
  }
 }
 function svAgendaPrepareTail(){
- if(!list.clientHeight)return;
+ if(!list.clientHeight||svAgendaDayOnly())return;
  const last=svAgendaGetAnchors().filter(item=>item.iso).pop();
  if(last)svAgendaEnsureReachable(last.top);
 }
@@ -998,6 +1114,7 @@ function svAgendaJumpToDate(iso){
   list.scrollTop=0;
   svAgendaAnchorCache=null;
   svAgendaSyncPinnedDate();
+  svAgendaSkyAtScroll(true);
   return;
  }
  const staleEmpty=list.querySelector('[data-empty-day]:not([data-empty-day="'+iso+'"])');
@@ -1386,11 +1503,12 @@ function svAgendaDayDisclosure(iso,timeline){
    if(link)link.focus({preventScroll:true});
    first.scrollIntoView({block:'nearest',behavior:'instant'});
   }else more.scrollIntoView({block:'nearest',behavior:'instant'});
+  svAgendaSkyAtScroll(true);
  });
  paint();
  return more;
 }
-function svAgendaRenderList(rows,dayOnly=false,preview=false){
+function svAgendaRenderList(rows,dayOnly=false,preview=false,sampleDay=false){
  const selected=svTaskSelectedDate||svTaskISO(new Date());
  const dated=new Map(),undated=[];
  for(const item of rows){
@@ -1405,11 +1523,11 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false){
   const items=dated.get(iso);
   const group=element('section','sv-agenda-day-group');
   group.dataset.agendaDate=iso;
-  const demo=items.length>0&&items.every(item=>item.sourceStore==='scene');
+  const demo=!sampleDay&&items.length>0&&items.every(item=>item.sourceStore==='scene');
   if(demo)group.dataset.demo='true';
   if(dayOnly){
    group.dataset.agendaLayout='pearl';
-   group.append(svAgendaSunset());
+   group.append(svAgendaSunset(iso,sampleDay));
   }
   group.append(svAgendaSection(iso,preview?'Пример':demo?'Демо-записи':''));
   if(preview){
@@ -1424,8 +1542,12 @@ function svAgendaRenderList(rows,dayOnly=false,preview=false){
    const timeline=element('div','sv-agenda-timeline');
    svAgendaAddRows(items,timeline);group.append(timeline);
    if(dayOnly){
-    const more=svAgendaDayDisclosure(iso,timeline);
-    if(more){group.dataset.agendaOverflow='true';group.append(more);}
+    const fullSample=sampleDay&&items.some(item=>item.sample);
+    if(items.length>SV_AGENDA_SUMMARY_LIMIT)group.dataset.agendaOverflow='true';
+    if(!fullSample){
+     const more=svAgendaDayDisclosure(iso,timeline);
+     if(more)group.append(more);
+    }
    }
   }
   else if(iso===selected){
@@ -1470,6 +1592,7 @@ function row(item,compact=false,deferred=false){
    place.append(document.createTextNode(item.subtitle));copy.append(place);
   }
   section.append(marker,copy);
+  if(item.sample)section.append(element('small','sv-agenda-sample-badge','Демо'));
   return section;
  }
  const section=element('div',compact?'personal-brief-row':'personal-task-row');
@@ -1645,6 +1768,8 @@ function render(reuseOnEntry=false){
  const today=svTaskISO(new Date()),dayOnly=svAgendaDayOnly(),previewMode=svAgendaPreview();
  if(!svTaskSelectedDate)svTaskSelectedDate=today;
  const events=svCalendarAgendaEvents();
+ const sampleDay=dayOnly&&!previewMode&&svTaskSelectedDate===SV_SAMPLE_DAY;
+ const samples=sampleDay?svAgendaSampleRows(svTaskSelectedDate):[];
  const demo=!dayOnly&&!all.length&&!events.length&&!preview.length?svAgendaSceneEntries(today):[];
  const visibleActive=[...active,...svAgendaRecurringEvents(active,today),...events,...demo].sort((a,b)=>(a.due||'9999-12-31').localeCompare(b.due||'9999-12-31')||(a.time||'').localeCompare(b.time||''));
  // Keep the existing list/week on a normal re-entry only when
@@ -1652,7 +1777,7 @@ function render(reuseOnEntry=false){
  // countdown or continuation is deliberately rebuilt rather than cached.
  let model='';
  if(!justCompletedTaskId&&!open.some(item=>item.travel)){
-  try{model=JSON.stringify([today,svTaskSelectedDate,dayOnly,all,visibleActive,postponed,preview]);}catch{}
+  try{model=JSON.stringify([today,svTaskSelectedDate,dayOnly,all,visibleActive,postponed,preview,previewMode,samples.length]);}catch{}
  }
  const rail=$('svTasksDateNav');
  if(reuseOnEntry===true&&model&&model===svAgendaRenderedModel&&rail?.dataset.modelSignature===svAgendaRenderedRail&&rail.querySelector('.sv-agenda-day[data-today="true"]')&&list.querySelector('.sv-agenda-section-heading[data-weather-date="'+today+'"]')){
@@ -1670,9 +1795,9 @@ function render(reuseOnEntry=false){
  svAgendaRenderNav(shown);
  list.replaceChildren();
  svAgendaAnchorCache=null;
- svAgendaRenderList(shown,dayOnly,previewMode);
+ svAgendaRenderList(samples.length?[...shown,...samples]:shown,dayOnly,previewMode,sampleDay);
  svAgendaUpdateNextEntry();
- list.dataset.long=String((dayOnly?visibleActive.filter(item=>item.due===svTaskSelectedDate).length:visibleActive.length+postponed.length)>=18);
+ list.dataset.long=String((dayOnly?samples.length+shown.filter(item=>item.due===svTaskSelectedDate).length:visibleActive.length+postponed.length)>=18);
  if(hasDeferred&&!dayOnly){
   const group=element('section','sv-agenda-day-group');
   group.append(svAgendaSection(null,'Отложено'));
@@ -1707,7 +1832,7 @@ function render(reuseOnEntry=false){
   const matching=previousAnchor&&svAgendaGetAnchors().find(item=>item.key===previousAnchor.key);
   const restore=matching?Math.max(0,matching.top+offsetWithinDay):dayOnly?0:previousScroll;
   const selected=svAgendaGetAnchors().find(item=>item.iso===svTaskSelectedDate);
-  if(selected&&matching?.iso===selected.iso)svAgendaEnsureReachable(Math.max(restore,selected.top));
+  if(!dayOnly&&selected&&matching?.iso===selected.iso)svAgendaEnsureReachable(Math.max(restore,selected.top));
   list.scrollTop=restore;
  }
  summary.replaceChildren();
@@ -1719,6 +1844,7 @@ function render(reuseOnEntry=false){
  window.dispatchEvent(new CustomEvent('seyveo:tasks-changed',{detail:{open:open.length,total:all.length}}));
  svAgendaAnchorCache=null;
  svAgendaSyncPinnedDate();
+ if(dayOnly)svAgendaSkyAtScroll(true);
  svAgendaRenderedModel=model;
  svAgendaRenderedRail=$('svTasksDateNav')?.dataset.modelSignature||'';
  document.dispatchEvent(new Event('seyveo:agenda-rendered'));
@@ -2681,6 +2807,7 @@ function svAgendaAlignInitial(){
   list.scrollTop=0;
   svAgendaDockPreviousY=0;
   svAgendaSyncPinnedDate();
+  svAgendaSkyAtScroll(true);
   return;
  }
  const anchor=svAgendaGetAnchors().find(item=>item.iso===initial);
@@ -2726,6 +2853,7 @@ new MutationObserver(()=>{svAgendaAnchorCache=null;})
 if(window.ResizeObserver)new ResizeObserver(()=>{
  svAgendaAnchorCache=null;
  svAgendaPrepareTail();
+ if(svAgendaDayOnly())svAgendaSkyAtScroll();
  if(!svAgendaInitiallyAligned)requestAnimationFrame(svAgendaAlignInitial);
 }).observe(list);
 window.addEventListener('resize',()=>{svAgendaAnchorCache=null;if(!svAgendaInitiallyAligned)requestAnimationFrame(svAgendaAlignInitial);},{passive:true});
