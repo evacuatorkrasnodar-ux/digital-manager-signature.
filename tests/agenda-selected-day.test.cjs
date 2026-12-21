@@ -11,7 +11,7 @@ function show(day,rows,only,sampleDay=false){
   setAttribute(n,v){this.attrs[n]=v},addEventListener(n,v){this.listeners[n]=v},querySelector(){return null},scrollIntoView(){}
  });
  const list=element('main','list');
- const env={element,list,day,rows,only,sampleDay,svAgendaSkyAtScroll(force){list.children[0].refreshed=force},svAgendaExpandedDay:'',svAgendaHours:false,svAgendaAnchorCache:null,svTaskSelectedDate:day,svTaskISO:()=>day,svAgendaSection:iso=>element('h3','date',iso),
+ const env={element,list,day,rows,only,sampleDay,svAgendaSkyAtScroll(force){list.children[0].refreshed=force},svAgendaExpandedDay:'',svAgendaAnchorCache:null,svTaskSelectedDate:day,svTaskISO:()=>day,svAgendaSection:iso=>element('h3','date',iso),
   svAgendaSunset:()=>element('div','sunset'),
   svAgendaAddRows:(items,target)=>target.append(...items.map(item=>element('div','entry',item.title)))};
  vm.runInNewContext(code+'\nsvAgendaRenderList(rows,only,false,sampleDay)',env);
@@ -97,8 +97,8 @@ function sky(reduced=true){
  const env={element,list,bead,daily,storage,handlers,frames,
   window:{addEventListener(k,v){handlers[k]=v},matchMedia:()=>({matches:reduced}),SAYVI_WEATHER:{getStationData:()=>({daily})}},
   performance:{now:()=>0},requestAnimationFrame:cb=>{frames.set(++frame,cb);return frame},cancelAnimationFrame:id=>frames.delete(id),
-  localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},svTaskISO:()=>sampleDay,svAgendaDayOnly:()=>false,
-  svAgendaExpandedDay:'',svAgendaHours:false,render:()=>{env.renderedAt=list.scrollTop}
+  localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},svTaskISO:()=>sampleDay,
+  svAgendaExpandedDay:'',render:()=>{env.renderedAt=list.scrollTop}
  };
  vm.runInNewContext(src.slice(src.indexOf('const SV_SAMPLE_DAY='),src.indexOf('function svAgendaReturnToday(')),env);
  const scene=env.svAgendaSunset(sampleDay,true);
@@ -188,38 +188,27 @@ test('the pearl tracks the quadratic arc and lighting stays continuous across ev
   prev=phase;
  }
 });
-test('scrolling and the dial retarget one animation; the pearl crosses the arc without a jump',()=>{
+test('kinetic scrolling coalesces frames, direct input cancels them, and vertical scrolling resumes',()=>{
  const s=sky(false);
- const points=[];
- const x=()=>+s.bead.transform.match(/translate\(([-.0-9]+)/)[1];
- let stamp=0;
- const step=()=>{
-  const [id,cb]=s.frames.entries().next().value;s.frames.delete(id);cb(stamp+=16);
-  points.push(x());
- };
  s.timeline.children=[slot(0,50,330),slot(200,50,1410)];
  s.svAgendaSkyAtScroll();
  s.list.scrollTop=500;s.svAgendaSkyAtScroll();
  s.list.scrollTop=1000;s.svAgendaSkyAtScroll();
  assert.equal(s.frames.size,1);
- while(s.frames.size&&stamp<=1200)step();
+ for(let stamp=16;s.frames.size&&stamp<=640;stamp+=16){
+  const [id,cb]=s.frames.entries().next().value;s.frames.delete(id);cb(stamp);
+ }
  assert.equal(s.frames.size,0);assert.equal(s.range.value,'1410');
- assert.ok(points.length>10&&points.every((p,i)=>!i||p>=points[i-1]));
- const end=x();
+ s.list.scrollTop=300;s.svAgendaSkyAtScroll();
  s.range.listeners.pointerdown();
+ assert.equal(s.frames.size,0);
  s.range.value='720';s.range.listeners.input();
- assert.equal(x(),end);
- assert.equal(s.frames.size,1);
- step();
- assert.ok(x()<end&&x()>320);
- assert.equal(s.range.value,'720');
- s.range.listeners.pointerup();
- while(s.frames.size&&stamp<=2500)step();
  assert.equal(s.label.textContent,'12:00 · День');
- assert.ok(Math.abs(x()-320.12)<.02);
+ s.range.listeners.pointerup();
  s.list.scrollTop=0;s.svAgendaSkyAtScroll();
  assert.equal(s.frames.size,1);
 });
+
 test('the moon rises only after the sun has disappeared, including in summer and winter',()=>{
  const s=sky();
  for(const date of [sampleDay,'2026-06-21']){
@@ -252,45 +241,41 @@ test('a short month viewport releases the full-width scene and restoring height 
  assert.equal(s.scene.offsetHeight,144);
 });
 
-test('Calendar follows civil dawn and dusk in the forecast timezone, not the sunset minute',()=>{
- const s=sky(),station={timezone:'Europe/Moscow',daily:s.daily};
- assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T04:28:59Z'),station),'night');
- assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T04:29:00Z'),station),'day');
- assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T13:45:00Z'),station),'day');
- assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T14:14:59Z'),station),'day');
- assert.equal(s.svCalendarLightAt(new Date(sampleDay+'T14:15:00Z'),station),'night');
- const offset=s.svCalendarTwilightMinutes(sampleDay,45.03);
- assert.ok(offset>=30&&offset<=40);
- assert.equal(s.svCalendarCivilTime(new Date(sampleDay+'T21:40Z'),'Europe/Moscow').iso,'2026-12-22');
- assert.equal(s.svCalendarCivilTime(new Date(sampleDay+'T21:40Z'),'Europe/Moscow').minutes,40);
-});
-test('Calendar preview uses two palettes at civil dawn and dusk, not one per artwork phase',()=>{
- const s=sky(),writes=[],shell={dataset:new Proxy({calendarLight:'day'},{set(target,key,value){writes.push(value);target[key]=value;return true}})};
+test('calendar light and dark track the same time as the panorama in both directions',()=>{
+ const s=sky(),props={},shell={dataset:{},ownerDocument:{body:{style:{setProperty:(name,value)=>props[name]=value}}}};
  s.list.closest=()=>shell;
  const scene=s.svAgendaSunset(sampleDay),range=scene.children[0].children.at(-1);
- for(const [minutes,light] of [[455,'day'],[720,'day'],[1005,'day'],[1025,'day'],[1035,'night'],[1410,'night'],[1034,'day'],[449,'day'],[448,'night']]){
+ for(const [minutes,ink,rgb] of [[720,'day','247,243,237'],[1410,'night','4,20,37'],[330,'night','4,20,37'],[615,'day','247,243,237']]){
   range.value=String(minutes);range.listeners.input();
-  assert.equal(shell.dataset.calendarLight,light);
+  assert.equal(shell.dataset.skyInk,ink);
+  assert.equal(props['--sv-calendar-light-rgb'],rgb);
+  assert.equal(Object.keys(props).length,1);
  }
- assert.deepEqual(writes,['night','day','night']);
+ const levels=new Set();
+ for(let i=0;i<=1000;i++){
+  const p=s.svSkyPalette(i/1000);
+  levels.add(p.ink);
+  const [r,g,b]=p.paper.split(',').map(Number);
+  assert.ok([r,g,b].every(v=>v>=0&&v<=255));
+ }
+ assert.deepEqual([...levels],['day','shade','black','white','night']);
 });
 test('a vertical drag on the date cells toggles month, ordinary taps and horizontal gestures do not',()=>{
  const node=()=>({dataset:{},listeners:{},attrs:{},style:{},children:[],
   append(...items){this.children.push(...items)},
   querySelector(){return null},getBoundingClientRect(){return {height:80}},
   setAttribute(name,value){this.attrs[name]=value},addEventListener(key,listener){this.listeners[key]=listener},
-  setPointerCapture(){this.captured=true},toggleAttribute(name,on){this.attrs[name]=on}
+  setPointerCapture(){this.captured=true}
  });
- const env={element:node,svTaskSelectedDate:sampleDay,svAgendaZoom:'week',svAgendaHours:false,svAgendaPlaceDate(){},svAgendaPaintYear(){},
+ const env={element:node,svTaskSelectedDate:sampleDay,svAgendaMonthOpen:false,svAgendaPlaceDate(){},
   svAgendaAnchorCache:null,svAgendaPauseDockMotion(){},window:{},performance:{now:()=>12},
-  svSkyClamp:(x,min=0,max=1)=>Math.min(max,Math.max(min,x)),requestAnimationFrame(){}};
+  svSkyClamp:x=>Math.min(1,Math.max(0,x))};
  vm.runInNewContext(src.slice(src.indexOf('let svAgendaZoomSizeObserver='),src.indexOf('function svAgendaRenderNav(')),env);
  const nav=node();
- env.svAgendaSetMode=mode=>nav.svAgendaSetZoom(mode);
  env.svAgendaInstallZoom(nav,node());
  const [viewport,grip]=nav.children;
  assert.equal(grip.attrs['aria-expanded'],'false');
- assert.ok(grip.innerHTML.includes('aria-hidden'));
+ assert.equal(grip.innerHTML,undefined);
  const dispatch=(type,x,y)=>viewport.listeners[type]({clientX:x,clientY:y,isPrimary:true,pointerId:1,button:0,currentTarget:viewport});
  dispatch('pointerdown',10,10);dispatch('pointerup',10,10);
  assert.equal(viewport.captured,undefined);
@@ -308,10 +293,6 @@ test('a vertical drag on the date cells toggles month, ordinary taps and horizon
  dispatch('pointerdown',10,65);dispatch('pointermove',11,12);dispatch('pointerup',11,10);
  assert.equal(nav.dataset.zoom,'week');
  grip.listeners.keydown({key:'ArrowDown',preventDefault(){}});
- assert.equal(nav.dataset.zoom,'month');
- grip.listeners.keydown({key:'ArrowDown',preventDefault(){}});
- assert.equal(nav.dataset.zoom,'year');
- grip.listeners.keydown({key:'ArrowUp',preventDefault(){}});
  assert.equal(nav.dataset.zoom,'month');
 });
 test('locations render as text and only confirmed places open the in-app map',()=>{
@@ -333,24 +314,11 @@ test('locations render as text and only confirmed places open the in-app map',()
 });
 test('calendar projection preserves the source note and imported room without writing to stores',()=>{
  const event={id:'a',title:'Встреча',date:sampleDay,sourceNoteId:'note-1'};
- const env={svTaskSelectedDate:sampleDay,svTaskISO:()=>sampleDay,svAgendaDayOnly:()=>false,creatorOf:()=>'',localStorage:{getItem:()=>JSON.stringify([event])},
+ const env={svTaskSelectedDate:sampleDay,svTaskISO:()=>sampleDay,creatorOf:()=>'',localStorage:{getItem:()=>JSON.stringify([event])},
   window:{SEYVEO_CALENDAR_IMPORT:{rows:()=>[{...event,id:'ics:meeting',sourceNoteId:undefined,location:'Зал 2'}]}}};
  vm.runInNewContext(src.slice(src.indexOf('function safeNoteId('),src.indexOf('\n',src.indexOf('function safeNoteId(')))+
   '\n'+src.slice(src.indexOf('const CAL_EVENTS_KEY='),src.indexOf('function save(items)')),env);
  const [first,imported]=env.svCalendarAgendaEvents();
  assert.equal(first.sourceNoteId,'note-1');assert.equal(imported.sourceNoteId,'');
  assert.equal(imported.location,'Зал 2');
-});
-
-test('hour grid uses actual duration or end time, never an invented booking',()=>{
- const env={};
- vm.runInNewContext(src.slice(src.indexOf('const svAgendaClockMinutes='),src.indexOf('function svAgendaHourCard('))+
-  '\nObject.assign(this,{svAgendaClockMinutes,svAgendaHourEnd,svAgendaClockText})',env);
- assert.equal(env.svAgendaClockMinutes('09:30'),570);
- assert.equal(env.svAgendaClockMinutes('24:00'),null);
- assert.equal(env.svAgendaHourEnd({time:'09:30'},570,'2026-12-21'),null);
- assert.equal(env.svAgendaHourEnd({duration:90},570,'2026-12-21'),660);
- assert.equal(env.svAgendaHourEnd({endTime:'10:15'},570,'2026-12-21'),615);
- assert.equal(env.svAgendaHourEnd({endDate:'2026-12-22'},570,'2026-12-21'),1440);
- assert.equal(env.svAgendaClockText(1440),'24:00');
 });
