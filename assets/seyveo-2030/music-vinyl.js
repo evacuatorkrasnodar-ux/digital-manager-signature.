@@ -6,6 +6,7 @@
  const page=$('sayviMusicPage'), home=$('svMusicHome'), audio=$('sayviMusicAudio');
  if(!page||!home||!audio||$('svVinyl'))return;
  const music=()=>window.SEYVEO_MUSIC, dock=()=>window.SEYVEO_MUSIC_DOCK;
+ const sleeves=()=>window.SEYVEO_MUSIC_SLEEVES,chosen=()=>sleeves()?.selection?.();
  const icons={
   back:'M15.5 4 7.5 12l8 8', next:'m9 5 7 7-7 7', add:'M12 3v18M3 12h18',
   library:'M5 5v14M9 5v14M13 5v14M16.5 5.5l4 13', sources:'M8 16 16 8m-9 5-2 2a4 4 0 0 0 6 6l4-4a4 4 0 0 0 0-6m2 0 2-2a4 4 0 0 0-6-6L9 7a4 4 0 0 0 0 6',
@@ -116,6 +117,7 @@
   button.setAttribute('aria-label',playing?'Пауза':title);
  }
  function position(){
+  if(chosen())return timeline(0,0,false);
   const p=music()?.playbackPosition?.()||{};
   return timeline(p.position,p.duration,homeView.dataset.radio==='true');
  }
@@ -145,15 +147,15 @@
   if(!visible('home')||!music()){
    clearInterval(remoteTimer);remoteTimer=0;preview=null;return;
   }
-  const state=music().state(),track=music().ambientTrack?.(),radio=state.source==='radio'||!!track?.radio;
+  const state=music().state(),selected=chosen(),track=selected||music().ambientTrack?.(),radio=!selected&&(state.source==='radio'||!!track?.radio);
   const remote=state.source==='remote-pc'||page.dataset.connectTarget==='pc';
   const offline=remote&&!state.connectedServices;
   const id=state.source+':'+(state.trackId||state.stationId||track?.title||'');
-  if(source!==id||offline||radio){preview=null;source=id}
+  if(source!==id||offline||radio||selected){preview=null;source=id}
   homeView.dataset.radio=String(radio);
   set(label,track?.title||(state.libraryCount||remote||state.libraryLoading?'Моя музыка':'Добавить музыку'));
   set(artist,offline?'Нет связи с ПК':track?.artist||(state.libraryLoading?'Загрузка…':state.libraryCount?'Выберите композицию':'Выберите аудиофайлы'));
-  setTransport(play,!!state.playing,track?'Воспроизвести':state.libraryCount?'Открыть медиатеку':'Добавить музыку');
+  setTransport(play,!selected&&!!state.playing,track?'Воспроизвести':state.libraryCount?'Открыть медиатеку':'Добавить музыку');
   play.disabled=!!offline||!!(state.libraryLoading&&!track);
   queue.disabled=!!offline||!!(state.libraryLoading&&!state.loaded);
   star.disabled=!track||radio||!!offline;
@@ -163,7 +165,7 @@
   if(!remote||offline){clearInterval(remoteTimer);remoteTimer=0}
   paintClock();
   // Only reuse the local file and its bounded, idle-time analyser.
-  window.SEYVEO_HOME_MUSIC_WHEEL?.syncWave?.(signal,radio||remote?null:music().rhythmFile?.(),position().total,'mini');
+  window.SEYVEO_HOME_MUSIC_WHEEL?.syncWave?.(signal,selected||radio||remote?null:music().rhythmFile?.(),position().total,'mini');
  }
  function fallbackWave(){
   // Static preview when the current source has no decoded waveform.
@@ -214,9 +216,10 @@
    case 'import':return $('sayviMusicImport').click();
    case 'sources':return $('sayviMusicSourcesToggle').click();
    case 'toggle':
+    if(chosen()){sleeves().playSelection();return sync()}
     if(!player.ambientTrack?.()&&(player.state().libraryCount||page.dataset.connectTarget==='pc'))return views.openLibrary();
     return player.studioToggle();
-   case 'star':player.toggleCurrentFavorite();return sync();
+   case 'star':{const selected=chosen();if(selected)player.queueFileAction?.(selected.file,'favorite');else player.toggleCurrentFavorite();return sync()}
    case 'library':return views.openLibrary();
    case 'lists':return views.openPlaylists();
    case 'likes':return $('sayviMusicFavoritesToggle').click();
@@ -251,7 +254,7 @@
   noticeTimer=setTimeout(clearNotice,4500);
  }).observe(notice,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});
  document.addEventListener('seyveo:music-view',()=>{if(sections.open)sections.close();clearNotice();const view=$('svMusicHome');if(view)view.scrollTop=0;sync()});
- for(const type of ['seyveo:music-state','seyveo:wave-ready','seyveo:connect-state','visibilitychange'])document.addEventListener(type,sync);
+ for(const type of ['seyveo:music-state','seyveo:vinyl-selection','seyveo:wave-ready','seyveo:connect-state','visibilitychange'])document.addEventListener(type,sync);
  for(const type of ['durationchange','loadedmetadata','play','pause','ended','emptied'])audio.addEventListener(type,sync);
  for(const type of ['timeupdate','seeked'])audio.addEventListener(type,paintClock);
  if($('sayviMusicFavorite'))new MutationObserver(sync).observe($('sayviMusicFavorite'),{attributes:true,attributeFilter:['aria-pressed','disabled']});

@@ -75,7 +75,7 @@ function fixture(){
   target.dataset.vkey=action;target.closest=()=>target;
   inside.fire('click',{target});
  }
- return {ids,document,calls,click,vinyl,clock,track,state,timers,page,seek:vinyl.querySelector('input'),
+ return {ids,document,calls,click,vinyl,clock,track,state,timers,page,window,seek:vinyl.querySelector('input'),
   update:()=>document.fire('seyveo:music-state')};
 }
 test('one tap between track and favorite opens the same queue without changing playback',()=>{
@@ -260,4 +260,21 @@ test('shuffle is temporary and preserves every saved ID',()=>{
  const list=['a','b','c','d'].map(artKey=>Object.freeze({artKey}));
  env.start(Object.freeze(list),null,true);assert.deepEqual(env.played.sort(),['a','b','c','d']);
  env.start(list);assert.deepEqual(env.played,['a','b','c','d']);
+});
+
+test('a browsed sleeve has its own title, Play and favorite, never scrubs the playing track',()=>{
+ const f=fixture(),file={name:'b'};
+ f.state.playing=true;
+ f.window.SEYVEO_MUSIC_SLEEVES={selection:()=>({file,title:'Preview title',artist:'Preview artist',favorite:false}),playSelection:()=>{f.calls.push('play-selection');return true}};
+ f.window.SEYVEO_MUSIC.queueFileAction=(target,action)=>f.calls.push([target.name,action]);
+ f.document.fire('seyveo:vinyl-selection');
+ assert.equal(f.vinyl.querySelector('strong').textContent,'Preview title');
+ assert.equal(f.vinyl.querySelector('small').textContent,'Preview artist');
+ assert.equal(f.vinyl.querySelector('[data-vkey="toggle"]').dataset.playing,'false');
+ assert.equal(f.seek.disabled,true);
+ f.ids.sayviMusicAudio.fire('timeupdate');f.seek.fire('change');
+ assert.equal(f.vinyl.querySelector('.vin-time').textContent,'0:00');
+ assert.deepEqual(f.calls,[]);
+ f.click('star');f.click('toggle');
+ assert.deepEqual(f.calls,[['b','favorite'],'play-selection']);
 });

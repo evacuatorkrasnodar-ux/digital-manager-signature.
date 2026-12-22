@@ -1,6 +1,5 @@
-/* One playback queue, five reusable sleeves (previous, current and three
-   successors). Dragging changes only the pose. Commit on pointer-up so
-   the audio engine keeps its original user activation on mobile. */
+/* Five reusable sleeves: browsing selects a record without touching the
+   transport. The actual playback and Ocean artwork remain independent. */
 (() => {
  'use strict';
  const root=document.documentElement;
@@ -50,21 +49,21 @@
  }
  function safeSurface(node){return node&&!node.hidden?safeImage(node.style.backgroundImage):''}
  let approved='',preview='',identity='',scene=0,emptyScene=3,hasTrack=false,real='',playing=false,canSkip=false;
- let local=false;
- let drag=null,settling=null,requested=0,suppressUntil=0,travel=0;
+ let local=false,selected=null,selectedScene=0,selectedMeta=null;
+ let drag=null,settling=null,suppressUntil=0,travel=0;
  const browsing=()=>!document.hidden&&!page.hidden&&page.dataset.musicView==='home'&&location.hash==='#sayvi-music';
  const expanded=()=>!document.hidden&&root.classList.contains('s30-home')&&root.dataset.s30Scene==='song'&&root.hasAttribute('data-s30-ocean');
 
  // Use the same public queue and file references as Studio. The player
  // remains independently updatable, including installations with local edits.
- function sleeveWindow(player,state){
+ function sleeveWindow(player,state,chosen=null,filesOnly=false){
   if(state.source==='remote-pc'||state.source==='radio')return [];
-  const current=player?.rhythmFile?.();
+  const current=chosen||player?.rhythmFile?.();
   if(!current||current.radio)return [];
   const order=player.studioQueue?.()||[];
   const at=order.indexOf(current);
   const label=document.getElementById('sayviMusicArtist')?.textContent||'';
-  const parts=/^Сборник · (\d+) из (\d+)$/.exec(label);
+  const parts=!chosen&&!filesOnly&&/^Сборник · (\d+) из (\d+)$/.exec(label);
   const chapter=parts?Number(parts[1])-1:0,chapters=parts?Number(parts[2]):1;
   return [-1,0,1,2,3].map(offset=>{
    if(!offset)return current;
@@ -79,19 +78,19 @@
  }
  async function sleeveCover(file){
   const blob=(await window.SEYVEO_MUSIC_METADATA?.readId3?.(file))?.artwork;
-  if(!files.includes(file)||!blob||!['image/jpeg','image/png'].includes(blob.type)||blob.size>1800000)return '';
+  if(!availableCover(file)||!blob||!['image/jpeg','image/png'].includes(blob.type)||blob.size>1800000)return '';
   return new Promise(resolve=>{
    const reader=new FileReader();
    reader.onerror=reader.onabort=()=>resolve('');
    reader.onload=()=>{
     const value=reader.result;
-    if(!files.includes(file)||typeof value!=='string'||!/^data:image\/(?:png|jpeg);base64,/i.test(value)){resolve('');return}
+    if(!availableCover(file)||typeof value!=='string'||!/^data:image\/(?:png|jpeg);base64,/i.test(value)){resolve('');return}
     const probe=new Image();
     probe.decoding='async';
     probe.onerror=()=>resolve('');
     probe.onload=()=>{
      const w=probe.naturalWidth,h=probe.naturalHeight,side=Math.min(w,h);
-     if(!side||!files.includes(file)){resolve('');return}
+     if(!side||!availableCover(file)){resolve('');return}
      if(Math.max(w,h)<=900){resolve(value);return}
      try{
       const size=Math.min(side,900),canvas=document.createElement('canvas');
@@ -111,15 +110,17 @@
  // A slow decode from an old queue cannot repaint another file.
  const covers=new Map();
  let files=[],reading=false;
+ const actualCover=()=>local&&hasTrack?music()?.rhythmFile?.():null;
+ const availableCover=file=>files.includes(file)||file===actualCover();
  function syncWindow(player,state){
-  files=local?sleeveWindow(player,state):[];
-  for(const file of covers.keys())if(!files.includes(file))covers.delete(file);
+  files=local?sleeveWindow(player,state,selected,true):[];
+  for(const file of covers.keys())if(!availableCover(file))covers.delete(file);
   warm();
  }
  async function warm(ready=false){
   if(reading||drag||settling||!files.length)return;
   const priority=browsing()?[1,2,0,3,4]:expanded()?[1]:[];
-  const file=priority.map(i=>files[i]).find(f=>f&&!covers.has(f));
+  const file=[...priority.map(i=>files[i]),...(priority.length?[actualCover()]:[])].find(f=>f&&!covers.has(f));
   if(!file)return;
   reading=true;
   if(!ready&&file!==files[1]&&window.requestIdleCallback){
@@ -132,52 +133,103 @@
    if(value)src=safeImage('url("'+value+'")');
   }catch{}
   reading=false;
-  if(files.includes(file)){
+  if(availableCover(file)){
    covers.set(file,src);
    if(src||file===files[1])paint();
   }
   warm();
  }
  function paint(cut=false){
-  const pending=files[1]&&!covers.has(files[1]);
-  real=local?(approved||covers.get(files[1])||(pending?'':preview)):'';
+  const actual=music()?.rhythmFile?.();
+  real=local&&hasTrack?(approved||covers.get(actual)||preview):'';
   if(drag||settling)return;
-  const name=real?(approved?'album':'small'):hasTrack?prints[scene]:prints[emptyScene];
-  const base=hasTrack?scene:emptyScene;
+  const actualName=real?(approved?'album':'small'):hasTrack?prints[scene]:'ocean';
+  const base=selected?selectedScene:hasTrack?scene:emptyScene;
+  const selectedArt=selected?covers.get(selected)||'':'';
+  const frontArt=selected?selectedArt:real;
+  const name=selected?(selectedArt?'album':prints[base]):hasTrack?actualName:prints[base];
   const tone=['moon','aurora','city'].includes(name)?'cool':name==='forest'?'green':'warm';
   if(stage.dataset.floorTone!==tone)stage.dataset.floorTone=tone;
   for(const {face,offset} of slots){
    const art=covers.get(files[offset+1])||'';
-   if(!offset)show(face,name,real,cut);
+   if(!offset)show(face,name,frontArt,cut);
    else show(face,art?'album':prints[index(base+offset)],art,cut);
   }
-  show(hero,hasTrack?name:'ocean',real);
+  show(hero,actualName,real);
  }
  function updateVisibility(){
   const home=browsing();
   if((!home||less.matches)&&(drag||settling))finish();
-  const recordPlaying=!!(home&&playing&&hasTrack);
+  if(!home&&clearSelection(false)){syncWindow(music(),music()?.state?.()||{});paint(true);selectionEvent()}
+  const recordPlaying=!!(home&&playing&&hasTrack&&!selected);
   button.toggleAttribute('data-record-playing',recordPlaying);
   button.toggleAttribute('data-spinning',recordPlaying&&!less.matches);
   warm();
+ }
+ const selectionEvent=()=>document.dispatchEvent(new Event('seyveo:vinyl-selection'));
+ const orderFor=(player,state)=>state.source==='radio'?[]:player?.studioQueue?.()||[];
+ const resolveFile=(list,file)=>list.includes(file)?file:file?.id?list.find(f=>f.id===file.id)||null:null;
+ function selection(){
+  if(!selected)return null;
+  const player=music(),state=player?.state?.()||{};
+  const file=selected;
+  const favorite=state.source==='remote-pc'?!!file.favorite:!!player?.isFavoriteTrack?.(file);
+  return {file,title:selectedMeta?.title||file.title||file.name||'Моя музыка',artist:selectedMeta?.artist||file.artist||'Моя музыка',favorite};
+ }
+ function clearSelection(notify=true){
+  if(!selected)return false;
+  selected=null;selectedMeta=null;
+  if(notify)selectionEvent();
+  return true;
+ }
+ function choose(direction){
+  const player=music(),state=player?.state?.()||{},order=orderFor(player,state);
+  const actual=resolveFile(order,player?.rhythmFile?.()),current=resolveFile(order,selected)||actual;
+  if(!order.length||(!selected&&order.length<2&&actual))return false;
+  const i=order.indexOf(current),next=i<0?(direction>0?0:order.length-1):i+direction;
+  if(state.shuffle&&i>=0&&(next<0||next>=order.length))return false;
+  const file=order[(next+order.length)%order.length];
+  if(!file||file===current)return false;
+  const base=selected?selectedScene:hasTrack?scene:emptyScene;
+  if(file===actual)clearSelection(false);
+  else{
+   selected=file;selectedScene=index(base+direction);
+   selectedMeta=state.source==='remote-pc'?file:player?.recognitionLibrary?.().find(row=>row.file===file)||null;
+  }
+  local=state.source!=='radio'&&state.source!=='remote-pc';
+  syncWindow(player,state);selectionEvent();updateVisibility();
+  return true;
+ }
+ function playSelection(){
+  if(!selected)return false;
+  const player=music(),state=player?.state?.()||{},file=resolveFile(orderFor(player,state),selected);
+  if(!file){clearSelection();refresh();return false}
+  // Queue selection preserves the real shuffled/custom order. A restored
+  // library without a loaded queue uses the existing Studio selection.
+  return (state.loaded?player.queueSelect?.(file,true):player.studioSelect?.(file,true))===true;
  }
  function refresh(){
   const player=music(),s=player?.state?.()||{},track=player?.ambientTrack?.();
   const live=s.source==='radio'||track?.radio,remote=s.source==='remote-pc'||page.dataset.connectTarget==='pc';
   hasTrack=!!s.loaded&&!!track;
-  local=hasTrack&&!live&&!remote;
+  const order=orderFor(player,s),actual=resolveFile(order,player?.rhythmFile?.());
+  const previousSelection=selected,matchedSelection=!!selected&&!!actual&&resolveFile(order,selected)===actual;
+  if(selected){selected=resolveFile(order,selected);if(live||selected===actual||!selected||remote&&!s.connectedServices){selected=null;selectedMeta=null}}
+  local=!!(hasTrack||selected)&&!live&&!remote;
   const id=hasTrack?s.source+':'+(s.trackId||s.stationId||track.title):'';
   if(id!==identity){
-   if(identity&&id)scene=index(scene+(requested||1));
-   requested=0;identity=id;
+   if(matchedSelection&&id)scene=selectedScene;
+   else if(identity&&id)scene=index(scene+1);
+   identity=id;
    readSurfaces();
    if(drag)finish();
   }
   const offline=remote&&!s.connectedServices;
-  canSkip=!!(hasTrack&&!offline&&track.canNavigate);
+  canSkip=!!(!live&&!offline&&(order.length>1||order.length===1&&!actual));
   playing=!!s.playing&&!offline;
   syncWindow(player,s);paint();updateVisibility();
-  const help=canSkip?'Смахните влево или вправо, чтобы сменить трек':!hasTrack&&!real?'Смахните, чтобы сменить пейзаж':'';
+  if(previousSelection!==selected)selectionEvent();
+  const help=canSkip?'Смахните влево или вправо для выбора, нажмите Play для воспроизведения':!hasTrack&&!real?'Смахните, чтобы сменить пейзаж':'';
   button.setAttribute('aria-label','Открыть плеер'+(help?'. '+help:''));
  }
  function readSurfaces(){
@@ -228,8 +280,8 @@
   if(settling?.frame)window.cancelAnimationFrame(settling.frame);
   const direction=settling?.direction||0;
   if(direction)for(const slot of slots)slot.offset=((slot.offset-direction+6)%5)-1;
-  settling=null;drag=null;requested=0;
-  rest();paint(true);warm();
+  settling=null;drag=null;
+  rest();paint(true);warm();updateVisibility();
  }
  function settle(direction,speed=0){
   const from=travel;
@@ -237,8 +289,7 @@
   const job=settling={direction};
   if(direction){
    if(canSkip){
-    requested=direction;
-    if(music()?.studioNavigate(direction)===false){job.direction=0;requested=0}
+    if(!choose(direction))job.direction=0;
    }else if(!hasTrack&&!real){
     emptyScene=index(emptyScene+direction);
    }else job.direction=0;
@@ -322,6 +373,7 @@
  window.addEventListener('pageshow',readArtwork);
  if(less.addEventListener)less.addEventListener('change',updateVisibility);
  else less.addListener?.(updateVisibility);
+ window.SEYVEO_MUSIC_SLEEVES=Object.freeze({selection,playSelection});
  rest();readArtwork();
  button.setAttribute('data-turntable','');
  if(ocean)ocean.setAttribute('data-prints','');

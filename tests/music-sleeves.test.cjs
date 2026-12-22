@@ -32,6 +32,7 @@ function setup(){
  const state={source:'local-file',loaded:1,trackId:'a',playing:true};
  const track={title:'a',canNavigate:true};
  const calls=[],timers=new Map(),location={hash:'#sayvi-music'};
+ const files='abcdefghi'.split('').map(name=>({name}));
  let now=0,id=0;
  const advance=ms=>{
   const end=now+ms;
@@ -47,15 +48,16 @@ function setup(){
  document.querySelector=k=>({'#svVinyl .vin-covers':button,'#orbCluster .s30-ocean':ocean})[k];
  document.getElementById=k=>({sayviMusicPage:page,sayviMusicAudio:audio,sayviMusicArtwork:full,sayviMusicMiniArtwork:thumb})[k];
  document.createElement=()=>new Surface();
+ document.dispatchEvent=e=>document.fire(e.type);
  window.matchMedia=()=>motion;
- window.SEYVEO_MUSIC={state:()=>state,ambientTrack:()=>state.loaded?track:null,studioNavigate:d=>calls.push(d)};
+ window.SEYVEO_MUSIC={state:()=>state,ambientTrack:()=>state.loaded?track:null,studioNavigate:d=>calls.push(['navigate',d]),studioQueue:()=>state.loaded?files:[],rhythmFile:()=>files.find(f=>f.name===state.trackId),queueSelect:file=>{calls.push(['play',file.name]);state.trackId=file.name;state.playing=true;document.fire('seyveo:music-state');return true}};
  class MutationObserver {
   constructor(callback){this.callback=callback}
   observe(target){target.changed=this.callback}
  }
  class FileReader{readAsDataURL(blob){this.result=blob.data;this.onload()}}
  class Image{set src(value){this.naturalWidth=this.naturalHeight=640;this.onload()}}
- vm.runInNewContext(src,{window,document,location,MutationObserver,FileReader,Image,performance:{now:()=>now},
+ vm.runInNewContext(src,{window,document,location,MutationObserver,FileReader,Image,Event:class{constructor(type){this.type=type}},performance:{now:()=>now},
   setTimeout(callback,ms){timers.set(++id,{callback,at:now+ms});return id},
   clearTimeout(key){timers.delete(key)}
  });
@@ -75,7 +77,7 @@ function setup(){
   return button.fire('click',{detail:1});
  };
  return {button,full,thumb,front,hero,window,document,location,root,ocean,orbit,page,state,track,sync,
-  calls,motion,swipe,advance,timers,jacket,current,stage,slot};
+  calls,motion,swipe,advance,timers,jacket,current,stage,slot,selection:()=>window.SEYVEO_MUSIC_SLEEVES.selection(),playSelected:()=>window.SEYVEO_MUSIC_SLEEVES.playSelection()};
 }
 
 test('music page loads sleeves once, after the vinyl and ocean controllers',()=>{
@@ -178,7 +180,7 @@ test('radio, disconnected PC and empty library do not reuse a local cover',()=>{
  assert.ok(!s.button.hasAttribute('data-spinning'));
 });
 
-test('horizontal gestures and keys use the existing transport once, taps still open the player',()=>{
+test('horizontal gestures and keys browse without touching transport, taps still open the player',()=>{
  const s=setup();
  assert.ok(s.swipe(-70).stopped);
  assert.ok(s.swipe(68).cancelled);
@@ -187,7 +189,8 @@ test('horizontal gestures and keys use the existing transport once, taps still o
  s.button.fire('keydown',{key:'ArrowRight'});
  s.button.fire('keydown',{key:'ArrowLeft'});
  s.button.fire('keydown',{key:'ArrowLeft',repeat:true});
- assert.deepEqual(s.calls,[1,-1,1,-1]);
+ assert.deepEqual(s.calls,[]);
+ assert.equal(s.selection(),null);
  assert.ok(!s.stage.style.has('--drag'));
 });
 
@@ -235,11 +238,7 @@ function carousel(){
   for(const [id,fn] of [...frames]){frames.delete(id);fn(now)}
  };
  s.player=s.window.SEYVEO_MUSIC;
- s.player.studioNavigate=d=>{
-  s.calls.push(d);
-  s.state.trackId=String.fromCharCode(s.state.trackId.charCodeAt(0)+d);
-  s.sync();return true;
- };
+ s.player.studioNavigate=d=>{s.calls.push(['navigate',d]);return true};
  s.point=(type,x,y=100)=>s.button.fire('pointer'+type,{pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y});
  s.pose=i=>s.slot(i).style.get('transform');
  return s;
@@ -253,7 +252,8 @@ test('the actual second sleeve becomes the first, and a reverse drag brings the 
  const mid=s.pose(0);
  s.point('up',173);
  assert.equal(s.pose(0),mid);
- assert.deepEqual(s.calls,[1]);
+ assert.deepEqual(s.calls,[]);
+ assert.equal(s.selection().title,'b');
  s.frame(85);assert.notEqual(s.pose(0),mid);assert.equal(s.slot(0),one);
  s.frame(450);
  assert.equal(s.slot(0),two);assert.equal(s.slot(1),three);
@@ -261,7 +261,8 @@ test('the actual second sleeve becomes the first, and a reverse drag brings the 
  assert.equal(s.front().dataset.print,'ocean');
  s.swipe(90);s.frame(480);
  assert.equal(s.slot(0),one);assert.equal(s.front().dataset.print,'lake');
- assert.deepEqual(s.calls,[1,-1]);
+ assert.deepEqual(s.calls,[]);
+ assert.equal(s.selection(),null);
  assert.equal(s.stage.children.length,5);
 });
 test('short drag and lost capture return smoothly, fast flick advances exactly once',()=>{
@@ -273,18 +274,20 @@ test('short drag and lost capture return smoothly, fast flick advances exactly o
  s.point('down',190);s.point('move',80);s.point('cancel',80);s.frame(440);
  assert.deepEqual(s.calls,[]);assert.equal(s.pose(0),start);
  s.point('down',240);s.frame(28);s.point('move',209);s.point('up',209);s.frame(440);
- assert.deepEqual(s.calls,[1]);
+ assert.deepEqual(s.calls,[]);
+ assert.equal(s.selection().title,'b');
  s.point('down',190);s.point('move',90);s.point('move',280);s.point('up',280);s.frame(440);
- assert.deepEqual(s.calls,[1,-1]);
+ assert.deepEqual(s.calls,[]);
+ assert.equal(s.selection(),null);
 });
 test('fast repeated swipes reuse five nodes and never advance music on a vertical scroll',()=>{
  const s=carousel();
  for(let i=0;i<8;i++){s.swipe(-76);s.frame(70)}
  s.frame(500);
- assert.equal(s.calls.length,8);
+ assert.equal(s.calls.length,0);
  assert.equal(s.stage.children.length,5);
  assert.equal(s.front().dataset.print,'forest');
- s.swipe(-10,120);s.frame(500);assert.equal(s.calls.length,8);
+ s.swipe(-10,120);s.frame(500);assert.equal(s.calls.length,0);
  for(const i of [-1,0,1,2,3])assert.doesNotMatch(s.pose(i),/undefined|NaN/);
 });
 test('no music loaded allows previewing the artwork without touching playback',()=>{
@@ -313,13 +316,14 @@ test('queue artwork travels with its own sleeve, missing art uses a local scene'
  assert.equal(url(0),'url("'+images.a+'")');
  s.frame(450);assert.equal(s.slot(0),next);
  assert.equal(url(0),'url("'+images.b+'")');
- assert.equal(s.hero().style.get('--sleeve-image'),url(0));
+ assert.equal(s.hero().style.get('--sleeve-image'),'url("'+images.a+'")');
  assert.equal(url(-1),'url("'+images.a+'")');
  assert.equal(s.timers.size,0);
  assert.equal(reads.filter(f=>f.name==='b').length,1);
 });
 test('late artwork from a replaced queue is discarded, including on a rejected navigation',async()=>{
  const s=carousel(),old={},fresh={};
+ await flush();
  let current=old,resolve;
  s.player.studioQueue=()=>[current];s.player.rhythmFile=()=>current;
  const picture=data=>({artwork:{data,type:'image/jpeg',size:99}});
@@ -351,7 +355,7 @@ test('original covers are retained up to 900px and larger ones use a high qualit
  const sizes=[],file={};
  const value='data:image/png;base64,QQ==';
  let side=640,artwork={type:'image/png',size:999};
- const ctx={files:[file],window:{SEYVEO_MUSIC_METADATA:{readId3:async()=>({artwork})}}};
+ const ctx={files:[file],availableCover:f=>f===file,window:{SEYVEO_MUSIC_METADATA:{readId3:async()=>({artwork})}}};
  ctx.FileReader=class{readAsDataURL(){this.result=value;this.onload()}};
  ctx.Image=class{set src(url){this.naturalHeight=this.naturalWidth=side;this.onload()}};
  ctx.document={createElement:()=>({getContext:()=>({drawImage(){}}),toDataURL(type,q){sizes.push([this.width,this.height,q]);return 'scaled'}})};
@@ -364,8 +368,37 @@ test('original covers are retained up to 900px and larger ones use a high qualit
 });
 test('a player without the optional file accessors still shows the existing artwork and supports navigation',()=>{
  const s=carousel();
- assert.equal(s.player.rhythmFile,undefined);
+ delete s.player.rhythmFile;delete s.player.studioQueue;
  s.full.style.backgroundImage='url("data:image/png;base64,QQ==")';s.full.changed();
  assert.equal(s.front().dataset.print,'album');
- s.swipe(-100);s.frame(500);assert.deepEqual(s.calls,[1]);
+ s.swipe(-100);s.frame(500);assert.deepEqual(s.calls,[]);
+});
+
+test('choosing a record preserves paused and playing transport, then Play starts the selected file exactly once',()=>{
+ for(const playing of [false,true]){
+  const s=carousel();s.state.playing=playing;s.sync();
+  const actual=s.hero().dataset.print;
+  s.swipe(-90);s.frame(500);
+  assert.equal(s.state.trackId,'a');assert.equal(s.state.playing,playing);
+  assert.equal(s.selection().title,'b');assert.equal(s.hero().dataset.print,actual);
+  assert.ok(!s.button.hasAttribute('data-record-playing'));
+  assert.deepEqual(s.calls,[]);
+  assert.equal(s.playSelected(),true);
+  assert.equal(s.state.trackId,'b');assert.equal(s.state.playing,true);
+  assert.deepEqual(s.calls,[['play','b']]);
+  assert.equal(s.selection(),null);assert.ok(s.button.hasAttribute('data-record-playing'));
+  assert.equal(s.hero().dataset.print,'ocean');
+ }
+});
+
+test('a removed preview is cleared and leaving the browser does not start music',()=>{
+ const s=carousel(),files=s.player.studioQueue();
+ s.state.playing=false;s.sync();s.swipe(-85);s.frame(500);
+ assert.equal(s.selection().title,'b');
+ s.player.studioQueue=()=>files.filter(f=>f.name!=='b');s.sync();
+ assert.equal(s.selection(),null);
+ s.swipe(-85);s.frame(500);assert.equal(s.selection().title,'c');
+ s.page.dataset.musicView='player';s.page.changed();
+ assert.equal(s.selection(),null);assert.equal(s.state.trackId,'a');assert.equal(s.state.playing,false);
+ assert.deepEqual(s.calls,[]);
 });
