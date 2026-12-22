@@ -8,9 +8,9 @@
  const music=()=>window.SEYVEO_MUSIC, dock=()=>window.SEYVEO_MUSIC_DOCK;
  const icons={
   back:'M15.5 4 7.5 12l8 8', next:'m9 5 7 7-7 7', add:'M12 3v18M3 12h18',
-  library:'m2 8 10-5 10 5-10 5zM2 14l10 5 10-5',
+  library:'M5 5v14M9 5v14M13 5v14M16.5 5.5l4 13', sources:'M8 16 16 8m-9 5-2 2a4 4 0 0 0 6 6l4-4a4 4 0 0 0 0-6m2 0 2-2a4 4 0 0 0-6-6L9 7a4 4 0 0 0 0 6',
   list:'M3 5h11M3 11h8m-8 6h6m6-8 7 5-7 5z',
-  queue:'M4 5h16M4 10h16M4 15h8M4 20h8m4-6 4.5 3-4.5 3z',
+  queue:'M3.5 5.5h.1M7.5 5.5H21M3.5 12h.1M7.5 12H21M3.5 18.5h.1M7.5 18.5H21',
   star:'m12 2.4 3.06 6.24 6.9.98-5 4.86 1.18 6.86L12 18.1l-6.14 3.24 1.18-6.86-5-4.86 6.9-.98Z',
   lab:'M2 11v2m4-6v10m4-13v16m4-13v10m4-8v6m4-4v2',
   play:'M7 4.5v15L20 12Z', pause:'M7 5h3v14H7zM14 5h3v14h-3z',
@@ -70,7 +70,7 @@
   row('podcasts','Подкасты','podcast')+row('replay','Статистика прослушивания','stats')+
   row('recognize','Распознать музыку','lab')+row('connect','SEYVEO Connect','connect');
  const addMenu='<div class="vin-head"><h2>Добавить</h2>'+key('dismiss','Закрыть','add')+'</div>'+
-  row('import','Добавить музыку','add')+row('sources','Источники','library');
+  row('import','Добавить музыку','add')+row('sources','Источники','sources');
  function showMenu(add){
   sections.setAttribute('aria-label',add?'Добавить музыку или источник':'Разделы музыки');
   sections.innerHTML=add?addMenu:sectionMenu;

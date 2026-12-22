@@ -157,6 +157,20 @@ test('add, favorites, playlists, navigation, studio, voice and search use applic
  assert.match(index,/SEYVEO_STUDIO_VOICE_DRAFT=Object\.freeze\(\{\s+open:/);
  assert.match(engine,/studioToggle:play/);
 });
+test('library reuses the established upright-record sign and queue differs from playlists',()=>{
+ const f=fixture(),oldLibrary='M5 5v14M9 5v14M13 5v14M16.5 5.5l4 13';
+ const libraryRow=f.vinyl.markup.match(/data-vkey="library"[\s\S]*?<\/button>/)[0];
+ const queueRow=f.vinyl.markup.match(/data-vkey="queue"[\s\S]*?<\/button>/)[0];
+ const listRow=f.vinyl.markup.match(/data-vkey="lists"[\s\S]*?<\/button>/)[0];
+ assert.ok(libraryRow.includes(oldLibrary));
+ assert.ok(index.includes(oldLibrary)&&library.includes(oldLibrary));
+ assert.notEqual(queueRow.match(/<path d="([^"]+)"/)[1],listRow.match(/<path d="([^"]+)"/)[1]);
+ assert.ok(index.includes(queueRow.match(/<path d="([^"]+)"/)[1]));
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(css,/#svVinyl \.vin-panel \.vin-row::after\{content:none!important/);
+ assert.match(css,/stroke:url\("#sv-dock-glass-ink"\)/);
+});
+
 test('empty library and restored library are distinct states',()=>{
  const f=fixture();f.state.loaded=0;f.state.libraryCount=0;f.clock.duration=0;f.update();
  assert.equal(f.vinyl.querySelector('strong').textContent,'Добавить музыку');
