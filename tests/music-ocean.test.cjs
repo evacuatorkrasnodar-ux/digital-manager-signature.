@@ -194,3 +194,18 @@ test('Ocean track metadata aligns to the waveform and reserves the favorite targ
  assert.match(css,/\[data-s30-ocean\] #svHomeMusicWheel \.sv-mw-meta\{[^}]*padding:0 50px 0 5px!important;text-align:left!important/s);
  assert.match(css,/\.sv-mw-favorite:not\(\[hidden\]\)\{[^}]*width:44px;height:44px/s);
 });
+test('karaoke has a self-contained high contrast Ocean surface and does not change the stored player theme',()=>{
+ const css=read('assets/seyveo-2030/music-karaoke.css');
+ assert.match(css,/@layer svSurfaces/);
+ assert.match(css,/\.sv-karaoke-active\{[^}]*#032426!important;color:var\(--karaoke-ink\)/s);
+ assert.match(css,/\.sv-smart-lyric\.is-current\{\s*color:#fffefa!important/);
+ assert.match(css,/#sayviMusicSeek::-webkit-slider-runnable-track\{\s*height:3px!important/);
+ const root=node(),meta={dataset:{androidLight:'#eaf2ef'}};
+ root.classList={contains:name=>name==='sv-music-player-open'};root.dataset={theme:'light',s30PlayerTheme:'light'};
+ let karaoke=true;
+ const env={document:{documentElement:root,querySelector:()=>meta,getElementById:()=>({classList:{contains:name=>name==='sv-karaoke-active'&&karaoke}})}};
+ vm.runInNewContext(extract(page,'function syncSeyveoSystemBars()','/* Restore the selected appearance'),env);
+ env.syncSeyveoSystemBars();assert.equal(meta.content,'#032426');
+ karaoke=false;env.syncSeyveoSystemBars();assert.equal(meta.content,'#ffffff');
+ assert.equal(root.dataset.s30PlayerTheme,'light');
+});

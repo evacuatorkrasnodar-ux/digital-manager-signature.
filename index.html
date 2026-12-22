@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="assets/seyveo-2030/music-queue.css?v=20261222-queue-record-v8">
 <link rel="stylesheet" href="assets/seyveo-2030/music-sleeves.css?v=20261222-vinyl-floor-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-gallery.css?v=20261222-gallery-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/music-karaoke.css?v=20261222-karaoke-ocean-v1">
 <script src="assets/seyveo-2030/music-gallery.js?v=20261222-gallery-v1"></script>
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261221-shared-dock-matte-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261222-ocean-title-left-v1">
@@ -246,6 +247,7 @@ function syncSeyveoSystemBars(){
   let color=edge;
   if(!search){
     if(home&&s30Scene==='song'&&root.hasAttribute('data-s30-ocean'))color='#032426';
+    else if(player&&document.getElementById?.('sayviMusicPage')?.classList?.contains('sv-karaoke-active'))color='#032426';
     else if(player)color=s30PlayerTheme==='light'?'#ffffff':'#083332';
     else if(home&&s30Scene==='night')color='#062529';
     else if(home&&s30Scene==='day')color=meta.dataset.androidLight;
@@ -284,6 +286,7 @@ function syncSeyveoSystemBars(){
     syncSeyveoSystemBars();
   },{once:true});
   window.addEventListener('pageshow',syncSeyveoSystemBars);
+  document.addEventListener('seyveo:music-player-mode',syncSeyveoSystemBars);
 })();
 // On a direct Work reload, suppress the Home fallback frame as well.
 // Fallback guard prevents an empty screen if an old PWA script fails.
