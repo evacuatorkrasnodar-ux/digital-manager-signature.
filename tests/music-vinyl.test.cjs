@@ -425,7 +425,7 @@ test('sections keep all six row separators and compact concept card with full or
  assert.match(css,/vin-sphere-concept\{[^}]*width:min\(100%,360px\)!important/s);
  assert.match(css,/vin-sphere-concept>img\{[^}]*aspect-ratio:16\/9!important;object-fit:contain!important/s);
  assert.match(css,/vin-sphere-variants button\[aria-pressed=true\]\{[^}]*background:linear-gradient/s);
- assert.match(index,/music-vinyl\.css\?v=20261223-history-v1/);
+ assert.match(index,/music-vinyl\.css\?v=20261223-moods-v1/);
 });
 
 test('sections enter gently from the bottom and honor reduced motion',()=>{
@@ -443,4 +443,13 @@ test('recent listening history has a transparent dock, relief dots and station-s
  assert.match(css,/#svMusicHistoryTracks .sv-track-more>svg\{[^}]*fill:url/s);
  assert.match(css,/data-radio-station=rp2050\]\{\s*background:url\("music-gallery-4.webp"\)/);
  assert.match(library,/if\(view==='history'&&item.radio\)art.dataset.radioStation=item.id/);
+});
+
+test('all ten mood collections use approved art and a transparent scroll canvas without changing classification',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(css,/data-music-view=moods[^{}]*\{\s*--vin-page:var\(--sv-mint/);
+ assert.match(css,/#svMusicMoods:not\(\[hidden\]\)\{[^}]*mask-image:var\(--mood-dock-fade\)/s);
+ for(const id of ['energy','calm','road','night','love','summer','bass','space','workout','sleep'])assert.match(css,new RegExp('data-home-mood='+id+'\\]\\{--mood-art:url'));
+ assert.match(library,/function availableMoodCollections\(library,lists\)/);
+ assert.match(css,/var\(--mood-art\) var\(--mood-art-pos\)\/var\(--mood-art-size\)/);
 });
