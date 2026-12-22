@@ -293,3 +293,26 @@ test('mini waveform uses two distinct jade colors and progress follows the real 
  f.clock.position=0;f.state.trackId='new';f.update();
  assert.equal(signal.style['--played'],'0%');assert.equal(signal.dataset.progressMoving,'false');
 });
+
+test('Sphere is a single informational concept only in the optional music sections',()=>{
+ const f=fixture(),menu=f.ids.svVinylSections;
+ assert.doesNotMatch(f.vinyl.markup,/vin-sphere-concept/);
+ f.state.playing=true;
+ f.click('sections',f.ids.svVinylNav);
+ assert.equal(menu.open,true);
+ assert.equal((menu.markup.match(/<figure class="vin-sphere-concept"/g)||[]).length,1);
+ const card=extract(menu.markup,'<figure class="vin-sphere-concept"','</figure>');
+ assert.match(card,/sphere-concept-dock\.webp/);
+ assert.match(card,/width="1200" height="675"/);
+ assert.match(card,/Концепт/);
+ assert.doesNotMatch(card,/<a\s|autoplay|data-vkey=/);
+ assert.match(card,/data-sphere-variant="charge"/);assert.match(card,/data-sphere-variant="smart"/);
+ assert.match(code,/sphere-concept-charge\.webp/);assert.match(code,/Поворотная станция ориентирует Сэйви на положение человека/);
+ assert.deepEqual(f.calls,[]);
+ f.click('dismiss',menu);
+ f.click('add');
+ assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
+ assert.equal(f.state.playing,true);
+ assert.deepEqual(f.calls,[]);
+ assert.match(index,/music-vinyl\.js\?v=20261222-sphere-concept-v1/);
+});

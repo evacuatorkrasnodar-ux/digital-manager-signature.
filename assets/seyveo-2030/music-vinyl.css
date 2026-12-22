@@ -287,6 +287,45 @@
  }
  #svVinylSections::backdrop{background:#031d2166;backdrop-filter:blur(5px)}
  #svVinylSections [data-vkey=dismiss] svg{transform:rotate(45deg)}
+ /* A quiet product concept, only at the end of the optional Sections sheet.
+    Full original artwork, no clickable purchase prompt or playback overlay. */
+ @media(max-height:700px){
+  #svVinylSections:has(.vin-sphere-concept){
+   --vin-concept-sheet:#edf4f2;background:var(--vin-concept-sheet)!important;padding-top:0!important;
+  }
+  html[data-theme=dark] #svVinylSections:has(.vin-sphere-concept){--vin-concept-sheet:#103235}
+  #svVinylSections:has(.vin-sphere-concept)>.vin-head{
+   position:sticky!important;top:0;z-index:5;background:var(--vin-concept-sheet);padding:14px 0 4px;
+  }
+ }
+ #svVinylSections .vin-sphere-concept{
+  margin:16px 0 2px;padding:0;min-width:0;overflow:hidden;border-radius:16px;
+  background:var(--vin-panel);border:1px solid var(--vin-hair);
+ }
+ #svVinylSections .vin-sphere-concept>img{
+  display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#e6c6a9;
+ }
+ #svVinylSections .vin-sphere-concept figcaption{
+  display:grid;gap:8px;text-align:left;padding:10px 12px 12px;
+ }
+ #svVinylSections .vin-sphere-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ #svVinylSections .vin-sphere-concept strong{font-size:clamp(14px,4vw,16px);font-weight:620;letter-spacing:-.02em;color:var(--vin-fg)}
+ #svVinylSections .vin-sphere-concept small{font-size:12px;line-height:1.35;color:var(--vin-soft);min-height:2.7em}
+ #svVinylSections .vin-sphere-title>span{
+  flex:0 0 auto;font-size:10px;letter-spacing:.045em;font-weight:600;
+  color:var(--vin-jade);padding:4px 7px;border-radius:999px;border:1px solid var(--vin-hair);
+ }
+ #svVinylSections .vin-sphere-variants{
+  display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:22px;background:var(--vin-low);
+ }
+ #svVinylSections .vin-sphere-variants button{
+  display:grid!important;place-items:center!important;min-height:44px!important;border-radius:20px!important;
+  font-size:13px!important;font-weight:520!important;letter-spacing:0!important;
+ }
+ #svVinylSections .vin-sphere-variants button[aria-pressed=true]{
+  background:var(--vin-jade)!important;color:#fff!important;
+ }
+ html[data-theme=dark] #svVinylSections .vin-sphere-variants button[aria-pressed=true]{color:#052b25!important}
  .sv-vinyl-ready .sv-music-inner-title{color:var(--vin-fg)!important;font-size:clamp(21px,5.6vw,27px)!important;font-weight:640!important}
  .sv-vinyl-ready .sv-music-inner-back{color:var(--vin-jade)!important}
  .sv-vinyl-ready .sv-library-overview-list>button,.sv-vinyl-ready .sv-pl-create{

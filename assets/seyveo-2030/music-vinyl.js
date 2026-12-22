@@ -66,10 +66,22 @@
  sections.id='svVinylSections';
  sections.setAttribute('aria-label','Разделы музыки');
  // Primary destinations live in My Music; the dock is for extra features.
+ const sphereConcepts={
+  charge:{image:'assets/seyveo-2030/sphere-concept-charge.webp',alt:'SEYVEO Sphere и обычная зарядная площадка — концепт',description:'Обычная компактная зарядная площадка.'},
+  smart:{image:'assets/seyveo-2030/sphere-concept-dock.webp',alt:'SEYVEO Sphere на поворотной зарядной станции — концепт',description:'Поворотная станция ориентирует Сэйви на положение человека.'}
+ };
  const sectionMenu='<div class="vin-head"><h2>Разделы</h2>'+key('dismiss','Закрыть','add')+'</div>'+
   row('history','Недавно слушали','clock')+row('moods','Подборки по настроению','list')+
   row('podcasts','Подкасты','podcast')+row('replay','Статистика прослушивания','stats')+
-  row('recognize','Распознать музыку','lab')+row('connect','SEYVEO Connect','connect');
+  row('recognize','Распознать музыку','lab')+row('connect','SEYVEO Connect','connect')+
+  '<figure class="vin-sphere-concept" aria-label="SEYVEO Sphere — концепт">'+
+   '<img src="'+sphereConcepts.smart.image+'" width="1200" height="675" alt="'+sphereConcepts.smart.alt+'" loading="lazy" decoding="async">'+
+   '<figcaption><div class="vin-sphere-title"><strong>SEYVEO Sphere</strong><span>Концепт</span></div>'+
+   '<div class="vin-sphere-variants" role="group" aria-label="Варианты зарядной станции">'+
+   '<button type="button" data-sphere-variant="charge" aria-pressed="false">Зарядка</button>'+
+   '<button type="button" data-sphere-variant="smart" aria-pressed="true">Smart Dock</button></div>'+
+   '<small aria-live="polite">'+sphereConcepts.smart.description+'</small></figcaption>'+
+  '</figure>';
  const addMenu='<div class="vin-head"><h2>Добавить</h2>'+key('dismiss','Закрыть','add')+'</div>'+
   row('import','Добавить музыку','add')+row('sources','Источники','sources');
  function showMenu(add){
@@ -240,7 +252,16 @@
   }
  }
  for(const el of [homeView,navigation,sections,station])el.addEventListener('click',handle);
- sections.addEventListener('click',e=>{if(e.target===sections)sections.close()});
+ sections.addEventListener('click',e=>{
+  if(e.target===sections){sections.close();return;}
+  const option=e.target.closest?.('[data-sphere-variant]');
+  if(!option)return;
+  const variant=sphereConcepts[option.dataset.sphereVariant],card=option.closest('.vin-sphere-concept');
+  if(!variant||!card)return;
+  const image=card.querySelector('img');image.src=variant.image;image.alt=variant.alt;
+  card.querySelector('small').textContent=variant.description;
+  for(const button of card.querySelectorAll('[data-sphere-variant]'))button.setAttribute('aria-pressed',String(button===option));
+ });
  // A previously shown engine message must never extend the Music canvas.
  // Only new feedback on this screen gets a transient, non-scrolling notice.
  const notice=$('sayviMusicStatus');let noticeTimer=0;
