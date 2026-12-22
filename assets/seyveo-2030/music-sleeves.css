@@ -137,26 +137,3 @@
   }
  }
 }
-
-/* Expanded local sleeve collection; no external requests. */
-:is(#svVinyl,#orbCluster) .vin-print[data-print="calm"]{background:url("../seyveo-playlist-covers/calm.jpg") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="energy"]{background:url("../seyveo-playlist-covers/energy.jpg") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="sayvi-pearl"]{background:url("../seyveo-sayvi-pearl-v1.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="love"]{background:url("../seyveo-playlist-covers/love.jpg") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="night"]{background:url("../seyveo-playlist-covers/night.jpg") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="sayvi-jade"]{background:url("mini-jade-reference.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="road"]{background:url("../seyveo-playlist-covers/road.jpg") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="space"]{background:url("../seyveo-playlist-covers/space.jpg") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="sayvi-porcelain"]{background:url("sayvi-porcelain.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="summer"]{background:url("../seyveo-playlist-covers/summer.jpg") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="winter"]{background:url("../seyveo-playlist-covers/winter.jpg") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="sayvi-original"]{background:url("../seyveo-sayvi-original-avatar.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="city-winter"]{background:url("city-night-winter.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="ribbon"]{background:url("studio-emerald-ribbon.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="sayvi-matte"]{background:url("mini-porcelain-matte.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="sound"]{background:url("sound.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="cityscape"]{background:url("city.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="sayvi-refined"]{background:url("../sayvi-holidays/refined.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="sayvi-reference"]{background:url("mini-porcelain-reference.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="sayvi-platinum"]{background:url("../seyveo-jade-platinum-v222.webp") center/cover no-repeat}
-:is(#svVinyl,#orbCluster) .vin-print[data-print="sayvi-velvet"]{background:url("../seyveo-sayvi-chat-jade-platinum.png") center/cover no-repeat}
