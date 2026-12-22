@@ -195,8 +195,8 @@ test('music-only dock uses the note with three dots, not the My World grid',()=>
 
 test('compact player uses the extracted original materials, with live controls',()=>{
  const css=read('assets/seyveo-2030/music-vinyl.css');
- assert.match(css,/border-image:url\("mini-porcelain-matte\.webp"\) 82 94 100 77 fill/);
- assert.match(css,/border-image:url\("mini-porcelain-reference\.webp"\) 82 94 100 77 fill/);
+ assert.match(css,/border-image:url\("mini-porcelain-matte-clean\.svg"\) 82 94 100 77 fill/);
+ assert.match(css,/border-image:url\("mini-porcelain-reference-clean\.svg"\) 82 94 100 77 fill/);
  assert.match(css,/mask-composite:intersect/);
  assert.match(css,/background:transparent url\("mini-jade-reference\.webp"\) center\/100% 100% no-repeat/);
  // The supplied reference contains 48 bars; retain the waveform's actual
@@ -425,7 +425,7 @@ test('sections keep all six row separators and compact concept card with full or
  assert.match(css,/vin-sphere-concept\{[^}]*width:min\(100%,360px\)!important/s);
  assert.match(css,/vin-sphere-concept>img\{[^}]*aspect-ratio:16\/9!important;object-fit:contain!important/s);
  assert.match(css,/vin-sphere-variants button\[aria-pressed=true\]\{[^}]*background:linear-gradient/s);
- assert.match(index,/music-vinyl\.css\?v=20261223-moods-v1/);
+ assert.match(index,/music-vinyl\.css\?v=20261223-porcelain-clean-v1/);
 });
 
 test('sections enter gently from the bottom and honor reduced motion',()=>{
@@ -456,7 +456,7 @@ test('all ten mood collections use approved art and a transparent scroll canvas 
 
 test('podcast browsing keeps one Music dock even while its own mini-player owns playback',()=>{
  const css=read('assets/seyveo-2030/podcasts-design.css'),pod=read('assets/seyveo-podcasts-v14.js');
- assert.match(index,/podcasts-design\.css\?v=20261223-podcast-porcelain-v1/);
+ assert.match(index,/podcasts-design\.css\?v=20261223-porcelain-clean-v1/);
  assert.match(css,/sv-podcast-mini-active body>footer\.seyveo-music-dock,[^{}]*\{[^}]*display:none!important/s);
  assert.match(css,/sv-podcast-mini-active:not\([^)]*\)[^{}]*#svVinylNav\{[^}]*display:flex!important/s);
  assert.match(css,/sv-pod-gesture-body[^{}]*\{[^}]*background:transparent!important/s);
@@ -467,10 +467,20 @@ test('podcast browsing keeps one Music dock even while its own mini-player owns 
 
 test('podcast mini player reuses the actual Music porcelain and jade surfaces',()=>{
  const css=read('assets/seyveo-2030/podcasts-design.css'),vin=read('assets/seyveo-2030/music-vinyl.css');
- for(const name of ['mini-porcelain-reference.webp','mini-porcelain-matte.webp','mini-jade-reference.webp']){
+ for(const name of ['mini-porcelain-reference-clean.svg','mini-porcelain-matte-clean.svg','mini-jade-reference.webp']){
   assert.ok(vin.includes(name));assert.ok(css.includes(name));
  }
  assert.match(css,/#svPodcastMini:not\(\[hidden\]\)\{\s*isolation:isolate;overflow:visible!important;border-color:transparent!important/);
  assert.match(css,/#svPodcastMini:not\(\[hidden\]\)::before[^{}]*\{[^}]*pointer-events:none/s);
  assert.match(css,/#svPodcastMiniToggle svg\{\s*width:28px!important;height:28px!important/);
+ assert.match(css,/#svPodcastMini:not\(\[hidden\]\)\{[^}]*height:60px!important;min-height:60px!important;max-height:60px!important/s);
+});
+
+test('both porcelain mini players share a clean mirrored rim without the old printed button',()=>{
+ for(const name of ['mini-porcelain-reference','mini-porcelain-matte']){
+  const svg=read('assets/seyveo-2030/'+name+'-clean.svg');
+  assert.match(svg,/clipPath id="right"><rect x="431" width="431"/);
+  assert.match(svg,/translate\(862 0\) scale\(-1 1\)/);
+  assert.match(svg,/data:image\/webp;base64,/);
+ }
 });

@@ -24,7 +24,7 @@
   padding-bottom:0!important;scroll-behavior:auto!important;
  }
  html.sv-vinyl.sv-music-browse.sv-podcast-mini-active:not(.sv-podcast-full-open) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden]){
-  --pod-clearance:calc(var(--vin-bottom) + 66px);
+  --pod-clearance:calc(var(--vin-bottom) + 70px);
  }
  html.sv-vinyl.sv-music-browse:not(.sv-podcast-full-open) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]>header.sv-music-head{
   flex:0 0 auto!important;background:transparent!important;box-shadow:none!important;border:0!important;
@@ -105,7 +105,7 @@
  html.sv-vinyl.sv-music-browse:not(.sv-podcast-full-open) body #svPodcastMini:not([hidden]){
   position:fixed!important;display:flex!important;z-index:2099!important;box-sizing:border-box!important;
   left:50%!important;right:auto!important;top:auto!important;transform:translateX(-50%)!important;
-  bottom:calc(var(--vin-bottom) + 7px)!important;width:min(calc(100% - 28px),520px)!important;
+  bottom:calc(var(--vin-bottom) + 7px)!important;width:min(calc(100% - 38px),520px)!important;
   max-width:none!important;margin:0!important;height:56px!important;min-height:56px!important;max-height:56px!important;
   padding:0 7px!important;gap:3px!important;border-radius:17px!important;color:var(--vin-fg)!important;
   background:var(--pod-mini-face)!important;border:1px solid var(--pod-mini-edge)!important;
@@ -135,6 +135,8 @@
     A fixed podcast strip keeps its own episode artwork and controls. */
  html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]){
   isolation:isolate;overflow:visible!important;border-color:transparent!important;
+  height:60px!important;min-height:60px!important;max-height:60px!important;
+  padding:0 12px!important;border-radius:25px / 24px!important;
   background:transparent!important;box-shadow:none!important;
  }
  html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::before,
@@ -143,11 +145,11 @@
   box-sizing:border-box;border:solid transparent;border-width:34px 39px 41px 32px;
  }
  html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::before{
-  border-image:url("mini-porcelain-reference.webp") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
+  border-image:url("mini-porcelain-reference-clean.svg") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
   filter:grayscale(1) brightness(1.025);
  }
  html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::after{
-  border-image:url("mini-porcelain-matte.webp") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
+  border-image:url("mini-porcelain-matte-clean.svg") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
   filter:brightness(1.025);
   -webkit-mask-image:linear-gradient(to right,transparent 11px,#000 38px,#000 calc(100% - 44px),transparent calc(100% - 17px)),linear-gradient(to bottom,transparent 11px,#000 25px,#000 calc(100% - 32px),transparent calc(100% - 19px));
   mask-image:linear-gradient(to right,transparent 11px,#000 38px,#000 calc(100% - 44px),transparent calc(100% - 17px)),linear-gradient(to bottom,transparent 11px,#000 25px,#000 calc(100% - 32px),transparent calc(100% - 19px));
@@ -172,7 +174,7 @@
  html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=radio] #svMusicRadioStations,
  html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=radio-favorites] #svRadioSavedSongs,
  html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=radio-archive] #svRadioArchiveRows{
-  padding-bottom:calc(var(--vin-bottom) + 70px)!important;scroll-padding-bottom:calc(var(--vin-bottom) + 70px)!important;
+  padding-bottom:calc(var(--vin-bottom) + 74px)!important;scroll-padding-bottom:calc(var(--vin-bottom) + 74px)!important;
  }
  @media(forced-colors:active){
   #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts] #svMusicPodcasts{-webkit-mask-image:none!important;mask-image:none!important}
