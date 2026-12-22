@@ -46,7 +46,12 @@
    conic-gradient(from -2deg,#09090b 0deg,#18171a 63deg,#4f4b4c 80deg,#aaa6a4 90deg,#534f50 100deg,#181618 116deg,#09090b 168deg,#151417 230deg,#454244 270deg,#09090b 315deg);
  }
  #svVinyl .vin-record{
-  top:6.5%;width:87%;left:24.5%;transition:transform .68s cubic-bezier(.22,.7,.25,1);
+  top:6.5%;width:87%;left:24.5%;opacity:0;transform:translateX(-14%);transition:none;
+ }
+ /* Only the current sleeve can reveal a record. Hide the outgoing sleeve
+    immediately on a track switch; on Pause the current disc retracts smoothly. */
+ #svVinyl .vin-front .vin-record{
+  transition:transform .68s cubic-bezier(.22,.7,.25,1),opacity .38s ease;
  }
  #svVinyl .vin-record::before{
   content:"";position:absolute;inset:1%;border-radius:50%;
@@ -55,8 +60,8 @@
    conic-gradient(transparent 8%,#fff1 12%,#fff4 15%,#fff1 17%,transparent 23% 48%,#fff3 55%,transparent 62% 79%,#fff2 83%,transparent 91%);
   animation:vin-rotate 4.8s linear infinite paused;
  }
- #svVinyl [data-spinning] .vin-record{transform:translateX(4%)}
- #svVinyl [data-spinning] .vin-record::before{animation-play-state:running}
+ #svVinyl [data-record-playing] .vin-front .vin-record{opacity:1;transform:translateX(4%)}
+ #svVinyl [data-spinning] .vin-front .vin-record::before{animation-play-state:running}
  @keyframes vin-rotate{to{transform:rotate(1turn)}}
 
  :is(#svVinyl,#orbCluster) .vin-print{
@@ -106,7 +111,7 @@
  #orbCluster .vin-landscape .vin-print[data-print=small]::before{width:75%}
  #orbCluster .vin-landscape .vin-print[data-print=small]::after{width:min(42%,160px)}
  @media(prefers-reduced-motion:reduce){
-  #svVinyl .vin-record,#svVinyl .vin-record::before,:is(#svVinyl,#orbCluster) .vin-print{
+  #svVinyl .vin-record,#svVinyl .vin-front .vin-record,#svVinyl .vin-record::before,:is(#svVinyl,#orbCluster) .vin-print{
    transition:none!important;animation:none!important;
   }
  }

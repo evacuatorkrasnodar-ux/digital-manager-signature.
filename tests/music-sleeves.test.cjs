@@ -93,7 +93,7 @@ test('music page loads sleeves once, after the vinyl and ocean controllers',()=>
  }
 });
 
-test('both screens share all nine prints and keep the original progress indicator',()=>{
+test('both screens share nine prints across tracks, and never rotate a playing track on a clock',()=>{
  const s=setup();
  const names=new Set();
  for(let i=0;i<9;i++){
@@ -102,28 +102,38 @@ test('both screens share all nine prints and keep the original progress indicato
   assert.ok(s.ocean.children.includes(s.orbit));
   names.add(name);
   for(let n=0;n<5;n++)s.sync();
-  assert.equal(s.timers.size,1);
+  assert.equal(s.timers.size,0);
   s.advance(40000);
+  assert.equal(s.front().dataset.print,name);
+  assert.equal(s.hero().dataset.print,name);
+  s.state.trackId='track-'+i;s.sync();
  }
  assert.equal(names.size,9);
  assert.equal(s.front().dataset.print,'lake');
 });
 
-test('remaining time survives pause, navigation and backgrounding',()=>{
+test('one playing sleeve is marked; pause and navigation preserve the same artwork',()=>{
  const s=setup();
  assert.ok(s.button.hasAttribute('data-spinning'));
+ assert.ok(s.button.hasAttribute('data-record-playing'));
+ const css=read('assets/seyveo-2030/music-sleeves.css');
+ assert.match(css,/\[data-record-playing\] \.vin-front \.vin-record\{opacity:1/);
+ for(const slot of s.stage.children)assert.ok(!slot.children[0].style.has('opacity'));
  s.advance(17000);s.state.playing=false;s.sync();
  assert.ok(!s.button.hasAttribute('data-spinning'));
+ assert.ok(!s.button.hasAttribute('data-record-playing'));
  s.advance(90000);s.state.playing=true;s.sync();
+ assert.equal(s.front().dataset.print,'lake');
  s.page.hidden=true;s.page.changed();
- assert.equal(s.timers.size,0);
+ assert.ok(!s.button.hasAttribute('data-record-playing'));
  s.advance(70000);
  s.root.className='s30-home';s.root.dataset.s30Scene='song';s.root.setAttribute('data-s30-ocean','');s.root.changed();
  s.advance(10000);s.document.hidden=true;s.document.fire('visibilitychange');
  s.advance(90000);s.document.hidden=false;s.document.fire('visibilitychange');
- s.advance(12999);assert.equal(s.hero().dataset.print,'lake');
- s.advance(1);assert.equal(s.hero().dataset.print,'ocean');
- s.root.removeAttribute('data-s30-ocean');s.root.changed();
+ assert.equal(s.hero().dataset.print,'lake');
+ s.state.trackId='next';s.sync();
+ assert.equal(s.hero().dataset.print,'ocean');
+ assert.equal(s.front().dataset.print,'ocean');
  assert.equal(s.timers.size,0);
 });
 
@@ -140,7 +150,7 @@ test('approved artwork wins over the small local preview and never rotates',()=>
  s.full.hidden=true;s.thumb.hidden=true;s.state.trackId='b';s.sync();
  assert.equal(s.hero().dataset.print,'ocean');
  for(const layer of s.jacket(0).children)assert.ok(!layer.style.has('--sleeve-image'));
- assert.equal(s.timers.size,1);
+ assert.equal(s.timers.size,0);
 });
 
 test('radio, disconnected PC and empty library do not reuse a local cover',()=>{
@@ -169,12 +179,13 @@ test('horizontal gestures and keys use the existing transport once, taps still o
  assert.ok(!s.stage.style.has('--drag'));
 });
 
-test('reduced motion stops automatic animation, manual change remains available for a single track',()=>{
+test('reduced motion stops the visible animation and a single loaded track keeps its picture',()=>{
  const s=setup();
  s.track.canNavigate=false;s.sync();s.motion.matches=true;s.motion.fire('change');
  assert.equal(s.timers.size,0);assert.ok(!s.button.hasAttribute('data-spinning'));
+ assert.ok(s.button.hasAttribute('data-record-playing'));
  s.advance(100000);assert.equal(s.front().dataset.print,'lake');
- s.swipe(-80);assert.equal(s.hero().dataset.print,'ocean');
+ s.swipe(-80);assert.equal(s.hero().dataset.print,'lake');
  s.swipe(80);assert.equal(s.hero().dataset.print,'lake');
  assert.deepEqual(s.calls,[]);
 });

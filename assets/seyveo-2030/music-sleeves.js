@@ -15,7 +15,6 @@
  const music=()=>window.SEYVEO_MUSIC;
  const prints=['lake','ocean','aurora','coast','peaks','moon','dunes','city','forest'];
  const index=n=>(n%prints.length+prints.length)%prints.length;
- const interval=40000;
  const element=(parent,cls)=>{
   const el=document.createElement('span');
   el.className=cls;el.setAttribute('aria-hidden','true');parent.append(el);return el;
@@ -51,7 +50,7 @@
  }
  function safeSurface(node){return node&&!node.hidden?safeImage(node.style.backgroundImage):''}
  let approved='',preview='',identity='',scene=0,emptyScene=3,hasTrack=false,real='',playing=false,canSkip=false;
- let running=false,timer=null,remaining=interval,started=0,local=false;
+ let local=false;
  let drag=null,settling=null,requested=0,suppressUntil=0,travel=0;
  const browsing=()=>!document.hidden&&!page.hidden&&page.dataset.musicView==='home'&&location.hash==='#sayvi-music';
  const expanded=()=>!document.hidden&&root.classList.contains('s30-home')&&root.dataset.s30Scene==='song'&&root.hasAttribute('data-s30-ocean');
@@ -135,7 +134,7 @@
   reading=false;
   if(files.includes(file)){
    covers.set(file,src);
-   if(src||file===files[1]){paint();updateClock()}
+   if(src||file===files[1])paint();
   }
   warm();
  }
@@ -152,30 +151,13 @@
   }
   show(hero,hasTrack?name:'ocean',real);
  }
- function stopClock(reset=false){
-  if(timer!==null){
-   clearTimeout(timer);timer=null;
-   remaining=Math.max(0,remaining-(performance.now()-started));
-  }
-  if(reset)remaining=interval;
- }
- function updateClock(){
-  if(!running||real||drag||settling||less.matches){stopClock();return}
-  if(timer!==null)return;
-  started=performance.now();
-  timer=setTimeout(()=>{
-   timer=null;remaining=interval;
-   if(document.hidden)return;
-   if(!real&&playing&&running&&!less.matches){scene=index(scene+1);paint()}
-   updateClock();
-  },remaining);
- }
  function updateVisibility(){
   const home=browsing();
   if((!home||less.matches)&&(drag||settling))finish();
-  running=hasTrack&&playing&&(home||expanded());
-  button.toggleAttribute('data-spinning',!!(home&&playing&&hasTrack&&!less.matches));
-  warm();updateClock();
+  const recordPlaying=!!(home&&playing&&hasTrack);
+  button.toggleAttribute('data-record-playing',recordPlaying);
+  button.toggleAttribute('data-spinning',recordPlaying&&!less.matches);
+  warm();
  }
  function refresh(){
   const player=music(),s=player?.state?.()||{},track=player?.ambientTrack?.();
@@ -185,7 +167,7 @@
   const id=hasTrack?s.source+':'+(s.trackId||s.stationId||track.title):'';
   if(id!==identity){
    if(identity&&id)scene=index(scene+(requested||1));
-   requested=0;identity=id;stopClock(true);
+   requested=0;identity=id;
    readSurfaces();
    if(drag)finish();
   }
@@ -193,7 +175,7 @@
   canSkip=!!(hasTrack&&!offline&&track.canNavigate);
   playing=!!s.playing&&!offline;
   syncWindow(player,s);paint();updateVisibility();
-  const help=canSkip?'Смахните влево или вправо, чтобы сменить трек':!real?'Смахните, чтобы сменить пейзаж':'';
+  const help=canSkip?'Смахните влево или вправо, чтобы сменить трек':!hasTrack&&!real?'Смахните, чтобы сменить пейзаж':'';
   button.setAttribute('aria-label','Открыть плеер'+(help?'. '+help:''));
  }
  function readSurfaces(){
@@ -204,18 +186,18 @@
 
  // Fixed oversampled planes. Only transforms and opacity change while
  // scrubbing. The vinyl keeps its rotation phase as its sleeve moves.
- // Positions: centre x, rise, scale, tilt, shear, yaw, opacity, disc.
+ // Positions: centre x, rise, scale, tilt, shear, yaw, opacity.
  const poses=[
-  [-29,1,.51,-9,-4,-55,0,1],
-  [30.5,0,.58,-1.7,-11,-25,1,1],
-  [48.3,0,.525,-1,-14,-26,1,1],
-  [66.4,0,.46,1,-17,-27,1,0],
-  [79,0,.37,4,-18,-45,0,0]
+  [-29,1,.51,-9,-4,-55,0],
+  [30.5,0,.58,-1.7,-11,-25,1],
+  [48.3,0,.525,-1,-14,-26,1],
+  [66.4,0,.46,1,-17,-27,1],
+  [79,0,.37,4,-18,-45,0]
  ];
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  function layout(progress){
   travel=progress;
-  for(const {el,disc,offset} of slots){
+  for(const {el,offset} of slots){
    const pos=clamp(offset-progress,-1,3);
    const i=Math.min(3,Math.floor(pos+1)),t=pos+1-i;
    const mix=k=>poses[i][k]+(poses[i+1][k]-poses[i][k])*t;
@@ -225,7 +207,6 @@
     'rotateZ('+mix(3)+'deg) skewX('+mix(4)+'deg) rotateY('+mix(5)+'deg) scale('+(mix(2)-depth)+') translate(-50%,-50%)';
    el.style.setProperty('transform',move);
    el.style.setProperty('opacity',String(opacity));
-   disc.style.setProperty('opacity',String(mix(7)));
   }
  }
  function rest(){
@@ -240,21 +221,18 @@
   const direction=settling?.direction||0;
   if(direction)for(const slot of slots)slot.offset=((slot.offset-direction+6)%5)-1;
   settling=null;drag=null;requested=0;
-  rest();paint(true);warm();updateClock();
+  rest();paint(true);warm();
  }
  function settle(direction,speed=0){
   const from=travel;
   drag=null;
   const job=settling={direction};
-  stopClock();
   if(direction){
    if(canSkip){
     requested=direction;
     if(music()?.studioNavigate(direction)===false){job.direction=0;requested=0}
-   }else if(!real){
-    if(hasTrack)scene=index(scene+direction);
-    else emptyScene=index(emptyScene+direction);
-    stopClock(true);
+   }else if(!hasTrack&&!real){
+    emptyScene=index(emptyScene+direction);
    }else job.direction=0;
   }
   if(settling!==job)return;
@@ -277,7 +255,6 @@
   suppressUntil=0;
   const width=stage.getBoundingClientRect?.().width||340;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,at:performance.now(),width,speed:0};
-  stopClock();
   button.setPointerCapture?.(e.pointerId);
  });
  function cancel(e){
@@ -332,7 +309,7 @@
  for(const type of ['seyveo:music-view','seyveo:music-state','seyveo:connect-state','visibilitychange'])document.addEventListener(type,refresh);
  for(const type of ['playing','pause','ended','emptied'])audio?.addEventListener(type,refresh);
  window.addEventListener('pagehide',()=>{
-  running=false;button.removeAttribute('data-spinning');finish();stopClock();
+  button.removeAttribute('data-spinning');button.removeAttribute('data-record-playing');finish();
  });
  window.addEventListener('pageshow',readArtwork);
  if(less.addEventListener)less.addEventListener('change',updateVisibility);
