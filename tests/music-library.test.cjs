@@ -25,13 +25,14 @@ class Element {
  }
 }
 const document={createElement:()=>new Element()};
-test('library has one recent shelf before the six browsing destinations',()=>{
+test('library has one recent shelf and pinned section before the five browsing destinations',()=>{
  const html=read('index.html');
  const start=html.indexOf('class="sv-library-overview-list"');
  const list=html.slice(start,html.indexOf('</div>',start));
  assert.ok(html.indexOf('id="svLibraryAddedGrid"')>0&&html.indexOf('id="svLibraryAddedGrid"')<start);
  assert.deepEqual([...list.matchAll(/data-(?:library-mode|music-view-action)="([^"]+)"/g)].map(m=>m[1]),
-  ['artists','albums','tracks','genres','downloads','podcasts']);
+  ['artists','albums','tracks','genres','downloads']);
+ assert.ok(html.indexOf('id="svLibraryPinnedGrid"')<start&&html.indexOf('id="svLibraryPinnedGrid"')>html.indexOf('id="svLibraryAddedGrid"'));
  const {libraryOverviewEntries}=vm.runInNewContext(span('function libraryOverviewEntries(','function showLibraryCategory(')+';({libraryOverviewEntries})');
  const items=libraryOverviewEntries([
   {artist:'A',album:'One',addedAt:2,index:0},

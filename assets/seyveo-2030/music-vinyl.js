@@ -20,7 +20,9 @@
   prevTrack:'M5 5v14m14-14L8 12l11 7z', nextTrack:'M19 5v14M5 5l11 7-11 7z',
   radio:'M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
   connect:'M3 9V4h18v14h-7M3 13a8 8 0 0 1 8 8M3 17a4 4 0 0 1 4 4M3 21h.01',
-  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 6v6l4 2'
+  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 6v6l4 2',
+  podcast:'M9 15h6l-1 6h-4zM12 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6.5 16a8 8 0 1 1 11 0',
+  stats:'M4 20v-6m5 6V9m5 11V4m5 16V11'
  };
  // Only static strings and icon paths enter the templates. Library metadata
  // is written through textContent, never parsed as markup.
@@ -62,12 +64,11 @@
  const sections=document.createElement('dialog');
  sections.id='svVinylSections';
  sections.setAttribute('aria-label','Разделы музыки');
- const sectionMenu='<div class="vin-head"><h2>Музыка</h2>'+key('dismiss','Закрыть','add')+'</div>'+
-  row('home','Моя музыка','grid')+row('player','Плеер','play')+row('queue','Очередь','queue')+
-  row('library','Медиатека','library')+row('new','Новинки','star')+row('radio','Радио','radio')+
+ // Primary destinations live in My Music; the dock is for extra features.
+ const sectionMenu='<div class="vin-head"><h2>Разделы</h2>'+key('dismiss','Закрыть','add')+'</div>'+
   row('history','Недавно слушали','clock')+row('moods','Подборки по настроению','list')+
-  row('replay','Мой музыкальный мир','grid')+row('recognize','Распознать музыку','lab')+
-  row('studio','Студия звука','lab')+row('adaptive','Адаптивный звук','tune')+row('connect','SEYVEO Connect','connect');
+  row('podcasts','Подкасты','podcast')+row('replay','Статистика прослушивания','stats')+
+  row('recognize','Распознать музыку','lab')+row('connect','SEYVEO Connect','connect');
  const addMenu='<div class="vin-head"><h2>Добавить</h2>'+key('dismiss','Закрыть','add')+'</div>'+
   row('import','Добавить музыку','add')+row('sources','Источники','library');
  function showMenu(add){
@@ -220,7 +221,6 @@
    case 'lists':return views.openPlaylists();
    case 'likes':return $('sayviMusicFavoritesToggle').click();
    case 'studio':return window.SEYVEO_STUDIO_VOICE_DRAFT?.open?.();
-   case 'adaptive':return $('svAdaptiveSoundOpen')?.click();
    case 'recognize':return $('svMusicRecognizeHome')?.click();
    case 'connect':{
     const options={title:'SEYVEO Connect',opener:navigation.querySelector('[data-vkey=sections]')};
@@ -228,7 +228,7 @@
    }
    case 'queue':return player.state().loaded?player.openQueue():views.openLibrary();
    case 'archive':return views.show('radio-archive');
-   case 'home':case 'history':case 'moods':case 'replay':case 'new':case 'radio':return views.show(action);
+   case 'home':case 'history':case 'moods':case 'replay':case 'new':case 'radio':case 'podcasts':return views.show(action);
    case 'sayvi':return window.SEYVEO_CONVERSATION_TOGGLE_VOICE?window.SEYVEO_CONVERSATION_TOGGLE_VOICE():$('assistantButton')?.click();
    case 'search':return window.SEYVEO_GLOBAL_SEARCH?window.SEYVEO_GLOBAL_SEARCH.open({source:button}):$('navManage')?.click();
    case 'sections':return showMenu(false);

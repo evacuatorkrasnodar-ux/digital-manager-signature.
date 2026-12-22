@@ -1292,7 +1292,7 @@ function init(){
     showLibraryCategory('overview');return;
    }
   }
-  if(view==='podcasts'){openLibrary();return}
+  if(view==='podcasts'&&!page.classList.contains('sv-vinyl-ready')){openLibrary();return}
   if(['radio-favorites','radio-archive'].includes(view)){show('radio');return}
   show('home');
  }

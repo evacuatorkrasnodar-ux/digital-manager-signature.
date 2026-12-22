@@ -63,7 +63,7 @@ function fixture(){
   SEYVEO_MUSIC_DOCK:{show:k=>calls.push(k),openPlaylists:log('lists'),openLibrary:log('library'),openPlayer:log('player')},
   SEYVEO_RADIO:{catalogue:()=>stations,currentStation:()=>null,play:id=>calls.push(id)},
   SEYVEO_STUDIO_VOICE_DRAFT:{open:log('studio')},
-  SEYVEO_CONVERSATION_TOGGLE_VOICE:log('voice'),SEYVEO_GLOBAL_SEARCH:{open:log('search')}
+  SEYVEO_CONVERSATION_TOGGLE_VOICE:log('voice'),SEYVEO_GLOBAL_SEARCH:{open:log('search')},SEYVEO_AUDIO_OUTPUT:{open:()=>{calls.push('connect');return true}}
  };
  const env={window,document,location:{hash:'#sayvi-music'},MutationObserver:class{observe(){}},
   setInterval:fn=>{timers.add(fn);return fn},clearInterval:id=>timers.delete(id)};
@@ -147,9 +147,12 @@ test('add, favorites, playlists, navigation, studio, voice and search use applic
  f.click('sources',f.ids.svVinylSections);
  for(const k of ['lists','library','likes','studio','radio','new','back'])f.click(k);
  f.click('sections',f.ids.svVinylNav);assert.ok(f.ids.svVinylSections.open);
- f.click('queue',f.ids.svVinylSections);assert.ok(!f.ids.svVinylSections.open);
+ assert.deepEqual([...f.ids.svVinylSections.markup.matchAll(/data-vkey="(\w+)"/g)].map(m=>m[1]),['dismiss','history','moods','podcasts','replay','recognize','connect']);
+ assert.doesNotMatch(f.ids.svVinylSections.markup,/d="undefined"/);
+ f.click('podcasts',f.ids.svVinylSections);assert.ok(!f.ids.svVinylSections.open);
+ for(const key of ['history','moods','replay','recognize','connect']){f.click('sections',f.ids.svVinylNav);f.click(key,f.ids.svVinylSections);assert.ok(!f.ids.svVinylSections.open);}
  f.click('sayvi',f.ids.svVinylNav);f.click('search',f.ids.svVinylNav);
- assert.deepEqual(f.calls,['sayviMusicImport','sayviMusicSourcesToggle','lists','library','sayviMusicFavoritesToggle','studio','radio','new','back','queue','voice','search']);
+ assert.deepEqual(f.calls,['sayviMusicImport','sayviMusicSourcesToggle','lists','library','sayviMusicFavoritesToggle','studio','radio','new','back','podcasts','history','moods','replay','svMusicRecognizeHome','connect','voice','search']);
  assert.match(library,/openPlaylists:\(\)=>active&&openHomeCollections\(\)/);
  assert.match(index,/SEYVEO_STUDIO_VOICE_DRAFT=Object\.freeze\(\{\s+open:/);
  assert.match(engine,/studioToggle:play/);
