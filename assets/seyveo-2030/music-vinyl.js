@@ -305,7 +305,7 @@
    if(title)button.textContent=title;
   }
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261222-studio-capsule-v1';
+  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261222-studio-controls-v1';
   root.append(link);
   wave.setAttribute('viewBox','0 0 480 255');
   wave.setAttribute('preserveAspectRatio','xMidYMid meet');
@@ -324,7 +324,7 @@
   ribbon.setAttribute('href','assets/seyveo-2030/studio-emerald-ribbon.webp?v=1');
   wave.append(ribbon);
   const heading=document.createElement('h2');
-  heading.innerHTML=icon('radio')+'Объёмный звук';
+  heading.innerHTML='<svg viewBox="0 0 48 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M7.5 2.5a21 21 0 0 0 0 27M40.5 2.5a21 21 0 0 1 0 27M12.5 6.5a15 15 0 0 0 0 19M35.5 6.5a15 15 0 0 1 0 19M17.5 11a8 8 0 0 0 0 10M30.5 11a8 8 0 0 1 0 10"/><circle cx="24" cy="16" r="2.55" fill="currentColor" stroke="none"/></svg>Объёмный звук';
   modes.before(heading);
   const footer=document.createElement('nav');
   footer.className='vin-studio-dock';footer.setAttribute('aria-label','Разделы Студии звука');
