@@ -140,3 +140,19 @@ test('personal fallback covers are stable, different from the Sayvi direction an
  ctx.paintPlaylistCover(cover,{name:'123',id:'a',photo:'data:image/jpeg;base64,QQ=='});
  assert.equal(cover.dataset.vinylCover,undefined);assert.equal(cover.children[0].src,'data:image/jpeg;base64,QQ==');
 });
+
+test('only the library overview is fixed; horizontal pins preserve all entries and the larger back glyph',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(css,/\[data-music-view=library\]:has\(#svMusicLibrary\.sv-library-overview-active\):not\(\[hidden\],\.sv-music-bulk,\.sv-pl-editor-open,\.sv-pl-detail-open\)\{[^}]*height:100dvh!important;[^}]*overflow:clip!important/s);
+ assert.match(css,/#svMusicLibrary\.sv-library-overview-active #svLibraryPinnedGrid:not\(\[hidden\]\)\{[^}]*display:flex!important;[^}]*overflow-x:auto!important;overflow-y:hidden!important/s);
+ assert.match(css,/\.sv-music-back-mask\{[^}]*width:26px!important;height:26px!important;[^}]*M15\.5 4 7\.5 12l8 8/s);
+ assert.match(read('assets/seyveo-2030/music-vinyl.js'),/libraryLanding=visible\('library'\).*sv-library-overview-active/);
+ const grid=new Element();grid.scrollLeft=156;
+ const elements={svLibraryPins:new Element(),svLibraryPinnedGrid:grid,svLibraryPinHint:new Element(),svLibraryPinnedHeading:new Element()};
+ const entries=[{title:'one'},{title:'two'},{title:'three'},{title:'four'}];
+ const context={get:id=>elements[id],pinnedLibraryEntries:()=>entries,pinHintDismissed:false,renderLibraryCard:(g,entry)=>g.append(entry)};
+ vm.runInNewContext(span('function renderLibraryPins(','function renderLibraryOverview('),context);
+ context.renderLibraryPins([],1);
+ assert.deepEqual(grid.children,entries);
+ assert.equal(grid.scrollLeft,156);
+});

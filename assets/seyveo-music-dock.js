@@ -887,12 +887,14 @@ function init(){
  }
  function renderLibraryPins(library,generation){
   const panel=get('svLibraryPins'),grid=get('svLibraryPinnedGrid'),hint=get('svLibraryPinHint'),heading=get('svLibraryPinnedHeading');if(!panel||!grid||!hint||!heading)return;
+  const offset=grid.scrollLeft;
   grid.replaceChildren();
   const entries=pinnedLibraryEntries(library);
   heading.hidden=grid.hidden=!entries.length;
   hint.hidden=!!entries.length||pinHintDismissed;
   panel.hidden=!entries.length&&hint.hidden;
   for(const item of entries)renderLibraryCard(grid,item,library,generation);
+  grid.scrollLeft=offset;
  }
  get('svLibraryPinDismiss')?.addEventListener('click',()=>{pinHintDismissed=true;try{localStorage.setItem(PIN_HINT_KEY,'1')}catch{}renderTracks()});
  function renderLibraryOverview(library,generation){

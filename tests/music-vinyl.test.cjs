@@ -314,5 +314,5 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261222-sphere-concept-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-library-fixed-v1/);
 });
