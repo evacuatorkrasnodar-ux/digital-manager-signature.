@@ -348,9 +348,9 @@ test('music headers share the same 44px action axis, including narrow radio, que
 
 test('radio catalogue uses the reference artwork proportions, clear transport and real station destinations',()=>{
  const css=read('assets/seyveo-2030/radio-design.css');
- assert.match(index,/radio-design\.css\?v=20261223-radio-depth-v2/);
+ assert.match(index,/radio-design\.css\?v=20261223-radio-compact-v3/);
  assert.match(code,/class="vin-radio-beacon"/);
- assert.match(css,/\.vin-stadium\{[^}]*aspect-ratio:1\.52!important/s);
+ assert.match(css,/\.vin-stadium\{[^}]*aspect-ratio:2\.2!important/s);
  assert.match(css,/\[data-vkey=air\]>svg path\{fill:#fff!important;stroke:none!important\}/);
  assert.match(css,/sv-radio-tile-cover>\.sv-radio-art::before\{[^}]*mask:var\(--radio-glyph\)/s);
  assert.match(library,/station\.quality\|\|''\)\.replace\(\/\\s\*FM\$\/i,''\)/);
@@ -384,4 +384,11 @@ test('radio pearl and jade glyphs cast shadows outside their masks and retain th
  assert.match(css,/sv-radio-art\{[^}]*mask:none!important;[^}]*filter:var\(--radio-relief-shadow\)/s);
  assert.doesNotMatch(css,/data-vkey=sections\]>svg\{display:none/);
  assert.match(code,/key\('sections','Дополнительные разделы музыки','musicMore'\)/);
+});
+
+test('radio has a quiet background and a glass-free dock above a fixed canvas',()=>{
+ const css=read('assets/seyveo-2030/radio-design.css');
+ assert.match(css,/data-music-view=radio[^{}]*\{\s*--vin-page:var\(--sv-mint/);
+ assert.match(css,/#svVinylNav\{[^}]*background:transparent!important[^}]*backdrop-filter:none!important/s);
+ assert.match(css,/#svVinylRadio:not\(\[hidden\]\)\{[^}]*padding:clamp\(6px,1\.8vw,10px\)/s);
 });
