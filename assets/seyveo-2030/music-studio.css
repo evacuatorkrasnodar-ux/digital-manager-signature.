@@ -57,20 +57,31 @@
  }
  .sv-quick-studio-body>h2 svg{color:var(--qs-accent)!important;width:clamp(29px,8vw,40px)!important;height:clamp(29px,8vw,40px)!important;display:block!important;margin:0 auto 5px!important}
  .sv-quick-studio-body>nav{
-  background:var(--qs-face)!important;border-radius:26px!important;padding:4px!important;
-  box-shadow:inset 0 1px 1px #ffffff85,0 6px 12px #503a2626!important;margin:0 3px clamp(13px,2.6dvh,25px)!important;
+  --qs-capsule:linear-gradient(180deg,#f5f1ed,#eeebe7 67%,#f8f5f1);
+  --qs-divider:#c7c4c0;
+  box-sizing:border-box!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  background:var(--qs-capsule)!important;border-radius:999px!important;padding:3px!important;
+  box-shadow:inset 0 1px 1px #ffffffd6,inset 0 -1px 1px #ffffff93,0 6px 12px #503a2626!important;
+  margin:0 3px clamp(13px,2.6dvh,25px)!important;
+ }
+ .sv-quick-studio[data-theme=dark] .sv-quick-studio-body>nav{
+  --qs-capsule:linear-gradient(180deg,#214049,#17323a);--qs-divider:#527078;
+  box-shadow:inset 0 1px 1px #ffffff20,0 5px 12px #0004!important;
  }
  .sv-quick-studio-body>nav button{
-  position:relative!important;border-radius:23px!important;font-weight:530!important;font-size:clamp(15px,4.4vw,20px)!important;min-height:44px!important;
+  position:relative!important;min-width:0!important;border-radius:999px!important;
+  font-weight:420!important;letter-spacing:-.02em!important;font-size:clamp(12px,3.8vw,16px)!important;
+  min-height:38px!important;white-space:nowrap!important;padding:0 2px!important;
  }
  .sv-quick-studio-body>nav button[aria-pressed=true]{
   --qs-ink:#fff;
-  background:linear-gradient(168deg,#159e72,#087454 52%,#034b35 96%)!important;
-  box-shadow:inset 0 1px 1px #c7ffec8c,inset 0 -1px 1px #55e0b092,0 2px 6px #002d201f!important;
+  color:#fff!important;
+  background:linear-gradient(180deg,#159e78 0%,#087e61 23%,#00513d 72%,#0b9970 100%)!important;
+  box-shadow:inset 0 1px 1px #b8ffdfaa,inset 0 -1px 1px #61e9b4a0,0 2px 6px #002d202d!important;
  }
  .sv-quick-studio-body>nav button::after{display:none!important}
  .sv-quick-studio-body>nav button[aria-pressed=false]+button[aria-pressed=false]::before{
-  content:"";position:absolute;left:0;top:24%;height:52%;width:1px;background:var(--qs-line);
+  content:"";position:absolute;left:0;top:24%;height:52%;width:1px;background:var(--qs-divider);
  }
  .sv-quick-studio-sliders label{
   grid-template-columns:1fr auto!important;gap:0!important;align-items:center!important;

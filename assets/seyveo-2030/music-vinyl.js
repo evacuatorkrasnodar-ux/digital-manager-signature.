@@ -299,8 +299,13 @@
   const wave=panel.querySelector('.sv-quick-studio-wave'),modes=panel.querySelector('nav');
   if(!wave||!modes)return;
   panel.dataset.silk='true';
+  const modeNames={headphones:'Headphones',car:'Car',hifi:'Hi-Fi'};
+  for(const button of modes.querySelectorAll('[data-studio-env]')){
+   const title=modeNames[button.dataset.studioEnv];
+   if(title)button.textContent=title;
+  }
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261222-materials-v1';
+  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261222-studio-capsule-v1';
   root.append(link);
   wave.setAttribute('viewBox','0 0 480 255');
   wave.setAttribute('preserveAspectRatio','xMidYMid meet');
