@@ -1,0 +1,88 @@
+/* Sound quick settings share the active player palette. Only this sheet changes. */
+@layer svSurfaces {
+ html:root body #svSmartMusicSheet[data-music-sheet=sound]{
+  --sq-bg:#f8fbf9;--sq-ink:#103732;--sq-muted:#4f6c67;--sq-rule:#10373222;--sq-accent:#216d68;
+  background:var(--sq-bg)!important;color:var(--sq-ink)!important;border:1px solid var(--sq-rule)!important;border-radius:22px!important;
+  padding:4px 14px 12px!important;width:min(380px,calc(100% - 28px))!important;max-width:380px!important;height:auto!important;max-height:calc(100dvh - 40px)!important;
+  inset:auto 0 max(14px,env(safe-area-inset-bottom,0px)) 0!important;box-shadow:0 12px 30px #001c1833!important;margin:0 auto!important;
+ }
+ html:root:is(.sv-music-player-open,[data-theme=dark],.s30-home[data-s30-scene=song][data-s30-ocean]) body #svSmartMusicSheet[data-music-sheet=sound]{
+  --sq-bg:#103735;--sq-ink:#fffefa;--sq-muted:#bedbd3;--sq-rule:#cbe9df29;--sq-accent:#83e5c4;color-scheme:dark;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound]>header{
+  display:grid!important;grid-template-columns:1fr 44px 44px!important;align-items:center!important;gap:0!important;min-height:44px!important;padding:0 2px!important;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] :is(#svSmartMusicTitle,#svSmartMusicClose,#svSoundQuickInfo){
+  color:var(--sq-ink)!important;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSmartMusicTitle{font-size:16px!important;font-weight:650!important}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickInfo{
+  display:grid!important;place-items:center;width:44px;height:44px;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickInfo svg{width:20px;height:20px}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSmartMusicBody{
+  display:flex!important;flex-direction:column!important;gap:0!important;overflow:auto!important;max-height:calc(100dvh - 108px)!important;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSmartMusicBody>:is(.sv-adaptive-mark,.sv-adaptive-tagline,.sv-adaptive-status,.sv-smart-music-message,#svAdaptiveModes,[data-sv-legacy-diagnostic]){
+  display:none!important;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch{
+  display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px!important;padding:8px 4px!important;
+  background:none!important;border:0!important;box-shadow:none!important;text-align:left;color:var(--sq-ink)!important;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch>span{display:flex;flex-direction:column;gap:3px}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch strong{font-size:16px!important;font-weight:600!important;color:var(--sq-ink)!important}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch small{font-size:12px!important;font-weight:400!important;color:var(--sq-muted)!important}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch>i{
+  display:block;position:relative;flex:0 0 40px;width:40px;height:24px;box-sizing:border-box;border-radius:999px;
+  background:linear-gradient(180deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%);border:1px solid rgba(119,130,140,.38);
+  box-shadow:inset 0 1px 2px rgba(19,71,67,.29),inset 0 -1px 1px rgba(255,255,255,.76),0 1px 1px rgba(40,52,62,.09);
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch[aria-checked=true]>i{
+  background:linear-gradient(180deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(90deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%);border-color:#829e98;
+  box-shadow:inset 0 1px 2px rgba(19,71,67,.35),inset 0 -1px 1px rgba(33,109,104,.20);
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch>i::after{
+  content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;
+  background:url("../seyveo-chrome-slider-thumb.webp") center/100% 100% no-repeat;border:1px solid #969da5;
+  box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 1px 2px rgba(20,37,49,.35),0 2px 3px rgba(32,43,53,.16);transition:transform .18s ease;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch[aria-checked=true]>i::after{transform:translateX(16px)}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch:disabled{opacity:.55!important}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] :is(#svSoundQuickSwitch,#svSoundQuickInfo):focus-visible{outline:2px solid var(--sq-accent)!important;outline-offset:-2px;border-radius:8px}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickState{
+  color:var(--sq-muted)!important;font-size:12px!important;text-align:left;margin:0!important;padding:4px 4px 12px!important;border-bottom:1px solid var(--sq-rule);line-height:1.45;overflow-wrap:anywhere;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svAdaptiveSourceQuality{
+  display:flex!important;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;text-align:left!important;padding:12px 4px!important;border:0!important;border-bottom:1px solid var(--sq-rule)!important;margin:0!important;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svAdaptiveSourceQuality strong{color:var(--sq-ink)!important;font-size:15px!important;font-weight:600!important;margin:0!important}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svAdaptiveSourceQuality small{color:var(--sq-muted)!important;font-size:12px!important;margin:0!important}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svAdaptiveSourceQuality small:last-child{display:none!important}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] .sv-sound-lab-link:not([data-sv-legacy-diagnostic]){
+  display:grid!important;grid-template-columns:22px 1fr 18px;align-items:center;gap:10px!important;min-height:50px!important;padding:8px 4px!important;
+  font-size:15px!important;font-weight:500!important;color:var(--sq-ink)!important;background:none!important;border:0!important;box-shadow:none!important;
+ }
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] .sv-sound-lab-link svg{color:var(--sq-muted)!important;width:20px;height:20px}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickInfoPanel:not([hidden]){border-top:1px solid var(--sq-rule);padding:10px 4px 0}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickInfoPanel p{color:var(--sq-muted)!important;font-size:12px!important;line-height:1.45;margin:0 0 8px}
+ html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickInfoPanel[hidden]{display:none!important}
+ @media(prefers-reduced-motion:reduce){html:root body #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch>i::after{transition:none!important}}
+ /* Original passive report, opened from the Studio, not from the player menu. */
+ html:root body #svStudioPlaybackDiagnostics{
+  --text:#103732;--secondary:#4f6c67;--sv-lab-face:#e7efed;--sv-lab-line:#c6d9d4;
+  position:fixed;inset:auto 0 14px;margin:0 auto;width:min(450px,calc(100% - 28px));max-width:450px;max-height:80dvh;
+  background:#f8fbf9;color:var(--text);border:1px solid var(--sv-lab-line);border-radius:22px;padding:8px 14px 12px;box-sizing:border-box;
+ }
+ html:root[data-theme=dark] body #svStudioPlaybackDiagnostics{--text:#fffefa;--secondary:#bedbd3;--sv-lab-face:#103735;--sv-lab-line:#cbe9df29;background:#032426;color:var(--text)}
+ html:root body #svStudioPlaybackDiagnostics:not([open]){display:none!important}
+ html:root body #svStudioPlaybackDiagnostics[open]{display:flex;flex-direction:column}
+ html:root body #svStudioPlaybackDiagnostics::backdrop{background:#001c1855}
+ html:root body #svStudioPlaybackDiagnostics>header{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+ html:root body #svStudioPlaybackDiagnostics>header>button{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--text);box-shadow:none}
+ html:root body #svStudioPlaybackDiagnostics>header>button svg{width:20px;height:20px}
+ html:root body #svStudioPlaybackDiagnostics>.sv-studio-diagnostic-body{overflow:auto;min-height:0;overscroll-behavior:contain}
+ html:root body #svStudioPlaybackDiagnostics #seyveoSoundLab dl{background:var(--sv-lab-face)!important;border-color:var(--sv-lab-line)!important;box-shadow:none!important}
+ html:root body #svStudioPlaybackDiagnostics #seyveoSoundLab dt{color:var(--text)!important}
+ html:root body #svStudioPlaybackDiagnostics #seyveoSoundLab :is(dd,.sv-lab-intro,.sv-lab-group h3){color:var(--secondary)!important}
+}

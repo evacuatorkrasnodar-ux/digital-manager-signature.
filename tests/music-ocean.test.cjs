@@ -249,3 +249,16 @@ test('karaoke menu switches use the current Profile Lab material and checked geo
  assert.match(css,/button\[data-sv-awake-active=true\]::before\s*\{\s*transform:translate\(16px,-50%\)/);
  assert.match(css,/#svSmartShare:not\(\[hidden\]\) \{display:none!important/);
 });
+test('sound quick sheet uses one switch through existing music-mode buttons, with studio diagnostics kept separate',()=>{
+ const js=read('assets/seyveo-2030/music-sound-quick.js'),css=read('assets/seyveo-2030/music-sound-quick.css');
+ assert.match(js,/s\.musicPure\?\?s\.pure/);
+ assert.match(js,/get\('svModePure'\):get\('svModeAdaptive'\)\)\?\.click/);
+ assert.match(js,/setAttribute\('role','switch'\)/);
+ assert.match(js,/if\(label.textContent==='Pure Sound'\)label.textContent='Без коррекции'/);
+ assert.match(js,/seyveo:studio-ready/);
+ assert.match(js,/engine\.mountInPlayer\(reportHost\)/);
+ assert.match(js,/report\.addEventListener\('close',\(\)=>engine\.restore/);
+ assert.match(css,/#svSmartMusicBody>:is\([^}]*#svAdaptiveModes[^}]*\)\{\s*display:none!important/);
+ assert.match(css,/--sq-bg:#103735/);
+ assert.match(page,/music-sound-quick\.js\?v=20261222-sound-quick-v1/);
+});
