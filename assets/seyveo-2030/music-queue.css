@@ -231,6 +231,30 @@
  #sayviMusicCollection[data-vq=page] .vq-transport svg path{fill:#fff!important;stroke:none!important}
  #sayviMusicCollection[data-vq=page] .vq-transport:active .vq-transport-disc{transform:scale(.94)}
  #sayviMusicCollection[data-vq=page] .vq-transport:focus-visible{outline:2px solid var(--vin-jade)!important;outline-offset:1px!important}
+ /* Native swipe reveal must reserve its own trailing space, even with layered queue widths. */
+ #sayviMusicCollection[data-vq=page] .sv-collection-list .sv-queue-slide{overflow:hidden!important}
+ #sayviMusicCollection[data-vq=page] .sv-collection-list .sv-queue-slide>.sv-music-track-row{
+  width:calc(100% + var(--sv-queue-offset,0px))!important;
+  max-width:calc(100% + var(--sv-queue-offset,0px))!important;
+  transform:none!important;
+  transition:width .23s cubic-bezier(.22,.7,.25,1),max-width .23s cubic-bezier(.22,.7,.25,1)!important;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-collection-list .sv-queue-slide.sv-queue-sliding>.sv-music-track-row{transition:none!important}
+ #sayviMusicCollection[data-vq=page] .sv-queue-slide:not(.sv-queue-open):not(.sv-queue-sliding)>.sv-queue-swipe-delete,
+ #sayviMusicCollection[data-vq=page] .sv-queue-slide>.sv-queue-swipe-delete[hidden]{display:none!important;pointer-events:none!important}
+ #sayviMusicCollection[data-vq=page] .sv-queue-slide:is(.sv-queue-open,.sv-queue-sliding)>.sv-queue-swipe-delete:not([hidden]){
+  position:absolute!important;inset:50% -50px auto auto!important;transform:translate(var(--sv-queue-offset,0px),-50%)!important;
+  display:grid!important;place-items:center!important;pointer-events:auto!important;
+  width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;min-height:44px!important;max-height:44px!important;
+  border:0!important;border-radius:12px!important;background:#b84b5018!important;color:#b7454c!important;box-shadow:none!important;
+  z-index:1!important;transition:transform .23s cubic-bezier(.22,.7,.25,1)!important;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-slide.sv-queue-sliding>.sv-queue-swipe-delete{transition:none!important}
+ #sayviMusicCollection[data-vq=page] .sv-queue-swipe-delete svg{width:20px!important;height:20px!important;stroke:currentColor!important;fill:none!important}
+ #sayviMusicCollection[data-vq=page] .sv-queue-slide:is(.sv-queue-open,.sv-queue-sliding) .sv-queue-handle{visibility:hidden!important}
+ @media(prefers-reduced-motion:reduce){
+  #sayviMusicCollection[data-vq=page] .sv-queue-slide>:is(.sv-music-track-row,.sv-queue-swipe-delete){transition:none!important}
+ }
  #sayviMusicCollection[data-vq=page] .vq-seek{
   font-weight:420;gap:10px;
  }
