@@ -1,0 +1,147 @@
+/* SEYVEO podcast catalogue. The independent full player and RSS engine
+   remain untouched; the browse shell shares the Music dock. */
+@layer svSurfaces {
+ html.sv-vinyl.sv-music-browse:not(.sv-podcast-full-open):not([data-theme=dark]) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden]){
+  --vin-page:var(--sv-mint,#eaf5f2);
+ }
+ html.sv-vinyl.sv-music-browse:not(.sv-podcast-full-open){
+  --pod-glyph-relief:drop-shadow(0 -1px .28px #ffffffed) drop-shadow(0 1px .25px #003d2e90) drop-shadow(0 2px 1.35px #0b493a45);
+  --pod-title-relief:0 -1px .25px #ffffffec,0 1px .35px #173a3566,0 2px 1.8px #173a3526;
+  --pod-mini-face:linear-gradient(180deg,#fff 0%,#fafcfb 57%,#edf4f0 100%);
+  --pod-mini-edge:#c2d5cf;
+ }
+ html.sv-vinyl.sv-music-browse[data-theme=dark]:not(.sv-podcast-full-open){
+  --pod-glyph-relief:drop-shadow(0 -.8px .28px #d5fff6a0) drop-shadow(0 1px .25px #001c1bd0) drop-shadow(0 2px 1.35px #001c1b86);
+  --pod-title-relief:0 -1px .25px #ccfff24a,0 1px .35px #001c1bc0,0 2px 1.8px #001c1b80;
+  --pod-mini-face:linear-gradient(180deg,#174749 0%,#103538 58%,#082b30 100%);
+  --pod-mini-edge:#39665f;
+ }
+ html.sv-vinyl.sv-music-browse:not(.seyveo-conversation,.sv-podcast-full-open) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden]){
+  --pod-clearance:var(--vin-bottom);
+  box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+  height:100vh!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+  overflow:hidden!important;overflow:clip!important;overscroll-behavior:none!important;
+  padding-bottom:0!important;scroll-behavior:auto!important;
+ }
+ html.sv-vinyl.sv-music-browse.sv-podcast-mini-active:not(.sv-podcast-full-open) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden]){
+  --pod-clearance:calc(var(--vin-bottom) + 66px);
+ }
+ html.sv-vinyl.sv-music-browse:not(.sv-podcast-full-open) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]>header.sv-music-head{
+  flex:0 0 auto!important;background:transparent!important;box-shadow:none!important;border:0!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html:not(.sv-podcast-full-open) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]>header.sv-music-head::before,
+ html:not(.sv-podcast-full-open) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]>header.sv-music-head::after{content:none!important;display:none!important}
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]>header.sv-music-head>.sv-music-inner-title{text-shadow:var(--pod-title-relief)!important}
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]>header.sv-music-head>.sv-music-inner-back{filter:var(--pod-glyph-relief)!important}
+ html:not(.sv-podcast-full-open) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts] #svMusicPodcasts:not([hidden]){
+  display:block!important;flex:1 1 0!important;min-height:0!important;max-height:none!important;
+  box-sizing:border-box!important;width:min(100%,680px)!important;
+  margin:0 auto!important;padding:4px 2px calc(var(--pod-clearance) + 10px)!important;
+  overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+  scroll-padding-bottom:calc(var(--pod-clearance) + 10px)!important;
+  touch-action:pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  --pod-dock-fade:linear-gradient(to bottom,#000 0,#000 calc(100% - var(--pod-clearance) - 6px),
+   #0009 calc(100% - var(--pod-clearance) + 18px),#0003 calc(100% - 16px),transparent 100%);
+  -webkit-mask-image:var(--pod-dock-fade)!important;mask-image:var(--pod-dock-fade)!important;
+ }
+ #svMusicPodcasts::-webkit-scrollbar{display:none!important}
+ /* The legacy tab dock formerly reappeared whenever podcast audio owned
+    the mini player. Keep one shared Music dock even during playback. */
+ html.sv-vinyl.sv-music-browse.sv-podcast-mini-active body>footer.seyveo-music-dock,
+ html.sv-vinyl.sv-music-browse.sv-podcast-mini-active body>.s30-shared-player-note{display:none!important}
+ html.sv-vinyl.sv-music-browse.sv-podcast-mini-active:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-full-open) body:not(:has(#sayviMusicCollection:not([hidden]),#sayviMusicSourcesPanel:not([hidden]),dialog[open]))>#svVinylNav{
+  position:fixed!important;inset:auto 0 0!important;z-index:2100!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  padding:0 max(calc((100vw - 460px)/2),11vw,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(calc((100vw - 460px)/2),11vw,env(safe-area-inset-left))!important;
+  height:var(--vin-bottom)!important;background:var(--sv-frost-dock,var(--vin-low))!important;
+  -webkit-backdrop-filter:var(--sv-frost-filter,none)!important;backdrop-filter:var(--sv-frost-filter,none)!important;
+ }
+ html.sv-vinyl.sv-music-browse:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-full-open) body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden])):not(:has(#sayviMusicCollection:not([hidden]),#sayviMusicSourcesPanel:not([hidden]),dialog[open]))>#svVinylNav{
+  background:transparent!important;box-shadow:none!important;border:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden]))>#svVinylNav::before,
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden]))>#svVinylNav::after{content:none!important;display:none!important}
+ html.sv-vinyl.sv-podcast-full-open body>#svVinylNav{display:none!important}
+ /* Clear episode rows, retaining real publisher art and the swipe tray. */
+ #sayviMusicPage #svMusicPodcasts :is(.sv-podcast-episode-card,.sv-podcast-episode,.sv-podcast-feed,.sv-podcast-result,.sv-pod-gesture-body,.sv-podcast-row-copy,.sv-podcast-episode-title,.sv-podcast-tile){
+  background:transparent!important;box-shadow:none!important;
+ }
+ #sayviMusicPage #svMusicPodcasts :is(.sv-podcast-row-copy,.sv-podcast-episode-title,.sv-podcast-tile){border:0!important;color:var(--vin-fg)!important}
+ #sayviMusicPage #svMusicPodcasts :is(.sv-podcast-episode-card,.sv-podcast-episode,.sv-podcast-result){
+  border-bottom:1px solid var(--vin-hair)!important;
+ }
+ #sayviMusicPage #svMusicPodcasts .sv-pod-gesture.is-swiped>.sv-pod-gesture-body{background:var(--vin-panel)!important}
+ #sayviMusicPage #svMusicPodcasts .sv-podcast-heading{
+  color:var(--vin-fg)!important;font-weight:650!important;text-shadow:0 -.5px .25px #ffffff55;
+  letter-spacing:-.025em;
+ }
+ #sayviMusicPage #svMusicPodcasts :is(.sv-podcast-row-copy,.sv-podcast-tile) strong,
+ #sayviMusicPage #svMusicPodcasts .sv-podcast-episode-title{color:var(--vin-fg)!important}
+ #sayviMusicPage #svMusicPodcasts :is(.sv-podcast-row-copy,.sv-podcast-tile) small,
+ #sayviMusicPage #svMusicPodcasts .sv-podcast-muted{color:var(--vin-soft)!important}
+ #sayviMusicPage #svMusicPodcasts #svPodcastFeeds.sv-podcast-grid{
+  gap:clamp(12px,3vw,16px) clamp(9px,2.4vw,14px)!important;
+ }
+ #sayviMusicPage #svMusicPodcasts .sv-podcast-tile .sv-podcast-art{
+  border-radius:clamp(10px,2.9vw,16px)!important;
+  box-shadow:0 3px 7px #103d3027,0 1px 2px #103d301c!important;
+ }
+ #sayviMusicPage #svMusicPodcasts :is(.sv-podcast-catalogue-play,.sv-podcast-episode-play,#svPodcastManage){
+  color:var(--vin-jade)!important;
+ }
+ #sayviMusicPage #svMusicPodcasts :is(.sv-podcast-catalogue-play,.sv-podcast-episode-play,#svPodcastManage)>svg{
+  fill:url("#sv-dock-glass-ink") currentColor!important;
+  filter:var(--pod-glyph-relief)!important;
+ }
+ #sayviMusicPage #svMusicPodcasts :is(.sv-podcast-catalogue-play,.sv-podcast-episode-play)>svg>path{
+  fill:url("#sv-dock-glass-ink") currentColor!important;stroke:none!important;
+ }
+ #sayviMusicPage #svMusicPodcasts #svPodcastOptions{background:var(--vin-panel)!important;border-color:var(--vin-hair)!important}
+ #sayviMusicPage #svMusicPodcasts #svPodcastOptions button{color:var(--vin-fg)!important}
+ #sayviMusicPage #svMusicPodcasts #svPodcastOptions button.is-remove{color:var(--sv-destructive-ink,#d93238)!important}
+ /* A pearl mini player, separate from the transparent three-key dock. */
+ html.sv-vinyl.sv-music-browse:not(.sv-podcast-full-open) body #svPodcastMini:not([hidden]){
+  position:fixed!important;display:flex!important;z-index:2099!important;box-sizing:border-box!important;
+  left:50%!important;right:auto!important;top:auto!important;transform:translateX(-50%)!important;
+  bottom:calc(var(--vin-bottom) + 7px)!important;width:min(calc(100% - 28px),520px)!important;
+  max-width:none!important;margin:0!important;height:56px!important;min-height:56px!important;max-height:56px!important;
+  padding:0 7px!important;gap:3px!important;border-radius:17px!important;color:var(--vin-fg)!important;
+  background:var(--pod-mini-face)!important;border:1px solid var(--pod-mini-edge)!important;
+  box-shadow:inset 0 1px 1px #ffffffb3,0 3px 11px #123b3038!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html.sv-vinyl.sv-music-browse[data-theme=dark] body #svPodcastMini:not([hidden]){
+  box-shadow:inset 0 1px 1px #aee4d64f,0 3px 11px #001c1b95!important;
+ }
+ html.sv-vinyl.sv-music-browse body #svPodcastMini #svPodcastMiniOpen{
+  flex:1 1 0!important;min-width:0!important;width:auto!important;gap:8px;
+  color:var(--vin-fg)!important;
+ }
+ html.sv-vinyl.sv-music-browse body #svPodcastMini #svPodcastMiniAuthor{color:var(--vin-soft)!important}
+ html.sv-vinyl.sv-music-browse body #svPodcastMini #svPodcastMiniToggle{
+  flex:0 0 44px!important;width:44px!important;height:44px!important;
+  min-width:44px!important;min-height:44px!important;border-radius:50%!important;color:white!important;
+  background:linear-gradient(155deg,#31b396 0%,#0b8064 33%,#00513d 75%,#07926a 100%)!important;
+  box-shadow:inset 0 1px 1.5px #d7fff1a0,0 2px 5px #07422f40!important;
+ }
+ #svPodcastMini #svPodcastMiniToggle svg{width:24px!important;height:24px!important;fill:#fff!important;stroke:none!important}
+ #svPodcastMini #svPodcastMiniToggle svg :is(path,rect){fill:#fff!important;stroke:none!important}
+ html.sv-vinyl.sv-music-browse body #svPodcastMini #svPodcastMiniForward{color:var(--vin-jade)!important}
+ #svPodcastMini #svPodcastMiniForward svg{stroke:url("#sv-dock-glass-ink") currentColor!important;filter:var(--pod-glyph-relief)!important}
+ #svPodcastMini #svPodcastMiniForward svg text{fill:currentColor!important;stroke:none!important}
+ /* Keep the last row fully reachable while a podcast mini-player is
+    present in the other already-polished scrolling music surfaces. */
+ html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=history] #svMusicHistoryTracks,
+ html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=moods] #svMusicMoods,
+ html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=radio] #svMusicRadioStations,
+ html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=radio-favorites] #svRadioSavedSongs,
+ html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=radio-archive] #svRadioArchiveRows{
+  padding-bottom:calc(var(--vin-bottom) + 70px)!important;scroll-padding-bottom:calc(var(--vin-bottom) + 70px)!important;
+ }
+ @media(forced-colors:active){
+  #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts] #svMusicPodcasts{-webkit-mask-image:none!important;mask-image:none!important}
+  #svPodcastMini #svPodcastMiniToggle{background:Highlight!important;color:HighlightText!important}
+ }
+}

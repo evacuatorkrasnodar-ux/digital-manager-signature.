@@ -453,3 +453,14 @@ test('all ten mood collections use approved art and a transparent scroll canvas 
  assert.match(library,/function availableMoodCollections\(library,lists\)/);
  assert.match(css,/var\(--mood-art\) var\(--mood-art-pos\)\/var\(--mood-art-size\)/);
 });
+
+test('podcast browsing keeps one Music dock even while its own mini-player owns playback',()=>{
+ const css=read('assets/seyveo-2030/podcasts-design.css'),pod=read('assets/seyveo-podcasts-v14.js');
+ assert.match(index,/podcasts-design\.css\?v=20261223-podcast-v1/);
+ assert.match(css,/sv-podcast-mini-active body>footer\.seyveo-music-dock,[^{}]*\{[^}]*display:none!important/s);
+ assert.match(css,/sv-podcast-mini-active:not\([^)]*\)[^{}]*#svVinylNav\{[^}]*display:flex!important/s);
+ assert.match(css,/sv-pod-gesture-body[^{}]*\{[^}]*background:transparent!important/s);
+ assert.match(css,/#svPodcastMiniToggle\{[^}]*background:linear-gradient/s);
+ assert.match(pod,/get\('svPodcastMiniForward'\)\.addEventListener\('click',\(\)=>jump\(30\)\)/);
+ assert.match(pod,/const showMini=!!\(current&&podcastOwnsAudio&&browse&&!full\)/);
+});

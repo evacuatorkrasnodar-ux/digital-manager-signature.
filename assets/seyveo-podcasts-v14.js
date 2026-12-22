@@ -481,9 +481,9 @@ function syncPodcastView(){
 function openFull(){
  if(!current||!podcastOwnsAudio)return;
  if(page.dataset.musicView!=='podcasts')window.SEYVEO_MUSIC_DOCK?.show?.('podcasts');
- openSearch(false);resetTools();fullOpen=true;syncPodcastView();page.scrollTop=0;renderHighlights();
+ openSearch(false);resetTools();fullOpen=true;syncPodcastView();panel.scrollTop=0;page.scrollTop=0;renderHighlights();
 }
-function closeFull(){closePopups();fullOpen=false;syncPodcastView();renderHighlights();page.scrollTop=0;if(!mini.hidden)get('svPodcastMiniOpen').focus({preventScroll:true})}
+function closeFull(){closePopups();fullOpen=false;syncPodcastView();renderHighlights();panel.scrollTop=0;page.scrollTop=0;if(!mini.hidden)get('svPodcastMiniOpen').focus({preventScroll:true})}
 const collapseHandle=get('svPodcastCollapse');let collapseGesture=null,ignoreCollapseClick=0;
 collapseHandle.addEventListener('click',()=>{if(Date.now()>ignoreCollapseClick)closeFull()});
 function finishCollapseGesture(x,y){if(!collapseGesture)return;const dx=x-collapseGesture.x,dy=y-collapseGesture.y;collapseGesture=null;if(dy>48&&dy>Math.abs(dx)*1.3){ignoreCollapseClick=Date.now()+450;closeFull()}}
@@ -515,10 +515,10 @@ episodes.replaceChildren();const feed=state.feeds.find(f=>f.id===selected);if(!f
 const header=el('div','sv-podcast-detail-title');header.append(artwork(feed),copyOf(feed.title,feed.author||feed.items.length+' выпусков'));episodes.append(header);
 for(const ep of feed.items){
 if(state.hiddenEpisodes[ep.id])continue;
-const row=el('div','sv-podcast-episode'),copy=button(ep.title,()=>{play(feed,ep);document.getElementById('sayviMusicPage').scrollTop=0});copy.className='sv-podcast-episode-title';
+const row=el('div','sv-podcast-episode'),copy=button(ep.title,()=>{play(feed,ep);panel.scrollTop=0;page.scrollTop=0});copy.className='sv-podcast-episode-title';
 const pos=state.progress[ep.id],date=Date.parse(ep.date),meta=el('small','',[(Number.isFinite(date)?new Date(date).toLocaleDateString('ru-RU'):''),pos?.finished?'Прослушано':pos?.position>0?'Продолжить · '+duration(pos.position):''].filter(Boolean).join(' · '));
 const heart=button('',()=>{if(state.favorites[ep.id])delete state.favorites[ep.id];else state.favorites[ep.id]=true;persist();renderEpisodes();renderHighlights()});heart.className='sv-podcast-heart';heart.innerHTML=heartIcon;heart.querySelector('svg').setAttribute('fill',state.favorites[ep.id]?'currentColor':'none');heart.setAttribute('aria-label',state.favorites[ep.id]?'Убрать из избранного':'В избранное');heart.setAttribute('aria-pressed',String(!!state.favorites[ep.id]));
-const body=el('div','sv-podcast-episode-copy');body.append(copy,meta);const p=action('',()=>{play(feed,ep);document.getElementById('sayviMusicPage').scrollTop=0});p.classList.add('sv-podcast-episode-play');p.setAttribute('aria-label','Слушать '+ep.title);p.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg>';row.append(body,p,heart);attachCatalogueGesture(row,()=>episodeActions(feed,ep,'episodes'),()=>hideEpisode(ep.id,'episodes'));episodes.append(row);
+const body=el('div','sv-podcast-episode-copy');body.append(copy,meta);const p=action('',()=>{play(feed,ep);panel.scrollTop=0;page.scrollTop=0});p.classList.add('sv-podcast-episode-play');p.setAttribute('aria-label','Слушать '+ep.title);p.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg>';row.append(body,p,heart);attachCatalogueGesture(row,()=>episodeActions(feed,ep,'episodes'),()=>hideEpisode(ep.id,'episodes'));episodes.append(row);
 }
 }
 
@@ -526,17 +526,17 @@ const searchOpen=get('svPodcastSearchOpen'),searchForm=get('svPodcastSearchBar')
 let searchSerial=0,manageOpen=false,bulkScope='',bulkKeys=new Set(),openSwipe=null;
 const options=get('svPodcastOptions'),editSubscriptions=get('svPodcastEditSubscriptions');
 function closeOptions(){options.hidden=true;manage.setAttribute('aria-expanded','false')}
-function closeManual(){const wasOpen=!manual.hidden;manual.hidden=true;panel.classList.remove('sv-podcast-manual-active');input.blur();if(wasOpen){const label=document.querySelector('#sayviMusicPage [data-title-view="podcasts"]');if(label)label.textContent='Подкасты';if(!panel.hidden)document.getElementById('sayviMusicPage').scrollTop=0}}
+function closeManual(){const wasOpen=!manual.hidden;manual.hidden=true;panel.classList.remove('sv-podcast-manual-active');input.blur();if(wasOpen){const label=document.querySelector('#sayviMusicPage [data-title-view="podcasts"]');if(label)label.textContent='Подкасты';if(!panel.hidden){panel.scrollTop=0;page.scrollTop=0}}}
 function resetTools(){closeCatalogueContext();bulkScope='';bulkKeys.clear();closeOptions();closeManual();manageOpen=false;manage.setAttribute('aria-label','Управление подписками')}
 function openSearch(value=true){
  searchForm.hidden=!value;searchOpen.setAttribute('aria-expanded',String(value));
- if(value){selected=null;resetTools();render();searchInput.focus()}else{searchSerial++;results.hidden=true;results.replaceChildren();searchInput.value='';panel.classList.remove('sv-podcast-search-active');if(!panel.hidden)document.getElementById('sayviMusicPage').scrollTop=0}
+ if(value){selected=null;resetTools();render();searchInput.focus()}else{searchSerial++;results.hidden=true;results.replaceChildren();searchInput.value='';panel.classList.remove('sv-podcast-search-active');if(!panel.hidden){panel.scrollTop=0;page.scrollTop=0}}
 }
 searchOpen.addEventListener('click',()=>openSearch(searchForm.hidden));
-const back=document.querySelector('#sayviMusicPage .sv-music-inner-back');back?.addEventListener('click',e=>{if(panel.hidden)return;if(bulkScope){e.preventDefault();e.stopImmediatePropagation();endPodcastBulk();return}if(!searchForm.hidden||selected||!manual.hidden){e.preventDefault();e.stopImmediatePropagation();if(!searchForm.hidden)openSearch(false);selected=null;resetTools();render();document.getElementById('sayviMusicPage').scrollTop=0}},true);
+const back=document.querySelector('#sayviMusicPage .sv-music-inner-back');back?.addEventListener('click',e=>{if(panel.hidden)return;if(bulkScope){e.preventDefault();e.stopImmediatePropagation();endPodcastBulk();return}if(!searchForm.hidden||selected||!manual.hidden){e.preventDefault();e.stopImmediatePropagation();if(!searchForm.hidden)openSearch(false);selected=null;resetTools();render();panel.scrollTop=0;page.scrollTop=0}},true);
 manage.addEventListener('click',()=>{if(bulkScope){endPodcastBulk();return}if(manageOpen){manageOpen=false;manage.setAttribute('aria-label','Управление подписками');render();return}if(!options.hidden){closeOptions();return}editSubscriptions.hidden=!state.feeds.length;options.hidden=false;manage.setAttribute('aria-expanded','true')});
 editSubscriptions.addEventListener('click',()=>{closeOptions();closeManual();beginPodcastBulk('feeds')});
-get('svPodcastAddLink').addEventListener('click',()=>{closeOptions();selected=null;manageOpen=false;render();manual.hidden=false;panel.classList.add('sv-podcast-manual-active');say('');const label=document.querySelector('#sayviMusicPage [data-title-view="podcasts"]');if(label)label.textContent='Добавить подкаст';document.getElementById('sayviMusicPage').scrollTop=0;input.focus()});
+get('svPodcastAddLink').addEventListener('click',()=>{closeOptions();selected=null;manageOpen=false;render();manual.hidden=false;panel.classList.add('sv-podcast-manual-active');say('');const label=document.querySelector('#sayviMusicPage [data-title-view="podcasts"]');if(label)label.textContent='Добавить подкаст';panel.scrollTop=0;page.scrollTop=0;input.focus()});
 get('svPodcastCloseManual').addEventListener('click',()=>{closeManual();say('')});
 get('svPodcastAddFile').addEventListener('click',()=>{closeOptions();file.click()});
 document.addEventListener('click',e=>{if(!options.hidden&&!options.contains(e.target)&&!manage.contains(e.target))closeOptions()});
@@ -586,7 +586,7 @@ function episodeActions(feed,ep,scope){return [menuRow('Поделиться в�
 const historyOption=menuRow('История прослушивания',checkGlyph,()=>beginPodcastBulk('history'));options.append(historyOption);
 const restoreOption=menuRow('Показать скрытые выпуски',queueButton.innerHTML,()=>{state.hiddenEpisodes={};state.resumeHidden={};persist();render()});options.append(restoreOption);
 function episodeCard(feed,ep,sub,scope='episodes'){
- const go=()=>{play(feed,ep);render();document.getElementById('sayviMusicPage').scrollTop=0};const row=el('div','sv-podcast-episode-card');const p=action('',go);p.classList.add('sv-podcast-catalogue-play');p.style.setProperty('color','#216D68','important');p.style.setProperty('-webkit-text-fill-color','#216D68','important');p.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 5.5v13L19 12z" fill="#216D68" style="fill:#216D68!important;stroke:none!important"/></svg>';p.setAttribute('aria-label','Слушать '+ep.title);row.append(artwork(feed),copyOf(ep.title,sub||feed.title,go),p);attachCatalogueGesture(row,()=>episodeActions(feed,ep,scope),()=>hideEpisode(ep.id,scope));return row
+ const go=()=>{play(feed,ep);render();panel.scrollTop=0;page.scrollTop=0};const row=el('div','sv-podcast-episode-card');const p=action('',go);p.classList.add('sv-podcast-catalogue-play');p.style.setProperty('color','#216D68','important');p.style.setProperty('-webkit-text-fill-color','#216D68','important');p.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 5.5v13L19 12z" fill="currentColor"/></svg>';p.setAttribute('aria-label','Слушать '+ep.title);row.append(artwork(feed),copyOf(ep.title,sub||feed.title,go),p);attachCatalogueGesture(row,()=>episodeActions(feed,ep,scope),()=>hideEpisode(ep.id,scope));return row
 }
 function renderHighlights(){
  const resume=get('svPodcastResume'),news=get('svPodcastNew'),recs=get('svPodcastForYou');resume.replaceChildren();news.replaceChildren();recs.replaceChildren();
@@ -608,7 +608,7 @@ function render(){
  get('svPodcastTopics').hidden=!!state.feeds.length;restoreOption.hidden=!Object.keys(state.hiddenEpisodes).length&&!Object.keys(state.resumeHidden).length;
  if(bulkScope){list.classList.remove('sv-podcast-grid');if(bulkScope==='feeds')renderBulk(list);renderHighlights();renderEpisodes();return}
  for(const feed of state.feeds){
-  const go=()=>{selected=feed.id;resetTools();render();document.getElementById('sayviMusicPage').scrollTop=0};
+  const go=()=>{selected=feed.id;resetTools();render();panel.scrollTop=0;page.scrollTop=0};
   const row=el('div','sv-podcast-feed'),title=copyOf(feed.title,feed.author||feed.items.length+' выпусков',go);title.setAttribute('aria-pressed',String(feed.id===selected));if(manageOpen)row.append(artwork(feed),title);else{const tile=button('',go);tile.className='sv-podcast-tile';tile.append(artwork(feed),title.querySelector('strong'),title.querySelector('small'));row.append(tile);attachCatalogueGesture(row,()=>[menuRow('Поделиться подкастом',shareIcon,()=>shareCatalogue(feed)),menuRow('Выбрать',checkGlyph,()=>beginPodcastBulk('feeds',feed.id)),menuRow('Удалить подписку',trashGlyph,()=>{if(removeFeeds([feed.id]))render()},true)])}
   if(manageOpen){if(https(feed.id)){const refresh=action('↻',()=>load(feed.id,feed));refresh.setAttribute('aria-label','Обновить выпуски');row.append(refresh)}const remove=action('',()=>{if(!confirm('Убрать подписку «'+feed.title+'»?'))return;if(current?.feed===feed.id){audio.pause();current=null;fullOpen=false;podcastOwnsAudio=false;audio.removeAttribute('src');audio.load();syncPodcastView()}state.feeds=state.feeds.filter(f=>f.id!==feed.id);persist();render()});remove.classList.add('sv-podcast-trash');remove.setAttribute('aria-label','Удалить подписку «'+feed.title+'»');row.append(remove)}
   list.append(row)
@@ -642,7 +642,7 @@ async function directoryEpisodes(meta){
 let following=false;
 async function search(term){
  term=String(term||'').trim();if(!term)return;
- const token=++searchSerial;panel.classList.add('sv-podcast-search-active');document.getElementById('sayviMusicPage').scrollTop=0;searchInput.blur();results.hidden=false;results.replaceChildren(el('p','sv-podcast-muted','Ищу подкасты…'));
+ const token=++searchSerial;panel.classList.add('sv-podcast-search-active');panel.scrollTop=0;page.scrollTop=0;searchInput.blur();results.hidden=false;results.replaceChildren(el('p','sv-podcast-muted','Ищу подкасты…'));
  try{
   const country=countryFor(term);const data=await directoryRequest('search',{term,media:'podcast',entity:'podcast',limit:24,country});if(token!==searchSerial)return;
   results.replaceChildren(el('h3','sv-podcast-heading','Результаты поиска'));
@@ -692,7 +692,7 @@ async function refreshSubscriptions(){
   }
  }finally{refreshing=false}
 }
-document.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='podcasts'){render();refreshSubscriptions();restoreArtwork()}else{fullOpen=false;selected=null;openSearch(false);resetTools();if(current){savePosition(true);if(!e.detail?.view||e.detail.view==='player')audio.pause()}syncPodcastView()}});
+document.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='podcasts'){panel.scrollTop=0;render();refreshSubscriptions();restoreArtwork()}else{fullOpen=false;selected=null;openSearch(false);resetTools();if(current){savePosition(true);if(!e.detail?.view||e.detail.view==='player')audio.pause()}syncPodcastView()}});
 render();
 };
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
