@@ -12,7 +12,7 @@
  const audio=document.getElementById('sayviMusicAudio');
  const less=window.matchMedia('(prefers-reduced-motion: reduce)');
  const music=()=>window.SEYVEO_MUSIC;
- const prints=['lake','ocean','aurora','coast','peaks','moon','dunes','city','forest'];
+ const prints=["lake","ocean","sayvi-pearl","aurora","coast","sayvi-jade","peaks","moon","sayvi-porcelain","dunes","city","sayvi-original","forest","calm","sayvi-matte","energy","love","sayvi-refined","night","road","sayvi-reference","space","summer","sayvi-platinum","winter","city-winter","sayvi-velvet"];
  const index=n=>(n%prints.length+prints.length)%prints.length;
  const element=(parent,cls)=>{
   const el=document.createElement('span');
