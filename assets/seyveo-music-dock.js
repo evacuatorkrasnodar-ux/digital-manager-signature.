@@ -533,6 +533,7 @@ function init(){
   art.classList.add('sv-track-fallback');
   art.style.setProperty('--sv-track-light',light);art.style.setProperty('--sv-track-deep',deep);
   art.innerHTML=fallbackNote;
+  if(Number.isInteger(item.index)&&!item.radio){const gallery=window.SEYVEO_MUSIC_GALLERY;gallery?.apply(art,gallery.at(item.index))}
  }
  function watchCover(row,item,art,title,artist,generation){
   if(item.radio||!music()?.prepareTrackPreview)return;
@@ -905,7 +906,9 @@ function init(){
   for(const [i,item] of entries.entries()){
    renderLibraryCard(grid,item,library,generation);
    const card=grid.lastElementChild;
-   card.dataset.sleeve=['lake','coast','moon','aurora','forest','city'][i%6];
+   const gallery=window.SEYVEO_MUSIC_GALLERY;
+   card.dataset.sleeve=gallery?.at(i)||['lake','coast','moon','aurora','forest','city'][i%6];
+   const art=card.querySelector('.sv-track-fallback');if(art)gallery?.apply(art,card.dataset.sleeve);
   }
   grid.scrollLeft=offset;
  }

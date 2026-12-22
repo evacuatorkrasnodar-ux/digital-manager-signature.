@@ -27,7 +27,7 @@ class Surface {
  removeAttribute(k){this.attrs.delete(k)}
  toggleAttribute(k,on){if(on)this.setAttribute(k,'');else this.removeAttribute(k)}
 }
-function setup(){
+function setup(useGallery=false){
  const [window,document,root,button,ocean,orbit,full,thumb,page,audio,motion]=Array.from({length:11},()=>new Surface());
  const state={source:'local-file',loaded:1,trackId:'a',playing:true};
  const track={title:'a',canNavigate:true};
@@ -57,6 +57,7 @@ function setup(){
  }
  class FileReader{readAsDataURL(blob){this.result=blob.data;this.onload()}}
  class Image{set src(value){this.naturalWidth=this.naturalHeight=640;this.onload()}}
+ if(useGallery)vm.runInNewContext(read('assets/seyveo-2030/music-gallery.js'),{window});
  vm.runInNewContext(src,{window,document,location,MutationObserver,FileReader,Image,Event:class{constructor(type){this.type=type}},performance:{now:()=>now},
   setTimeout(callback,ms){timers.set(++id,{callback,at:now+ms});return id},
   clearTimeout(key){timers.delete(key)}
@@ -227,8 +228,8 @@ test('reduced motion stops the visible animation and a single loaded track keeps
 
 // Drive requestAnimationFrame explicitly. The transport emits a synchronous
 // music-state event just like switchTrack(), independent of animation time.
-function carousel(){
- const s=setup();
+function carousel(useGallery=false){
+ const s=setup(useGallery);
  const frames=new Map();
  let seq=0,now=0;
  s.window.requestAnimationFrame=fn=>{frames.set(++seq,fn);return seq};
@@ -401,4 +402,33 @@ test('a removed preview is cleared and leaving the browser does not start music'
  s.page.dataset.musicView='player';s.page.changed();
  assert.equal(s.selection(),null);assert.equal(s.state.trackId,'a');assert.equal(s.state.playing,false);
  assert.deepEqual(s.calls,[]);
+});
+
+test('the 54-cover gallery has a strict two ordinary, one Sayvi sequence including the wrap',()=>{
+ const window={};vm.runInNewContext(read('assets/seyveo-2030/music-gallery.js'),{window});
+ const {prints,at,isSayvi}=window.SEYVEO_MUSIC_GALLERY;
+ assert.equal(prints.length,54);assert.equal(new Set(prints).size,54);
+ for(let i=0;i<prints.length*2;i++)assert.equal(isSayvi(at(i)),i%3===2);
+ assert.equal(at(-1),prints.at(-1));assert.equal(at(54),prints[0]);
+ const css=read('assets/seyveo-2030/music-gallery.css');
+ for(const name of prints)assert.ok(css.includes('[data-sv-gallery="'+name+'"]'));
+ for(let i=1;i<=5;i++){
+  const file=fs.readFileSync(path.join(__dirname,'../assets/seyveo-2030/music-gallery-'+i+'.webp'));
+  assert.equal(file.toString('ascii',8,12),'WEBP');assert.ok(file.length>100000&&file.length<1500000);
+ }
+});
+test('new gallery aligns the queue, selected sleeves and actual Ocean art without starting playback',()=>{
+ const s=carousel(true),gallery=s.window.SEYVEO_MUSIC_GALLERY;
+ const order=s.player.studioQueue(),artFor=s.window.SEYVEO_MUSIC_SLEEVES.artFor;
+ assert.deepEqual(order.slice(0,6).map(artFor),Array.from(gallery.prints.slice(0,6)));
+ assert.equal(s.front().dataset.svGallery,'coast');
+ assert.equal(s.hero().dataset.svGallery,'coast');
+ s.state.playing=false;s.sync();
+ s.swipe(-85);s.frame(500);assert.equal(s.front().dataset.svGallery,'headphones');
+ s.swipe(-85);s.frame(500);assert.equal(s.front().dataset.svGallery,'lake');
+ assert.equal(s.hero().dataset.svGallery,'coast');assert.deepEqual(s.calls,[]);
+ s.playSelected();assert.equal(s.hero().dataset.svGallery,'lake');assert.equal(artFor(order[2]),'lake');
+ assert.equal(artFor(order[3]),'piano');
+ s.full.style.backgroundImage='url("data:image/png;base64,QQ==")';s.full.changed();
+ assert.equal(s.front().dataset.svGallery,undefined);assert.equal(s.front().dataset.print,'album');
 });

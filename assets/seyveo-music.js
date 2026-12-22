@@ -1828,7 +1828,7 @@ function collectionRender(){
   note.textContent='Добавьте любимую песню звёздочкой.';list.append(note);
  }
  let queueHeadShown=false,nextHeadShown=false;
- entries.forEach(({key,match})=>{
+ entries.forEach(({key,match},coverIndex)=>{
   const btn=document.createElement('button');btn.type='button';btn.className='sv-music-track-row';
   if(favoriteView)btn.classList.add('sv-music-favorites-row');
   const current=!!match&&tracks[index]===match.file;
@@ -1839,7 +1839,7 @@ function collectionRender(){
   const tile=document.createElement('span');tile.className='sv-collection-art sv-music-track-tile';tile.setAttribute('aria-hidden','true');
   const thumb=match&&(trackThumbnails.get(match.file)||(match.file.radio?match.file.artwork:null));
   if(thumb)collectionRealArt(tile,thumb);
-  else collectionFallbackArt(tile,match?.file?.radio?match.file.id:key);
+  else{collectionFallbackArt(tile,match?.file?.radio?match.file.id:key);const gallery=window.SEYVEO_MUSIC_GALLERY;if(!match?.file?.radio)gallery?.apply(tile,gallery.at(coverIndex))}
   const copy=document.createElement('span');copy.className='sv-collection-copy';
   const name=document.createElement('strong');name.className='sv-music-row-title';name.textContent=info.title||'Без названия';copy.append(name);
   if(info.artist){const artist=document.createElement('small');artist.textContent=info.artist;copy.append(artist)}

@@ -106,7 +106,8 @@
  }
  // Native thumbnails replace .sv-track-fallback asynchronously. The CSS
  // only supplies a scene while that class is present, never over a real cover.
- const landscapes=['lake','moon','coast','peaks','aurora','forest','city','dunes','ocean'];
+ const gallery=window.SEYVEO_MUSIC_GALLERY;
+ const landscapes=gallery?.prints||['lake','moon','coast','peaks','aurora','forest','city','dunes','ocean'];
  const assigned=new WeakMap();
  let next=0;
  function pictures(){
@@ -118,11 +119,11 @@
    const art=row.querySelector('.sv-collection-art');
    if(!art)continue;
    const active=row.getAttribute('aria-current')==='true';
-   let print=active&&landscapes.includes(front)?front:assigned.get(file);
+   let print=gallery?window.SEYVEO_MUSIC_SLEEVES?.artFor?.(file)||gallery.at(Number(row.dataset.queueIndex)):active&&landscapes.includes(front)?front:assigned.get(file);
    if(!print||print===previous)print=landscapes[next++%landscapes.length];
    if(print===previous)print=landscapes[next++%landscapes.length];
    if(file&&typeof file==='object')assigned.set(file,print);
-   art.dataset.vqPrint=previous=print;
+   art.dataset.vqPrint=previous=print;gallery?.apply(art,print);
   }
  }
  let searching=false,query='',watchList=null;
@@ -147,7 +148,7 @@
    const title=row.querySelector('strong')?.textContent;
    return title?title+' '+(row.querySelector('small')?.textContent||''):row.querySelector('.sv-music-library-track')?.textContent||'';
   };
-  for(const entry of rows){
+  for(const [coverIndex,entry] of rows.entries()){
    let art=entry.querySelector('.sv-collection-art');
    if(!art){
     // Connect's remote buttons already select the correct device track.
@@ -158,7 +159,8 @@
    }
    let hash=2166136261;
    for(const c of label(entry))hash=Math.imul(hash^c.charCodeAt(0),16777619);
-   art.dataset.vqPrint=landscapes[(hash>>>0)%landscapes.length];
+   const print=gallery?gallery.at(coverIndex):landscapes[(hash>>>0)%landscapes.length];
+   art.dataset.vqPrint=print;gallery?.apply(art,print);
   }
   if(head.querySelector('.vf-search'))return;
   const toggle=button('Поиск в избранном'),box=document.createElement('div');

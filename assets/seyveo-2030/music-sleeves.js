@@ -12,7 +12,8 @@
  const audio=document.getElementById('sayviMusicAudio');
  const less=window.matchMedia('(prefers-reduced-motion: reduce)');
  const music=()=>window.SEYVEO_MUSIC;
- const prints=['lake','ocean','aurora','coast','peaks','moon','dunes','city','forest'];
+ const gallery=window.SEYVEO_MUSIC_GALLERY;
+ const prints=gallery?.prints||['lake','ocean','aurora','coast','peaks','moon','dunes','city','forest'];
  const index=n=>(n%prints.length+prints.length)%prints.length;
  const element=(parent,cls)=>{
   const el=document.createElement('span');
@@ -33,7 +34,7 @@
   const view=views.get(target);
   if(!view||view.name===name&&view.art===art)return;
   const old=view.layers[view.which],next=view.layers[1-view.which];
-  next.dataset.print=name;
+  next.dataset.print=name;gallery?.apply(next,name);
   if(art)next.style.setProperty('--sleeve-image',art);
   else next.style.removeProperty('--sleeve-image');
   next.toggleAttribute('data-cut',cut||!view.name||!!view.art||!!art);
@@ -48,7 +49,7 @@
   return src&&src.length<=2450000&&/^url\("data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}"\)$/i.test(src)?src:'';
  }
  function safeSurface(node){return node&&!node.hidden?safeImage(node.style.backgroundImage):''}
- let approved='',preview='',identity='',scene=0,emptyScene=3,hasTrack=false,real='',playing=false,canSkip=false;
+ let approved='',preview='',identity='',lastFile=null,scene=0,emptyScene=3,hasTrack=false,real='',playing=false,canSkip=false;
  let local=false,selected=null,selectedScene=0,selectedMeta=null;
  let drag=null,settling=null,suppressUntil=0,travel=0;
  const browsing=()=>!document.hidden&&!page.hidden&&page.dataset.musicView==='home'&&location.hash==='#sayvi-music';
@@ -156,6 +157,7 @@
    else show(face,art?'album':prints[index(base+offset)],art,cut);
   }
   show(hero,actualName,real);
+  if(thumb?.classList.contains('sv-track-fallback')&&hasTrack)gallery?.apply(thumb,prints[scene]);
  }
  function updateVisibility(){
   const home=browsing();
@@ -169,6 +171,13 @@
  const selectionEvent=()=>document.dispatchEvent(new Event('seyveo:vinyl-selection'));
  const orderFor=(player,state)=>state.source==='radio'?[]:player?.studioQueue?.()||[];
  const resolveFile=(list,file)=>list.includes(file)?file:file?.id?list.find(f=>f.id===file.id)||null:null;
+ function artFor(file){
+  const player=music(),s=player?.state?.()||{},order=orderFor(player,s);
+  const target=resolveFile(order,file),actual=resolveFile(order,player?.rhythmFile?.());
+  const at=order.indexOf(target),current=order.indexOf(actual);
+  if(at<0)return null;
+  return prints[index(current<0?at:scene+at-current)];
+ }
  function selection(){
   if(!selected)return null;
   const player=music(),state=player?.state?.()||{};
@@ -219,8 +228,15 @@
   const id=hasTrack?s.source+':'+(s.trackId||s.stationId||track.title):'';
   if(id!==identity){
    if(matchedSelection&&id)scene=selectedScene;
-   else if(identity&&id)scene=index(scene+1);
-   identity=id;
+   else if(gallery&&id&&actual){
+    const from=order.indexOf(resolveFile(order,lastFile)),to=order.indexOf(actual);
+    if(!identity)scene=index(Math.max(0,to));
+    else if(from>=0&&to>=0&&from!==to){
+     const delta=to-from;
+     scene=index(scene+(from===order.length-1&&to===0?1:from===0&&to===order.length-1?-1:delta));
+    }else if(identity!==id)scene=index(scene+1);
+   }else if(identity&&id)scene=index(scene+1);
+   identity=id;lastFile=actual;
    readSurfaces();
    if(drag)finish();
   }
@@ -373,7 +389,7 @@
  window.addEventListener('pageshow',readArtwork);
  if(less.addEventListener)less.addEventListener('change',updateVisibility);
  else less.addListener?.(updateVisibility);
- window.SEYVEO_MUSIC_SLEEVES=Object.freeze({selection,playSelection});
+ window.SEYVEO_MUSIC_SLEEVES=Object.freeze({selection,playSelection,artFor});
  rest();readArtwork();
  button.setAttribute('data-turntable','');
  if(ocean)ocean.setAttribute('data-prints','');

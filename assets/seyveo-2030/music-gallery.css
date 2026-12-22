@@ -1,0 +1,71 @@
+/* Contact sheets are cropped into individual album art at native aspect ratio. */
+@layer svMusicVinyl {
+ [data-sv-gallery="coast"]{--sv-gallery-image:url("music-prints-coast.webp");--sv-gallery-position:0% 0%;--sv-gallery-size:200% 200%}
+ [data-sv-gallery="headphones"]{--sv-gallery-image:url("music-gallery-1.webp");--sv-gallery-position:0% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="lake"]{--sv-gallery-image:url("music-prints-pearl.webp");--sv-gallery-position:0% 0%;--sv-gallery-size:200% 200%}
+ [data-sv-gallery="piano"]{--sv-gallery-image:url("music-gallery-1.webp");--sv-gallery-position:50% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="poppy"]{--sv-gallery-image:url("music-gallery-1.webp");--sv-gallery-position:100% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="aurora"]{--sv-gallery-image:url("music-prints-pearl.webp");--sv-gallery-position:100% 0%;--sv-gallery-size:200% 200%}
+ [data-sv-gallery="sax"]{--sv-gallery-image:url("music-gallery-1.webp");--sv-gallery-position:0% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="mountain-road"]{--sv-gallery-image:url("music-gallery-1.webp");--sv-gallery-position:50% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-saturn"]{--sv-gallery-image:url("music-gallery-1.webp");--sv-gallery-position:100% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="swan"]{--sv-gallery-image:url("music-gallery-1.webp");--sv-gallery-position:0% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="turntable"]{--sv-gallery-image:url("music-gallery-1.webp");--sv-gallery-position:50% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-lotus"]{--sv-gallery-image:url("music-gallery-1.webp");--sv-gallery-position:100% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="paris"]{--sv-gallery-image:url("music-gallery-2.webp");--sv-gallery-position:0% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="fireworks"]{--sv-gallery-image:url("music-gallery-2.webp");--sv-gallery-position:50% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-snow"]{--sv-gallery-image:url("music-gallery-2.webp");--sv-gallery-position:100% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="classic-car"]{--sv-gallery-image:url("music-gallery-2.webp");--sv-gallery-position:0% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="butterfly"]{--sv-gallery-image:url("music-gallery-2.webp");--sv-gallery-position:50% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-gold"]{--sv-gallery-image:url("music-gallery-2.webp");--sv-gallery-position:100% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="arch"]{--sv-gallery-image:url("music-gallery-2.webp");--sv-gallery-position:0% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="lighthouse"]{--sv-gallery-image:url("music-gallery-2.webp");--sv-gallery-position:50% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-piano"]{--sv-gallery-image:url("music-gallery-2.webp");--sv-gallery-position:100% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="bamboo"]{--sv-gallery-image:url("music-gallery-3.webp");--sv-gallery-position:0% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="balloons"]{--sv-gallery-image:url("music-gallery-3.webp");--sv-gallery-position:50% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-tokyo"]{--sv-gallery-image:url("music-gallery-3.webp");--sv-gallery-position:100% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="alps"]{--sv-gallery-image:url("music-gallery-3.webp");--sv-gallery-position:0% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="tiger"]{--sv-gallery-image:url("music-gallery-3.webp");--sv-gallery-position:50% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-mediterranean"]{--sv-gallery-image:url("music-gallery-3.webp");--sv-gallery-position:100% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="venice"]{--sv-gallery-image:url("music-gallery-3.webp");--sv-gallery-position:0% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="jellyfish"]{--sv-gallery-image:url("music-gallery-3.webp");--sv-gallery-position:50% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-velvet"]{--sv-gallery-image:url("music-gallery-3.webp");--sv-gallery-position:100% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="lily"]{--sv-gallery-image:url("music-gallery-4.webp");--sv-gallery-position:0% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="eclipse"]{--sv-gallery-image:url("music-gallery-4.webp");--sv-gallery-position:50% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-sakura"]{--sv-gallery-image:url("music-gallery-4.webp");--sv-gallery-position:100% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="horse"]{--sv-gallery-image:url("music-gallery-4.webp");--sv-gallery-position:0% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="glass"]{--sv-gallery-image:url("music-gallery-4.webp");--sv-gallery-position:50% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-north"]{--sv-gallery-image:url("music-gallery-4.webp");--sv-gallery-position:100% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sailboat"]{--sv-gallery-image:url("music-gallery-4.webp");--sv-gallery-position:0% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="waterfall"]{--sv-gallery-image:url("music-gallery-4.webp");--sv-gallery-position:50% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-turquoise"]{--sv-gallery-image:url("music-gallery-4.webp");--sv-gallery-position:100% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="wave"]{--sv-gallery-image:url("music-gallery-5.webp");--sv-gallery-position:0% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="santorini"]{--sv-gallery-image:url("music-gallery-5.webp");--sv-gallery-position:50% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="sayvi-lavender"]{--sv-gallery-image:url("music-gallery-5.webp");--sv-gallery-position:100% 0%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="guitar"]{--sv-gallery-image:url("music-gallery-5.webp");--sv-gallery-position:0% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="speakers"]{--sv-gallery-image:url("music-gallery-5.webp");--sv-gallery-position:50% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="dunes"]{--sv-gallery-image:url("music-prints-pearl.webp");--sv-gallery-position:0% 100%;--sv-gallery-size:200% 200%}
+ [data-sv-gallery="treble"]{--sv-gallery-image:url("music-gallery-5.webp");--sv-gallery-position:100% 50%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="nebula"]{--sv-gallery-image:url("music-gallery-5.webp");--sv-gallery-position:0% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="forest"]{--sv-gallery-image:url("music-prints-pearl.webp");--sv-gallery-position:100% 100%;--sv-gallery-size:200% 200%}
+ [data-sv-gallery="bridge"]{--sv-gallery-image:url("music-gallery-5.webp");--sv-gallery-position:50% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="microphone"]{--sv-gallery-image:url("music-gallery-5.webp");--sv-gallery-position:100% 100%;--sv-gallery-size:300% 300%}
+ [data-sv-gallery="city"]{--sv-gallery-image:url("music-prints-coast.webp");--sv-gallery-position:100% 100%;--sv-gallery-size:200% 200%}
+ [data-sv-gallery="peaks"]{--sv-gallery-image:url("music-prints-coast.webp");--sv-gallery-position:100% 0%;--sv-gallery-size:200% 200%}
+ [data-sv-gallery="moon"]{--sv-gallery-image:url("music-prints-coast.webp");--sv-gallery-position:0% 100%;--sv-gallery-size:200% 200%}
+ [data-sv-gallery="ocean"]{--sv-gallery-image:url("player-ocean.webp");--sv-gallery-position:center;--sv-gallery-size:cover}
+ :is(#svVinyl,#orbCluster) .vin-print[data-sv-gallery]{
+  background-image:var(--sv-gallery-image);background-position:var(--sv-gallery-position);background-size:var(--sv-gallery-size);background-repeat:no-repeat;
+ }
+ /* Real covers remove sv-track-fallback, so native embedded art always wins. */
+ #sayviMusicPage .sv-track-fallback[data-sv-gallery],
+ #sayviMusicCollection[data-vq] .sv-collection-art.sv-track-fallback[data-sv-gallery],
+ #sayviMusicCollection[data-vq=page] .sv-collection-list .sv-collection-art.sv-track-fallback[data-sv-gallery]:not([data-vq-print=ocean]),
+ #sayviMusicCollection[data-vq=favorites] .sv-collection-art.sv-track-fallback[data-sv-gallery]:not([data-vq-print=ocean]),
+ #sayviMusicCollection[data-vq] .sv-queue-current-row .sv-track-fallback[data-sv-gallery],
+ #svLibraryAddedGrid [data-sleeve] .sv-track-fallback[data-sv-gallery],
+ #sayviMusicMiniArtwork.sv-track-fallback[data-sv-gallery]{
+  background-image:var(--sv-gallery-image)!important;background-position:var(--sv-gallery-position)!important;background-size:var(--sv-gallery-size)!important;background-repeat:no-repeat!important;
+ }
+ .sv-track-fallback[data-sv-gallery]>svg{display:none!important}
+}
