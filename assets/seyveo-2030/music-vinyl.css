@@ -141,8 +141,8 @@
   display:grid;align-items:center;grid-template-columns:44px minmax(0,1fr) max-content;
   gap:clamp(9px,3vw,16px);min-width:0;margin:9px 4px 8px;padding:5px 13px 5px 10px;
   border:1px solid #fff6;border-radius:22px / 21px;
-  background:linear-gradient(164deg,#f9f6f3f5,#eee8e2ed 54%,#fbf8f5f7);
-  box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 1px #fff3,0 5px 12px #503a261b,0 1px 2px #503a260a;
+  background:linear-gradient(164deg,#fdfcfbf8,#f3f3f0f3 54%,#fffefdf8);
+  box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 1px #fff3,0 5px 12px #29443d1b,0 1px 2px #29443d0a;
  }
  html.sv-vinyl[data-theme=dark] #svVinyl .vin-strip{
   background:linear-gradient(164deg,#213c46,#112932 57%,#1d3641);
