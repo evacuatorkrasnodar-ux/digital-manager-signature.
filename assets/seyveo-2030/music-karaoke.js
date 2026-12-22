@@ -6,7 +6,22 @@
  const get=id=>d.getElementById(id);
  const audio=get('sayviMusicAudio'),header=page.querySelector('.sv-music-head'),track=page.querySelector('.sv-music-track-bar');
  const more=get('svNowMore'),menu=get('svNowMenu'),lyricTools=get('svInlineKaraokeTools');
- const title=d.createElement('span');title.id='svKaraokeHeaderTitle';title.textContent='СЭЙВИ НА СВЯЗИ';
+ const title=d.createElement('span');title.id='svKaraokeHeaderTitle';title.textContent='КАРАОКЕ';
+ // Keep the lyric engine's status intact, but show draft quality only in settings.
+ const lyricLabel=get('svInlineKaraokeLabel'),quality=d.createElement('p');
+ quality.id='svKaraokeTextQuality';quality.textContent='Черновой текст. Возможны ошибки.';quality.hidden=true;
+ get('svInlineKaraokeSettings')?.insertBefore(quality,get('svInlineKaraokeOptions'));
+ let draft=false;
+ const readQuality=value=>{
+  if(value==='ТЕКСТ · ЧЕРНОВИК')draft=true;
+  else if(value==='ТЕКСТ ПЕСНИ')draft=false;
+ };
+ if(lyricLabel)new MutationObserver(records=>{
+  // A timed gap may follow render in the same frame; keep the draft flag.
+  for(const record of records)for(const node of record.removedNodes)readQuality(node.textContent);
+  readQuality(lyricLabel.textContent);
+  quality.hidden=!draft;
+ }).observe(lyricLabel,{childList:true});
  const menuRows=d.createElement('div');menuRows.id='svKaraokeMenuRows';
  const menuAction=(label,path,action)=>{
   const button=d.createElement('button');button.type='button';button.className='sv-now-menu-row';

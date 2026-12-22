@@ -271,3 +271,9 @@
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svSmartShare:not([hidden]) {display:flex!important;}
  html:root.sv-music-player-open:has(#sayviMusicPage.sv-karaoke-active) body dialog#svSharedAudioOutput .sv-route-row {border-color:#cbe9df29!important}
 }
+
+@layer svSurfaces {
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svInlineKaraoke > .sv-inline-karaoke-head {display:none!important;}
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svKaraokeTextQuality:not([hidden]) {color:var(--karaoke-muted)!important;font-size:12px;line-height:1.4;margin:0 12px 8px;padding:0 0 8px;border-bottom:1px solid #cae8dc29;}
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svKaraokeTextQuality[hidden] {display:none!important;}
+}

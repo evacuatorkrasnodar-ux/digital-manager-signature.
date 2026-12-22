@@ -219,7 +219,7 @@ test('karaoke reuses the native seek and cached Ocean waveform, then restores th
  assert.match(css,/#svKaraokeWave\[data-wave-ready=true\] > svg:nth-child\(2\)[^{]*\{[^}]*clip-path:inset\(0 calc\(100% - var\(--karaoke-progress,0%\)\)/);
  assert.match(css,/#sayviMusicMinimize > \.sv-player-close-handle\{\s*display:none!important/);
  assert.match(css,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
- assert.match(page,/music-karaoke\.js\?v=20261222-karaoke-clean-v1/);
+ assert.match(page,/music-karaoke\.js\?v=20261222-karaoke-title-v1/);
 });
 test('karaoke has one native top menu and preserves queue and output actions',()=>{
  const js=read('assets/seyveo-2030/music-karaoke.js');
@@ -233,4 +233,12 @@ test('karaoke has one native top menu and preserves queue and output actions',()
  assert.match(css,/> \.sv-now-tools\{\s*display:none!important/);
  assert.match(css,/#svNowMenu > :is\([^}]*#svSharedAudioOutput[^}]*#svAmbientOpen[^}]*\)\{\s*display:none!important/);
  assert.match(css,/body dialog#svSharedAudioOutput \{\s*background:#103735!important/);
+});
+
+test('karaoke has a single title and draft quality remains in text settings',()=>{
+ const js=read('assets/seyveo-2030/music-karaoke.js'),css=read('assets/seyveo-2030/music-karaoke.css');
+ assert.match(js,/title.textContent='КАРАОКЕ'/);
+ assert.match(js,/get\('svInlineKaraokeSettings'\)\?\.insertBefore\(quality,get\('svInlineKaraokeOptions'\)\)/);
+ assert.match(css,/#svInlineKaraoke > \.sv-inline-karaoke-head \{display:none!important/);
+ assert.match(js,/if\(value==='ТЕКСТ · ЧЕРНОВИК'\)draft=true/);
 });
