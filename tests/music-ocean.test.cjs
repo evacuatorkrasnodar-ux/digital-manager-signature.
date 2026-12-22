@@ -209,3 +209,15 @@ test('karaoke has a self-contained high contrast Ocean surface and does not chan
  karaoke=false;env.syncSeyveoSystemBars();assert.equal(meta.content,'#ffffff');
  assert.equal(root.dataset.s30PlayerTheme,'light');
 });
+test('karaoke reuses the native seek and cached Ocean waveform, then restores the native layout',()=>{
+ const js=read('assets/seyveo-2030/music-karaoke.js');
+ const css=read('assets/seyveo-2030/music-karaoke.css');
+ assert.match(js,/seek.before\(wave\);wave.append\(seek\)/);
+ assert.match(js,/wave.replaceWith\(seek\)/);
+ assert.match(js,/syncWave\?\.\(wave,music\?\.rhythmFile\?\.\(\),position\?\.duration\|\|0\)/);
+ assert.match(js,/Number\(seek.value\)\/10/);
+ assert.match(css,/#svKaraokeWave\[data-wave-ready=true\] > svg:nth-child\(2\)[^{]*\{[^}]*clip-path:inset\(0 calc\(100% - var\(--karaoke-progress,0%\)\)/);
+ assert.match(css,/#sayviMusicMinimize > \.sv-player-close-handle\{\s*display:none!important/);
+ assert.match(css,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+ assert.match(page,/music-karaoke\.js\?v=20261222-karaoke-wave-v1/);
+});
