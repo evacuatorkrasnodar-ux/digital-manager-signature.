@@ -268,7 +268,7 @@
 
 @layer svSurfaces {
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svInlineKaraokeSettings:not([hidden]) {background:#103735!important;opacity:1!important;transition:none!important;}
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svSmartShare:not([hidden]) {display:flex!important;}
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svSmartShare:not([hidden]) {display:none!important;}
  html:root.sv-music-player-open:has(#sayviMusicPage.sv-karaoke-active) body dialog#svSharedAudioOutput .sv-route-row {border-color:#cbe9df29!important}
 }
 
@@ -276,4 +276,53 @@
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svInlineKaraoke > .sv-inline-karaoke-head {display:none!important;}
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svKaraokeTextQuality:not([hidden]) {color:var(--karaoke-muted)!important;font-size:12px;line-height:1.4;margin:0 12px 8px;padding:0 0 8px;border-bottom:1px solid #cae8dc29;}
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svKaraokeTextQuality[hidden] {display:none!important;}
+}
+
+/* Same V375 switch material and 40×24 / 18px geometry as Profile Lab.
+   Native checked and wake-lock attributes still drive the actual state. */
+@layer svSurfaces {
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu {
+  --sv-lab-switch-off:linear-gradient(180deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%);
+  --sv-lab-switch-on:linear-gradient(180deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(90deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%);
+  --sv-lab-switch-thumb:url("../seyveo-chrome-slider-thumb.webp") center/100% 100% no-repeat;
+  --sv-lab-switch-thumb-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 1px 2px rgba(20,37,49,.35),0 2px 3px rgba(32,43,53,.16);
+ }
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svSmartShare {
+  display:none!important;
+ }
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu .sv-now-studio-row {
+  padding-right:6px!important;
+ }
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svNowSoundLabSwitch>span,
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu .sv-now-wake-row button[data-seyveo-screen-awake]::after {
+  box-sizing:border-box!important;width:40px!important;height:24px!important;border-radius:999px!important;
+  background:var(--sv-lab-switch-off)!important;border:1px solid rgba(119,130,140,.38)!important;
+  box-shadow:inset 0 1px 2px rgba(19,71,67,.29),inset 0 -1px 1px rgba(255,255,255,.76),0 1px 1px rgba(40,52,62,.09)!important;
+ }
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu .sv-now-wake-row button[data-seyveo-screen-awake]::after {
+  flex:0 0 40px!important;
+ }
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svNowSoundLabSwitch[aria-checked=true]>span,
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu .sv-now-wake-row button[data-sv-awake-active=true]::after {
+  background:var(--sv-lab-switch-on)!important;border-color:#829e98!important;
+  box-shadow:inset 0 1px 2px rgba(19,71,67,.35),inset 0 -1px 1px rgba(33,109,104,.20)!important;
+ }
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svNowSoundLabSwitch>span::after,
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu .sv-now-wake-row button[data-seyveo-screen-awake]::before {
+  box-sizing:border-box!important;width:18px!important;height:18px!important;border-radius:50%!important;
+  background:var(--sv-lab-switch-thumb)!important;border:1px solid #969da5!important;
+  box-shadow:var(--sv-lab-switch-thumb-shadow)!important;filter:none!important;
+ }
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svNowSoundLabSwitch>span::after {
+  left:2px!important;top:2px!important;transform:translateX(0)!important;
+ }
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svNowSoundLabSwitch[aria-checked=true]>span::after {
+  transform:translateX(16px)!important;
+ }
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu .sv-now-wake-row button[data-seyveo-screen-awake]::before {
+  inset:50% 19px auto auto!important;transform:translateY(-50%)!important;
+ }
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu .sv-now-wake-row button[data-sv-awake-active=true]::before {
+  transform:translate(16px,-50%)!important;
+ }
 }
