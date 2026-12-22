@@ -221,6 +221,8 @@
    const handlePath='M4 9h16M4 15h16';
    for(const handle of panel.querySelectorAll('.sv-queue-handle svg path'))handle.setAttribute('d',handlePath);
   }
+  // Removing from the queue is not deleting a file. Keep the existing native action.
+  for(const remove of find('.sv-collection-list')?.querySelectorAll('.sv-queue-swipe-delete')||[])remove.textContent='Убрать';
   find('.vq-seek')?.remove();
   row.after(seekbar());pictures();
  }

@@ -120,6 +120,7 @@ test('queue transport is a separate button, follows playback state and remains u
  f.draw();f.refresh();assert.equal(f.panel.querySelectorAll('.vq-transport').length,1);
  assert.equal(t().getAttribute('aria-label'),'Пауза');
  assert.equal(f.find('.sv-queue-mix').getAttribute('aria-label'),'AutoMix');
+ assert.equal(f.find('.sv-collection-list').querySelector('.sv-queue-swipe-delete').textContent,'Убрать');
 });
 test('seek previews elapsed and remaining, commits once and follows a rebuilt track',()=>{
  const f=fixture(),[elapsed,input,left]=f.find('.vq-seek').children;
