@@ -878,3 +878,98 @@
   }
  }
 }
+
+@layer svSurfaces {
+ /* History shares the clean scroll canvas of broadcast history, but
+    keeps native track playback, swipe actions and multiselect. */
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark]) #sayviMusicPage.sv-vinyl-ready[data-music-view=history]:not([hidden]){
+  --vin-page:var(--sv-mint,#eaf5f2);
+  --history-glyph-relief:drop-shadow(0 -1px .28px #ffffffed) drop-shadow(0 1px .25px #003d2e90) drop-shadow(0 2px 1.35px #0b493a45);
+  --history-title-relief:0 -1px .25px #ffffffec,0 1px .35px #173a3566,0 2px 1.8px #173a3526;
+ }
+ html.sv-vinyl.sv-music-browse[data-theme=dark] #sayviMusicPage.sv-vinyl-ready[data-music-view=history]:not([hidden]){
+  --history-glyph-relief:drop-shadow(0 -.8px .28px #d5fff6a0) drop-shadow(0 1px .25px #001c1bd0) drop-shadow(0 2px 1.35px #001c1b86);
+  --history-title-relief:0 -1px .25px #ccfff24a,0 1px .35px #001c1bc0,0 2px 1.8px #001c1b80;
+ }
+ html.sv-vinyl.sv-music-browse:not(.seyveo-conversation) #sayviMusicPage.sv-vinyl-ready[data-music-view=history]:not([hidden]){
+  box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+  height:100vh!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+  overflow:hidden!important;overflow:clip!important;overscroll-behavior:none!important;
+  padding-bottom:0!important;scroll-behavior:auto!important;
+ }
+ html.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready[data-music-view=history]>header.sv-music-head{
+  flex:0 0 auto!important;background:transparent!important;box-shadow:none!important;border:0!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history]>header.sv-music-head::before,
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history]>header.sv-music-head::after{content:none!important;display:none!important}
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history]>header.sv-music-head>.sv-music-inner-title{
+  text-shadow:var(--history-title-relief)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history]>header.sv-music-head>.sv-music-inner-back{
+  filter:var(--history-glyph-relief)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history]>header.sv-music-head>.sv-bulk-entry-button{
+  color:var(--vin-jade)!important;text-shadow:var(--history-title-relief)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history].sv-music-bulk>header.sv-music-head>.sv-bulk-trash{
+  color:var(--sv-destructive-ink,#D93238)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history].sv-music-bulk>header.sv-music-head>.sv-bulk-trash :is(svg,path){
+  stroke:var(--sv-destructive-ink,#D93238)!important;fill:none!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history] #svMusicHistory:not([hidden]){
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;
+  box-sizing:border-box!important;width:min(100%,680px)!important;
+  padding:0!important;margin:0 auto!important;overflow:visible!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history] #svMusicHistoryTracks{
+  flex:1 1 0!important;min-height:0!important;max-height:none!important;
+  overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;touch-action:pan-y;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;box-sizing:border-box!important;
+  padding-bottom:calc(var(--vin-bottom) + 4px)!important;
+  scroll-padding-bottom:calc(var(--vin-bottom) + 4px)!important;
+  --history-dock-fade:linear-gradient(to bottom,#000 0,#000 calc(100% - var(--vin-bottom) - 5px),
+   #0009 calc(100% - var(--vin-bottom) + 18px),#0003 calc(100% - 16px),transparent 100%);
+  -webkit-mask-image:var(--history-dock-fade)!important;mask-image:var(--history-dock-fade)!important;
+ }
+ #svMusicHistoryTracks::-webkit-scrollbar{display:none!important}
+ html.sv-vinyl.sv-music-browse:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-mini-active) body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=history]:not([hidden])):not(:has(#sayviMusicCollection:not([hidden]),#sayviMusicSourcesPanel:not([hidden]),dialog[open]))>#svVinylNav{
+  background:transparent!important;box-shadow:none!important;border:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=history]:not([hidden]))>#svVinylNav::before,
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=history]:not([hidden]))>#svVinylNav::after{content:none!important;display:none!important}
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history] #svMusicHistoryTracks .sv-track-more{
+  color:var(--vin-jade)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history] #svMusicHistoryTracks .sv-track-more>svg{
+  fill:url("#sv-dock-glass-ink") currentColor!important;stroke:none!important;
+  filter:var(--history-glyph-relief)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history] #svMusicHistoryTracks .sv-music-track-tile-copy strong{
+  color:var(--vin-fg)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=history] #svMusicHistoryTracks .sv-music-track-tile-copy small{
+  color:var(--vin-soft)!important;
+ }
+ /* Use the same approved editorial atlas art as each radio station
+    rather than generic station-name gradients. Only radio history tiles. */
+ #svMusicHistoryTracks .sv-music-track-tile[data-radio-station]{
+  background:url("music-gallery-1.webp") 0 0/300% 300% no-repeat!important;
+ }
+ #svMusicHistoryTracks .sv-music-track-tile[data-radio-station^=krd]{
+  background:url("music-views.webp") 0 0/200% 200% no-repeat!important;
+ }
+ #svMusicHistoryTracks .sv-music-track-tile[data-radio-station*=jazz]{
+  background:url("music-gallery-1.webp") 0 50%/300% 300% no-repeat!important;
+ }
+ #svMusicHistoryTracks .sv-music-track-tile[data-radio-station=rp2050]{
+  background:url("music-gallery-4.webp") 50% 50%/300% 300% no-repeat!important;
+ }
+ @media(forced-colors:active){
+  #sayviMusicPage.sv-vinyl-ready[data-music-view=history] #svMusicHistoryTracks{
+   -webkit-mask-image:none!important;mask-image:none!important;
+  }
+ }
+}

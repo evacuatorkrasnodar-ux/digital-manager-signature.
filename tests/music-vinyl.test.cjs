@@ -425,7 +425,7 @@ test('sections keep all six row separators and compact concept card with full or
  assert.match(css,/vin-sphere-concept\{[^}]*width:min\(100%,360px\)!important/s);
  assert.match(css,/vin-sphere-concept>img\{[^}]*aspect-ratio:16\/9!important;object-fit:contain!important/s);
  assert.match(css,/vin-sphere-variants button\[aria-pressed=true\]\{[^}]*background:linear-gradient/s);
- assert.match(index,/music-vinyl\.css\?v=20261223-sections-motion-v2/);
+ assert.match(index,/music-vinyl\.css\?v=20261223-history-v1/);
 });
 
 test('sections enter gently from the bottom and honor reduced motion',()=>{
@@ -434,4 +434,13 @@ test('sections enter gently from the bottom and honor reduced motion',()=>{
  assert.match(css,/animation:sv-sections-shade \.28s/);
  assert.match(css,/@keyframes sv-sections-enter\{[^}]*translate3d\(0,30px,0\)/s);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^}]*svVinylSections\[open\][^}]*animation:none!important/s);
+});
+
+test('recent listening history has a transparent dock, relief dots and station-specific radio artwork',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(css,/data-music-view=history[^{}]*\{\s*--vin-page:var\(--sv-mint/);
+ assert.match(css,/#svMusicHistoryTracks\{[^}]*mask-image:var\(--history-dock-fade\)/s);
+ assert.match(css,/#svMusicHistoryTracks .sv-track-more>svg\{[^}]*fill:url/s);
+ assert.match(css,/data-radio-station=rp2050\]\{\s*background:url\("music-gallery-4.webp"\)/);
+ assert.match(library,/if\(view==='history'&&item.radio\)art.dataset.radioStation=item.id/);
 });

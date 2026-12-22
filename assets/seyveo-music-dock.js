@@ -967,6 +967,7 @@ function init(){
     const button=document.createElement('button');button.type='button';button.className=recent?'sv-music-recent-card':'sv-music-library-track';
     const art=document.createElement('span');art.className='sv-music-track-tile';art.setAttribute('aria-hidden','true');
     if(!paintCover(art,item.artwork))fallbackCover(art,item);
+    if(view==='history'&&item.radio)art.dataset.radioStation=item.id;
     const title=document.createElement('strong');title.textContent=item.title;const artist=document.createElement('small');artist.textContent=item.artist;
     const copy=document.createElement('span');copy.className='sv-music-track-tile-copy';copy.append(title,artist);button.append(art,copy);
     if(recent||view==='library'||view==='history'){const icon=document.createElement('span');icon.className=recent?'sv-music-recent-play':'sv-library-track-play';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.5v13L19 12z"/></svg>';button.append(icon)}
