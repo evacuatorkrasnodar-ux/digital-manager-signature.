@@ -1,0 +1,62 @@
+/* One visible Sayvi during route changes. Keep real layout boxes measurable:
+   a flight owns the paint, not the controls, and never creates a WebGL scene. */
+@layer svSurfaces {
+ html:root body #assistantButton>.sv-r162-dock-porcelain{
+  position:absolute!important;left:50%!important;top:50%!important;
+  width:min(42.7px,100%)!important;height:min(42.7px,100%)!important;
+  transform:translate(-50%,-50%)!important;object-fit:contain!important;
+  display:block!important;pointer-events:none!important;z-index:3!important;
+ }
+ html:root body #assistantButton:has(>canvas[data-signature-painted])>.sv-r162-dock-porcelain{display:none!important}
+ html:root.s30-home[data-s30-scene=hello] #homePage #orb>canvas[data-seyveo-signature=home]:not([data-signature-painted]){opacity:0!important;transition:none!important}
+ html:root.s30-home[data-s30-scene=hello] #homePage #orbCluster:has(#orb>canvas[data-signature-painted]) .s30-art .s30-hello{
+  opacity:0!important;visibility:hidden!important;transition:none!important;
+ }
+ /* All the real dock variants keep their touch/layout coordinates. While
+    the one flying sphere owns the paint, suppress their artwork together. */
+ html:root[data-sv-home-flight] body :is(
+  #assistantButton,#svVinylNav [data-vkey=sayvi],#svAgendaFlatDock [data-agenda-dock-action=sayvi],
+  #svNewTaskVoice,#svCalSayvi,#svNotebookDockSayvi,.s30-nav>.s30-mini,#notePaperSayvi,
+  #seyveoBrowser .browser-sayvi-avatar
+ ){clip-path:inset(100%)!important;pointer-events:none!important;transition:none!important}
+ html:root:is([data-sv-home-flight],.sv-home-empty-arriving).s30-home[data-s30-scene=hello] body #homePage #stage #orbCluster{
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important;
+ }
+ html:root:is([data-sv-home-flight=in],.sv-home-empty-arriving).s30-home[data-s30-scene=hello] body #homePage :is(
+  .sv-sayvi-home-online,.s30-quick-weather,.s30-agenda,.s30-headline,#svHomeFavorites,#svHomeLivingLine,#assistantQuickrail
+ ){
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important;
+ }
+ html:root[data-sv-home-flight=in].s30-home[data-s30-scene=hello] body>.s30-nav button{
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ html:root[data-sv-home-reveal].s30-home[data-s30-scene=hello] body #homePage :is(
+  .sv-sayvi-home-online,.s30-quick-weather,.s30-agenda,#svHomeFavorites
+ ){
+  transition:opacity .32s ease!important;
+ }
+ /* Notebook owns a flat, separate bottom bar. Its vacant centre becomes
+    the one real Sayvi voice target, without altering the existing tools. */
+ #svNotebookDockSayvi{display:none!important}
+ html:root:not(.sv-global-search-open,.seyveo-conversation) body:has(#svWorkShell:not([hidden])[data-active="notes"] #notesDialog[open]:not([hidden])):not(:has(dialog[open])):not(:has(#svNotebookCategories[data-nb-view="detail"])) > #svNotebookDockSayvi{
+  position:fixed;z-index:1001;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px));left:50%;transform:translateX(-50%);
+  display:grid!important;place-items:center;box-sizing:border-box;width:44px;height:44px;padding:0!important;
+  background:none!important;border:0!important;box-shadow:none!important;pointer-events:auto!important;
+ }
+ #svNotebookDockSayvi>img{display:block;width:40px;height:40px;object-fit:contain}
+ /* Calendar's own dock (the legacy assistant button stays hidden). */
+ html:root:not(.sv-global-search-open) body:has(#calendarPage:not([hidden])) > #svCalendarTools{
+  display:grid!important;grid-template-columns:minmax(0,1fr) 44px auto 44px;
+ }
+ #svCalendarTools>#svCalToday{justify-self:start;max-width:100%}
+ #svCalendarTools .sv-cal-pair{margin-left:0!important}
+ #svCalendarTools>#svCalSayvi{
+  box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;border:0!important;
+  padding:0!important;background:none!important;box-shadow:none!important;pointer-events:auto;
+ }
+ #svCalendarTools>#svCalSayvi>img{display:block;width:40px;height:40px;object-fit:contain}
+ html.s30-world .s30-nav>.s30-mini{position:absolute!important;left:50%!important;transform:translateX(-50%)!important}
+ @media(prefers-reduced-motion:reduce){
+  html:root[data-sv-home-reveal].s30-home[data-s30-scene=hello] body #homePage *{transition:none!important}
+ }
+}

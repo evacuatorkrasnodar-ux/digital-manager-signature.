@@ -654,7 +654,7 @@
   const musicPage=$('sayviMusicPage'), musicBrowse=location.hash==='#sayvi-music'&&!musicPage?.hidden&&musicPage.dataset.musicView&&musicPage.dataset.musicView!=='player';
   setAction(!active?'':speaking?'stop':phase==='listening'?'listen':'');
   navNote.hidden=(!active&&!inWorld)||song||!playing;
-  mini.hidden=!active||(!weatherOpen&&!song)||!!phase;
+  mini.hidden=(!active&&!inWorld)||(!weatherOpen&&!song&&!inWorld)||!!phase;
   playerShortcut.hidden=active||inWorld||(!musicBrowse&&!playing)||root.matches('.sv-music-player-open,.seyveo-conversation,.sv-global-search-open,.sv-video-screen,.sv-listening-ambient')||!!document.querySelector('dialog[open]');
   const changed=mode!==next;
   if(changed){

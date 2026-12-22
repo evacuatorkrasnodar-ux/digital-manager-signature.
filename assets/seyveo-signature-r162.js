@@ -114,9 +114,8 @@ function visibleRect(el){
 }
 function getLab(){const d=document.getElementById('svSoundLabDialog');return d?.querySelector('#svSoundLabFrame')?.shadowRoot||null;}
 function mountAll(){
- // During return the real Home canvas is temporarily in the flight wrapper.
- // Do not mount a replacement behind it.
- if(!homeFlight)mount(document.getElementById('orb'),'home');
+ // The flight uses a frozen presentation; the live canvas keeps its layout.
+ mount(document.getElementById('orb'),'home');
  mount(document.querySelector('#sayviMusicStage .sv-now-fallback'),'player');
  mount(document.querySelector('#svMusicHome .sv-music-scene'),'music-home');
  if(!parkedDockMini)mount(document.getElementById('assistantButton'),'dock');
@@ -134,6 +133,9 @@ function mountAll(){
 /* Home continuity: the old navigation choreography, not the old artwork.
    Move the existing Home canvas as a single frozen, full-resolution layer. */
 let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null,dockMotion=null,dockOwner=null,dockPresentation=null,parkedDockMini=null;
+let homeWasPlain=false,awayRoute=false,pendingFlight=null,revealTimer=0;
+const porcelainURL=new URL('seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6',ownScript.src).href;
+const porcelainFrame=new Image();porcelainFrame.src=porcelainURL;
 // Physically remove the miniature from the document while Home owns the model.
 // This cannot be undone by an opacity transition or a legacy dock style.
 function parkDockMini(mini){if(!mini)return;parkedDockMini=mini;mini.remove();}
@@ -274,63 +276,111 @@ function markHomeArrived(){
  homeRoot.classList.add('sv-home-empty-arrived');
  window.dispatchEvent(new CustomEvent('seyveo:home-sayvi-arrived',{detail:{firstLaunch:false,afterCards:false}}));
 }
+// The visible docking surface may belong to a real modern page rather than
+// the legacy global footer. Resolve it from measured boxes, never a guess.
+function visibleDockSlot(){
+ const selectors=['#svVinylNav [data-vkey=sayvi]','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#seyveoBrowser .browser-sayvi-avatar','#assistantButton'];
+ for(const selector of selectors){
+  const button=document.querySelector(selector);
+  if(!button||button.hidden)continue;
+  // Do not animate behind a top-layer dialogue.
+  if(button.closest('dialog[open]'))continue;
+  let visible=true;
+  for(let n=button;n;n=n.parentElement){const cs=getComputedStyle(n);if(n.hidden||cs.display==='none'||cs.visibility==='hidden'||(n!==button&&Number(cs.opacity)===0)){visible=false;break;}}
+  if(!visible)continue;
+  const image=button.querySelector('img,canvas[data-seyveo-signature],.sv-sayvi-symbol'),rect=rectFor(image)||rectFor(button);
+  if(rect)return {button,rect};
+ }
+ return null;
+}
+function clearFlightGate(){
+ delete homeRoot.dataset.svHomeFlight;
+ homeRoot.classList.remove('sv-r162-home-flight');
+ pendingFlight=null;
+}
+function revealHome(){
+ if(!homeFlight&&!pendingFlight)clearFlightGate();
+ if(!homeMode){homeRoot.classList.remove('sv-home-empty-arriving');return;}
+ homeRoot.dataset.svHomeReveal='';
+ clearTimeout(revealTimer);
+ markHomeArrived();
+ revealTimer=setTimeout(()=>delete homeRoot.dataset.svHomeReveal,380);
+}
 function finishHomeFlight(f,repaint=true,arrived=true){
  if(!f||homeFlight!==f)return;
  homeFlight=null;clearTimeout(f.timer);
- // The exact same canvas lands: no duplicate, crossfade, resize or frame swap.
- targets=targets.filter(t=>t!==f.target);
- f.animation?.cancel();
- if(f.next?.parentNode===f.parent)f.parent.insertBefore(f.c,f.next);
- else f.parent.append(f.c);
- if(f.originalStyle===null)f.c.removeAttribute('style');else f.c.setAttribute('style',f.originalStyle);
- f.wrapper.remove();
- homeRoot.classList.remove('sv-r162-home-flight');
- if(arrived&&homeMode)markHomeArrived();else homeRoot.classList.remove('sv-home-empty-arriving');
- // Resume the shared renderer on the following tick, after restoring layout.
+ f.animation?.cancel();f.wrapper.remove();
+ clearFlightGate();
+ if(arrived&&homeMode)revealHome();else homeRoot.classList.remove('sv-home-empty-arriving');
  if(repaint&&!document.hidden)wake();
 }
-function beginHomeFlight(from,to,landing){
- if(!from||!to||!landing?.parentNode||!snapshot||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
- if(document.getElementById('assistantButton')?.closest('dialog[open]'))return false;
+function beginHomeFlight(from,to,landing,direction,slot){
+ if(!from||!to||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
  const a=Math.min(from.width,from.height),b=Math.min(to.width,to.height),size=Math.max(a,b);
  if(a<2||b<2)return false;
  const fx=from.left+from.width/2,fy=from.top+from.height/2,tx=to.left+to.width/2,ty=to.top+to.height/2;
- const wrapper=document.createElement('div'),c=landing;
- const parent=c.parentNode,next=c.nextSibling,originalStyle=c.getAttribute('style');
- const target=homeTarget(c,size);
- // Prefer the last native Home frame over an enlarged dock-sized snapshot.
- // Do not change the backing pixels once the compositor begins the flight.
- const previous=painted.get(c);
- // No low-resolution first frame. Use a retained native Home image, or
- // wait for the full-size renderer if this session opened directly in Work.
- if(!previous||previous.side<target.side){
-  if(largeSnapshot?.width>=target.side)drawTarget(target,largeSnapshot,largeSerial);
-  else if(snapshot.width>=target.side)drawTarget(target,snapshot,paintSerial);
+ if(Math.hypot(fx-tx,fy-ty)<2&&Math.abs(a-b)<2)return false;
+ const wrapper=document.createElement('div');
+ // Freeze the actual high-resolution painted Home pose when available.
+ // A browser without WebGL uses the exact same porcelain already rendered
+ // on Home and in the modern docks. No second visible hero or GPU context.
+ let visual;
+ if(landing?.hasAttribute('data-signature-painted')&&landing.width>=2&&landing.height>=2){
+  visual=document.createElement('canvas');visual.width=landing.width;visual.height=landing.height;
+  try{qualityContext(visual).drawImage(landing,0,0);}catch{visual=null;}
  }
- if(!painted.has(c)||painted.get(c).side<target.side)return false;
- wrapper.setAttribute('aria-hidden','true');
- wrapper.dataset.seyveoHomeFlight='';
- wrapper.style.cssText='position:fixed;pointer-events:none;z-index:2147483000;left:'+(tx-size/2)+'px;top:'+(ty-size/2)+'px;width:'+size+'px;height:'+size+'px;transform-origin:center;will-change:transform;isolation:isolate;contain:paint;overflow:hidden;';
- c.style.cssText='position:absolute!important;inset:0!important;margin:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important;display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;pointer-events:none!important;object-fit:contain!important;';
- const duration=580;
- const f={wrapper,c,target,parent,next,originalStyle,animation:null,timer:0};
- homeFlight=f;homeRoot.classList.add('sv-r162-home-flight');
- wrapper.append(c);document.body.append(wrapper);
+ if(!visual){
+  if(!porcelainFrame.complete||!porcelainFrame.naturalWidth)return false;
+  visual=document.createElement('img');visual.src=porcelainURL;visual.alt='';
+ }
+ wrapper.setAttribute('aria-hidden','true');wrapper.dataset.seyveoHomeFlight=direction;
+ wrapper.style.cssText='position:fixed;pointer-events:none;z-index:2147483200;left:'+(tx-size/2)+'px;top:'+(ty-size/2)+'px;width:'+size+'px;height:'+size+'px;transform-origin:center;will-change:transform;isolation:isolate;contain:paint;overflow:hidden;';
+ visual.style.cssText='display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;';
+ wrapper.append(visual);
+ const duration=560;
+ const f={wrapper,animation:null,timer:0,direction,slot,route:location.hash};
+ pendingFlight=null;homeFlight=f;
+ homeRoot.dataset.svHomeFlight=direction;homeRoot.classList.add('sv-r162-home-flight');
+ document.body.append(wrapper);
  try{
   f.animation=wrapper.animate([
    {transform:'translate3d('+(fx-tx)+'px,'+(fy-ty)+'px,0) scale('+(a/size)+')'},
    {transform:'translate3d(0,0,0) scale('+(b/size)+')'}
   ],{duration,easing:'cubic-bezier(.36,.02,.16,1)',fill:'both'});
   f.timer=setTimeout(()=>finishHomeFlight(f),duration+180);
-  if(f.animation.finished?.then)f.animation.finished.then(()=>finishHomeFlight(f)).catch(()=>{if(homeFlight===f)finishHomeFlight(f);});
+  f.animation.finished.then(()=>finishHomeFlight(f)).catch(()=>{if(homeFlight===f)finishHomeFlight(f);});
   return true;
  }catch{finishHomeFlight(f,false);return false;}
 }
+function plainHome(){return homeRoot.matches('.s30-home[data-s30-scene=hello]')&&!homeRoot.matches('.sv-home-care-active,.sv-home-music-wheel');}
+function queueHomeFlight(direction,from){
+ clearTimeout(revealTimer);delete homeRoot.dataset.svHomeReveal;
+ if(!from||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches){if(direction==='in')revealHome();return;}
+ pendingFlight={direction,from,route:location.hash,deadline:performance.now()+900};
+ homeRoot.dataset.svHomeFlight=direction;
+ if(direction==='in')homeRoot.classList.add('sv-home-empty-arriving');
+}
+function advanceHomeFlight(orb,modal){
+ const p=pendingFlight;if(!p)return;
+ if(modal||location.hash!==p.route||document.hidden||performance.now()>p.deadline){
+  clearFlightGate();if(homeMode)revealHome();return;
+ }
+ const slot=p.direction==='out'?visibleDockSlot():null;
+ // Scene layout is finalized by the same Home controller on the next frame.
+ const target=p.direction==='in'?(plainHome()?rectFor(orb):null):slot?.rect;
+ if(!target){wake();return;}
+ if(p.direction==='out')dockRect=target;else homeRect=target;
+ if(!beginHomeFlight(p.from,target,orb,p.direction,slot?.button)){
+  clearFlightGate();if(homeMode)revealHome();
+ }
+}
 function syncHomeContinuity(){
  const home=document.getElementById('homePage'),orb=home?.querySelector('#orb>canvas[data-seyveo-signature]'),button=document.getElementById('assistantButton'),mini=button?.querySelector('canvas[data-seyveo-signature]')||parkedDockMini;
- // The real dock must remain independent of the hidden Home artwork.
  if(!home||!button||!mini)return;
  installHomeContinuity();
+ if(!button.querySelector('.sv-r162-dock-porcelain')){
+  const img=document.createElement('img');img.className='sv-r162-dock-porcelain';img.alt='';img.setAttribute('aria-hidden','true');img.src=porcelainURL;button.append(img);
+ }
  const dock=button.closest('footer.dock.sv-shared-dock');
  const normalDock=!!(dock&&!dock.matches('.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only')&&!dock.closest('dialog[data-space="health"]')&&dock.getClientRects().length);
  if(normalDock&&!dock.hasAttribute('data-r162-home-dock')){
@@ -339,52 +389,50 @@ function syncHomeContinuity(){
   dock.setAttribute('data-r162-home-dock','');
  }
  const modal=document.querySelector('dialog[open]:not(#svHomeFavoritesEditor)');
- const active=!home.hidden&&getComputedStyle(home).display!=='none'&&(!location.hash||location.hash==='#home')&&
+ const browserOpen=document.body.classList.contains('seyveo-browser-open');
+ const active=!browserOpen&&!home.hidden&&getComputedStyle(home).display!=='none'&&(!location.hash||location.hash==='#home')&&
   !homeRoot.matches('.seyveo-conversation,.sv-broadcast-onboarding,.sv-broadcast-sheet-open')&&!modal;
- const previous=homeMode;
- // A dialog lives above a body-level flight. Settle immediately rather than
- // leaving a hidden dock in a workspace or continuing toward an obsolete slot.
- if(homeFlight&&(modal||!normalDock||!active))finishHomeFlight(homeFlight,false,active);
- if(previous===active){
+ const routeAway=browserOpen||!!location.hash&&location.hash!=='#home',previous=homeMode;
+ // Rapid Back starts at the *current* moving sphere, not an already hidden
+ // endpoint. A route or top-layer change always releases the old paint gate.
+ if(previous!==active){
+  const interrupted=homeFlight?rectFor(homeFlight.wrapper):pendingFlight?.from||null;
+  const wasPlain=homeWasPlain,wasAway=awayRoute;
+  const from=interrupted||(active?dockRect:homeRect);
+  if(homeFlight)finishHomeFlight(homeFlight,false,false);
+  if(pendingFlight)clearFlightGate();
+  homeMode=active;
+  homeRoot.classList.add('sv-sayvi-handoff-demo','sv-sayvi-handoff-docked');
+  homeRoot.classList.toggle('sv-r162-home-active',active);
+  homeRoot.classList.toggle('sv-r162-home-docked',!active);
+  homeRoot.classList.toggle('sv-home-empty-sphere',active);
+  homeRoot.classList.toggle('sv-home-empty-arrived',active&&previous===null);
+  homeRoot.classList.toggle('sv-home-empty-arriving',active&&previous===false);
+  if(!active)homeRoot.classList.remove('sv-home-empty-at-launch','sv-home-launch-pending');
+  const cluster=home.querySelector('#orbCluster');
+  if(cluster){cluster.inert=!active;cluster.setAttribute('aria-hidden',String(!active));}
+  if(normalDock)moveDock(dock,active,previous!==null);
+  if(!active){restoreDockMini(button);syncDockPresentation(button,mini,normalDock,false);}
+  else if(normalDock){syncDockPresentation(button,mini,normalDock,true);parkDockMini(mini);}
+  if(!modal&&previous===true&&!active&&routeAway&&wasPlain)queueHomeFlight('out',from);
+  else if(!modal&&previous===false&&active&&wasAway&&!homeRoot.classList.contains('sv-home-music-wheel'))queueHomeFlight('in',from);
+  else if(active&&previous!==null)revealHome();
+ }else{
+  if(homeFlight&&(modal||location.hash!==homeFlight.route))finishHomeFlight(homeFlight,false,active);
   if(!active||!normalDock)restoreDockMini(button);
   syncDockPresentation(button,mini,normalDock,active);
   if(active&&normalDock&&mini.isConnected)parkDockMini(mini);
-  if(active){homeRect=rectFor(orb)||homeRect;}
-  if(normalDock){if(!active)dockRect=rectFor(mini)||dockRect;if(dockOwner!==dock||!dock.style.getPropertyValue('--sv-r162-dock-ratio'))moveDock(dock,active,false);}
-  return;
+  if(normalDock&&(dockOwner!==dock||!dock.style.getPropertyValue('--sv-r162-dock-ratio')))moveDock(dock,active,false);
  }
- // Return always starts from the physical dock slot. Leaving Home cancels
- // any in-progress return and never starts a backwards flight.
- const from=active?(rectFor(mini)||dockRect):null;
- if(homeFlight)finishHomeFlight(homeFlight,false,false);
- homeMode=active;
- homeRoot.classList.add('sv-sayvi-handoff-demo','sv-sayvi-handoff-docked');
- homeRoot.classList.toggle('sv-r162-home-active',active);
- homeRoot.classList.toggle('sv-r162-home-docked',!active);
- homeRoot.classList.toggle('sv-home-empty-sphere',active);
- homeRoot.classList.toggle('sv-home-empty-arrived',active&&previous===null);
- homeRoot.classList.toggle('sv-home-empty-arriving',active&&previous===false);
- if(!active)homeRoot.classList.remove('sv-home-empty-at-launch','sv-home-launch-pending');
- const cluster=home.querySelector('#orbCluster');
- if(cluster){cluster.inert=!active;cluster.setAttribute('aria-hidden',String(!active));}
- if(normalDock)moveDock(dock,active,previous!==null);
- // Measure the real dock slot after releasing any previous Home-only style.
- // Do not fly to a stale slot if a route has hidden or moved it.
- if(!active){restoreDockMini(button);syncDockPresentation(button,mini,normalDock,false);}
- else if(normalDock){
-  // Capture the departure bounds above, then remove the dock image BEFORE
-  // inserting the flying Home canvas. No frame can contain both.
-  syncDockPresentation(button,mini,normalDock,true);
-  parkDockMini(mini);
- }
- const to=active?(rectFor(orb)||homeRect):normalDock?rectFor(mini):null;
- if(active)homeRect=to||homeRect;
- else if(to)dockRect=to;
- const flew=active&&previous===false&&normalDock&&!modal&&!!to&&beginHomeFlight(from,to,orb);
- // Apply one final visibility state after the flight has actually started.
- // If animation is unavailable, the real dock is shown immediately.
- syncDockPresentation(button,mini,normalDock,active);
- if(!flew&&active&&previous!==null)markHomeArrived();
+ // Measure only the actual sphere positions. The weather artwork and Ocean
+ // player are separate full-screen compositions, never treated as Home.
+ if(active&&plainHome()){homeWasPlain=true;homeRect=rectFor(orb)||homeRect;}
+ else if(active&&(homeRoot.matches('.sv-home-care-active,.sv-home-music-wheel')||['day','night','song'].includes(homeRoot.dataset.s30Scene)))homeWasPlain=false;
+ if(!active){const slot=visibleDockSlot();if(slot)dockRect=slot.rect;else if(routeAway&&!homeFlight&&!pendingFlight)dockRect=null;}
+ // A hash change can precede the DOM visibility update. Keep the last real
+ // dock bounds and away intent until Home itself is active.
+ if(routeAway)awayRoute=true;else if(active)awayRoute=false;
+ advanceHomeFlight(orb,modal);
 }
 
 function collect(){
@@ -418,7 +466,6 @@ function collect(){
   const x=Math.floor((w-side)/2),y=Math.round(h*(labHero ? (compactShowroom ? .45 : .38) : .5)-side/2);
   result.push({c,w,h,side,cssSide,x,y});
  }
- if(homeFlight)result.push(homeFlight.target);
  return result;
 }
 function drawTarget(t,source,serial){
@@ -624,15 +671,35 @@ function tick(){
  }else schedule(packet.state==='idle'&&ready?1000:100);
 }
 function wake(){clearTimeout(timer);timer=0;if(!queued&&!document.hidden)queued=requestAnimationFrame(()=>{queued=0;tick()});}
-function sleep(){clearTimeout(loadTimer);loadTimer=0;if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)setDockProgress(dockOwner,homeMode ? .75 : 1);if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
+function sleep(){clearTimeout(loadTimer);loadTimer=0;if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)setDockProgress(dockOwner,homeMode ? .75 : 1);if(homeFlight)finishHomeFlight(homeFlight,false);if(pendingFlight||homeRoot.dataset.svHomeFlight){clearFlightGate();if(homeMode)revealHome();}clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
 function pulse(){const now=performance.now();if(now-lastPulse>15000||!lastPulse)pulseUntil=now+1800;wake();}
 window.SEYVEO_SIGNATURE=Object.freeze({presence,pulse,wake,mount,paint:()=>false,paintLab:()=>true,hdrPaint:noop,qualityContext,attachChat,detachChat,chatPresence,getClosedCareFrame:()=>closedCareFrame,getGraphicsInfo:()=>({mode:'r162-shared',ready,first,failed,scenes:frame?1:0,surfaces:targets.map(t=>t.c.dataset.seyveoSignature||'lab-hero'),fps:Number(lastInfo?.fps)||0,info:lastInfo})});
-for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence','seyveo:ambient-state'])document.addEventListener(event,wake);
+for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence','seyveo:ambient-state','seyveo:browser-open','seyveo:browser-close'])document.addEventListener(event,wake);
 for(const event of ['play','playing','pause','ended','emptied','error'])document.addEventListener(event,e=>{if(e.target?.id==='sayviMusicAudio')wake()},true);
+// Capture the actual source on the user's Home tap, including after a
+// viewport resize that hasn't reached the next renderer sampling tick.
+function rememberHomeOrigin(){
+ if(!plainHome()||document.body.classList.contains('seyveo-browser-open')||document.getElementById('homePage')?.hidden)return;
+ const rect=rectFor(document.querySelector('#homePage #orb>canvas[data-seyveo-signature]'));
+ if(rect){homeRect=rect;homeWasPlain=true;}
+}
+document.addEventListener('pointerdown',rememberHomeOrigin,true);
+document.addEventListener('click',rememberHomeOrigin,true);
+// Gate the incoming Home before the first paint of the route, not only
+// after the renderer's next layout tick.
+function earlyHomeReturnGate(){
+ if(homeMode!==false||!awayRoute||document.hidden||document.body.classList.contains('seyveo-browser-open')||
+    (location.hash&&location.hash!=='#home')||homeRoot.classList.contains('sv-home-music-wheel')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ homeRoot.dataset.svHomeFlight='in';
+ setTimeout(()=>{if(!homeFlight&&!pendingFlight&&homeRoot.dataset.svHomeFlight==='in')clearFlightGate();},1100);
+}
+window.addEventListener('hashchange',earlyHomeReturnGate);
+document.addEventListener('seyveo:browser-close',earlyHomeReturnGate);
 for(const event of ['hashchange','popstate','pageshow','seyveo:route-changed','seyveo:broadcast-setup-complete'])window.addEventListener(event,wake);
 window.addEventListener('resize',wake);
 let homeFlags='';
 new MutationObserver(()=>{const next=['seyveo-conversation','sv-broadcast-onboarding','sv-broadcast-sheet-open','sv-global-search-open','sv-music-screen'].map(k=>homeRoot.classList.contains(k)).join(',');if(next!==homeFlags){homeFlags=next;wake();}}).observe(homeRoot,{attributes:true,attributeFilter:['class']});
+new MutationObserver(wake).observe(homeRoot,{attributes:true,attributeFilter:['data-s30-scene']});
 // Route visibility can change without hashchange, and the original dock is
 // physically moved into workspaces. Reconcile these real elements promptly.
 const homeNode=document.getElementById('homePage'),dockNode=document.getElementById('assistantButton')?.closest('footer.dock');

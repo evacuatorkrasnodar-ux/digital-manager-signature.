@@ -1,5 +1,6 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
 <link rel="stylesheet" href="assets/seyveo-2030/surfaces.css?v=20261222-materials-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/home-handoff.css?v=20261222-home-handoff-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-vinyl.css?v=20261222-wave-progress-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-queue.css?v=20261222-queue-record-v8">
 <link rel="stylesheet" href="assets/seyveo-2030/music-sleeves.css?v=20261222-signature-v1">
@@ -24,7 +25,7 @@ html.sv-calendar-route body #svAppDock,html:root body:has(#calendarPage:not([hid
 </style>
 
 <link rel="stylesheet" href="assets/seyveo-capsule-contrast.css?v=20261211-flat-selection-v4">
-<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261220-balanced-light-v6">
+<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261222-home-handoff-v1">
 <style id="svNoteRoundConfirmV1">
 /* One real glyph per state, served locally; no combining mark or CDN. */
 @font-face{font-family:"SEYVEO Note Marks";src:url("assets/seyveo-note-marks-v1.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+2610-2611}
@@ -11215,7 +11216,7 @@ html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{
  animation:none!important;transition:none!important;image-rendering:auto;mix-blend-mode:normal!important;
 }
 </style>
-<script src="assets/seyveo-signature-r162.js?v=20261220-balanced-light-v6"></script>
+<script src="assets/seyveo-signature-r162.js?v=20261222-home-handoff-v1"></script>
 <style id="svDockSelectionV335">
 @layer svDockSelection {
 /* One light recessed material, only for navigation and note docks.
@@ -13226,6 +13227,7 @@ html:root:not(.sv-global-search-open) body:has(#tasksPage:not([hidden])) > #svAg
 </style>
 <button id="svAgendaCalendars" type="button"><span>Календарь</span></button>
 <script>document.getElementById('svAgendaCalendars').addEventListener('click',function(){location.hash='#agenda'});</script>
+<button id="svNotebookDockSayvi" type="button" aria-label="Говорить с Сэйви"><img src="assets/seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6" alt="" aria-hidden="true"></button><script>document.getElementById("svNotebookDockSayvi").onclick=()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.();</script>
 <button id="svAgendaSearch" type="button" aria-label="Умный поиск SEYVEO"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/></svg></button>
 <script>document.getElementById('svAgendaSearch').addEventListener('click',function(){document.getElementById('navManage')?.click()});</script>
 <style>
@@ -13322,9 +13324,9 @@ html:root:not(.sv-global-search-open) body:has(#calendarPage:not([hidden])) > #s
 </dialog>
 <link rel="stylesheet" href="assets/seyveo-calendar-import.css?v=20261220-import-entry-v1">
 <script defer src="assets/seyveo-calendar-import.js?v=20261220-import-entry-v1"></script>
-<div id="svCalendarTools" role="group" aria-label="Инструменты календаря"><button type="button" class="sv-cal-today" id="svCalToday">Сегодня</button><div class="sv-cal-pair"><button type="button" id="svCalList" aria-label="Вид календаря" aria-expanded="false" aria-controls="svCalendarModeMenu"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/></svg></button><button type="button" id="svCalTasks" aria-label="Мои дела" title="Мои дела"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.25 6.75 2.05 2.05L8.4 5.4M11 7h9.7M3.25 16.1l2.05 2.05 3.1-3.4M11 16.35h9.7"/></svg></button></div></div>
+<div id="svCalendarTools" role="group" aria-label="Инструменты календаря"><button type="button" class="sv-cal-today" id="svCalToday">Сегодня</button><button type="button" id="svCalSayvi" aria-label="Говорить с Сэйви"><img src="assets/seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6" alt="" aria-hidden="true"></button><div class="sv-cal-pair"><button type="button" id="svCalList" aria-label="Вид календаря" aria-expanded="false" aria-controls="svCalendarModeMenu"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/></svg></button><button type="button" id="svCalTasks" aria-label="Мои дела" title="Мои дела"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.25 6.75 2.05 2.05L8.4 5.4M11 7h9.7M3.25 16.1l2.05 2.05 3.1-3.4M11 16.35h9.7"/></svg></button></div></div>
 <div id="svCalendarModeMenu" role="group" aria-label="Вид календаря" hidden><button type="button" data-sv-cal-mode="day">День<span aria-hidden="true">✓</span></button><button type="button" data-sv-cal-mode="week">Неделя<span aria-hidden="true">✓</span></button><button type="button" data-sv-cal-mode="month">Месяц<span aria-hidden="true">✓</span></button><button type="button" data-sv-cal-mode="year">Год<span aria-hidden="true">✓</span></button></div>
-<script>(()=>{const $=id=>document.getElementById(id);$('svCalToday').onclick=()=>$('calendarToday')?.click();const menu=$('svCalendarModeMenu'),toggle=$('svCalList');const close=()=>{menu.hidden=true;toggle.setAttribute('aria-expanded','false')};toggle.onclick=()=>{if(!menu.hidden){close();return}const mode=$('calendarView').dataset.mode||'month';menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.svCalMode===mode)));menu.hidden=false;toggle.setAttribute('aria-expanded','true')};menu.onclick=e=>{const b=e.target.closest('[data-sv-cal-mode]');if(!b)return;document.querySelector('[data-calendar-mode="'+b.dataset.svCalMode+'"]')?.click();close()};document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!toggle.contains(e.target))close()});window.addEventListener('hashchange',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.addEventListener('click',e=>{if(location.hash==='#calendar'&&e.target.closest('#calendarAdd,#svWorkAdd')){e.preventDefault();e.stopImmediatePropagation();window.SEYVEO_CALENDAR_ADD_TASK?.()}},true);$('svCalTasks').onclick=()=>{if(window.SEYVEO_WORK_SHELL?.openPersonalList)window.SEYVEO_WORK_SHELL.openPersonalList();else $('navTasks')?.click()}})();</script>
+<script>(()=>{const $=id=>document.getElementById(id);$('svCalToday').onclick=()=>$('calendarToday')?.click();$('svCalSayvi').onclick=()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.();const menu=$('svCalendarModeMenu'),toggle=$('svCalList');const close=()=>{menu.hidden=true;toggle.setAttribute('aria-expanded','false')};toggle.onclick=()=>{if(!menu.hidden){close();return}const mode=$('calendarView').dataset.mode||'month';menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.svCalMode===mode)));menu.hidden=false;toggle.setAttribute('aria-expanded','true')};menu.onclick=e=>{const b=e.target.closest('[data-sv-cal-mode]');if(!b)return;document.querySelector('[data-calendar-mode="'+b.dataset.svCalMode+'"]')?.click();close()};document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!toggle.contains(e.target))close()});window.addEventListener('hashchange',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.addEventListener('click',e=>{if(location.hash==='#calendar'&&e.target.closest('#calendarAdd,#svWorkAdd')){e.preventDefault();e.stopImmediatePropagation();window.SEYVEO_CALENDAR_ADD_TASK?.()}},true);$('svCalTasks').onclick=()=>{if(window.SEYVEO_WORK_SHELL?.openPersonalList)window.SEYVEO_WORK_SHELL.openPersonalList();else $('navTasks')?.click()}})();</script>
 <style id="sv-calendar-compact-tools">
 html:root:not(.sv-global-search-open) body:has(#calendarPage:not([hidden])) > #svCalendarTools{height:44px!important;right:calc(max(16px,env(safe-area-inset-right,0px)) + 54px)!important;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px))!important}
 #svCalendarTools :is(.sv-cal-today,.sv-cal-pair){height:44px!important}
@@ -13409,7 +13411,7 @@ html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceD
 html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"][open] #pwCare:not(.is-picking) .pw-harmony-heading{position:relative!important;top:auto!important;transform:none!important;margin-top:4px!important;margin-bottom:8px!important}
 </style>
 <script defer src="assets/seyveo-today-brief.js?v=20261220-today-brief-v1"></script>
-<script defer src="assets/seyveo-2030/interface.js?v=20261222-signature-v1"></script>
+<script defer src="assets/seyveo-2030/interface.js?v=20261222-home-handoff-v1"></script>
 <script defer src="assets/seyveo-2030/music-vinyl.js?v=20261222-wave-progress-v1"></script>
 <script defer src="assets/seyveo-2030/music-sleeves.js?v=20261222-gallery-v1"></script>
 <script defer src="assets/seyveo-2030/music-queue.js?v=20261222-gallery-v1"></script>
