@@ -170,9 +170,11 @@
  }
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip::before{
   border-image:url("mini-porcelain-reference.webp") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
+  filter:grayscale(1) brightness(1.025);
  }
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip::after{
   border-image:url("mini-porcelain-matte.webp") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
+  filter:brightness(1.025);
   -webkit-mask-image:linear-gradient(to right,transparent 11px,#000 38px,#000 calc(100% - 44px),transparent calc(100% - 17px)),linear-gradient(to bottom,transparent 11px,#000 25px,#000 calc(100% - 32px),transparent calc(100% - 19px));
   mask-image:linear-gradient(to right,transparent 11px,#000 38px,#000 calc(100% - 44px),transparent calc(100% - 17px)),linear-gradient(to bottom,transparent 11px,#000 25px,#000 calc(100% - 32px),transparent calc(100% - 19px));
   -webkit-mask-composite:source-in;mask-composite:intersect;
