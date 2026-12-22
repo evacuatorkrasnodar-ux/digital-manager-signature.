@@ -153,6 +153,19 @@
   box-shadow:inset 0 1px 1.4px #fff,inset 0 -1.2px 2px #cbd4ce40,
    0 3px 6px #24372f12,0 8px 18px #3c463d21;
  }
+ /* Materials sampled directly from the approved original. The shell
+    includes its own soft shadow; nine-slice scaling keeps the original
+    corner radius on every device. The printed controls were removed so
+    the real waveform, timer, and native play/pause remain interactive. */
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip{
+  position:relative;isolation:isolate;border-color:transparent;border-radius:26px;
+  background:transparent!important;box-shadow:none!important;
+ }
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip::before{
+  content:"";display:block!important;position:absolute;inset:-8px -14px -15px -7px;z-index:-1;pointer-events:none;
+  box-sizing:border-box;border:solid transparent;border-width:34px 39px 41px 32px;
+  border-image:url("mini-porcelain-reference.webp") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
+ }
  html.sv-vinyl[data-theme=dark] #svVinyl .vin-strip{
   padding:5px 13px 5px 10px;border-radius:22px / 21px;
   background:linear-gradient(164deg,#213c46,#112932 57%,#1d3641);
@@ -491,20 +504,18 @@
  }
  #svVinyl .vin-strip > button[data-vkey=toggle] svg,
  #svMusicLibraryTracks .sv-direction-play svg{position:relative;z-index:1;width:23px!important;height:23px!important;fill:white!important;stroke:none!important;filter:drop-shadow(0 .6px .6px #003e2b55)}
- /* The reference mini-player is a rounded emerald cabochon: highlight
-    follows the rim, not an exaggerated white glare across the centre. */
+ /* Use the actual reference button's emerald surface and silver rim.
+    The play/pause glyph is the existing live SVG, not baked into the image. */
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip > button[data-vkey=toggle]{
-  background:radial-gradient(ellipse at 34% -9%,#d1ffe5a0 0%,#92d0ae60 24%,transparent 56%),
-   radial-gradient(ellipse at 53% 108%,#77ffd6b0 0%,#10c68790 20%,transparent 49%),
-   linear-gradient(155deg,#499e78 0%,#197e5c 33%,#00513d 65%,#087e59 88%,#27c998 100%)!important;
-  box-shadow:inset 0 1.2px 1.6px #ecfff1bd,inset 0 -1.5px 1.2px #8fffe1c4,
-   inset 1px 0 1.3px #beffe269,inset -1px 0 1.4px #003c2e66,0 3px 6px #123b2e35!important;
+  background:transparent url("mini-jade-reference.webp") center/100% 100% no-repeat!important;
+  box-shadow:none!important;
  }
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip > button[data-vkey=toggle]::before,
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip > button[data-vkey=toggle]::after{
-  opacity:.46;filter:blur(.9px);
+  content:none!important;display:none!important;
  }
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip > button[data-vkey=toggle] svg{
-  width:27px!important;height:27px!important;filter:drop-shadow(0 .65px .65px #003e2b55);
+  width:28px!important;height:28px!important;filter:drop-shadow(0 .55px .65px #003d2b88);
  }
   #svVinyl .vin-strip > button[data-vkey=toggle] svg path{fill:white!important;stroke:none!important}
  /* Library and Playlists: the same free-standing back glyph as the main UI. */

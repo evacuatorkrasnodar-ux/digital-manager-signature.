@@ -133,7 +133,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
  const waveCache=new WeakMap();
  let waveJob=null;
  function wavePath(buffer,mini=false){
-  const count=mini?52:80,envelope=[];
+  const count=mini?48:80,envelope=[];
   const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
   for(let bin=0;bin<count;bin++){
    const start=Math.floor(bin*buffer.length/count),end=Math.floor((bin+1)*buffer.length/count);

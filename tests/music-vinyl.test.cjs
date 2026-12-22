@@ -193,6 +193,27 @@ test('music-only dock uses the note with three dots, not the My World grid',()=>
  assert.ok(index.includes('id="navPicture"'));
 });
 
+test('compact player uses the extracted original materials, with live controls',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(css,/border-image:url\("mini-porcelain-reference\.webp"\) 82 94 100 77 fill/);
+ assert.match(css,/background:transparent url\("mini-jade-reference\.webp"\) center\/100% 100% no-repeat/);
+ // The supplied reference contains 48 bars; retain the waveform's actual
+ // sampled RMS dynamics and the large player's own 80-bin representation.
+ const wave=read('assets/seyveo-home-music.js');
+ const fn=vm.runInNewContext(extract(wave,'function wavePath(','function syncWave(')+';wavePath');
+ const pcm=new Float32Array(480);for(let i=0;i<pcm.length;i++)pcm[i]=Math.sin(i*.25)*((i%93)/93);
+ const buffer={numberOfChannels:1,length:pcm.length,getChannelData:()=>pcm};
+ assert.equal((fn(buffer,true).match(/M/g)||[]).length,48);
+ assert.equal((fn(buffer,false).match(/M/g)||[]).length,80);
+ assert.match(code,/const count=48, step=240\/count/);
+
+ for(const name of ['mini-porcelain-reference.webp','mini-jade-reference.webp']){
+  const bytes=fs.readFileSync(path.join(__dirname,'..','assets/seyveo-2030',name));
+  assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<50000);
+ }
+ const f=fixture();f.click('toggle');assert.deepEqual(f.calls,['toggle']);
+});
+
 test('empty library and restored library are distinct states',()=>{
  const f=fixture();f.state.loaded=0;f.state.libraryCount=0;f.clock.duration=0;f.update();
  assert.equal(f.vinyl.querySelector('strong').textContent,'Добавить музыку');

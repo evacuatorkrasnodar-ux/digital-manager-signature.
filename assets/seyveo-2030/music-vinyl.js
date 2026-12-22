@@ -167,7 +167,7 @@
  }
  function fallbackWave(){
   // Static preview when the current source has no decoded waveform.
-  const count=52, step=240/count;
+  const count=48, step=240/count;
   return Array.from({length:count},(_,i)=>{
    const x=(i+.5)/count;
    const body=Math.exp(-((x-.43)**2)/.027), tail=.48*Math.exp(-((x-.86)**2)/.006);
