@@ -415,6 +415,19 @@
   min-height:44px!important;color:var(--vin-jade)!important;background:none!important;border:0!important;box-shadow:none!important;
  }
  #svMusicLibraryTracks .sv-direction button:active{opacity:.74!important}
+ /* The Select button reserves two 74px columns around the title. Keep
+    these two known labels readable without changing user playlist names. */
+ @media(max-width:440px){
+  .sv-vinyl-ready.sv-bulk-entry:is([data-music-view=history],[data-music-view=library].sv-pl-detail-open:has(.sv-direction-art)) .sv-music-inner-title{
+   font-size:clamp(17px,calc(9vw - 15.5px),23px)!important;
+   letter-spacing:-.02em!important;
+  }
+ }
+ @media(max-width:355px){
+  .sv-vinyl-ready.sv-bulk-entry:is([data-music-view=history],[data-music-view=library].sv-pl-detail-open:has(.sv-direction-art)) .sv-music-inner-title>span{
+   white-space:normal!important;line-height:1.12!important;text-wrap:balance;
+  }
+ }
  #sayviMusicCollection .sv-direction-now{display:block;font-size:14px;font-weight:600;line-height:1.35;margin:0 0 5px;flex:none}
  #sayviMusicCollection .sv-queue-footer:has(.sv-queue-history){
   display:flex!important;justify-content:space-between!important;gap:5px!important;
