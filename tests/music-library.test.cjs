@@ -124,3 +124,18 @@ test('history appears once in the track queue and returns to the same queue',()=
  assert.deepEqual(calls,['history','player','queue']);
  assert.equal(ctx.page.dataset.sharedPlayerDetail,'queue');
 });
+
+test('personal fallback covers are stable, different from the Sayvi direction and never replace uploaded photos',()=>{
+ const ctx={document,validPhoto:photo=>photo||'',coverArtwork:()=> 'original.jpg',coverTheme:()=>['abstract'],playlistArtwork:{abstract:'original.jpg'}};
+ vm.runInNewContext(span('function coverHash(','function coverTheme(')+'\n'+span('function paintPlaylistCover(','function playlistCredit('),ctx);
+ const el=()=>{const t=new Element();t.classList={add:cls=>{t.className+=' '+cls}};return t};
+ const cover=el(),again=el(),direction=el(),surf=el();
+ ctx.paintPlaylistCover(cover,{name:'123',id:'a'});ctx.paintPlaylistCover(again,{name:'123',id:'b'});
+ assert.ok(['peaks','moon','aurora','forest','city','dunes'].includes(cover.dataset.vinylCover));
+ assert.equal(cover.dataset.vinylCover,again.dataset.vinylCover);
+ ctx.paintPlaylistCover(direction,{name:'Твоё направление',id:'smart:taste'});assert.match(direction.className,/sv-direction-art/);
+ assert.equal(direction.dataset.vinylCover,undefined);
+ ctx.paintPlaylistCover(surf,{name:'Море',id:'sea'});assert.equal(surf.dataset.vinylCover,'surf');
+ ctx.paintPlaylistCover(cover,{name:'123',id:'a',photo:'data:image/jpeg;base64,QQ=='});
+ assert.equal(cover.dataset.vinylCover,undefined);assert.equal(cover.children[0].src,'data:image/jpeg;base64,QQ==');
+});

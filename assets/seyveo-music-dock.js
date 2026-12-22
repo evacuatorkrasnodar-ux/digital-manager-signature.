@@ -86,7 +86,8 @@ function init(){
   const photo=validPhoto(p.photo),src=photo||coverArtwork(p.name,p.id||'');
   // Keep uploaded photographs and attributed album artwork intact.
   if(!photo&&coverTheme(p.name,p.id||'')[0]==='abstract'){
-   el.dataset.vinylCover=/прилив|океан|волн|море/i.test(p.name)?'surf':'lake';
+   const personalScenes=['peaks','moon','aurora','forest','city','dunes'];
+   el.dataset.vinylCover=/прилив|океан|волн|море/i.test(p.name)?'surf':personalScenes[coverHash(String(p.name||''))%personalScenes.length];
   }else delete el.dataset.vinylCover;
   if(el.dataset.coverSource===src)return;
   el.dataset.coverSource=src;el.classList.add('sv-pl-visual-cover');
