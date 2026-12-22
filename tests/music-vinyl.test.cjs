@@ -417,3 +417,13 @@ test('saved radio songs use the same material and transparent scroll canvas as t
  assert.match(css,/data-music-view=radio-favorites[^{}]*#svRadioSavedSongs,[^{}]*\{[^}]*--radio-dock-fade:linear-gradient/s);
  assert.match(library,/function paintSavedSongs\(\)/);
 });
+
+test('sections keep all six row separators and compact concept card with full original art',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(css,/#svVinylSections:has\(\.vin-sphere-concept\)>\.vin-row::after\{[^}]*inset:auto 0 0 43px!important/s);
+ assert.match(css,/vin-head>h2\{\s*text-shadow:var\(--section-title-relief\)/);
+ assert.match(css,/vin-sphere-concept\{[^}]*width:min\(100%,360px\)!important/s);
+ assert.match(css,/vin-sphere-concept>img\{[^}]*aspect-ratio:16\/9!important;object-fit:contain!important/s);
+ assert.match(css,/vin-sphere-variants button\[aria-pressed=true\]\{[^}]*background:linear-gradient/s);
+ assert.match(index,/music-vinyl\.css\?v=20261223-sections-v1/);
+});
