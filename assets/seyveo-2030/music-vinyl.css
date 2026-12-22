@@ -158,13 +158,13 @@
     corner radius on every device. The printed controls were removed so
     the real waveform, timer, and native play/pause remain interactive. */
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip{
-  position:relative;isolation:isolate;border-color:transparent;border-radius:25px / 24px;
+  position:relative;isolation:isolate;border-color:transparent;border-radius:22px / 21px;
   background:transparent!important;box-shadow:0 7px 13px -5px #263c3530!important;
  }
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip::before{
-  content:"";display:block!important;position:absolute;inset:-8px -14px -15px -7px;z-index:-1;pointer-events:none;
-  box-sizing:border-box;border:solid transparent;border-width:34px 39px 41px 32px;
-  border-image:url("mini-porcelain-matte.webp") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
+  content:"";display:block!important;position:absolute;inset:-7px -12px -13px -6px;z-index:-1;pointer-events:none;
+  box-sizing:border-box;border:solid transparent;border-width:30px 34px 36px 28px;
+  border-image:url("mini-porcelain-matte.webp") 82 94 100 77 fill / 30px 34px 36px 28px stretch;
  }
  html.sv-vinyl[data-theme=dark] #svVinyl .vin-strip{
   padding:5px 13px 5px 10px;border-radius:22px / 21px;
