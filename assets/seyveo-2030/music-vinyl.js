@@ -10,6 +10,7 @@
   back:'M15.5 4 7.5 12l8 8', next:'m9 5 7 7-7 7', add:'M12 3v18M3 12h18',
   library:'m2 8 10-5 10 5-10 5zM2 14l10 5 10-5',
   list:'M3 5h11M3 11h8m-8 6h6m6-8 7 5-7 5z',
+  queue:'M4 5h16M4 10h16M4 15h8M4 20h8m4-6 4.5 3-4.5 3z',
   star:'m12 2.4 3.06 6.24 6.9.98-5 4.86 1.18 6.86L12 18.1l-6.14 3.24 1.18-6.86-5-4.86 6.9-.98Z',
   lab:'M2 11v2m4-6v10m4-13v16m4-13v10m4-8v6m4-4v2',
   play:'M7 4.5v15L20 12Z', pause:'M7 5h3v14H7zM14 5h3v14h-3z',
@@ -37,7 +38,11 @@
   </div>
   <button type="button" class="vin-covers" data-vkey="player" aria-label="Открыть плеер"></button>
   <div class="vin-panel">
-   <div class="vin-track"><button type="button" data-vkey="player"><strong>Моя музыка</strong><small>Выберите композицию</small></button>${key('star','В избранное','star')}</div>
+   <div class="vin-track">
+    <button type="button" data-vkey="player"><strong>Моя музыка</strong><small>Выберите композицию</small></button>
+    ${key('queue','Очередь воспроизведения','queue')}
+    ${key('star','В избранное','star')}
+   </div>
    <div class="vin-strip">
     ${key('toggle','Воспроизвести','play')}
     <div class="vin-line">
@@ -58,7 +63,7 @@
  sections.id='svVinylSections';
  sections.setAttribute('aria-label','Разделы музыки');
  const sectionMenu='<div class="vin-head"><h2>Музыка</h2>'+key('dismiss','Закрыть','add')+'</div>'+
-  row('home','Моя музыка','grid')+row('player','Плеер','play')+row('queue','Очередь','list')+
+  row('home','Моя музыка','grid')+row('player','Плеер','play')+row('queue','Очередь','queue')+
   row('library','Медиатека','library')+row('new','Новинки','star')+row('radio','Радио','radio')+
   row('history','Недавно слушали','clock')+row('moods','Подборки по настроению','list')+
   row('replay','Мой музыкальный мир','grid')+row('recognize','Распознать музыку','lab')+
@@ -88,6 +93,9 @@
  $('svMusicRadioStations')?.before(station);
  const seek=homeView.querySelector('input'),signal=homeView.querySelector('.vin-signal');
  const play=homeView.querySelector('[data-vkey="toggle"]'),star=homeView.querySelector('[data-vkey="star"]');
+ const queue=homeView.querySelector('[data-vkey="queue"]');
+ queue.title='Очередь';
+ queue.setAttribute('aria-controls','sayviMusicCollection');
  const label=homeView.querySelector('strong'),artist=homeView.querySelector('small'),time=homeView.querySelector('.vin-time');
  const air=station.querySelector('[data-vkey="air"]');
  let preview=null,source=null,featured=null,remoteTimer=0;
@@ -146,6 +154,7 @@
   set(artist,offline?'Нет связи с ПК':track?.artist||(state.libraryLoading?'Загрузка…':state.libraryCount?'Выберите композицию':'Выберите аудиофайлы'));
   setTransport(play,!!state.playing,track?'Воспроизвести':state.libraryCount?'Открыть медиатеку':'Добавить музыку');
   play.disabled=!!offline||!!(state.libraryLoading&&!track);
+  queue.disabled=!!offline||!!(state.libraryLoading&&!state.loaded);
   star.disabled=!track||radio||!!offline;
   star.setAttribute('aria-pressed',String(!!track?.favorite));
   star.setAttribute('aria-label',track?.favorite?'Убрать из избранного':'В избранное');

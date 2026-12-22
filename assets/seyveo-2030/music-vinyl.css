@@ -100,7 +100,8 @@
   background:radial-gradient(ellipse at center,rgba(0,48,37,.21),transparent 67%);
  }
  .vin-panel{padding-inline:1.5%;min-width:0}
- .vin-track{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center}
+ .vin-track{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,44px);align-items:center}
+ #svVinyl .vin-track :is([data-vkey=queue],[data-vkey=star]){width:44px!important;height:44px!important}
  #svVinyl .vin-track [data-vkey=player]{justify-items:stretch!important;text-align:left!important;padding-left:9px!important}
  #svVinyl .vin-track :is(strong,small){
   white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important;display:block!important;

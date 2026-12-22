@@ -78,6 +78,22 @@ function fixture(){
  return {ids,document,calls,click,vinyl,clock,track,state,timers,page,seek:vinyl.querySelector('input'),
   update:()=>document.fire('seyveo:music-state')};
 }
+test('one tap between track and favorite opens the same queue without changing playback',()=>{
+ const f=fixture(),queue=f.vinyl.querySelector('[data-vkey="queue"]');
+ const row=extract(f.vinyl.markup,'<div class="vin-track">','</div>');
+ assert.deepEqual([...row.matchAll(/data-vkey="(\w+)"/g)].map(m=>m[1]),['player','queue','star']);
+ assert.match(row,/aria-label="Очередь воспроизведения"/);
+ assert.equal(queue.attrs['aria-controls'],'sayviMusicCollection');
+ f.click('queue');assert.deepEqual(f.calls,['queue']);
+ assert.equal(f.track.favorite,false);
+ f.state.playing=true;f.update();f.click('queue');f.click('star');
+ assert.deepEqual(f.calls,['queue','queue']);assert.equal(f.track.favorite,true);
+ f.state.loaded=0;f.update();f.click('queue');assert.equal(f.calls.at(-1),'library');
+ f.state.libraryLoading=true;f.update();f.click('queue');assert.equal(f.calls.length,3);
+ f.state.loaded=1;f.state.libraryLoading=false;f.state.source='remote-pc';f.state.connectedServices=false;
+ f.update();f.click('queue');assert.equal(f.calls.length,3);
+ f.state.connectedServices=true;f.update();f.click('queue');assert.equal(f.calls.at(-1),'queue');
+});
 test('real metadata is text; opening the album never starts or restarts music',()=>{
  const f=fixture();
  assert.equal(f.vinyl.querySelector('strong').textContent,f.track.title);
