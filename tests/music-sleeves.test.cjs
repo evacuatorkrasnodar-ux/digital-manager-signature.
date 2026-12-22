@@ -452,3 +452,10 @@ test('the tilted sleeve caption follows browsing and never changes the actual pl
  s.swipe(85);s.frame(500);assert.deepEqual(names(),['Actual title','Actual artist']);
  s.state.loaded=0;s.sync();assert.equal(visible().length,0);assert.ok(!s.button.hasAttribute('data-caption'));
 });
+
+test('long titles leave room for the artist and compact sleeves fit their caption',()=>{
+ const css=read('assets/seyveo-2030/music-sleeves.css');
+ assert.match(css,/\.vin-caption-title\{flex:0 1 auto\}/);
+ assert.match(css,/\.vin-caption-artist\{flex:0 0 auto;max-width:42%/);
+ assert.match(css,/@media\(max-height:620px\)\{#svVinyl \.vin-covers\[data-turntable\]\[data-caption\]\{min-height:120px!important\}\}/);
+});
