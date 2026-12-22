@@ -314,7 +314,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261223-headers-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-radio-reference-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{
@@ -338,10 +338,25 @@ test('music headers share the same 44px action axis, including narrow radio, que
  assert.match(css,/--sv-mh-top:calc\(8px \+ env\(safe-area-inset-top,0px\)\)/);
  assert.match(css,/\.vin-head\{[^}]*position:absolute!important[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px!important/s);
  assert.match(css,/\[data-music-view=radio\]:has\(#svVinylRadio:not\(\[hidden\]\) \[data-vkey=archive\]\)>header\.sv-music-head>#svRadioArchiveOpenCatalog\{display:none!important\}/);
- assert.match(code,/row\('archive','История эфира · Радио 107'/);
+ assert.match(code,/row\('archive','История эфира'/);
  assert.match(css,/#sayviMusicCollection\[data-vq\][^\n]*>\.sv-collection-head\{[^}]*height:var\(--sv-mh-row\)!important/s);
  assert.match(css,/\.s30-player-back\{left:var\(--sv-mh-viewport-left\)!important/);
  assert.doesNotMatch(read('assets/seyveo-back-axis.js'),/'#homePage #stage \.s30-player-back'/);
  assert.match(read('assets/seyveo-2030/music-studio.css'),/padding:var\(--sv-mh-top,/);
  assert.match(css,/\.sv-karaoke-active>\.sv-music-head\{[^}]*width:calc\(100vw - var\(--sv-mh-viewport-left\) - var\(--sv-mh-viewport-right\)\)!important/s);
+});
+
+test('radio catalogue uses the reference artwork proportions, clear transport and real station destinations',()=>{
+ const css=read('assets/seyveo-2030/radio-design.css');
+ assert.match(index,/radio-design\.css\?v=20261223-radio-reference-v1/);
+ assert.match(code,/class="vin-radio-beacon"/);
+ assert.match(css,/\.vin-stadium\{[^}]*aspect-ratio:1\.52!important/s);
+ assert.match(css,/\[data-vkey=air\]>svg path\{fill:#fff!important;stroke:none!important\}/);
+ assert.match(css,/sv-radio-tile-cover>\.sv-radio-art\{[^}]*mask:var\(--radio-glyph\)/s);
+ assert.match(library,/station\.quality\|\|''\)\.replace\(\/\\s\*FM\$\/i,''\)/);
+ assert.match(code,/row\('archive','История эфира','clock'\)/);
+ assert.match(code,/case 'archive':return views\.show\('radio-archive'\)/);
+ assert.match(code,/radio\.play\(choices\[/);
+ assert.match(library,/star\.addEventListener\('click',\(\)=>\{cancelPause\(\);if\(toggleFavorite\(station\.id\)\)/);
+ assert.match(css,/svRadioFavoritesOpen\{[^}]*grid-column:3!important/s);
 });

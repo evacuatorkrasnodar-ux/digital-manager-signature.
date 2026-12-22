@@ -1590,7 +1590,7 @@ html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="
    cover.setAttribute('aria-description','Двойное нажатие — сохранить станцию в начале списка');cover.addEventListener('click',e=>{if(row.dataset.svHeld){delete row.dataset.svHeld;return}tapStation(station.id,e.detail===0)});
    buttons.set(station.id,cover);
    const label=document.createElement('span');label.className='vin-station-name';label.textContent=station.name;
-   const band=document.createElement('small');band.className='vin-band';band.textContent=station.quality||'';
+   const band=document.createElement('small');band.className='vin-band';band.textContent=(station.quality||'').replace(/\s*FM$/i,'');band.title=station.quality||'';
    cover.title=station.name;cover.append(label,band);
    const star=document.createElement('button');star.type='button';star.className='vin-radio-star';
    star.setAttribute('aria-label','Избранное · '+station.name);star.setAttribute('aria-pressed',String(isFavorite(station.id)));

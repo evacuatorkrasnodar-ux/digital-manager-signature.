@@ -101,9 +101,9 @@
  const station=document.createElement('section');
  station.id='svVinylRadio';
  station.hidden=true;
- station.innerHTML='<div class="vin-stadium" aria-hidden="true"></div><strong></strong><small></small><div>'+
+ station.innerHTML='<div class="vin-stadium" aria-hidden="true"><span class="vin-radio-beacon"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="16" cy="16" r="3" fill="currentColor" stroke="none"/><path d="M10 9a10 10 0 0 0 0 14m12-14a10 10 0 0 1 0 14M6 5a16 16 0 0 0 0 22M26 5a16 16 0 0 1 0 22"/></svg></span></div><strong></strong><small></small><div class="vin-radio-transport">'+
   key('prev','Предыдущая станция','prevTrack')+key('air','Слушать радио','play')+key('next','Следующая станция','nextTrack')+'</div>';
- station.insertAdjacentHTML('beforeend',row('archive','История эфира · Радио 107','clock'));
+ station.insertAdjacentHTML('beforeend',row('archive','История эфира','clock'));
  $('svMusicRadioStations')?.before(station);
  const seek=homeView.querySelector('input'),signal=homeView.querySelector('.vin-signal');
  const play=homeView.querySelector('[data-vkey="toggle"]'),star=homeView.querySelector('[data-vkey="star"]');
@@ -153,7 +153,7 @@
   set(station.querySelector('strong'),featured.name);
   set(station.querySelector('small'),featured.quality||featured.location||'Радио');
   setTransport(air,!!current&&!!music()?.state?.().playing,'Слушать радио');
-  for(const button of station.querySelectorAll('button:not([data-vkey="air"])'))button.disabled=choices.length<2;
+  for(const button of station.querySelectorAll('[data-vkey=prev],[data-vkey=next]'))button.disabled=choices.length<2;
  }
  function sync(){
   if(visible('radio'))radioState();
