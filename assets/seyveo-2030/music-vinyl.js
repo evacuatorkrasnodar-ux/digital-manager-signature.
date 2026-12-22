@@ -15,7 +15,7 @@
   lab:'M2 11v2m4-6v10m4-13v16m4-13v10m4-8v6m4-4v2',
   play:'M7 4.5v15L20 12Z', pause:'M7 5h3v14H7zM14 5h3v14h-3z',
   search:'M18 10.5A7.5 7.5 0 1 1 3 10.5a7.5 7.5 0 1 1 15 0Zm-2.2 5.3L22 22',
-  grid:'M5 3h4q1 0 1 1v5q0 1-1 1H4q-1 0-1-1V5q0-2 2-2ZM15 3h4q2 0 2 2v4q0 1-1 1h-5q-1 0-1-1V4q0-1 1-1ZM4 14h5q1 0 1 1v5q0 1-1 1H5q-2 0-2-2v-4q0-1 1-1Zm11 0h5q1 0 1 1v4q0 2-2 2h-4q-1 0-1-1v-5q0-1 1-1Z',
+  musicMore:'M9.3 17.1V4.5q2.1 3.9 5.9 4.8M9.3 17.1c0 1.6-1.6 2.8-3.5 2.8S2.3 18.8 2.3 17.2s1.6-2.8 3.5-2.8 3.5 1.1 3.5 2.7ZM13.1 17.1a.62.62 0 1 0 1.24 0a.62.62 0 1 0-1.24 0M16.8 17.1a.62.62 0 1 0 1.24 0a.62.62 0 1 0-1.24 0M20.5 17.1a.62.62 0 1 0 1.24 0a.62.62 0 1 0-1.24 0',
   tune:'M3 7h9m5 0h4M3 17h4m5 0h9M17 7a2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 5 0Zm-5 10a2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 5 0Z',
   prevTrack:'M5 5v14m14-14L8 12l11 7z', nextTrack:'M19 5v14M5 5l11 7-11 7z',
   radio:'M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
@@ -59,7 +59,7 @@
  const navigation=document.createElement('nav');
  navigation.id='svVinylNav';
  navigation.setAttribute('aria-label','Быстрый доступ к музыке');
- navigation.innerHTML=key('sections','Разделы музыки','grid')+
+ navigation.innerHTML=key('sections','Дополнительные разделы музыки','musicMore')+
   '<button type="button" data-vkey="sayvi" aria-label="Говорить с Сэйви"></button>'+key('search','Поиск','search');
  const sections=document.createElement('dialog');
  sections.id='svVinylSections';
@@ -318,7 +318,7 @@
    if(title)button.textContent=title;
   }
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261222-studio-controls-v1';
+  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261222-music-more-note-v1';
   root.append(link);
   wave.setAttribute('viewBox','0 0 480 255');
   wave.setAttribute('preserveAspectRatio','xMidYMid meet');
@@ -341,7 +341,7 @@
   modes.before(heading);
   const footer=document.createElement('nav');
   footer.className='vin-studio-dock';footer.setAttribute('aria-label','Разделы Студии звука');
-  footer.innerHTML=key('sections','Разделы музыки','grid')+
+  footer.innerHTML=key('sections','Дополнительные разделы музыки','musicMore')+
    '<button type="button" class="vin-studio-sayvi" data-vkey="sayvi" aria-label="Говорить с Сэйви"></button>'+key('search','Поиск','search');
   footer.addEventListener('click',event=>{
    const action=event.target.closest('button[data-vkey]')?.dataset.vkey;

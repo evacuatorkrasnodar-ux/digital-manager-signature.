@@ -183,6 +183,16 @@ test('Music home is a stationary canvas with non-scrolling status feedback',()=>
  assert.match(css,/#svVinyl \.vin-track strong\{[^}]*color:#111111!important;[^}]*text-shadow:/s);
 });
 
+test('music-only dock uses the note with three dots, not the My World grid',()=>{
+ const f=fixture(),nav=f.ids.svVinylNav;
+ const icon=nav.markup.match(/data-vkey="sections"[\s\S]*?<path d="([^"]+)"/)[1];
+ assert.match(icon,/M9\.3 17\.1V4\.5/);
+ assert.equal((icon.match(/a\.62\.62 0 1 0 1\.24 0/g)||[]).length,3);
+ assert.equal((code.match(/key\('sections','Дополнительные разделы музыки','musicMore'\)/g)||[]).length,2);
+ f.click('sections',nav);assert.ok(f.ids.svVinylSections.open);
+ assert.ok(index.includes('id="navPicture"'));
+});
+
 test('empty library and restored library are distinct states',()=>{
  const f=fixture();f.state.loaded=0;f.state.libraryCount=0;f.clock.duration=0;f.update();
  assert.equal(f.vinyl.querySelector('strong').textContent,'Добавить музыку');

@@ -143,6 +143,7 @@
  .vin-studio-dock button{--qs-ink:var(--qs-accent);justify-self:center;width:54px!important;height:54px!important}
  .vin-studio-dock button svg{width:26px!important;height:26px!important;color:var(--qs-control)!important;stroke:var(--qs-control)!important}
  .vin-studio-dock button svg path{stroke:var(--qs-control)!important;stroke-width:1.55!important}
+ .vin-studio-dock [data-vkey=sections]>svg{filter:drop-shadow(0 -.65px .15px #fffc) drop-shadow(0 1.2px .65px #07382b3d)!important}
  .vin-studio-dock .vin-studio-sayvi{
   background:transparent url("sayvi-porcelain.webp?v=balanced-light-v6") center/contain no-repeat!important;
   filter:drop-shadow(0 5px 4px #0e3c3438);
