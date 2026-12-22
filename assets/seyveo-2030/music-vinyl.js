@@ -304,7 +304,20 @@
   root.append(link);
   wave.setAttribute('viewBox','0 0 480 255');
   wave.setAttribute('preserveAspectRatio','xMidYMid meet');
-  wave.innerHTML=studioWave();
+  wave.innerHTML='<g class="sv-studio-vector">'+studioWave()+'</g>';
+  // Keep the vector art as a fallback until the transparent studio render loads.
+  const svgNS='http://www.w3.org/2000/svg';
+  const fallback=wave.querySelector('.sv-studio-vector');
+  const ribbon=document.createElementNS(svgNS,'image');
+  ribbon.setAttribute('x','-30');
+  ribbon.setAttribute('y','-7.5');
+  ribbon.setAttribute('width','540');
+  ribbon.setAttribute('height','270');
+  ribbon.setAttribute('preserveAspectRatio','xMidYMid meet');
+  ribbon.addEventListener('load',()=>fallback.remove(),{once:true});
+  ribbon.addEventListener('error',()=>ribbon.remove(),{once:true});
+  ribbon.setAttribute('href','assets/seyveo-2030/studio-emerald-ribbon.webp?v=1');
+  wave.append(ribbon);
   const heading=document.createElement('h2');
   heading.innerHTML=icon('radio')+'Объёмный звук';
   modes.before(heading);

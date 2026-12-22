@@ -174,7 +174,13 @@ test('studio enhances a mounted shadow tree once; controls and disabled state su
  assert.match(root.children[0].href,/music-studio\.css/);
  assert.equal(fields.every(x=>x.disabled),true);
  assert.deepEqual(fields.map(el=>el.parentElement.parts['.vin-level'].textContent),['+3','-1,5','+2']);
- const svg=panel.querySelector('.sv-quick-studio-wave').markup;
+ const wave=panel.querySelector('.sv-quick-studio-wave');
+ const svg=wave.markup;
+ assert.match(wave.children[0].attrs.href,/studio-emerald-ribbon\.webp/);
+ const fallback=wave.querySelector('.sv-studio-vector');
+ fallback.remove=()=>{fallback.removed=true};
+ wave.children[0].fire('load');
+ assert.equal(fallback.removed,true);
  assert.equal(svg.match(/<path /g).length,89);assert.doesNotMatch(svg,/NaN|undefined/);
 });
 test('real engine sends a fraction to Connect and clamps local elapsed time',()=>{
