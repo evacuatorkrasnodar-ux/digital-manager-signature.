@@ -198,7 +198,10 @@
   '<svg viewBox="0 0 1122 1402" focusable="false" aria-hidden="true">'+
    '<defs><linearGradient id="sv-ocean-gold" x1="0" x2="0" y1="0" y2="1">'+
    '<stop stop-color="#fff5c9"/><stop offset=".47" stop-color="#ffd285"/><stop offset="1" stop-color="#ffda91" stop-opacity=".26"/>'+
-   '</linearGradient></defs>'+
+   '</linearGradient>'+
+   '<linearGradient id="sv-ocean-pearl" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".38" stop-color="#f8faf5"/><stop offset=".72" stop-color="#dfeae3"/><stop offset="1" stop-color="#b5cec6"/></linearGradient>'+
+   '<linearGradient id="sv-ocean-muted-pearl" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#dcebe6"/><stop offset=".45" stop-color="#b9d4cd"/><stop offset="1" stop-color="#91b5aa"/></linearGradient>'+
+   '<linearGradient id="sv-ocean-active-jade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#c5ffe9"/><stop offset=".42" stop-color="#8ef0cd"/><stop offset="1" stop-color="#57c7a6"/></linearGradient></defs>'+
    '<path d="M216 1008 A445 445 0 1 1 884 1008" stroke="#382414" opacity=".23" stroke-width="4" fill="none"/>'+
    '<path d="M216 1008 A445 445 0 1 1 884 1008" stroke="url(#sv-ocean-gold)" stroke-width="2.1" fill="none"/>'+
   '</svg><i class="s30-ocean-orbit"></i>');

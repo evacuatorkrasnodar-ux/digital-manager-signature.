@@ -154,3 +154,13 @@ test('system bars follow paper, search, dark mode and a return to the ocean',()=
  assert.equal(meta.content,'#032426');
  assert.equal(root.style.getPropertyValue('--s30-edge-color'),'#062529');
 });
+
+test('Ocean pearl polish keeps the live orbit geometry and only styles enabled glyphs',()=>{
+ const css=read('assets/seyveo-2030/interface.css');
+ assert.match(city,/id="sv-ocean-pearl"/);
+ assert.match(city,/id="sv-ocean-active-jade"/);
+ assert.match(css,/--ocean-image-height:calc\(var\(--ocean-art\)\*1\.249554367\)/);
+ assert.match(css,/top:calc\(100% - var\(--ocean-art\)\*\.613156328\)/);
+ assert.match(css,/\.sv-mw-control:not\(:disabled\)>svg\{\s*--sv-mw-ink:url\(#sv-ocean-pearl\)/);
+ assert.match(css,/\.sv-mw-control\[data-mw\]:disabled\{opacity:\.36!important\}/);
+});
