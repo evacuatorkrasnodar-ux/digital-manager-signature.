@@ -348,7 +348,7 @@ test('music headers share the same 44px action axis, including narrow radio, que
 
 test('radio catalogue uses the reference artwork proportions, clear transport and real station destinations',()=>{
  const css=read('assets/seyveo-2030/radio-design.css');
- assert.match(index,/radio-design\.css\?v=20261223-radio-archive-v1/);
+ assert.match(index,/radio-design\.css\?v=20261223-radio-dock-v4/);
  assert.match(code,/class="vin-radio-beacon"/);
  assert.match(css,/\.vin-stadium\{[^}]*aspect-ratio:2\.2!important/s);
  assert.match(css,/\[data-vkey=air\]>svg path\{fill:#fff!important;stroke:none!important\}/);
@@ -400,4 +400,11 @@ test('radio archive preserves server note, date and favorites with stationary co
  assert.match(css,/#svRadioArchiveRows\{[^}]*overflow-y:auto!important/s);
  assert.match(css,/sv-radio-history-heart\[aria-pressed=true\]>svg\{\s*fill:url/);
  assert.match(library,/fetch\('\/api\/seyveo-radio-107-archive'/);
+});
+
+test('transparent radio docks allow the list to pass beneath them with a fade and final-row clearance',()=>{
+ const css=read('assets/seyveo-2030/radio-design.css');
+ assert.match(css,/data-music-view=radio[^{}]*\{[^}]*height:100dvh!important[^}]*padding-bottom:0!important/s);
+ assert.match(css,/#svRadioArchiveRows\{[^}]*padding-bottom:calc\(var\(--vin-bottom\) \+ 4px\)!important[^}]*mask-image:var\(--radio-dock-fade\)/s);
+ assert.match(css,/--radio-dock-fade:linear-gradient\(to bottom/);
 });
