@@ -1360,6 +1360,8 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  }
  html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-meta{
   min-width:0!important;grid-template-columns:minmax(0,1fr);gap:3px;align-content:center;
+  /* Match the waveform's 5px inset and reserve the star's 44px target. */
+  padding:0 50px 0 5px!important;text-align:left!important;justify-items:stretch;
   text-shadow:0 1px 8px #00242294;
  }
  html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-meta strong{

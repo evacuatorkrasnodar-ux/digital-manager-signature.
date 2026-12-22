@@ -188,3 +188,9 @@ test('Ocean uses an accessible narrow hit arc and preserves the decorative image
  assert.match(css,/#orb#orb \*\{\s*visibility:hidden!important;pointer-events:none!important/);
  assert.match(player,/if\(commit&&next&&next.seek===state.seek&&next.identity===state.identity&&state.ratio!==null\)next.player.studioSeek/);
 });
+
+test('Ocean track metadata aligns to the waveform and reserves the favorite target',()=>{
+ const css=read('assets/seyveo-2030/interface.css');
+ assert.match(css,/\[data-s30-ocean\] #svHomeMusicWheel \.sv-mw-meta\{[^}]*padding:0 50px 0 5px!important;text-align:left!important/s);
+ assert.match(css,/\.sv-mw-favorite:not\(\[hidden\]\)\{[^}]*width:44px;height:44px/s);
+});
