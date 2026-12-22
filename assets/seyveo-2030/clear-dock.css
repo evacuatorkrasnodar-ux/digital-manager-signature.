@@ -1,0 +1,102 @@
+/* SEYVEO Signature floating navigation: no visible base, no extra button
+   or layout. The content, not a second glass slab, softens under the dock.
+   Dialog actions, input fields, the mini players and media surfaces retain
+   their own material. */
+@layer svSurfaces {
+ :root{
+  --sv-clear-dock-depth:calc(68px + env(safe-area-inset-bottom,0px));
+  --sv-clear-dock-fade:linear-gradient(to bottom,#000 0,#000 calc(100% - var(--sv-clear-dock-depth) - 5px),
+   #0009 calc(100% - var(--sv-clear-dock-depth) + 18px),#0003 calc(100% - 16px),transparent 100%);
+ }
+ /* Apply the contract to the existing navigation faces only. Do not
+    alter display, visibility, pointer events, sizes, or active indicators. */
+ html:not(.seyveo-conversation,.sv-global-search-open) body :is(
+  footer.dock.sv-shared-dock,#svVinylNav,.s30-nav,#svAgendaFlatDock,
+  #svCalendarTools,.sv-new-task-flat-dock,.sv-note-home-dock-row,.sv-note-home-new-dock,
+  .sv-note-bottom .sv-note-tool-row.sv-shared-dock
+ ){
+  background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html:not(.seyveo-conversation,.sv-global-search-open) body :is(
+  footer.dock.sv-shared-dock,#svVinylNav,.s30-nav,#svAgendaFlatDock,
+  .sv-note-home-dock-row,.sv-note-home-new-dock,.sv-note-bottom .sv-note-tool-row.sv-shared-dock
+ )::before,
+ html:not(.seyveo-conversation,.sv-global-search-open) body :is(
+  footer.dock.sv-shared-dock,#svVinylNav,.s30-nav,#svAgendaFlatDock,
+  .sv-note-home-dock-row,.sv-note-home-new-dock,.sv-note-bottom .sv-note-tool-row.sv-shared-dock
+ )::after{
+  content:none!important;display:none!important;background:transparent!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ /* Standalone Calendar / Tasks / My World accessories keep their labels
+    and touch targets, but are no longer pill-shaped glass buttons. */
+ html:not(.sv-global-search-open) body :is(#svCalendarTools #svCalToday,#svCalendarTools .sv-cal-pair,
+  #svCalendarTools .sv-cal-search,#svAgendaCalendars,#svAgendaCards,#svAgendaSearch,#svNotebookDockSayvi){
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html:not(.sv-global-search-open) body :is(#svCalendarTools #svCalToday,#svAgendaCalendars,#svAgendaCards,#svAgendaSearch){
+  color:#075e49!important;
+ }
+ html[data-theme=dark]:not(.sv-global-search-open) body :is(#svCalendarTools #svCalToday,#svAgendaCalendars,#svAgendaCards,#svAgendaSearch){
+  color:#a0e4cb!important;
+ }
+ /* Music: one transparent dock even when an older browse view or the
+    podcast mini-player owns audio. Retain the current navigation action. */
+ html.sv-vinyl:not(.sv-global-search-open,.seyveo-conversation) body>#svVinylNav,
+ html.sv-vinyl.sv-music-browse.sv-podcast-mini-active:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-full-open) body:not(:has(#sayviMusicCollection:not([hidden]),#sayviMusicSourcesPanel:not([hidden]),dialog[open]))>#svVinylNav#svVinylNav{
+  background:transparent!important;box-shadow:none!important;border:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ /* The overview is fixed and need not fade; its browsable lists, New
+    releases, playlists and Replay already scroll to the viewport edge.
+    The original bottom clearance remains, including native focus/drag. */
+ html.sv-vinyl.sv-music-browse:not(.sv-global-search-open,.seyveo-conversation) #sayviMusicPage.sv-vinyl-ready:is([data-music-view=new],[data-music-view=replay]):not([hidden]):not(:has(>#sayviMusicCollection:not([hidden]),>#sayviMusicSourcesPanel:not([hidden]),dialog[open])),
+ html.sv-vinyl.sv-music-browse:not(.sv-global-search-open,.seyveo-conversation) #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:has(#svMusicLibrary:not(.sv-library-overview-active)):not([hidden],.sv-pl-editor-open):not(:has(>#sayviMusicCollection:not([hidden]),>#sayviMusicSourcesPanel:not([hidden]),dialog[open])){
+  padding-bottom:calc(var(--vin-bottom) + 24px)!important;
+  scroll-padding-bottom:calc(var(--vin-bottom) + 24px)!important;
+  -webkit-mask-image:var(--sv-clear-dock-fade)!important;mask-image:var(--sv-clear-dock-fade)!important;
+ }
+ /* A fixed queue mode row still owns its switch. Only the scrolling list
+    fades before it. Favorites without a mode row scroll underneath. */
+ #sayviMusicCollection[data-vq=page]::after{
+  content:none!important;display:none!important;
+ }
+ #sayviMusicCollection[data-vq=page]:not([hidden]):has(.sv-queue-playback-modes:not([hidden]))>.sv-collection-list{
+  padding-bottom:20px!important;
+  scroll-padding-bottom:20px!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 20px),transparent 100%)!important;
+  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 20px),transparent 100%)!important;
+ }
+ #sayviMusicCollection[data-vq]:not([hidden]):not(:has(.sv-queue-playback-modes:not([hidden]))){
+  padding-bottom:0!important;
+ }
+ #sayviMusicCollection[data-vq]:not([hidden]):not(:has(.sv-queue-playback-modes:not([hidden])))>.sv-collection-list{
+  padding-bottom:calc(var(--vin-bottom) + 8px)!important;scroll-padding-bottom:calc(var(--vin-bottom) + 8px)!important;
+  -webkit-mask-image:var(--sv-clear-dock-fade)!important;mask-image:var(--sv-clear-dock-fade)!important;
+ }
+ /* The agenda, checklist and notebook lists already
+    have clearance INSIDE their independent scrollports. Fade their
+    contents rather than painting the dock in a second material. */
+ #svWorkShell[data-signature-agenda=true][data-agenda-scroll=true] #tasksPage #personalTaskList.personal-tasks-list,
+ #svWorkShell #svAllTasksView .sv-personal-checklist,
+ #svWorkShell[data-active=notes] #notesDialog:not(.sv-nb-selecting) #notesList.sv-note-clean-list:not(.is-empty){
+  -webkit-mask-image:var(--sv-clear-dock-fade)!important;mask-image:var(--sv-clear-dock-fade)!important;
+ }
+ /* The world screen is a separate full-height scroll canvas. Its dock
+    stays outside the mask in the body, even when the page is static. */
+ html.s30-world:not(.sv-global-search-open) #lifePage:not([hidden]){
+  -webkit-mask-image:var(--sv-clear-dock-fade)!important;mask-image:var(--sv-clear-dock-fade)!important;
+ }
+ /* Preserve accessibility, keyboard editing and the full-screen player.
+    No extra gradient is installed on external web pages or media canvas. */
+ @media(forced-colors:active),(prefers-reduced-transparency:reduce){
+  html body :is(#svVinylNav,footer.dock.sv-shared-dock,.s30-nav,#svAgendaFlatDock){
+   background:var(--sv-route,Canvas)!important;
+  }
+  html body :is(#sayviMusicPage,#svMusicLibraryTracks,#personalTaskList,.sv-personal-checklist,#notesList,#calendarWeekTimelineScroll,#lifePage,#sayviMusicCollection>.sv-collection-list){
+   -webkit-mask-image:none!important;mask-image:none!important;
+  }
+ }
+}
