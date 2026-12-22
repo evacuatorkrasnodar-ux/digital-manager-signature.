@@ -1,6 +1,30 @@
 /* Radio catalogue: reproduce the approved stadium composition while using
    the existing radio transport, favorites, station list and archive. */
 @layer svSurfaces {
+ /* Keep the same pearl material as the scrolling library lists. */
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark]) #sayviMusicPage.sv-vinyl-ready[data-music-view=radio]:not([hidden]){
+  --vin-page:var(--sv-mint,#eaf5f2);
+ }
+ html.sv-vinyl.sv-music-browse:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=radio]:not([hidden])){
+  --radio-relief-face:linear-gradient(180deg,#80c4ad 0%,#238b70 23%,#075e49 49%,#004331 83%,#166e57 100%);
+  --radio-relief-shadow:drop-shadow(0 -.65px .2px #ffffffcc) drop-shadow(0 1.15px .65px #06493855);
+ }
+ html.sv-vinyl.sv-music-browse[data-theme=dark]:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=radio]:not([hidden])){
+  --radio-relief-face:linear-gradient(180deg,#dcfff3 0%,#a7f2d9 26%,#65bca1 72%,#429682 100%);
+  --radio-relief-shadow:drop-shadow(0 -.45px .2px #d5fff675) drop-shadow(0 1.2px .65px #001c1bd0);
+ }
+ /* Use already approved high-resolution gallery tiles. Atlas positioning
+    keeps each square tile centered in the panoramic crop, without bleed. */
+ #svVinylRadio[data-radio-art=future] .vin-stadium{
+  background:url("music-gallery-4.webp") 50% 50%/300% auto no-repeat!important;
+ }
+ #svVinylRadio[data-radio-art=jazz] .vin-stadium{
+  background:url("music-gallery-1.webp") 0 50%/300% auto no-repeat!important;
+ }
+ #svVinylRadio[data-radio-art=neutral] .vin-stadium{
+  background:url("music-gallery-1.webp") 0 7.3%/300% auto no-repeat!important;
+ }
+
  html.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready[data-music-view=radio]:has(#svVinylRadio:not([hidden]) [data-vkey=archive])>header.sv-music-head{
   grid-template-columns:44px minmax(0,1fr) 44px!important;column-gap:4px!important;
  }
@@ -14,7 +38,7 @@
  /* The archive row and contextual dock search are the only entry points;
     no duplicate clock or search button is needed in the header. */
  #sayviMusicPage.sv-vinyl-ready[data-music-view=radio]>header.sv-music-head>#svRadioFavoritesOpen>svg{
-  width:26px!important;height:26px!important;stroke:currentColor!important;fill:none!important;
+  width:26px!important;height:26px!important;stroke:url("#sv-dock-glass-ink") currentColor!important;fill:none!important;filter:var(--radio-relief-shadow)!important;
  }
  #sayviMusicPage.sv-vinyl-ready[data-music-view=radio] #svMusicRadio:not([hidden]){
   --radio-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='3' fill='black'/%3E%3Cpath d='M10 9a10 10 0 0 0 0 14m12-14a10 10 0 0 1 0 14M6 5a16 16 0 0 0 0 22M26 5a16 16 0 0 1 0 22' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -58,7 +82,7 @@
  }
  #svVinylRadio>.vin-radio-transport>button:not([data-vkey=air])>svg{
   width:clamp(25px,7vw,34px)!important;height:clamp(25px,7vw,34px)!important;
-  stroke:currentColor!important;fill:currentColor!important;color:var(--vin-jade)!important;
+  stroke:url("#sv-dock-glass-ink") currentColor!important;fill:url("#sv-dock-glass-ink") currentColor!important;color:var(--vin-jade)!important;filter:var(--radio-relief-shadow)!important;
  }
  #svVinylRadio>.vin-radio-transport>[data-vkey=air]{
   width:clamp(54px,16vw,80px)!important;height:clamp(54px,16vw,80px)!important;min-height:54px!important;
@@ -106,7 +130,7 @@
  }
  #sayviMusicPage.sv-vinyl-ready[data-music-view=radio] #svMusicRadioStations .sv-radio-tile-cover>.sv-radio-art{
   display:block!important;width:clamp(26px,7vw,35px)!important;height:clamp(26px,7vw,35px)!important;
-  background:var(--vin-jade)!important;background-image:none!important;box-shadow:none!important;border:0!important;
+  background:var(--radio-relief-face)!important;box-shadow:none!important;border:0!important;
   border-radius:0!important;position:static!important;
   -webkit-mask:var(--radio-glyph) center/100% 100% no-repeat!important;
   mask:var(--radio-glyph) center/100% 100% no-repeat!important;
@@ -129,16 +153,32 @@
   background:transparent!important;border:0!important;box-shadow:none!important;
  }
  #sayviMusicPage.sv-vinyl-ready[data-music-view=radio] #svMusicRadioStations .vin-radio-star svg{
-  width:clamp(23px,6.2vw,30px)!important;height:clamp(23px,6.2vw,30px)!important;stroke:currentColor!important;
+  width:clamp(23px,6.2vw,30px)!important;height:clamp(23px,6.2vw,30px)!important;stroke:url("#sv-dock-glass-ink") currentColor!important;filter:var(--radio-relief-shadow)!important;
  }
- #sayviMusicPage.sv-vinyl-ready[data-music-view=radio] #svMusicRadioStations .vin-radio-star[aria-pressed=true] svg{fill:currentColor!important}
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=radio] #svMusicRadioStations .vin-radio-star[aria-pressed=true] svg{fill:url("#sv-dock-glass-ink") currentColor!important}
  /* The Grid glyph is the existing Music Sections action, not a new route. */
  html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=radio]:not([hidden]))>#svVinylNav [data-vkey=sections]>svg{display:none!important}
  html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=radio]:not([hidden]))>#svVinylNav [data-vkey=sections]::before{
-  content:"";display:block;width:27px;height:27px;background:var(--vin-jade);
+  content:"";display:block;width:27px;height:27px;background:var(--radio-relief-face);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65'%3E%3Crect x='3' y='3' width='7.5' height='7.5' rx='1.5'/%3E%3Crect x='13.5' y='3' width='7.5' height='7.5' rx='1.5'/%3E%3Crect x='3' y='13.5' width='7.5' height='7.5' rx='1.5'/%3E%3Crect x='13.5' y='13.5' width='7.5' height='7.5' rx='1.5'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65'%3E%3Crect x='3' y='3' width='7.5' height='7.5' rx='1.5'/%3E%3Crect x='13.5' y='3' width='7.5' height='7.5' rx='1.5'/%3E%3Crect x='3' y='13.5' width='7.5' height='7.5' rx='1.5'/%3E%3Crect x='13.5' y='13.5' width='7.5' height='7.5' rx='1.5'/%3E%3C/svg%3E") center/contain no-repeat;
   pointer-events:none;filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,#fffc)) drop-shadow(0 1px .6px var(--sv-dock-glyph-shadow,#075e493d));
+ }
+ #svVinylRadio>[data-vkey=archive]>svg{
+  stroke:url("#sv-dock-glass-ink") currentColor!important;
+  filter:var(--radio-relief-shadow)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=radio]>header.sv-music-head>.sv-music-inner-back{
+  filter:var(--radio-relief-shadow)!important;
+ }
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=radio]:not([hidden]))>#svVinylNav [data-vkey=search]>svg{
+  stroke:url("#sv-dock-glass-ink") currentColor!important;filter:var(--radio-relief-shadow)!important;
+ }
+ @media(forced-colors:active){
+  #sayviMusicPage.sv-vinyl-ready[data-music-view=radio] #svMusicRadioStations .sv-radio-tile-cover>.sv-radio-art,
+  html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=radio]:not([hidden]))>#svVinylNav [data-vkey=sections]::before{
+   forced-color-adjust:none;background:ButtonText!important;filter:none!important;
+  }
  }
  @media(max-width:355px){
   #sayviMusicPage.sv-vinyl-ready[data-music-view=radio] #svMusicRadioStations .sv-radio-tile-cover{grid-template-columns:28px minmax(0,1fr) auto!important;column-gap:7px!important}

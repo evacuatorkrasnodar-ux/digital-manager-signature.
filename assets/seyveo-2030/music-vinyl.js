@@ -150,6 +150,11 @@
   featured=current||choices.find(s=>s.id==='krd107')||choices[0];
   station.hidden=!featured;
   if(!featured)return;
+  // Stadium artwork is local to Krasnodar; other stations have their own
+  // editorial imagery instead of inheriting the last city's photograph.
+  const art=featured.id==='rp2050'?'future':featured.id?.startsWith('krd')?'krasnodar':
+   /jazz/i.test(featured.id||'')?'jazz':'neutral';
+  if(station.dataset.radioArt!==art)station.dataset.radioArt=art;
   set(station.querySelector('strong'),featured.name);
   set(station.querySelector('small'),featured.quality||featured.location||'Радио');
   setTransport(air,!!current&&!!music()?.state?.().playing,'Слушать радио');

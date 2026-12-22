@@ -314,7 +314,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261223-radio-reference-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-radio-relief-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{
@@ -348,7 +348,7 @@ test('music headers share the same 44px action axis, including narrow radio, que
 
 test('radio catalogue uses the reference artwork proportions, clear transport and real station destinations',()=>{
  const css=read('assets/seyveo-2030/radio-design.css');
- assert.match(index,/radio-design\.css\?v=20261223-radio-reference-v1/);
+ assert.match(index,/radio-design\.css\?v=20261223-radio-relief-v1/);
  assert.match(code,/class="vin-radio-beacon"/);
  assert.match(css,/\.vin-stadium\{[^}]*aspect-ratio:1\.52!important/s);
  assert.match(css,/\[data-vkey=air\]>svg path\{fill:#fff!important;stroke:none!important\}/);
@@ -359,4 +359,18 @@ test('radio catalogue uses the reference artwork proportions, clear transport an
  assert.match(code,/radio\.play\(choices\[/);
  assert.match(library,/star\.addEventListener\('click',\(\)=>\{cancelPause\(\);if\(toggleFavorite\(station\.id\)\)/);
  assert.match(css,/svRadioFavoritesOpen\{[^}]*grid-column:3!important/s);
+});
+
+test('radio artwork follows the selected station; the scrolling catalogue loses only its S relief',()=>{
+ const f=fixture(), CSS=read('assets/seyveo-2030/radio-design.css');
+ f.page.dataset.musicView='radio';
+ for(const [id,art] of [['krd107','krasnodar'],['rp2050','future'],['jazz','jazz'],['rp','neutral']]){
+  f.window.SEYVEO_RADIO.currentStation=()=>({id,name:id,quality:'128 AAC'});
+  f.update();assert.equal(f.ids.svVinylRadio.dataset.radioArt,art);
+  assert.equal(f.ids.svVinylRadio.querySelector('strong').textContent,id);
+ }
+ assert.match(CSS,/data-music-view=radio[^{}]*\{\s*--vin-page:var\(--sv-mint/);
+ assert.match(CSS,/data-radio-art=future[^{}]*\{\s*background:url\("music-gallery-4.webp"\)/);
+ assert.match(CSS,/--radio-relief-face:linear-gradient/);
+ assert.match(CSS,/vin-radio-star\[aria-pressed=true\] svg\{fill:url/);
 });
