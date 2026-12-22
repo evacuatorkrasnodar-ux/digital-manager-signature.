@@ -50,8 +50,8 @@ function fixture(){
  document.createElement=t=>new Node(t);document.body=new Node();
  document.getElementById=id=>({sayviMusicCollection:panel,sayviMusicAudio:audio})[id];
  const tracks=['A','B','C'].map((title,i)=>({title,artist:'Artist '+i}));
- const clock={duration:200,position:50};
- const player={studioQueue:()=>env.tracks,playbackPosition:()=>clock,studioSeek:v=>calls.push(['seek',v])};
+ const clock={duration:200,position:50,playing:false};
+ const player={studioQueue:()=>env.tracks,playbackPosition:()=>clock,studioSeek:v=>calls.push(['seek',v]),state:()=>({playing:clock.playing}),studioToggle:()=>{calls.push('toggle');clock.playing=!clock.playing;document.fire('seyveo:music-state')}};
  const source=id=>Object.assign(new Node('button'),{id,onclick:()=>calls.push(id)});
  const noop=()=>{};
  const env={
@@ -107,6 +107,19 @@ test('local queue retains native art, reorder handles, row selection and back ac
  assert.equal(rows[1].querySelector('.sv-queue-handle').dragFile,f.env.tracks[1]);
  rows[1].click();assert.deepEqual(f.calls,['B']);
  f.find('.sv-music-panel-close').click();f.refresh();assert.equal(f.panel.dataset.vq,undefined);
+});
+test('queue transport is a separate button, follows playback state and remains unique after rebuilding',()=>{
+ const f=fixture(), t=()=>f.find('.vq-transport');
+ assert.equal(t().getAttribute('aria-label'),'Воспроизвести');
+ assert.equal(t().parent.className.includes('sv-queue-current-row'),true);
+ t().click();assert.equal(t().getAttribute('aria-label'),'Пауза');
+ t().click();assert.equal(t().getAttribute('aria-label'),'Воспроизвести');
+ assert.deepEqual(f.calls,['toggle','toggle']);
+ f.clock.playing=true;f.audio.fire('play');
+ assert.equal(t().getAttribute('aria-label'),'Пауза');
+ f.draw();f.refresh();assert.equal(f.panel.querySelectorAll('.vq-transport').length,1);
+ assert.equal(t().getAttribute('aria-label'),'Пауза');
+ assert.equal(f.find('.sv-queue-mix').getAttribute('aria-label'),'AutoMix');
 });
 test('seek previews elapsed and remaining, commits once and follows a rebuilt track',()=>{
  const f=fixture(),[elapsed,input,left]=f.find('.vq-seek').children;

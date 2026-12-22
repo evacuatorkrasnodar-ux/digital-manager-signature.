@@ -46,8 +46,28 @@
   dialog.showModal();
  }
  const fmt=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
- let current=null,slider=null,preview=null;
+ let current=null,slider=null,preview=null,transport=null;
+ function paintTransport(){
+  if(!transport||panel.hidden||document.hidden)return;
+  const playing=!!player()?.state?.()?.playing;
+  const mode=playing?'pause':'play';
+  if(transport.dataset.mode===mode)return;
+  transport.dataset.mode=mode;
+  transport.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');
+  transport.innerHTML='<span class="vq-transport-disc"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(playing?'M7.5 5.5h3.5v13H7.5zm6.5 0h3.5v13H14z':'M8 5.5v13L19 12z')+'"/></svg></span>';
+ }
+ function mountTransport(row){
+  // Separate button beside the native row: no nesting or track restart.
+  transport=row.querySelector('.vq-transport');
+  if(!transport){
+   transport=button('Воспроизвести');transport.className='vq-transport';
+   transport.addEventListener('click',e=>{e.stopPropagation();player()?.studioToggle?.();paintTransport()});
+   row.append(transport);
+  }
+  paintTransport();
+ }
  function paint(){
+  paintTransport();
   if(!slider||panel.hidden||document.hidden)return;
   const {position,duration}=player()?.playbackPosition?.()||{};
   const total=Number.isFinite(duration)&&duration>0?duration:0;
@@ -176,7 +196,7 @@
   watchList?.disconnect();watchList=null;
   if(!favorites){searching=false;query=''}
   if(dialog.open)dialog.close();
-  current=slider=preview=null;
+  current=slider=preview=transport=null;
   const head=row&&find('.sv-collection-head'),back=head&&head.querySelector('.sv-music-panel-close');
   if(favorites&&row&&back){
    current=row;panel.dataset.vq='favorites';
@@ -186,6 +206,11 @@
   const mix=row&&find('.sv-queue-mix');
   if(!row||!back||!mix){delete panel.dataset.vq;return}
   current=row;panel.dataset.vq='page';
+  mix.setAttribute('aria-label','AutoMix');
+  const mixLabel=mix.querySelector('span');
+  if(mixLabel)mixLabel.textContent='AutoMix';
+  else mix.innerHTML=mix.innerHTML.replace('<span>Автомикс</span>','<span>AutoMix</span>');
+  mountTransport(row);
   if(!head.querySelector('.vq-more')){
    back.innerHTML=glyph('m15.5 4-8 8 8 8');back.title='Назад';
    const more=button('Действия с очередью');more.className='vq-more';
@@ -200,7 +225,8 @@
   row.after(seekbar());pictures();
  }
  new MutationObserver(update).observe(panel,{childList:true,attributes:true,attributeFilter:['hidden','data-collection-mode']});
- for(const type of ['timeupdate','durationchange','loadedmetadata','seeked','emptied'])audio.addEventListener(type,paint);
+ for(const type of ['timeupdate','durationchange','loadedmetadata','seeked','emptied','play','playing','pause','ended'])audio.addEventListener(type,paint);
+ document.addEventListener('seyveo:music-state',paint);
  document.addEventListener('visibilitychange',paint);
  update();
 })();
