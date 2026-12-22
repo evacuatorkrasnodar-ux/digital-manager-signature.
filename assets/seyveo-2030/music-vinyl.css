@@ -145,12 +145,16 @@
  #svVinyl button:disabled,#svVinylRadio button:disabled{opacity:.42!important;cursor:default!important}
  #svVinyl .vin-strip{
   display:grid;align-items:center;grid-template-columns:44px minmax(0,1fr) max-content;
-  gap:clamp(9px,3vw,16px);min-width:0;margin:9px 4px 8px;padding:5px 13px 5px 10px;
-  border:1px solid #fff6;border-radius:22px / 21px;
-  background:linear-gradient(164deg,#fdfcfbf8,#f3f3f0f3 54%,#fffefdf8);
-  box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 1px #fff3,0 5px 12px #29443d1b,0 1px 2px #29443d0a;
+  gap:clamp(9px,3vw,16px);min-width:0;margin:9px 4px 8px;padding:7px 13px 7px 11px;
+  border:1px solid #ffffffe0;border-radius:25px / 24px;
+  /* A soft molded pearl surface, not a tinted flat card. */
+  background:radial-gradient(ellipse at 48% -15%,#ffffffb5 0%,#ffffff52 38%,transparent 73%),
+   linear-gradient(174deg,#fdfcfb 0%,#f2f2effa 52%,#fffefdf8 100%);
+  box-shadow:inset 0 1px 1.4px #fff,inset 0 -1.2px 2px #cbd4ce40,
+   0 3px 6px #24372f12,0 8px 18px #3c463d21;
  }
  html.sv-vinyl[data-theme=dark] #svVinyl .vin-strip{
+  padding:5px 13px 5px 10px;border-radius:22px / 21px;
   background:linear-gradient(164deg,#213c46,#112932 57%,#1d3641);
   border-color:#a6c8c42b;box-shadow:inset 0 1px 1px #e1fff52e,0 6px 12px #0005;
  }
@@ -176,6 +180,12 @@
  }
  #svVinyl .vin-signal:not([data-wave-ready]) svg>path,#svVinyl .vin-signal[data-wave-ready] g{display:none}
  #svVinyl .vin-signal svg:first-child{opacity:.89}
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-signal{
+  color:#075f3b;filter:drop-shadow(0 -.35px .12px #fff9) drop-shadow(0 .48px .35px #0f4d3040);
+ }
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-signal path{stroke-width:clamp(1.55px,.48vw,2.1px)!important}
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-signal svg:first-child{opacity:.94}
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip .vin-time{text-shadow:0 -.45px .2px #fffd,0 .5px .5px #143d3026}
  #svVinyl .vin-signal svg:last-child{clip-path:inset(0 calc(100% - var(--played,0%)) 0 0)}
  #svVinyl .vin-line:has(input:disabled) .vin-signal svg:first-child{opacity:.82}
  #svVinyl .vin-line input{
@@ -186,11 +196,11 @@
   outline:2px solid var(--vin-jade)!important;outline-offset:1px!important;
  }
  @media (max-height:740px){
-  #svVinyl .vin-covers{height:clamp(104px,calc(var(--vin-height) - 380px),260px)!important}
+  #svVinyl .vin-covers{height:clamp(100px,calc(var(--vin-height) - 384px),260px)!important}
   #svVinyl .vin-strip{margin-block:5px}
  }
  @media (max-height:620px) and (max-width:759px) and (orientation:portrait){
-  #svVinyl .vin-covers{height:clamp(48px,calc(var(--vin-height) - 426px),260px)!important}
+  #svVinyl .vin-covers{height:clamp(48px,calc(var(--vin-height) - 430px),260px)!important}
   #svVinyl .vin-strip{margin-block:4px!important}
   #svVinyl .vin-panel .vin-row{min-height:44px!important}
  }
@@ -481,7 +491,22 @@
  }
  #svVinyl .vin-strip > button[data-vkey=toggle] svg,
  #svMusicLibraryTracks .sv-direction-play svg{position:relative;z-index:1;width:23px!important;height:23px!important;fill:white!important;stroke:none!important;filter:drop-shadow(0 .6px .6px #003e2b55)}
- #svVinyl .vin-strip > button[data-vkey=toggle] svg path{fill:white!important;stroke:none!important}
+ /* The reference mini-player is a rounded emerald cabochon: highlight
+    follows the rim, not an exaggerated white glare across the centre. */
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip > button[data-vkey=toggle]{
+  background:radial-gradient(ellipse at 34% -9%,#d1ffe5a0 0%,#92d0ae60 24%,transparent 56%),
+   radial-gradient(ellipse at 53% 108%,#77ffd6b0 0%,#10c68790 20%,transparent 49%),
+   linear-gradient(155deg,#499e78 0%,#197e5c 33%,#00513d 65%,#087e59 88%,#27c998 100%)!important;
+  box-shadow:inset 0 1.2px 1.6px #ecfff1bd,inset 0 -1.5px 1.2px #8fffe1c4,
+   inset 1px 0 1.3px #beffe269,inset -1px 0 1.4px #003c2e66,0 3px 6px #123b2e35!important;
+ }
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip > button[data-vkey=toggle]::after{
+  opacity:.46;filter:blur(.9px);
+ }
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip > button[data-vkey=toggle] svg{
+  width:27px!important;height:27px!important;filter:drop-shadow(0 .65px .65px #003e2b55);
+ }
+  #svVinyl .vin-strip > button[data-vkey=toggle] svg path{fill:white!important;stroke:none!important}
  /* Library and Playlists: the same free-standing back glyph as the main UI. */
  #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:is(.sv-library-playlists-active,.sv-library-overview-active))>header.sv-music-head>.sv-music-inner-back{
   display:grid!important;place-items:center!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
