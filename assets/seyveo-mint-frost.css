@@ -155,18 +155,54 @@
   :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]) #sv-dock-glass-ink .sv-dock-glass-rim{stop-color:#c1fae5}
   :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]) #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:#8cddc3}
   :root:is([data-theme="dark"]:not(.s30-home[data-s30-scene="day"]),.s30-home[data-s30-scene="night"]) #sv-dock-glass-ink .sv-dock-glass-base{stop-color:#50ad95}
-  /* Warm porcelain on the night weather screen only. Keep the raised
+  /* Warm porcelain shared by night weather and the dark music player. Keep the raised
      stroke: a near-white upper edge and a shaded, satin lower edge. */
-  html:root.s30.s30-home[data-s30-scene="night"]{
+  html:root.s30.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"])){
    --sv-night-weather-glyph-rim:#fffefa;
    --sv-night-weather-glyph-mid:#f1ece4;
    --sv-night-weather-glyph-base:#c3bdb3;
    --sv-dock-glyph-reflection:rgba(255,249,238,.56);
    --sv-dock-glyph-shadow:rgba(10,18,17,.57);
   }
-  html:root.s30.s30-home[data-s30-scene="night"] #sv-dock-glass-ink .sv-dock-glass-rim{stop-color:var(--sv-night-weather-glyph-rim)}
-  html:root.s30.s30-home[data-s30-scene="night"] #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:var(--sv-night-weather-glyph-mid)}
-  html:root.s30.s30-home[data-s30-scene="night"] #sv-dock-glass-ink .sv-dock-glass-base{stop-color:var(--sv-night-weather-glyph-base)}
+  html:root.s30.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"])) #sv-dock-glass-ink .sv-dock-glass-rim{stop-color:var(--sv-night-weather-glyph-rim)}
+  html:root.s30.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"])) #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:var(--sv-night-weather-glyph-mid)}
+  html:root.s30.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"])) #sv-dock-glass-ink .sv-dock-glass-base{stop-color:var(--sv-night-weather-glyph-base)}
+  /* Reuse the weather SVG material and reflection verbatim. Existing button
+     shapes, states, hit areas and artwork are unaffected. */
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) :is(
+   #stage :is(.s30-player-back,.s30-player-more)>svg,
+   .s30-nav :is(.s30-player-library,.s30-nav-search,.s30-nav-note,.s30-fold)>svg,
+   #svHomeMusicWheel :is(.sv-mw-control,.sv-mw-favorite)>svg,
+   #svHomeMusicWheel .sv-mw-volume-row>svg
+  ){
+   --sv-mw-ink:url("#sv-dock-glass-ink") currentColor!important;
+   stroke:url("#sv-dock-glass-ink") currentColor!important;
+   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection))
+    drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow))!important;
+  }
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) #svHomeMusicWheel .sv-mw-control:is([data-mw=previous],[data-mw=next],[data-mw=play])>svg,
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) #svHomeMusicWheel .sv-mw-control:is([data-mw=previous],[data-mw=next],[data-mw=play])>svg path{
+   fill:var(--sv-mw-ink)!important;stroke:none!important;
+  }
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) #stage .s30-player-more circle,
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) .s30-nav svg [stroke="none"][fill="currentColor"]{
+   fill:url("#sv-dock-glass-ink") currentColor!important;stroke:none!important;
+  }
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) #svHomeMusicWheel .sv-mw-favorite>svg path{
+   stroke:url("#sv-dock-glass-ink") currentColor!important;
+  }
+  /* Off shuffle/repeat remain subtly muted, but active functions have a
+     different material and disabled transport retains its existing opacity. */
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) #svHomeMusicWheel .sv-mw-control:is([data-mw=shuffle],[data-mw=repeat])[aria-pressed=false]>svg{opacity:.82}
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) #svHomeMusicWheel .sv-mw-control:is([aria-pressed=true],[data-connected=true]):not([data-mw=play])>svg,
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) #svHomeMusicWheel .sv-mw-favorite[aria-pressed=true]>svg{
+   --sv-mw-ink:url("#sv-ocean-active-jade") #8ef0cd!important;
+   stroke:var(--sv-mw-ink)!important;color:#8ef0cd!important;
+  }
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) #svHomeMusicWheel .sv-mw-favorite[aria-pressed=true]>svg,
+  html:root.s30.s30-home[data-s30-scene="song"]:is([data-s30-ocean],[data-s30-player-theme="dark"]) #svHomeMusicWheel .sv-mw-favorite[aria-pressed=true]>svg path{
+   fill:var(--sv-mw-ink)!important;stroke:var(--sv-mw-ink)!important;
+  }
   /* Only the final action is an accent; ordinary speech keeps neutral ink. */
   html:root.s30.s30-home:is([data-s30-scene="hello"],[data-s30-scene="day"]) #svHomeLivingLine{
    --sv-home-caption-ink:#343b43;

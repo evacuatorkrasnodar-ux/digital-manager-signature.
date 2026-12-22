@@ -110,12 +110,6 @@
  #orbCluster .vin-landscape{position:absolute;display:block;inset:0;z-index:0}
  #orbCluster .s30-ocean[data-prints]>svg{position:relative;z-index:1}
  #orbCluster .s30-ocean[data-prints]>.s30-ocean-orbit{z-index:2}
- html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-favorite svg{
-  color:#fffefa!important;stroke:currentColor!important;filter:drop-shadow(0 1px 2px #001c23a6);
- }
- html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-favorite[aria-pressed=true] svg{
-  color:#ffdc91!important;fill:currentColor!important;
- }
  #orbCluster .vin-landscape .vin-print:not([data-print=ocean]){
   inset:10.91% 0 auto;aspect-ratio:1;
   --fade:linear-gradient(transparent,#000 15%,#000 82%,transparent);

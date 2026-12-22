@@ -164,6 +164,16 @@ test('Ocean pearl polish keeps the live orbit geometry and only styles enabled g
  assert.match(css,/\.sv-mw-control:not\(:disabled\)>svg\{\s*--sv-mw-ink:url\(#sv-ocean-pearl\)/);
  assert.match(css,/\.sv-mw-control\[data-mw\]:disabled\{opacity:\.36!important\}/);
 });
+test('Signature title replaces idle status only in music; night Weather supplies the glyph material',()=>{
+ const css=read('assets/seyveo-2030/interface.css'),frost=read('assets/seyveo-mint-frost.css');
+ assert.match(city,/make\(status,'span','s30-player-signature','SEYVEO SIGNATURE'\)/);
+ assert.match(css,/\[data-s30-scene=song\][^{}]*\[data-sv-sayvi-state=online\][^{}]*\.s30-player-signature\{/);
+ assert.match(css,/\.s30-player-signature\{display:none!important\}/);
+ for(const token of ['#fffefa','#f1ece4','#c3bdb3','rgba(255,249,238,.56)','rgba(10,18,17,.57)','url("#sv-dock-glass-ink") currentColor','url("#sv-ocean-active-jade") #8ef0cd'])assert.ok(frost.includes(token));
+ assert.match(frost,/\[data-s30-scene="night"\],\[data-s30-scene="song"\]:is\(\[data-s30-ocean\],\[data-s30-player-theme="dark"\]\)/);
+ assert.match(page,/interface\.js\?v=20261222-signature-v1/);
+ assert.match(page,/seyveo-mint-frost\.css\?v=20261222-signature-v1/);
+});
 test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
  const env={};
  vm.runInNewContext(extract(player,'function oceanFraction(','const boundOcean='),env);
