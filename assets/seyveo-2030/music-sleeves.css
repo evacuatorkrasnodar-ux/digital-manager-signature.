@@ -1,6 +1,15 @@
 /* Same two paint layers in the front sleeve and the full-size player.
    The original still remains the fallback if the controller does not mount. */
 @layer svMusicVinyl {
+ /* Common black pressed-vinyl material for the stack, player and queue.
+    Fine groove bands and wide softbox reflections, without artificial gold dots. */
+ html.sv-vinyl{
+  --sv-record-surface:
+   radial-gradient(closest-side,#111113 0 24%,#202023 24.5% 25%,transparent 25.4% 42%,#0506094a 42.3% 42.8%,transparent 43.1% 58%,#09090a52 58.2% 58.8%,transparent 59.1% 73%,#08080a55 73.4% 74%,transparent 74.4% 89%,#05060962 89.2% 89.8%,transparent 90.2% 98.4%,#878789 99.1%,#141416 100%),
+   repeating-radial-gradient(closest-side,#ffffff09 0 .45px,#04040628 .65px 1.15px,transparent 1.4px 1.9px),
+   conic-gradient(from -2deg,#09090b 0deg,#171719 49deg,#39383b 69deg,#666466 81deg,#898789 92deg,#6b696a 103deg,#363638 119deg,#141416 153deg,#0b0b0d 190deg,#18181a 238deg,#373638 267deg,#1d1c1e 290deg,#09090b 335deg,#09090b 360deg);
+  --sv-record-reflection:conic-gradient(transparent 8%,#fff0 11%,#fff2 15%,#fff1 19%,transparent 25% 48%,#fff1 53%,transparent 63% 78%,#fff1 83%,transparent 94%);
+ }
  #svVinyl .vin-covers[data-turntable]{
   background:none!important;opacity:1!important;filter:none;
   touch-action:pan-y pinch-zoom!important;user-select:none;-webkit-user-select:none;
@@ -18,8 +27,17 @@
   #svVinyl .vin-crate{width:min(100%,147cqh);--distance:min(151cqw,222cqh)}
  }
  #svVinyl .vin-crate::before{
-  content:"";position:absolute;inset:89% 4% 0;
-  background:radial-gradient(ellipse at center,#082e2857,transparent 67%);filter:blur(3px);
+  content:"";position:absolute;inset:87.5% 0 -3%;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at 48% 47%,#123d3269 0%,#20584842 28%,#215d4e14 54%,transparent 73%);
+  filter:blur(4px);
+ }
+ #svVinyl .vin-crate::after{
+  content:"";position:absolute;inset:94% 3% -8%;z-index:0;pointer-events:none;
+  background:
+   radial-gradient(ellipse 31% 27% at 62% 48%,#fff5dff2 0%,#ffe2b2b6 30%,#eac18235 62%,transparent 100%),
+   radial-gradient(ellipse 39% 42% at 39% 56%,#3b9c816b 0%,#75c6b83b 45%,transparent 89%),
+   radial-gradient(ellipse 37% 40% at 73% 52%,#165d5035 0%,transparent 88%);
+  filter:blur(1.9px);transform:rotate(1deg);
  }
  #svVinyl .vin-slot{
   /* Rasterise at crate resolution before projection. All five faces
@@ -39,11 +57,8 @@
  }
  #svVinyl .vin-record,#orbCluster .vin-landscape .vin-print[data-print=small]::before{
   position:absolute;display:block;aspect-ratio:1;border-radius:50%;
-  box-shadow:2px 4px 8px #0008,inset -1.5px 0 1px #b4b1a9,inset 0 0 0 4px #0a090c;
-  background:
-   radial-gradient(closest-side,transparent 0 79%,#05060988 79.6%,transparent 80.4% 91%,#050609aa 91.7%,transparent 92.4% 98%,#9e9d9a 99%,#151518 100%),
-   repeating-radial-gradient(closest-side,#ffffff13 0 .55px,#05060738 .9px 1.6px,transparent 1.9px 2.45px),
-   conic-gradient(from -2deg,#09090b 0deg,#18171a 63deg,#4f4b4c 80deg,#aaa6a4 90deg,#534f50 100deg,#181618 116deg,#09090b 168deg,#151417 230deg,#454244 270deg,#09090b 315deg);
+  box-shadow:2px 4px 7px #0007,inset -1px 0 1px #b4b1a966,inset 0 0 0 1px #0a090c;
+  background:var(--sv-record-surface);
  }
  #svVinyl .vin-record{
   top:6.5%;width:87%;left:24.5%;opacity:0;transform:translateX(-14%);transition:none;
@@ -55,13 +70,13 @@
  }
  #svVinyl .vin-record::before{
   content:"";position:absolute;inset:1%;border-radius:50%;
-  background:
-   radial-gradient(circle at 93% 50%,#ffe8b7 0 .65%,#c0914d .85%,transparent 1.15%),
-   conic-gradient(transparent 8%,#fff1 12%,#fff4 15%,#fff1 17%,transparent 23% 48%,#fff3 55%,transparent 62% 79%,#fff2 83%,transparent 91%);
+  background:var(--sv-record-reflection);
   animation:vin-rotate 4.8s linear infinite paused;
  }
  #svVinyl [data-record-playing] .vin-front .vin-record{opacity:1;transform:translateX(4%)}
  #svVinyl [data-spinning] .vin-front .vin-record::before{animation-play-state:running}
+ #sayviMusicCollection[data-vq=page] .vq-record{background:var(--sv-record-surface)!important;box-shadow:1px 2px 4px #0005,inset -1px 0 .7px #b4b1a966!important}
+ #sayviMusicCollection[data-vq=page] .vq-record::before{background:var(--sv-record-reflection)!important}
  @keyframes vin-rotate{to{transform:rotate(1turn)}}
 
  :is(#svVinyl,#orbCluster) .vin-print{
