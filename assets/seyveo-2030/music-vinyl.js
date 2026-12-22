@@ -100,7 +100,7 @@
  queue.setAttribute('aria-controls','sayviMusicCollection');
  const label=homeView.querySelector('strong'),artist=homeView.querySelector('small'),time=homeView.querySelector('.vin-time');
  const air=station.querySelector('[data-vkey="air"]');
- let preview=null,source=null,featured=null,remoteTimer=0;
+ let preview=null,source=null,featured=null,remoteTimer=0,lastProgress=null;
  const set=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  const fmt=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
  const visible=view=>!document.hidden&&!page.hidden&&page.dataset.musicView===view&&location.hash==='#sayvi-music';
@@ -121,12 +121,13 @@
   const p=music()?.playbackPosition?.()||{};
   return timeline(p.position,p.duration,homeView.dataset.radio==='true');
  }
- function paintClock(){
+ function paintClock(smooth=false){
   if(!visible('home'))return;
   const p=position(),value=preview??p.value,now=preview===null?p.now:value*p.total/1000;
   if(preview===null)seek.value=String(value);
   seek.disabled=!p.total||play.disabled;
-  signal.style.setProperty('--played',value/10+'%');
+  signal.dataset.progressMoving=String(smooth===true&&preview===null&&lastProgress!==null&&value>=lastProgress&&value-lastProgress<=25);
+  signal.style.setProperty('--played',value/10+'%');lastProgress=value;
   const readout=fmt(now)+' из '+fmt(p.total);
   if(seek.getAttribute('aria-valuetext')!==readout)seek.setAttribute('aria-valuetext',readout);
   set(time,homeView.dataset.radio==='true'?'Эфир':fmt(preview===null&&!now?p.total:now));
@@ -145,13 +146,13 @@
  function sync(){
   if(visible('radio'))radioState();
   if(!visible('home')||!music()){
-   clearInterval(remoteTimer);remoteTimer=0;preview=null;return;
+   clearInterval(remoteTimer);remoteTimer=0;preview=null;lastProgress=null;return;
   }
   const state=music().state(),selected=chosen(),track=selected||music().ambientTrack?.(),radio=!selected&&(state.source==='radio'||!!track?.radio);
   const remote=state.source==='remote-pc'||page.dataset.connectTarget==='pc';
   const offline=remote&&!state.connectedServices;
   const id=state.source+':'+(state.trackId||state.stationId||track?.title||'');
-  if(source!==id||offline||radio||selected){preview=null;source=id}
+  if(source!==id||offline||radio||selected){preview=null;lastProgress=null;source=id}
   homeView.dataset.radio=String(radio);
   set(label,track?.title||(state.libraryCount||remote||state.libraryLoading?'Моя музыка':'Добавить музыку'));
   set(artist,offline?'Нет связи с ПК':track?.artist||(state.libraryLoading?'Загрузка…':state.libraryCount?'Выберите композицию':'Выберите аудиофайлы'));
@@ -161,7 +162,7 @@
   star.disabled=!track||radio||!!offline;
   star.setAttribute('aria-pressed',String(!!track?.favorite));
   star.setAttribute('aria-label',track?.favorite?'Убрать из избранного':'В избранное');
-  if(remote&&!remoteTimer&&!offline)remoteTimer=setInterval(paintClock,800);
+  if(remote&&!remoteTimer&&!offline)remoteTimer=setInterval(()=>paintClock(true),800);
   if(!remote||offline){clearInterval(remoteTimer);remoteTimer=0}
   paintClock();
   // Only reuse the local file and its bounded, idle-time analyser.
@@ -256,7 +257,8 @@
  document.addEventListener('seyveo:music-view',()=>{if(sections.open)sections.close();clearNotice();const view=$('svMusicHome');if(view)view.scrollTop=0;sync()});
  for(const type of ['seyveo:music-state','seyveo:vinyl-selection','seyveo:wave-ready','seyveo:connect-state','visibilitychange'])document.addEventListener(type,sync);
  for(const type of ['durationchange','loadedmetadata','play','pause','ended','emptied'])audio.addEventListener(type,sync);
- for(const type of ['timeupdate','seeked'])audio.addEventListener(type,paintClock);
+ audio.addEventListener('timeupdate',()=>paintClock(true));
+ audio.addEventListener('seeked',()=>paintClock());
  if($('sayviMusicFavorite'))new MutationObserver(sync).observe($('sayviMusicFavorite'),{attributes:true,attributeFilter:['aria-pressed','disabled']});
  page.classList.add('sv-vinyl-ready');
  document.documentElement.classList.add('sv-vinyl');

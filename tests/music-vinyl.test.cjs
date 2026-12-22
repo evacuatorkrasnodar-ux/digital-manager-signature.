@@ -278,3 +278,18 @@ test('a browsed sleeve has its own title, Play and favorite, never scrubs the pl
  f.click('star');f.click('toggle');
  assert.deepEqual(f.calls,[['b','favorite'],'play-selection']);
 });
+
+test('mini waveform uses two distinct jade colors and progress follows the real clock',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css'),f=fixture(),signal=f.vinyl.querySelector('.vin-signal');
+ assert.match(css,/--wave-played:#075f3b;--wave-unplayed:#83b5a2/);
+ assert.match(css,/svg:first-child\{color:var\(--wave-unplayed\)/);
+ assert.match(css,/color:var\(--wave-played\);clip-path:inset/);
+ assert.equal(signal.style['--played'],'16.7%');
+ f.clock.position=31;f.ids.sayviMusicAudio.fire('timeupdate');
+ assert.equal(signal.style['--played'],'17.2%');assert.equal(signal.dataset.progressMoving,'true');
+ f.seek.value='750';f.seek.fire('input');
+ assert.equal(signal.style['--played'],'75%');assert.equal(signal.dataset.progressMoving,'false');
+ f.seek.fire('change');assert.deepEqual(f.calls,[['seek',.75]]);
+ f.clock.position=0;f.state.trackId='new';f.update();
+ assert.equal(signal.style['--played'],'0%');assert.equal(signal.dataset.progressMoving,'false');
+});
