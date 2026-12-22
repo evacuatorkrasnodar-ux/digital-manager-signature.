@@ -432,3 +432,23 @@ test('new gallery aligns the queue, selected sleeves and actual Ocean art withou
  s.full.style.backgroundImage='url("data:image/png;base64,QQ==")';s.full.changed();
  assert.equal(s.front().dataset.svGallery,undefined);assert.equal(s.front().dataset.print,'album');
 });
+
+test('the tilted sleeve caption follows browsing and never changes the actual playing track',()=>{
+ const s=carousel(),files=s.player.studioQueue();
+ const caption=()=>s.slot(0).children.find(n=>n.className==='vin-sleeve-caption');
+ const visible=()=>s.stage.children.flatMap(n=>n.children.filter(c=>c.className==='vin-sleeve-caption'&&c.hasAttribute('data-caption')));
+ const names=()=>caption().children.map(n=>n.textContent);
+ s.track.title='Actual title';s.track.artist='Actual artist';
+ s.player.recognitionLibrary=()=>files.map(f=>({file:f,title:'Title '+f.name,artist:'Artist '+f.name}));
+ s.sync();assert.deepEqual(names(),['Actual title','Actual artist']);
+ assert.equal(visible().length,1);assert.ok(s.button.hasAttribute('data-caption'));
+ s.point('down',260);s.point('move',173);
+ assert.equal(names()[0],'Actual title');assert.ok(Number(s.slot(0).style.get('--vin-caption-opacity'))<1);
+ s.point('up',173);s.frame(500);
+ assert.deepEqual(names(),['Title b','Artist b']);assert.equal(visible().length,1);
+ assert.equal(s.state.trackId,'a');assert.equal(s.state.playing,true);assert.deepEqual(s.calls,[]);
+ s.swipe(-85);s.frame(500);assert.deepEqual(names(),['Title c','Artist c']);
+ s.swipe(85);s.frame(500);assert.deepEqual(names(),['Title b','Artist b']);
+ s.swipe(85);s.frame(500);assert.deepEqual(names(),['Actual title','Actual artist']);
+ s.state.loaded=0;s.sync();assert.equal(visible().length,0);assert.ok(!s.button.hasAttribute('data-caption'));
+});
