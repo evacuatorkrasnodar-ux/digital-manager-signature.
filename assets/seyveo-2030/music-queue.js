@@ -50,11 +50,18 @@
  function paintTransport(){
   if(!transport||panel.hidden||document.hidden)return;
   const playing=!!player()?.state?.()?.playing;
+  if(current&&current.dataset.vqPlaying!==String(playing))current.dataset.vqPlaying=String(playing);
   const mode=playing?'pause':'play';
   if(transport.dataset.mode===mode)return;
   transport.dataset.mode=mode;
   transport.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');
   transport.innerHTML='<span class="vq-transport-disc"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(playing?'M7.5 5.5h3.5v13H7.5zm6.5 0h3.5v13H14z':'M8 5.5v13L19 12z')+'"/></svg></span>';
+ }
+ function mountRecord(row){
+  const track=row.querySelector('.sv-music-track-row'),art=track?.querySelector('.sv-collection-art');
+  if(!art||track.querySelector('.vq-record'))return;
+  const record=document.createElement('span');record.className='vq-record';record.setAttribute('aria-hidden','true');
+  art.before(record);
  }
  function mountTransport(row){
   // Separate button beside the native row: no nesting or track restart.
@@ -210,7 +217,7 @@
   const mixLabel=mix.querySelector('span');
   if(mixLabel)mixLabel.textContent='Adaptive Mix';
   else mix.innerHTML=mix.innerHTML.replace('<span>Автомикс</span>','<span>Adaptive Mix</span>');
-  mountTransport(row);
+  mountRecord(row);mountTransport(row);
   if(!head.querySelector('.vq-more')){
    back.innerHTML=glyph('m15.5 4-8 8 8 8');back.title='Назад';
    const more=button('Действия с очередью');more.className='vq-more';

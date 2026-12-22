@@ -111,13 +111,19 @@ test('local queue retains native art, reorder handles, row selection and back ac
 test('queue transport is a separate button, follows playback state and remains unique after rebuilding',()=>{
  const f=fixture(), t=()=>f.find('.vq-transport');
  assert.equal(t().getAttribute('aria-label'),'Воспроизвести');
+ assert.equal(f.panel.querySelectorAll('.vq-record').length,1);
+ assert.equal(f.find('.sv-queue-current-row').dataset.vqPlaying,'false');
  assert.equal(t().parent.className.includes('sv-queue-current-row'),true);
  t().click();assert.equal(t().getAttribute('aria-label'),'Пауза');
+ assert.equal(f.find('.sv-queue-current-row').dataset.vqPlaying,'true');
  t().click();assert.equal(t().getAttribute('aria-label'),'Воспроизвести');
+ assert.equal(f.find('.sv-queue-current-row').dataset.vqPlaying,'false');
  assert.deepEqual(f.calls,['toggle','toggle']);
  f.clock.playing=true;f.audio.fire('play');
  assert.equal(t().getAttribute('aria-label'),'Пауза');
  f.draw();f.refresh();assert.equal(f.panel.querySelectorAll('.vq-transport').length,1);
+ assert.equal(f.panel.querySelectorAll('.vq-record').length,1);
+ assert.equal(f.find('.sv-queue-current-row').dataset.vqPlaying,'true');
  assert.equal(t().getAttribute('aria-label'),'Пауза');
  assert.equal(f.find('.sv-queue-mix').getAttribute('aria-label'),'Adaptive Mix');
  assert.equal(f.find('.sv-collection-list').querySelector('.sv-queue-swipe-delete').textContent,'Убрать');

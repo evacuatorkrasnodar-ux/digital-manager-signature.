@@ -213,6 +213,41 @@
   padding-right:48px!important;
  }
  #sayviMusicCollection[data-vq=page] .sv-queue-current-row .sv-collection-action{display:none!important}
+ /* Queue record shares the sleeve player's groove and rotating reflection.
+    It is an absolute decorative layer; artwork, metadata and hit targets keep their size. */
+ #sayviMusicCollection[data-vq=page] .sv-queue-current-row>.sv-music-track-row{
+  position:relative!important;isolation:isolate;overflow:visible!important;
+  --vq-disc-peek:clamp(7px,2.4vw,12px);
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-current-row .sv-collection-art{
+  z-index:1!important;
+ }
+ #sayviMusicCollection[data-vq=page] .vq-record{
+  position:absolute!important;display:block!important;pointer-events:none!important;z-index:0!important;
+  width:calc(var(--vq-hero) * .88)!important;height:calc(var(--vq-hero) * .88)!important;
+  left:calc(var(--vq-hero) * .06)!important;top:50%!important;border-radius:50%!important;
+  opacity:0;transform:translate(0,-50%);
+  transition:transform .55s cubic-bezier(.22,.7,.25,1),opacity .26s ease-in-out;
+  box-shadow:1px 2px 4px #0005,inset -1px 0 .7px #b4b1a9,inset 0 0 0 2px #0a090c;
+  background:
+   radial-gradient(closest-side,transparent 0 79%,#05060988 79.6%,transparent 80.4% 91%,#050609aa 91.7%,transparent 92.4% 98%,#9e9d9a 99%,#151518 100%),
+   repeating-radial-gradient(closest-side,#ffffff13 0 .55px,#05060738 .9px 1.6px,transparent 1.9px 2.45px),
+   conic-gradient(from -2deg,#09090b 0deg,#18171a 63deg,#4f4b4c 80deg,#aaa6a4 90deg,#534f50 100deg,#181618 116deg,#09090b 168deg,#151417 230deg,#454244 270deg,#09090b 315deg);
+ }
+ #sayviMusicCollection[data-vq=page] .vq-record::before{
+  content:"";position:absolute;inset:1%;border-radius:50%;
+  background:conic-gradient(transparent 8%,#fff1 12%,#fff4 15%,#fff1 17%,transparent 23% 48%,#fff3 55%,transparent 62% 79%,#fff2 83%,transparent 91%);
+  animation:vq-disc-turn 4.8s linear infinite paused;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-current-row[data-vq-playing=true] .vq-record{
+  opacity:1;transform:translate(calc(var(--vq-hero) * .06 + var(--vq-disc-peek)),-50%);
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-current-row[data-vq-playing=true] .vq-record::before{animation-play-state:running}
+ @keyframes vq-disc-turn{to{transform:rotate(1turn)}}
+ @media(prefers-reduced-motion:reduce){
+  #sayviMusicCollection[data-vq=page] .vq-record{transition:none!important}
+  #sayviMusicCollection[data-vq=page] .vq-record::before{animation:none!important}
+ }
  #sayviMusicCollection[data-vq=page] .vq-transport{
   position:absolute!important;inset:50% 0 auto auto!important;transform:translateY(-50%)!important;
   z-index:2!important;display:grid!important;place-items:center!important;
