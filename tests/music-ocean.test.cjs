@@ -115,10 +115,42 @@ test('Android uses the ocean edge only in this player and restores other surface
   assert.equal(meta.content,color);
  }
  root.dataset.s30Scene='hello';root.dataset.theme='dark';
- env.syncSeyveoSystemBars();assert.equal(meta.content,'#eaf2ef');
+ env.syncSeyveoSystemBars();assert.equal(meta.content,'#062529');
  root.dataset.theme='light';classes.add('sv-global-search-open');
- env.syncSeyveoSystemBars();assert.equal(meta.content,'#eaf2ef');
+ env.syncSeyveoSystemBars();assert.equal(meta.content,'#e1f3ee');
  classes.delete('sv-global-search-open');
  root.dataset.s30Scene='song';root.toggleAttribute('data-s30-ocean',false);
  env.syncSeyveoSystemBars();assert.equal(meta.content,'#ffffff');
+});
+test('system bars follow paper, search, dark mode and a return to the ocean',()=>{
+ const root=node(),meta={dataset:{androidLight:'#eaf2ef'}},classes=new Set();
+ root.classList={contains:name=>classes.has(name)};
+ root.dataset={theme:'light',s30Scene:'song'};
+ root.toggleAttribute('data-sv-android-system-bars',true);
+ root.toggleAttribute('data-s30-ocean',true);
+ let surface='#f7f3ed';
+ const env={document:{documentElement:root,querySelector:()=>meta},
+  getComputedStyle:target=>{
+   assert.equal(target,root);
+   return {getPropertyValue:key=>key==='--sv-route-edge'?' '+surface+' ':''};
+  }};
+ vm.runInNewContext(extract(page,'function syncSeyveoSystemBars()','/* Restore the selected appearance'),env);
+ function check(edge){
+  env.syncSeyveoSystemBars();
+  assert.equal(meta.content,edge);
+  assert.equal(root.style.getPropertyValue('--s30-edge-color'),edge);
+ }
+ check('#f7f3ed');
+ classes.add('sv-global-search-open');check('#e1f3ee');
+ classes.delete('sv-global-search-open');check('#f7f3ed');
+ root.dataset.theme='dark';surface='#062529';check('#062529');
+ classes.add('s30-world');check('#062529');
+ classes.delete('s30-world');classes.add('s30-home');check('#032426');
+ root.dataset.s30Scene='hello';check('#062529');
+ root.dataset.s30Scene='day';check('#eaf2ef');
+ root.dataset.s30Scene='night';check('#062529');
+ root.toggleAttribute('data-sv-android-system-bars',false);
+ root.dataset.s30Scene='song';env.syncSeyveoSystemBars();
+ assert.equal(meta.content,'#032426');
+ assert.equal(root.style.getPropertyValue('--s30-edge-color'),'#062529');
 });

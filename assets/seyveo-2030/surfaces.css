@@ -1,0 +1,109 @@
+/* Loaded first. Only the important paint rules in this layer take precedence
+   over legacy white canvases. Cards, media and page geometry stay local. */
+@layer svSurfaces {
+ :root {
+  --sv-mint:radial-gradient(ellipse 66% 60% at 50% 42%,
+   #fafaf6 0%,#f9faf5 30%,#f4f8f4 49%,#e8f5f1 69%,#ddf2ee 93%);
+  --sv-midnight:radial-gradient(ellipse 82% 65% at 52% 43%,#103638,#062529 85%);
+  --sv-surface:var(--sv-mint);
+  --sv-edge:#e1f3ee;
+  --sv-paper-rgb:247,243,237;
+  --sv-paper-edge:#f7f3ed;
+  --sv-paper:rgb(var(--sv-paper-rgb));
+  --sv-route:var(--sv-surface);
+  --sv-route-edge:var(--sv-edge);
+ }
+ :root[data-theme=dark] {
+  --sv-surface:var(--sv-midnight);
+  --sv-edge:#062529;
+  --sv-paper-rgb:6,37,41;
+  --sv-paper-edge:var(--sv-edge);
+ }
+ /* Choose the backing surface only for an active workspace. Closed dialogs
+    and the last mounted Work tab must never tint the next page. */
+ :root:has(
+  #svWorkShell:not([hidden]):is([data-active=personal],[data-active=calendar],[data-active=notes]),
+  #sayviSurfacePage[data-sv-subject=contract]:not([hidden]),
+  .app > #calendarPage:not([hidden]),
+  .app > #tasksPage:not([hidden]):not([data-work-view=business],[data-work-view=employee]),
+  .app > #notesDialog[open],
+  :is(#noteReviewDialog,#noteReadDialog,#personalTaskDialog,#calendarSpaceDialog,
+      #calendarEventDialog,#svCalendarImport,#svImportedEvent)[open]
+ ) {
+  --sv-route:var(--sv-paper);
+  --sv-route-edge:var(--sv-paper-edge);
+ }
+
+ /* The home, weather and now-playing scenes own their artwork and edge fades. */
+ html:not(.s30-home):not(.s30-world) {
+  background:var(--sv-route-edge)!important;
+  --wash30:var(--sv-route)!important;
+ }
+ html:not(.s30-home):not(.s30-world) body {
+  background:var(--sv-route)!important;
+ }
+ html:not(.s30-home):not(.s30-world) body > .app,
+ :is(#managePage,#manageOverview,#picturePage,#sayviAnswerPage,#sayviSurfacePage,
+     #sayviSurfaceBody,#svWorkShell,#tasksPage,#calendarPage,#calendarView,#unifiedPersonalTasksView) {
+  background:transparent!important;
+ }
+ html:has(#svWorkShell:not([hidden]),#sayviSurfacePage[data-sv-subject=contract]:not([hidden])) body::before {
+  opacity:0!important;
+ }
+
+ /* Independent full-screen overlays may open over any scene, including a
+    warm notebook or dark album. Keep embedded sites and user media separate. */
+ :is(#svGlobalSearch,#seyveoBrowser:not(.is-site-view),#seyveoBrowserManagerPanel,
+     #svWatchHub,#svWatchGallery,#svReviewRoom,#svcpWorkChatScreen,#manageThemeScreen,
+     #svStaffInvitePage,#svRecruitDetail,#svcpManagerPeople,#svCabinetDialog,
+     #seyveoContactsDialog,#seyveoSmartHomeDialog,#seyveoFamilyDialog,#seyveoPayDialog,
+     #seyveoCompanyDialog,#seyveoQrCardDialog,#seyveoPulseDialog,#seyveoOfflineDialog,
+     #manageConnectionsDialog,#manageDataDialog,#manageRoadmapDialog,#homeWidgetsManageDialog,
+     #assistantChatHistoryDialog,#seyveoAccountDemo,#onboardDialog,#seyveoStudioDialog,
+     #sypCurrencyScreen,#sypGoalsScreen,#sypReceiptsScreen,#sypPaymentsScreen,
+     #sypFamilyBudgetScreen,#sypDebtsScreen,#sypCalculatorScreen,#sypAnalyticsScreen) {
+  background:var(--sv-surface)!important;
+ }
+ #svcpConversation:is(:not([data-chat-wallpaper]),[data-chat-wallpaper=white]),
+ #seyveoFamilyDialog:is(:not([data-chat-wallpaper]),[data-chat-wallpaper=white]) .svf-thread {
+  background:var(--sv-surface)!important;
+ }
+
+ /* One opaque paper colour for sticky headings, the landscape fade and
+    swipable note rows. The agenda dock keeps its own transparency. */
+ body {
+  --sv-calendar-paper-rgb:var(--sv-paper-rgb)!important;
+  --sv-calendar-paper:var(--sv-paper)!important;
+ }
+ #personalTaskDialog { --sv-ed-paper:var(--sv-paper-rgb)!important }
+ #svTaskPlaceViewer { --map-paper:var(--sv-paper)!important }
+ #svWorkShell { --sv-work-bar:var(--sv-edge) }
+ #svWorkShell:is([data-active=personal],[data-active=notes],[data-active=calendar]),
+ #sayviSurfacePage[data-sv-subject=contract],
+ :is(#notesDialog,#noteReviewDialog,#noteReadDialog,#personalTaskDialog,#calendarSpaceDialog,
+     #calendarEventDialog,#svCalendarImport,#svImportedEvent) {
+  --bg:var(--sv-paper)!important;
+  --sv-work-bar:var(--sv-paper);
+  --sv-frost-header:var(--sv-paper)!important;
+  --sv-header-glass-face:var(--sv-paper)!important;
+  --sv-agenda-background:var(--sv-paper)!important;
+  --sv-agenda-row-head:var(--sv-paper)!important;
+  --note-page:var(--sv-paper)!important;
+  --sv-reader-page:var(--sv-paper)!important;
+  background:var(--sv-paper)!important;
+ }
+ #svWorkShell:is([data-active=personal],[data-active=notes],[data-active=calendar]) > .sv-full-header-material,
+ #sayviSurfacePage[data-sv-subject=contract] > .sv-full-header-material {
+  --sv-header-glass-face:var(--sv-paper)!important;
+ }
+ #svGlobalSearch { color:var(--text)!important }
+ #svWorkShell[data-active=notes] :is(#svNotebookListTools,#svNotebookSelectionFooter,.sv-nb4-front) {
+  background:var(--sv-paper)!important;
+ }
+ #notesDialog > #svNotebookListTools::after {
+  background:linear-gradient(to bottom,var(--sv-paper),transparent)!important;
+ }
+ #notesDialog > #svNotebookSelectionFooter::before {
+  background:linear-gradient(to top,var(--sv-paper),transparent)!important;
+ }
+}

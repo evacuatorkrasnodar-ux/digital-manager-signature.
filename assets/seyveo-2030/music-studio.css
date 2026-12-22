@@ -1,13 +1,13 @@
 /* Quick Studio only. Advanced shares the same DSP but keeps its own layout. */
 @layer svQuickSilk {
  :host .sv-quick-studio[data-silk]{
-  --qs-accent:#085a43;--qs-line:#d8d1c9;--qs-ink:#172522;--qs-face:#f0ebe6;--qs-wash:#f5f0ec;--qs-control:#075b42;
+  --qs-accent:#085a43;--qs-line:#cedfd9;--qs-ink:#172522;--qs-face:#e7f2ef;--qs-wash:#e5f4f0;--qs-control:#075b42;
   color:var(--qs-ink)!important;
-  background:linear-gradient(#f7f2efaa,#f7f2efaa),linear-gradient(147deg,#f5edeb,#fdf9f7 47%,#efe8e4)!important;
+  background:var(--sv-mint,#eaf5f2)!important;
  }
  :host .sv-quick-studio[data-silk][data-theme=dark]{
-  --qs-accent:#88dbb8;--qs-line:#37555d;--qs-ink:#effaf7;--qs-face:#18343b;--qs-wash:#0b252e;--qs-control:#a9e3ca;
-  background:radial-gradient(ellipse at 60% 5%,#174054,transparent 58%),linear-gradient(160deg,#061522,#072337)!important;
+  --qs-accent:#88dbb8;--qs-line:#37555d;--qs-ink:#effaf7;--qs-face:#18343b;--qs-wash:#062529;--qs-control:#a9e3ca;
+  background:var(--sv-midnight,#062529)!important;
  }
  .sv-quick-studio-frame{
   box-sizing:border-box!important;width:min(100%,520px)!important;

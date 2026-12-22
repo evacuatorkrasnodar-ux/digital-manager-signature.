@@ -1,9 +1,10 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
-<link rel="stylesheet" href="assets/seyveo-2030/music-vinyl.css?v=20261222-queue-v2">
+<link rel="stylesheet" href="assets/seyveo-2030/surfaces.css?v=20261222-materials-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/music-vinyl.css?v=20261222-materials-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-queue.css?v=20261222-favorites-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-sleeves.css?v=20261222-carousel-v2">
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261221-shared-dock-matte-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261222-home-mint-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261222-materials-v1">
 <script id="sv-dock-startup-guard">(()=>{const root=document.documentElement;root.classList.add('sv-dock-startup');const finish=()=>{requestAnimationFrame(()=>requestAnimationFrame(()=>{root.classList.add('sv-dock-startup-reveal');root.classList.remove('sv-dock-startup');requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('sv-dock-startup-reveal')))}))};if(document.readyState==='complete')finish();else window.addEventListener('load',finish,{once:true});})();</script>
 <style id="sv-dock-startup-style">@layer svDockStartupGuard{
 html.sv-dock-startup body #svAppDock,html.sv-dock-startup body #svAppDock *,html.sv-dock-startup body #svAppDock::before,html.sv-dock-startup body #svAppDock::after{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
@@ -105,7 +106,7 @@ html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standa
 }
 }
 </style>
-<link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261211-slim-capsules-original-mic-v2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#eaf2ef" data-android-light="#eaf2ef">
+<link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261211-slim-capsules-original-mic-v2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e1f3ee" data-android-light="#eaf2ef">
 
 <script>
 /* Set the initial route before HTML or external assets can paint Home.
@@ -234,22 +235,23 @@ function syncSeyveoSystemBars(){
   const root=document.documentElement;
   const meta=document.querySelector('meta[name="theme-color"]');
   if(!meta)return;
-  const {theme,palette,s30Scene,s30PlayerTheme}=root.dataset;
+  const {theme,s30Scene,s30PlayerTheme}=root.dataset;
   const android=root.hasAttribute('data-sv-android-system-bars');
-  const light=android?meta.dataset.androidLight:'#f9fafb';
-  let color=theme==='light'?light:palette==='graphite'?'#11161b':palette==='sapphire'?'#101724':palette==='plum'?'#1c1b1a':'#111917';
-  if(android){
-    const home=root.classList.contains('s30-home');
-    const player=(home&&s30Scene==='song')||root.classList.contains('sv-music-player-open');
-    if(!root.classList.contains('sv-global-search-open')){
-      if(home&&s30Scene==='song'&&root.hasAttribute('data-s30-ocean'))color='#032426';
-      else if(player)color=s30PlayerTheme==='light'?'#ffffff':'#083332';
-      else if(home&&s30Scene==='hello'&&theme==='light')color='#e1f3ee';
-      else if(home)color=s30Scene==='night'?'#062529':light;
-      else if(root.classList.contains('s30-world')&&theme==='dark')color='#053537';
+  const home=root.classList.contains('s30-home');
+  const player=(home&&s30Scene==='song')||root.classList.contains('sv-music-player-open');
+  const search=root.classList.contains('sv-global-search-open');
+  const edge=theme==='dark'?'#062529':'#e1f3ee';
+  let color=edge;
+  if(!search){
+    if(home&&s30Scene==='song'&&root.hasAttribute('data-s30-ocean'))color='#032426';
+    else if(player)color=s30PlayerTheme==='light'?'#ffffff':'#083332';
+    else if(home&&s30Scene==='night')color='#062529';
+    else if(home&&s30Scene==='day')color=meta.dataset.androidLight;
+    else if(!home&&!root.classList.contains('s30-world')){
+      color=getComputedStyle(root).getPropertyValue('--sv-route-edge').trim()||edge;
     }
-    if(root.style.getPropertyValue('--s30-edge-color')!==color)root.style.setProperty('--s30-edge-color',color);
   }
+  if(android&&root.style.getPropertyValue('--s30-edge-color')!==color)root.style.setProperty('--s30-edge-color',color);
   if(meta.content!==color)meta.content=color;
 }
 /* Restore the selected appearance before first paint. */
@@ -270,13 +272,16 @@ function syncSeyveoSystemBars(){
   document.documentElement.dataset.theme=isLight?'light':'dark';
   document.documentElement.dataset.palette=isLight?'white':resolved==='graphite'?'graphite':resolved==='sapphire'?'sapphire':resolved==='plum'?'plum':'emerald';
   syncSeyveoSystemBars();
-  if(android){
-    // Only watch scene inputs. Never observe the style or meta attributes we write.
-    new MutationObserver(syncSeyveoSystemBars).observe(root,{
-      attributes:true,attributeFilter:['class','data-s30-scene','data-s30-player-theme','data-s30-ocean']
-    });
-    window.addEventListener('pageshow',syncSeyveoSystemBars);
-  }
+  // Observe only route inputs, never the style or meta attributes we write.
+  const bars=new MutationObserver(syncSeyveoSystemBars);
+  bars.observe(root,{attributes:true,attributeFilter:['class','data-s30-scene','data-s30-player-theme','data-s30-ocean']});
+  window.addEventListener('DOMContentLoaded',()=>{
+    for(const node of document.querySelectorAll('#svWorkShell,#calendarPage,#tasksPage,#sayviSurfacePage,#notesDialog,#noteReviewDialog,#noteReadDialog,#personalTaskDialog,#calendarSpaceDialog,#calendarEventDialog,#svCalendarImport,#svImportedEvent')){
+      bars.observe(node,{attributes:true,attributeFilter:['open','hidden','data-active','data-work-view','data-sv-subject']});
+    }
+    syncSeyveoSystemBars();
+  },{once:true});
+  window.addEventListener('pageshow',syncSeyveoSystemBars);
 })();
 // On a direct Work reload, suppress the Home fallback frame as well.
 // Fallback guard prevents an empty screen if an old PWA script fails.
@@ -7104,7 +7109,7 @@ window.addEventListener('load',()=>{
   }
  }catch(error){console.warn('SEYVEO Browser search handoff failed.',error)}
 },{once:true});
-</script><script src="assets/seyveo-home-presence.js?v=20261221-sayvi-action-ink-v1"></script><script src="assets/seyveo-intelligence-core.js?v=2"></script><script src="assets/seyveo-work-header.js?v=20261221-calendar-year-overview-v1"></script><script src="assets/seyveo-work-shell.js?v=20261221-my-tasks-done-v1"></script><script src="assets/seyveo-task-smart-nl.js?v=20261219-repeat-hints-v1"></script><script src="assets/seyveo-task-places.js?v=20261126-meeting-context-v52"></script><script src="assets/seyveo-search-hub.js?v=20261214-recovery-v36"></script><script src="assets/seyveo-task-ai-policy.js?v=2"></script><script src="assets/seyveo-task-ai.js?v=2"></script><script src="assets/seyveo-task-travel-core.js?v=2"></script><script src="assets/seyveo-menu-select.js?v=20261220-compact-menu-v1"></script><script src="assets/seyveo-task-editor-v3.js?v=20261221-one-task-title-v1"></script><script src="assets/seyveo-yandex-map.js?v=20261126-jade-map-v75"></script><script src="assets/seyveo-task-places-ui.js?v=20261220-field-suggestions-v1"></script><script src="assets/seyveo-meeting-place-picker.js?v=20261126-smart-meeting-v53"></script><script src="assets/seyveo-task-travel-ui.js?v=20261220-task-map-v1"></script><script src="assets/seyveo-task-travel-reminders.js?v=1"></script><script src="assets/seyveo-smart-connections.js?v=1"></script><script id="sv-note-editor-tools">
+</script><script src="assets/seyveo-home-presence.js?v=20261221-sayvi-action-ink-v1"></script><script src="assets/seyveo-intelligence-core.js?v=2"></script><script src="assets/seyveo-work-header.js?v=20261222-materials-v1"></script><script src="assets/seyveo-work-shell.js?v=20261221-my-tasks-done-v1"></script><script src="assets/seyveo-task-smart-nl.js?v=20261219-repeat-hints-v1"></script><script src="assets/seyveo-task-places.js?v=20261126-meeting-context-v52"></script><script src="assets/seyveo-search-hub.js?v=20261214-recovery-v36"></script><script src="assets/seyveo-task-ai-policy.js?v=2"></script><script src="assets/seyveo-task-ai.js?v=2"></script><script src="assets/seyveo-task-travel-core.js?v=2"></script><script src="assets/seyveo-menu-select.js?v=20261220-compact-menu-v1"></script><script src="assets/seyveo-task-editor-v3.js?v=20261221-one-task-title-v1"></script><script src="assets/seyveo-yandex-map.js?v=20261126-jade-map-v75"></script><script src="assets/seyveo-task-places-ui.js?v=20261220-field-suggestions-v1"></script><script src="assets/seyveo-meeting-place-picker.js?v=20261126-smart-meeting-v53"></script><script src="assets/seyveo-task-travel-ui.js?v=20261220-task-map-v1"></script><script src="assets/seyveo-task-travel-reminders.js?v=1"></script><script src="assets/seyveo-smart-connections.js?v=1"></script><script id="sv-note-editor-tools">
 (function(){
  const dlg=document.getElementById('noteReviewDialog'),field=document.getElementById('noteReviewText');if(!dlg||!field)return;
  // Keyboard visibility is measured from the resting visual viewport, not a
@@ -13397,7 +13402,7 @@ html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceD
 </style>
 <script defer src="assets/seyveo-today-brief.js?v=20261220-today-brief-v1"></script>
 <script defer src="assets/seyveo-2030/interface.js?v=20261221-ocean-v1"></script>
-<script defer src="assets/seyveo-2030/music-vinyl.js?v=20261222-queue-v1"></script>
+<script defer src="assets/seyveo-2030/music-vinyl.js?v=20261222-materials-v1"></script>
 <script defer src="assets/seyveo-2030/music-sleeves.js?v=20261222-carousel-v3"></script>
 <script defer src="assets/seyveo-2030/music-queue.js?v=20261222-favorites-v1"></script>
 <link rel="stylesheet" href="assets/seyveo-tasks-signature.css?v=20261221-my-tasks-frost-head-v1">

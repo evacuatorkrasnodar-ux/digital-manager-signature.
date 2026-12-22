@@ -1,26 +1,19 @@
-/* Music-only layer. Named first so legacy !important layout rules cannot
+/* Music-only layer. Layered so legacy !important layout rules cannot
    win by duplicating IDs. Without JS the existing browser stays untouched. */
 #svVinylNav,#svVinylSections:not([open]){display:none}
 @layer svMusicVinyl {
  html.sv-vinyl{
   --vin-fg:#0b2523;--vin-soft:#506563;--vin-jade:#075e49;--vin-hair:rgba(48,98,87,.16);
-  --vin-page:url("home-relief.svg") center/100% 100% no-repeat,linear-gradient(150deg,#eef8f6,#fafcfb 45%,#e0f0ee);
+  --vin-page:linear-gradient(#eef9f672,#eef9f672),url("home-relief.svg") center/100% 100% no-repeat,
+   var(--sv-mint,#eaf5f2);
   --vin-panel:rgba(246,251,249,.95);--vin-low:rgba(233,246,243,.91);
   --vin-key:linear-gradient(165deg,#38b994,#00825f 36%,#005339 75%,#07926b);
   --vin-bottom:calc(68px + env(safe-area-inset-bottom,0px));
  }
  html.sv-vinyl[data-theme=dark]{
   --vin-fg:#effaf8;--vin-soft:#aac6cf;--vin-jade:#85e0c3;--vin-hair:rgba(172,216,221,.19);
-  --vin-page:radial-gradient(ellipse at 60% 7%,#153b50,transparent 58%),linear-gradient(160deg,#061522,#072337);
-  --vin-panel:rgba(16,45,59,.97);--vin-low:rgba(6,25,40,.87);
- }
- /* Warm pearl only on "My Music". The veil keeps the existing relief quiet. */
- html.sv-vinyl:not([data-theme=dark]) #sayviMusicPage[data-music-view=home]{
-  --vin-page:linear-gradient(#f7f2efaa,#f7f2efaa),url("home-relief.svg") center/100% 100% no-repeat,
-   linear-gradient(147deg,#f5edeb,#fdf9f7 47%,#efe8e4);
- }
- html.sv-vinyl:not([data-theme=dark]) body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=home]:not([hidden])) > #svVinylNav{
-  --vin-low:#f3ede9ec;
+  --vin-page:var(--sv-midnight,#062529);
+  --vin-panel:rgba(15,50,53,.97);--vin-low:rgba(6,37,41,.87);
  }
  html.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready:not([hidden]){
   background:var(--vin-page)!important;color:var(--vin-fg)!important;

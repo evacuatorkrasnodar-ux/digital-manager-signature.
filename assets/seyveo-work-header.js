@@ -27,7 +27,7 @@
  align-items:center;align-content:start;
  width:100%;height:100%;margin:0;
  padding:var(--work-top) var(--work-right) 0 var(--work-left);
- background:#fff;border:0;border-radius:0;box-shadow:none;overflow:visible;
+ background:var(--sv-work-bar,#fff);border:0;border-radius:0;box-shadow:none;overflow:visible;
 }
 :host([data-work-tabs="true"]) .bar{grid-template-rows:var(--sv-nav-single-size,44px)}
 :host(:not([data-work-tabs="true"])) .bar{grid-template-rows:var(--sv-nav-single-size,44px)}
@@ -235,14 +235,14 @@
 @keyframes horseSpark{0%,100%{opacity:.15}45%{opacity:.78}65%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.sv-zodiac-symbol svg,.horse-heat,.horse-spark{animation:none!important}}
 :host([data-theme="dark"]){color:var(--sv-header-ink,#F6F6F8)}
-:host([data-theme="dark"]) .bar{background:var(--sv-header-surface,#202023)}
+:host([data-theme="dark"]) .bar{background:var(--sv-work-bar,var(--sv-header-surface,#202023))}
 /* The approved full-header glass is painted once behind this Shadow DOM.
    Do not cover it with the old opaque white toolbar. */
 :host(:not([data-theme="dark"])[data-sv-full-glass-control]) .bar{
  background:transparent!important;background-image:none!important;
 }
 @media(prefers-reduced-transparency:reduce){
- :host(:not([data-theme="dark"])) .bar{background:#fff!important}
+ :host(:not([data-theme="dark"])) .bar{background:var(--sv-work-bar,#fff)!important}
 }
 :host([data-theme="dark"]) .control,
 :host([data-theme="dark"]) .control:is(:hover,:focus,:active){

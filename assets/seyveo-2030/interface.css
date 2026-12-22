@@ -1,4 +1,4 @@
-/* First cascade layer is reserved for the shell. No style changes to the
+/* Shell layout and scene colours. No style changes to the
    underlying editors, form validation, permissions, or private-data modes. */
 @font-face{font-family:CityInter;src:url(../fonts/InterVariable.woff2) format('woff2');font-weight:100 900;font-display:swap}
 @layer city2030 {
@@ -15,10 +15,19 @@
  --shade30:0 12px 24px -11px rgba(0,55,43,.26),0 3px 6px rgba(9,54,46,.045),inset 0 1px 0 #fff;
 }
 @supports(height:100dvh){.s30{--room30:calc(100dvh - var(--sky30) - var(--floor30))}}
-html.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"]),html.s30[data-theme=dark]:not(.s30-home){
+html.s30-home:is([data-s30-scene="night"],[data-s30-scene="song"]),html.s30[data-theme=dark]:not(.s30-home),
+html.s30-home[data-theme=dark][data-s30-scene=hello]{
  --silk-opacity:.31;--ink30:#f5fffb;--leaf30:#e6fff7;--text30:#f5fffb;--pearl30:#134c49;
  --wash30:radial-gradient(ellipse at 50% 46%,#13514f 0%,#073d3e 55%,#032c30 100%);
  --shade30:0 10px 24px -8px #001c2090,inset 0 1px 0 #7bad9c59;--seam30:#bcf9e52e;
+}
+html.s30-world[data-theme=light]{
+ --wash30:var(--sv-surface,var(--s30-light-wash));
+ --silk-opacity:.52;
+}
+html.s30-world[data-theme=dark],html.s30-home[data-theme=dark][data-s30-scene=hello]{
+ --wash30:var(--sv-midnight,#062529);
+ --silk-opacity:.09;
 }
 /* The midnight ocean tint belongs to the clock-controlled weather scene only. */
 html.s30-home[data-s30-scene=night]{
@@ -753,11 +762,10 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  /* Light Home keeps a pearl center behind Sayvi. Fade the mint to the
     corners in viewport proportions, independently of the relief above. */
  html.s30-home[data-s30-scene=hello]:not([data-theme=dark]){
-  --s30-home-pearl:radial-gradient(ellipse 66% 60% at 50% 42%,
-   #fafaf6 0%,#f9faf5 30%,#f4f8f4 49%,#e8f5f1 69%,#ddf2ee 93%);
+  --s30-home-pearl:var(--sv-mint,var(--s30-light-wash));
   --wash30:var(--s30-home-pearl);
  }
- html.s30-home[data-s30-scene=hello] #homePage{
+ html.s30-home[data-s30-scene=hello]:not([data-theme=dark]) #homePage{
   --wash30:
    radial-gradient(ellipse min(34vw,260px) 9% at 50% 55%,#c9ece294 0%,#daf3eb52 48%,transparent 100%),
    var(--s30-home-pearl,var(--s30-light-wash));
