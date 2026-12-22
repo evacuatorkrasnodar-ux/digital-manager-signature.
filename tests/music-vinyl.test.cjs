@@ -425,5 +425,13 @@ test('sections keep all six row separators and compact concept card with full or
  assert.match(css,/vin-sphere-concept\{[^}]*width:min\(100%,360px\)!important/s);
  assert.match(css,/vin-sphere-concept>img\{[^}]*aspect-ratio:16\/9!important;object-fit:contain!important/s);
  assert.match(css,/vin-sphere-variants button\[aria-pressed=true\]\{[^}]*background:linear-gradient/s);
- assert.match(index,/music-vinyl\.css\?v=20261223-sections-v1/);
+ assert.match(index,/music-vinyl\.css\?v=20261223-sections-motion-v2/);
+});
+
+test('sections enter gently from the bottom and honor reduced motion',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(css,/animation:sv-sections-enter \.32s cubic-bezier/);
+ assert.match(css,/animation:sv-sections-shade \.28s/);
+ assert.match(css,/@keyframes sv-sections-enter\{[^}]*translate3d\(0,30px,0\)/s);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^}]*svVinylSections\[open\][^}]*animation:none!important/s);
 });

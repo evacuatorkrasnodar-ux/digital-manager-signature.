@@ -812,6 +812,24 @@
   --section-glyph-relief:drop-shadow(0 -.8px .28px #d5fff6a0) drop-shadow(0 1px .25px #001c1bd0) drop-shadow(0 2px 1.35px #001c1b86);
   --section-title-relief:0 -1px .25px #ccfff24a,0 1px .35px #001c1bc0,0 2px 1.8px #001c1b80;
  }
+ /* Native dialog stays modal from the first frame; animate only its
+    presentation rather than delaying event handlers or layout. */
+ #svVinylSections[open]:has(.vin-sphere-concept){
+  transform-origin:50% 100%;
+  animation:sv-sections-enter .32s cubic-bezier(.2,.8,.2,1) both!important;
+ }
+ #svVinylSections[open]:has(.vin-sphere-concept)::backdrop{
+  animation:sv-sections-shade .28s ease-out both!important;
+ }
+ @keyframes sv-sections-enter{
+  from{opacity:0;transform:translate3d(0,30px,0) scale(.985)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+ }
+ @keyframes sv-sections-shade{from{opacity:0}to{opacity:1}}
+ @media(prefers-reduced-motion:reduce){
+  #svVinylSections[open]:has(.vin-sphere-concept),
+  #svVinylSections[open]:has(.vin-sphere-concept)::backdrop{animation:none!important}
+ }
  #svVinylSections:has(.vin-sphere-concept)>.vin-head>h2{
   text-shadow:var(--section-title-relief)!important;
  }
