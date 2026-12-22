@@ -206,10 +206,10 @@
   const mix=row&&find('.sv-queue-mix');
   if(!row||!back||!mix){delete panel.dataset.vq;return}
   current=row;panel.dataset.vq='page';
-  mix.setAttribute('aria-label','AutoMix');
+  mix.setAttribute('aria-label','Adaptive Mix');
   const mixLabel=mix.querySelector('span');
-  if(mixLabel)mixLabel.textContent='AutoMix';
-  else mix.innerHTML=mix.innerHTML.replace('<span>Автомикс</span>','<span>AutoMix</span>');
+  if(mixLabel)mixLabel.textContent='Adaptive Mix';
+  else mix.innerHTML=mix.innerHTML.replace('<span>Автомикс</span>','<span>Adaptive Mix</span>');
   mountTransport(row);
   if(!head.querySelector('.vq-more')){
    back.innerHTML=glyph('m15.5 4-8 8 8 8');back.title='Назад';
