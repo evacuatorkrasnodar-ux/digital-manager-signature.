@@ -134,6 +134,12 @@
  html.sv-vinyl[data-theme=dark] #svVinyl .vin-track strong{
   color:#f1f5f4!important;text-shadow:0 -.45px .25px #fff5,0 .8px 1px #0006;
  }
+ #svVinyl .vin-head h1{
+  color:#111111!important;text-shadow:0 -.55px .25px #ffffffe0,0 .65px .75px #19222232;
+ }
+ html.sv-vinyl[data-theme=dark] #svVinyl .vin-head h1{
+  color:#f1f5f4!important;text-shadow:0 -.45px .25px #fff5,0 .8px 1px #0006;
+ }
  #svVinyl .vin-track small{font-size:clamp(14px,4vw,17px)!important;color:var(--vin-soft)!important}
  #svVinyl [data-vkey=star][aria-pressed=true] svg{fill:currentColor!important}
  #svVinyl button:disabled,#svVinylRadio button:disabled{opacity:.42!important;cursor:default!important}
