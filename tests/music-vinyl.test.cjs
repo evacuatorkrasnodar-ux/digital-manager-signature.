@@ -348,11 +348,11 @@ test('music headers share the same 44px action axis, including narrow radio, que
 
 test('radio catalogue uses the reference artwork proportions, clear transport and real station destinations',()=>{
  const css=read('assets/seyveo-2030/radio-design.css');
- assert.match(index,/radio-design\.css\?v=20261223-radio-relief-v1/);
+ assert.match(index,/radio-design\.css\?v=20261223-radio-depth-v2/);
  assert.match(code,/class="vin-radio-beacon"/);
  assert.match(css,/\.vin-stadium\{[^}]*aspect-ratio:1\.52!important/s);
  assert.match(css,/\[data-vkey=air\]>svg path\{fill:#fff!important;stroke:none!important\}/);
- assert.match(css,/sv-radio-tile-cover>\.sv-radio-art\{[^}]*mask:var\(--radio-glyph\)/s);
+ assert.match(css,/sv-radio-tile-cover>\.sv-radio-art::before\{[^}]*mask:var\(--radio-glyph\)/s);
  assert.match(library,/station\.quality\|\|''\)\.replace\(\/\\s\*FM\$\/i,''\)/);
  assert.match(code,/row\('archive','История эфира','clock'\)/);
  assert.match(code,/case 'archive':return views\.show\('radio-archive'\)/);
@@ -361,7 +361,7 @@ test('radio catalogue uses the reference artwork proportions, clear transport an
  assert.match(css,/svRadioFavoritesOpen\{[^}]*grid-column:3!important/s);
 });
 
-test('radio artwork follows the selected station; the scrolling catalogue loses only its S relief',()=>{
+test('radio artwork follows the selected station and only the catalogue scrolls',()=>{
  const f=fixture(), CSS=read('assets/seyveo-2030/radio-design.css');
  f.page.dataset.musicView='radio';
  for(const [id,art] of [['krd107','krasnodar'],['rp2050','future'],['jazz','jazz'],['rp','neutral']]){
@@ -369,8 +369,19 @@ test('radio artwork follows the selected station; the scrolling catalogue loses 
   f.update();assert.equal(f.ids.svVinylRadio.dataset.radioArt,art);
   assert.equal(f.ids.svVinylRadio.querySelector('strong').textContent,id);
  }
- assert.match(CSS,/data-music-view=radio[^{}]*\{\s*--vin-page:var\(--sv-mint/);
+ assert.match(CSS,/data-music-view=radio[^{}]*\{[^}]*height:100dvh!important[^}]*overflow:clip!important/s);
+ assert.match(CSS,/#svMusicRadioStations\{[^}]*overflow-y:auto!important/s);
+ assert.match(CSS,/header\.sv-music-head\{[^}]*background:transparent!important[^}]*backdrop-filter:none!important/s);
  assert.match(CSS,/data-radio-art=future[^{}]*\{\s*background:url\("music-gallery-4.webp"\)/);
  assert.match(CSS,/--radio-relief-face:linear-gradient/);
  assert.match(CSS,/vin-radio-star\[aria-pressed=true\] svg\{fill:url/);
+});
+
+test('radio pearl and jade glyphs cast shadows outside their masks and retain the standard sections note',()=>{
+ const css=read('assets/seyveo-2030/radio-design.css');
+ assert.match(css,/sv-music-inner-title\{\s*text-shadow:var\(--radio-title-relief\)/);
+ assert.match(css,/vin-radio-beacon::before\{[^}]*background:linear-gradient[^}]*mask:var/s);
+ assert.match(css,/sv-radio-art\{[^}]*mask:none!important;[^}]*filter:var\(--radio-relief-shadow\)/s);
+ assert.doesNotMatch(css,/data-vkey=sections\]>svg\{display:none/);
+ assert.match(code,/key\('sections','Дополнительные разделы музыки','musicMore'\)/);
 });
