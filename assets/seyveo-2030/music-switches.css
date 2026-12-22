@@ -1,0 +1,85 @@
+/* The quick Studio's emerald ceramic switch is the reference for everyday
+   audio controls. Profile Lab's shadow-root hardware controls are untouched.
+   All existing state attributes and native click/change handlers are retained. */
+@layer svSurfaces {
+ :root{
+  --sv-music-switch-off:linear-gradient(180deg,#d9d5d0,#f0ede8);
+  --sv-music-switch-off-shadow:inset 0 1px 2px #00231a24,inset 0 -1px 1px #ffffffb0;
+  --sv-music-switch-on:linear-gradient(180deg,#20a789 0%,#079877 27%,#04765b 68%,#05654d 100%);
+  --sv-music-switch-on-shadow:inset 0 1px 1px #b7ffe6a0,inset 0 -1px 1px #004a3470;
+  --sv-music-switch-pearl:radial-gradient(circle at 34% 22%,#fff 0%,#fcfcfa 44%,#e8e9e3 96%);
+  --sv-music-switch-pearl-shadow:inset 0 1px 1px #fff,0 1px 3px #00251c53;
+ }
+ :root[data-theme=dark],
+ html:root.sv-music-player-open body #sayviMusicPage:not([data-player-appearance=light]) #svNowMenu,
+ html:root:is(.sv-music-player-open,.s30-home[data-s30-scene=song][data-s30-ocean]) body #svSmartMusicSheet[data-music-sheet=sound],
+ html:root.sv-music-player-open body #svSharedAudioOutput{
+  --sv-music-switch-off:linear-gradient(180deg,#314a51,#496068);
+  --sv-music-switch-off-shadow:inset 0 1px 2px #001c2366;
+ }
+ /* Shared 51 × 29 track, 25px ceramic thumb, 22px travel. */
+ html:root body :is(
+  #sayviMusicPage #svNowMenu #svNowSoundLabSwitch>span,
+  #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch>i,
+  #sayviMusicCollection[data-vq] .sv-queue-mix i,
+  #svSharedAudioOutput .sv-connect-switch,
+  #svPowerSaverDialog input[role=switch]
+ ),
+ html:root body #sayviMusicPage #svNowMenu .sv-now-wake-row button[data-seyveo-screen-awake]::after{
+  box-sizing:border-box!important;display:block!important;position:relative!important;
+  flex:0 0 51px!important;width:51px!important;height:29px!important;
+  min-width:51px!important;max-width:51px!important;
+  border:0!important;border-radius:16px!important;padding:0!important;
+  background:var(--sv-music-switch-off)!important;box-shadow:var(--sv-music-switch-off-shadow)!important;
+  transition:background .18s ease!important;
+ }
+ html:root body :is(
+  #sayviMusicPage #svNowMenu #svNowSoundLabSwitch[aria-checked=true]>span,
+  #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch[aria-checked=true]>i,
+  #sayviMusicCollection[data-vq] .sv-queue-mix[aria-pressed=true] i,
+  #svSharedAudioOutput [role=switch][aria-checked=true] .sv-connect-switch,
+  #svPowerSaverDialog input[role=switch]:checked
+ ),
+ html:root body #sayviMusicPage #svNowMenu .sv-now-wake-row button[data-sv-awake-active=true]::after{
+  background:var(--sv-music-switch-on)!important;box-shadow:var(--sv-music-switch-on-shadow)!important;
+ }
+ html:root body :is(
+  #sayviMusicPage #svNowMenu #svNowSoundLabSwitch>span,
+  #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch>i,
+  #sayviMusicCollection[data-vq] .sv-queue-mix i,
+  #svPowerSaverDialog input[role=switch]
+ )::after,
+ html:root body #svSharedAudioOutput .sv-connect-switch::before,
+ html:root body #sayviMusicPage #svNowMenu .sv-now-wake-row button[data-seyveo-screen-awake]::before{
+  content:""!important;display:block!important;position:absolute!important;
+  box-sizing:border-box!important;inset:2px auto auto 2px!important;
+  width:25px!important;height:25px!important;border-radius:50%!important;border:0!important;
+  background:var(--sv-music-switch-pearl)!important;box-shadow:var(--sv-music-switch-pearl-shadow)!important;
+  transform:translateX(0)!important;transition:transform .19s ease-out!important;filter:none!important;pointer-events:none;
+ }
+ html:root body :is(
+  #sayviMusicPage #svNowMenu #svNowSoundLabSwitch[aria-checked=true]>span,
+  #svSmartMusicSheet[data-music-sheet=sound] #svSoundQuickSwitch[aria-checked=true]>i,
+  #sayviMusicCollection[data-vq] .sv-queue-mix[aria-pressed=true] i,
+  #svPowerSaverDialog input[role=switch]:checked
+ )::after,
+ html:root body #svSharedAudioOutput [role=switch][aria-checked=true] .sv-connect-switch::before{
+  transform:translateX(22px)!important;
+ }
+ /* Match the wake switch at the right edge of the studio row. */
+ html:root body #sayviMusicPage #svNowMenu .sv-now-studio-row{padding-right:8px!important}
+ html:root body #sayviMusicPage #svNowMenu #svNowSoundLabSwitch{width:51px!important;flex-basis:51px!important;min-width:51px!important}
+ html:root body #sayviMusicPage #svNowMenu .sv-now-wake-row button[data-seyveo-screen-awake]::before{
+  inset:50% 24px auto auto!important;transform:translateY(-50%)!important;
+ }
+ html:root body #sayviMusicPage #svNowMenu .sv-now-wake-row button[data-sv-awake-active=true]::before{
+  transform:translate(22px,-50%)!important;
+ }
+ html:root body #svPowerSaverDialog input[role=switch]{appearance:none!important;-webkit-appearance:none!important;cursor:pointer;margin:0!important}
+ html:root body #svPowerSaverDialog input[role=switch]:focus-visible{outline:2px solid #216d68;outline-offset:3px}
+ @media(prefers-reduced-motion:reduce){
+  html:root body :is(#sayviMusicPage #svNowMenu #svNowSoundLabSwitch>span,#svSmartMusicSheet #svSoundQuickSwitch>i,#sayviMusicCollection .sv-queue-mix i,#svPowerSaverDialog input[role=switch])::after,
+  html:root body #svSharedAudioOutput .sv-connect-switch::before,
+  html:root body #sayviMusicPage #svNowMenu .sv-now-wake-row button[data-seyveo-screen-awake]::before{transition:none!important}
+ }
+}

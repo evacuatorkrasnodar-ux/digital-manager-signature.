@@ -242,12 +242,17 @@ test('karaoke has a single title and draft quality remains in text settings',()=
  assert.match(css,/#svInlineKaraoke > \.sv-inline-karaoke-head \{display:none!important/);
  assert.match(js,/if\(value==='ТЕКСТ · ЧЕРНОВИК'\)draft=true/);
 });
-test('karaoke menu switches use the current Profile Lab material and checked geometry',()=>{
- const css=read('assets/seyveo-2030/music-karaoke.css'),lab=read('assets/seyveo-soundlab-runtime.js');
- for(const token of ['#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%','#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%','seyveo-chrome-slider-thumb.webp']){assert.ok(css.includes(token));assert.ok(lab.includes(token));}
- assert.match(css,/#svNowSoundLabSwitch\[aria-checked=true\]>span::after\s*\{\s*transform:translateX\(16px\)/);
- assert.match(css,/button\[data-sv-awake-active=true\]::before\s*\{\s*transform:translate\(16px,-50%\)/);
- assert.match(css,/#svSmartShare:not\(\[hidden\]\) \{display:none!important/);
+test('ordinary music switches use the Studio ceramic reference while Profile Lab retains metal',()=>{
+ const css=read('assets/seyveo-2030/music-switches.css'),studio=read('assets/seyveo-2030/music-studio.css'),lab=read('assets/seyveo-soundlab-runtime.js'),karaoke=read('assets/seyveo-2030/music-karaoke.css');
+ for(const token of ['#20a789 0%,#079877 27%,#04765b 68%,#05654d 100%','radial-gradient(circle at 34% 22%,#fff 0%,#fcfcfa 44%,#e8e9e3 96%)']){assert.ok(css.includes(token));assert.ok(studio.includes(token));}
+ for(const token of ['#svNowSoundLabSwitch','#svSoundQuickSwitch','.sv-queue-mix','.sv-connect-switch','#svPowerSaverDialog','data-sv-awake-active=true'])assert.ok(css.includes(token));
+ assert.ok(!css.includes('seyveo-chrome-slider-thumb.webp'));
+ assert.ok(!karaoke.includes('seyveo-chrome-slider-thumb.webp'));
+ assert.ok(lab.includes('seyveo-chrome-slider-thumb.webp'));
+ assert.match(css,/transform:translateX\(22px\)/);
+ assert.match(css,/transform:translate\(22px,-50%\)/);
+ assert.match(page,/music-switches\.css\?v=20261222-pearl-switch-v1/);
+ assert.match(karaoke,/#svSmartShare:not\(\[hidden\]\) \{display:none!important/);
 });
 test('sound quick sheet uses one switch through existing music-mode buttons, with studio diagnostics kept separate',()=>{
  const js=read('assets/seyveo-2030/music-sound-quick.js'),css=read('assets/seyveo-2030/music-sound-quick.css');
