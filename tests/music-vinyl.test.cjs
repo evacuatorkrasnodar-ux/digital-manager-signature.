@@ -333,7 +333,7 @@ test('music multiselect uses jade controls, red deletion and shared matte dock w
 
 test('music headers share the same 44px action axis, including narrow radio, queue and Studio',()=>{
  const css=read('assets/seyveo-2030/music-headers.css');
- assert.match(index,/music-headers\.css\?v=20261223-headers-v1/);
+ assert.match(index,/music-headers\.css\?v=20261223-sleeve-clean-v1/);
  assert.match(css,/--sv-mh-side:12px/);
  assert.match(css,/--sv-mh-top:calc\(8px \+ env\(safe-area-inset-top,0px\)\)/);
  assert.match(css,/\.vin-head\{[^}]*position:absolute!important[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px!important/s);

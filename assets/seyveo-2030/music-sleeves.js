@@ -23,10 +23,8 @@
  const slots=[0,1,2,-1,3].map(offset=>{
   const el=element(stage,'vin-slot');
   const disc=element(el,'vin-record');
-  const caption=element(el,'vin-sleeve-caption');
-  const captionTitle=element(caption,'vin-caption-title'),captionArtist=element(caption,'vin-caption-artist');
   const face=element(el,'vin-jacket');
-  return {el,face,disc,caption,captionTitle,captionArtist,offset};
+  return {el,face,disc,offset};
  });
  const hero=ocean&&element(ocean,'vin-landscape');
  const views=new Map();
@@ -154,19 +152,7 @@
   const name=selected?(selectedArt?'album':prints[base]):hasTrack?actualName:prints[base];
   const tone=['moon','aurora','city'].includes(name)?'cool':name==='forest'?'green':'warm';
   if(stage.dataset.floorTone!==tone)stage.dataset.floorTone=tone;
-  // The caption belongs to the sleeve being browsed, not the audio clock.
-  // Refresh only after a gesture settles so it moves away with the old sleeve.
-  const meta=selection()||(hasTrack?music()?.ambientTrack?.():null);
-  const title=String(meta?.title||'').trim(),artist=String(meta?.artist||'').trim();
-  button.toggleAttribute('data-caption',!!title);
-  for(const {face,offset,caption,captionTitle,captionArtist} of slots){
-   const visible=!offset&&!!title;
-   caption.toggleAttribute('data-caption',visible);
-   if(visible){
-    if(captionTitle.textContent!==title)captionTitle.textContent=title;
-    if(captionArtist.textContent!==artist)captionArtist.textContent=artist;
-    captionArtist.toggleAttribute('data-artist',!!artist);
-   }
+  for(const {face,offset} of slots){
    const art=covers.get(files[offset+1])||'';
    if(!offset)show(face,name,frontArt,cut);
    else show(face,art?'album':prints[index(base+offset)],art,cut);
@@ -298,7 +284,6 @@
     'rotateZ('+mix(3)+'deg) skewX('+mix(4)+'deg) rotateY('+mix(5)+'deg) scale('+(mix(2)-depth)+') translate(-50%,-50%)';
    el.style.setProperty('transform',move);
    el.style.setProperty('opacity',String(opacity));
-   el.style.setProperty('--vin-caption-opacity',String(less.matches?1:Math.max(0,1-Math.abs(pos)*2)));
   }
  }
  function rest(){

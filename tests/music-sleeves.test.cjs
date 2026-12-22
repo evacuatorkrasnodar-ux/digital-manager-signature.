@@ -433,29 +433,23 @@ test('new gallery aligns the queue, selected sleeves and actual Ocean art withou
  assert.equal(s.front().dataset.svGallery,undefined);assert.equal(s.front().dataset.print,'album');
 });
 
-test('the tilted sleeve caption follows browsing and never changes the actual playing track',()=>{
+test('sleeves have no redundant upper caption; browsing still exposes correct track metadata without changing playback',()=>{
  const s=carousel(),files=s.player.studioQueue();
- const caption=()=>s.slot(0).children.find(n=>n.className==='vin-sleeve-caption');
- const visible=()=>s.stage.children.flatMap(n=>n.children.filter(c=>c.className==='vin-sleeve-caption'&&c.hasAttribute('data-caption')));
- const names=()=>caption().children.map(n=>n.textContent);
+ const clear=()=>{assert.equal(s.stage.children.flatMap(n=>n.children).some(c=>c.className==='vin-sleeve-caption'),false);assert.ok(!s.button.hasAttribute('data-caption'))};
  s.track.title='Actual title';s.track.artist='Actual artist';
  s.player.recognitionLibrary=()=>files.map(f=>({file:f,title:'Title '+f.name,artist:'Artist '+f.name}));
- s.sync();assert.deepEqual(names(),['Actual title','Actual artist']);
- assert.equal(visible().length,1);assert.ok(s.button.hasAttribute('data-caption'));
- s.point('down',260);s.point('move',173);
- assert.equal(names()[0],'Actual title');assert.ok(Number(s.slot(0).style.get('--vin-caption-opacity'))<1);
- s.point('up',173);s.frame(500);
- assert.deepEqual(names(),['Title b','Artist b']);assert.equal(visible().length,1);
+ s.sync();clear();assert.equal(s.selection(),null);
+ s.swipe(-85);s.frame(500);clear();assert.equal(s.selection().title,'Title b');assert.equal(s.selection().artist,'Artist b');
  assert.equal(s.state.trackId,'a');assert.equal(s.state.playing,true);assert.deepEqual(s.calls,[]);
- s.swipe(-85);s.frame(500);assert.deepEqual(names(),['Title c','Artist c']);
- s.swipe(85);s.frame(500);assert.deepEqual(names(),['Title b','Artist b']);
- s.swipe(85);s.frame(500);assert.deepEqual(names(),['Actual title','Actual artist']);
- s.state.loaded=0;s.sync();assert.equal(visible().length,0);assert.ok(!s.button.hasAttribute('data-caption'));
+ s.swipe(-85);s.frame(500);clear();assert.equal(s.selection().title,'Title c');assert.equal(s.selection().artist,'Artist c');
+ s.swipe(85);s.frame(500);assert.equal(s.selection().title,'Title b');
+ s.swipe(85);s.frame(500);assert.equal(s.selection(),null);
+ s.state.loaded=0;s.sync();clear();
 });
 
-test('long titles leave room for the artist and compact sleeves fit their caption',()=>{
+test('the artwork uses its original full canvas without a caption reservation',()=>{
  const css=read('assets/seyveo-2030/music-sleeves.css');
- assert.match(css,/\.vin-caption-title\{flex:0 1 auto\}/);
- assert.match(css,/\.vin-caption-artist\{flex:0 0 auto;max-width:42%/);
- assert.match(css,/@media\(max-height:620px\)\{#svVinyl \.vin-covers\[data-turntable\]\[data-caption\]\{min-height:120px!important\}\}/);
+ assert.doesNotMatch(css,/vin-sleeve-caption|data-caption|vin-caption-artist/);
+ assert.match(css,/\.vin-crate\{[^}]*top:50%/s);
+ assert.match(read('assets/seyveo-2030/music-headers.css'),/vin-covers\[data-turntable\]\{min-height:106px!important\}/);
 });

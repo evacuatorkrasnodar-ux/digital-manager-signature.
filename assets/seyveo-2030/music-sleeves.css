@@ -28,37 +28,6 @@
  @supports (width:1cqh){
   #svVinyl .vin-crate{width:min(100%,147cqh);--distance:min(151cqw,222cqh)}
  }
- /* Reserve a small strip above the canvas; the text shares the exact
-    perspective of the front jacket rather than approximating its angle. */
- #svVinyl .vin-covers[data-caption] .vin-crate{
-  top:calc(50% + 18px);
-  width:min(calc(100% - 8px),max(136px,calc((var(--vin-height) - 456px)*1.5)));
- }
- @supports (width:1cqh){
-  #svVinyl .vin-covers[data-caption] .vin-crate{
-   width:min(calc(100% - 8px),max(90px,calc(147cqh - 48px)));
-  }
- }
- @media(max-height:620px){#svVinyl .vin-covers[data-turntable][data-caption]{min-height:120px!important}}
- #svVinyl .vin-sleeve-caption{
-  display:none;position:absolute;bottom:102.7%;left:0;width:115%;z-index:3;
-  color:var(--vin-fg);font-size:24px;font-size:clamp(17px,min(7.5cqw,10cqh),32px);
-  font-weight:650;line-height:1.15;letter-spacing:-.024em;text-align:left;
-  white-space:nowrap;pointer-events:none;
-  opacity:var(--vin-caption-opacity,1);
- }
- #svVinyl .vin-front .vin-sleeve-caption[data-caption]{
-  display:flex;align-items:baseline;gap:.32em;animation:vin-caption-appear .22s ease-out;
- }
- #svVinyl .vin-caption-title,#svVinyl .vin-caption-artist{
-  display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
- }
- #svVinyl .vin-caption-title{flex:0 1 auto}
- #svVinyl .vin-caption-artist{flex:0 0 auto;max-width:42%;font-weight:500;color:var(--vin-jade)}
- #svVinyl .vin-caption-artist:not([data-artist]){display:none}
- #svVinyl .vin-caption-artist::before{content:"· ";color:var(--vin-soft)}
- @keyframes vin-caption-appear{from{opacity:0}to{opacity:var(--vin-caption-opacity,1)}}
- @media(prefers-reduced-motion:reduce){#svVinyl .vin-front .vin-sleeve-caption[data-caption]{animation:none}}
  #svVinyl .vin-crate::before{
   content:"";position:absolute;inset:87.5% 0 -3%;z-index:0;pointer-events:none;
   background:radial-gradient(ellipse at 48% 47%,#123d3269 0%,#20584842 28%,#215d4e14 54%,transparent 73%);

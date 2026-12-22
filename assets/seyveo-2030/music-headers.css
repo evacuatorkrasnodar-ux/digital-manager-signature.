@@ -37,7 +37,7 @@
  @media(max-height:620px) and (max-width:759px) and (orientation:portrait){
   /* Pay for the fixed 60px header with the art's flexible space, never
      with smaller tap targets or controls hidden under the dock. */
-  #sayviMusicPage.sv-vinyl-ready[data-music-view=home] #svVinyl .vin-covers[data-caption]{min-height:106px!important}
+  #sayviMusicPage.sv-vinyl-ready[data-music-view=home] #svVinyl .vin-covers[data-turntable]{min-height:106px!important}
  }
  #sayviMusicPage.sv-vinyl-ready[data-music-view=home] #svVinyl>.vin-head>button>svg,
  #sayviMusicPage.sv-vinyl-ready #svVinylLibraryAdd>svg{width:26px!important;height:26px!important}
