@@ -196,6 +196,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   if(!host)return;
   const timed=Number.isFinite(total)&&total>0;
   host.toggleAttribute('data-ocean-timed',timed);
+  if(dragging)host.removeAttribute('data-ocean-advancing');
   if(!timed){
    host.removeAttribute('data-ocean-advancing');
    host.style.removeProperty('--ocean-angle');
@@ -213,7 +214,17 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   if(!Number.isFinite(total)||total<=0)total=0;
   if(!Number.isFinite(now)||now<0)now=0;
   if(total)now=Math.min(now,total);
-  syncOceanDial(layer.parentElement?.querySelector('.s30-ocean'),now,total,seek.dataset.dragging==='true');
+  const ocean=layer.parentElement?.querySelector('.s30-ocean');
+  syncOceanDial(ocean,now,total,seek.dataset.dragging==='true');
+  if(ocean?.querySelector){
+   const handle=ocean.querySelector('.s30-ocean-seek-handle'),enabled=total>0&&!seek.disabled;
+   ocean.toggleAttribute('data-ocean-seekable',enabled);
+   if(handle){
+    handle.tabIndex=enabled?0:-1;handle.setAttribute('aria-disabled',String(!enabled));
+    handle.setAttribute('aria-valuenow',String(total?Math.round(now/total*1000):0));
+    handle.setAttribute('aria-valuetext',enabled?fmt(now)+' из '+fmt(total):'Перемотка недоступна');
+   }
+  }
   const control=layer.querySelector('.sv-mw-scrub');
   const progress=(Number(seek.value)/10)+'%';
   seek.style.setProperty('--sv-mw-progress',progress);
@@ -253,13 +264,82 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
  const outputButton=radial.querySelector('[data-mw="output"]');
   if(outputButton){const external=window.SEYVEO_MUSIC_CONNECT?.selectedDevice?.()==='pc'||audio.remote?.state==='connected'||audio.webkitCurrentPlaybackTargetIsWireless===true||(!window.SEYVEO_MOBILE_AUDIO?.active?.()&&!!audio.sinkId&&audio.sinkId!=='default');outputButton.dataset.connected=String(external);outputButton.disabled=typeof window.SEYVEO_AUDIO_OUTPUT?.open!=='function';outputButton.setAttribute('aria-label',external?'Sound Connect — внешний аудиовыход выбран':'Sound Connect — выбрать выход звука');}
   const playback=window.SEYVEO_MUSIC?.playbackPosition?.()||{duration:audio.duration,position:audio.currentTime},total=!radioMode&&Number.isFinite(playback.duration)&&playback.duration>0?playback.duration:0,now=radioMode?0:Math.max(0,playback.position||0);
-  const seek=radial.querySelector('[data-mw-seek]');seek.disabled=radioMode||!total;if(seek.disabled||seek.dataset.dragging!=='true')seek.value=String(total?Math.round(Math.min(1,now/total)*1000):0);
+  const seek=radial.querySelector('[data-mw-seek]');seek.disabled=radioMode||!total||(st.source==='remote-pc'&&!st.connectedServices);if(seek.disabled||seek.dataset.dragging!=='true')seek.value=String(total?Math.round(Math.min(1,now/total)*1000):0);
   const shown=total&&seek.dataset.dragging==='true'?total*Number(seek.value)/1000:Math.min(total||now,now);
   syncTimeline(radial,seek,shown,total);
   syncWave(radial.querySelector('.sv-mw-scrub'),radioMode?null:window.SEYVEO_MUSIC?.rhythmFile?.(),total);
   const air=radial.querySelector('.sv-mw-air');
   if(air){const label=playing?'В эфире':'Радио';if(air.textContent!==label)air.textContent=label}
   const gain=window.SEYVEO_MUSIC?.playbackVolume?.(),volume=radial.querySelector('[data-mw-volume]');volume.disabled=!(gain?.available??true);if(document.activeElement!==volume)volume.value=String(Math.round((gain?.value??audio.volume)*100));volume.style.setProperty('--sv-mw-progress',volume.value+'%');
+ }
+ // The gold path is a narrow independent seek target. Drag previews the
+ // same live range and commits only once on release; the image stays inert.
+ function oceanFraction(rect,x,y,last=null){
+  if(!(rect.width>0&&rect.height>0))return null;
+  const dx=(x-rect.left)/rect.width*1122-550;
+  const dy=(y-rect.top)/rect.height*1402-714;
+  if(Math.hypot(dx,dy)<80)return null;
+  const angle=Math.atan2(dx,-dy)*180/Math.PI;
+  // Do not jump from the end back to the beginning in the open lower gap.
+  if(Math.abs(angle)>131.4)return last===null?(angle>0?1:0):(last>=.5?1:0);
+  return Math.max(0,Math.min(1,(angle+131.4)/262.8));
+ }
+ const boundOcean=new WeakSet();
+ function bindOceanSeek(host){
+  if(!host||boundOcean.has(host))return;
+  const face=host.querySelector(':scope>svg'),arc=host.querySelector('.s30-ocean-seek-arc'),handle=host.querySelector('.s30-ocean-seek-handle');
+  if(!face||!arc||!handle)return;boundOcean.add(host);
+  let drag=null;
+  const context=()=>{
+   if(!radial||radialClosing||!root.matches('.s30-home[data-s30-scene=song][data-s30-ocean]'))return null;
+   const player=window.SEYVEO_MUSIC,st=player?.state?.(),position=player?.playbackPosition?.();
+   const seek=radial.querySelector('[data-mw-seek]'),total=position?.duration;
+   if(!seek||seek.disabled||st?.source==='radio'||!Number.isFinite(total)||total<=0)return null;
+   return {player,seek,total,position:position.position||0,identity:(st?.source||'')+':'+(st?.trackId||'')};
+  };
+  function preview(event){
+   const next=context();
+   if(!drag||!next||next.seek!==drag.seek||next.identity!==drag.identity)return false;
+   const ratio=oceanFraction(face.getBoundingClientRect(),event.clientX,event.clientY,drag.ratio);
+   if(ratio===null)return false;
+   drag.ratio=ratio;next.seek.value=String(Math.round(ratio*1000));
+   syncTimeline(radial,next.seek,ratio*next.total,next.total);return true;
+  }
+  function finish(event,commit){
+   if(!drag||event.pointerId!==drag.id)return;
+   event.preventDefault();event.stopPropagation();
+   if(commit)preview(event);
+   const state=drag;drag=null;delete state.seek.dataset.dragging;
+   host.removeAttribute('data-ocean-dragging');
+   const next=context();
+   if(commit&&next&&next.seek===state.seek&&next.identity===state.identity&&state.ratio!==null)next.player.studioSeek?.(state.ratio);
+   radialSync();
+  }
+  for(const target of [arc,handle]){
+   target.addEventListener('pointerdown',event=>{
+    const next=context();
+    if(!next||drag||!event.isPrimary||event.button!==0)return;
+    const ratio=oceanFraction(face.getBoundingClientRect(),event.clientX,event.clientY);
+    if(ratio===null)return;
+    event.preventDefault();event.stopPropagation();
+    drag={id:event.pointerId,seek:next.seek,identity:next.identity,ratio};
+    next.seek.dataset.dragging='true';host.setAttribute('data-ocean-dragging','');
+    try{target.setPointerCapture(event.pointerId)}catch{}
+    preview(event);
+   });
+   target.addEventListener('pointermove',event=>{if(drag?.id===event.pointerId){event.preventDefault();event.stopPropagation();preview(event)}});
+   target.addEventListener('pointerup',event=>finish(event,true));
+   target.addEventListener('pointercancel',event=>finish(event,false));
+   target.addEventListener('lostpointercapture',event=>finish(event,false));
+   target.addEventListener('click',event=>{event.preventDefault();event.stopPropagation()});
+  }
+  handle.addEventListener('keydown',event=>{
+   const next=context();if(!next)return;
+   const targets={ArrowRight:next.position+5,ArrowUp:next.position+5,ArrowLeft:next.position-5,ArrowDown:next.position-5,PageUp:next.position+15,PageDown:next.position-15,Home:0,End:next.total};
+   if(!Object.hasOwn(targets,event.key))return;
+   event.preventDefault();event.stopPropagation();
+   next.player.studioSeek?.(Math.max(0,Math.min(1,targets[event.key]/next.total)));radialSync();
+  });
  }
  function bindSeekDrag(control){
   const release=()=>{delete control.dataset.dragging};
@@ -314,6 +394,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   layer.querySelector('[data-mw="output"]').onclick=e=>{window.SEYVEO_AUDIO_OUTPUT?.open?.({opener:e.currentTarget,title:'Sound Connect'});};
   for(const [key,id] of [['shuffle','sayviMusicShuffle'],['repeat','sayviMusicRepeat']])layer.querySelector('[data-mw="'+key+'"]').onclick=()=>{const source=$(id);if(source&&!source.disabled){source.click();radialSync()}};
   bindSeekDrag(layer.querySelector('[data-mw-seek]'));
+  bindOceanSeek(cluster.querySelector('.s30-ocean'));
   layer.querySelector('[data-mw-seek]').oninput=e=>{
    if(e.target.disabled)return;
    const music=window.SEYVEO_MUSIC,ratio=Number(e.target.value)/1000,total=music?.playbackPosition?.().duration||0;
@@ -364,7 +445,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   if(event.detail.view!==key)window.SEYVEO_MUSIC_DOCK?.show?.(key);
  });
  window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({open:openSharedPlayer,back:backFromSharedPlayer,close:()=>{radialRequested=false;radialClose(true);},active:()=>!!radial&&!radialClosing,quickPlay:toggleHomeMusic,syncWave});
- for(const name of ['playing','play','pause','ended','timeupdate','durationchange','loadedmetadata','volumechange'])audio.addEventListener(name,radialSync);
+ for(const name of ['playing','play','pause','ended','timeupdate','seeked','durationchange','loadedmetadata','volumechange'])audio.addEventListener(name,radialSync);
  for(const name of ['seyveo:music-state','seyveo:volume-state','seyveo:adaptive-sound','seyveo:audio-route'])document.addEventListener(name,radialSync);
  audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',radialSync);
  for(const name of ['connect','disconnect','connecting'])audio.remote?.addEventListener?.(name,radialSync);

@@ -1317,6 +1317,28 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   }
  }
  .s30-ocean:not([data-ocean-timed]) :is(svg,i){visibility:hidden}
+ /* The image is decorative in Ocean: the invisible home orb must not
+    intercept it. Voice remains on the existing dock button. */
+ html:root[data-theme][data-theme].s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage #orbCluster #orb#orb,
+ html:root[data-theme][data-theme].s30-home[data-s30-scene=song][data-s30-ocean] #homePage #stage #orbCluster #orb#orb *{
+  visibility:hidden!important;pointer-events:none!important;
+ }
+ .s30-ocean .s30-ocean-seek-arc{pointer-events:none;touch-action:none}
+ .s30-ocean .s30-ocean-seek-handle{
+  position:absolute!important;left:50%;top:0;transform:translate(-50%,-50%);
+  display:block!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;box-shadow:none!important;appearance:none!important;
+  pointer-events:none;touch-action:none;z-index:3;cursor:grab;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] .s30-ocean[data-ocean-timed][data-ocean-seekable] .s30-ocean-seek-arc{
+  pointer-events:stroke;cursor:grab;touch-action:none;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] .s30-ocean[data-ocean-timed][data-ocean-seekable] .s30-ocean-seek-handle{
+  pointer-events:auto!important;
+ }
+ .s30-ocean[data-ocean-dragging] :is(.s30-ocean-seek-arc,.s30-ocean-seek-handle){cursor:grabbing!important}
+ .s30-ocean-seek-handle:focus-visible{outline:2px solid #fff4bf!important;outline-offset:0!important}
  .s30-ocean-orbit{
   position:absolute;display:block;left:49.02%;top:50.93%;width:79.32%;aspect-ratio:1;
   transform:translate(-50%,-50%) rotate(var(--ocean-angle,-131.4deg));

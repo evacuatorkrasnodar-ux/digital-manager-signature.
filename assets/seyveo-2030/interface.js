@@ -204,8 +204,8 @@
    '<linearGradient id="sv-ocean-active-jade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#c5ffe9"/><stop offset=".42" stop-color="#8ef0cd"/><stop offset="1" stop-color="#57c7a6"/></linearGradient></defs>'+
    '<path d="M216 1008 A445 445 0 1 1 884 1008" stroke="#382414" opacity=".23" stroke-width="4" fill="none"/>'+
    '<path d="M216 1008 A445 445 0 1 1 884 1008" stroke="url(#sv-ocean-gold)" stroke-width="2.1" fill="none"/>'+
-  '</svg><i class="s30-ocean-orbit"></i>');
- ocean.setAttribute('aria-hidden','true');
+   '<path class="s30-ocean-seek-arc" d="M216 1008 A445 445 0 1 1 884 1008" stroke="transparent" stroke-width="44" vector-effect="non-scaling-stroke" fill="none"/>'+
+  '</svg><i class="s30-ocean-orbit"><button type="button" class="s30-ocean-seek-handle" role="slider" aria-label="Положение воспроизведения по орбите" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" aria-disabled="true" tabindex="-1"></button></i>');
  const songCover=art.querySelector('.s30-song-cover'),approvedCover=$('sayviMusicArtwork');
  function syncSongCover(){
   const image=approvedCover&&!approvedCover.hidden?approvedCover.style.backgroundImage:'';

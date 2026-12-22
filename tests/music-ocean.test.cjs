@@ -164,3 +164,27 @@ test('Ocean pearl polish keeps the live orbit geometry and only styles enabled g
  assert.match(css,/\.sv-mw-control:not\(:disabled\)>svg\{\s*--sv-mw-ink:url\(#sv-ocean-pearl\)/);
  assert.match(css,/\.sv-mw-control\[data-mw\]:disabled\{opacity:\.36!important\}/);
 });
+test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
+ const env={};
+ vm.runInNewContext(extract(player,'function oceanFraction(','const boundOcean='),env);
+ const rect={left:35,top:70,width:390,height:487.3125};
+ const point=angle=>{
+  const rad=angle*Math.PI/180;
+  return [rect.left+(550+445*Math.sin(rad))/1122*rect.width,rect.top+(714-445*Math.cos(rad))/1402*rect.height];
+ };
+ for(const [angle,ratio] of [[-131.4,0],[-65.7,.25],[0,.5],[65.7,.75],[131.4,1]]){
+  assert.ok(Math.abs(env.oceanFraction(rect,...point(angle))-ratio)<1e-8);
+ }
+ assert.equal(env.oceanFraction(rect,...point(175),.95),1);
+ assert.equal(env.oceanFraction(rect,...point(-175),.95),1);
+ assert.equal(env.oceanFraction(rect,...point(-175),.03),0);
+ assert.equal(env.oceanFraction(rect,rect.left+550/1122*rect.width,rect.top+714/1402*rect.height),null);
+});
+test('Ocean uses an accessible narrow hit arc and preserves the decorative image',()=>{
+ const css=read('assets/seyveo-2030/interface.css');
+ assert.match(city,/class="s30-ocean-seek-arc"[^>]+stroke="transparent"[^>]+stroke-width="44"/);
+ assert.match(city,/class="s30-ocean-seek-handle" role="slider"/);
+ assert.match(css,/\.s30-ocean-seek-arc\{\s*pointer-events:stroke/);
+ assert.match(css,/#orb#orb \*\{\s*visibility:hidden!important;pointer-events:none!important/);
+ assert.match(player,/if\(commit&&next&&next.seek===state.seek&&next.identity===state.identity&&state.ratio!==null\)next.player.studioSeek/);
+});
