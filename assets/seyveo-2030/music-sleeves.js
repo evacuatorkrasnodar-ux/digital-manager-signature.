@@ -144,6 +144,8 @@
   if(drag||settling)return;
   const name=real?(approved?'album':'small'):hasTrack?prints[scene]:prints[emptyScene];
   const base=hasTrack?scene:emptyScene;
+  const tone=['moon','aurora','city'].includes(name)?'cool':name==='forest'?'green':'warm';
+  if(stage.dataset.floorTone!==tone)stage.dataset.floorTone=tone;
   for(const {face,offset} of slots){
    const art=covers.get(files[offset+1])||'';
    if(!offset)show(face,name,real,cut);
@@ -197,6 +199,12 @@
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  function layout(progress){
   travel=progress;
+  // Subtle projected reflection follows the same gesture, not a timer.
+  const shift=less.matches?0:Math.sin(Math.PI*clamp(progress,-1,1));
+  stage.style.setProperty('--vin-shadow-x',(-shift*4).toFixed(2)+'%');
+  stage.style.setProperty('--vin-light-x',(-shift*7).toFixed(2)+'%');
+  stage.style.setProperty('--vin-floor-scale',(1-Math.abs(shift)*.07).toFixed(3));
+  stage.style.setProperty('--vin-floor-opacity',(1-Math.abs(shift)*.16).toFixed(3));
   for(const {el,offset} of slots){
    const pos=clamp(offset-progress,-1,3);
    const i=Math.min(3,Math.floor(pos+1)),t=pos+1-i;

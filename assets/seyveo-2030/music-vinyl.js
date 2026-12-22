@@ -10,7 +10,7 @@
   back:'M15.5 4 7.5 12l8 8', next:'m9 5 7 7-7 7', add:'M12 3v18M3 12h18',
   library:'M5 5v14M9 5v14M13 5v14M16.5 5.5l4 13', sources:'M8 16 16 8m-9 5-2 2a4 4 0 0 0 6 6l4-4a4 4 0 0 0 0-6m2 0 2-2a4 4 0 0 0-6-6L9 7a4 4 0 0 0 0 6',
   list:'M3 5h11M3 11h8m-8 6h6m6-8 7 5-7 5z',
-  queue:'M3.5 5.5h.1M7.5 5.5H21M3.5 12h.1M7.5 12H21M3.5 18.5h.1M7.5 18.5H21',
+  queue:'M3.5 5.5a.52.52 0 1 0 1.04 0a.52.52 0 1 0-1.04 0M7.5 5.5H21M3.5 12a.52.52 0 1 0 1.04 0a.52.52 0 1 0-1.04 0M7.5 12H21M3.5 18.5a.52.52 0 1 0 1.04 0a.52.52 0 1 0-1.04 0M7.5 18.5H21',
   star:'m12 2.4 3.06 6.24 6.9.98-5 4.86 1.18 6.86L12 18.1l-6.14 3.24 1.18-6.86-5-4.86 6.9-.98Z',
   lab:'M2 11v2m4-6v10m4-13v16m4-13v10m4-8v6m4-4v2',
   play:'M7 4.5v15L20 12Z', pause:'M7 5h3v14H7zM14 5h3v14h-3z',
@@ -237,7 +237,20 @@
  }
  for(const el of [homeView,navigation,sections,station])el.addEventListener('click',handle);
  sections.addEventListener('click',e=>{if(e.target===sections)sections.close()});
- document.addEventListener('seyveo:music-view',()=>{if(sections.open)sections.close();sync()});
+ // A previously shown engine message must never extend the Music canvas.
+ // Only new feedback on this screen gets a transient, non-scrolling notice.
+ const notice=$('sayviMusicStatus');let noticeTimer=0;
+ function clearNotice(){
+  if(noticeTimer){clearTimeout(noticeTimer);noticeTimer=0}
+  notice?.removeAttribute('data-vin-notice');
+ }
+ if(notice)new MutationObserver(()=>{
+  clearNotice();
+  if(!visible('home')||notice.hidden||!notice.textContent.trim())return;
+  notice.setAttribute('data-vin-notice','');
+  noticeTimer=setTimeout(clearNotice,4500);
+ }).observe(notice,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+ document.addEventListener('seyveo:music-view',()=>{if(sections.open)sections.close();clearNotice();const view=$('svMusicHome');if(view)view.scrollTop=0;sync()});
  for(const type of ['seyveo:music-state','seyveo:wave-ready','seyveo:connect-state','visibilitychange'])document.addEventListener(type,sync);
  for(const type of ['durationchange','loadedmetadata','play','pause','ended','emptied'])audio.addEventListener(type,sync);
  for(const type of ['timeupdate','seeked'])audio.addEventListener(type,paintClock);

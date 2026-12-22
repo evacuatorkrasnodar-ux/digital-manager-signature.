@@ -171,6 +171,15 @@ test('library reuses the established upright-record sign and queue differs from 
  assert.match(css,/stroke:url\("#sv-dock-glass-ink"\)/);
 });
 
+test('Music home is a stationary canvas with non-scrolling status feedback',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(css,/\.sv-vinyl-ready\[data-music-view=home\]:not\(\[hidden\]\)\{[^}]*overflow:hidden!important/s);
+ assert.match(css,/#svMusicHome:not\(\[hidden\]\)\{[^}]*height:100%!important;max-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important/s);
+ assert.match(css,/#sayviMusicStatus:not\(\[hidden\]\)\{[^}]*position:absolute!important/s);
+ assert.match(css,/#sayviMusicStatus\[data-vin-notice\]/);
+ assert.match(code,/noticeTimer=setTimeout\(clearNotice,4500\)/);
+});
+
 test('empty library and restored library are distinct states',()=>{
  const f=fixture();f.state.loaded=0;f.state.libraryCount=0;f.clock.duration=0;f.update();
  assert.equal(f.vinyl.querySelector('strong').textContent,'Добавить музыку');

@@ -191,6 +191,26 @@ test('horizontal gestures and keys use the existing transport once, taps still o
  assert.ok(!s.stage.style.has('--drag'));
 });
 
+test('the floor reflection follows swipe direction and settles without a timer',()=>{
+ const s=setup();
+ const event={pointerId:1,isPrimary:true,button:0,clientX:160,clientY:100};
+ assert.equal(s.stage.style.get('--vin-light-x'),'0.00%');
+ s.button.fire('pointerdown',event);s.button.fire('pointermove',{...event,clientX:105});
+ assert.ok(parseFloat(s.stage.style.get('--vin-light-x'))<0);
+ assert.ok(parseFloat(s.stage.style.get('--vin-shadow-x'))<0);
+ assert.ok(parseFloat(s.stage.style.get('--vin-floor-opacity'))<1);
+ s.button.fire('pointercancel',{...event,clientX:105});
+ assert.equal(s.stage.style.get('--vin-light-x'),'0.00%');
+ assert.equal(s.stage.style.get('--vin-floor-opacity'),'1.000');
+ assert.equal(s.timers.size,0);
+ s.state.trackId='b';s.sync();s.state.trackId='c';s.sync();
+ assert.equal(s.stage.dataset.floorTone,'cool');
+ s.motion.matches=true;s.motion.fire('change');
+ s.button.fire('pointerdown',event);s.button.fire('pointermove',{...event,clientX:105});
+ assert.equal(s.stage.style.get('--vin-light-x'),'0.00%');
+ s.button.fire('pointercancel',event);
+});
+
 test('reduced motion stops the visible animation and a single loaded track keeps its picture',()=>{
  const s=setup();
  s.track.canNavigate=false;s.sync();s.motion.matches=true;s.motion.fire('change');

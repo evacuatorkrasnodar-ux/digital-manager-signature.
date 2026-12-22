@@ -21,15 +21,40 @@
   scroll-padding-bottom:calc(var(--vin-bottom) + 12px)!important;
  }
  html.sv-music-browse:not(.seyveo-conversation) .sv-vinyl-ready[data-music-view=home]:not([hidden]){
-  box-sizing:border-box!important;display:block!important;overflow-y:auto!important;overflow-x:hidden!important;
+  box-sizing:border-box!important;display:block!important;overflow:hidden!important;
+  height:100vh!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;
   padding-top:max(6px,env(safe-area-inset-top,0px))!important;
   padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))!important;
-  scroll-behavior:auto!important;
+  scroll-behavior:auto!important;overscroll-behavior:none!important;
  }
  /* The Vinyl landing owns this screen. Keep the legacy controls for
     their existing handlers, but not as a second page below the landing. */
  .sv-vinyl-ready[data-music-view=home]>.sv-music-head,
+ .sv-vinyl-ready[data-music-view=home]>:is(#sayviMusicStage,.sv-music-track-bar,#sayviMusicSeek,.sv-music-times,#svRadioSong,.sv-radio-air-status,.sv-music-controls,#svNowVolumeRow,.sv-now-tools,#svNowMenu,#svMusicRadioToggle,#svNowCornerActions),
  .sv-vinyl-ready[data-music-view=home] #svMusicHome > :not(#svVinyl){display:none!important}
+ /* The main canvas always stays still; only its content can scroll on a
+    genuinely short screen. On normal displays there is no scroll travel. */
+ html.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready[data-music-view=home] #svMusicHome:not([hidden]){
+  height:100%!important;max-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:none!important;scrollbar-width:none;box-sizing:border-box!important;
+ }
+ html.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready[data-music-view=home] #svMusicHome::-webkit-scrollbar{display:none!important}
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=home]:not([hidden])){
+  overscroll-behavior:none!important;
+ }
+ /* Engine feedback is not a second row under the screen. Keep its live
+    region accessible and briefly display only new feedback above the dock. */
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=home]>#sayviMusicStatus:not([hidden]){
+  position:absolute!important;bottom:calc(var(--vin-bottom) + 10px)!important;left:50%!important;transform:translateX(-50%)!important;
+  width:1px!important;height:1px!important;max-width:none!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;pointer-events:none!important;z-index:20;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=home]>#sayviMusicStatus[data-vin-notice]:not([hidden]){
+  width:max-content!important;max-width:min(86%,380px)!important;height:auto!important;clip-path:none;white-space:normal;
+  padding:10px 15px!important;border-radius:16px!important;background:var(--vin-panel)!important;color:var(--vin-fg)!important;
+  font:500 13px/1.35 var(--font30,system-ui)!important;box-shadow:0 3px 14px #00292025!important;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+ }
  html.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready[data-music-view=home]:not([hidden]){
   padding-bottom:var(--vin-bottom)!important;
   scroll-padding-bottom:var(--vin-bottom)!important;

@@ -31,16 +31,19 @@
  #svVinyl .vin-crate::before{
   content:"";position:absolute;inset:87.5% 0 -3%;z-index:0;pointer-events:none;
   background:radial-gradient(ellipse at 48% 47%,#123d3269 0%,#20584842 28%,#215d4e14 54%,transparent 73%);
-  filter:blur(4px);
+  filter:blur(4px);transform:translateX(var(--vin-shadow-x,0%)) scaleX(var(--vin-floor-scale,1));
  }
  #svVinyl .vin-crate::after{
   content:"";position:absolute;inset:94% 3% -8%;z-index:0;pointer-events:none;
   background:
-   radial-gradient(ellipse 31% 27% at 62% 48%,#fff5dff2 0%,#ffe2b2b6 30%,#eac18235 62%,transparent 100%),
+   radial-gradient(ellipse 31% 27% at 62% 48%,var(--vin-floor-glint,#fff5dff2) 0%,var(--vin-floor-warm,#ffe2b2b6) 30%,var(--vin-floor-tail,#eac18235) 62%,transparent 100%),
    radial-gradient(ellipse 39% 42% at 39% 56%,#3b9c816b 0%,#75c6b83b 45%,transparent 89%),
    radial-gradient(ellipse 37% 40% at 73% 52%,#165d5035 0%,transparent 88%);
-  filter:blur(1.9px);transform:rotate(1deg);
+  filter:blur(1.9px);transform:translateX(var(--vin-light-x,0%)) scaleX(var(--vin-floor-scale,1)) rotate(1deg);
+  opacity:var(--vin-floor-opacity,1);
  }
+ #svVinyl .vin-crate[data-floor-tone=cool]{--vin-floor-glint:#eefbf7df;--vin-floor-warm:#b4dce4a0;--vin-floor-tail:#78bacb32}
+ #svVinyl .vin-crate[data-floor-tone=green]{--vin-floor-glint:#efffd9e0;--vin-floor-warm:#cfe9b6a0;--vin-floor-tail:#a2c28d32}
  #svVinyl .vin-slot{
   /* Rasterise at crate resolution before projection. All five faces
      have identical bounds, so dragging never resizes the images. */
