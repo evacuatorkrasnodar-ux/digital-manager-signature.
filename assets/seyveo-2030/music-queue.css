@@ -280,10 +280,8 @@
   --vq-cover:clamp(48px,min(16vw,8dvh),74px);
   --vq-thumb:var(--vq-cover);
  }
- #sayviMusicCollection[data-vq=page][data-collection-mode=tracks]>.sv-direction-now{
-  height:clamp(38px,5.5dvh,50px)!important;
-  font:540 clamp(17px,4.7vw,20px)/1.2 var(--font30,system-ui)!important;
- }
+ #sayviMusicCollection[data-vq=page][data-collection-mode=tracks]>.sv-direction-now{display:none!important}
+ #sayviMusicCollection[data-vq=page]>.sv-queue-current-row{margin-top:clamp(8px,1.5dvh,14px)!important}
  #sayviMusicCollection[data-vq=page] .sv-collection-list .sv-collection-art{
   border-radius:17%!important;
  }
@@ -294,7 +292,6 @@
   #sayviMusicCollection[data-vq=page][data-collection-mode=tracks]:not([hidden]){
    --vq-hero:60px;--vq-cover:42px;--vq-thumb:var(--vq-cover);
   }
-  #sayviMusicCollection[data-vq=page][data-collection-mode=tracks]>.sv-direction-now{height:30px!important;font-size:16px!important}
  }
  #sayviMusicCollection[data-vq=page] .sv-collection-head h2{
   font:570 clamp(21px,6.1vw,26px)/1.15 var(--font30,system-ui)!important;letter-spacing:-.022em!important;
