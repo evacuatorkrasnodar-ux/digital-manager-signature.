@@ -251,7 +251,11 @@
   z-index:1!important;transition:transform .23s cubic-bezier(.22,.7,.25,1)!important;
  }
  #sayviMusicCollection[data-vq=page] .sv-queue-slide.sv-queue-sliding>.sv-queue-swipe-delete{transition:none!important}
- #sayviMusicCollection[data-vq=page] .sv-queue-swipe-delete svg{width:20px!important;height:20px!important;stroke:currentColor!important;fill:none!important}
+ #sayviMusicCollection[data-vq=page] .sv-queue-slide>.sv-queue-swipe-delete::before,
+ #sayviMusicCollection[data-vq=page] .sv-queue-slide>.sv-queue-swipe-delete::after{
+  content:none!important;display:none!important;mask-image:none!important;-webkit-mask-image:none!important;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-swipe-delete svg{display:none!important}
  #sayviMusicCollection[data-vq=page] .sv-queue-slide:is(.sv-queue-open,.sv-queue-sliding) .sv-queue-handle{visibility:hidden!important}
  @media(prefers-reduced-motion:reduce){
   #sayviMusicCollection[data-vq=page] .sv-queue-slide>:is(.sv-music-track-row,.sv-queue-swipe-delete){transition:none!important}
