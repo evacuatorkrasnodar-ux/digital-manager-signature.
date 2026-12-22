@@ -348,7 +348,7 @@ test('music headers share the same 44px action axis, including narrow radio, que
 
 test('radio catalogue uses the reference artwork proportions, clear transport and real station destinations',()=>{
  const css=read('assets/seyveo-2030/radio-design.css');
- assert.match(index,/radio-design\.css\?v=20261223-radio-compact-v3/);
+ assert.match(index,/radio-design\.css\?v=20261223-radio-archive-v1/);
  assert.match(code,/class="vin-radio-beacon"/);
  assert.match(css,/\.vin-stadium\{[^}]*aspect-ratio:2\.2!important/s);
  assert.match(css,/\[data-vkey=air\]>svg path\{fill:#fff!important;stroke:none!important\}/);
@@ -391,4 +391,13 @@ test('radio has a quiet background and a glass-free dock above a fixed canvas',(
  assert.match(css,/data-music-view=radio[^{}]*\{\s*--vin-page:var\(--sv-mint/);
  assert.match(css,/#svVinylNav\{[^}]*background:transparent!important[^}]*backdrop-filter:none!important/s);
  assert.match(css,/#svVinylRadio:not\(\[hidden\]\)\{[^}]*padding:clamp\(6px,1\.8vw,10px\)/s);
+});
+
+test('radio archive preserves server note, date and favorites with stationary controls and a separate list',()=>{
+ const css=read('assets/seyveo-2030/radio-design.css');
+ assert.match(index,/<details class="sv-radio-archive-information">.*?<summary aria-label="Об архиве эфира".*?id="svRadioArchiveNote"/s);
+ assert.match(css,/data-music-view=radio-archive[^{}]*\{\s*--vin-page:var\(--sv-mint/);
+ assert.match(css,/#svRadioArchiveRows\{[^}]*overflow-y:auto!important/s);
+ assert.match(css,/sv-radio-history-heart\[aria-pressed=true\]>svg\{\s*fill:url/);
+ assert.match(library,/fetch\('\/api\/seyveo-radio-107-archive'/);
 });
