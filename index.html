@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="assets/seyveo-2030/music-queue.css?v=20261222-favorites-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-sleeves.css?v=20261222-carousel-v2">
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261221-shared-dock-matte-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261221-home-pearl-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261222-home-mint-v1">
 <script id="sv-dock-startup-guard">(()=>{const root=document.documentElement;root.classList.add('sv-dock-startup');const finish=()=>{requestAnimationFrame(()=>requestAnimationFrame(()=>{root.classList.add('sv-dock-startup-reveal');root.classList.remove('sv-dock-startup');requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('sv-dock-startup-reveal')))}))};if(document.readyState==='complete')finish();else window.addEventListener('load',finish,{once:true});})();</script>
 <style id="sv-dock-startup-style">@layer svDockStartupGuard{
 html.sv-dock-startup body #svAppDock,html.sv-dock-startup body #svAppDock *,html.sv-dock-startup body #svAppDock::before,html.sv-dock-startup body #svAppDock::after{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
@@ -244,6 +244,7 @@ function syncSeyveoSystemBars(){
     if(!root.classList.contains('sv-global-search-open')){
       if(home&&s30Scene==='song'&&root.hasAttribute('data-s30-ocean'))color='#032426';
       else if(player)color=s30PlayerTheme==='light'?'#ffffff':'#083332';
+      else if(home&&s30Scene==='hello'&&theme==='light')color='#e1f3ee';
       else if(home)color=s30Scene==='night'?'#062529':light;
       else if(root.classList.contains('s30-world')&&theme==='dark')color='#053537';
     }

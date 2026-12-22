@@ -110,10 +110,15 @@ test('Android uses the ocean edge only in this player and restores other surface
  root.toggleAttribute('data-s30-ocean',true);
  const env={document:{documentElement:root,querySelector:()=>meta}};
  vm.runInNewContext(extract(page,'function syncSeyveoSystemBars()','/* Restore the selected appearance'),env);
- for(const [section,color] of [['song','#032426'],['hello','#eaf2ef'],['night','#062529']]){
+ for(const [section,color] of [['song','#032426'],['hello','#e1f3ee'],['day','#eaf2ef'],['night','#062529']]){
   root.dataset.s30Scene=section;env.syncSeyveoSystemBars();
   assert.equal(meta.content,color);
  }
+ root.dataset.s30Scene='hello';root.dataset.theme='dark';
+ env.syncSeyveoSystemBars();assert.equal(meta.content,'#eaf2ef');
+ root.dataset.theme='light';classes.add('sv-global-search-open');
+ env.syncSeyveoSystemBars();assert.equal(meta.content,'#eaf2ef');
+ classes.delete('sv-global-search-open');
  root.dataset.s30Scene='song';root.toggleAttribute('data-s30-ocean',false);
  env.syncSeyveoSystemBars();assert.equal(meta.content,'#ffffff');
 });

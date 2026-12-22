@@ -750,12 +750,11 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   -webkit-mask-image:var(--s30-relief-fade);
   mask-image:var(--s30-relief-fade);
  }
- /* Use the same warm pearl as My Music for the assistant's light Home.
-    Weather and the song scene keep their existing washes. */
+ /* Light Home keeps a pearl center behind Sayvi. Fade the mint to the
+    corners in viewport proportions, independently of the relief above. */
  html.s30-home[data-s30-scene=hello]:not([data-theme=dark]){
-  --s30-home-pearl:
-   linear-gradient(#f7f2efaa,#f7f2efaa),
-   linear-gradient(147deg,#f5edeb,#fdf9f7 47%,#efe8e4);
+  --s30-home-pearl:radial-gradient(ellipse 66% 60% at 50% 42%,
+   #fafaf6 0%,#f9faf5 30%,#f4f8f4 49%,#e8f5f1 69%,#ddf2ee 93%);
   --wash30:var(--s30-home-pearl);
  }
  html.s30-home[data-s30-scene=hello] #homePage{
