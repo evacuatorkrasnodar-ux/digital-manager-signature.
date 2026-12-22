@@ -131,6 +131,40 @@
  html.sv-vinyl.sv-music-browse body #svPodcastMini #svPodcastMiniForward{color:var(--vin-jade)!important}
  #svPodcastMini #svPodcastMiniForward svg{stroke:url("#sv-dock-glass-ink") currentColor!important;filter:var(--pod-glyph-relief)!important}
  #svPodcastMini #svPodcastMiniForward svg text{fill:currentColor!important;stroke:none!important}
+ /* Reuse the approved Music home's original porcelain rim and jade button.
+    A fixed podcast strip keeps its own episode artwork and controls. */
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]){
+  isolation:isolate;overflow:visible!important;border-color:transparent!important;
+  background:transparent!important;box-shadow:none!important;
+ }
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::before,
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::after{
+  content:"";display:block!important;position:absolute;inset:-8px -14px -15px -7px;z-index:-1;pointer-events:none;
+  box-sizing:border-box;border:solid transparent;border-width:34px 39px 41px 32px;
+ }
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::before{
+  border-image:url("mini-porcelain-reference.webp") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
+  filter:grayscale(1) brightness(1.025);
+ }
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::after{
+  border-image:url("mini-porcelain-matte.webp") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
+  filter:brightness(1.025);
+  -webkit-mask-image:linear-gradient(to right,transparent 11px,#000 38px,#000 calc(100% - 44px),transparent calc(100% - 17px)),linear-gradient(to bottom,transparent 11px,#000 25px,#000 calc(100% - 32px),transparent calc(100% - 19px));
+  mask-image:linear-gradient(to right,transparent 11px,#000 38px,#000 calc(100% - 44px),transparent calc(100% - 17px)),linear-gradient(to bottom,transparent 11px,#000 25px,#000 calc(100% - 32px),transparent calc(100% - 19px));
+  -webkit-mask-composite:source-in;mask-composite:intersect;
+ }
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]) #svPodcastMiniToggle{
+  position:relative;display:grid;place-items:center;
+  background:transparent url("mini-jade-reference.webp") center/100% 100% no-repeat!important;
+  box-shadow:none!important;border:0!important;
+ }
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]) #svPodcastMiniToggle::before,
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]) #svPodcastMiniToggle::after{
+  content:none!important;display:none!important;
+ }
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]) #svPodcastMiniToggle svg{
+  width:28px!important;height:28px!important;filter:drop-shadow(0 .55px .65px #003d2b88);
+ }
  /* Keep the last row fully reachable while a podcast mini-player is
     present in the other already-polished scrolling music surfaces. */
  html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=history] #svMusicHistoryTracks,
@@ -143,5 +177,8 @@
  @media(forced-colors:active){
   #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts] #svMusicPodcasts{-webkit-mask-image:none!important;mask-image:none!important}
   #svPodcastMini #svPodcastMiniToggle{background:Highlight!important;color:HighlightText!important}
+  html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]){background:Canvas!important;border-color:CanvasText!important}
+  html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::before,html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::after{content:none!important;display:none!important}
+  html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]) #svPodcastMiniToggle{background:Highlight!important;color:HighlightText!important}
  }
 }

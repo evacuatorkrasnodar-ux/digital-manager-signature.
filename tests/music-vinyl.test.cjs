@@ -456,11 +456,21 @@ test('all ten mood collections use approved art and a transparent scroll canvas 
 
 test('podcast browsing keeps one Music dock even while its own mini-player owns playback',()=>{
  const css=read('assets/seyveo-2030/podcasts-design.css'),pod=read('assets/seyveo-podcasts-v14.js');
- assert.match(index,/podcasts-design\.css\?v=20261223-podcast-v1/);
+ assert.match(index,/podcasts-design\.css\?v=20261223-podcast-porcelain-v1/);
  assert.match(css,/sv-podcast-mini-active body>footer\.seyveo-music-dock,[^{}]*\{[^}]*display:none!important/s);
  assert.match(css,/sv-podcast-mini-active:not\([^)]*\)[^{}]*#svVinylNav\{[^}]*display:flex!important/s);
  assert.match(css,/sv-pod-gesture-body[^{}]*\{[^}]*background:transparent!important/s);
  assert.match(css,/#svPodcastMiniToggle\{[^}]*background:linear-gradient/s);
  assert.match(pod,/get\('svPodcastMiniForward'\)\.addEventListener\('click',\(\)=>jump\(30\)\)/);
  assert.match(pod,/const showMini=!!\(current&&podcastOwnsAudio&&browse&&!full\)/);
+});
+
+test('podcast mini player reuses the actual Music porcelain and jade surfaces',()=>{
+ const css=read('assets/seyveo-2030/podcasts-design.css'),vin=read('assets/seyveo-2030/music-vinyl.css');
+ for(const name of ['mini-porcelain-reference.webp','mini-porcelain-matte.webp','mini-jade-reference.webp']){
+  assert.ok(vin.includes(name));assert.ok(css.includes(name));
+ }
+ assert.match(css,/#svPodcastMini:not\(\[hidden\]\)\{\s*isolation:isolate;overflow:visible!important;border-color:transparent!important/);
+ assert.match(css,/#svPodcastMini:not\(\[hidden\]\)::before[^{}]*\{[^}]*pointer-events:none/s);
+ assert.match(css,/#svPodcastMiniToggle svg\{\s*width:28px!important;height:28px!important/);
 });
