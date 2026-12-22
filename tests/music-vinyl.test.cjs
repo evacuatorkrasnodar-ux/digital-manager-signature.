@@ -314,5 +314,19 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261223-library-fixed-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-library-polish-v1/);
+});
+
+test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ const selection=index.slice(index.indexOf('<style id="svSmartPlaylistPolish">'),index.indexOf('</style>',index.indexOf('<style id="svSmartPlaylistPolish">')));
+ const entry=index.slice(index.indexOf('<style id="svMusicVisibleSelection">'),index.indexOf('</style>',index.indexOf('<style id="svMusicVisibleSelection">')));
+ assert.doesNotMatch((selection+entry).split('\n').filter(l=>l.includes('.sv-bulk')).join('\n'),/#007aff/i);
+ assert.match(selection,/sv-bulk-close\{[^}]*color:var\(--vin-jade,#216D68\)/);
+ assert.match(selection,/sv-bulk-mark\{[^}]*color:var\(--vin-jade,#216D68\)/);
+ assert.match(entry,/sv-bulk-play\{[^}]*color:var\(--vin-jade,#216D68\)/);
+ assert.match(index,/sv-bulk-trash\{color:var\(--sv-destructive-ink\)!important\}/);
+ assert.match(css,/height:var\(--vin-bottom\)!important;background:var\(--sv-frost-dock,var\(--vin-low\)\)!important/);
+ assert.match(css,/backdrop-filter:var\(--sv-frost-filter,none\)!important/);
+ assert.match(css,/#svVinylNav\{[^}]*background:transparent!important;box-shadow:none!important;border:0!important/);
 });

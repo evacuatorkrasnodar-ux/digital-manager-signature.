@@ -116,17 +116,20 @@
  /* Engine feedback is not a second row under the screen. Keep its live
     region accessible and briefly display only new feedback above the dock. */
  #sayviMusicPage.sv-vinyl-ready[data-music-view=home]>#sayviMusicStatus:not([hidden]),
- #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:has(#svMusicLibrary.sv-library-overview-active):not(.sv-music-bulk,.sv-pl-editor-open,.sv-pl-detail-open)>#sayviMusicStatus:not([hidden]){
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:has(#svMusicLibrary:not(.sv-library-playlists-active)):not(.sv-pl-editor-open,.sv-pl-detail-open)>#sayviMusicStatus:not([hidden]){
   position:absolute!important;bottom:calc(var(--vin-bottom) + 10px)!important;left:50%!important;transform:translateX(-50%)!important;
   width:1px!important;height:1px!important;max-width:none!important;margin:0!important;padding:0!important;
   overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;pointer-events:none!important;z-index:20;
  }
  #sayviMusicPage.sv-vinyl-ready[data-music-view=home]>#sayviMusicStatus[data-vin-notice]:not([hidden]),
- #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:has(#svMusicLibrary.sv-library-overview-active):not(.sv-music-bulk,.sv-pl-editor-open,.sv-pl-detail-open)>#sayviMusicStatus[data-vin-notice]:not([hidden]){
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:has(#svMusicLibrary:not(.sv-library-playlists-active)):not(.sv-pl-editor-open,.sv-pl-detail-open)>#sayviMusicStatus[data-vin-notice]:not([hidden]){
   width:max-content!important;max-width:min(86%,380px)!important;height:auto!important;clip-path:none;white-space:normal;
   padding:10px 15px!important;border-radius:16px!important;background:var(--vin-panel)!important;color:var(--vin-fg)!important;
   font:500 13px/1.35 var(--font30,system-ui)!important;box-shadow:0 3px 14px #00292025!important;
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:has(#svMusicLibrary:not(.sv-library-playlists-active)):not(.sv-pl-editor-open,.sv-pl-detail-open)>#sayviMusicStatus:not([hidden]){
+  position:fixed!important;
  }
  html.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready[data-music-view=home]:not([hidden]){
   padding-bottom:var(--vin-bottom)!important;
@@ -335,8 +338,9 @@
   position:fixed!important;inset:auto 0 0!important;z-index:2100!important;
   display:flex!important;align-items:center!important;justify-content:space-between!important;
   padding:0 max(calc((100vw - 460px)/2),11vw,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(calc((100vw - 460px)/2),11vw,env(safe-area-inset-left))!important;
-  height:var(--vin-bottom)!important;background:linear-gradient(transparent,var(--vin-low) 22%)!important;
-  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  height:var(--vin-bottom)!important;background:var(--sv-frost-dock,var(--vin-low))!important;
+  /* Shared matte glass, with an opaque accessible fallback from the theme. */
+  -webkit-backdrop-filter:var(--sv-frost-filter,none)!important;backdrop-filter:var(--sv-frost-filter,none)!important;
  }
  /* The static Music home needs no glass underneath the dock. Its
     individual icons keep their own reflected surface and contact shadow. */
@@ -653,16 +657,68 @@
   width:28px!important;height:28px!important;filter:drop-shadow(0 .55px .65px #003d2b88);
  }
   #svVinyl .vin-strip > button[data-vkey=toggle] svg path{fill:white!important;stroke:none!important}
+ /* The five scrolling library lists share a quiet canvas. The S relief
+    belongs to the stationary library overview, not under moving text. */
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark]) #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:has(#svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active)):not(.sv-pl-detail-open,.sv-pl-editor-open){
+  --vin-page:var(--sv-mint,#eaf5f2);
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-pl-detail-open,.sv-pl-editor-open) #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) .sv-library-collection-head{
+  margin-top:0!important;min-height:44px!important;align-items:center;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library] #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) #svLibraryCollectionCount{
+  margin-left:0!important;font-size:clamp(12px,3.35vw,15px)!important;
+  font-weight:550!important;color:var(--vin-soft)!important;letter-spacing:0!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) #svLibrarySort{
+  color:var(--vin-jade)!important;font-size:clamp(12px,3.3vw,14px)!important;
+  min-height:44px!important;gap:6px!important;padding-inline:0!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) .sv-library-group-heading{
+  margin:12px 0 3px!important;padding:0!important;
+  font-size:clamp(13px,3.6vw,16px)!important;font-weight:600!important;color:var(--vin-jade)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) .sv-music-track-tile-copy strong{
+  font-size:clamp(15px,4vw,18px)!important;font-weight:580!important;color:var(--vin-fg)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) .sv-music-track-tile-copy small{
+  font-size:clamp(12px,3.35vw,15px)!important;color:var(--vin-soft)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) #svMusicLibraryTracks .sv-music-library-track::after{
+  left:55px!important;background:var(--vin-hair)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) #svMusicLibraryTracks .sv-music-library-track.sv-bulk-row::after{
+  left:86px!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) .sv-track-more{
+  color:var(--vin-jade)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) .sv-track-more svg{
+  width:22px!important;height:22px!important;fill:currentColor!important;
+ }
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage[data-music-view=library] #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active):not([hidden])) .sv-track-popover{
+  background:var(--sv-frost-menu,var(--vin-panel))!important;color:var(--vin-fg)!important;
+  border-color:var(--sv-frost-line,var(--vin-hair))!important;
+  -webkit-backdrop-filter:var(--sv-frost-filter,none)!important;backdrop-filter:var(--sv-frost-filter,none)!important;
+ }
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage[data-music-view=library] #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active):not([hidden])) .sv-track-popover .sv-track-popover-action{
+  min-height:44px!important;
+ }
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage[data-music-view=library] #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active):not([hidden])) .sv-track-popover .sv-track-popover-title small{
+  color:var(--vin-soft)!important;
+ }
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage[data-music-view=library] #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active):not([hidden])) .sv-track-popover .sv-track-popover-action.is-danger{
+  color:var(--sv-destructive-ink,#D93238)!important;
+ }
  /* Library and Playlists: the same free-standing back glyph as the main UI. */
- #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:is(.sv-library-playlists-active,.sv-library-overview-active))>header.sv-music-head>.sv-music-inner-back{
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-music-bulk,.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:not([hidden]))>header.sv-music-head>.sv-music-inner-back{
   display:grid!important;place-items:center!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
   max-width:44px!important;max-height:44px!important;margin-left:-9px!important;border:none!important;border-radius:0!important;
   background:none!important;box-shadow:none!important;color:var(--vin-jade)!important;
   transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  }
- #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:is(.sv-library-playlists-active,.sv-library-overview-active))>header.sv-music-head>.sv-music-inner-back::before,
- #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:is(.sv-library-playlists-active,.sv-library-overview-active))>header.sv-music-head>.sv-music-inner-back::after{display:none!important;content:none!important}
- #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:is(.sv-library-playlists-active,.sv-library-overview-active))>header.sv-music-head>.sv-music-inner-back>.sv-music-back-mask{
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-music-bulk,.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:not([hidden]))>header.sv-music-head>.sv-music-inner-back::before,
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-music-bulk,.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:not([hidden]))>header.sv-music-head>.sv-music-inner-back::after{display:none!important;content:none!important}
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-music-bulk,.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:not([hidden]))>header.sv-music-head>.sv-music-inner-back>.sv-music-back-mask{
   width:26px!important;height:26px!important;
   --lib-back-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 4 7.5 12l8 8' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   -webkit-mask:var(--lib-back-mask) center/26px 26px no-repeat!important;
@@ -670,10 +726,10 @@
   background:linear-gradient(180deg,#297c6a,#116451 29%,#004333)!important;
   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,rgba(255,255,255,.82))) drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,rgba(7,56,43,.24)))!important;
  }
- html[data-theme=dark] #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:is(.sv-library-playlists-active,.sv-library-overview-active))>header.sv-music-head>.sv-music-inner-back>.sv-music-back-mask{
+ html[data-theme=dark] #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-music-bulk,.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:not([hidden]))>header.sv-music-head>.sv-music-inner-back>.sv-music-back-mask{
   background:linear-gradient(180deg,#c1fae5,#8cddc3 29%,#50ad95)!important;
  }
- #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:is(.sv-library-playlists-active,.sv-library-overview-active))>header.sv-music-head>.sv-music-inner-back>svg{
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-music-bulk,.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:not([hidden]))>header.sv-music-head>.sv-music-inner-back>svg{
   stroke:url("#sv-dock-glass-ink") currentColor!important;
   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,rgba(255,255,255,.82))) drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,rgba(7,56,43,.24)))!important;
  }
@@ -681,6 +737,17 @@
   min-height:44px!important;color:var(--vin-jade)!important;background:none!important;border:0!important;box-shadow:none!important;
  }
  #svMusicLibraryTracks .sv-direction button:active{opacity:.74!important}
+ @media(max-width:355px){
+  #sayviMusicPage.sv-vinyl-ready.sv-bulk-entry[data-music-view=library]:has(#svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active)):not(.sv-pl-detail-open,.sv-pl-editor-open)>header.sv-music-head{
+   grid-template-columns:64px minmax(0,1fr) 64px!important;padding-inline:12px!important;
+  }
+  #sayviMusicPage.sv-vinyl-ready.sv-bulk-entry[data-music-view=library]:has(#svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active)):not(.sv-pl-detail-open,.sv-pl-editor-open)>header.sv-music-head>.sv-music-inner-back{
+   margin-left:0!important;
+  }
+  #sayviMusicPage.sv-vinyl-ready.sv-bulk-entry[data-music-view=library]:has(#svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active)):not(.sv-pl-detail-open,.sv-pl-editor-open) .sv-music-inner-title{
+   font-size:clamp(18px,5.7vw,21px)!important;
+  }
+ }
  /* The Select button reserves two 74px columns around the title. Keep
     these two known labels readable without changing user playlist names. */
  @media(max-width:440px){
@@ -720,6 +787,11 @@
   #svVinylLibraryAdd>svg,
   #sayviMusicPage.sv-vinyl-ready #svLibraryOverview .sv-library-overview-list>button>svg{
    stroke:url("#sv-dock-glass-ink") currentColor!important;
+   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,rgba(255,255,255,.82)))
+    drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,rgba(7,56,43,.24)))!important;
+  }
+  #sayviMusicPage.sv-vinyl-ready.sv-music-bulk>.sv-music-head>:is(.sv-bulk-close,.sv-bulk-play)>svg{
+   stroke:currentColor!important;
    filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,rgba(255,255,255,.82)))
     drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,rgba(7,56,43,.24)))!important;
   }

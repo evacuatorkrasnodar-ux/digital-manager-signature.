@@ -390,6 +390,11 @@ function init(){
  }
 
  const trackCountLabel=n=>n+' '+(n%100>=11&&n%100<=14?'треков':n%10===1?'трек':n%10>=2&&n%10<=4?'трека':'треков');
+ function libraryCountLabel(mode,n){
+  const words={artists:['исполнитель','исполнителя','исполнителей'],albums:['альбом','альбома','альбомов'],genres:['жанр','жанра','жанров']}[mode];
+  if(!words)return trackCountLabel(n);
+  return n+' '+words[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
+ }
  document.addEventListener('click',e=>{const open=page.querySelector('.sv-pl-more-menu:not([hidden])');if(open&&!open.parentElement.contains(e.target)){open.hidden=true;open.parentElement.querySelector('.sv-pl-more')?.setAttribute('aria-expanded','false')}});
  function directionCard(list,count,open,play){
   const card=document.createElement('div');card.className='sv-direction';
@@ -940,8 +945,8 @@ function init(){
   page.classList.toggle('sv-library-bulk-open',!!librarySelect);
   if(view==='library'){
    const title=get('svLibraryCollectionTitle'),count=get('svLibraryCollectionCount'),sort=get('svLibrarySort');
-   if(title?.firstChild)title.firstChild.textContent=libraryModes[libraryMode]+' ';
-   if(count){count.hidden=false;count.textContent=String(libraryMode==='playlists'?personalLists.length:['tracks','downloads'].includes(libraryMode)?library.length:new Set(library.map(libraryGroup)).size)}
+   if(title?.firstChild)title.firstChild.textContent=libraryMode==='playlists'?libraryModes[libraryMode]+' ':'';
+   if(count){count.hidden=false;const n=libraryMode==='playlists'?personalLists.length:['tracks','downloads'].includes(libraryMode)?library.length:new Set(library.map(libraryGroup)).size;count.textContent=libraryMode==='playlists'?String(n):libraryCountLabel(libraryMode,n)}
    if(sort)sort.hidden=libraryMode==='playlists';
    if(sort){sort.querySelector('span').textContent=librarySorts[librarySort];sort.setAttribute('aria-label','Сортировка: '+librarySorts[librarySort]+'. Нажмите для смены порядка')}
    for(const btn of page.querySelectorAll('[data-library-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.libraryMode===libraryMode));

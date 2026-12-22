@@ -146,7 +146,7 @@ test('only the library overview is fixed; horizontal pins preserve all entries a
  assert.match(css,/\[data-music-view=library\]:has\(#svMusicLibrary\.sv-library-overview-active\):not\(\[hidden\],\.sv-music-bulk,\.sv-pl-editor-open,\.sv-pl-detail-open\)\{[^}]*height:100dvh!important;[^}]*overflow:clip!important/s);
  assert.match(css,/#svMusicLibrary\.sv-library-overview-active #svLibraryPinnedGrid:not\(\[hidden\]\)\{[^}]*display:flex!important;[^}]*overflow-x:auto!important;overflow-y:hidden!important/s);
  assert.match(css,/\.sv-music-back-mask\{[^}]*width:26px!important;height:26px!important;[^}]*M15\.5 4 7\.5 12l8 8/s);
- assert.match(read('assets/seyveo-2030/music-vinyl.js'),/libraryLanding=visible\('library'\).*sv-library-overview-active/);
+ assert.match(read('assets/seyveo-2030/music-vinyl.js'),/libraryNotice=visible\('library'\).*sv-library-playlists-active/);
  const grid=new Element();grid.scrollLeft=156;
  const elements={svLibraryPins:new Element(),svLibraryPinnedGrid:grid,svLibraryPinHint:new Element(),svLibraryPinnedHeading:new Element()};
  const entries=[{title:'one'},{title:'two'},{title:'three'},{title:'four'}];
@@ -155,4 +155,19 @@ test('only the library overview is fixed; horizontal pins preserve all entries a
  context.renderLibraryPins([],1);
  assert.deepEqual(grid.children,entries);
  assert.equal(grid.scrollLeft,156);
+});
+
+test('scrolling library categories use a quiet surface and a count instead of a duplicate title',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(css,/#svMusicLibrary:not\(\.sv-library-overview-active,\.sv-library-playlists-active\)\):not\(\.sv-pl-detail-open,\.sv-pl-editor-open\)\{[^}]*--vin-page:var\(--sv-mint,#eaf5f2\)/s);
+ assert.match(css,/\.sv-music-library-track\.sv-bulk-row::after\{[^}]*left:86px!important/);
+ assert.match(css,/\.sv-music-inner-back>\.sv-music-back-mask\{[^}]*width:26px!important/s);
+ assert.match(dock,/title\.firstChild\.textContent=libraryMode==='playlists'\?libraryModes\[libraryMode\]\+' ':''/);
+ const ctx={trackCountLabel:n=>n+' треков'};
+ vm.runInNewContext(span('function libraryCountLabel(',"document.addEventListener('click'"),ctx);
+ assert.equal(ctx.libraryCountLabel('artists',1),'1 исполнитель');
+ assert.equal(ctx.libraryCountLabel('albums',3),'3 альбома');
+ assert.equal(ctx.libraryCountLabel('genres',12),'12 жанров');
+ assert.equal(ctx.libraryCountLabel('artists',21),'21 исполнитель');
+ assert.equal(ctx.libraryCountLabel('downloads',12),'12 треков');
 });

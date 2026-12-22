@@ -271,8 +271,8 @@
  }
  if(notice)new MutationObserver(()=>{
   clearNotice();
-  const libraryLanding=visible('library')&&$('svMusicLibrary')?.classList.contains('sv-library-overview-active');
-  if((!visible('home')&&!libraryLanding)||notice.hidden||!notice.textContent.trim())return;
+  const libraryNotice=visible('library')&&$('svMusicLibrary')&&!$('svMusicLibrary').classList.contains('sv-library-playlists-active');
+  if((!visible('home')&&!libraryNotice)||notice.hidden||!notice.textContent.trim())return;
   notice.setAttribute('data-vin-notice','');
   noticeTimer=setTimeout(clearNotice,4500);
  }).observe(notice,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});
