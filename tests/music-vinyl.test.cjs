@@ -174,10 +174,13 @@ test('library reuses the established upright-record sign and queue differs from 
 test('Music home is a stationary canvas with non-scrolling status feedback',()=>{
  const css=read('assets/seyveo-2030/music-vinyl.css');
  assert.match(css,/\.sv-vinyl-ready\[data-music-view=home\]:not\(\[hidden\]\)\{[^}]*overflow:hidden!important/s);
- assert.match(css,/#svMusicHome:not\(\[hidden\]\)\{[^}]*height:100%!important;max-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important/s);
+ assert.match(css,/#svMusicHome:not\(\[hidden\]\)\{[^}]*height:100%!important;max-height:100%!important;overflow:hidden!important;overflow:clip!important/s);
  assert.match(css,/#sayviMusicStatus:not\(\[hidden\]\)\{[^}]*position:absolute!important/s);
  assert.match(css,/#sayviMusicStatus\[data-vin-notice\]/);
  assert.match(code,/noticeTimer=setTimeout\(clearNotice,4500\)/);
+ assert.match(css,/#svVinylNav\{[^}]*background:transparent!important;box-shadow:none!important;border:0!important;[^}]*backdrop-filter:none!important/s);
+ assert.match(css,/#svVinyl \.vin-strip > button\[data-vkey=toggle\],\s*#svMusicLibraryTracks \.sv-direction-play\{/);
+ assert.match(css,/#svVinyl \.vin-track strong\{[^}]*color:#111111!important;[^}]*text-shadow:/s);
 });
 
 test('empty library and restored library are distinct states',()=>{
