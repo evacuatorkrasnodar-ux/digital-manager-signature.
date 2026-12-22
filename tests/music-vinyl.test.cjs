@@ -196,6 +196,8 @@ test('music-only dock uses the note with three dots, not the My World grid',()=>
 test('compact player uses the extracted original materials, with live controls',()=>{
  const css=read('assets/seyveo-2030/music-vinyl.css');
  assert.match(css,/border-image:url\("mini-porcelain-matte\.webp"\) 82 94 100 77 fill/);
+ assert.match(css,/border-image:url\("mini-porcelain-reference\.webp"\) 82 94 100 77 fill/);
+ assert.match(css,/mask-composite:intersect/);
  assert.match(css,/background:transparent url\("mini-jade-reference\.webp"\) center\/100% 100% no-repeat/);
  // The supplied reference contains 48 bars; retain the waveform's actual
  // sampled RMS dynamics and the large player's own 80-bin representation.
