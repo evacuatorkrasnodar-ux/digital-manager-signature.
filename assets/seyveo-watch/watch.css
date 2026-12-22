@@ -581,6 +581,9 @@
 #svWatchGallery.is-power-saver:not(.is-saver-editing):is([data-care-state="empty"],[data-care-state="unavailable"]) > .sw-status{display:block!important;grid-row:3;grid-column:1;align-self:start;margin:0;padding:2px 12px;max-width:90%;font-size:11px;line-height:1.3;text-align:center;color:inherit;opacity:.65;pointer-events:none}
 #svWatchGallery.is-saver-chameleon[open]{background:var(--sw-saver-chameleon,#101c21)!important;color:#eef5f1!important;transition:background-color 1.4s ease}
 #svWatchGallery.is-saver-chameleon[data-chameleon-mode="ambient"][open]{transition-duration:12s}
+/* Use the saved palette on the first frame; only subsequent chameleon
+   changes animate. Otherwise a previously white preview bleaches the saver. */
+#svWatchGallery.is-power-saver.is-saver-opening[open]{transition:none!important}
 #svWatchGallery.is-saver-chameleon[open] :is(.sw-note,.sw-status,.sw-saver-presence,.sw-saver-track){color:#dce7e5}
 @media(prefers-reduced-motion:reduce){#svWatchGallery.is-saver-chameleon[open]{transition:none!important}}
 #svWatchGallery.is-power-saver .sw-stage{

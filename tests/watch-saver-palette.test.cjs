@@ -1,0 +1,32 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const surfaces=read('assets/seyveo-2030/surfaces.css'),iface=read('assets/seyveo-2030/interface.css'),watch=read('assets/seyveo-watch/watch.css'),script=read('assets/seyveo-watch/watch.js'),page=read('index.html');
+test('the watch palette owns the canvas instead of the general light application surface',()=>{
+ const overlay=surfaces.slice(surfaces.indexOf('/* Independent full-screen overlays'),surfaces.indexOf('html[data-sv-android-system-bars].sv-listening-ambient'));
+ assert.doesNotMatch(overlay,/#svWatchGallery/);
+ assert.doesNotMatch(iface,/#svWatchHub,#svWatchGallery/);
+ assert.match(watch,/#svWatchGallery\.is-power-saver\[open\]\{[\s\S]*?background:var\(--sw-night-edge,#0b1115\)!important/);
+ assert.match(watch,/#svWatchGallery\.is-saver-chameleon\[open\]\{background:var\(--sw-saver-chameleon,#101c21\)!important/);
+ assert.match(watch,/#svWatchGallery\.is-power-saver\.is-saver-opening\[open\]\{transition:none!important\}/);
+ assert.match(script,/dialog.classList.add\('is-power-saver','is-saver-opening'\)/);
+ assert.match(script,/if\(powerSaver&&dialog\?\.open\)dialog.classList.remove\('is-saver-opening'\)/);
+ assert.match(script,/getItem\('seyveo-saver-palette-v2'\)/);
+});
+test('ambient system bars follow watch colors but restore the Home color on exit',()=>{
+ const root={dataset:{theme:'light'},classList:{contains:k=>classes.has(k)},hasAttribute:()=>true,style:{getPropertyValue:k=>writes[k]||'',setProperty:(k,v)=>writes[k]=v}};
+ const classes=new Set(['s30-home','sv-listening-ambient']),saverClasses=new Set(['is-power-saver']),writes={};
+ const saver={open:true,dataset:{watchTheme:'dark'},classList:{contains:k=>saverClasses.has(k)}};
+ const meta={content:'',dataset:{androidLight:'#e1f3ee'}};
+ const color={'--sw-night-edge':'#0c1321','--sw-saver-chameleon':'rgb(24,35,31)'};
+ const ctx={document:{documentElement:root,querySelector:()=>meta,getElementById:()=>saver},getComputedStyle:e=>({getPropertyValue:k=>e===saver?color[k]||'':'#e1f3ee',backgroundColor:'#101418'})};
+ const start=page.indexOf('function syncSeyveoSystemBars(){'),end=page.indexOf('/* Restore the selected appearance',start);
+ vm.runInNewContext(page.slice(start,end),ctx);
+ ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#0c1321');assert.equal(writes['--s30-edge-color'],'#0c1321');
+ saverClasses.add('is-saver-chameleon');ctx.syncSeyveoSystemBars();assert.equal(meta.content,'rgb(24,35,31)');
+ saverClasses.delete('is-saver-chameleon');saver.dataset.watchTheme='light';ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#e5ebe8');
+ classes.delete('sv-listening-ambient');saver.open=false;ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#e1f3ee');
+});

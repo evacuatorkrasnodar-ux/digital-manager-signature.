@@ -399,7 +399,7 @@ html.s30-home #svHomeMusicWheel .sv-mw-control:active{scale:.93!important}
 /* Keep the legacy editors' native content density. Shared surface, title,
    separators and control sizes apply only to the outermost workspaces. */
 html.s30[data-theme=light] body:has(:is(#tasksPage,#calendarPage,#managePage,#sayviSurfacePage,#picturePage):not([hidden])),
-html.s30[data-theme=light] :is(#calendarSpaceDialog,#svWatchHub,#svWatchGallery,#seyveoContactsDialog,#seyveoSmartHomeDialog,#seyveoFamilyDialog,#seyveoPayDialog,#svGlobalSearch,#svReviewRoom,#notesDialog,#svBroadcastSheet,#personalTaskDialog){
+html.s30[data-theme=light] :is(#calendarSpaceDialog,#svWatchHub,#seyveoContactsDialog,#seyveoSmartHomeDialog,#seyveoFamilyDialog,#seyveoPayDialog,#svGlobalSearch,#svReviewRoom,#notesDialog,#svBroadcastSheet,#personalTaskDialog){
  background:var(--wash30)!important;--accent:#116b58;--soft-line:var(--seam30);font-family:var(--font30)!important;color:var(--text30)!important;
 }
 html.s30[data-theme=light] body:has(:is(#tasksPage,#calendarPage,#managePage,#sayviSurfacePage,#picturePage):not([hidden]))::before{

@@ -209,6 +209,7 @@ function paintChameleon(){
  const values=chameleonValues(top,bottom,accent),key=values.join('|');
  if(key===lastChameleon)return;lastChameleon=key;
  ['top','bottom','accent','ink','muted'].forEach((name,i)=>stage.style.setProperty('--sw-chameleon-'+name,values[i]));dialog.style.setProperty('--sw-saver-chameleon',values[1]);
+ if(powerSaver)window.syncSeyveoSystemBars?.();
 }
 function paintDigital(now){
  const time=pad(now.getHours())+':'+pad(now.getMinutes());
@@ -1412,10 +1413,13 @@ function open(){
 function openPowerSaver(){
  if(!dialog)createGallery();if(dialog.open||document.hidden)return false;
  powerSaver=true;lastSaverPlaying=null;lastSaverSpectrum=0;lastSaverTrack='';saverMetaAt=0;saverReviewTotal=null;saverReviewUntil=0;lastRemotePaintSecond=-1;
- dialog.classList.add('is-power-saver');dialog.style.removeProperty('--sw-saver-chameleon');dialog.querySelector('.sw-saver-return').hidden=false;
+ dialog.classList.add('is-power-saver','is-saver-opening');dialog.style.removeProperty('--sw-saver-chameleon');dialog.querySelector('.sw-saver-return').hidden=false;
  document.documentElement.classList.add('sv-listening-ambient');
  try{if(!open())throw Error('Watch already open');}
- catch(error){powerSaver=false;dialog.classList.remove('is-power-saver');document.documentElement.classList.remove('sv-listening-ambient');return false;}
+ catch(error){powerSaver=false;dialog.classList.remove('is-power-saver','is-saver-opening');document.documentElement.classList.remove('sv-listening-ambient');return false;}
+ // Paint once with transitions disabled; normal gradient changes can then
+ // follow music and ambient time with their original durations.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(powerSaver&&dialog?.open)dialog.classList.remove('is-saver-opening');}));
  dialog.querySelector('.sw-saver-return').focus({preventScroll:true});
  document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active:true}}));
  return true;
@@ -1424,7 +1428,7 @@ function closePowerSaver(){if(powerSaver&&dialog?.open){dialog.close();finishPow
 function finishPowerSaver(){
  if(!powerSaver)return;
  clearTimeout(saverHold);clearTimeout(saverIdle);saverGesture=null;closeSaverPicker();saverSuppress=0;
- powerSaver=false;syncCareTrigger();dialog.classList.remove('is-power-saver');dialog.querySelector('.sw-saver-return').hidden=true;dialog.querySelector('.sw-saver-track').hidden=true;dialog.querySelector('.sw-saver-presence').hidden=true;dialog.querySelector('.sw-saver-review').hidden=true;document.documentElement.classList.remove('sv-listening-ambient');
+ powerSaver=false;syncCareTrigger();dialog.classList.remove('is-power-saver','is-saver-opening');dialog.querySelector('.sw-saver-return').hidden=true;dialog.querySelector('.sw-saver-track').hidden=true;dialog.querySelector('.sw-saver-presence').hidden=true;dialog.querySelector('.sw-saver-review').hidden=true;document.documentElement.classList.remove('sv-listening-ambient');
  document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active:false}}));
 }
 document.addEventListener('click',e=>{if(e.target.closest('#svSmartWatchGallery'))open()});

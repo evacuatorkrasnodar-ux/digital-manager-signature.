@@ -52,9 +52,11 @@
  }
 
  /* Independent full-screen overlays may open over any scene, including a
-    warm notebook or dark album. Keep embedded sites and user media separate. */
+    warm notebook or dark album. Keep embedded sites and user media separate.
+    The watch gallery and energy saver own their selected palette, independent
+    of this general application background. */
  :is(#svGlobalSearch,#seyveoBrowser:not(.is-site-view),#seyveoBrowserManagerPanel,
-     #svWatchHub,#svWatchGallery,#svReviewRoom,#svcpWorkChatScreen,#manageThemeScreen,
+     #svWatchHub,#svReviewRoom,#svcpWorkChatScreen,#manageThemeScreen,
      #svStaffInvitePage,#svRecruitDetail,#svcpManagerPeople,#svCabinetDialog,
      #seyveoContactsDialog,#seyveoSmartHomeDialog,#seyveoFamilyDialog,#seyveoPayDialog,
      #seyveoCompanyDialog,#seyveoQrCardDialog,#seyveoPulseDialog,#seyveoOfflineDialog,
@@ -63,6 +65,10 @@
      #sypCurrencyScreen,#sypGoalsScreen,#sypReceiptsScreen,#sypPaymentsScreen,
      #sypFamilyBudgetScreen,#sypDebtsScreen,#sypCalculatorScreen,#sypAnalyticsScreen) {
   background:var(--sv-surface)!important;
+ }
+ html[data-sv-android-system-bars].sv-listening-ambient:has(#svWatchGallery.is-power-saver[open]),
+ html[data-sv-android-system-bars].sv-listening-ambient:has(#svWatchGallery.is-power-saver[open]) body{
+  background:var(--s30-edge-color,#0b1115)!important;
  }
  #svcpConversation:is(:not([data-chat-wallpaper]),[data-chat-wallpaper=white]),
  #seyveoFamilyDialog:is(:not([data-chat-wallpaper]),[data-chat-wallpaper=white]) .svf-thread {
