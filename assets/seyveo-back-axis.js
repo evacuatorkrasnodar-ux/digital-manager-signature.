@@ -9,7 +9,7 @@
   '#sayviSurfacePage #sayviSurfaceBack','#picturePage #pictureBackToBusiness',
   '#sayviAnswerPage #sayviAnswerBack','#sayviVideoPage #sayviVideoBack',
   '#sayviMusicPage:not([data-music-view="player"]) > .sv-music-head #sayviMusicMinimize',
-  '#homePage #stage .s30-player-back',
+  // The song player now owns the common Music header axis (music-headers.css).
   '#svTaskPlaceViewer .sv-place-map-header .sv-place-map-close',
   '#calendarSpaceDialog[data-space="care"] > button.sv-nav-arrow'
  ].join(',');

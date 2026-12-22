@@ -11,7 +11,7 @@
  }
  .sv-quick-studio-frame{
   box-sizing:border-box!important;width:min(100%,520px)!important;
-  padding:max(12px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+  padding:var(--sv-mh-top,calc(8px + env(safe-area-inset-top,0px))) max(8px,env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
  }
  .sv-quick-studio-brand{display:none!important}
  .sv-quick-studio-head{
@@ -19,22 +19,22 @@
   min-height:44px!important;padding:0 12px!important;
  }
  .sv-quick-studio-head h1{
-  grid-column:2!important;font-size:clamp(20px,5.6vw,27px)!important;
-  font-weight:550!important;letter-spacing:-.02em!important;white-space:nowrap!important;
+  grid-column:2!important;font-size:var(--sv-mh-title,clamp(20px,5.8vw,27px))!important;
+  font-weight:650!important;letter-spacing:-.03em!important;white-space:nowrap!important;
  }
  .sv-quick-studio-head [data-studio-back],.sv-quick-studio-head [data-studio-advanced]{
   position:static!important;--qs-ink:var(--qs-accent);--qs-muted:var(--qs-accent);
   width:44px!important;height:44px!important;margin:0!important;
  }
  .sv-quick-studio-head [data-studio-advanced] svg,.sv-quick-studio-head [data-studio-back] svg{
-  width:23px!important;height:23px!important;
+  width:24px!important;height:24px!important;
   color:var(--qs-control)!important;stroke:var(--qs-control)!important;
  }
  .sv-quick-studio-head :is([data-studio-back],[data-studio-advanced]) svg :is(path,circle){stroke:var(--qs-control)!important}
  @media(max-width:699px) and (orientation:portrait){
   .sv-quick-studio-head{
    box-sizing:border-box!important;width:100vw!important;margin-left:calc(50% - 50vw)!important;
-   padding-inline:max(clamp(16px,5.6vw,34px),env(safe-area-inset-left,0px)) max(clamp(16px,5.6vw,34px),env(safe-area-inset-right,0px))!important;
+   padding-inline:var(--sv-mh-left,max(12px,env(safe-area-inset-left,0px))) var(--sv-mh-right,max(12px,env(safe-area-inset-right,0px)))!important;
   }
  }
  .sv-quick-studio-wave{

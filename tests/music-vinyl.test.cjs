@@ -314,7 +314,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261223-library-polish-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-headers-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{
@@ -329,4 +329,19 @@ test('music multiselect uses jade controls, red deletion and shared matte dock w
  assert.match(css,/height:var\(--vin-bottom\)!important;background:var\(--sv-frost-dock,var\(--vin-low\)\)!important/);
  assert.match(css,/backdrop-filter:var\(--sv-frost-filter,none\)!important/);
  assert.match(css,/#svVinylNav\{[^}]*background:transparent!important;box-shadow:none!important;border:0!important/);
+});
+
+test('music headers share the same 44px action axis, including narrow radio, queue and Studio',()=>{
+ const css=read('assets/seyveo-2030/music-headers.css');
+ assert.match(index,/music-headers\.css\?v=20261223-headers-v1/);
+ assert.match(css,/--sv-mh-side:12px/);
+ assert.match(css,/--sv-mh-top:calc\(8px \+ env\(safe-area-inset-top,0px\)\)/);
+ assert.match(css,/\.vin-head\{[^}]*position:absolute!important[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px!important/s);
+ assert.match(css,/\[data-music-view=radio\]:has\(#svVinylRadio:not\(\[hidden\]\) \[data-vkey=archive\]\)>header\.sv-music-head>#svRadioArchiveOpenCatalog\{display:none!important\}/);
+ assert.match(code,/row\('archive','История эфира · Радио 107'/);
+ assert.match(css,/#sayviMusicCollection\[data-vq\][^\n]*>\.sv-collection-head\{[^}]*height:var\(--sv-mh-row\)!important/s);
+ assert.match(css,/\.s30-player-back\{left:var\(--sv-mh-viewport-left\)!important/);
+ assert.doesNotMatch(read('assets/seyveo-back-axis.js'),/'#homePage #stage \.s30-player-back'/);
+ assert.match(read('assets/seyveo-2030/music-studio.css'),/padding:var\(--sv-mh-top,/);
+ assert.match(css,/\.sv-karaoke-active>\.sv-music-head\{[^}]*width:calc\(100vw - var\(--sv-mh-viewport-left\) - var\(--sv-mh-viewport-right\)\)!important/s);
 });

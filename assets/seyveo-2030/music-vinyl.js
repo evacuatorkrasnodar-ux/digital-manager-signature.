@@ -345,7 +345,7 @@
    if(title)button.textContent=title;
   }
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261222-music-more-note-v1';
+  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261223-headers-v1';
   root.append(link);
   wave.setAttribute('viewBox','0 0 480 255');
   wave.setAttribute('preserveAspectRatio','xMidYMid meet');
