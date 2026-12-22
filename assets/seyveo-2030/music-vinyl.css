@@ -182,7 +182,8 @@
     non-music route. All four music destinations are available in the grid. */
  html.sv-vinyl.sv-music-browse:not(.sv-podcast-mini-active) body>footer.seyveo-music-dock,
  html.sv-vinyl.sv-music-browse:not(.sv-podcast-mini-active) body>.s30-shared-player-note{display:none!important}
- html.sv-vinyl.sv-music-browse:not(.sv-global-search-open):not(.seyveo-conversation):not(.sv-podcast-mini-active) body:not(:has(#sayviMusicCollection:not([hidden]),#sayviMusicSourcesPanel:not([hidden]),dialog[open]))>#svVinylNav{
+ html.sv-vinyl.sv-music-browse:not(.sv-global-search-open):not(.seyveo-conversation):not(.sv-podcast-mini-active) body:not(:has(#sayviMusicCollection:not([hidden]),#sayviMusicSourcesPanel:not([hidden]),dialog[open]))>#svVinylNav,
+ html.sv-vinyl:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-mini-active) body:has(#sayviMusicPage:not([hidden])>#sayviMusicCollection[data-vq]:not([hidden])):not(:has(dialog[open]))>#svVinylNav{
   position:fixed!important;inset:auto 0 0!important;z-index:2100!important;
   display:flex!important;align-items:center!important;justify-content:space-between!important;
   padding:0 max(calc((100vw - 460px)/2),11vw,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(calc((100vw - 460px)/2),11vw,env(safe-area-inset-left))!important;

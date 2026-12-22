@@ -1,0 +1,125 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+const engine=read('assets/seyveo-music.js'),dock=read('assets/seyveo-music-dock.js');
+const queue=read('assets/seyveo-2030/music-queue.js');
+function section(src,a,b){
+ const start=src.indexOf('function '+a+'('),end=src.indexOf('function '+b+'(',start);
+ assert.ok(start>=0&&end>start);return src.slice(start,end);
+}
+// Small DOM adapter. Render the actual playback engine's list, including
+// the pre-existing queue actions and history, before applying the page view.
+class Node {
+ constructor(tag='div'){
+  this.tag=tag;this.children=[];this.handlers={};this.attrs={};this.dataset={};
+  this.className='';this.classList={add:(...args)=>{this.className+=' '+args.join(' ')},remove:cls=>{this.className=this.className.replace(cls,'')},toggle(){}};
+  this.style={setProperty:(name,value)=>{this.style[name]=value}};
+ }
+ setAttribute(k,v){this.attrs[k]=String(v)}
+ getAttribute(k){return this.attrs[k]??null}
+ hasAttribute(k){return this.getAttribute(k)!==null}
+ append(...nodes){for(const node of nodes)this.insertBefore(node,null)}
+ insertBefore(node,ref){node.remove();node.parent=this;this.children.splice(ref?this.children.indexOf(ref):this.children.length,0,node)}
+ replaceChildren(...nodes){this.children=[];this.append(...nodes)}
+ before(node){this.parent.insertBefore(node,this)}
+ after(node){this.parent.insertBefore(node,this.parent.children[this.parent.children.indexOf(this)+1])}
+ remove(){if(this.parent){this.parent.children.splice(this.parent.children.indexOf(this),1);this.parent=null}}
+ cloneNode(){const copy=new Node(this.tag);copy.id=this.id;return copy}
+ removeAttribute(k){delete this.attrs[k]}
+ matches(q){
+  if(q==='[data-queue-index]')return this.dataset.queueIndex!==undefined;
+  if(q.includes('[data-mode-source]'))return !!this.dataset.modeSource;
+  if(q.includes(':not('))return this.matches(q.split(':')[0])&&!this.matches(q.split('(')[1].slice(0,-1));
+  return q.startsWith('.')?this.className.split(/\s+/).includes(q.slice(1)):q===this.tag;
+ }
+ querySelectorAll(q){
+  if(q.includes(' > ')){const [parent,child]=q.split(' > ');return this.querySelector(parent)?.querySelectorAll(child)||[]}
+  return this.children.flatMap(n=>[...(n.matches(q)?[n]:[]),...n.querySelectorAll(q)]);
+ }
+ querySelector(q){return this.querySelectorAll(q)[0]||null}
+ addEventListener(type,fn){(this.handlers[type]??=[]).push(fn)}
+ fire(type){for(const fn of this.handlers[type]||[])fn({target:this,stopPropagation(){}})}
+ click(){if(!this.disabled){this.fire('click');this.onclick?.()}}
+ showModal(){this.open=true}
+ close(){this.open=false}
+}
+function fixture(){
+ const document=new Node(),panel=new Node(),audio=new Node(),callbacks=[],calls=[];
+ document.createElement=t=>new Node(t);document.body=new Node();
+ document.getElementById=id=>({sayviMusicCollection:panel,sayviMusicAudio:audio})[id];
+ const tracks=['A','B','C'].map((title,i)=>({title,artist:'Artist '+i}));
+ const clock={duration:200,position:50};
+ const player={studioQueue:()=>env.tracks,playbackPosition:()=>clock,studioSeek:v=>calls.push(['seek',v])};
+ const source=id=>Object.assign(new Node('button'),{id,onclick:()=>calls.push(id)});
+ const noop=()=>{};
+ const env={
+  document,window:{SEYVEO_MUSIC:player},MutationObserver:class{constructor(fn){callbacks.push(fn)}observe(){}},
+  collection:panel,queuePanel:panel,collectionMode:'tracks',queueOpen:true,queuePicking:false,
+  localTracks:[],tracks,index:0,shuffleButton:source('shuffle'),repeatButton:source('repeat'),
+  trackThumbnails:new Map([[tracks[1],'real.jpg']]),collectionCoverPalettes:[['#fff','#000']],
+  remoteDevice:()=>null,favoriteId:f=>f.title,infoFor:f=>f,queueOrder:()=>env.tracks,
+  favoriteButton:null,autoMix:true,autoplayNext:false,isFavorite:()=>false,isRadio:()=>false,
+  $:()=>null,queuePicked:new Set(),favorites:new Set(),mixCancel:noop,persistModes:noop,syncResume:noop,
+  syncModes:noop,renderChapters:noop,syncQueueToggle:noop,requestAnimationFrame:noop,bindQueueContext:noop,
+  renderQueuePicker:()=>calls.push('pick'),queueSelect:file=>calls.push(file.title),hidePanels:()=>{panel.hidden=true},
+  bindQueueGesture:(b,handle,file)=>{if(handle)handle.dragFile=file},
+  queueFileAction:(file,op)=>calls.push(op),view:'home',last:'home',page:new Node(),
+  show:view=>calls.push(view),toggleAutoplayNext:()=>calls.push('auto')
+ };
+ vm.runInNewContext([
+  section(engine,'collectionFallbackArt','renderMiniCover'),
+  section(engine,'queueHeading','openTrackContext'),
+  section(engine,'queueMixButton','renderQueuePicker'),
+  section(engine,'collectionRender','switchTrack'),
+  dock.slice(dock.indexOf('function mountQueueHistory('),dock.indexOf('if(queuePanel){'))
+ ].join('\n'),env);
+ vm.runInNewContext(queue,env);
+ const draw=()=>{env.collectionRender();env.mountQueueHistory();callbacks.forEach(cb=>cb())};
+ draw();
+ const find=q=>panel.querySelector(q),dialog=document.body.children[0];
+ function menu(label){
+  find('.vq-more').click();assert.ok(dialog.open);
+  const target=dialog.querySelectorAll('.vq-option').find(b=>b.getAttribute('aria-label')===label);
+  assert.ok(target,label);target.click();assert.equal(dialog.open,false);
+ }
+ return {find,env,draw,panel,audio,clock,calls,menu,refresh:()=>callbacks.forEach(cb=>cb())};
+}
+test('local queue retains native art, reorder handles, row selection and back action',()=>{
+ const f=fixture();f.refresh();
+ assert.equal(f.panel.dataset.vq,'page');
+ assert.equal(f.panel.querySelectorAll('.vq-seek').length,1);
+ assert.equal(f.find('.sv-direction-now').textContent,'Сейчас играет');
+ assert.equal(f.find('.sv-queue-section-head > strong').textContent,'Далее');
+ const rows=f.panel.querySelectorAll('[data-queue-index]');
+ assert.equal(rows[0].querySelector('.sv-collection-art').dataset.vqPrint,'lake');
+ assert.equal(rows[1].querySelector('.sv-collection-art').style.backgroundImage,'url("real.jpg")');
+ assert.equal(rows[1].querySelector('.sv-queue-handle').dragFile,f.env.tracks[1]);
+ rows[1].click();assert.deepEqual(f.calls,['B']);
+ f.find('.sv-music-panel-close').click();f.refresh();assert.equal(f.panel.dataset.vq,undefined);
+});
+test('seek previews elapsed and remaining, commits once and follows a rebuilt track',()=>{
+ const f=fixture(),[elapsed,input,left]=f.find('.vq-seek').children;
+ assert.equal(elapsed.textContent,'0:50');assert.equal(left.textContent,'−2:30');
+ input.value='750';input.fire('input');f.audio.fire('timeupdate');
+ assert.equal(elapsed.textContent,'2:30');assert.equal(left.textContent,'−0:50');assert.deepEqual(f.calls,[]);
+ input.fire('change');assert.deepEqual(f.calls,[['seek',.75]]);
+ f.env.index=1;f.clock.duration=Infinity;f.draw();f.refresh();
+ assert.equal(f.find('.vq-seek').children[1].disabled,true);
+ assert.equal(f.panel.querySelectorAll('.vq-more').length,1);
+ f.clock.duration=90;f.clock.position=80;f.audio.fire('durationchange');
+ assert.equal(f.find('.vq-seek').children[2].textContent,'−0:10');
+});
+test('mix, clear and overflow commands delegate to the engine and history',()=>{
+ const f=fixture();const mix=f.find('.sv-queue-mix');
+ mix.click();assert.equal(f.env.autoMix,false);assert.equal(mix.getAttribute('aria-pressed'),'false');
+ f.find('.sv-queue-section-action').click();
+ for(const label of ['Перемешать','Повтор','Автовоспроизведение','В избранное','Недавно слушали','Добавить песни'])f.menu(label);
+ assert.deepEqual(f.calls,['clear','shuffle','repeat','auto','favorite','history','pick']);
+ f.refresh();assert.equal(f.panel.dataset.vq,undefined);
+});
+test('favorites never inherit the local queue renderer',()=>{
+ const f=fixture();f.env.collectionMode='favorites';f.draw();
+ assert.equal(f.panel.dataset.vq,undefined);assert.equal(f.find('.vq-more'),null);
+ assert.equal(f.find('.vq-seek'),null);
+});
