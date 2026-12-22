@@ -1,10 +1,12 @@
 /* Same two paint layers in the front sleeve and the full-size player.
    The original still remains the fallback if the controller does not mount. */
 @layer svMusicVinyl {
- /* Common black pressed-vinyl material for the stack, player and queue.
-    Fine groove bands and wide softbox reflections, without artificial gold dots. */
+ /* Common material: actual visible vinyl grooves and softbox reflection
+    extracted from the approved original sleeve artwork, with the hidden ring
+    extended from the same material. Gradients are fallback only. */
  html.sv-vinyl{
   --sv-record-surface:
+   url("vinyl-reference.webp") center/100% 100% no-repeat,
    radial-gradient(closest-side,#111113 0 24%,#202023 24.5% 25%,transparent 25.4% 42%,#0506094a 42.3% 42.8%,transparent 43.1% 58%,#09090a52 58.2% 58.8%,transparent 59.1% 73%,#08080a55 73.4% 74%,transparent 74.4% 89%,#05060962 89.2% 89.8%,transparent 90.2% 98.4%,#878789 99.1%,#141416 100%),
    repeating-radial-gradient(closest-side,#ffffff09 0 .45px,#04040628 .65px 1.15px,transparent 1.4px 1.9px),
    conic-gradient(from -2deg,#09090b 0deg,#171719 49deg,#39383b 69deg,#666466 81deg,#898789 92deg,#6b696a 103deg,#363638 119deg,#141416 153deg,#0b0b0d 190deg,#18181a 238deg,#373638 267deg,#1d1c1e 290deg,#09090b 335deg,#09090b 360deg);
@@ -77,6 +79,7 @@
  #svVinyl [data-spinning] .vin-front .vin-record::before{animation-play-state:running}
  #sayviMusicCollection[data-vq=page] .vq-record{background:var(--sv-record-surface)!important;box-shadow:1px 2px 4px #0005,inset -1px 0 .7px #b4b1a966!important}
  #sayviMusicCollection[data-vq=page] .vq-record::before{background:var(--sv-record-reflection)!important}
+ #svLibraryAddedGrid button[data-sleeve]::before{background:var(--sv-record-surface)!important}
  @keyframes vin-rotate{to{transform:rotate(1turn)}}
 
  :is(#svVinyl,#orbCluster) .vin-print{

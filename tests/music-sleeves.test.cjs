@@ -93,6 +93,18 @@ test('music page loads sleeves once, after the vinyl and ocean controllers',()=>
  }
 });
 
+test('the original-reference material is reused by every vinyl surface',()=>{
+ const css=read('assets/seyveo-2030/music-sleeves.css');
+ assert.match(css,/--sv-record-surface:\s*url\("vinyl-reference\.webp"\)/);
+ assert.match(css,/#svVinyl \.vin-record,#orbCluster \.vin-landscape \.vin-print\[data-print=small\]::before\{[^}]*background:var\(--sv-record-surface\)/s);
+ assert.match(css,/#sayviMusicCollection\[data-vq=page\] \.vq-record\{background:var\(--sv-record-surface\)/);
+ assert.match(css,/#svLibraryAddedGrid button\[data-sleeve\]::before\{background:var\(--sv-record-surface\)/);
+ const file=fs.readFileSync(path.join(__dirname,'../assets/seyveo-2030/vinyl-reference.webp'));
+ assert.equal(file.toString('ascii',0,4),'RIFF');
+ assert.equal(file.toString('ascii',8,12),'WEBP');
+ assert.ok(file.length<100000);
+});
+
 test('both screens share nine prints across tracks, and never rotate a playing track on a clock',()=>{
  const s=setup();
  const names=new Set();
