@@ -41,6 +41,7 @@ class Node {
  addEventListener(type,fn){(this.handlers[type]??=[]).push(fn)}
  fire(type){for(const fn of this.handlers[type]||[])fn({target:this,stopPropagation(){}})}
  click(){if(!this.disabled){this.fire('click');this.onclick?.()}}
+ focus(){this.focused=true}
  showModal(){this.open=true}
  close(){this.open=false}
 }
@@ -54,7 +55,12 @@ function fixture(){
  const source=id=>Object.assign(new Node('button'),{id,onclick:()=>calls.push(id)});
  const noop=()=>{};
  const env={
-  document,window:{SEYVEO_MUSIC:player},MutationObserver:class{constructor(fn){callbacks.push(fn)}observe(){}},
+  document,window:{SEYVEO_MUSIC:player,SEYVEO_MUSIC_DOCK:{openLibrary:()=>calls.push('library')}},
+  MutationObserver:class{
+   constructor(fn){this.fn=fn}
+   observe(){callbacks.push(this.fn)}
+   disconnect(){callbacks.splice(callbacks.indexOf(this.fn),1)}
+  },
   collection:panel,queuePanel:panel,collectionMode:'tracks',queueOpen:true,queuePicking:false,
   localTracks:[],tracks,index:0,shuffleButton:source('shuffle'),repeatButton:source('repeat'),
   trackThumbnails:new Map([[tracks[1],'real.jpg']]),collectionCoverPalettes:[['#fff','#000']],
@@ -64,6 +70,9 @@ function fixture(){
   syncModes:noop,renderChapters:noop,syncQueueToggle:noop,requestAnimationFrame:noop,bindQueueContext:noop,
   renderQueuePicker:()=>calls.push('pick'),queueSelect:file=>calls.push(file.title),hidePanels:()=>{panel.hidden=true},
   bindQueueGesture:(b,handle,file)=>{if(handle)handle.dragFile=file},
+  prepareTrackPreview:async()=>null,openTrackContext:file=>calls.push(['more',file.title]),
+  switchTrack:(index,play)=>calls.push(['track',index,play]),removeFavoriteFromList:id=>calls.push(['forget',id]),
+  fileInput:{click:()=>calls.push('reimport')},metadata:null,
   queueFileAction:(file,op)=>calls.push(op),view:'home',last:'home',page:new Node(),
   show:view=>calls.push(view),toggleAutoplayNext:()=>calls.push('auto')
  };
@@ -72,6 +81,7 @@ function fixture(){
   section(engine,'queueHeading','openTrackContext'),
   section(engine,'queueMixButton','renderQueuePicker'),
   section(engine,'collectionRender','switchTrack'),
+  section(engine,'renderDeviceQueue','paintDevice'),
   dock.slice(dock.indexOf('function mountQueueHistory('),dock.indexOf('if(queuePanel){'))
  ].join('\n'),env);
  vm.runInNewContext(queue,env);
@@ -118,8 +128,59 @@ test('mix, clear and overflow commands delegate to the engine and history',()=>{
  assert.deepEqual(f.calls,['clear','shuffle','repeat','auto','favorite','history','pick']);
  f.refresh();assert.equal(f.panel.dataset.vq,undefined);
 });
-test('favorites never inherit the local queue renderer',()=>{
+test('empty favorites shows the library action without queue controls',()=>{
  const f=fixture();f.env.collectionMode='favorites';f.draw();
- assert.equal(f.panel.dataset.vq,undefined);assert.equal(f.find('.vq-more'),null);
+ assert.equal(f.panel.dataset.vq,'favorites');assert.equal(f.find('.vq-more'),null);
  assert.equal(f.find('.vq-seek'),null);
+ assert.equal(f.find('.vf-search'),null);
+ f.find('.sv-music-favorites-note').querySelector('button').click();
+ assert.deepEqual(f.calls,['library']);
+});
+function favorites(){
+ const f=fixture();
+ f.env.tracks[0].title='Тёплый свет';f.env.tracks[1].artist='Моя группа';
+ f.env.collectionMode='favorites';f.env.localTracks=f.env.tracks.slice();
+ f.env.favorites=new Set(['Тёплый свет','B','lost|150|1']);f.draw();
+ return f;
+}
+test('favorites keeps thumbnail, playback, more, removal and missing-file actions',()=>{
+ const f=favorites(),rows=f.panel.querySelectorAll('.sv-queue-slide');
+ assert.equal(rows.length,3);assert.ok(rows[0].querySelector('.sv-track-fallback').dataset.vqPrint);
+ assert.equal(rows[1].querySelector('.sv-collection-art').style.backgroundImage,'url("real.jpg")');
+ rows[1].querySelector('.sv-music-favorites-row').click();
+ rows[0].querySelector('.sv-track-more').click();
+ rows[0].querySelector('.sv-queue-swipe-delete').click();
+ rows[2].querySelector('.sv-music-favorites-unavailable').click();
+ assert.deepEqual(f.calls,[['track',1,true],['more','Тёплый свет'],['forget','Тёплый свет'],'reimport']);
+});
+test('favorite search matches title or artist, survives a rebuild, then resets on Back',()=>{
+ const f=favorites();const input=()=>f.find('.vf-filter').querySelector('input');
+ const enter=value=>{input().value=value;input().fire('input')};
+ const visible=()=>f.panel.querySelectorAll('.sv-queue-slide').filter(r=>!r.hidden).map(r=>r.querySelector('strong').textContent);
+ assert.ok(f.find('.vf-filter').hidden);f.find('.vf-search').click();assert.ok(input().focused);
+ enter('ТЕПЛЫЙ');assert.deepEqual(visible(),['Тёплый свет']);
+ enter('группа моя');assert.deepEqual(visible(),['B']);
+ f.env.favorites.delete('Тёплый свет');
+ f.draw();f.refresh();assert.equal(input().value,'группа моя');assert.deepEqual(visible(),['B']);
+ assert.equal(f.panel.querySelectorAll('.vf-filter').length,1);
+ enter('zzzzz');assert.deepEqual(visible(),[]);assert.equal(f.find('.vf-filter').querySelector('span').hidden,false);
+ f.find('.sv-music-panel-close').click();f.refresh();f.draw();
+ assert.equal(input().value,'');assert.equal(visible().length,2);assert.equal(f.panel.querySelectorAll('.vf-search').length,1);
+ f.env.collectionMode='tracks';f.draw();assert.equal(f.find('.vf-filter'),null);assert.ok(f.find('.vq-seek'));
+});
+test('PC favorites filter only the displayed songs and retain the remote select action',()=>{
+ const f=fixture(),device={online:true,library:[
+  {favorite:true,id:'01',title:'Прилив',artist:'Сэйви'},
+  {favorite:false,id:'02',title:'Другая песня'},
+  {favorite:true,id:'03',title:'Дорога',artist:'SEYVEO'}
+ ]};
+ Object.assign(f.env,{collectionMode:'favorites',remoteDevice:()=>device,remoteControl:(...args)=>f.calls.push(args)});
+ f.draw();
+ const rows=f.panel.querySelectorAll('.sv-music-track-row');
+ assert.equal(rows.length,2);
+ f.find('.vf-search').click();
+ const input=f.find('.vf-filter').querySelector('input');input.value='seyveo';input.fire('input');
+ assert.ok(rows[0].hidden);assert.ok(!rows[1].hidden);
+ rows[1].querySelector('.sv-music-library-track').click();
+ assert.deepEqual(f.calls,[['select',null,'03']]);
 });

@@ -1,5 +1,5 @@
-/* Full local queue, using the existing Music palette and safe-area dock.
-   Other collections (including radio, favorites and the picker) are unchanged. */
+/* Full queue and favorites pages share the Music palette and safe-area dock.
+   Radio and the track picker keep their native panels. */
 @layer svMusicVinyl {
  html.sv-vinyl{--vq-page:var(--vin-page)}
  #sayviMusicPage:has(>#sayviMusicCollection[data-vq]:not([hidden])){
@@ -223,5 +223,61 @@
   #sayviMusicCollection[data-vq]:not([hidden]){--vq-hero:60px;--vq-cover:60px;--vq-thumb:42px}
   #sayviMusicCollection[data-vq]>.sv-direction-now{height:30px!important;font-size:17px!important}
   #sayviMusicCollection[data-vq] .sv-queue-current-row .sv-collection-copy strong{-webkit-line-clamp:1}
+ }
+ /* Favorites uses square artwork and the native inline actions. */
+ #sayviMusicCollection[data-vq=favorites]:not([hidden]){
+  --vq-cover:clamp(48px,min(14.5vw,7.4dvh),68px);--vq-thumb:var(--vq-cover);
+  --vf-gap:clamp(11px,3.5vw,17px);
+ }
+ #sayviMusicCollection[data-vq=favorites] .sv-collection-head{column-gap:0!important}
+ #sayviMusicCollection[data-vq=favorites] .sv-collection-head .sv-music-panel-close{
+  grid-area:1/1!important;justify-self:start;margin-left:-12px!important;
+ }
+ #sayviMusicCollection[data-vq=favorites] .sv-collection-head .vf-search{
+  grid-area:1/3!important;justify-self:end;margin-right:-10px!important;
+ }
+ #sayviMusicCollection[data-vq=favorites] .vf-search[aria-expanded=true]{background:var(--vin-hair)!important;border-radius:50%!important}
+ #sayviMusicCollection[data-vq=favorites] .vf-filter:not([hidden]){
+  display:grid!important;gap:12px;padding:7px 0 12px;flex:none;
+  color:var(--vin-soft);text-align:center;
+ }
+ #sayviMusicCollection[data-vq=favorites] .vf-filter input{
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;height:44px!important;
+  padding:0 15px!important;margin:0!important;border:0!important;border-radius:14px!important;
+  color:var(--vin-fg)!important;background:var(--vin-hair)!important;
+  font:450 16px/1.2 var(--font30,system-ui)!important;box-shadow:none!important;
+ }
+ #sayviMusicCollection[data-vq=favorites] .vf-filter input::placeholder{color:var(--vin-soft)}
+ #sayviMusicCollection[data-vq=favorites] :is(.vf-filter,.vf-filter span,.sv-queue-slide,.sv-music-track-row)[hidden]{display:none!important}
+ #sayviMusicCollection[data-vq=favorites] .sv-collection-list .sv-queue-slide{
+  border:0!important;background:linear-gradient(var(--vin-hair),var(--vin-hair)) right bottom / calc(100% - var(--vq-cover) - var(--vf-gap)) 1px no-repeat!important;
+ }
+ #sayviMusicCollection[data-vq=favorites] .sv-collection-list .sv-queue-slide:last-child{background:none!important}
+ #sayviMusicCollection[data-vq=favorites] .sv-music-track-row{
+  gap:var(--vf-gap)!important;padding:clamp(7px,1.05dvh,12px) 0!important;flex-shrink:0!important;
+ }
+ #sayviMusicCollection[data-vq=favorites] .sv-favorite-has-more>.sv-music-track-row{padding-right:44px!important}
+ #sayviMusicCollection[data-vq=favorites] .sv-favorite-has-more>.sv-track-more{color:var(--vin-jade)!important}
+ #sayviMusicCollection[data-vq=favorites] .sv-music-favorites-unavailable .sv-collection-action{display:grid!important}
+ #sayviMusicCollection[data-vq=favorites] .sv-collection-art{border-radius:18%!important}
+ #sayviMusicCollection[data-vq=favorites] .sv-collection-art.sv-track-fallback:not([data-vq-print=ocean]){
+  background-size:201% 201%!important;background-position:var(--vq-full,0 0)!important;
+ }
+ #sayviMusicCollection[data-vq=favorites] .sv-music-track-row[aria-current=true] strong{color:var(--vin-jade)!important}
+ #sayviMusicCollection[data-vq=favorites] .sv-music-track-row>.sv-music-library-track{
+  display:block!important;min-width:0!important;flex:1!important;overflow:hidden!important;
+  text-align:left!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:var(--vin-fg)!important;
+  border:0!important;box-shadow:none!important;background:transparent!important;
+ }
+ #sayviMusicCollection[data-vq=favorites] .sv-music-favorites-note{
+  display:grid!important;justify-items:center;gap:16px;max-width:290px!important;
+  margin:auto!important;text-align:center!important;color:var(--vin-soft)!important;
+  font:450 16px/1.4 var(--font30,system-ui)!important;
+ }
+ #sayviMusicCollection[data-vq=favorites] .sv-music-favorites-note svg{width:46px;height:46px;color:var(--vin-jade)}
+ #sayviMusicCollection[data-vq=favorites] .sv-music-favorites-note button{
+  min-height:44px!important;padding:0 21px!important;border-radius:22px!important;
+  background:var(--vin-key)!important;color:white!important;border:0!important;
+  font:550 16px/1.2 var(--font30,system-ui)!important;
  }
 }

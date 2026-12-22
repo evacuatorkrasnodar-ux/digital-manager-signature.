@@ -1,4 +1,4 @@
-/* SEYVEO queue. Keep the engine's rows, file references and gesture handlers.
+/* SEYVEO queue and favorites. Keep the engine's rows, file references and gesture handlers.
    Queue rebuilds are synchronous. Mount once per new current row, before paint. */
 (()=>{
  'use strict';
@@ -98,12 +98,91 @@
    art.dataset.vqPrint=previous=print;
   }
  }
+ let searching=false,query='',watchList=null;
+ const normalize=value=>value.toLocaleLowerCase('ru-RU').normalize('NFC').replace(/ё/g,'е').trim();
+ function mountFavorites(list,head){
+  const rows=Array.from(list.children).filter(el=>el.querySelector('.sv-music-favorites-row')||el.querySelector('.sv-music-library-track'));
+  if(!rows.length){
+   searching=false;query='';
+   const note=list.querySelector('.sv-music-favorites-note');
+   if(note&&!note.querySelector('button')){
+    const browse=button('Открыть медиатеку');
+    browse.textContent='Открыть медиатеку';
+    browse.onclick=()=>window.SEYVEO_MUSIC_DOCK?.openLibrary();
+    note.innerHTML=glyph('m12 2.4 3.06 6.24 6.9.98-5 4.86 1.18 6.86L12 18.1l-6.14 3.24 1.18-6.86-5-4.86 6.9-.98Z');
+    const text=document.createElement('span');
+    text.textContent='Нажми на звёздочку рядом с песней, чтобы сохранить её здесь.';
+    note.append(text,browse);
+   }
+   return;
+  }
+  const label=row=>{
+   const title=row.querySelector('strong')?.textContent;
+   return title?title+' '+(row.querySelector('small')?.textContent||''):row.querySelector('.sv-music-library-track')?.textContent||'';
+  };
+  for(const entry of rows){
+   let art=entry.querySelector('.sv-collection-art');
+   if(!art){
+    // Connect's remote buttons already select the correct device track.
+    const remote=entry.querySelector('.sv-music-library-track');
+    if(!remote)continue;
+    art=document.createElement('span');art.className='sv-collection-art sv-track-fallback';
+    art.setAttribute('aria-hidden','true');remote.before(art);
+   }
+   let hash=2166136261;
+   for(const c of label(entry))hash=Math.imul(hash^c.charCodeAt(0),16777619);
+   art.dataset.vqPrint=landscapes[(hash>>>0)%landscapes.length];
+  }
+  if(head.querySelector('.vf-search'))return;
+  const toggle=button('Поиск в избранном'),box=document.createElement('div');
+  const input=document.createElement('input'),empty=document.createElement('span');
+  toggle.className='vf-search';toggle.innerHTML=glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6');
+  box.className='vf-filter';box.id='svFavoritesFilter';toggle.setAttribute('aria-controls',box.id);
+  input.type='search';input.autocomplete='off';input.placeholder='Песня или исполнитель';
+  input.setAttribute('aria-label','Песня или исполнитель');input.value=query;
+  empty.setAttribute('role','status');empty.textContent='Ничего не найдено';
+  box.append(input,empty);head.append(toggle);head.after(box);
+  function filter(){
+   const parts=normalize(query).split(/\s+/);
+   let count=0;
+   for(const entry of rows){
+    const key=normalize(label(entry));
+    entry.hidden=!parts.every(part=>key.includes(part));
+    if(!entry.hidden)count++;
+   }
+   empty.hidden=count>0;
+  }
+  function display(open,focus){
+   searching=open;box.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+   toggle.setAttribute('aria-label',open?'Закрыть поиск':'Поиск в избранном');
+   if(!open)input.value=query='';
+   filter();
+   if(focus)(open?input:toggle).focus({preventScroll:true});
+  }
+  toggle.onclick=()=>display(!searching,true);
+  input.addEventListener('input',()=>{query=input.value;list.scrollTop=0;filter()});
+  input.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();display(false,true)}
+  });
+  display(searching,false);
+  // Metadata may arrive after the initial filename was rendered.
+  watchList=new MutationObserver(()=>{if(searching)filter()});
+  watchList.observe(list,{subtree:true,childList:true,characterData:true});
+ }
  function update(){
-  const row=!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-current-row');
+  const favorites=!panel.hidden&&panel.dataset.collectionMode==='favorites';
+  const row=favorites?find('.sv-collection-list'):!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-current-row');
   if(row&&row===current)return;
+  watchList?.disconnect();watchList=null;
+  if(!favorites){searching=false;query=''}
   if(dialog.open)dialog.close();
   current=slider=preview=null;
   const head=row&&find('.sv-collection-head'),back=head&&head.querySelector('.sv-music-panel-close');
+  if(favorites&&row&&back){
+   current=row;panel.dataset.vq='favorites';
+   back.innerHTML=glyph('m15.5 4-8 8 8 8');back.title='Назад';back.setAttribute('aria-label','Назад');
+   mountFavorites(row,head);return;
+  }
   const mix=row&&find('.sv-queue-mix');
   if(!row||!back||!mix){delete panel.dataset.vq;return}
   current=row;panel.dataset.vq='page';
