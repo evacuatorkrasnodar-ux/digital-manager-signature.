@@ -201,6 +201,7 @@ test('compact player uses the extracted original materials, with live controls',
  assert.match(css,/border-image:url\("mini-porcelain-reference-clean\.svg"\) 82 94 100 77 fill/);
  assert.match(css,/\.vin-strip::before\{[\s\S]*?filter:none;/);
  assert.match(css,/background:transparent url\("mini-jade-reference\.webp"\) center\/100% 100% no-repeat/);
+ assert.match(css,/url\("mini-jade-reference\.webp"\)[^}]*box-shadow:inset 0 1px 1\.4px #effff7bc[^}]*0 3px 6px #164c3940!important;/s);
  // The supplied reference contains 48 bars; retain the waveform's actual
  // sampled RMS dynamics and the large player's own 80-bin representation.
  const wave=read('assets/seyveo-home-music.js');

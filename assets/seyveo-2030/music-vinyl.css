@@ -645,7 +645,11 @@
     The play/pause glyph is the existing live SVG, not baked into the image. */
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip > button[data-vkey=toggle]{
   background:transparent url("mini-jade-reference.webp") center/100% 100% no-repeat!important;
-  box-shadow:none!important;
+  /* Retain the photographed jade, but restore its inset lip and cast
+     shadow so the circular control sits above the pearl shell. */
+  box-shadow:inset 0 1px 1.4px #effff7bc,inset 0 -1.35px 1.25px #77ffd2c9,
+   inset 1px 0 1px #b5ffe171,inset -1px 0 1.5px #003d2c75,
+   0 1px 1px #ffffff90,0 3px 6px #164c3940!important;
  }
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip > button[data-vkey=toggle]::before,
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip > button[data-vkey=toggle]::after{
