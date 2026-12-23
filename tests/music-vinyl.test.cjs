@@ -337,7 +337,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261223-white-porcelain-capsule-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-studio-material-restored-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{
@@ -561,13 +561,4 @@ test('green slider beads share the same rendered glass asset; Ocean keeps pearl'
  assert.match(queue,/--vqi-knob:url\("emerald-glass-thumb\.webp"\)/);
  assert.match(queue,/--vq-knob:url\("emerald-glass-thumb\.webp"\)/);
  assert.match(studio,/--qs-slider-knob:url\("emerald-glass-thumb\.webp"\)/);
-});
-
-test('Music picker and Studio use the same sampled neutral porcelain without a rectangular shadow',()=>{
- const picker=read('assets/seyveo-2030/music-queue.css'),studio=read('assets/seyveo-2030/music-studio.css');
- const neutral='linear-gradient(180deg,#fff 0%,#fdfdfd 9%,#fbfbfb 32%,#f9f9f9 56%,#fbfbfb 79%,#fefefe 100%)';
- assert.ok(picker.includes('--picker-capsule:'+neutral));assert.ok(studio.includes('--qs-capsule:'+neutral));
- assert.match(picker,/--picker-capsule-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #dce5df66;/);
- assert.match(studio,/box-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #dce5df66!important/);
- assert.match(picker,/\.sv-queue-picker-tabs:not\(\[data-sv-motion-ready\]\)::before\{\s*content:none!important/);
 });
