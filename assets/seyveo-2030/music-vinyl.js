@@ -87,7 +87,8 @@
    '<small aria-live="polite">'+sphereConcepts.smart.description+'</small></figcaption>'+
   '</figure>';
  const addMenu='<div class="vin-head"><h2>Добавить музыку</h2>'+key('dismiss','Закрыть','add')+'</div>'+
-  row('import','Загрузить с устройства','add')+row('sources','Источники музыки','sources');
+  row('import','Загрузить с устройства','add')+row('sources','Источники музыки','sources')+
+  (location.protocol==='http:'&&['127.0.0.1:8790','localhost:8790'].includes(location.host)?row('catalog-demo','Тестовый каталог SEYVEO','library'):'');
  function showMenu(add){
   sections.setAttribute('aria-label',add?'Добавить в медиатеку':'Разделы музыки');
   sections.innerHTML=add?addMenu:sectionMenu;
@@ -248,6 +249,7 @@
    case 'add':return showMenu(true);
    case 'import':return $('sayviMusicImport').click();
    case 'sources':return $('sayviMusicSourcesToggle').click();
+   case 'catalog-demo':return window.SEYVEO_CATALOG_DEMO?.open?.();
    case 'toggle':
     if(player.state().playing)return player.studioToggle();
     if(previewSelection(player.state())){sleeves().playSelection();return sync()}

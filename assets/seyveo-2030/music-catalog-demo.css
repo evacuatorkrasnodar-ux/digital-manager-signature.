@@ -1,0 +1,20 @@
+/* SEYVEO catalogue — local test panel only, absent on public hosts. */
+.sv-catalog-demo{box-sizing:border-box;width:min(92vw,460px);max-height:min(82dvh,660px);padding:20px;border:1px solid #ffffffcc;border-radius:26px;background:linear-gradient(180deg,#f5faf7,#e3f1ec);color:#103732;box-shadow:0 12px 40px #063c3033;overflow:auto;overscroll-behavior:contain}
+.sv-catalog-demo::backdrop{background:#0b312b38;backdrop-filter:blur(4px)}
+.sv-catalog-demo-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.sv-catalog-demo-head h2{margin:0;font:650 clamp(20px,5vw,25px)/1.2 system-ui;letter-spacing:-.03em;text-shadow:0 -.5px #fff,0 .6px .6px #143b323c}
+.sv-catalog-demo-head button{width:44px;height:44px;border:0;background:none;color:#075e49;font:400 27px/1 system-ui}
+.sv-catalog-demo p{font:400 14px/1.45 system-ui;color:#4e6d65;margin:10px 0}
+.sv-catalog-demo form{display:grid;gap:8px}
+.sv-catalog-demo input{height:45px;padding:0 12px;box-sizing:border-box;width:100%;border:1px solid #bed8ce;border-radius:20px;background:#ffffffb0;color:#12382d;font:inherit}
+.sv-catalog-demo-action,.sv-catalog-demo-back{border:0;border-radius:25px;padding:12px 18px;font:600 15px/1.2 system-ui;cursor:pointer}
+.sv-catalog-demo-action{background:linear-gradient(165deg,#38b994,#087a61 34%,#00513d 82%,#06886b);color:white;box-shadow:inset 0 1px 1px #e1fff4ad,0 2px 6px #003d3228}
+.sv-catalog-demo-back{color:#075e49;background:transparent;width:100%}
+.sv-catalog-demo-notice.is-error{color:#a63a2b}
+.sv-catalog-demo-list{display:grid;gap:0;margin:8px 0}
+.sv-catalog-demo-row{display:grid;gap:2px;text-align:left;background:none;border:0;border-bottom:1px solid #b9d1c9;color:#12382d;padding:11px 1px}
+.sv-catalog-demo-row strong{font:600 16px/1.2 system-ui}.sv-catalog-demo-row small{color:#55716a}
+html[data-theme=dark] .sv-catalog-demo{background:#173932;color:#edf9f4;border-color:#a6d4c345}
+html[data-theme=dark] .sv-catalog-demo p,html[data-theme=dark] .sv-catalog-demo-row small{color:#a6cfc3}
+html[data-theme=dark] .sv-catalog-demo-row,html[data-theme=dark] .sv-catalog-demo-back,html[data-theme=dark] .sv-catalog-demo-head button{color:#e1fff2;border-color:#73b4a036}
+html[data-theme=dark] .sv-catalog-demo input{background:#10322b;color:#effbf5;border-color:#93caba55}

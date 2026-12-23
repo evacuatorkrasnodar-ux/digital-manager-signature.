@@ -142,7 +142,10 @@ function mapHomeHeaders(){
  const garageCatalog='https://cdn.mint.gg/owned-artifacts/';
  // Explicit public medical lookups: allow only the two official API paths on Home.
  const medicalCatalog='https://api.fda.gov/drug/label.json https://wsearch.nlm.nih.gov/ws/query';
- const extra={'script-src':sdk+' '+youtubeSDK+" 'unsafe-eval'",'connect-src':'blob: '+data+' '+walletRates+' '+musicCatalog+' '+radioCatalog+' '+knowledgeCatalog+' '+garageCatalog+' '+medicalCatalog,
+ // Closed catalogue pilot: only the fixed loopback listener API. Do not
+ // open arbitrary localhost ports, other paths, media or script origins.
+ const localCatalogPilot='http://127.0.0.1:8791/api/listener/ http://localhost:8791/api/listener/';
+ const extra={'script-src':sdk+' '+youtubeSDK+" 'unsafe-eval'",'connect-src':'blob: '+data+' '+walletRates+' '+musicCatalog+' '+radioCatalog+' '+knowledgeCatalog+' '+garageCatalog+' '+medicalCatalog+' '+localCatalogPilot,
   'style-src':sdk,'img-src':data+' '+musicArtwork+' https://www.radio107.ru/images/logo.png','worker-src':'data: '+sdk,'media-src':'https:'};
  const policy=HEADERS['content-security-policy'].split(';').map(part=>{
   const directive=part.trim().split(/\s+/)[0];

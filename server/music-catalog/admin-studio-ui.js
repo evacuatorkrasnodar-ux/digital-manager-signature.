@@ -61,6 +61,11 @@
    });card.append(line('Документ прикреплён · '+(r.evidenceBytes||0)+' байт'),evidence);
   }
   if(r.status==='submitted'){
+   if(data.sampleId===r.id){
+    const sample=button('Проверить и опубликовать тестовый образец');
+    sample.addEventListener('click',()=>run(()=>api('/api/admin/publish-sample','POST',{}),'Синтетический трек опубликован в локальном тестовом каталоге'));
+    card.append(line('Синтетическая запись SEYVEO, без реальных договоров. Разрешена только для теста AM.'),sample);
+   }
    const actions=el('div','','review-actions'),changes=el('form'),notes=el('textarea');notes.required=true;notes.maxLength=1000;notes.placeholder='Что нужно исправить?';changes.append(field('Комментарий артисту',notes),button('Вернуть на доработку',false,'submit'));
    changes.addEventListener('submit',e=>{e.preventDefault();run(()=>api(base+'/changes','POST',{notes:notes.value}),'Релиз возвращён на доработку')});actions.append(changes);
    const form=el('form'),master=input('text','master','test-master-agreement'),composition=input('text','composition','test-composition-agreement');master.required=composition.required=true;

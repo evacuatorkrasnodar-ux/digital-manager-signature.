@@ -164,6 +164,20 @@ export class ArtistStudio{
   if(sha(bytes)!==r.evidence.sha256)err('CONFLICT','Quarantined file failed integrity check');
   return bytes;
  }
+ // Closed demo media path: the catalogue authorizes this account and
+ // session before resolving the private uploaded audio by verified hash.
+ // This returns a buffer only to the loopback test gateway, not to the app
+ // as a filesystem path. A production stream must use a revocable media
+ // transport, not a fully fetched test file.
+ readDemoAudio(principal,sessionId){
+  const auth=this.#catalog.authorizeDelivery(principal,sessionId);
+  if(auth.asset.provider!=='artist-upload')err('DENIED','Not a test upload');
+  const track=this.#state.releases.filter(r=>r.status==='catalogued').flatMap(r=>r.tracks).find(t=>t.audio?.ref===auth.asset.ref);
+  if(!track)err('NOT_FOUND','Private audio missing');
+  const bytes=readFileSync(join(this.#vault,track.audio.name));
+  if(bytes.length!==track.audio.bytes||sha(bytes)!==track.audio.sha256)err('CONFLICT','Audio integrity check failed');
+  return bytes;
+ }
  // Private reviewer metadata only (no public link, no PDF rendering).
  reviewQueue(reviewer){
   requireRole(reviewer,'reviewer');

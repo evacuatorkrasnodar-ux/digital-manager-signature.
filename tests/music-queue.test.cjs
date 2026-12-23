@@ -64,7 +64,7 @@ function fixture(){
   collection:panel,queuePanel:panel,collectionMode:'tracks',queueOpen:true,queuePicking:false,
   localTracks:[],tracks,index:0,shuffleButton:source('shuffle'),repeatButton:source('repeat'),
   trackThumbnails:new Map([[tracks[1],'real.jpg']]),collectionCoverPalettes:[['#fff','#000']],
-  remoteDevice:()=>null,favoriteId:f=>f.title,infoFor:f=>f,queueOrder:()=>env.tracks,
+  remoteDevice:()=>null,isCatalogPreview:()=>false,favoriteId:f=>f.title,infoFor:f=>f,queueOrder:()=>env.tracks,
   favoriteButton:null,autoMix:true,autoplayNext:false,isFavorite:()=>false,isRadio:()=>false,
   $:()=>null,queuePicked:new Set(),favorites:new Set(),mixCancel:noop,persistModes:noop,syncResume:noop,
   syncModes:noop,renderChapters:noop,syncQueueToggle:noop,requestAnimationFrame:noop,bindQueueContext:noop,
