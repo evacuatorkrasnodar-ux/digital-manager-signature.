@@ -25,11 +25,20 @@ test('demo connector uses explicit loopback allowlist, native preview, measured 
  assert.match(source,/advance<=elapsed\*rate\+140/);
  assert.match(source,/audio\.addEventListener\('ended',\(\)=>\{if\(active\)void finish\(true\)\}\)/);
  assert.doesNotMatch(source,/localStorage|indexedDB|studioImport/);
- assert.match(index,/music-catalog-demo\.js\?v=20261223-catalog-pilot-v1/);
+ assert.match(index,/music-catalog-demo\.js\?v=20261223-catalog-port-v2/);
 });
 
 test('local app CSP permits only the fixed listener API path, not arbitrary loopback requests',()=>{
  const source=read('server/real-app-local.mjs');
- assert.match(source,/const localCatalogPilot='http:\/\/127\.0\.0\.1:8791\/api\/listener\/ http:\/\/localhost:8791\/api\/listener\/'/);
+ assert.match(source,/const localCatalogPilot='http:\/\/127\.0\.0\.1:8792\/api\/listener\/ http:\/\/localhost:8792\/api\/listener\/'/);
  assert.match(source,/medicalCatalog\+' '\+localCatalogPilot/);
+});
+
+test('catalog pilot never occupies the authenticated mobile gateway port',()=>{
+ const demo=read('server/music-catalog/artist-demo.mjs'),gateway=read('server/iphone-private-gateway.mjs'),connector=read('assets/seyveo-2030/music-catalog-demo.js');
+ assert.match(gateway,/SEYVEO_IPHONE_GATEWAY_PORT\|\|8791/);
+ assert.match(demo,/startArtistDemo\(\{port:8792,sample:/);
+ assert.match(connector,/u\.port!=='8792'/);
+ assert.match(read('server/real-app-local.mjs'),/const HOST='127\.0\.0\.1',PORT=8790/);
+ assert.match(read('server/real-app-local.mjs'),/if\(!localOrigin\(req\)\)return false/);
 });

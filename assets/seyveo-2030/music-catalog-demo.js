@@ -12,7 +12,7 @@
  function show(text,error=false){if(notice){notice.textContent=text;notice.classList.toggle('is-error',error)}if(error)music()?.deviceMessage?.(text)}
  function endpoint(originValue){
   const u=new URL(String(originValue||'').trim());
-  if(u.protocol!=='http:'||!['127.0.0.1','localhost'].includes(u.hostname)||u.port!=='8791'||u.username||u.password||u.pathname!=='/'||u.hash||u.search)throw Error('Введите адрес http://127.0.0.1:8791 из терминала.');
+  if(u.protocol!=='http:'||!['127.0.0.1','localhost'].includes(u.hostname)||u.port!=='8792'||u.username||u.password||u.pathname!=='/'||u.hash||u.search)throw Error('Введите адрес http://127.0.0.1:8792 из терминала.');
   return u.origin;
  }
  async function request(path,method='GET',body=null,session=null){
@@ -30,7 +30,7 @@
    const head=el('div','','sv-catalog-demo-head'),title=el('h2','Тестовый каталог'),close=el('button','×');close.type='button';close.setAttribute('aria-label','Закрыть');close.onclick=()=>dialog.close();head.append(title,close);
    const desc=el('p','Закрытый тест. Используйте адрес и код слушателя из терминала. Только тестовые записи, без подписки и сохранения в медиатеку.');
    const form=el('form'),host=el('input'),key=el('input'),connect=el('button','Открыть каталог','sv-catalog-demo-action');
-   host.type='url';host.placeholder='http://127.0.0.1:8791';host.required=true;host.setAttribute('aria-label','Адрес тестового сервера');
+   host.type='url';host.placeholder='http://127.0.0.1:8792';host.required=true;host.setAttribute('aria-label','Адрес тестового сервера');
    key.type='password';key.placeholder='Код слушателя';key.required=true;key.autocomplete='off';key.setAttribute('aria-label','Код слушателя');connect.type='submit';form.append(host,key,connect);
    const stop=el('button','Завершить тест и вернуться к моей музыке','sv-catalog-demo-back');stop.type='button';stop.onclick=()=>finish(true);
    notice=el('p','','sv-catalog-demo-notice');notice.setAttribute('role','status');list=el('div','','sv-catalog-demo-list');dialog.append(head,desc,form,notice,list,stop);document.body.append(dialog);

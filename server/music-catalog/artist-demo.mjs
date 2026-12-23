@@ -131,5 +131,5 @@ export async function startArtistDemo({port=0,quiet=false,sample=false}={}){
  return {origin,token,adminToken,listenerToken,stop};
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
- const app=await startArtistDemo({port:8791,sample:process.argv.includes('--pilot')});process.on('SIGINT',async()=>{await app.stop();process.exit(0)});process.on('SIGTERM',async()=>{await app.stop();process.exit(0)});
+ const app=await startArtistDemo({port:8792,sample:process.argv.includes('--pilot')});process.on('SIGINT',async()=>{await app.stop();process.exit(0)});process.on('SIGTERM',async()=>{await app.stop();process.exit(0)});
 }
