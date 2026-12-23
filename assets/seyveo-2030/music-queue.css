@@ -1357,3 +1357,22 @@
 @layer svMusicVinyl {
  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-field{display:none!important}
 }
+
+/* A single compact text action beside the native picker list; same in both destinations. */
+@layer svMusicVinyl {
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-picker-select-tools{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex:0 0 32px!important;min-height:32px!important;margin:-3px 0 -3px!important;padding:0!important;
+  background:transparent!important;box-shadow:none!important;border:0!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-picker-select-tools[hidden]{display:none!important}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-picker-select-all{
+  appearance:none!important;display:grid!important;place-items:center!important;min-height:40px!important;
+  width:auto!important;padding:0 2px 0 12px!important;margin:0!important;white-space:nowrap!important;
+  color:var(--picker-icon,#075e49)!important;background:none!important;box-shadow:none!important;border:0!important;
+  font:570 clamp(13px,3.8vw,16px)/1.2 var(--font30,system-ui)!important;cursor:pointer!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-picker-select-all:focus-visible{
+  outline:2px solid currentColor!important;outline-offset:-2px!important;border-radius:6px!important;
+ }
+}
