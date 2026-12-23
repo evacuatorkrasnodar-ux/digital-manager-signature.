@@ -186,7 +186,7 @@ test('Signature title replaces idle status only in music; night Weather supplies
  assert.match(css,/\.s30-player-signature\{display:none!important\}/);
  for(const token of ['#fffefa','#f1ece4','#c3bdb3','rgba(255,249,238,.56)','rgba(10,18,17,.57)','url("#sv-dock-glass-ink") currentColor','url("#sv-ocean-active-jade") #8ef0cd'])assert.ok(frost.includes(token));
  assert.match(frost,/\[data-s30-scene="night"\],\[data-s30-scene="song"\]:is\(\[data-s30-ocean\],\[data-s30-player-theme="dark"\]\)/);
- assert.match(page,/interface\.js\?v=20261223-player-gallery-v1/);
+ assert.match(page,/interface\.js\?v=20261223-player-vinyl-v1/);
  assert.match(page,/seyveo-mint-frost\.css\?v=20261222-signature-v1/);
 });
 test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
@@ -324,4 +324,12 @@ test('ordinary player shows the actual gallery sleeve, native album art wins, no
  approvedCover.hidden=false;approvedCover.style.backgroundImage='url("album.jpg")';env.syncSongCover();assert.equal(songCover.style.backgroundImage,'url("album.jpg")');assert.equal(songCover.dataset.svGallery,undefined);
  approvedCover.hidden=true;env.syncSongCover();assert.equal(songCover.style.backgroundImage,'');assert.equal(songCover.dataset.svGallery,'butterfly');
  assert.match(read('assets/seyveo-2030/interface.css'),/\.s30-song-cover\[data-sv-gallery\]\{\s*background-image:var\(--sv-gallery-image\)!important/);
+});
+
+test('only the current ordinary player sleeve reveals its vinyl while playing',()=>{
+ const css=read('assets/seyveo-2030/interface.css');
+ assert.match(city,/class="s30-song-record" aria-hidden="true"/);
+ assert.match(city,/art\.toggleAttribute\('data-song-playing',!!playing&&music\?\.source!=='radio'\)/);
+ assert.match(css,/\.s30-song-record::before\{[^}]*vinyl-reference\.webp[^}]*animation:s30-sleeve-turn 4\.8s linear infinite paused/s);
+ assert.match(css,/\[data-song-playing\] \.s30-song-record::before\{animation-play-state:running\}/);
 });

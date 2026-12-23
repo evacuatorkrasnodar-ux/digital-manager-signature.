@@ -238,7 +238,7 @@
   return !!lastWrittenRelief&&lastWrittenRelief.key===key&&
    Math.abs(lastWrittenRelief.at-at)<reliefHandoffMs;
  }
- const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-cover"></span>');
+ const art=make(cluster,'span','s30-art','<i class="s30-day"></i><i class="s30-night"></i><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-record" aria-hidden="true"></span><span class="s30-song-cover"></span>');
  art.setAttribute('aria-hidden','true');
  // Match the porcelain rim of the 1122 by 1402 artwork. The original
  // orb and range input remain the only interactive surfaces here.
@@ -693,6 +693,7 @@
   const speaking=playingVoice||state==='speaking';
   const music=window.SEYVEO_MUSIC?.state?.();
   const playing=music?.playing||!!(audio?.currentSrc&&!audio.paused&&!audio.ended&&!audio.error);
+  art.toggleAttribute('data-song-playing',!!playing&&music?.source!=='radio');
   const phase=speaking?'speaking':state==='listening'?'listening':state==='thinking'?'thinking':'';
   if(weatherOpen&&(!active||song))endWeather();
   const speechStarted=phase==='speaking'&&root.dataset.s30Voice!=='speaking';

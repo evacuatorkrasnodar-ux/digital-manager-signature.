@@ -1880,3 +1880,39 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   --vq-page:#eaf5f2;background-image:none!important;
  }
 }
+
+/* Record and square sleeve are one composition. The original photographed
+   groove material is shared with the music collection; only the live track spins. */
+@layer city2030 {
+ .s30-song-record{display:none!important}
+ html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover] .s30-song-record{
+  position:absolute;display:block!important;left:50%;top:50%;height:90%;aspect-ratio:1;
+  border-radius:50%;z-index:0;pointer-events:none;opacity:0;transform:translate(-50%,-50%);
+  transition:transform .68s cubic-bezier(.22,.7,.25,1),left .68s cubic-bezier(.22,.7,.25,1),opacity .38s ease;
+  box-shadow:2px 4px 7px #0005,inset -1px 0 1px #b4b1a966,inset 0 0 0 1px #0a090c;
+  background:#131315;overflow:hidden;
+ }
+ html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover] .s30-song-record::before{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:var(--sv-record-surface,url("vinyl-reference.webp") center/100% 100% no-repeat);
+  animation:s30-sleeve-turn 4.8s linear infinite paused;
+ }
+ html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover] .s30-song-cover{
+  z-index:1;transition:left .68s cubic-bezier(.22,.7,.25,1);
+ }
+ html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover][data-song-playing] .s30-song-cover{left:47%}
+ html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover][data-song-playing] .s30-song-record{
+  left:47%;opacity:1;transform:translate(-28%,-50%);
+ }
+ html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover][data-song-playing] .s30-song-record::before{animation-play-state:running}
+ @keyframes s30-sleeve-turn{to{transform:rotate(1turn)}}
+ @media(orientation:portrait) and (min-height:700px){
+  html.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) #homePage #stage #orbCluster .s30-art{
+   top:calc(min(calc(var(--room30)*.41),calc(100% - var(--light-player-art)*.44 - 12px)) - clamp(18px,calc(var(--room30)*.034),30px))!important;
+  }
+ }
+ @media(prefers-reduced-motion:reduce){
+  html.s30-home #orbCluster .s30-art :is(.s30-song-cover,.s30-song-record){transition:none!important}
+  html.s30-home #orbCluster .s30-art .s30-song-record::before{animation:none!important}
+ }
+}
