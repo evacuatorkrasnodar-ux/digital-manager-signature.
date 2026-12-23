@@ -1151,12 +1151,12 @@
    the same square Signature artwork as the library. Queue data is native. */
 @layer svMusicVinyl {
  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open){
-  --picker-jade:linear-gradient(165deg,#38b99a 0%,#087e61 35%,#00513d 76%,#078970 100%);
-  --picker-jade-shadow:inset 0 1px 1px #baffdfb8,inset 0 -1px 1px #00513d88,0 2px 5px #003d2e26;
-  --picker-water:linear-gradient(165deg,#fffdfaeb 0%,#f0f8f4da 52%,#e0efe8da 100%);
-  --picker-water-line:#cfdfd8;
-  --picker-water-shadow:inset 0 1px 1px #ffffffed,inset 0 -1px 1px #a1c6b744,0 3px 8px #06362410;
-  --picker-wash:#f5faf7b3;--picker-muted:#506a65;--picker-ink:#103732;--picker-icon:#075e49;
+  --picker-jade:linear-gradient(180deg,#159e78 0%,#087e61 23%,#00513d 72%,#0b9970 100%);
+  --picker-jade-shadow:inset 0 1px 1px #b8ffdfaa,inset 0 -1px 1px #61e9b4a0,0 2px 6px #002d202d;
+  --picker-water:linear-gradient(180deg,#fcfffeeF 0%,#f7faf9 28%,#ebf2ef 67%,#f5faf8 100%);
+  --picker-water-line:#e0e9e5;
+  --picker-water-shadow:inset 0 1px 2px #ffffffef,inset 0 -2px 3px #ffffffc4,0 5px 11px #1c55452b;
+  --picker-wash:#f0ede9;--picker-capsule:linear-gradient(180deg,#f5f1ed,#eeebe7 67%,#f8f5f1);--picker-divider:#c7c4c0;--picker-capsule-shadow:inset 0 1px 1px #ffffffd6,inset 0 -1px 1px #ffffff93,0 6px 12px #503a2626;--picker-muted:#506a65;--picker-ink:#103732;--picker-icon:#075e49;
   --picker-ring:linear-gradient(155deg,#f9fffc,#d7eae3 58%,#edf6f1);
   --picker-ring-line:#83b0a2;--picker-rule:#0b5b4520;
  }
@@ -1164,7 +1164,7 @@
   --picker-water:linear-gradient(165deg,#23605b88,#123d3b88 50%,#0b292bb0);
   --picker-water-line:#70b7a740;
   --picker-water-shadow:inset 0 1px 1px #d5fff02b,inset 0 -1px 1px #001c2044,0 3px 8px #00191f30;
-  --picker-wash:#163e3d99;--picker-muted:#b1d0c9;--picker-ink:#f2fbf8;--picker-icon:#a2e3cc;
+  --picker-wash:#17323a;--picker-capsule:linear-gradient(180deg,#214049,#17323a);--picker-divider:#527078;--picker-capsule-shadow:inset 0 1px 1px #ffffff20,0 5px 12px #0004;--picker-muted:#b1d0c9;--picker-ink:#f2fbf8;--picker-icon:#a2e3cc;
   --picker-ring:linear-gradient(155deg,#28534d,#103531 58%,#21564b);
   --picker-ring-line:#72c6aa75;--picker-rule:#c9f2e219;
  }
@@ -1197,8 +1197,8 @@
   position:relative!important;isolation:isolate!important;box-sizing:border-box!important;display:grid!important;
   grid-template-columns:.86fr 1.27fr .99fr 1.17fr!important;gap:2px!important;
   flex:0 0 43px!important;min-height:43px!important;padding:3px!important;
-  border:1px solid var(--picker-water-line)!important;border-radius:999px!important;
-  background:var(--picker-wash)!important;box-shadow:inset 0 1px 0 #ffffff60,0 1px 4px #033c3010!important;
+  border:1px solid transparent!important;border-radius:999px!important;
+  background:var(--picker-capsule)!important;background-image:var(--picker-capsule)!important;box-shadow:var(--picker-capsule-shadow)!important;
   --sv-segment-selected:#087e61;--sv-segment-selected-shadow:var(--picker-jade-shadow);
   --sv-volume-card-face:var(--picker-wash);--sv-volume-card-rim:var(--picker-water-line);
   --sv-white-pearl-floating-dock:var(--picker-wash);
@@ -1207,10 +1207,16 @@
   position:relative!important;z-index:1!important;box-sizing:border-box!important;
   min-height:35px!important;height:100%!important;width:100%!important;
   min-width:0!important;padding:0 1px!important;border-radius:999px!important;
-  color:var(--picker-muted)!important;opacity:1!important;
-  font:530 clamp(10px,3.1vw,14px)/1.1 var(--font30,system-ui)!important;
+  color:var(--picker-ink)!important;opacity:1!important;
+  font:440 clamp(10px,3.1vw,14px)/1.1 var(--font30,system-ui)!important;
  }
- :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs>button[aria-pressed=true]{color:#fff!important;font-weight:600!important}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs>button[aria-pressed=true]{color:#fff!important;font-weight:530!important}
+ /* Hairline only between two inactive choices, exactly like Studio. */
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs>button[aria-pressed=false]+button[aria-pressed=false]::before{
+  content:""!important;display:block!important;position:absolute!important;inset:24% auto auto 0!important;
+  width:1px!important;height:52%!important;background:var(--picker-divider)!important;
+  border:0!important;box-shadow:none!important;pointer-events:none!important;
+ }
  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs:not([data-sv-motion-ready])>button[aria-pressed=true]{
   background:var(--picker-jade)!important;box-shadow:var(--picker-jade-shadow)!important;
  }
