@@ -282,6 +282,9 @@
   if(inline){
    // In the full player the native transport and seek stay visible below
    // the queue. Do not mount a second Play button, seek bar or big record.
+   // Reuse the native close action as the standard back arrow, not the old sheet handle.
+   back.classList.remove('sv-queue-grabber');back.innerHTML=glyph('m15.5 4-8 8 8');
+   back.title='Назад к плееру';back.setAttribute('aria-label','Назад к плееру');
    row.querySelector('.vq-transport')?.remove();row.querySelector('.vq-record')?.remove();
    find('.vq-seek')?.remove();head.querySelector('.vq-more')?.remove();
    mix.querySelector('i')?.remove();

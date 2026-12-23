@@ -211,7 +211,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-inline-queue-v1/);
+ assert.match(index,/music-queue\.js\?v=20261223-inline-queue-v2/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -325,6 +325,7 @@ test('picker hides old header and scrolls the results in its own full viewport',
 test('opening queue from the player uses the native single transport and compact list',()=>{
  const f=fixture();f.env.page.dataset.musicView='player';f.env.page.classList.add('sv-queue-inline');f.draw();f.refresh();
  assert.equal(f.panel.dataset.vqi,'inline');assert.equal(f.panel.dataset.vq,undefined);
+ assert.equal(f.find('.sv-music-panel-close').getAttribute('aria-label'),'Назад к плееру');
  assert.ok(f.find('.sv-queue-current-row'));assert.equal(f.find('.vq-transport'),null);assert.equal(f.find('.vq-seek'),null);
  assert.equal(f.find('.vq-record'),null);assert.ok(f.find('.sv-queue-mix'));assert.ok(f.find('.sv-queue-track-more'));
  f.env.page.dataset.musicView='home';f.env.page.classList.remove('sv-queue-inline');f.draw();f.refresh();
@@ -337,4 +338,11 @@ test('inline queue uses original native seek waveform and clear compact list',()
  assert.match(css,/#sayviMusicCollection\[data-vqi=inline\]>.sv-collection-list\{[^}]*flex:1 1 0!important/s);
  assert.match(css,/#sayviMusicCollection\[data-vqi=inline\] .sv-queue-track-more\{/);
  assert.match(css,/#sayviMusicSeek\[data-vqi-wave\]::-webkit-slider-runnable-track\{[^}]*--vqi-wave-image/s);
+});
+
+test('inline queue replaces the old sheet header and owns its visible palette',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css');
+ assert.match(css,/\.sv-music-head,\.sv-now-ambient,\.sv-now-backdrop,#svMusicRadioToggle,\.sv-radio-air-status\)\{display:none!important\}/);
+ assert.match(css,/\.sv-collection-head>h2\{[^}]*clip-path:none!important/s);
+ assert.match(css,/\.sv-queue-inline:has\(>#sayviMusicCollection\[data-vqi=inline\]:not\(\[hidden\]\)\)\{[^}]*position:fixed!important/s);
 });
