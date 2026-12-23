@@ -246,18 +246,16 @@ test('karaoke reuses the native seek and cached Ocean waveform, then restores th
  assert.match(css,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
  assert.match(page,/music-karaoke\.js\?v=20261222-karaoke-title-v1/);
 });
-test('karaoke has one native top menu and preserves queue and output actions',()=>{
+test('karaoke moves the existing direct text settings button and hides only its shared player menu',()=>{
  const js=read('assets/seyveo-2030/music-karaoke.js');
  const css=read('assets/seyveo-2030/music-karaoke.css');
- assert.match(js,/header\?\.append\(title,more\)/);
- assert.match(js,/track\?\.append\(more\)/);
- assert.match(js,/page.dataset.sharedPlayerDetail==='lyrics'\)page.dataset.sharedPlayerDetail='queue'/);
- assert.match(js,/SEYVEO_MUSIC\?\.openQueue\?\.\(\)/);
- assert.match(js,/SEYVEO_AUDIO_OUTPUT\?\.open\?\.\(\{opener:more/);
- assert.match(js,/Настройки текста[^\n]*lyricTools\?\.click/);
+ assert.match(js,/if\(lyricTools\)header\?\.append\(lyricTools\)/);
+ assert.match(js,/lyricToolsHome\?\.append\(lyricTools\)/);
+ assert.match(js,/get\('svNowMenuClose'\)\?\.click\(\)/);
+ assert.doesNotMatch(js,/svKaraokeMenuRows|menuAction\(/);
  assert.match(css,/> \.sv-now-tools\{\s*display:none!important/);
- assert.match(css,/#svNowMenu > :is\([^}]*#svSharedAudioOutput[^}]*#svAmbientOpen[^}]*\)\{\s*display:none!important/);
- assert.match(css,/body dialog#svSharedAudioOutput \{\s*background:#103735!important/);
+ assert.match(css,/:is\(#svNowMore,#svNowMenu\)\{\s*display:none!important/);
+ assert.match(css,/> \.sv-music-head > #svInlineKaraokeTools\{\s*display:grid!important/);
 });
 
 test('karaoke has a single title and draft quality remains in text settings',()=>{

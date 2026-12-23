@@ -113,18 +113,6 @@
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowVolume#svNowVolume::after{
   width:15px!important;height:15px!important;border:0!important;border-radius:50%!important;background:var(--karaoke-thumb)!important;box-shadow:0 1px 4px #001512b0!important;
  }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu:not([hidden]){
-  background:#103735!important;color:var(--karaoke-ink)!important;border-color:#cbe9df29!important;box-shadow:0 12px 30px #001e20aa!important;
- }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu :is(.sv-now-menu-row,.sv-now-wake-row,.sv-now-wake-row button,#svAmbientOpen,.sv-track-popover-embedded button.sv-track-popover-action){
-  color:var(--karaoke-ink)!important;-webkit-text-fill-color:currentColor!important;
- }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu :is(small,.sv-track-popover-section,#svNowAdaptiveSoundState,#svNowSoundLabState){
-  color:var(--karaoke-muted)!important;-webkit-text-fill-color:currentColor!important;
- }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu :is(#sayviMusicStopAndHide,.sv-now-library-delete,button.is-danger){
-  color:#ffb5af!important;-webkit-text-fill-color:currentColor!important;
- }
 }
 
 /* Navigation and playback geometry follow the Ocean player. */
@@ -200,7 +188,7 @@
  }
 }
 
-/* A quiet reading screen: one menu, one navigation arrow, one transport. */
+/* A quiet reading screen: one direct text-settings control, one back arrow and one transport. */
 @layer svSurfaces {
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active > .sv-music-head{
   flex:0 0 44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;width:var(--sv-music-art-size)!important;max-width:420px!important;position:relative!important;
@@ -211,14 +199,11 @@
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active > .sv-music-head > #svKaraokeHeaderTitle{
   position:absolute;inset:0 44px;display:grid;place-items:center;pointer-events:none;color:var(--karaoke-muted);font-size:12px;font-weight:650;letter-spacing:.13em;white-space:nowrap;
  }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active > .sv-music-head > #svNowMore{
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active > .sv-music-head > #svInlineKaraokeTools{
   display:grid!important;place-items:center!important;position:absolute!important;right:0!important;left:auto!important;top:0!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;margin:0!important;color:var(--karaoke-ink)!important;background:none!important;border:0!important;box-shadow:none!important;transform:none!important;
  }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active > .sv-music-head > #svNowMore svg{
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active > .sv-music-head > #svInlineKaraokeTools svg{
   width:22px!important;height:22px!important;
- }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svInlineKaraokeTools{
-  display:none!important;
  }
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svInlineKaraoke > .sv-inline-karaoke-head{
   padding:0 5px!important;min-height:36px!important;flex-basis:36px!important;
@@ -241,21 +226,13 @@
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active > .sv-music-controls:not([hidden]){
   margin:6px auto 0!important;
  }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active > #svNowMenu:not([hidden]){
-  position:absolute!important;top:54px!important;bottom:auto!important;right:max(12px,calc((100% - 420px)/2))!important;left:auto!important;transform:none!important;width:min(254px,calc(100% - 24px))!important;max-height:calc(100% - 66px)!important;z-index:11000!important;opacity:1!important;transition:none!important;
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active :is(#svNowMore,#svNowMenu){
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
  }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svKaraokeMenuRows{
-  display:flex;flex-direction:column;flex:0 0 auto;border-bottom:1px solid #cae8dc29;margin:0 0 4px;
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active > .sv-music-head > #svInlineKaraokeTools>svg{
+  filter:drop-shadow(0 -.5px .25px #fffffa70) drop-shadow(0 1px .7px #001815bf)!important;
  }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svKaraokeMenuRows .sv-now-menu-row{
-  font-size:14px!important;min-height:44px!important;
- }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu > :is(#svNowSongActions,#sayviMusicImport,#sayviMusicFavoritesToggle,#sayviMusicSourcesToggle,#svSharedAudioOutput,#svPowerSaverMusic,#svAmbientOpen,#sayviMusicStopAndHide,.sv-now-library-delete,[data-music-view-action=library]){
-  display:none!important;
- }
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu .sv-track-popover-quick button:is([aria-label="Добавить в избранное"],[aria-label="Убрать из избранного"]){
-  display:none!important;
- }
+
 }
 @layer svSurfaces {
  html:root.sv-music-player-open:has(#sayviMusicPage.sv-karaoke-active) body dialog#svSharedAudioOutput {
@@ -268,7 +245,6 @@
 
 @layer svSurfaces {
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svInlineKaraokeSettings:not([hidden]) {background:#103735!important;opacity:1!important;transition:none!important;}
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svSmartShare:not([hidden]) {display:none!important;}
  html:root.sv-music-player-open:has(#sayviMusicPage.sv-karaoke-active) body dialog#svSharedAudioOutput .sv-route-row {border-color:#cbe9df29!important}
 }
 
@@ -276,11 +252,4 @@
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svInlineKaraoke > .sv-inline-karaoke-head {display:none!important;}
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svKaraokeTextQuality:not([hidden]) {color:var(--karaoke-muted)!important;font-size:12px;line-height:1.4;margin:0 12px 8px;padding:0 0 8px;border-bottom:1px solid #cae8dc29;}
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svKaraokeTextQuality[hidden] {display:none!important;}
-}
-
-/* Sharing remains available in the main player, not in karaoke. */
-@layer svSurfaces {
- html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player].sv-karaoke-active #svNowMenu #svSmartShare {
-  display:none!important;
- }
 }
