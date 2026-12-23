@@ -301,7 +301,7 @@
  const agendaDockActions=[
   ['personal','Мои дела',null,'<path d="m2.8 6.9 1.8 1.8 3-3.1M2.8 13l1.8 1.8 3-3.1M2.8 19.1l1.8 1.8 3-3.1M10.6 7.3h10.1m-10.1 6H21m-10.4 6H21"/>'],
   ['cards','Входящие карточки','#svAgendaCards','<rect x="3" y="6" width="15" height="15" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12M6 10h9M6 14h6"/>'],
-  ['calendars','Календарь',null,'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h.01m4 0h.01m4 0h.01m-8 3h.01m4 0h.01m4 0h.01"/>'],
+  ['calendars','Календарь',null,window.SEYVEO_APP_ICONS?.calendarDockGlyph?.()||'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/><text x="12" y="18" data-app-calendar-day="" fill="currentColor" stroke="none" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5" font-weight="650" font-variant-numeric="tabular-nums">'+new Date().getDate()+'</text>'],
   ['sayvi','Говорить с Сэйви',null,''],
   ['music','Открыть музыкальный плеер','.s30-shared-player-note','<path d="M8.2 17.5V6L20 3v12"/><ellipse cx="5.6" cy="17.8" rx="2.7" ry="2.5"/><ellipse cx="17.4" cy="15.3" rx="2.7" ry="2.5"/>'],
   ['search','Умный поиск SEYVEO','#svAgendaSearch','<circle cx="10.6" cy="10.6" r="7.7"/><path d="m16.5 16.5 5 5"/>']

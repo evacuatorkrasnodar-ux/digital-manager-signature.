@@ -30,3 +30,24 @@ test('home date shows the day inside the calendar and the month alone beside it'
  env.renderAgenda(new Date(2026,11,23,12));assert.equal(day.textContent,'23');assert.equal(strong.textContent,'декабря');assert.equal(span.textContent,'среда');assert.match(line['aria-label'],/23 декабря/);
  env.renderAgenda(new Date(2027,0,1,12));assert.equal(day.textContent,'1');assert.equal(strong.textContent,'января');
 });
+
+test('all calendar navigation glyphs show today, including the personal-tasks dock',()=>{
+ const js=read('assets/seyveo-app-icons.js'),shell=read('assets/seyveo-work-shell.js'),index=read('index.html');
+ let at=new Date(2026,11,23,23,59,59).getTime(),tick,ready;
+ class LocalDate extends Date{constructor(...a){super(...(a.length?a:[at]))}}
+ const nodes=[];
+ const document={querySelectorAll:s=>s==='[data-app-calendar-day]'?nodes:[],addEventListener:(name,fn)=>{if(name==='DOMContentLoaded')ready=fn}};
+ const window={setTimeout(fn){tick=fn;return 1},clearTimeout(){},addEventListener(){}};
+ vm.runInNewContext(js,{window,document,Date:LocalDate});
+ const glyph=window.SEYVEO_APP_ICONS.calendarDockGlyph();
+ assert.match(glyph,/data-app-calendar-day=""[^>]+>23<\/text>/);assert.doesNotMatch(glyph,/h\.01/);
+ assert.match(shell,/\['calendars','Календарь',null,window\.SEYVEO_APP_ICONS\?\.calendarDockGlyph/);
+ for(const selector of ['data-manager-calendar-tab="calendar"','data-unified-tasks-tab="calendar"','id="svCalList"','data-calendar-space="calendar"']){
+  const start=index.indexOf(selector);assert.ok(start>=0,selector);const end=index.indexOf('</svg>',start);
+  assert.match(index.slice(start,end),/data-app-calendar-day/);
+  nodes.push({textContent:''});
+ }
+ ready();assert.deepEqual(nodes.map(n=>n.textContent),['23','23','23','23']);
+ at=new Date(2026,11,24,0,0,1).getTime();tick();assert.deepEqual(nodes.map(n=>n.textContent),['24','24','24','24']);
+ assert.match(window.SEYVEO_APP_ICONS.calendarDockGlyph(),/>24<\/text>/);
+});

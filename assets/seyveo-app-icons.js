@@ -47,7 +47,11 @@ function svg(id){
  node.setAttribute('class','sv-app-source-icon');node.dataset.appIcon=key;
  node.innerHTML=all[key];if(key==='calendar'){const day=node.querySelector('[data-app-calendar-day]');if(day)day.textContent=String(new Date().getDate())}return node;
 }
-root.SEYVEO_APP_ICONS=Object.freeze({version:5,glyphs:all,has,sourceFor,svg});
+// Compact navigation uses its established 24px outline and the same live day marker.
+function calendarDockGlyph(){
+ return '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/><text x="12" y="18" data-app-calendar-day="" fill="currentColor" stroke="none" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5" font-weight="650" font-variant-numeric="tabular-nums">'+new Date().getDate()+'</text>';
+}
+root.SEYVEO_APP_ICONS=Object.freeze({version:6,glyphs:all,has,sourceFor,svg,calendarDockGlyph});
 // Only known application launchers; never replace arbitrary action or dock SVGs.
 function syncLaunchers(){
  const business={pulse:'business-pulse',chats:'business-chats',mail:'business-mail',documents:'business-documents',company:'business-company',people:'business-people'};
@@ -73,6 +77,8 @@ if(typeof document!=='undefined'){
   }
  }
  syncCalendarDays();
+ document.addEventListener?.('DOMContentLoaded',syncCalendarDays,{once:true});
+ root.addEventListener?.('focus',syncCalendarDays);
  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)syncCalendarDays()});
  root.addEventListener?.('pageshow',syncCalendarDays);
 }
