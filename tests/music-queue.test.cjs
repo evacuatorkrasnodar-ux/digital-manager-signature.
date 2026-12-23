@@ -211,7 +211,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-signature-queue-v2/);
+ assert.match(index,/music-queue\.js\?v=20261223-signature-queue-v3/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -368,4 +368,12 @@ test('the actual Signature queue button no longer routes to Music details',()=>{
 test('all queue back arrows have complete explicit SVG coordinates',()=>{
  assert.equal((queue.match(/glyph\('M15\.5 4 L7\.5 12 L15\.5 20'\)/g)||[]).length,4);
  assert.doesNotMatch(queue,/glyph\('m15\.5 4-8 8 8/);
+});
+
+test('Signature keeps gallery artwork and compact icons when native rows leave the Music page',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css'),gallery=read('assets/seyveo-2030/music-gallery.css');
+ assert.match(gallery,/#sayviMusicCollection\[data-vqi=inline\] \.sv-collection-art\.sv-track-fallback\[data-sv-gallery\]/);
+ assert.match(css,/#sayviMusicCollection\[data-vqi=inline\] \.sv-collection-action\{display:none!important/);
+ assert.match(css,/\.sv-queue-current-star>svg>path\{fill:none!important;stroke:currentColor!important/);
+ assert.match(css,/\.sv-queue-current-star\[aria-pressed=true\]>svg>path\{fill:currentColor!important/);
 });

@@ -317,6 +317,7 @@
    row.querySelector('.vq-transport')?.remove();row.querySelector('.vq-record')?.remove();
    find('.vq-seek')?.remove();head.querySelector('.vq-more')?.remove();
    mix.querySelector('i')?.remove();
+   for(const handle of panel.querySelectorAll('.sv-queue-handle svg path'))handle.setAttribute('d','M4 9h16M4 15h16');
    for(const remove of find('.sv-collection-list')?.querySelectorAll('.sv-queue-swipe-delete')||[])remove.textContent='Убрать';
    pictures();if(!home)paintInlineWave();return;
   }

@@ -60,6 +60,7 @@
  /* Real covers remove sv-track-fallback, so native embedded art always wins. */
  #sayviMusicPage .sv-track-fallback[data-sv-gallery],
  #sayviMusicCollection[data-vq] .sv-collection-art.sv-track-fallback[data-sv-gallery],
+ #sayviMusicCollection[data-vqi=inline] .sv-collection-art.sv-track-fallback[data-sv-gallery],
  #sayviMusicCollection[data-vq=page] .sv-collection-list .sv-collection-art.sv-track-fallback[data-sv-gallery]:not([data-vq-print=ocean]),
  #sayviMusicCollection[data-vq=favorites] .sv-collection-art.sv-track-fallback[data-sv-gallery]:not([data-vq-print=ocean]),
  #sayviMusicCollection[data-vq] .sv-queue-current-row .sv-track-fallback[data-sv-gallery],
