@@ -120,10 +120,13 @@
  html body #svMusicReplay .sv-replay-ranking .sv-replay-rank{width:18px!important;font-size:14px!important;font-weight:600!important;font-variant-numeric:tabular-nums;text-align:center!important;color:var(--sv-stats-accent)!important}
  html body #svMusicReplay .sv-replay-ranking .sv-replay-art{width:38px!important;height:38px!important;border-radius:9px!important;box-shadow:0 1px 3px #174b3220!important;overflow:hidden!important}
  html body #svMusicReplay .sv-replay-ranking .sv-replay-artist-art{
-  display:grid!important;place-items:center!important;border-radius:50%!important;background:var(--sv-stats-center)!important;
+  display:grid!important;place-items:center!important;border-radius:50%!important;
   border:1px solid var(--sv-stats-edge)!important;box-shadow:inset 0 1px 1px #ffffff38,0 1px 3px #174b3219!important;
  }
- html body #svMusicReplay .sv-replay-ranking .sv-replay-artist-art svg{width:21px!important;height:21px!important;color:var(--sv-stats-accent)!important;stroke:currentColor!important}
+ /* Album art and the shared SEYVEO gallery are allowed to paint both\n    the square song tile and the circular artist tile. */
+ html body #svMusicReplay .sv-replay-ranking .sv-replay-art.sv-track-cover{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+ html body #svMusicReplay .sv-replay-ranking .sv-replay-art.sv-track-fallback[data-sv-gallery]{background-image:var(--sv-gallery-image)!important;background-position:var(--sv-gallery-position)!important;background-size:var(--sv-gallery-size)!important;background-repeat:no-repeat!important}
+ html body #svMusicReplay .sv-replay-ranking .sv-replay-art.sv-track-fallback[data-sv-gallery]>svg{display:none!important}
  html body #svMusicReplay .sv-replay-ranking .sv-replay-copy{min-width:0!important;gap:3px!important}
  html body #svMusicReplay .sv-replay-ranking .sv-replay-copy strong{
   color:var(--sv-stats-ink)!important;font-size:clamp(13px,3.6vw,15px)!important;font-weight:560!important;line-height:1.28!important;

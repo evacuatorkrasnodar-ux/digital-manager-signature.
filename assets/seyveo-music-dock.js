@@ -1365,6 +1365,31 @@ function init(){
   const chart=out.querySelector('.sv-replay-chart-bar');
   if(typeof chart?.animate==='function')chart.animate([{opacity:.2,transform:'scaleX(.96)'},{opacity:1,transform:'scaleX(1)'}],{duration:220,easing:'ease-out'});
  }
+ // The ranking is history: only exact canonical IDs enable playback.
+ // Artwork may reuse an unambiguous title/artist match after a file restore,
+ // but it must never turn a historical entry into a different playable song.
+ function replayArtworkMatch(item,library,byKey){
+  const key=canonicalId(String(item.key||'').replace(/^file:/,''));
+  if(key&&byKey.has(key))return byKey.get(key);
+  const title=plNorm(item.title),artist=plNorm(item.artist);
+  if(!title||!artist||['моя музыка','неизвестный исполнитель','unknown artist','unknown','без исполнителя'].includes(artist))return null;
+  const matches=library.filter(t=>plNorm(t.title)===title&&plNorm(t.artist)===artist);
+  return matches.length===1?matches[0]:null;
+ }
+ function replayArtistArtwork(artist,library,ranked,byKey){
+  const name=plNorm(artist),matches=library.filter(t=>plNorm(t.artist)===name);
+  const heard=ranked.filter(t=>plNorm(t.artist)===name).map(t=>replayArtworkMatch(t,library,byKey)).filter(t=>t&&plNorm(t.artist)===name);
+  return heard.find(t=>t.artwork)||matches.find(t=>t.artwork)||heard[0]||matches[0]||null;
+ }
+ function paintReplayCover(art,track,fallbackKey){
+  // In the library, a track without embedded art gets the gallery scene
+  // selected by its own index. Don't fall back to the old gradient note.
+  const scene=Number.isInteger(track?.index)?track.index:coverHash(String(fallbackKey||'music'));
+  if(!paintCover(art,track?.artwork))fallbackCover(art,{artKey:track?.artKey||fallbackKey,index:scene});
+  if(track&&!track.artwork&&Number.isInteger(track.index)&&music()?.state?.().source!=='remote-pc'&&!page.dataset.connectTarget&&music()?.prepareTrackPreview){
+   music().prepareTrackPreview(track.index).then(info=>{if(art.isConnected&&info?.artwork)paintCover(art,info.artwork)}).catch(()=>{});
+  }
+ }
  let replayMotionPeriod='';
  function renderReplay(scan=true,enter=false){
   const select=get('svMusicReplayPeriod'),out=get('svMusicReplayResults');if(!select||!out)return;
@@ -1384,33 +1409,31 @@ function init(){
   const portrait=music()?.replayPortrait?.(select.value,true),previous=music()?.replayPortrait?.(priorPeriod(select.value),true);
   if(portrait&&previous)renderPortrait(out,portrait,previous,select.value,total);
   if(scan&&music()?.enrichReplayPortrait){const selected=select.value;music().enrichReplayPortrait().then(changed=>{if(changed&&view==='replay'&&select.value===selected)renderReplay(false)}).catch(()=>{})}
-  const libraryByKey=new Map((music()?.browseTracks?.()||[]).map(track=>[track.artKey,track]));
+  const library=music()?.browseTracks?.()||[],libraryByKey=new Map(library.map(track=>[canonicalId(track.artKey),track]));
   const rankings=portraitEl('div','sv-replay-rankings');
   for(const [title,items] of [['Любимые исполнители',data.artists],['Любимые треки',data.tracks]]){
    if(!items.length)continue;
    const group=portraitPanel(title);group.classList.add('sv-replay-ranking');
    const rows=portraitEl('div','sv-replay-ranking-list');group.append(rows);rankings.append(group);
    for(const [i,item] of items.entries()){
-    const key=title==='Любимые треки'?String(item.key||'').replace(/^file:/,''):'';
+    const key=title==='Любимые треки'?canonicalId(String(item.key||'').replace(/^file:/,'')):'';
     const match=key?libraryByKey.get(key):null;
     const row=document.createElement(match?'button':'div');row.className='sv-replay-row';
     if(match){
      row.type='button';row.classList.add('sv-replay-playable');
      row.setAttribute('aria-label','Воспроизвести: '+item.title+(item.artist?' — '+item.artist:''));
      row.addEventListener('click',()=>{
-      const current=music()?.browseTracks?.().find(track=>track.artKey===key);
+      const current=music()?.browseTracks?.().find(track=>canonicalId(track.artKey)===key);
       if(current&&music()?.playIndexFromSearch?.(current.index))show('player');
      });
     }const rank=document.createElement('span');rank.textContent=String(i+1);rank.className='sv-replay-rank';const copy=document.createElement('span');copy.className='sv-replay-copy';const name=document.createElement('strong');name.textContent=item.title;const sub=document.createElement('small');sub.textContent=item.artist||'';copy.append(name,sub);const time=document.createElement('span');time.textContent=duration(item.seconds);time.className='sv-replay-time';row.append(rank);
     if(title==='Любимые треки'){
      const art=document.createElement('span');art.className='sv-music-track-tile sv-replay-art';art.setAttribute('aria-hidden','true');
-     if(!paintCover(art,match?.artwork))fallbackCover(art,{artKey:key||item.title});
-     row.append(art);
-     if(match&&!match.artwork&&music()?.prepareTrackPreview)music().prepareTrackPreview(match.index).then(info=>{if(art.isConnected&&info?.artwork)paintCover(art,info.artwork)}).catch(()=>{});
+     paintReplayCover(art,match||replayArtworkMatch(item,library,libraryByKey),key||item.title);row.append(art);
     }
     if(title==='Любимые исполнители'){
      const art=document.createElement('span');art.className='sv-music-track-tile sv-replay-art sv-replay-artist-art';art.setAttribute('aria-hidden','true');
-     art.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.3"/><path d="M5 19c0-3.3 2.8-5.5 7-5.5s7 2.2 7 5.5"/></svg>';row.append(art);
+     paintReplayCover(art,replayArtistArtwork(item.title,library,data.tracks,libraryByKey),'artist:'+item.title);row.append(art);
     }
     if(!item.artist)sub.hidden=true;
     row.append(copy,time);rows.append(row)}

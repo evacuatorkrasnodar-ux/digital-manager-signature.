@@ -16,7 +16,7 @@ test('Sayvi playlist has one live command field, three illustrated presets and o
  assert.match(source,/submit\.disabled=!field\.value\.trim\(\)/);
  assert.match(source,/smartPlaylistPreview\(field\.value,library\)/);
  assert.match(index,/prefers-reduced-motion:reduce[^\n]*sv-pl-sayvi-record/);
- assert.match(index,/seyveo-music-dock\.js\?v=20261224-replay-full-v2/);
+ assert.match(index,/seyveo-music-dock\.js\?v=20261224-replay-gallery-v3/);
 });
 test('all three presets select only real library records and unrecognized commands never fabricate music',()=>{
  const js=read('assets/seyveo-music-dock.js');
