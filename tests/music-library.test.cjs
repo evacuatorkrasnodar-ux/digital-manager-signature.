@@ -31,7 +31,7 @@ test('library has one recent shelf and pinned section before the five browsing d
  const list=html.slice(start,html.indexOf('<div class="sv-music-library-actions"',start));
  assert.ok(html.indexOf('id="svLibraryAddedGrid"')>0&&html.indexOf('id="svLibraryAddedGrid"')<start);
  assert.deepEqual([...list.matchAll(/data-(?:library-mode|music-view-action)="([^"]+)"/g)].map(m=>m[1]),
-  ['favorites','artists','albums','tracks','genres','downloads']);
+  ['favorites','artists','albums','tracks','genres','downloads','playlists']);
  assert.ok(html.indexOf('id="svLibraryPinnedGrid"')<start&&html.indexOf('id="svLibraryPinnedGrid"')>html.indexOf('id="svLibraryAddedGrid"'));
  const {libraryOverviewEntries}=vm.runInNewContext(span('function libraryOverviewEntries(','function showLibraryCategory(')+';({libraryOverviewEntries})');
  const items=libraryOverviewEntries([
@@ -56,7 +56,7 @@ function fixture(library=tracks){
   state:()=>({loaded:true}),openQueue:()=>calls.push('queue')
  };
  const ctx={page,document,music:()=>player,canonicalIds:ids=>ids,tasteHidden:new Set(['excluded']),
-  personalLists:[],playlistOpen:'',playlistEditing:false,playlistFromLibrary:false,libraryMode:'playlists',
+  personalLists:[],playlistOpen:'',playlistEditing:false,playlistFromLibrary:false,playlistDirectFromLibrary:false,libraryMode:'playlists',
   view:'library',last:'home',queueReturn:null,coverGeneration:0,trackCountLabel:n=>n+' tracks',
   localStorage:{getItem:()=>null,setItem(){}},HIDDEN_SMART_KEY:'hidden',
   setPlaylistDetail:p=>{ctx.detail=p},show:(view)=>{calls.push(view);ctx.view=view;return true},
@@ -190,10 +190,10 @@ test('shelves group real artists, albums and genres, keep homonymous albums sepa
  assert.equal(ctx.libraryShelfKey('albums',data[0]),ctx.libraryShelfKey('albums',data[1]));
  assert.notEqual(ctx.libraryShelfKey('albums',data[0]),ctx.libraryShelfKey('albums',data[2]));
 });
-test('all eight shelves link to complete lists, group cards open the real filtered records and track cards play the category queue',()=>{
+test('all nine shelves link to complete lists, group cards open the real filtered records and track cards play the category queue',()=>{
  const index=read('index.html');
  const overview=index.slice(index.indexOf('id="svLibraryOverview"'),index.indexOf('<div class="sv-music-library-actions"',index.indexOf('id="svLibraryOverview"')));
- assert.deepEqual([...overview.matchAll(/data-(?:library-mode|music-view-action)="([^"]+)"/g)].map(m=>m[1]),['added','pinned','favorites','artists','albums','tracks','genres','downloads']);
+ assert.deepEqual([...overview.matchAll(/data-(?:library-mode|music-view-action)="([^"]+)"/g)].map(m=>m[1]),['added','pinned','favorites','artists','albums','tracks','genres','downloads','playlists']);
  const {libraryOverviewEntries}=vm.runInNewContext(span('function libraryOverviewEntries(','function libraryShelfKey(')+';({libraryOverviewEntries})');
  const items=Array.from({length:75},(_,i)=>({title:'T'+i,index:i}));
  assert.equal(libraryOverviewEntries(items,[]).length,12);
@@ -201,11 +201,11 @@ test('all eight shelves link to complete lists, group cards open the real filter
  assert.match(dock,/libraryShelfKey\(libraryMode,t\)===libraryFocus\.key/);
  assert.match(dock,/showLibraryCategory\(mode,\{key:item\.key,title:item\.title\}\)/);
  assert.match(dock,/playCollection\?\.\(canonicalIds\(items\.map\(x=>x\.cover\.artKey\)\),item\.cover\.artKey\)/);
- assert.match(dock,/libraryOverviewEntries\(library,\[\],Infinity\)/);
+ assert.match(dock,/libraryRecentItems\(library,Infinity\)/);
 });
 
 test('playback ticks leave shelf positions stable, but real collection changes invalidate the shelf snapshot',()=>{
- const ctx={music:()=>({state:()=>({libraryLoading:false})}),pinHintDismissed:false,libraryPins:[],personalLists:[]};
+ const ctx={music:()=>({state:()=>({libraryLoading:false})}),pinHintDismissed:false,libraryPins:[],personalLists:[],hiddenSmart:new Set(),tasteHidden:new Set()};
  vm.runInNewContext(span('function libraryOverviewSignature(','function renderLibraryOverview('),ctx);
  const a={artKey:'a',title:'Song',artist:'Artist',album:'Release',genre:'Rock',addedAt:2,saved:false,index:0};
  assert.equal(ctx.libraryOverviewSignature([a]),ctx.libraryOverviewSignature([{...a,playedAt:10,currentTime:3}]));
@@ -265,4 +265,29 @@ test('queue and playlist selection request the same live library sections, not a
  const source=read('assets/seyveo-music.js');assert.match(source,/sections:dock\.browseLibraryPickerSections\(\),library,selected:queuePicked/);
  assert.match(source,/if\(favoriteView\)playCollection\(entries\.filter\(entry=>entry\.match\)\.map\(entry=>entry\.key\),key,false\)/);
  assert.match(read('index.html'),/music-library-picker\.js\?v=20261223-picker-edge-polish-v1/);
+});
+
+test('playlists shelf is derived from existing playlists, and both library modes share the exact same section order',()=>{
+ const ctx={canonicalIds:ids=>[...new Set(ids)],trackCountLabel:n=>n+' tracks',pickerCollections:()=>[{id:'smart:taste',name:'Твоё направление',ids:['a','b']},{id:'smart:favorites',name:'Избранное',ids:['b']},{id:'p',name:'123',ids:['b','missing']},{id:'empty',name:'Empty',ids:[]}]};
+ vm.runInNewContext(span('function libraryPlaylistEntries(','function libraryPickerSections('),ctx);
+ const entries=ctx.libraryPlaylistEntries([{artKey:'a'},{artKey:'b',artwork:'cover'}]);
+ assert.deepEqual(Array.from(entries,x=>x.key),['smart:taste','p','empty']);
+ assert.deepEqual(Array.from(entries,x=>x.tracks.length),[2,1,0]);
+ assert.equal(entries[0].cover.artKey,'b');assert.equal(entries[1].playlist.id,'p');
+ assert.match(dock,/librarySectionOrder=Object.freeze\(\['favorites','artists','albums','tracks','genres','downloads','playlists'\]\)/);
+ assert.equal((dock.match(/for\(const mode of librarySectionOrder\)/g)||[]).length,2);
+ assert.match(dock,/btn\.dataset\.libraryMode==='playlists'&&libraryMode==='overview'\)openHomeCollections\(\)/);
+ assert.match(dock,/b\.addEventListener\('click',\(\)=>openHomeCollections\(item\.playlist\.id\)\)/);
+});
+test('Back from a playlist opened in the library list goes to that list, while a direct library tile returns to the library',()=>{
+ const f=fixture();f.ctx.playlistFromLibrary='overview';f.ctx.playlistDirectFromLibrary=false;f.ctx.playlistOpen='smart:taste';
+ f.ctx.goBack();assert.equal(f.ctx.playlistOpen,'');assert.deepEqual(f.calls,[]);
+ f.ctx.goBack();assert.deepEqual(f.calls,['overview']);
+ f.ctx.playlistOpen='smart:taste';f.ctx.playlistDirectFromLibrary=true;f.ctx.goBack();assert.deepEqual(f.calls,['overview','overview']);
+});
+
+test('recently added single-track releases display the same song in overview and queue selection',()=>{
+ const ctx=vm.runInNewContext(span('function libraryOverviewEntries(','function libraryShelfKey(')+';({libraryRecentItems})');
+ const library=[{title:'Song title',album:'Release title',artist:'Artist',index:0,addedAt:2}];
+ const entry=ctx.libraryRecentItems(library)[0];assert.equal(entry.kind,'track');assert.equal(entry.title,'Song title');assert.equal(entry.cover.title,'Song title');
 });
