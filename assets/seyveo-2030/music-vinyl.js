@@ -31,7 +31,8 @@
  };
  // Only static strings and icon paths enter the templates. Library metadata
  // is written through textContent, never parsed as markup.
- const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>';
+ const recognitionGlyph='<svg class="sv-recognition-glyph" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="95" stroke-width="4.3" opacity=".22"/><circle cx="100" cy="100" r="81" stroke-width="4.3" opacity=".34"/><circle cx="100" cy="100" r="66" stroke-width="4.3" opacity=".50"/><circle cx="100" cy="100" r="51" stroke-width="4.5" opacity=".68"/><circle cx="100" cy="100" r="44" stroke-width="3" stroke-opacity=".27" fill="currentColor" fill-opacity=".08"/><path d="M69 89v22M79 78v44M89 69v62M100 60v80M111 74v52M121 84v32M131 92v16" stroke-width="6.8" stroke-linecap="round"/></svg>';
+ const icon=k=>k==='recognize'?recognitionGlyph:'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>';
  const key=(action,label,glyph)=>'<button type="button" data-vkey="'+action+'" aria-label="'+label+'">'+icon(glyph)+'</button>';
  const row=(action,label,glyph)=>'<button type="button" class="vin-row" data-vkey="'+action+'">'+icon(glyph)+'<span>'+label+'</span>'+icon('next')+'</button>';
  const homeView=document.createElement('section');
@@ -77,7 +78,7 @@
  const sectionMenu='<div class="vin-head"><h2>Разделы</h2>'+key('dismiss','Закрыть','add')+'</div>'+
   row('history','Недавно слушали','clock')+row('moods','Подборки по настроению','list')+
   row('replay','Статистика прослушивания','stats')+
-  row('recognize','Распознать музыку','lab')+row('connect','SEYVEO Connect','connect')+
+  row('recognize','Распознать музыку','recognize')+row('connect','SEYVEO Connect','connect')+
   '<figure class="vin-sphere-concept" aria-label="SEYVEO Sphere — концепт">'+
    '<img src="'+sphereConcepts.smart.image+'" width="1200" height="675" alt="'+sphereConcepts.smart.alt+'" loading="lazy" decoding="async">'+
    '<figcaption><div class="vin-sphere-title"><strong>SEYVEO Sphere</strong><span>Концепт</span></div>'+

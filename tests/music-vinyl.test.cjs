@@ -339,7 +339,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261224-studio-one-screen-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261224-recognition-orbit-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{
@@ -573,4 +573,19 @@ test('My Music has exactly four primary sections, with podcasts moved out of ove
  assert.match(f.vinyl.markup,/data-vkey="star"/);
  f.click('sections',f.ids.svVinylNav);assert.doesNotMatch(f.ids.svVinylSections.markup,/data-vkey="podcasts"/);
  assert.match(index,/sv-library-favorites-shelf[\s\S]*?data-music-view-action="favorites"/);
+});
+
+test('recognition shortcuts reuse the concentric orb and seven-line wave from the recognizer',()=>{
+ const smart=read('assets/seyveo-music-smart.js');
+ const orb=smart.match(/const recognitionOrbMarkup='([^']+)'/)[1];
+ const glyph=code.match(/const recognitionGlyph='([^']+)'/)[1];
+ const rings=s=>[...s.matchAll(/<circle[^>]* r="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(rings(glyph),rings(orb));
+ assert.equal(glyph.match(/<path d="([^"]+)"/)[1],orb.match(/<path d="([^"]+)"/)[1]);
+ assert.match(code,/row\('recognize','Распознать музыку','recognize'\)/);
+ assert.match(code,/case 'recognize':return \$\('svMusicRecognizeHome'\)\?\.click\(\)/);
+ for(const id of ['svMusicRecognizeHome','svRadioRecognizeQuick','svMusicRecognizeQuick']){
+  const start=index.indexOf('id="'+id+'"'),end=index.indexOf('</svg>',start)+6;
+  assert.ok(index.slice(start,end).includes(glyph),id);
+ }
 });
