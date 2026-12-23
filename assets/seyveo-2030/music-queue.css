@@ -1401,9 +1401,7 @@
   --vq-track-relief:0 -.35px .2px #ffffff22,0 .6px .6px #0007;
   --vq-action-relief:0 -.45px .2px #d7fff330,0 .7px .75px #001c1b86;
  }
- #sayviMusicCollection[data-vq=page] :is(.sv-collection-head h2,.sv-queue-section-head strong,.sv-queue-current-row .sv-collection-copy strong),
- #sayviMusicCollection[data-vq=picker] .sv-queue-picker-head h3,
- #sayviMusicPage.sv-pl-picker-open>.sv-music-head .sv-music-inner-title{
+ #sayviMusicCollection[data-vq=page] :is(.sv-collection-head h2,.sv-queue-section-head strong,.sv-queue-current-row .sv-collection-copy strong){
   text-shadow:var(--vq-title-relief)!important;
  }
  #sayviMusicCollection[data-vq=page] .sv-collection-list .sv-collection-copy strong,
@@ -1586,48 +1584,43 @@
  }
 }
 
-/* One matte header, not another floating capsule. The queue's results
- * scroll underneath the actual translucent, fixed header surface. */
+/* Calendar-style navigation: the header remains on the clean page surface.
+ * Results own scrolling and stop below the navigation. Art must never show
+ * through the header, and the heading has the same plain ink as Calendar. */
 @layer svMusicVinyl {
  #sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]{
-  position:relative!important;--sv-picker-header-h:clamp(48px,7dvh,62px);--sv-picker-bar-h:0px;
-  --sv-picker-frost:color-mix(in srgb,var(--vq-page,#eaf5f2) 76%,transparent);
-  --sv-picker-frost-filter:blur(18px) saturate(115%);
+  position:relative!important;--sv-picker-header-h:clamp(48px,7dvh,62px);
  }
- #sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]:has(>.sv-picker-select-tools:not([hidden])){--sv-picker-bar-h:36px}
  #sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]>.sv-queue-picker-head{
-  position:absolute!important;z-index:6;inset-block-start:0;inset-inline-start:0;width:100%!important;
-  box-sizing:border-box!important;height:var(--sv-picker-header-h)!important;min-height:var(--sv-picker-header-h)!important;
+  position:relative!important;z-index:6;inset:auto!important;width:100%!important;
+  box-sizing:border-box!important;flex:0 0 var(--sv-picker-header-h)!important;height:var(--sv-picker-header-h)!important;min-height:var(--sv-picker-header-h)!important;
   margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  background:var(--sv-picker-frost)!important;backdrop-filter:var(--sv-picker-frost-filter)!important;-webkit-backdrop-filter:var(--sv-picker-frost-filter)!important;
+  background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  }
  #sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]>.sv-picker-select-tools:not([hidden]){
-  position:absolute!important;z-index:5;inset-block-start:var(--sv-picker-header-h);inset-inline-start:0;width:100%!important;
-  box-sizing:border-box!important;height:var(--sv-picker-bar-h)!important;min-height:var(--sv-picker-bar-h)!important;margin:0!important;
-  border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--sv-picker-frost)!important;
-  backdrop-filter:var(--sv-picker-frost-filter)!important;-webkit-backdrop-filter:var(--sv-picker-frost-filter)!important;
+  position:relative!important;z-index:5;inset:auto!important;width:100%!important;flex:0 0 36px!important;
+  box-sizing:border-box!important;height:36px!important;min-height:36px!important;margin:0!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  }
  #sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]>.sv-queue-picker-results{
-  padding-block-start:calc(var(--sv-picker-header-h) + var(--sv-picker-bar-h) + 9px)!important;
-  scroll-padding-block-start:calc(var(--sv-picker-header-h) + var(--sv-picker-bar-h) + 9px)!important;
+  flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+  padding-block-start:0!important;scroll-padding-block-start:0!important;
  }
  #sayviMusicPage.sv-pl-picker-open:has(#svMusicLibraryTracks[data-sv-shared-library-picker="1"])>header.sv-music-head{
-  background:color-mix(in srgb,var(--vin-page,#eaf5f2) 76%,transparent)!important;
-  backdrop-filter:blur(18px) saturate(115%)!important;-webkit-backdrop-filter:blur(18px) saturate(115%)!important;
+  position:relative!important;inset:auto!important;
+  background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
   border:0!important;border-radius:0!important;box-shadow:none!important;
+ }
+ #sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]>.sv-queue-picker-head h3,
+ #sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]>.sv-queue-picker-head .sv-queue-picker-action,
+ #sayviMusicPage.sv-pl-picker-open:has(#svMusicLibraryTracks[data-sv-shared-library-picker="1"])>header.sv-music-head :is(.sv-music-inner-title,.sv-pl-header-done){
+  text-shadow:none!important;
  }
  @media(max-width:759px){
   #sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]>:is(.sv-queue-picker-head,.sv-picker-select-tools:not([hidden])){
    width:100vw!important;max-width:none!important;margin-inline:calc((100% - 100vw)/2)!important;
    padding-inline:max(12px,calc((100vw - 100%)/2))!important;
-  }
- }
- @media(forced-colors:active),(prefers-reduced-transparency:reduce){
-  #sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]{
-   --sv-picker-frost:var(--vq-page,#eaf5f2);--sv-picker-frost-filter:none;
-  }
-  #sayviMusicPage.sv-pl-picker-open:has(#svMusicLibraryTracks[data-sv-shared-library-picker="1"])>header.sv-music-head{
-   background:var(--vin-page,#eaf5f2)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
   }
  }
 }
