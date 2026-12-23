@@ -583,7 +583,7 @@
  };
  const status=home.querySelector('.sv-sayvi-home-online');
  // A music-only title; voice lifecycle and home/weather status are still owned by the status module.
- if(status)make(status,'span','s30-player-signature','SEYVEO SIGNATURE');
+ if(status)make(status,'span','s30-player-signature','SOUND SIGNATURE');
  let livingFrame=0;
  function queueLivingCenter(){
   if(livingFrame)return;
