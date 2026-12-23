@@ -1379,15 +1379,17 @@ function init(){
   const total=document.createElement('div');total.className='sv-replay-total';
   const minutes=Math.max(0,Math.floor(data.musicSeconds/60)),hours=Math.floor(minutes/60),value=document.createElement('strong');value.textContent=hours?hours.toLocaleString('ru-RU')+' ч '+(minutes%60)+' мин':minutes+' мин';
   const label=document.createElement('span');label.textContent='Время прослушивания музыки';total.append(value,label);out.append(total);
-  const duration=s=>s<60?Math.floor(s)+' сек.':Math.floor(s/60)+' мин.';
+  const duration=s=>s<60?Math.floor(s)+' сек.':portraitDuration(s);
   if(!data.musicSeconds){emptyMusic(out,'replay');if(animate)animateReplay(out);return}
   const portrait=music()?.replayPortrait?.(select.value,true),previous=music()?.replayPortrait?.(priorPeriod(select.value),true);
   if(portrait&&previous)renderPortrait(out,portrait,previous,select.value,total);
   if(scan&&music()?.enrichReplayPortrait){const selected=select.value;music().enrichReplayPortrait().then(changed=>{if(changed&&view==='replay'&&select.value===selected)renderReplay(false)}).catch(()=>{})}
   const libraryByKey=new Map((music()?.browseTracks?.()||[]).map(track=>[track.artKey,track]));
+  const rankings=portraitEl('div','sv-replay-rankings');
   for(const [title,items] of [['Любимые исполнители',data.artists],['Любимые треки',data.tracks]]){
    if(!items.length)continue;
-   const h=document.createElement('h3');h.textContent=title;h.className='sv-music-section-title';out.append(h);
+   const group=portraitPanel(title);group.classList.add('sv-replay-ranking');
+   const rows=portraitEl('div','sv-replay-ranking-list');group.append(rows);rankings.append(group);
    for(const [i,item] of items.entries()){
     const key=title==='Любимые треки'?String(item.key||'').replace(/^file:/,''):'';
     const match=key?libraryByKey.get(key):null;
@@ -1408,11 +1410,12 @@ function init(){
     }
     if(title==='Любимые исполнители'){
      const art=document.createElement('span');art.className='sv-music-track-tile sv-replay-art sv-replay-artist-art';art.setAttribute('aria-hidden','true');
-     fallbackCover(art,{artKey:item.title});art.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.3"/><path d="M5 19c0-3.3 2.8-5.5 7-5.5s7 2.2 7 5.5"/></svg>';row.append(art);
+     art.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.3"/><path d="M5 19c0-3.3 2.8-5.5 7-5.5s7 2.2 7 5.5"/></svg>';row.append(art);
     }
     if(!item.artist)sub.hidden=true;
-    row.append(copy,time);out.append(row)}
+    row.append(copy,time);rows.append(row)}
   }
+  if(rankings.childElementCount)out.append(rankings);
   if(animate)animateReplay(out);
  }
  get('svMusicReplayPeriod')?.addEventListener('change',()=>renderReplay());
