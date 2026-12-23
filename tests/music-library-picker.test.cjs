@@ -17,24 +17,24 @@ function fixture(queue=true){
  const root=new Element('section'),search=new Element('input'),results=new Element('div');
  const library=[{artKey:'a',title:'A',artist:'Alpha',index:0},{artKey:'b',title:'B',artist:'Beta',index:1},{artKey:'c',title:'B',artist:'Beta',index:2}];
  const item=t=>({kind:'track',key:t.artKey,title:t.title,subtitle:t.artist,ids:[t.artKey],cover:t});
- const sections=[{key:'favorites',label:'Избранное',items:[item(library[1])]},{key:'artists',label:'Исполнители',items:[{kind:'artist',title:'Beta',ids:['b','c'],key:'beta',cover:library[1]}]},{key:'tracks',label:'Песни',items:library.map(item)}];
+ const sections=[{key:'favorites',label:'Избранное',items:[item(library[1])]},{key:'artists',label:'Исполнители',items:[{kind:'artist',title:'Beta',ids:['b','c'],key:'beta',cover:library[1]}]},{key:'tracks',label:'Песни',items:library.map(item)},{key:'playlists',label:'Плейлисты',items:[{kind:'playlist',key:'p',title:'В дорогу',ids:['a','c'],cover:library[0],playlistId:'p'}]}];
  const selected=new Set(queue?[]:['a']),changed=[];
  const ctl=window.SEYVEO_LIBRARY_PICKER.mount({root,search,results,sections,library,selected,disabled:new Set(queue?['a']:[]),queued:new Set(queue?['b']:[]),onChange:()=>changed.push([...selected]),title:'Choose'});
  return {root,search,results,selected,changed,ctl,all:()=>results.querySelectorAll('.sv-shared-picker-all'),rows:()=>results.querySelectorAll('.sv-queue-picker-row'),shelves:()=>results.querySelectorAll('.sv-shared-picker-shelf')};
 }
 test('shared selector shows actual categories; All Songs opens track selection, current playback is excluded, and duplicate titles use exact ids',()=>{
  const f=fixture();
- assert.equal(f.shelves().length,3);
+ assert.equal(f.shelves().length,4);
  f.all()[0].click();assert.equal(f.rows().length,3);assert.equal(f.rows()[0].disabled,true);f.rows()[0].click();assert.equal(f.selected.size,0);
  f.rows()[1].click();assert.deepEqual([...f.selected],['b']);
  assert.equal(f.root.svSelectMusicTrack('c'),true);assert.deepEqual([...f.selected],['b','c']);
  assert.equal(f.root.svSelectMusicTrack('a'),false);
- assert.equal(f.ctl.back(),true);assert.equal(f.shelves().length,3);
+ assert.equal(f.ctl.back(),true);assert.equal(f.shelves().length,4);
  assert.equal(f.ctl.back(),false);
 });
 test('group selection and switching shelves keep the unsaved draft; playlist uses same component and allows current song',()=>{
  const f=fixture(false);assert.deepEqual([...f.selected],['a']);
- const artist=f.shelves().find(s=>s.dataset.key==='artists').children[0];artist.click();assert.equal(f.rows().length,2);
+ const artist=f.shelves().find(s=>s.dataset.key==='artists').children[0];artist.children[0].click();assert.equal(f.rows().length,2);
  f.rows()[1].click();assert.deepEqual([...f.selected],['a','c']);assert.equal(f.root.svLibraryPickerBack(),true);
  const favorite=f.shelves().find(s=>s.dataset.key==='favorites').children[0];favorite.click();assert.deepEqual([...f.selected],['a','c','b']);
  f.root.svSelectMusicTrack('a');assert.equal(f.selected.size,3);
@@ -49,4 +49,28 @@ test('genre labels wrap within the tile and direction cards use their original a
  const edges=css.slice(css.indexOf('/* Give the selection shelves'));
  assert.match(edges,/sv-queue-picker-results\{[\s\S]*?width:100vw!important[\s\S]*?padding-inline:/);
  assert.match(edges,/sv-shared-picker-shelf\{[\s\S]*?width:100vw!important[\s\S]*?margin-inline:calc\(\(100% - 100vw\)\/2\)/);
+});
+
+test('group plus selects all eligible songs, mixed state reflects overlaps, and full check removes only that group',()=>{
+ const f=fixture();const artist=f.shelves().find(s=>s.dataset.key==='artists').children[0],mark=artist.children[1],favorite=f.shelves().find(s=>s.dataset.key==='favorites').children[0];
+ assert.equal(mark.getAttribute('aria-pressed'),'false');favorite.click();assert.equal(mark.getAttribute('aria-pressed'),'mixed');
+ mark.click();assert.deepEqual([...f.selected],['b','c']);assert.equal(mark.getAttribute('aria-pressed'),'true');assert.equal(favorite.getAttribute('aria-pressed'),'true');assert.equal(f.shelves().length,4);
+ mark.click();assert.equal(f.selected.size,0);assert.equal(mark.getAttribute('aria-pressed'),'false');assert.equal(favorite.getAttribute('aria-pressed'),'false');
+ artist.children[0].click();assert.equal(f.rows().length,2);f.root.svLibraryPickerBack();
+ const all=f.all().find(x=>x.getAttribute('aria-label')==='Все: Исполнители');all.click();
+ const row=f.results.querySelectorAll('.sv-shared-picker-group-row')[0];row.children[1].click();assert.deepEqual([...f.selected],['b','c']);assert.equal(row.children[1].getAttribute('aria-pressed'),'true');
+});
+
+test('playlist group adds only eligible songs, reflects selections across categories, and never opens playback',()=>{
+ const f=fixture(),playlist=f.shelves().find(s=>s.dataset.key==='playlists').children[0],mark=playlist.children[1];
+ mark.click();assert.deepEqual([...f.selected],['c']);assert.equal(mark.getAttribute('aria-pressed'),'true');assert.equal(f.shelves().length,4);
+ const artist=f.shelves().find(s=>s.dataset.key==='artists').children[0];assert.equal(artist.children[1].getAttribute('aria-pressed'),'mixed');
+ playlist.children[0].click();assert.equal(f.rows().length,2);assert.equal(f.rows()[0].disabled,true);assert.equal(f.rows()[1].getAttribute('aria-pressed'),'true');
+});
+
+test('queue picker header is genuine frosted overlay with correct top clearance and reduced-transparency support',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'..','assets/seyveo-2030/music-queue.css'),'utf8'),finish=css.slice(css.indexOf('/* One matte header'));
+ assert.match(finish,/sv-queue-picker-head\{[\s\S]*?position:absolute!important[\s\S]*?backdrop-filter:var\(--sv-picker-frost-filter\)/);
+ assert.match(finish,/padding-block-start:calc\(var\(--sv-picker-header-h\) \+ var\(--sv-picker-bar-h\) \+ 9px\)/);
+ assert.match(finish,/prefers-reduced-transparency:reduce/);
 });

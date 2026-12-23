@@ -4,7 +4,7 @@
  'use strict';
  const d=document;
  const icon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
- const plus=icon('M12 5v14M5 12h14'),check=icon('m5 12 4.5 4.5L19 7'),chevron=icon('m9 6 6 6-6 6');
+ const plus=icon('M12 5v14M5 12h14'),check=icon('m5 12 4.5 4.5L19 7'),partial=icon('M5 12h14'),chevron=icon('m9 6 6 6-6 6');
  const node=(tag,cls,txt)=>{const x=d.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
  const button=(cls,label,action)=>{const x=node('button',cls,label);x.type='button';x.addEventListener('click',action);return x};
  const norm=x=>String(x||'').normalize('NFKC').toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
@@ -37,6 +37,26 @@
    if(!listeners.has(id))listeners.set(id,[]);listeners.get(id).push(sync);sync();
    el.addEventListener('click',()=>{if(blocked)return;if(selected.has(id))selected.delete(id);else selected.add(id);for(const fn of listeners.get(id)||[])fn();onChange()});
   }
+  // A group mark changes only the shared draft Set. Opening the cover
+  // is a separate action; overlapping collections update together.
+  function groupMark(item,compact){
+   const ids=[...new Set(item.ids)].filter(id=>!disabledId(id));
+   const control=node('button','sv-shared-picker-group-mark'+(compact?' sv-shared-picker-group-mark-card':' sv-shared-picker-group-mark-row'));
+   control.type='button';const face=node('span','sv-shared-picker-group-mark-face');face.setAttribute('aria-hidden','true');control.append(face);
+   function sync(){
+    const n=ids.reduce((sum,id)=>sum+Number(selected.has(id)),0),all=ids.length>0&&n===ids.length,some=n>0&&!all;
+    control.disabled=!ids.length;control.setAttribute('aria-pressed',all?'true':some?'mixed':'false');
+    const label=(control.disabled?'Нет доступных песен: ':all?'Снять выбор: ':some?'Добавить остальные песни: ':'Добавить все песни: ')+item.title;control.setAttribute('aria-label',label);control.title=label;
+    face.innerHTML=all?check:some?partial:plus;
+   }
+   for(const id of ids){if(!listeners.has(id))listeners.set(id,[]);listeners.get(id).push(sync)}sync();
+   control.addEventListener('click',()=>{
+    if(!ids.length)return;const remove=ids.every(id=>selected.has(id));const updates=new Set();
+    for(const id of ids){if(remove)selected.delete(id);else selected.add(id);for(const cb of listeners.get(id)||[])updates.add(cb)}
+    for(const cb of updates)cb();onChange();
+   });
+   return control;
+  }
   function openItem(item){sectionTop=results.scrollTop;group=item;groupFromOverview=false;search.value='';render()}
   function tile(item,section){
    const b=node('button','sv-shared-picker-card');b.type='button';b.dataset.kind=item.kind;
@@ -44,14 +64,17 @@
    b.append(picture,caption,sub);
    if(item.kind==='track'){
     const mark=node('span','sv-shared-picker-card-mark');mark.setAttribute('aria-hidden','true');b.append(mark);bindMark(b,item,sub,mark,true);
-   }else b.addEventListener('click',()=>{captureOverview();view=section;sectionTop=0;group=item;groupFromOverview=true;search.value='';render()});
-   return b;
+    return b;
+   }
+   b.addEventListener('click',()=>{captureOverview();view=section;sectionTop=0;group=item;groupFromOverview=true;search.value='';render()});
+   const wrap=node('div','sv-shared-picker-group-tile');wrap.dataset.kind=item.kind;wrap.append(b,groupMark(item,true));return wrap;
   }
   function row(item){
    if(item.kind!=='track'){
     const b=button('sv-queue-picker-group sv-shared-picker-group','',()=>openItem(item));
     const image=art(item,'sv-shared-picker-group-art');
-    const label=node('span','sv-picker-group-label',item.title),meta=node('small','',count(item.ids.length)+' ›');b.append(image,label,meta);return b;
+    const label=node('span','sv-picker-group-label',item.title),meta=node('small','',count(item.ids.length)+' ›');b.append(image,label,meta);
+    const wrap=node('div','sv-shared-picker-group-row');wrap.append(b,groupMark(item,false));return wrap;
    }
    const b=node('button','sv-queue-picker-row sv-music-track-row');b.type='button';b.dataset.trackId=item.ids[0];
    const image=art(item,'sv-collection-art sv-music-track-tile'),copy=node('span','sv-collection-copy'),name=node('strong','sv-music-row-title',item.title),sub=node('small'),mark=node('span','sv-queue-picker-mark');
