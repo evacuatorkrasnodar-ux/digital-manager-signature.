@@ -249,10 +249,13 @@
   filter:grayscale(1) brightness(1.025);
  }
  html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip::after{
-  border-image:url("mini-porcelain-matte-clean.svg") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
-  filter:brightness(1.025);
-  -webkit-mask-image:linear-gradient(to right,transparent 11px,#000 38px,#000 calc(100% - 44px),transparent calc(100% - 17px)),linear-gradient(to bottom,transparent 11px,#000 25px,#000 calc(100% - 32px),transparent calc(100% - 19px));
-  mask-image:linear-gradient(to right,transparent 11px,#000 38px,#000 calc(100% - 44px),transparent calc(100% - 17px)),linear-gradient(to bottom,transparent 11px,#000 25px,#000 calc(100% - 32px),transparent calc(100% - 19px));
+  /* The face now uses Sound Studio's approved pearl material. Feather it
+     into the original photographed rim; the shadow and silhouette stay. */
+  inset:1px 5px 2px;box-sizing:border-box;border:0;border-image:none;border-radius:inherit;
+  background:linear-gradient(180deg,#f5f1ed,#eeebe7 67%,#f8f5f1);
+  filter:none;
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 20px,#000 calc(100% - 20px),transparent),linear-gradient(to bottom,transparent,#000 7px,#000 calc(100% - 7px),transparent);
+  mask-image:linear-gradient(to right,transparent,#000 20px,#000 calc(100% - 20px),transparent),linear-gradient(to bottom,transparent,#000 7px,#000 calc(100% - 7px),transparent);
   -webkit-mask-composite:source-in;mask-composite:intersect;
  }
  html.sv-vinyl[data-theme=dark] #svVinyl .vin-strip{

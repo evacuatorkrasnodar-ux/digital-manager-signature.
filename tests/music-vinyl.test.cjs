@@ -197,7 +197,7 @@ test('music-only dock uses the note with three dots, not the My World grid',()=>
 
 test('compact player uses the extracted original materials, with live controls',()=>{
  const css=read('assets/seyveo-2030/music-vinyl.css');
- assert.match(css,/border-image:url\("mini-porcelain-matte-clean\.svg"\) 82 94 100 77 fill/);
+ assert.match(css,/background:linear-gradient\(180deg,#f5f1ed,#eeebe7 67%,#f8f5f1\)/);
  assert.match(css,/border-image:url\("mini-porcelain-reference-clean\.svg"\) 82 94 100 77 fill/);
  assert.match(css,/mask-composite:intersect/);
  assert.match(css,/background:transparent url\("mini-jade-reference\.webp"\) center\/100% 100% no-repeat/);
