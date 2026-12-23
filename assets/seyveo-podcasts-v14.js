@@ -664,6 +664,12 @@ async function directoryEpisodes(meta){
  return {title:meta.title,author:meta.author||'',directoryId:meta.directoryId,country:meta.country||'RU',artwork:meta.artwork||'',directoryArtwork:meta.directoryArtwork||meta.artwork||'',items}
 }
 let following=false;
+function paintPodcastFollow(button,state,title){
+ const glyph=state==='following'?'<path d="m8 12 2.7 2.8 5.3-5.7"/>':state==='busy'?'<path d="M7.5 12h.01M12 12h.01M16.5 12h.01" stroke-width="2.2"/>':'<path d="M12 7v10M7 12h10"/>';
+ button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10.6" stroke-width=".8"/>'+glyph+'</svg>';
+ button.dataset.state=state;button.disabled=state!=='add';button.setAttribute('aria-busy',String(state==='busy'));
+ button.setAttribute('aria-label',state==='following'?'Уже в подписках: '+title:state==='busy'?'Добавляю '+title:'Подписаться на '+title);
+}
 async function search(term){
  term=String(term||'').trim();if(!term)return;
  const token=++searchSerial;panel.classList.add('sv-podcast-search-active');panel.scrollTop=0;page.scrollTop=0;searchInput.blur();results.hidden=false;results.replaceChildren(el('p','sv-podcast-muted','Ищу подкасты…'));
@@ -672,7 +678,19 @@ async function search(term){
   results.replaceChildren(el('h3','sv-podcast-heading','Результаты поиска'));
   const found=[];for(const x of (data.results||[])){const id=https(x.feedUrl);if(!id||found.some(f=>f.id===id))continue;found.push({id,title:String(x.collectionName||x.trackName||'Подкаст').slice(0,160),author:String(x.artistName||'').slice(0,160),directoryId:Number(x.collectionId||x.trackId)||null,artwork:https(String(x.artworkUrl600||x.artworkUrl100||x.artworkUrl60||'').replace(/^http:\/\/(?=[^/]+\.mzstatic\.com\/)/i,'https://')),country})}
   if(!found.length)results.append(el('p','sv-podcast-muted','Ничего не найдено. Попробуй другое название или тему.'));
-  for(const feed of found){const saved=state.feeds.find(f=>f.id===feed.id);if(saved&&feed.artwork){saved.directoryArtwork=feed.artwork;saved.directoryId=feed.directoryId||saved.directoryId;persist()}const row=el('div','sv-podcast-result');const subscribed=state.feeds.some(f=>f.id===feed.id);const follow=action(subscribed?'✓':'＋',async()=>{if(following||state.feeds.some(f=>f.id===feed.id))return;following=true;follow.disabled=true;follow.textContent='…';try{const ok=await load(feed.id,feed);follow.textContent=ok?'✓':'＋';follow.disabled=!!ok;if(ok)follow.setAttribute('aria-label','Уже в подписках');if(!ok&&status.textContent&&token===searchSerial){const note=el('small','sv-podcast-row-error',status.textContent);row.querySelector('.sv-podcast-row-copy').append(note)}}finally{following=false}});follow.disabled=subscribed;follow.setAttribute('aria-label',subscribed?'Уже в подписках':'Подписаться на '+feed.title);row.append(artwork(feed),copyOf(feed.title,feed.author),follow);results.append(row)}
+  for(const feed of found){
+   const saved=state.feeds.find(f=>f.id===feed.id);if(saved&&feed.artwork){saved.directoryArtwork=feed.artwork;saved.directoryId=feed.directoryId||saved.directoryId;persist()}
+   const row=el('div','sv-podcast-result');const subscribed=state.feeds.some(f=>f.id===feed.id);
+   const follow=action('',async()=>{
+    if(following||state.feeds.some(f=>f.id===feed.id))return;
+    following=true;paintPodcastFollow(follow,'busy',feed.title);row.querySelector('.sv-podcast-row-error')?.remove();
+    let ok=false;
+    try{ok=!!(await load(feed.id,feed));if(!ok&&status.textContent&&token===searchSerial){const note=el('small','sv-podcast-row-error',status.textContent);row.querySelector('.sv-podcast-row-copy').append(note)}}
+    finally{following=false;paintPodcastFollow(follow,ok||state.feeds.some(f=>f.id===feed.id)?'following':'add',feed.title)}
+   });
+   follow.classList.add('sv-podcast-follow');paintPodcastFollow(follow,subscribed?'following':'add',feed.title);
+   row.append(artwork(feed),copyOf(feed.title,feed.author),follow);results.append(row)
+  }
   if(found.length)results.append(el('small','sv-podcast-directory-credit','Каталог: Apple Podcasts. Аудио — из открытых лент издателей.'));
  }catch{if(token===searchSerial)results.replaceChildren(el('p','sv-podcast-muted','Каталог временно недоступен. Попробуй ещё раз.'))}
 }

@@ -46,6 +46,88 @@
  }
  html body :is(#svMusicPodcasts #svPodcastOptions,#svPodcastCatalogueContext) button>svg{color:var(--sv-pod-accent)!important;filter:var(--sv-pod-relief)!important}
  html body #svPodcastCatalogueContext button.is-destructive>svg{color:var(--sv-destructive-ink,#d93238)!important}
+
+ /* The search row lives inside the existing frosted title bar: no second
+    backdrop or rectangular fill. Keep the two actions on the same baseline. */
+ :root{
+  --sv-pod-field:linear-gradient(180deg,#ffffffd1,#e1efea94 72%,#ffffff9c);
+  --sv-pod-field-shadow:inset 0 1px 1px #ffffffdf,0 3px 9px #174d3920;
+  --sv-pod-divider:#bad2c981;
+ }
+ :root[data-theme=dark]{
+  --sv-pod-field:linear-gradient(180deg,#31564cbd,#173c36c9 80%,#254b43bd);
+  --sv-pod-field-shadow:inset 0 1px 1px #d5fff322,0 3px 9px #00191955;
+  --sv-pod-divider:#76b9a435;
+ }
+ html body #sayviMusicPage[data-music-view=podcasts]>.sv-music-head>#svPodcastSearchBar:not([hidden]){
+  gap:10px!important;padding:4px 0 9px!important;background:transparent!important;
+  border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html body #sayviMusicPage :is(#svPodcastSearchBar #svPodcastSearchInput,#svPodcastForm #svPodcastUrl){
+  box-sizing:border-box!important;flex:1 1 0!important;min-width:0!important;width:100%!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;padding:0 15px!important;
+  background:var(--sv-pod-field)!important;border:1px solid var(--sv-pod-edge)!important;border-radius:999px!important;
+  box-shadow:var(--sv-pod-field-shadow)!important;color:var(--sv-pod-ink)!important;
+  font:500 16px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+ }
+ html body #sayviMusicPage :is(#svPodcastSearchBar #svPodcastSearchInput,#svPodcastForm #svPodcastUrl)::placeholder{
+  color:var(--sv-pod-soft)!important;opacity:1!important;
+ }
+ html body #sayviMusicPage :is(#svPodcastSearchBar #svPodcastSearchInput,#svPodcastForm #svPodcastUrl):focus{
+  border-color:var(--sv-pod-accent)!important;box-shadow:var(--sv-pod-field-shadow)!important;
+ }
+ html body #sayviMusicPage :is(#svPodcastSearchBar button,#svPodcastForm #svPodcastAdd,#svPodcastCloseManual,.sv-podcast-empty-search){
+  flex:0 0 auto!important;min-height:44px!important;min-width:44px!important;padding:0 6px!important;
+  color:var(--sv-pod-accent)!important;-webkit-text-fill-color:currentColor!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  font:550 14px/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+ }
+ html body #svMusicPodcasts #svPodcastSearchResults>.sv-podcast-heading:first-child{margin:8px 0 7px!important}
+ html body #svMusicPodcasts #svPodcastSearchResults>.sv-podcast-result{
+  display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;
+  padding:8px 0!important;border:0!important;border-bottom:1px solid var(--sv-pod-divider)!important;
+ }
+ html body #svMusicPodcasts #svPodcastSearchResults>.sv-podcast-result:last-of-type{border-bottom:0!important}
+ html body #svMusicPodcasts #svPodcastSearchResults .sv-podcast-art{
+  flex:0 0 52px!important;width:52px!important;height:52px!important;
+  border-radius:11px!important;box-shadow:0 2px 6px #153c3022!important;
+ }
+ html body #svMusicPodcasts #svPodcastSearchResults .sv-podcast-row-copy{
+  min-width:0!important;gap:3px!important;color:var(--sv-pod-ink)!important;
+ }
+ html body #svMusicPodcasts #svPodcastSearchResults .sv-podcast-row-copy strong{
+  font-size:15px!important;font-weight:600!important;line-height:1.28!important;
+  overflow-wrap:anywhere!important;
+ }
+ html body #svMusicPodcasts #svPodcastSearchResults .sv-podcast-row-copy small{
+  color:var(--sv-pod-soft)!important;font-size:13px!important;line-height:1.35!important;overflow-wrap:anywhere!important;
+ }
+ html body #svMusicPodcasts #svPodcastSearchResults .sv-podcast-row-copy .sv-podcast-row-error{color:var(--sv-destructive-ink,#b24b56)!important}
+ html body #svMusicPodcasts #svPodcastSearchResults button.sv-podcast-follow{
+  display:grid!important;place-items:center!important;flex:0 0 44px!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;
+  color:var(--sv-pod-accent)!important;-webkit-text-fill-color:currentColor!important;font-size:0!important;opacity:1!important;
+ }
+ html body #svMusicPodcasts #svPodcastSearchResults button.sv-podcast-follow>svg{
+  width:26px!important;height:26px!important;display:block!important;filter:var(--sv-pod-relief)!important;
+ }
+ html body #svMusicPodcasts #svPodcastSearchResults button.sv-podcast-follow>svg>circle{
+  fill:var(--sv-pod-tile-face,#edf6f1);stroke:var(--sv-pod-edge);
+ }
+ :root[data-theme=dark]{--sv-pod-tile-face:#254d43}
+ html body #svMusicPodcasts #svPodcastSearchResults button.sv-podcast-follow[data-state=busy]{opacity:.64!important}
+ html body #svMusicPodcasts #svPodcastSearchResults button.sv-podcast-follow[data-state=following]>svg>circle{fill:currentColor;stroke:currentColor}
+ html body #svMusicPodcasts #svPodcastSearchResults button.sv-podcast-follow[data-state=following]>svg>path{stroke:var(--sv-pod-tile-face,#edf6f1)}
+ html body #svMusicPodcasts #svPodcastSearchResults button.sv-podcast-follow:focus-visible,
+ html body #svPodcastSearchBar button:focus-visible{outline:2px solid var(--sv-pod-accent)!important;outline-offset:1px!important}
+ html body #svMusicPodcasts #svPodcastSearchResults>.sv-podcast-directory-credit{
+  margin:12px 0 20px!important;color:var(--sv-pod-soft)!important;font-size:11px!important;
+ }
+ html body #svMusicPodcasts .sv-pod-select-row input{accent-color:var(--sv-pod-accent)!important}
+ @media(forced-colors:active){
+  :root,:root[data-theme=dark]{--sv-pod-field:Field;--sv-pod-field-shadow:none;--sv-pod-divider:CanvasText;--sv-pod-tile-face:Canvas}
+ }
  @media(prefers-reduced-transparency:reduce){html body #svMusicPodcasts .sv-podcast-topics>button{background:var(--sv-frost-menu)!important}}
  @media(forced-colors:active){
   :root,:root[data-theme=dark]{--sv-pod-ink:CanvasText;--sv-pod-soft:CanvasText;--sv-pod-accent:LinkText;--sv-pod-tile:ButtonFace;--sv-pod-edge:ButtonText;--sv-pod-raised:none;--sv-pod-relief:none;--sv-pod-menu-shadow:none}
