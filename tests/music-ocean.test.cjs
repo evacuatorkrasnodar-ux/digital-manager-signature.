@@ -288,7 +288,7 @@ test('sound quick sheet uses one switch through existing music-mode buttons, wit
  assert.match(js,/report\.addEventListener\('close',\(\)=>engine\.restore/);
  assert.match(css,/#svSmartMusicBody>:is\([^}]*#svAdaptiveModes[^}]*\)\{\s*display:none!important/);
  assert.match(css,/--sq-bg:#103735/);
- assert.match(page,/music-sound-quick\.js\?v=20261222-sound-quick-v1/);
+ assert.match(page,/music-sound-quick\.js\?v=20261223-profile-lab-v1/);
 });
 
 test('one current track menu includes all four native player preferences',()=>{
@@ -345,4 +345,20 @@ test('Signature Mixing follows real native crossfade state, including opening du
  update('local',-1);assert.equal(status.hidden,true);
  label.hidden=true;update();assert.equal(status.hidden,true);
  assert.match(player,/'seyveo:audio-route','seyveo:mix-state'\]\)document.addEventListener\(name,radialSync\)/);
+});
+
+test('Profile Lab uses the existing advanced button and keeps the technical report inside the professional console',()=>{
+ const js=read('assets/seyveo-2030/music-sound-quick.js'),start=js.indexOf(" d.addEventListener('seyveo:studio-ready'"),end=js.indexOf('\n });',start);
+ assert.ok(start>=0&&end>start);
+ let handle,opened=0,reportOpened=0,moved=null,inserted=null;
+ const attributes=new Map(),native={onclick:()=>opened++,hasAttribute:key=>attributes.has(key),setAttribute:(key,value)=>attributes.set(key,value),removeAttribute:key=>attributes.delete(key),style:{setProperty(){}}};
+ const adaptive={after:button=>{moved=button}},quick={querySelector:key=>key==='[data-studio-adaptive]'?adaptive:null};
+ const diagnostic={after:button=>{inserted=button}};
+ const root={querySelector(key){return key==='.sv-quick-studio-body'?quick:key==='[data-studio-advanced]'?native:key==='.sv-lab-diagnostic-action:not([data-studio-diagnostic])'?diagnostic:key==='[data-studio-diagnostic]'?inserted:null}};
+ const d={addEventListener:(event,fn)=>{handle=fn},createElement:()=>({setAttribute(){}})};
+ vm.runInNewContext(js.slice(start,end+5),{d,window:{SEYVEO_SOUND_LAB:{mountInPlayer(){}}},openDiagnostics:()=>reportOpened++});
+ handle({detail:root});const report=inserted;handle({detail:root});
+ assert.equal(moved,native);assert.equal(inserted,report);assert.match(native.innerHTML,/>Profile Lab</);assert.match(native.innerHTML,/Профессиональная настройка звука/);
+ native.onclick();report.onclick();assert.equal(opened,1);assert.equal(reportOpened,1);
+ assert.equal(report.textContent,'Технический отчёт');
 });

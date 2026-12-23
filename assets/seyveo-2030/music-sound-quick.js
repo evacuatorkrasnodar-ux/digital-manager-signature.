@@ -88,9 +88,24 @@
  }
  d.addEventListener('seyveo:studio-ready',event=>{
   const root=event.detail,quick=root?.querySelector?.('.sv-quick-studio-body');
-  if(!quick||quick.querySelector('[data-studio-diagnostic]')||!window.SEYVEO_SOUND_LAB?.mountInPlayer)return;
-  const button=d.createElement('button');button.type='button';button.setAttribute('data-studio-diagnostic','');button.textContent='Диагностика звука ›';button.onclick=openDiagnostics;
-  const adaptive=quick.querySelector('[data-studio-adaptive]');if(adaptive)adaptive.after(button);else quick.append(button);
-  const style=d.createElement('style');style.textContent=':host .sv-quick-studio [data-studio-diagnostic]{display:block!important;width:100%!important;min-height:44px!important;margin:2px 0 0!important;padding:4px 0!important;background:transparent!important;box-shadow:none!important;border:0!important;color:var(--qs-muted)!important;text-align:left!important;font-size:13px!important;font-weight:500!important}';root.append(style);
+  if(!quick)return;
+  // Relocate the native console button, preserving its original onclick,
+  // focus handling and Studio session (no second entry or audio lifecycle).
+  const profile=root.querySelector('[data-studio-advanced]'),adaptive=quick.querySelector('[data-studio-adaptive]');
+  if(profile&&adaptive&&!profile.hasAttribute('data-profile-lab')){
+   profile.setAttribute('data-profile-lab','');
+   profile.setAttribute('aria-label','Profile Lab — профессиональная настройка звука');
+   profile.removeAttribute('title');
+   profile.style.setProperty('color','var(--qs-ink)','important');
+   profile.innerHTML='<svg class="sv-profile-lab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 3v6m0 4v8M12 3v11m0 4v3M19 3v3m0 4v11"/><rect x="3" y="9" width="4" height="4" rx="1"/><rect x="10" y="14" width="4" height="4" rx="1"/><rect x="17" y="6" width="4" height="4" rx="1"/></svg><span><strong>Profile Lab</strong><small>Профессиональная настройка звука</small></span><svg class="sv-profile-lab-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+   adaptive.after(profile);
+  }
+  // The passive technical report is available alongside the native
+  // sound check in Profile Lab's Sayvi panel; the management entry remains.
+  const diagnostic=root.querySelector('.sv-lab-diagnostic-action:not([data-studio-diagnostic])');
+  if(!diagnostic||root.querySelector('[data-studio-diagnostic]')||!window.SEYVEO_SOUND_LAB?.mountInPlayer)return;
+  const button=d.createElement('button');button.type='button';button.className='sv-lab-diagnostic-action';
+  button.setAttribute('data-studio-diagnostic','');button.textContent='Технический отчёт';button.onclick=openDiagnostics;
+  diagnostic.after(button);
  });
 })();
