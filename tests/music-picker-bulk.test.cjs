@@ -24,7 +24,7 @@ test('select all uses native picker row handlers, excludes queued tracks and sta
   return n;
  }
  const a=row('a'),b=row('b',{selected:true}),already=row('already',{disabled:true,selected:true}),excluded=row('outside',{selected:true});
- const list=new Node();let visible=[a,b,already];list.querySelectorAll=()=>visible;
+ const list=new Node();let visible=[a,b,already];list.querySelectorAll=sel=>sel==='.sv-queue-picker-row'?visible:[];
  const root={querySelector:()=>list};
  let playlistActive=false;const collection={hidden:true,dataset:{vq:'picker'},querySelector:()=>root},page={hidden:false,dataset:{musicView:'home'},classList:{contains:()=>playlistActive},querySelector:()=>root};
  d.getElementById=id=>({sayviMusicPage:page,sayviMusicCollection:collection,svMusicLibraryTracks:new Node()}[id]);
@@ -40,4 +40,28 @@ test('select all uses native picker row handlers, excludes queued tracks and sta
  collection.hidden=true;playlistActive=true;page.dataset.musicView='library';refresh();const playlistButton=list.bar.children[0];assert.equal(playlistButton.textContent,'Снять выбор');
  collection.hidden=true;playlistActive=false;refresh();assert.equal(bar.removed,true);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-picker-select-tools\[hidden\]\{display:none!important\}/);
+});
+
+test('group polish reuses actual covers and leaves artist rows and ambiguous albums untouched',()=>{
+ const source=read('assets/seyveo-2030/music-picker-bulk.js');
+ const start=source.indexOf(' function polishGroups(){'),end=source.indexOf(' function paint(){',start);
+ assert.ok(start>=0&&end>start);
+ class Node{
+  constructor(text=''){this.textContent=text;this.children=[];this.dataset={};this.classList={add:()=>{}}}
+  append(n){this.children.push(n)}
+  setAttribute(){}
+  querySelector(){return this.label}
+  before(n){this.beforeNode=n}
+ }
+ function group(name){const row=new Node();row.label=new Node(name);return row}
+ const tracks=[{album:'Album',artist:'Artist',artwork:'blob:actual'},{album:'Duplicate',artist:'A'},{album:'Duplicate',artist:'B'}];
+ const playlists=[{id:'p1',name:'Playlist'}],artCalls=[];
+ const window={SEYVEO_MUSIC:{browseTracks:()=>tracks},SEYVEO_MUSIC_DOCK:{browsePlaylists:()=>playlists,paintBrowsePlaylistCover:(art,id)=>{artCalls.push(id);return true}}};
+ let category=1,groups=[];
+ const picker={querySelector:()=>({children:[0,1,2,3].map(i=>({getAttribute:()=>String(i===category)}))})},list={querySelectorAll:()=>groups},d={createElement:()=>new Node()};
+ const polish=new Function('window','picker','list','d',source.slice(start,end)+';return polishGroups;')(window,picker,list,d);
+ const artist=group('Artist');groups=[artist];polish();assert.equal(artist.label.beforeNode,undefined);
+ category=2;const album=group('Album'),dup=group('Duplicate');groups=[album,dup];polish();
+ assert.equal(album.label.beforeNode.children[0].children[0].src,'blob:actual');assert.equal(dup.label.beforeNode,undefined);
+ category=3;const playlist=group('Playlist');groups=[playlist];polish();polish();assert.deepEqual(artCalls,['p1']);assert.ok(playlist.label.beforeNode);
 });
