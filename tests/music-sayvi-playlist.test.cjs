@@ -45,3 +45,11 @@ test('preview uses the actual command matches, never duplicates artwork and neve
  assert.match(source,/renderPreview\(\);/);
  assert.match(index,/sv-pl-sayvi-art\.sv-track-fallback\[data-sv-gallery\]/);
 });
+
+test('command field uses reference pearl glass without altering voice hit target',()=>{
+ const index=read('index.html');const css=index.match(/<style id="svPlaylistSayviV7">([\s\S]*?)<\/style>/)[1];
+ assert.match(css,/\.sv-pl-sayvi-input-wrap\{[^}]*border-radius:30px[^}]*box-shadow:inset[^}]*backdrop-filter:blur\(14px\)/);
+ assert.match(css,/\.sv-pl-sayvi-input-wrap:focus-within\{outline:2px/);
+ assert.match(css,/button\.sv-pl-sayvi-mic\{[^}]*width:44px!important;height:44px!important/);
+ assert.match(css,/prefers-reduced-transparency:reduce/);
+});
