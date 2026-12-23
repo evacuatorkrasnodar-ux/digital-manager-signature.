@@ -1,80 +1,58 @@
-/* The existing dock magnifier becomes contextual only during song selection.
-   Native query and selection handlers remain responsible for their drafts. */
+/* Reuse the real SEYVEO Live Search inside native music pickers.
+   Local matches select the existing row; artist cards and voice stay native. */
 (()=>{
  'use strict';
  const d=document,page=d.getElementById('sayviMusicPage'),collection=d.getElementById('sayviMusicCollection');
  if(!page||!collection)return;
  const selector='#svVinylNav [data-vkey="search"],.s30-nav .s30-nav-search';
- const controls=new Map(),attrs=['aria-label','aria-controls','aria-expanded'];
- let active=null,origin=null;
- function findField(){
-  if(!collection.hidden&&collection.dataset.vq==='picker'&&collection.getClientRects().length){
-   return collection.querySelector('.sv-queue-picker-panel .sv-queue-picker-field');
+ const text=node=>String(node?.textContent||'').trim();
+ const same=(a,b)=>String(a||'').trim()===String(b||'').trim();
+ function currentPicker(visible=true){
+  if(!collection.hidden&&collection.dataset.vq==='picker'&&(!visible||collection.getClientRects().length)){
+   const root=collection.querySelector('.sv-queue-picker-panel');if(root)return {root,queue:true};
   }
-  if(!page.hidden&&page.dataset.musicView==='library'&&page.classList.contains('sv-pl-picker-open')&&page.getClientRects().length){
-   return page.querySelector('#svMusicLibraryTracks .sv-queue-picker-field');
+  if(!page.hidden&&page.dataset.musicView==='library'&&page.classList.contains('sv-pl-picker-open')&&(!visible||page.getClientRects().length)){
+   const root=page.querySelector('#svMusicLibraryTracks');if(root)return {root,queue:false};
   }
   return null;
  }
- function restoreControls(){
-  for(const [button,old] of controls)for(const attr of attrs){
-   if(old[attr]===null)button.removeAttribute(attr);else button.setAttribute(attr,old[attr]);
-  }
-  controls.clear();
+ function choose(track,expected){
+  const current=currentPicker(false);
+  if(!current||current.root!==expected.root||!track?.artKey)return false;
+  const {root,queue}=current;
+  // Switch back to the native songs category, retaining its draft set.
+  const songs=root.querySelector('.sv-queue-picker-tabs')?.children[0];
+  if(songs)songs.click();
+  const field=root.querySelector('.sv-queue-picker-search');
+  if(field?.value){field.value='';field.dispatchEvent(new Event('input',{bubbles:true}))}
+  const matching=Array.from(root.querySelectorAll('.sv-queue-picker-row')).filter(row=>
+   same(text(row.querySelector('strong')),track.title)&&same(text(row.querySelector('small')).replace(/ · В очереди$/,''),track.artist||'Моя музыка'));
+  const player=window.SEYVEO_MUSIC,library=player?.browseTracks?.()||[],now=player?.state?.()?.trackId;
+  // Identical title/artist can refer to different recordings. Match the
+  // native library order only when the visible rows reconcile exactly.
+  const candidates=library.filter(t=>(!queue||t.artKey!==now)&&same(t.title,track.title)&&same(t.artist||'Моя музыка',track.artist||'Моя музыка'));
+  const at=candidates.findIndex(t=>t.artKey===track.artKey);
+  if(at<0||matching.length!==candidates.length)return false;
+  const row=matching[at];if(!row)return false;
+  if(!row.disabled&&row.getAttribute('aria-pressed')!=='true')row.click();
+  const selected=row.getAttribute('aria-pressed')==='true';
+  if(selected)row.scrollIntoView?.({block:'nearest',behavior:'instant'});
+  return selected;
  }
- function paintControls(){
-  if(!active)return;
-  for(const button of d.querySelectorAll(selector)){
-   if(!controls.has(button))controls.set(button,Object.fromEntries(attrs.map(attr=>[attr,button.getAttribute(attr)])));
-   const values={'aria-label':'Поиск в медиатеке','aria-controls':active.id,'aria-expanded':String(!active.hidden)};
-   for(const attr of attrs)if(button.getAttribute(attr)!==values[attr])button.setAttribute(attr,values[attr]);
-  }
+ function open(source){
+  const picker=currentPicker(),search=window.SEYVEO_GLOBAL_SEARCH;
+  if(!picker||!search?.open)return false;
+  if(search.isOpen?.()){search.close?.({restoreFocus:true});return true}
+  return search.open({source,scope:'music-picker',onMusicSelect:track=>choose(track,picker)})===true;
  }
- function closeSearch({clear=true,focus=false}={}){
-  if(!active)return;
-  const input=active.querySelector('input[type="search"]');
-  if(clear&&input?.value){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}))}
-  active.hidden=true;active.removeAttribute('data-picker-search-open');
-  if(input===d.activeElement)input.blur();
-  paintControls();
-  if(focus)origin?.focus({preventScroll:true});
- }
- function sync(){
-  const field=findField();
-  if(field!==active){
-   if(active){closeSearch({clear:false});active.removeAttribute('id')}
-   restoreControls();origin=null;active=field;
-   if(active){
-    active.id='svMusicPickerSearchField';active.hidden=true;
-    active.removeAttribute('data-picker-search-open');
-   }
-  }
-  paintControls();
- }
- function toggle(button){
-  sync();if(!active)return false;
-  origin=button;
-  if(!active.hidden){closeSearch({focus:true});return true}
-  active.hidden=false;active.setAttribute('data-picker-search-open','');paintControls();
-  active.querySelector('input[type="search"]')?.focus({preventScroll:true});
-  return true;
- }
- // Capture only known dock magnifiers. Everything else still opens the
- // original smart search, including ordinary Music and Home routes.
  d.addEventListener('click',event=>{
   const button=event.target?.closest?.(selector);
-  if(!button||!toggle(button))return;
+  if(!button||!open(button))return;
   event.preventDefault();event.stopImmediatePropagation();
  },true);
  d.addEventListener('keydown',event=>{
-  if(event.key!=='Escape'||!active||active.hidden||!active.contains(event.target))return;
-  event.preventDefault();event.stopImmediatePropagation();closeSearch({focus:true});
+  if(!(event.ctrlKey||event.metaKey)||String(event.key).toLowerCase()!=='k')return;
+  if(!open(d.activeElement))return;
+  event.preventDefault();event.stopImmediatePropagation();
  },true);
- new MutationObserver(sync).observe(collection,{childList:true,attributes:true,attributeFilter:['hidden','data-vq','data-collection-mode']});
- const library=d.getElementById('svMusicLibraryTracks');
- if(library)new MutationObserver(sync).observe(library,{childList:true});
- new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:['class','hidden','data-music-view']});
- for(const type of ['seyveo:music-view','visibilitychange'])d.addEventListener(type,sync);
- window.addEventListener('hashchange',sync);window.addEventListener('pageshow',sync);
- sync();
 })();

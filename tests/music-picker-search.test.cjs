@@ -3,38 +3,43 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 
-test('one dock magnifier opens scoped search only in the active queue or playlist picker',()=>{
- const source=read('assets/seyveo-2030/music-picker-search.js'),handlers={},watchers=[];
- const d={activeElement:null,addEventListener:(type,fn)=>handlers[type]=fn};
- function button(){
-  const attrs=new Map([['aria-label','Поиск']]);return {getAttribute:k=>attrs.get(k)??null,setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),focus(){d.activeElement=this},closest:()=>b};
- }
- const b=button(),homeButton=button(),makeField=()=>{
-  const attrs=new Map();const input={value:'',events:0,focus(){d.activeElement=this},blur(){d.activeElement=null},dispatchEvent(e){assert.equal(e.type,'input');this.events++}};
-  return {input,hidden:false,id:'',querySelector:()=>input,contains:node=>node===input,setAttribute:(a,v)=>attrs.set(a,v),removeAttribute:a=>attrs.delete(a),has:a=>attrs.has(a)};
- };
- const queueField=makeField(),playlistField=makeField();let playlistActive=false;
- const collection={hidden:true,dataset:{vq:'picker'},getClientRects:()=>[1],querySelector:()=>queueField};
- const page={hidden:false,dataset:{musicView:'home'},classList:{contains:()=>playlistActive},getClientRects:()=>[1],querySelector:()=>playlistField};
- const library={};d.getElementById=id=>({sayviMusicPage:page,sayviMusicCollection:collection,svMusicLibraryTracks:library}[id]);
- d.querySelectorAll=()=>[b,homeButton];
- const window={addEventListener(){}};
- class MutationObserver{constructor(fn){this.fn=fn}observe(){watchers.push(this.fn)}}
+test('picker magnifier invokes the original live search, whose result selects a native row without playing',()=>{
+ const source=read('assets/seyveo-2030/music-picker-search.js'),handlers={},tracks=[{index:0,artKey:'a',title:'Current',artist:'Artist'},{index:1,artKey:'b',title:'Song',artist:'Artist'},{index:2,artKey:'c',title:'Song',artist:'Artist'}];
+ let opened=null,active=false,playlistActive=false,cleared=0,stopped=0,plays=0;
+ const row=(t,disabled=false)=>{let selected=disabled,clicks=0;return {disabled,get clicks(){return clicks},querySelector:k=>({textContent:k==='strong'?t.title:t.artist+(disabled?' · В очереди':'')}),getAttribute:()=>String(selected),click(){clicks++;selected=!selected},scrollIntoView(){}}};
+ const qrows=[row(tracks[1],true),row(tracks[2])],prows=tracks.map(t=>row(t));
+ const makeRoot=rows=>{const field={value:'old search',dispatchEvent:()=>cleared++},tab={clicks:0,click(){this.clicks++}};return {tab,field,querySelector:q=>q==='.sv-queue-picker-tabs'?{children:[tab]}:field,querySelectorAll:()=>rows}};
+ const qroot=makeRoot(qrows),proot=makeRoot(prows);
+ const collection={hidden:true,dataset:{vq:'picker'},getClientRects:()=>[1],querySelector:()=>qroot};
+ const page={hidden:false,dataset:{musicView:'home'},classList:{contains:()=>playlistActive},getClientRects:()=>[1],querySelector:()=>proot};
+ const d={getElementById:id=>({sayviMusicPage:page,sayviMusicCollection:collection}[id]),addEventListener:(type,fn)=>handlers[type]=fn};
+ const window={SEYVEO_MUSIC:{browseTracks:()=>tracks,state:()=>({trackId:'a'}),playIndexFromSearch:()=>plays++},SEYVEO_GLOBAL_SEARCH:{open:options=>{opened=options;active=true;return true},isOpen:()=>active,close:()=>{active=false}}};
  class Event{constructor(type,options){this.type=type;this.bubbles=options.bubbles}}
- vm.runInNewContext(source,{document:d,window,MutationObserver,Event});
- function click(target=b){let stopped=false;handlers.click({target:{closest:()=>target},preventDefault(){},stopImmediatePropagation(){stopped=true}});return stopped}
- function sync(){watchers.forEach(fn=>fn())}
- assert.equal(click(),false);assert.equal(b.getAttribute('aria-label'),'Поиск');
- collection.hidden=false;sync();assert.equal(queueField.hidden,true);assert.equal(b.getAttribute('aria-expanded'),'false');
- assert.equal(click(),true);assert.equal(queueField.hidden,false);assert.equal(d.activeElement,queueField.input);assert(queueField.has('data-picker-search-open'));
- queueField.input.value='song';sync();assert.equal(queueField.hidden,false);assert.equal(queueField.input.value,'song');
- assert.equal(click(),true);assert.equal(queueField.hidden,true);assert.equal(queueField.input.value,'');assert.equal(queueField.input.events,1);
- collection.hidden=true;playlistActive=true;page.dataset.musicView='library';sync();assert.equal(playlistField.hidden,true);
- assert.equal(click(homeButton),true);assert.equal(playlistField.hidden,false);playlistField.input.value='artist';
- let stopped=false;handlers.keydown({key:'Escape',target:playlistField.input,preventDefault(){},stopImmediatePropagation(){stopped=true}});
- assert(stopped);assert.equal(playlistField.hidden,true);assert.equal(playlistField.input.events,1);
- playlistActive=false;sync();assert.equal(click(),false);assert.equal(b.getAttribute('aria-label'),'Поиск');assert.equal(b.getAttribute('aria-expanded'),null);
- const css=read('assets/seyveo-2030/music-queue.css');
- assert.match(css,/\.sv-queue-picker-field:not\(\[data-picker-search-open\]\)[\s\S]*?display:none!important/);
- assert.match(read('index.html'),/music-picker-search\.js\?v=20261223-dock-search-v1/);
+ vm.runInNewContext(source,{document:d,window,Event});
+ const button={};function click(){handlers.click({target:{closest:()=>button},preventDefault(){},stopImmediatePropagation(){stopped++}})}
+ click();assert.equal(opened,null);assert.equal(stopped,0);
+ collection.hidden=false;click();assert.equal(opened.scope,'music-picker');assert.equal(opened.source,button);
+ assert.equal(opened.onMusicSelect(tracks[2]),true);assert.equal(qrows[0].clicks,0);assert.equal(qrows[1].clicks,1);assert.equal(cleared,1);
+ assert.equal(opened.onMusicSelect(tracks[2]),true);assert.equal(qrows[1].clicks,1);
+ assert.equal(opened.onMusicSelect(tracks[0]),false);assert.equal(plays,0);
+ active=false;collection.hidden=true;playlistActive=true;page.dataset.musicView='library';click();
+ assert.equal(opened.onMusicSelect(tracks[0]),true);assert.equal(prows[0].clicks,1);
+ playlistActive=false;assert.equal(opened.onMusicSelect(tracks[1]),false);assert.equal(plays,0);
+});
+
+test('native live search routes track results and Enter to the picker selection, preserving public cards',()=>{
+ const source=read('assets/seyveo-global-search.js');
+ const start=source.indexOf('function visit(action'),end=source.indexOf(" if(action==='knowledge-enable')",start);
+ const tracks=[{index:1,title:'Song',artKey:'b'}],calls=[];
+ let focusCount=0;
+ const ctx={musicPickerSelection:t=>{calls.push(t.artKey);return true},window:{SEYVEO_MUSIC:{browseTracks:()=>tracks}},close:o=>calls.push(o.restoreFocus),results:{append:()=>calls.push('unavailable'),querySelector:()=>({focus:()=>focusCount++})},note:()=>{}};
+ vm.runInNewContext(source.slice(start,end)+'\n}',ctx);
+ ctx.visit('music-index:1');assert.deepEqual(calls,['b',true]);ctx.visit('music:track');assert.equal(focusCount,1);
+ ctx.visit('music-index:9');assert.deepEqual(calls,['b',true,'unavailable']);
+ assert.match(source,/if\(musicPickerSelection\)\{visit\('music-index:'\+fresh.index\);return;\}/);
+ assert.match(source,/if\(musicPickerSelection\)return \{kind:'music'\}/);
+ assert.match(source,/if\(!musicPickerSelection&&dock\?\.searchTrackSwipe\)/);
+ assert.match(source,/appendSearchActions\(raw\);scheduleKnowledge\(raw\)/);
+ assert.match(source,/musicPickerSelection=null;screen.removeAttribute\('data-music-picker-search'\)/);
+ assert.match(read('index.html'),/seyveo-global-search\.js\?v=20261223-live-picker-search-v1/);
 });

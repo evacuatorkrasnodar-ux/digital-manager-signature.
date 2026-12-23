@@ -1352,13 +1352,8 @@
  }
 }
 
-/* Search is revealed by the one dock magnifier, not a second permanent field. */
+/* The picker uses the original global Live Search overlay. Keep the
+   native inline input only as a hidden filtering primitive for the draft. */
 @layer svMusicVinyl {
- :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-field:not([data-picker-search-open]),
- :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-field[hidden]{
-  display:none!important;
- }
- :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-field[data-picker-search-open]:not([hidden]){
-  display:flex!important;
- }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-field{display:none!important}
 }

@@ -12,6 +12,9 @@ const SpeechInput=window.SpeechRecognition||window.webkitSpeechRecognition;
 let searchRecognition=null,viewportFrame=0;
 if(!screen||!field||!results||!closeButton||!trigger)return;
 let active=false,previousFocus=null,previousOverflow='',searchEpoch=0,liveMatches=[],artistView='';
+// Selecting music for a queue/playlist keeps the same live search engine,
+// but the existing picker owns the explicit choice rather than playback.
+let musicPickerSelection=null;
 
 /* Shared bottom search sheet: same engine and controls for Music, Studio and other scopes. */
 const searchSheetStyle=document.createElement('style');
@@ -183,8 +186,8 @@ let publicSources=[];
 let knowledgeTimer=null,knowledgeRequest=null,catalogRequest=null;
 const knowledgeCache=new Map();
 const KNOWLEDGE_CONSENT='seyveo-live-knowledge-consent-v1';
-const radioContext=()=>location.hash==='#sayvi-music'&&document.getElementById('sayviMusicPage')?.dataset.musicView==='radio';
-const podcastContext=()=>location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='podcasts'&&!!window.SEYVEO_PODCAST_SEARCH?.search;
+const radioContext=()=>!musicPickerSelection&&location.hash==='#sayvi-music'&&document.getElementById('sayviMusicPage')?.dataset.musicView==='radio';
+const podcastContext=()=>!musicPickerSelection&&location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='podcasts'&&!!window.SEYVEO_PODCAST_SEARCH?.search;
 const tasksContext=()=>location.hash==='#tasks'&&window.SEYVEO_WORK_SHELL?.canSearchTasks?.()===true;
 function dockAvailable(){
  if(active)return true;
@@ -430,12 +433,13 @@ function itemRow(entry,kind){
  detail.textContent=entry.meta||(kind==='record'?'Ваша запись':'Раздел SEYVEO');
  body.append(title,detail);
  const arrow=document.createElement('span');arrow.className='sv-search-result-arrow';
- arrow.textContent='›';arrow.setAttribute('aria-hidden','true');
+ arrow.textContent=musicPickerSelection&&entry.action.startsWith('music-index:')?'+':'›';arrow.setAttribute('aria-hidden','true');
+ if(musicPickerSelection&&entry.action.startsWith('music-index:'))button.setAttribute('aria-label','Выбрать '+entry.title+' · '+(entry.meta||'Моя музыка'));
  button.append(icon,body,arrow);
  if(entry.trackId&&entry.action.startsWith('music-index:')){
   button.dataset.trackId=entry.trackId;
   const dock=window.SEYVEO_MUSIC_DOCK;
-  if(dock?.searchTrackSwipe){
+  if(!musicPickerSelection&&dock?.searchTrackSwipe){
    const row=dock.searchTrackSwipe(button,{title:entry.title,artKey:entry.trackId},results,{
     hold:()=>{for(const other of results.querySelectorAll('.sv-history-swipe.is-open'))if(other!==row){other.classList.remove('is-open');const action=other.querySelector('.sv-history-remove');action.hidden=true;action.tabIndex=-1}row.classList.add('is-open');const action=row.querySelector('.sv-history-remove');action.hidden=false;action.tabIndex=0;},
     onRemove:()=>{if(active)refreshMusicResults()}
@@ -461,6 +465,7 @@ const documentWords=/(?:документ|договор|архив|файл|по
 const mailWords=/(?:письм|писем|почт|email|емейл|черновик|входящ|корреспонденц)/iu;
 const songWords=/(?:песн|трек|музык|мелоди|композици|плейлист)/iu;
 function searchContext(){
+ if(musicPickerSelection)return {kind:'music'};
  if(taskLookup)return {kind:'global'};
  const route=String(location.hash||'');
  if(route==='#sayvi-documents'){
@@ -793,11 +798,12 @@ function recordingRow(record,artistName){
  row.append(copy);
  if(local){
   const play=document.createElement('button');play.type='button';play.className='sv-catalog-play';
-  play.setAttribute('aria-label','Воспроизвести '+title);
-  play.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  play.setAttribute('aria-label',(musicPickerSelection?'Выбрать ':'Воспроизвести ')+title);
+  play.innerHTML=musicPickerSelection?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   play.addEventListener('click',()=>{
    const fresh=localRecording(title,credit,artistName);
    if(!fresh){play.replaceWith(knowledgeText('small','В каталоге','sv-catalog-unavailable'));return;}
+   if(musicPickerSelection){visit('music-index:'+fresh.index);return;}
    close();window.SEYVEO_MUSIC?.playIndexFromSearch?.(fresh.index);
   });
   row.append(play);
@@ -1290,6 +1296,12 @@ function render(){
 async function submitSearch(){
  const raw=field.value.trim();
  if(!raw)return;
+ if(musicPickerSelection){
+  // Enter/voice submission must not start a song while building a list.
+  const exact=liveMatches.filter(x=>x.action.startsWith('music-index:')&&normalize(x.title)===normalize(raw));
+  if(exact.length===1){visit(exact[0].action);return}
+  results.querySelector('button[data-search-action^="music-index:"]')?.focus({preventScroll:true});return;
+ }
  if(medicalScope){await searchMedicalHere();return;}
  if(radioContext()){await searchRadioOnline();return;}
  if(podcastContext()){close();window.SEYVEO_PODCAST_SEARCH?.search(raw);return;}
@@ -1397,7 +1409,9 @@ function open(options={}){
  const studio=options.studioDialog;
  taskLookup=options.scope==='task-editor'&&studio?.id==='personalTaskDialog'&&studio.open;
  medicalScope=options.scope==='health'&&!!studio?.open;searchLeaveTask=typeof options.onNavigate==='function'?options.onNavigate:null;searchOwner=options.source||null;searchOnClose=typeof options.onClose==='function'?options.onClose:null;
- if(!studio?.open&&(trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction))return false;
+ const pick=options.scope==='music-picker'&&typeof options.onMusicSelect==='function'?options.onMusicSelect:null;
+ if(!pick&&!studio?.open&&(trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction))return false;
+ musicPickerSelection=pick;
  previousFocus=options.source||document.activeElement;
  if(studio?.open){
   studioSearchDialog=studio;
@@ -1416,7 +1430,7 @@ function open(options={}){
  document.body.style.overflow='hidden';
  field.value='';
  screen.toggleAttribute('data-task-search',!!taskLookup);
- const radio=!taskLookup&&!medicalScope&&radioContext(),podcast=!taskLookup&&!medicalScope&&podcastContext(),music=!taskLookup&&!medicalScope&&location.hash==='#sayvi-music'&&!radio;
+ const radio=!taskLookup&&!medicalScope&&radioContext(),podcast=!taskLookup&&!medicalScope&&podcastContext(),music=!taskLookup&&!medicalScope&&(!!musicPickerSelection||location.hash==='#sayvi-music')&&!radio;
  setJade(taskLookup||(!studio?.open&&!radio&&!podcast));
  const scope=medicalScope?'health':searchContext().kind;
  // The same bottom capsule always names the active search scope.
@@ -1436,6 +1450,7 @@ function open(options={}){
  field.placeholder=placeholder;
  field.setAttribute('aria-label',placeholder);
  screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
+ screen.toggleAttribute('data-music-picker-search',!!musicPickerSelection);
 
  const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':podcast?'Поиск подкастов':'Поиск';
  const back=screen.classList.contains('sv-search-jade')?'m14.5 5.5-6.5 6.5 6.5 6.5':'m6 6 12 12M18 6 6 18';
@@ -1471,9 +1486,18 @@ function close({restoreFocus=false}={}){
  trigger.setAttribute('aria-expanded','false');
  trigger.setAttribute('aria-label','Умный поиск SEYVEO');
  const focusBack=restoreFocus?previousFocus:null;
- previousFocus=null;const notify=searchOnClose;searchOnClose=null;searchOwner=null;searchLeaveTask=null;medicalScope=false;taskLookup=false;screen.removeAttribute('data-task-search');screen.classList.remove('sv-search-medical');setJade(false);notify?.();if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
+ previousFocus=null;const notify=searchOnClose;searchOnClose=null;searchOwner=null;searchLeaveTask=null;medicalScope=false;taskLookup=false;musicPickerSelection=null;screen.removeAttribute('data-music-picker-search');screen.removeAttribute('data-task-search');screen.classList.remove('sv-search-medical');setJade(false);notify?.();if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
 }
 function visit(action,{reveal=false}={}){
+ if(musicPickerSelection&&action.startsWith('music-index:')){
+  const track=(window.SEYVEO_MUSIC?.browseTracks?.()||[]).find(t=>t.index===Number(action.slice(12)));
+  if(track&&musicPickerSelection(track)===true)close({restoreFocus:true});
+  else results.append(note('Эта песня недоступна для выбора. Попробуйте другую.'));
+  return;
+ }
+ if(musicPickerSelection&&action==='music:track'){
+  results.querySelector('button[data-search-action^="music-index:"]')?.focus({preventScroll:true});return;
+ }
  if(action==='knowledge-enable'){
   if(consentFor(KNOWLEDGE_CONSENT,'Включить живые карточки? После паузы при вводе публичных названий на главной и в музыке запрос будет передаваться Википедии. Для дискографии используются Wikidata и MusicBrainz. Личные документы, почта, задачи и история не передаются.')){
    render();
