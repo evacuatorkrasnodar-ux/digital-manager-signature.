@@ -44,3 +44,16 @@ test('native live search routes track results and Enter to the picker selection,
  assert.match(source,/musicPickerSelection=null;screen.removeAttribute\('data-music-picker-search'\)/);
  assert.match(read('index.html'),/seyveo-global-search\.js\?v=20261223-live-picker-search-v1/);
 });
+
+test('shared picker search selects canonical recording ids directly without switching to old tabs',()=>{
+ const source=read('assets/seyveo-2030/music-picker-search.js'),handlers={},calls=[];
+ const root={dataset:{svSharedLibraryPicker:'1'},svSelectMusicTrack:id=>{calls.push(id);return true}};
+ const collection={hidden:false,dataset:{vq:'picker'},getClientRects:()=>[1],querySelector:()=>root},page={hidden:false};
+ let options;
+ const document={getElementById:id=>id==='sayviMusicPage'?page:collection,addEventListener:(k,fn)=>handlers[k]=fn};
+ const window={SEYVEO_GLOBAL_SEARCH:{open:o=>{options=o;return true},isOpen:()=>false}};
+ vm.runInNewContext(source,{document,window});
+ handlers.click({target:{closest:()=>({})},preventDefault(){},stopImmediatePropagation(){}});
+ assert.equal(options.onMusicSelect({artKey:'canonical-id',title:'Same song'}),true);
+ assert.deepEqual(calls,['canonical-id']);
+});

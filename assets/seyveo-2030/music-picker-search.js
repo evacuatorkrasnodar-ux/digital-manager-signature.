@@ -20,6 +20,7 @@
   const current=currentPicker(false);
   if(!current||current.root!==expected.root||!track?.artKey)return false;
   const {root,queue}=current;
+  if(typeof root.svSelectMusicTrack==='function'&&root.dataset.svSharedLibraryPicker==='1')return root.svSelectMusicTrack(track.artKey);
   // Switch back to the native songs category, retaining its draft set.
   const songs=root.querySelector('.sv-queue-picker-tabs')?.children[0];
   if(songs)songs.click();

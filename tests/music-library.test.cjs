@@ -150,7 +150,7 @@ test('the library overview scrolls vertically; horizontal pins preserve all entr
  const grid=new Element();grid.scrollLeft=156;
  const elements={svLibraryPins:new Element(),svLibraryPinnedGrid:grid,svLibraryPinHint:new Element(),svLibraryPinnedHeading:new Element()};
  const entries=[{title:'one'},{title:'two'},{title:'three'},{title:'four'}];
- const context={get:id=>elements[id],pinnedLibraryEntries:()=>entries,pinHintDismissed:false,renderLibraryCard:(g,entry)=>g.append(entry)};
+ const context={get:id=>elements[id],pinnedLibraryEntries:()=>entries,pinHintDismissed:false,libraryContextOpen:()=>null,renderLibraryCard:(g,entry)=>g.append(entry)};
  vm.runInNewContext(span('function renderLibraryPins(','function decorateLibrarySleeve('),context);
  context.renderLibraryPins([],1);
  assert.deepEqual(grid.children,entries);
@@ -249,4 +249,20 @@ test('library headings and All actions use restrained light and dark relief with
  assert.match(finish, /forced-colors:active[\s\S]*?--library-title-relief:none/);
  assert.doesNotMatch(finish,/\b(?:height|width|margin|padding|gap|overflow|font-weight|background):/);
  assert.match(read('index.html'),/music-vinyl\.css\?v=20261223-library-relief-v1/);
+});
+
+test('library single-song previews start their real listening context rather than an empty one-song queue',()=>{
+ const ctx={canonicalIds:ids=>[...new Set(ids)],libraryShelfEntries:(mode,lib)=>lib.map(cover=>({cover}))};
+ vm.runInNewContext(span('function libraryContextIds(','function libraryContextOpen('),ctx);
+ const a={artKey:'a'},b={artKey:'b'},c={artKey:'c'},library=[a,b,c],entries=[{kind:'album',tracks:[a]},{kind:'track',tracks:[b]},{kind:'track',tracks:[c]}];
+ assert.deepEqual(Array.from(ctx.libraryContextIds(entries[0],library,'added',entries)),['a','b','c']);
+ assert.deepEqual(Array.from(ctx.libraryContextIds(entries[1],library,'pinned',entries)),['a','b','c']);
+ assert.deepEqual(Array.from(ctx.libraryContextIds({kind:'album',tracks:[b,c]},library,'added',entries)),['b','c']);
+});
+test('queue and playlist selection request the same live library sections, not a separate catalogue',()=>{
+ assert.match(dock,/shared\.mount\(\{root:el,search,results:list,sections:libraryPickerSections\(library\)/);
+ assert.match(dock,/browseLibraryPickerSections:\(\)=>libraryPickerSections\(music\(\)\?\.browseTracks\?\.\(\)\|\|\[\]\)/);
+ const source=read('assets/seyveo-music.js');assert.match(source,/sections:dock\.browseLibraryPickerSections\(\),library,selected:queuePicked/);
+ assert.match(source,/if\(favoriteView\)playCollection\(entries\.filter\(entry=>entry\.match\)\.map\(entry=>entry\.key\),key,false\)/);
+ assert.match(read('index.html'),/music-library-picker\.js\?v=20261223-shared-library-selection-v1/);
 });

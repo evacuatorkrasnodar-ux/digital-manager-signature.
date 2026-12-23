@@ -31,7 +31,7 @@
    const target=find(selector);
    if(target)action(text||target.title||target.getAttribute('aria-label'),path,()=>target.click(),target);
   };
-  proxy('.sv-queue-footer-action:not(.sv-queue-history)','Добавить песни','M12 4v16M4 12h16');
+  proxy('.sv-queue-footer-action:not(.sv-queue-history)','Добавить из медиатеки','M12 4v16M4 12h16');
   proxy('.sv-queue-history','Недавно слушали','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2');
   // Playback modes are visible native buttons above the upcoming songs.
   dialog.showModal();
@@ -184,6 +184,7 @@
   }
  }
  function mountPickerArtwork(picker){
+  if(picker.dataset.svSharedLibraryPicker==='1')return;
   const results=picker.querySelector('.sv-queue-picker-results');if(!results)return;
   paintPickerArtwork(results);
   watchList=new MutationObserver(()=>paintPickerArtwork(results));

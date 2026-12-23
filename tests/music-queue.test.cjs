@@ -63,7 +63,7 @@ function fixture(){
   },
   collection:panel,queuePanel:panel,collectionMode:'tracks',queueOpen:true,queuePicking:false,
   localTracks:[],tracks,index:0,shuffleButton:source('shuffle'),repeatButton:source('repeat'),
-  trackThumbnails:new Map([[tracks[1],'real.jpg']]),collectionCoverPalettes:[['#fff','#000']],
+  trackThumbnails:new Map([[tracks[1],'real.jpg']]),libraryAddedAt:new Map([[tracks[0],2],[tracks[1],1]]),collectionCoverPalettes:[['#fff','#000']],
   remoteDevice:()=>null,isCatalogPreview:()=>false,favoriteId:f=>f.title,infoFor:f=>f,queueOrder:()=>env.tracks,
   favoriteButton:null,autoMix:true,autoplayNext:false,isFavorite:()=>false,isRadio:()=>false,
   $:()=>null,queuePicked:new Set(),favorites:new Set(),mixCancel:noop,persistModes:noop,syncResume:noop,
@@ -71,7 +71,7 @@ function fixture(){
   renderQueuePicker:()=>calls.push('pick'),queueSelect:file=>calls.push(file.title),hidePanels:()=>{panel.hidden=true},
   bindQueueGesture:(b,handle,file)=>{if(handle)handle.dragFile=file},
   prepareTrackPreview:async()=>null,openTrackContext:file=>calls.push(['more',file.title]),
-  switchTrack:(index,play)=>calls.push(['track',index,play]),removeFavoriteFromList:id=>calls.push(['forget',id]),
+  switchTrack:(index,play)=>calls.push(['track',index,play]),playCollection:(ids,key,reveal)=>calls.push(['collection',Array.from(ids),key,reveal]),removeFavoriteFromList:id=>calls.push(['forget',id]),
   fileInput:{click:()=>calls.push('reimport')},metadata:null,
   queueFileAction:(file,op)=>calls.push(op),view:'home',last:'home',page,
   show:view=>calls.push(view),toggleAutoplayNext:()=>calls.push('auto')
@@ -146,7 +146,7 @@ test('mix, clear and overflow commands delegate to the engine and history',()=>{
  f.find('.sv-queue-section-action').click();
  const [shuffle,repeat]=f.panel.querySelectorAll('.sv-queue-mode[data-mode-source]');
  shuffle.click();repeat.click();f.find('.sv-queue-autoplay').click();
- for(const label of ['Недавно слушали','Добавить песни'])f.menu(label);
+ for(const label of ['Недавно слушали','Добавить из медиатеки'])f.menu(label);
  assert.deepEqual(f.calls,['clear','shuffle','repeat','auto','history','pick']);
  f.refresh();assert.equal(f.panel.dataset.vq,undefined);
 });
@@ -173,7 +173,7 @@ test('favorites keeps thumbnail, playback, more, removal and missing-file action
  rows[0].querySelector('.sv-track-more').click();
  rows[0].querySelector('.sv-queue-swipe-delete').click();
  rows[2].querySelector('.sv-music-favorites-unavailable').click();
- assert.deepEqual(f.calls,[['track',1,true],['more','Тёплый свет'],['forget','Тёплый свет'],'reimport']);
+ assert.deepEqual(f.calls,[['collection',['Тёплый свет','B'],'B',false],['more','Тёплый свет'],['forget','Тёплый свет'],'reimport']);
 });
 test('favorite search matches title or artist, survives a rebuild, then resets on Back',()=>{
  const f=favorites();const input=()=>f.find('.vf-filter').querySelector('input');
@@ -213,7 +213,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-unified-collection-v1/);
+ assert.match(index,/music-queue\.js\?v=20261223-shared-library-selection-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -226,7 +226,7 @@ test('queue mode commands use source identity even when mode order changes',()=>
 
 test('queue menu exposes only add and history; native song context remains on each song',()=>{
  const f=fixture();f.find('.vq-more').click();
- assert.deepEqual(f.dialog.querySelectorAll('.vq-option').map(b=>b.getAttribute('aria-label')),['Добавить песни','Недавно слушали']);
+ assert.deepEqual(f.dialog.querySelectorAll('.vq-option').map(b=>b.getAttribute('aria-label')),['Добавить из медиатеки','Недавно слушали']);
  assert.match(engine,/bindQueueContext\(btn,match\.file,slide\)/);
  assert.match(engine,/btn\.addEventListener\('contextmenu',open\)/);
  assert.match(engine,/btn\.addEventListener\('pointerdown',[\s\S]*?timer=setTimeout/);
@@ -299,7 +299,7 @@ test('adding songs opens the dedicated full-page picker and returns to the same 
  f.env.localTracks=[...f.env.tracks,extra];f.env.trackDescriptions=new Map();f.env.safeName=x=>x.title;
  f.env.queueCollection=(ids,action)=>{const selected=f.env.localTracks.filter(x=>ids.includes(x.title));f.env.tracks.push(...selected);f.env.collectionRender();f.calls.push([action,...ids]);return true};
  vm.runInNewContext(section(engine,'renderQueuePicker','collectionRender'),f.env);
- f.menu('Добавить песни');f.refresh();
+ f.menu('Добавить из медиатеки');f.refresh();
  assert.equal(f.panel.dataset.vq,'picker');
  const picker=f.find('.sv-queue-picker-panel');assert.ok(picker);
  const back=picker.querySelector('.sv-queue-picker-action');
@@ -313,7 +313,7 @@ test('adding songs opens the dedicated full-page picker and returns to the same 
  const done=picker.querySelectorAll('.sv-queue-picker-action').at(-1);assert.equal(done.disabled,false);
  done.click();f.refresh();assert.equal(f.panel.dataset.vq,'page');
  assert.equal(f.env.tracks.at(-1),extra);assert.equal(f.env.tracks[f.env.index].title,'A');
- f.menu('Добавить песни');f.refresh();assert.equal(f.panel.dataset.vq,'picker');
+ f.menu('Добавить из медиатеки');f.refresh();assert.equal(f.panel.dataset.vq,'picker');
  f.find('.sv-queue-picker-panel').querySelector('.sv-queue-picker-action').click();f.refresh();
  assert.equal(f.panel.dataset.vq,'page');assert.equal(f.env.tracks.length,4);
 });
@@ -324,7 +324,7 @@ test('Add Music uses varied stable gallery art, retains embedded covers and repa
  f.env.window.SEYVEO_MUSIC_GALLERY={prints,at:i=>prints[i%prints.length],apply:(art,print)=>{art.dataset.svGallery=print}};
  f.env.window.SEYVEO_MUSIC.recognitionLibrary=()=>f.env.localTracks;
  vm.runInNewContext(section(engine,'renderQueuePicker','collectionRender'),f.env);
- f.menu('Добавить песни');f.refresh();
+ f.menu('Добавить из медиатеки');f.refresh();
  const picker=f.find('.sv-queue-picker-panel'),rows=()=>picker.querySelectorAll('.sv-queue-picker-row');
  const original=rows().map(row=>row.querySelector('.sv-collection-art'));
  assert.equal(original[1].style.backgroundImage,'url("real.jpg")');
@@ -465,7 +465,7 @@ test('native picker shows existing collections and preserves order, with queued 
  f.env.applyQueueOrder=order=>{saved=order.map(t=>t.title);return true};
  vm.runInNewContext(section(engine,'queueCollection','toggleAutoplayNext'),f.env);
  vm.runInNewContext(section(engine,'renderQueuePicker','collectionRender'),f.env);
- f.menu('Добавить песни');f.refresh();
+ f.menu('Добавить из медиатеки');f.refresh();
  const picker=f.find('.sv-queue-picker-panel');
  picker.querySelector('.sv-queue-picker-tabs').children[3].click();f.refresh();
  const groups=picker.querySelectorAll('.sv-queue-picker-group');

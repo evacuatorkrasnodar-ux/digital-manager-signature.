@@ -1801,6 +1801,12 @@ function renderQueuePicker(){
  const current=tracks[index],order=queueOrder(),queued=new Set(order.slice(order.indexOf(current)+1).map(favoriteId));
  const records=localTracks.map(file=>{const info=infoFor(file);return {file,id:favoriteId(file),title:info.title||safeName(file),artist:info.artist||'Моя музыка',album:info.album||trackDescriptions.get(file)?.album||''}});
  function updateDone(){done.disabled=!queuePicked.size;done.textContent=queuePicked.size?'Готово ('+queuePicked.size+')':'Готово'}
+ const shared=window.SEYVEO_LIBRARY_PICKER,dock=window.SEYVEO_MUSIC_DOCK,library=window.SEYVEO_MUSIC?.browseTracks?.();
+ if(shared?.mount&&dock?.browseLibraryPickerSections&&library){
+  title.textContent='Добавить в очередь';panel.setAttribute('aria-label',title.textContent);panel.append(head,field,results);collection.append(panel);
+  const controller=shared.mount({root:panel,search,results,sections:dock.browseLibraryPickerSections(),library,selected:queuePicked,disabled:new Set(current?[favoriteId(current)]:[]),queued,onChange:updateDone,title:'Выберите музыку из медиатеки'});
+  back.onclick=()=>{if(controller.back())return;queuePicking=false;queuePicked.clear();collectionRender()};return;
+ }
  function empty(message){const p=document.createElement('p');p.className='sv-queue-empty';p.textContent=message;results.append(p)}
  function makeTrack(record){
   const {file,id,title,artist}=record,already=queued.has(id),playing=file===current;
@@ -1839,7 +1845,7 @@ function collectionRender(){
  // Favorites belong to the saved local library, not the active radio queue.
  const loaded=new Map(localTracks.map((file,i)=>[favoriteId(file),{file,i,local:true}]));
  const order=favoriteView?[]:queueOrder(),currentAt=order.indexOf(tracks[index]);
- const entries=favoriteView?[...favorites].map(key=>({key,match:loaded.get(key)}))
+ const entries=favoriteView?[...favorites].map(key=>({key,match:loaded.get(key)})).sort((a,b)=>Number(!!b.match)-Number(!!a.match)||(a.match&&b.match?((libraryAddedAt.get(b.match.file)||0)-(libraryAddedAt.get(a.match.file)||0)||b.match.i-a.match.i):0))
   :order.map((file,i)=>({key:favoriteId(file),match:{file,i,local:false}})).filter(({match})=>isRadio()||match.i>=currentAt);
  const header=document.createElement('div');header.className='sv-collection-head';
  const title=document.createElement('h2');title.className='sv-music-collection-label';
@@ -1962,7 +1968,7 @@ function collectionRender(){
    btn.setAttribute('aria-label',name.textContent+'. Файл отсутствует. Добавить повторно');
    btn.addEventListener('click',()=>fileInput.click());
   }else{
-   btn.addEventListener('click',()=>{if(match.local){tracks=localTracks;switchTrack(match.i,true)}else if(isRadio())switchTrack(tracks.indexOf(match.file),true);else queueSelect(match.file,true)});
+   btn.addEventListener('click',()=>{if(match.local){if(favoriteView)playCollection(entries.filter(entry=>entry.match).map(entry=>entry.key),key,false);else{tracks=localTracks;switchTrack(match.i,true)}}else if(isRadio())switchTrack(tracks.indexOf(match.file),true);else queueSelect(match.file,true)});
    if(queueOpen&&!thumb&&!match.file.radio){
     const localIndex=localTracks.indexOf(match.file);
     if(localIndex>=0)prepareTrackPreview(localIndex).then(preview=>{
@@ -1975,7 +1981,7 @@ function collectionRender(){
   }
   if(current&&!favoriteView&&!isRadio()){collection.insertBefore(row,collection.querySelector('.sv-queue-playback-modes'));}else list.append(row);
  });
- if(!favoriteView&&!isRadio()){if(!nextHeadShown){collection.insertBefore(queueHeading(collection,'Очередь'),list);const empty=document.createElement('p');empty.className='sv-queue-empty';empty.textContent='Нет следующих треков';list.append(empty)}const footer=document.createElement('div');footer.className='sv-queue-footer';const actions=[['Добавить песни','<path d="M12 5v14M5 12h14"/>',()=>{queuePicking=true;queuePicked.clear();collectionRender()}]];for(const [label,glyph,action] of actions){const b=document.createElement('button');b.type='button';b.className='sv-queue-footer-action';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.addEventListener('click',action);footer.append(b)}collection.append(footer)}
+ if(!favoriteView&&!isRadio()){if(!nextHeadShown){collection.insertBefore(queueHeading(collection,'Очередь'),list);const empty=document.createElement('p');empty.className='sv-queue-empty';empty.textContent='Нет следующих треков';list.append(empty);const add=document.createElement('button');add.type='button';add.className='sv-queue-empty-add';add.textContent='Добавить из медиатеки';add.addEventListener('click',()=>{queuePicking=true;queuePicked.clear();collectionRender()});list.append(add)}const footer=document.createElement('div');footer.className='sv-queue-footer';const actions=[['Добавить из медиатеки','<path d="M12 5v14M5 12h14"/>',()=>{queuePicking=true;queuePicked.clear();collectionRender()}]];for(const [label,glyph,action] of actions){const b=document.createElement('button');b.type='button';b.className='sv-queue-footer-action';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.addEventListener('click',action);footer.append(b)}collection.append(footer)}
  list.scrollTop=queuePicking?0:oldTop;
  syncQueueToggle();
 }

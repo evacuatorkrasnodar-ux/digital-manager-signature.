@@ -1,0 +1,42 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'..','assets/seyveo-2030/music-library-picker.js'),'utf8');
+class Element{
+ constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.handlers={};this.className='';this.classList={add:k=>{this.className+=' '+k}};this.scrollTop=0;this.scrollLeft=0;this.value='';this.isConnected=true}
+ append(...nodes){this.children.push(...nodes)}
+ replaceChildren(...nodes){for(const child of this.children)child.isConnected=false;this.children=nodes}
+ setAttribute(k,v){this.attrs[k]=String(v)}
+ getAttribute(k){return this.attrs[k]}
+ addEventListener(k,fn){(this.handlers[k]??=[]).push(fn)}
+ click(){if(!this.disabled)for(const fn of this.handlers.click||[])fn()}
+ querySelectorAll(q){const found=[];const match=e=>q.startsWith('.')?e.className.split(' ').includes(q.slice(1)):q==='[data-track-id]'?!!e.dataset.trackId:false;for(const child of this.children){if(match(child))found.push(child);found.push(...child.querySelectorAll(q))}return found}
+ scrollIntoView(){}
+}
+function fixture(queue=true){
+ const document={createElement:tag=>new Element(tag)},window={SEYVEO_MUSIC_GALLERY:{at:i=>'cover'+i,apply:(a,name)=>a.dataset.svGallery=name}};
+ vm.runInNewContext(source,{window,document});
+ const root=new Element('section'),search=new Element('input'),results=new Element('div');
+ const library=[{artKey:'a',title:'A',artist:'Alpha',index:0},{artKey:'b',title:'B',artist:'Beta',index:1},{artKey:'c',title:'B',artist:'Beta',index:2}];
+ const item=t=>({kind:'track',key:t.artKey,title:t.title,subtitle:t.artist,ids:[t.artKey],cover:t});
+ const sections=[{key:'favorites',label:'Избранное',items:[item(library[1])]},{key:'artists',label:'Исполнители',items:[{kind:'artist',title:'Beta',ids:['b','c'],key:'beta',cover:library[1]}]},{key:'tracks',label:'Песни',items:library.map(item)}];
+ const selected=new Set(queue?[]:['a']),changed=[];
+ const ctl=window.SEYVEO_LIBRARY_PICKER.mount({root,search,results,sections,library,selected,disabled:new Set(queue?['a']:[]),queued:new Set(queue?['b']:[]),onChange:()=>changed.push([...selected]),title:'Choose'});
+ return {root,search,results,selected,changed,ctl,all:()=>results.querySelectorAll('.sv-shared-picker-all'),rows:()=>results.querySelectorAll('.sv-queue-picker-row'),shelves:()=>results.querySelectorAll('.sv-shared-picker-shelf')};
+}
+test('shared selector shows actual categories; All Songs opens track selection, current playback is excluded, and duplicate titles use exact ids',()=>{
+ const f=fixture();
+ assert.equal(f.shelves().length,3);
+ f.all()[0].click();assert.equal(f.rows().length,3);assert.equal(f.rows()[0].disabled,true);f.rows()[0].click();assert.equal(f.selected.size,0);
+ f.rows()[1].click();assert.deepEqual([...f.selected],['b']);
+ assert.equal(f.root.svSelectMusicTrack('c'),true);assert.deepEqual([...f.selected],['b','c']);
+ assert.equal(f.root.svSelectMusicTrack('a'),false);
+ assert.equal(f.ctl.back(),true);assert.equal(f.shelves().length,3);
+ assert.equal(f.ctl.back(),false);
+});
+test('group selection and switching shelves keep the unsaved draft; playlist uses same component and allows current song',()=>{
+ const f=fixture(false);assert.deepEqual([...f.selected],['a']);
+ const artist=f.shelves().find(s=>s.dataset.key==='artists').children[0];artist.click();assert.equal(f.rows().length,2);
+ f.rows()[1].click();assert.deepEqual([...f.selected],['a','c']);assert.equal(f.root.svLibraryPickerBack(),true);
+ const favorite=f.shelves().find(s=>s.dataset.key==='favorites').children[0];favorite.click();assert.deepEqual([...f.selected],['a','c','b']);
+ f.root.svSelectMusicTrack('a');assert.equal(f.selected.size,3);
+ assert.equal(f.rows()[0].getAttribute('aria-pressed'),'true');
+});
