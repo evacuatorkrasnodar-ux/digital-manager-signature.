@@ -1118,3 +1118,18 @@
   }
  }
 }
+
+
+/* The jade glass itself indicates the active playback mode. Do not retain
+   the old white LED beneath the glyph (or reserve a second grid row). */
+@layer svMusicVinyl {
+ #sayviMusicCollection:is([data-vq=page],[data-vqi=inline])>.sv-queue-playback-modes>.sv-queue-mode::before,
+ #sayviMusicCollection:is([data-vq=page],[data-vqi=inline])>.sv-queue-playback-modes>.sv-queue-mode::after{
+  content:none!important;display:none!important;
+ }
+ @media(forced-colors:active){
+  #sayviMusicCollection:is([data-vq=page],[data-vqi=inline])>.sv-queue-playback-modes>.sv-queue-mode[aria-pressed=true]{
+   forced-color-adjust:none;background:Highlight!important;color:HighlightText!important;
+  }
+ }
+}
