@@ -56,7 +56,13 @@ test('command field uses reference pearl glass without altering voice hit target
 
 test('glass middle has a transparent layer, not a solid paint fill',()=>{
  const index=read('index.html');const css=index.match(/<style id="svPlaylistSayviV7">([\s\S]*?)<\/style>/)[1];
- assert.match(css,/\.sv-pl-sayvi-input-wrap\{[^}]*rgba\(255,255,255,\.06\) 66%/);
- assert.match(css,/html\[data-theme=dark\][^\n]*\.sv-pl-sayvi-input-wrap\{[^}]*rgba\(195,241,234,\.05\) 34%/);
+ assert.match(css,/\.sv-pl-sayvi-input-wrap\{[^}]*rgba\(61,101,88,\.08\) 72%/);
+ assert.match(css,/html\[data-theme=dark\][^\n]*\.sv-pl-sayvi-input-wrap\{[^}]*rgba\(195,241,234,\.05\) 40%/);
  assert.match(css,/textarea\.sv-pl-sayvi-input\{[^}]*background:transparent!important/);
+});
+
+test('optical glass has soft shoulder reflections and shadow while the middle remains translucent',()=>{
+ const css=read('index.html').match(/<style id="svPlaylistSayviV7">([\s\S]*?)<\/style>/)[1];
+ assert.match(css,/\.sv-pl-sayvi-input-wrap\{[^}]*radial-gradient\(ellipse at 50% 45%,transparent 55%/);
+ assert.match(css,/\.sv-pl-sayvi-input-wrap\{[^}]*rgba\(255,255,255,\.78\) 0%[^}]*rgba\(61,101,88,\.08\) 72%/);
 });
