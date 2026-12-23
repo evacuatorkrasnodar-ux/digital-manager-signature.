@@ -29,3 +29,14 @@ test('the reference glass menu and scrolling headers share canonical material',(
  assert.match(vinyl,/sv-bulk-row\[aria-pressed=true\] \.sv-bulk-mark\{[\s\S]*?color:#fff!important/);
  assert.match(index,/svPlaylistUnifiedGlassMenus/);
 });
+test('playlist detail has centered controls, independent count and accessible cover attribution',()=>{
+ const js=read('assets/seyveo-music-dock.js'),css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(js,/el\.append\(cover,count,actions\)/);
+ assert.doesNotMatch(js,/actions\.append\(count\)/);
+ assert.match(js,/openHomeCardMenu\(b,p.name,trackCountLabel\(ids.length\),actions,includePlay\?null:playlistCredit\(p\)\)/);
+ assert.match(js,/head\.append\(name,sub\);if\(credit\)head\.append\(credit\)/);
+ assert.match(js,/a\.href=c\.source;.*a\.rel='noopener noreferrer'/);
+ assert.match(css,/\.sv-pl-actions\{\s*display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:nowrap!important/);
+ assert.match(css,/\.sv-pl-detail-count\{\s*display:block;align-self:center;text-align:center/);
+ assert.match(css,/button\.sv-pl-apple-add\{color:var\(--vin-jade\)!important;font-weight:550!important;border-top:0!important\}/);
+});

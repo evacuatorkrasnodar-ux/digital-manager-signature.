@@ -102,7 +102,7 @@ function init(){
   if(validPhoto(p.photo))return null;
   const c=playlistArtworkCredits[coverTheme(p.name,p.id||'')[0]];if(!c)return null;
   const a=document.createElement('a');a.className='sv-pl-cover-credit';a.href=c.source;a.target='_blank';a.rel='noopener noreferrer';
-  a.textContent=c.license==='Unsplash License'?c.credit.replace(' / ',' · '):c.credit+' · '+c.license;a.title=c.caption+' · '+c.license;
+  a.textContent='Обложка: '+c.credit.replace(' / ',' · ')+' · '+c.license;a.title=c.caption+' · '+c.license;
   return a;
  }
  async function readPlaylistPhoto(file){
@@ -162,7 +162,7 @@ function init(){
   if(!smart)actions.push({key:'edit',label:'Изменить плейлист',run:()=>{if(view==='library'&&libraryMode==='playlists'&&playlistOpen===p.id){playlistEditor(get('svMusicLibraryTracks'),music()?.browseTracks?.()||[],p);return}if(view==='library'&&['overview','added','pinned'].includes(libraryMode)){playlistFromLibrary=libraryMode;playlistDirectFromLibrary=false;if(libraryMode==='overview')libraryOverviewTop=page.scrollTop}libraryMode='playlists';playlistOpen='';renderTracks();playlistEditor(get('svMusicLibraryTracks'),music()?.browseTracks?.()||[],p)}});
   if(!smart)actions.push(pinAction('playlist',p.id));
   actions.push({key:smart?'hide':'remove',label:smart?'Скрыть подборку':'Удалить плейлист',danger:!smart,run:()=>removePlaylistCard(p)});
-  return openHomeCardMenu(b,p.name,trackCountLabel(ids.length),actions);
+  return openHomeCardMenu(b,p.name,trackCountLabel(ids.length),actions,includePlay?null:playlistCredit(p));
  }
  function smartLists(library){
   const favorite=library.filter(t=>t.favorite).map(t=>t.artKey);
@@ -560,7 +560,7 @@ function init(){
    };
    const selectRow=bulkUI(scope,items.map(t=>t.artKey),removable?removeIds:null,custom?'Убрать выбранные песни из плейлиста — песни останутся в медиатеке':'Убрать выбранные записи',ids=>playPlaylistSongs(ids));
    const actions=document.createElement('div');actions.className='sv-pl-actions';
-   const count=document.createElement('span');count.className='sv-pl-detail-count';count.textContent=trackCountLabel(items.length);actions.append(count);
+   const count=document.createElement('span');count.className='sv-pl-detail-count';count.textContent=trackCountLabel(items.length);
    const playBtn=playlistButton('Слушать',()=>play(selected),'sv-pl-primary');playBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13L19 12z" fill="currentColor" stroke="none"/></svg><span>Слушать</span>';playBtn.disabled=!items.length;if(items.length||custom)actions.append(playBtn);
    if(items.length>1&&music()?.state?.().source!=='remote-pc'&&!page.dataset.connectTarget){
     const shuffle=playlistButton('',()=>play(selected,null,true),'sv-pl-random');
@@ -573,7 +573,7 @@ function init(){
    const more=playlistButton('',()=>openPlaylistCardMenu(more,selected,library,false),'sv-pl-more');
    more.setAttribute('aria-label',custom?'Действия с плейлистом':'Действия с подборкой');more.setAttribute('aria-haspopup','true');more.setAttribute('aria-expanded','false');
    more.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';wrap.append(more);actions.append(wrap);
-   if(!selectRow){const cover=document.createElement('div');cover.className='sv-pl-detail-cover';cover.setAttribute('aria-hidden','true');paintPlaylistCover(cover,selected);el.append(cover);const credit=playlistCredit(selected);if(credit)el.append(credit);el.append(actions);if(custom){const add=playlistButton('＋  Добавить музыку',()=>playlistEditor(el,library,selected,true),'sv-pl-apple-add');el.append(add)}}
+   if(!selectRow){const cover=document.createElement('div');cover.className='sv-pl-detail-cover';cover.setAttribute('aria-hidden','true');paintPlaylistCover(cover,selected);el.append(cover,count,actions);if(custom){const add=playlistButton('＋  Добавить музыку',()=>playlistEditor(el,library,selected,true),'sv-pl-apple-add');el.append(add)}}
    if(!items.length){
     if(scope==='smart:taste'){
      playlistNotice(el,library.length?'Слушай музыку и радио. Сэйви подберёт песни из медиатеки по исполнителям и жанрам, которые ты слушаешь.':'Добавь песни в медиатеку. Сэйви соберёт подборку по твоим прослушиваниям.');
@@ -786,13 +786,13 @@ function init(){
 
  const homeCardHandlers=new WeakMap();
  let closeHomeCardMenu=null;
- function openHomeCardMenu(anchor,title,subtitle,actions){
+ function openHomeCardMenu(anchor,title,subtitle,actions,credit=null){
   if(!anchor.isConnected||!active||!(view==='home'||view==='history'||(view==='library'&&['overview','added','pinned','playlists'].includes(libraryMode))))return false;
   if(anchor.getAttribute('aria-expanded')==='true'&&closeHomeCardMenu){closeHomeCardMenu(true);return true}
   closeHomeCardMenu?.();music()?.closeTrackContext?.();
   const menu=document.createElement('div');menu.className='sv-track-popover sv-home-card-popover';menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия: '+title);
   const head=document.createElement('div');head.className='sv-track-popover-title';
-  const name=document.createElement('strong');name.textContent=title;const sub=document.createElement('small');sub.textContent=subtitle;head.append(name,sub);menu.append(head);
+  const name=document.createElement('strong');name.textContent=title;const sub=document.createElement('small');sub.textContent=subtitle;head.append(name,sub);if(credit)head.append(credit);menu.append(head);
   const icons={pin:pinPath,unpin:unpinPath,edit:'M4 20h4l12-12-4-4L4 16v4Zm10-14 4 4',hide:'M3 3l18 18M10.5 10.5a2 2 0 0 0 3 3M5 6C3 8 2 12 2 12s4 7 10 7c2 0 4-.8 5-2M9 5c1-.3 2-.4 3-.4 6 0 10 7.4 10 7.4s-1 2-3 4',play:'M8 5v14l11-7z',save:'M12 5v14M5 12h14',next:'M4 5h16M4 11h16M4 17h10m3-2 4 3-4 3',last:'M4 5h16M4 11h16M4 17h10m3 0 2 2 3-3',remove:'M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6m4-6v6',library:'M3 5h11M3 11h8m-8 6h6m6-8 7 5-7 5z'};
   const vp=window.visualViewport;
   let closed=false;
