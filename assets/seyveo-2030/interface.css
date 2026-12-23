@@ -1944,3 +1944,20 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   border-radius:0!important;box-shadow:none!important;
  }
 }
+
+/* Light player dock uses the identical sculpted jade as its transport.
+   No backplate, size, position, or click-target changes. */
+@layer svMusicVinyl {
+ @media(forced-colors:none){
+  html:root.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) body>.s30-nav :is(.s30-player-library,.s30-nav-search,.s30-nav-note,.s30-fold)>svg{
+   color:#075e49!important;stroke:url("#sv-dock-glass-ink") #075e49!important;
+   filter:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64)!important;
+  }
+  html:root.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) body>.s30-nav :is(.s30-player-library,.s30-nav-search,.s30-nav-note,.s30-fold)>svg :is(path,circle,ellipse,rect,line,polyline)[stroke]:not([stroke="none"]){
+   stroke:url("#sv-dock-glass-ink") #075e49!important;
+  }
+  html:root.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) body>.s30-nav :is(.s30-player-library,.s30-nav-search,.s30-nav-note,.s30-fold)>svg :is(path,circle,ellipse,rect)[fill="currentColor"]{
+   fill:url("#sv-dock-glass-ink") #075e49!important;
+  }
+ }
+}
