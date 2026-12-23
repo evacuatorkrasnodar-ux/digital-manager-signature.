@@ -1856,3 +1856,12 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  html:root.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) #sv-dock-glass-ink .sv-dock-glass-mid{stop-color:#116451!important}
  html:root.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) #sv-dock-glass-ink .sv-dock-glass-base{stop-color:#004333!important}
 }
+
+/* Use the exact same gallery crop as the current vinyl sleeve. A real album
+   image removes the gallery attribute, retaining the native cover rule. */
+@layer svMusicVinyl {
+ html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-song-cover[data-sv-gallery]{
+  background-image:var(--sv-gallery-image)!important;background-position:var(--sv-gallery-position)!important;
+  background-size:var(--sv-gallery-size)!important;background-repeat:no-repeat!important;
+ }
+}

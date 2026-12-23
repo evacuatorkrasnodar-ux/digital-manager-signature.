@@ -186,7 +186,7 @@ test('Signature title replaces idle status only in music; night Weather supplies
  assert.match(css,/\.s30-player-signature\{display:none!important\}/);
  for(const token of ['#fffefa','#f1ece4','#c3bdb3','rgba(255,249,238,.56)','rgba(10,18,17,.57)','url("#sv-dock-glass-ink") currentColor','url("#sv-ocean-active-jade") #8ef0cd'])assert.ok(frost.includes(token));
  assert.match(frost,/\[data-s30-scene="night"\],\[data-s30-scene="song"\]:is\(\[data-s30-ocean\],\[data-s30-player-theme="dark"\]\)/);
- assert.match(page,/interface\.js\?v=20261223-song-menu-v3/);
+ assert.match(page,/interface\.js\?v=20261223-player-gallery-v1/);
  assert.match(page,/seyveo-mint-frost\.css\?v=20261222-signature-v1/);
 });
 test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
@@ -310,4 +310,18 @@ test('Signature ellipsis belongs to the actual wheel and the header does not cre
  assert.match(city,/window\.addEventListener\('seyveo:home-player-options'/);
  assert.match(read('assets/seyveo-2030/interface.css'),/#stage>\.s30-player-more\{display:none!important;visibility:hidden!important/);
  assert.match(page,/seyveo-home-music\.js\?v=20261223-song-menu-v3/);
+});
+
+test('ordinary player shows the actual gallery sleeve, native album art wins, no standalone sphere',()=>{
+ const gallery={has:n=>['classic-car','butterfly','coast'].includes(n),at:()=> 'coast'};
+ const songCover={style:{backgroundImage:''},dataset:{},hasAttribute(name){return name==='data-sv-gallery'&&!!this.dataset.svGallery}};
+ const art=node(),approvedCover={hidden:true,style:{backgroundImage:''}};
+ const actual={dataset:{svGallery:'classic-car'},style:{getPropertyValue:()=>''}};
+ const env={songCover,art,approvedCover,ocean:{querySelector:()=>actual},window:{SEYVEO_MUSIC_GALLERY:gallery}};
+ vm.runInNewContext(extract(city,'function syncSongCover(){',' if(approvedCover)new MutationObserver'),env);
+ env.syncSongCover();assert.equal(songCover.dataset.svGallery,'classic-car');assert.ok(art.hasAttribute('data-song-cover'));
+ actual.dataset.svGallery='butterfly';env.syncSongCover();assert.equal(songCover.dataset.svGallery,'butterfly');
+ approvedCover.hidden=false;approvedCover.style.backgroundImage='url("album.jpg")';env.syncSongCover();assert.equal(songCover.style.backgroundImage,'url("album.jpg")');assert.equal(songCover.dataset.svGallery,undefined);
+ approvedCover.hidden=true;env.syncSongCover();assert.equal(songCover.style.backgroundImage,'');assert.equal(songCover.dataset.svGallery,'butterfly');
+ assert.match(read('assets/seyveo-2030/interface.css'),/\.s30-song-cover\[data-sv-gallery\]\{\s*background-image:var\(--sv-gallery-image\)!important/);
 });

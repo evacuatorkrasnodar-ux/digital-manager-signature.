@@ -256,14 +256,35 @@
   '</svg><i class="s30-ocean-orbit"><button type="button" class="s30-ocean-seek-handle" role="slider" aria-label="Положение воспроизведения по орбите" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" aria-disabled="true" tabindex="-1"></button></i>');
  const songCover=art.querySelector('.s30-song-cover'),approvedCover=$('sayviMusicArtwork');
  function syncSongCover(){
-  const image=approvedCover&&!approvedCover.hidden?approvedCover.style.backgroundImage:'';
-  art.toggleAttribute('data-song-cover',!!image);
-  if(songCover.style.backgroundImage!==image)songCover.style.backgroundImage=image;
+  const gallery=window.SEYVEO_MUSIC_GALLERY,music=window.SEYVEO_MUSIC;
+  // The actual sleeve (not the browsed selection) is shared by Ocean,
+  // the music landing, queue and the ordinary player.
+  const actual=ocean.querySelector('.vin-landscape .vin-print[data-current]');
+  const native=approvedCover&&!approvedCover.hidden?approvedCover.style.backgroundImage:'';
+  const real=native&&native!=='none'?native:actual?.style.getPropertyValue('--sleeve-image')||'';
+  const name=actual?.dataset.svGallery||window.SEYVEO_MUSIC_SLEEVES?.artFor?.(music?.rhythmFile?.())||gallery?.at(music?.state?.()?.trackIndex)||'coast';
+  const print=gallery?.has(name)?name:'coast';
+  if(songCover.style.backgroundImage!==real)songCover.style.backgroundImage=real;
+  if(real){if(songCover.hasAttribute('data-sv-gallery'))delete songCover.dataset.svGallery;}
+  else if(songCover.dataset.svGallery!==print)songCover.dataset.svGallery=print;
+  art.toggleAttribute('data-song-cover',true);
  }
- if(approvedCover){
-  new MutationObserver(syncSongCover).observe(approvedCover,{attributes:true,attributeFilter:['hidden','style']});
-  syncSongCover();
+ if(approvedCover)new MutationObserver(syncSongCover).observe(approvedCover,{attributes:true,attributeFilter:['hidden','style']});
+ // The sleeves controller is deferred and builds its paint layers after
+ // us. Observe only its actual artwork, never the rotating seek hand.
+ const watchActualCover=()=>{
+  const landscape=ocean.querySelector('.vin-landscape');
+  if(!landscape)return false;
+  new MutationObserver(syncSongCover).observe(landscape,{childList:true,subtree:true,attributes:true,attributeFilter:['style','data-current','data-sv-gallery','data-print']});
+  syncSongCover();return true;
+ };
+ if(!watchActualCover()){
+  const coverMount=new MutationObserver(()=>{if(watchActualCover())coverMount.disconnect()});
+  coverMount.observe(ocean,{childList:true});
  }
+ document.addEventListener('seyveo:music-state',syncSongCover);
+ document.addEventListener('seyveo:connect-state',syncSongCover);
+ syncSongCover();
  const cityButton=make(cluster,'button','s30-city-target');
  cityButton.setAttribute('aria-label','Подробный прогноз погоды');
  // "Now" sits on the upper right. Keep all 24 hours on the same clockwise arc.
