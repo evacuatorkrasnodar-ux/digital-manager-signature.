@@ -6,17 +6,17 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Sayvi playlist has one live command field, three illustrated presets and one review action',()=>{
  const js=read('assets/seyveo-music-dock.js'),index=read('index.html');
  const source=js.slice(js.indexOf('  function renderSmart(){'),js.indexOf('  let editorError='));
- assert.equal((source.match(/createElement\('textarea'\)/g)||[]).length,1);
- assert.match(source,/field\.rows=1/);
+ assert.equal((source.match(/createElement\('input'\)/g)||[]).length,1);
+ assert.match(source,/field\.type='text'/);
  assert.match(source,/hero\.className='sv-pl-sayvi-hero'/);
- assert.match(source,/\['В дорогу','В дорогу, добавь рок и поп'/);
+ assert.match(source,/\['В машину','В машину, добавь рок и поп'/);
  assert.match(source,/\['Любимые песни','Создай плейлист из любимых песен'/);
- assert.match(source,/\['Для отдыха','Для отдыха, добавь джаз и классику'/);
+ assert.match(source,/\['Для отдыха','Музыка для отдыха'/);
  assert.match(source,/name=parsed\.name\|\|'Мой микс';chosen=new Set\(parsed\.ids\);smartMode=false;renderEditor\(\)/);
  assert.match(source,/submit\.disabled=!field\.value\.trim\(\)/);
  assert.match(source,/smartPlaylistPreview\(field\.value,library\)/);
  assert.match(index,/prefers-reduced-motion:reduce[^\n]*sv-pl-sayvi-record/);
- assert.match(index,/seyveo-music-dock\.js\?v=20261223-sayvi-playlist-car-v1/);
+ assert.match(index,/seyveo-music-dock\.js\?v=20261223-sayvi-playlist-mood-v1/);
 });
 test('all three presets select only real library records and unrecognized commands never fabricate music',()=>{
  const js=read('assets/seyveo-music-dock.js');
@@ -58,7 +58,7 @@ test('glass middle has a transparent layer, not a solid paint fill',()=>{
  const index=read('index.html');const css=index.match(/<style id="svPlaylistSayviV7">([\s\S]*?)<\/style>/)[1];
  assert.match(css,/\.sv-pl-sayvi-input-wrap\{[^}]*rgba\(61,101,88,\.045\) 72%/);
  assert.match(css,/html\[data-theme=dark\][^\n]*\.sv-pl-sayvi-input-wrap\{[^}]*rgba\(195,241,234,\.05\) 40%/);
- assert.match(css,/textarea\.sv-pl-sayvi-input\{[^}]*background:transparent!important/);
+ assert.match(css,/input\.sv-pl-sayvi-input\{[^}]*background:transparent!important/);
 });
 
 test('optical glass has soft shoulder reflections and shadow while the middle remains translucent',()=>{
@@ -69,7 +69,7 @@ test('optical glass has soft shoulder reflections and shadow while the middle re
 
 test('capsule typography and microphone match reference proportions without growing touch control',()=>{
  const css=read('index.html').match(/<style id="svPlaylistSayviV7">([\s\S]*?)<\/style>/)[1];
- assert.match(css,/textarea\.sv-pl-sayvi-input\{[^}]*font:400 clamp\(16px,5.05vw,21px\)/);
+ assert.match(css,/input\.sv-pl-sayvi-input\{[^}]*font:400 clamp\(16px,5.05vw,21px\)/);
  assert.match(css,/button\.sv-pl-sayvi-mic svg\{width:28px;height:28px/);
  assert.match(css,/@media\(max-width:350px\)[^\n]*font-size:15px!important/);
 });
@@ -83,5 +83,28 @@ test('road preset shares the visible professional Profile Lab car and preview co
  const css=index.match(/<style id="svPlaylistSayviV7">([\s\S]*?)<\/style>/)[1];
  assert.doesNotMatch(css,/\.sv-pl-sayvi-records::before/);
  assert.match(css,/\.sv-pl-sayvi-preview-label\{position:absolute;width:1px;height:1px/);
- assert.match(css,/\[data-count="0"\]\) \.sv-pl-sayvi-preview-label\{position:static/);
+ assert.match(css,/\[data-empty="true"\] \.sv-pl-sayvi-preview-label\{position:static/);
+});
+
+test('relaxation uses locally measured mood and tags, while explicit requests stay exact',()=>{
+ const js=read('assets/seyveo-music-dock.js');
+ const parser=new Function('window',js.slice(js.indexOf(' const plNorm='),js.indexOf(' function clearBulkHeader'))+js.slice(js.indexOf(' function homeMoodScore('),js.indexOf(' function sayviHomeRecommendations('))+';return parseSmartPlaylistRequest;')({});
+ const library=[{title:'Quiet',artKey:'measured',genre:'Unknown',moodProfile:{bpm:75,tempoConfidence:.8,signal:{windows:4,rmsDb:-22,bassShare:.2}}},{title:'Acoustic',artKey:'tag',genre:'Acoustic'},{title:'Loud acoustic',artKey:'conflict',genre:'Acoustic',moodProfile:{bpm:140,tempoConfidence:.8,signal:{windows:4,rmsDb:-10,bassShare:.3}}},{title:'Fast rock',artKey:'rock',genre:'rock'},{title:'Unknown',artKey:'unknown'}];
+ assert.deepEqual([...parser('Спокойная музыка для отдыха',library).ids],['measured','tag']);
+ assert.deepEqual([...parser('Для отдыха',library).ids],['measured','tag']);
+ assert.equal(parser('Для отдыха, добавь джаз и классику',library).ids.size,0);
+ assert.deepEqual([...parser('В машину, добавь рок и поп',library).ids],['rock']);
+ assert.equal(parser('Для отдыха',[{title:'Unknown',artKey:'unknown'}]).ids.size,0);
+});
+test('command field never changes height and unmatched library art stays visibly inactive',()=>{
+ const js=read('assets/seyveo-music-dock.js'),index=read('index.html');
+ const source=js.slice(js.indexOf('  function renderSmart(){'),js.indexOf('  let editorError='));
+ assert.match(source,/const field=document.createElement\('input'\);field.type='text'/);
+ assert.doesNotMatch(source,/field\.style\.height|field\.scrollHeight/);
+ assert.match(source,/empty&&library.length\?smartPlaylistPreview\('',library\).tracks:preview.tracks/);
+ const css=index.match(/<style id="svPlaylistSayviV7">([\s\S]*?)<\/style>/)[1];
+ assert.match(css,/input\.sv-pl-sayvi-input\{[^}]*height:52px!important;min-height:52px!important;max-height:52px!important/);
+ assert.match(css,/data-empty="true"\] \.sv-pl-sayvi-records \.sv-pl-sayvi-record\{opacity:.55/);
+ assert.match(css,/button\.sv-pl-sayvi-example svg\{width:26px;height:26px/);
+ assert.match(css,/button\.sv-pl-sayvi-example svg\.sv-pl-sayvi-car-icon\{width:26px;height:26px/);
 });

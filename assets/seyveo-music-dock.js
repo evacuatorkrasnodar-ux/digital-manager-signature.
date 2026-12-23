@@ -251,6 +251,16 @@ function init(){
   const raw=String(value||'').trim();
   if(!raw)return {name:'',ids:new Set(),missing:[]};
   const clean=raw.replace(/^(?:сэйви|сейви|сэй|сей)[,\s:]+/iu,'').trim();
+  // Mood requests use the same local track analysis as the Music mood shelves.
+  // An explicit genre/artist request below still keeps its original exact filtering.
+  const moodText=plNorm(clean).replace(/[.!?]+$/u,'').trim();
+  if(/^(?:для отдыха|музыка для отдыха|спокойная музыка(?: для отдыха)?|релакс|подбери спокойную музыку(?: для отдыха)?)$/u.test(moodText)){
+   const pattern=/ambient|chill|lounge|acoustic|downtempo|classical|jazz|ballad|instrumental|bossa|soft rock|piano|джаз|эмбиент|акустик|классик|релакс|спокой|баллад|инструментал|ло.?фай|lo.?fi/i;
+   return {name:'Для отдыха',ids:new Set(homeMoodIds(library,'calm',pattern)),missing:[]};
+  }
+  if(/^(?:в машину|музыка в машину|в дорогу|музыка в дорогу)$/u.test(moodText)){
+   return {name:/машин/u.test(moodText)?'В машину':'В дорогу',ids:new Set(homeMoodIds(library,'road',/pop|rock|funk|disco|indie|synthpop|поп|рок|фанк|диско|инди/i)),missing:[]};
+  }
   const common=clean.match(/^(?:создай|сделай|собери)\s+(?:плейлист|подборку)\s+(?:из|с)\s+(.+)$/iu);
   if(common){const term=common[1].replace(/^любимых песен$|^любимыми песнями$/iu,'избранное').replace(/^песен\s+|^треков\s+/iu,'');const p=parsePlaylistCommand('Мой микс, добавь '+term,library);return {...p,name:term==='избранное'?'Любимые песни':term.slice(0,80)}}
   const parsed=parsePlaylistCommand(clean,library);
@@ -365,16 +375,20 @@ function init(){
    let previewTimer=0,previewSignature='';
    function renderPreview(){
     if(!form.isConnected)return;
-    const preview=smartPlaylistPreview(field.value,library);
-    const signature=JSON.stringify(preview.tracks.map(t=>t.artKey));
+    const preview=smartPlaylistPreview(field.value,library),empty=preview.count===0;
+    // Keep the user's library sleeves visible on an unmatched request, but mark
+    // them as inactive: they are not results, and are never added to the draft.
+    const display=empty&&library.length?smartPlaylistPreview('',library).tracks:preview.tracks;
+    const signature=JSON.stringify([empty,display.map(t=>t.artKey)]);
     previewLabel.textContent=preview.query?(preview.count?'Предпросмотр · '+trackCountLabel(preview.count):'Нет подходящих треков'):(preview.count?'Из твоей медиатеки':'Медиатека пока пуста');
+    hero.dataset.empty=String(empty);
     if(signature===previewSignature)return;
     previewSignature=signature;records.replaceChildren();
-    records.dataset.count=String(preview.tracks.length);
-    if(!preview.tracks.length){
+    records.dataset.count=String(display.length);
+    if(!display.length){
      const placeholder=document.createElement('span');placeholder.className='sv-pl-sayvi-empty-record';records.append(placeholder);return;
     }
-    for(const t of preview.tracks){
+    for(const t of display){
      const sleeve=document.createElement('span');sleeve.className='sv-pl-sayvi-record';sleeve.dataset.trackId=t.artKey;
      const disc=document.createElement('span');disc.className='sv-pl-sayvi-disc';
      const art=document.createElement('span');art.className='sv-pl-sayvi-art';
@@ -385,7 +399,7 @@ function init(){
    }
    function refreshPreview(defer=false){clearTimeout(previewTimer);if(defer)previewTimer=setTimeout(renderPreview,160);else renderPreview()}
    const label=document.createElement('label');label.htmlFor='svPlaylistSmartRequest';label.textContent='Какую музыку собрать?';
-   const field=document.createElement('textarea');field.id='svPlaylistSmartRequest';field.className='sv-pl-sayvi-input';field.rows=1;field.maxLength=400;field.placeholder='В дорогу, добавь рок и поп';
+   const field=document.createElement('input');field.type='text';field.id='svPlaylistSmartRequest';field.className='sv-pl-sayvi-input';field.maxLength=400;field.autocomplete='off';field.placeholder='В машину, добавь рок и поп';
    const inputWrap=document.createElement('div');inputWrap.className='sv-pl-sayvi-input-wrap';
    const mic=playlistButton('',toggleVoice,'sv-pl-sayvi-mic');mic.setAttribute('aria-label','Диктовать команду');mic.setAttribute('aria-pressed','false');mic.innerHTML=glyph('M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6');
    inputWrap.append(field,mic);
@@ -393,9 +407,9 @@ function init(){
    // The road icon uses the exact visible Profile Lab car geometry (52 × 34).
    const roadCarIcon='<svg class="sv-pl-sayvi-car-icon" viewBox="0 0 52 34" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 13.5 12 6.7Q13.7 3.8 18 3.5h16q4.3.3 6 3.2l4.5 6.8M7.5 13.5q18.5-2 37 0M7.5 13.5C4.8 14.6 3 16.7 3 20.2v9.1q0 1.2 1.3 1.2h4.8l1.5-2.7h30.8l1.5 2.7h4.8q1.3 0 1.3-1.2v-9.1c0-3.5-1.8-5.6-4.5-6.7M7.3 12.9l-3.1-.7q-2.1-.2-2.1 1.2 0 1.4 2.4 1.5l2.2-.3M44.7 12.9l3.1-.7q2.1-.2 2.1 1.2 0 1.4-2.4 1.5l-2.2-.3M7 17.6l9.4 2.5q.7 1.2-1.2 1.6l-5.7-1.2Q7.8 20 7 17.6ZM45 17.6l-9.4 2.5q-.7 1.2 1.2 1.6l5.7-1.2Q44.2 20 45 17.6ZM20 21h12M15 27.8l2.2-2.6h17.6l2.2 2.6" vector-effect="non-scaling-stroke"/></svg>';
    for(const [caption,request,icon] of [
-    ['В дорогу','В дорогу, добавь рок и поп',roadCarIcon],
+    ['В машину','В машину, добавь рок и поп',roadCarIcon],
     ['Любимые песни','Создай плейлист из любимых песен',glyph('m12 2.5 2.9 6.2 6.8.8-5 4.7 1.4 6.7-6.1-3.4-6.1 3.4 1.4-6.7-5-4.7 6.8-.8z')],
-    ['Для отдыха','Для отдыха, добавь джаз и классику',glyph('M20.7 15.1A9 9 0 0 1 8.9 3.3 9 9 0 1 0 20.7 15.1Z')]
+    ['Для отдыха','Музыка для отдыха',glyph('M20.7 15.1A9 9 0 0 1 8.9 3.3 9 9 0 1 0 20.7 15.1Z')]
    ]){
     const chip=playlistButton('',()=>{stopVoice();field.value=request;syncField()},'sv-pl-sayvi-example');
     const text=document.createElement('span');text.textContent=caption;
@@ -426,7 +440,7 @@ function init(){
     name=parsed.name||'Мой микс';chosen=new Set(parsed.ids);smartMode=false;renderEditor();
     if(parsed.missing.length)editorError('Не найдены: '+parsed.missing.join(', ')+'. Проверьте подобранные песни.');
    },'sv-pl-sayvi-submit');submit.disabled=true;submit.textContent='Подобрать';
-   function syncField(deferPreview=false){submit.disabled=!field.value.trim();result.textContent='';field.style.height='auto';field.style.height=Math.min(136,Math.max(44,field.scrollHeight))+'px';refreshPreview(deferPreview)}
+   function syncField(deferPreview=false){submit.disabled=!field.value.trim();result.textContent='';refreshPreview(deferPreview)}
    field.addEventListener('input',()=>{stopVoice();syncField(true)});
    form.append(hero,label,inputWrap,examples,submit,result,hint);el.append(form);renderPreview();
   }
