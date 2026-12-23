@@ -1231,3 +1231,22 @@
   }
  }
 }
+
+/* Playlist tiles stay square and stationary when their actions are revealed.
+   The native swipe state switches the ellipsis to the red delete action in
+   the existing caption slot below the artwork, without clipping any cover. */
+@layer svMusicVinyl {
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibraryTracks .sv-pl-personal-grid>.sv-pl-manage-row{
+  overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibraryTracks .sv-pl-personal-grid>.sv-pl-manage-row>button.sv-pl-card{
+  width:100%!important;max-width:100%!important;overflow:visible!important;
+  transform:none!important;transition:none!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibraryTracks .sv-pl-personal-grid>.sv-pl-manage-row>button.sv-history-remove:not([hidden]){
+  top:auto!important;bottom:0!important;right:0!important;transform:none!important;z-index:3;
+ }
+ #sayviMusicPage.sv-vinyl-ready #svMusicLibraryTracks .sv-pl-personal-grid>.sv-pl-manage-row.is-moving>button.sv-history-remove{
+  pointer-events:none!important;
+ }
+}

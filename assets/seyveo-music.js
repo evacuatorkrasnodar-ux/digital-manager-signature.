@@ -270,27 +270,31 @@ function ensureShuffle(){
 }
 function navigateTrack(direction,automatic=false){
  if(remoteDevice())return !automatic&&remoteControl(direction<0?'previous':'next');
+ // Manual skip changes the chosen track without turning Pause into Play.
+ // Capture the active transport intent before cancelling any pending mix.
+ const activeMix=mix&&['overlap','handoff','settling'].includes(mix.phase)&&!mix.deck.paused&&!mix.deck.ended;
+ const autoplay=automatic||(!mixEngine()?.isPausing?.()&&((!audio.paused&&!audio.ended)||!!activeMix));
  if(!automatic)mixCancel();
  if(!tracks.length||index<0)return false;
  if(!automatic)miniDismissed=false;
- if(isRadio())return automatic?false:tracks.length>1&&switchTrack(index+direction,true);
- if(chapterRows.length>1){const at=Math.max(0,chapterAt(audio.currentTime));if(automatic&&repeat==='one')return jumpChapter(at);if(!automatic){const target=at+direction;if(target>=0&&target<chapterRows.length)return jumpChapter(target);if(tracks.length===1)return jumpChapter(direction>0?0:chapterRows.length-1)}}
+ if(isRadio())return automatic?false:tracks.length>1&&switchTrack(index+direction,autoplay);
+ if(chapterRows.length>1){const at=Math.max(0,chapterAt(audio.currentTime));if(automatic&&repeat==='one')return jumpChapter(at);if(!automatic){const target=at+direction;if(target>=0&&target<chapterRows.length)return jumpChapter(target,autoplay);if(tracks.length===1)return jumpChapter(direction>0?0:chapterRows.length-1,autoplay)}}
  if(automatic&&repeat==='one')return switchTrack(index,true,true);
  if(shuffle&&tracks.length>1){
   ensureShuffle();
   const target=shufflePosition+direction;
   if(target>=0&&target<shuffleOrder.length){
-   shufflePosition=target;return switchTrack(tracks.indexOf(shuffleOrder[target]),true,true);
+   shufflePosition=target;return switchTrack(tracks.indexOf(shuffleOrder[target]),autoplay,true);
   }
   if(direction<0){if(!automatic){try{audio.currentTime=0}catch{}}return false}
   if(automatic&&repeat==='off')return autoplayNext&&continueLocalQueue();
   // Start another randomized cycle, with no immediate duplicate.
-  resetShuffle();shufflePosition=1;return switchTrack(tracks.indexOf(shuffleOrder[1]),true,true);
+  resetShuffle();shufflePosition=1;return switchTrack(tracks.indexOf(shuffleOrder[1]),autoplay,true);
  }
  const target=index+direction;
  if(automatic&&(target>=tracks.length||target<0)&&repeat==='off')return direction>0&&autoplayNext&&continueLocalQueue();
  if(tracks.length===1&&!automatic)return false;
- return switchTrack(target,true,true);
+ return switchTrack(target,autoplay,true);
 }
 shuffleButton?.addEventListener('click',()=>{if(shuffleButton.disabled)return;mixCancel();shuffle=!shuffle;resetShuffle();persistModes();syncModes();collectionRender();syncResume()});
 repeatButton?.addEventListener('click',()=>{if(repeatButton.disabled)return;mixCancel();repeat=repeat==='off'?'all':repeat==='all'?'one':'off';persistModes();syncModes();syncResume()});

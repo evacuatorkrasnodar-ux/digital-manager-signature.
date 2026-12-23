@@ -453,3 +453,19 @@ test('the artwork uses its original full canvas without a caption reservation',(
  assert.match(css,/\.vin-crate\{[^}]*top:50%/s);
  assert.match(read('assets/seyveo-2030/music-headers.css'),/vin-covers\[data-turntable\]\{min-height:106px!important\}/);
 });
+
+test('silent browsing, explicit Play and shared next arrow agree on the selected track',()=>{
+ const s=carousel(),files=s.player.studioQueue(),fromEngine=read('assets/seyveo-music.js');
+ const native=fromEngine.slice(fromEngine.indexOf('function navigateTrack('),fromEngine.indexOf('shuffleButton?.addEventListener'));
+ const ctx={remoteDevice:()=>false,mixEngine:()=>null,mixCancel:()=>{},tracks:files,index:0,audio:{paused:true,ended:false},miniDismissed:false,isRadio:()=>false,chapterRows:[],mix:null,repeat:'off',shuffle:false,switchTrack:(at,play)=>{s.state.trackId=files[at].name;s.state.playing=play;ctx.audio.paused=!play;ctx.index=at;s.calls.push(['switch',files[at].name,play]);s.sync();return true}};
+ vm.runInNewContext(native,ctx);
+ s.state.playing=false;s.sync();s.swipe(-90);s.frame(500);
+ assert.equal(s.selection().title,'b');assert.equal(s.state.trackId,'a');assert.deepEqual(s.calls,[]);
+ assert.equal(s.playSelected(),true);assert.equal(s.state.trackId,'b');
+ ctx.index=files.findIndex(f=>f.name===s.state.trackId);ctx.audio.paused=!s.state.playing;
+ s.player.studioNavigate=d=>ctx.navigateTrack(d);
+ s.player.studioNavigate(1);assert.equal(s.state.trackId,'c');assert.equal(s.state.playing,true);
+ ctx.audio.paused=true;s.state.playing=false;s.sync();s.player.studioNavigate(-1);
+ assert.equal(s.state.trackId,'b');assert.equal(s.state.playing,false);
+ assert.deepEqual(s.calls,[['play','b'],['switch','c',true],['switch','b',false]]);
+});
