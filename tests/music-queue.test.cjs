@@ -432,9 +432,17 @@ test('queue and playlist use the same Signature picker controls while respecting
 });
 
 test('picker capsule casts a rounded shadow without an intermediate clipping rectangle',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css');
  assert.match(css,/#sayviMusicCollection\[data-vq=picker\]>\.sv-queue-picker-panel\{[^}]*overflow:visible!important/s);
  assert.match(css,/#sayviMusicPage\.sv-pl-picker-open #svMusicLibrary:not\(\[hidden\]\)\{[^}]*overflow:visible!important/s);
  assert.match(css,/#sayviMusicPage\.sv-pl-picker-open #svMusicLibraryTracks\{[^}]*overflow:visible!important/s);
  assert.match(css,/#sayviMusicPage\.sv-pl-picker-open #svMusicLibraryTracks \.sv-queue-picker-results\{[^}]*overflow-y:auto!important/s);
  assert.match(css,/--picker-capsule-shadow:[^;]*0 4px 8px #503a2622;/);
+});
+
+test('heading relief and raised picker marks are shared without changing their geometry',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css');
+ assert.match(css,/--vq-title-relief:0 -\.55px \.25px #ffffffe0/);
+ assert.match(css,/\.sv-queue-picker-head h3,\s*#sayviMusicPage\.sv-pl-picker-open>\.sv-music-head \.sv-music-inner-title\{\s*text-shadow:var\(--vq-title-relief\)!important/);
+ assert.match(css,/background:var\(--picker-ring\)!important;box-shadow:var\(--picker-ring-shadow\)!important/);
 });
