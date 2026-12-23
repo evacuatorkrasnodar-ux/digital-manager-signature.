@@ -430,3 +430,11 @@ test('queue and playlist use the same Signature picker controls while respecting
  assert.match(css,/:is\(#sayviMusicCollection\[data-vq=picker\],#sayviMusicPage\.sv-pl-picker-open\) \.sv-queue-picker-field/);
  assert.match(css,/--picker-water:linear-gradient/);
 });
+
+test('picker capsule casts a rounded shadow without an intermediate clipping rectangle',()=>{
+ assert.match(css,/#sayviMusicCollection\[data-vq=picker\]>\.sv-queue-picker-panel\{[^}]*overflow:visible!important/s);
+ assert.match(css,/#sayviMusicPage\.sv-pl-picker-open #svMusicLibrary:not\(\[hidden\]\)\{[^}]*overflow:visible!important/s);
+ assert.match(css,/#sayviMusicPage\.sv-pl-picker-open #svMusicLibraryTracks\{[^}]*overflow:visible!important/s);
+ assert.match(css,/#sayviMusicPage\.sv-pl-picker-open #svMusicLibraryTracks \.sv-queue-picker-results\{[^}]*overflow-y:auto!important/s);
+ assert.match(css,/--picker-capsule-shadow:[^;]*0 4px 8px #503a2622;/);
+});
