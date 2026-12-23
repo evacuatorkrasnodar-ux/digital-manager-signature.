@@ -1,0 +1,26 @@
+/* Same small green note as the Home dock; never replace the sections key
+   or shift Sayvi/search when playback changes. */
+@layer svMusicVinyl {
+ #svVinylNav#svVinylNav>[data-active-music-player][hidden]{display:none!important}
+ #svVinylNav#svVinylNav>[data-active-music-player]:not([hidden]){
+  position:absolute!important;left:calc(50% + min(calc(16vw - 2px),100px))!important;
+  top:calc((100% - env(safe-area-inset-bottom,0px))/2)!important;transform:translate(-50%,-50%)!important;
+  display:grid!important;place-items:center!important;width:44px!important;height:44px!important;
+  min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;
+  padding:0!important;border-radius:50%!important;
+  background:radial-gradient(circle closest-side,var(--s30-player-dot,#216d68) 96%,transparent 100%) center/72% 72% no-repeat!important;
+  box-shadow:none!important;color:#fff!important;pointer-events:auto!important;
+ }
+ html.sv-vinyl body #svVinylNav#svVinylNav#svVinylNav#svVinylNav>[data-active-music-player]>svg{
+  color:#fff!important;stroke:#fff!important;fill:none!important;width:24px!important;height:24px!important;
+  filter:drop-shadow(0 1px .4px #004a3566)!important;
+ }
+ html.sv-vinyl body #svVinylNav#svVinylNav#svVinylNav#svVinylNav>[data-active-music-player]>svg :is(path,ellipse){stroke:#fff!important;fill:none!important}
+ #svVinylNav#svVinylNav>[data-active-music-player]:focus-visible{outline:2px solid var(--vin-jade,#216d68)!important;outline-offset:2px}
+ html.sv-vinyl body:has(#sayviMusicPage:not([hidden])>#sayviMusicCollection[data-vq]:not([hidden]))>.s30-shared-player-note{display:none!important}
+ @media(forced-colors:active){
+ #svVinylNav#svVinylNav>[data-active-music-player]:not([hidden]){forced-color-adjust:none;background:ButtonFace!important;border:1px solid ButtonText!important;color:ButtonText!important}
+ html.sv-vinyl body #svVinylNav#svVinylNav#svVinylNav#svVinylNav>[data-active-music-player]>svg,
+ html.sv-vinyl body #svVinylNav#svVinylNav#svVinylNav#svVinylNav>[data-active-music-player]>svg :is(path,ellipse){stroke:ButtonText!important}
+ }
+}
