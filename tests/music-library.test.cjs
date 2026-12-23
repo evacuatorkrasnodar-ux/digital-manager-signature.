@@ -238,3 +238,15 @@ test('fallback artist illustrations are unique, two regular then one Sayvi, and 
  assert.deepEqual(Array.from(a.values(),(name)=>gallery.isSayvi(name)),[false,false,true,false,false,true,false,false,true,false,false,true]);
  assert.deepEqual(Array.from(ctx.artistShelfPrints(artists,gallery)),Array.from(a));
 });
+
+test('library headings and All actions use restrained light and dark relief without modifying shelf geometry',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ const finish=css.slice(css.indexOf('/* Final library finish:'));
+ assert.match(finish, /--library-title-relief:0 -\.65px/);
+ assert.match(finish, /html\[data-theme=dark\]/);
+ assert.match(finish, /sv-library-shelf-head h3,[\s\S]*?text-shadow:var\(--library-title-relief\)!important/);
+ assert.match(finish, /button\.sv-library-all\{\s*text-shadow:var\(--library-action-relief\)!important/);
+ assert.match(finish, /forced-colors:active[\s\S]*?--library-title-relief:none/);
+ assert.doesNotMatch(finish,/\b(?:height|width|margin|padding|gap|overflow|font-weight|background):/);
+ assert.match(read('index.html'),/music-vinyl\.css\?v=20261223-library-relief-v1/);
+});

@@ -1189,3 +1189,34 @@
   }
  }
 }
+
+/* Final library finish: crisp raised ink, not an extra panel or a
+   heavier font. Keep the compact shelf geometry and readable small type. */
+@layer svMusicVinyl {
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]{
+  --library-title-relief:0 -.65px .25px #ffffffe8,0 .75px .55px #173a3555,0 1.5px 1.4px #173a351d;
+  --library-action-relief:0 -.5px .25px #ffffffd0,0 .65px .5px #075e4938;
+  --library-glyph-relief:drop-shadow(0 -.5px .25px #ffffffb0) drop-shadow(0 .8px .65px #003d2b45);
+ }
+ html[data-theme=dark] #sayviMusicPage.sv-vinyl-ready[data-music-view=library]{
+  --library-title-relief:0 -.65px .25px #ccfff24a,0 .75px .55px #001c1bba,0 1.5px 1.4px #001c1b5b;
+  --library-action-relief:0 -.5px .25px #ccfff238,0 .65px .5px #001c1b80;
+  --library-glyph-relief:drop-shadow(0 -.5px .25px #ccfff264) drop-shadow(0 .8px .65px #001c1b90);
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-music-bulk,.sv-pl-editor-open,.sv-pl-detail-open)>header.sv-music-head>.sv-music-inner-title,
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library] #svLibraryOverview .sv-library-shelf-head h3,
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library] #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) .sv-library-group-heading{
+  text-shadow:var(--library-title-relief)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library] #svLibraryOverview button.sv-library-all{
+  text-shadow:var(--library-action-relief)!important;
+ }
+ #sayviMusicPage.sv-vinyl-ready[data-music-view=library] #svLibraryOverview :is(.sv-library-all>svg,.sv-library-favorites-star){
+  filter:var(--library-glyph-relief)!important;
+ }
+ @media(forced-colors:active){
+  #sayviMusicPage.sv-vinyl-ready[data-music-view=library]{
+   --library-title-relief:none!important;--library-action-relief:none!important;--library-glyph-relief:none!important;
+  }
+ }
+}
