@@ -363,6 +363,15 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   favorite.innerHTML='<svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0.4 24 24" focusable="false" aria-hidden="true"><path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z" stroke-linejoin="round"/></svg>';
   favorite.onclick=()=>{window.SEYVEO_MUSIC?.toggleCurrentFavorite?.();radialSync()};
   layer.append(favorite);
+  // A native track-row action, mounted with the favorite button in the live wheel.
+  const options=document.createElement('button');options.type='button';options.className='sv-mw-song-options';
+  options.setAttribute('aria-label','Действия песни и плеера');options.setAttribute('aria-expanded','false');options.setAttribute('aria-haspopup','true');
+  options.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>';
+  options.onclick=()=>{
+   const handled=!window.dispatchEvent(new CustomEvent('seyveo:home-player-options',{cancelable:true,detail:{anchor:options}}));
+   if(!handled)document.querySelector('#stage>.s30-player-more')?.click();
+  };
+  layer.append(options);
   const karaoke=document.createElement('button');karaoke.type='button';karaoke.className='sv-mw-control';
   karaoke.dataset.mw='karaoke';karaoke.setAttribute('aria-label','Караоке и текст песни');karaoke.title='Караоке';
   karaoke.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3.3" y="4.3" width="17.4" height="15.4" rx="3"/><path d="M7.5 9.4h9m-9 5h6"/></svg>';

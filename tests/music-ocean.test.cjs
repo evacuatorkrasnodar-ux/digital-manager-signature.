@@ -83,7 +83,7 @@ function scene(localStorage){
   make:()=>{const b=node(),children={span:{},small:{}};b.querySelector=q=>children[q];b.classList={add(){}};rows.push(b);return b},
   window:{addEventListener:(k,fn)=>events[k]=fn,SEYVEO_MUSIC_SMART:{openHomeSound:()=>calls.push('sound'),sleepSheet:()=>calls.push('sleep')},
    SEYVEO_SCREEN_AWAKE:{enabled:()=>wanted,active:()=>wanted,supported:()=>true,toggle:()=>{wanted=!wanted;calls.push('awake');events['seyveo:screen-awake-state']?.()}}}};
- vm.runInNewContext(extract(city,'const playerMenuGlyph=','morePlayer.onclick=()=>openSongActions')+'\nsyncPlayerMenu();',env);
+ vm.runInNewContext(extract(city,'const playerMenuGlyph=',"window.addEventListener('seyveo:home-player-options'")+'\nsyncPlayerMenu();',env);
  return {root,button:rows.find(b=>b.dataset.playerOption==='appearance'),rows,calls};
 }
 test('Signature settings contain four useful direct actions, with no legacy player route',()=>{
@@ -186,7 +186,7 @@ test('Signature title replaces idle status only in music; night Weather supplies
  assert.match(css,/\.s30-player-signature\{display:none!important\}/);
  for(const token of ['#fffefa','#f1ece4','#c3bdb3','rgba(255,249,238,.56)','rgba(10,18,17,.57)','url("#sv-dock-glass-ink") currentColor','url("#sv-ocean-active-jade") #8ef0cd'])assert.ok(frost.includes(token));
  assert.match(frost,/\[data-s30-scene="night"\],\[data-s30-scene="song"\]:is\(\[data-s30-ocean\],\[data-s30-player-theme="dark"\]\)/);
- assert.match(page,/interface\.js\?v=20261223-song-menu-v2/);
+ assert.match(page,/interface\.js\?v=20261223-song-menu-v3/);
  assert.match(page,/seyveo-mint-frost\.css\?v=20261222-signature-v1/);
 });
 test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
@@ -299,16 +299,15 @@ test('current track menu keeps native song actions and a single player preferenc
  vm.runInNewContext(extract(city,'function openSongActions(anchor){'," document.addEventListener('click',event=>{"),env);
  assert.equal(env.openSongActions(anchor),true);assert.equal(calls[1],'s30-song-actions');calls[0]();assert.equal(calls[2],anchor);
  env.window.SEYVEO_MUSIC.openTrackContextById=()=>false;env.openSongActions(anchor);assert.equal(calls[3],anchor);
- assert.match(city,/wheel\.append\(morePlayer\)/);assert.match(read('assets/seyveo-2030/interface.css'),/\.sv-queue-current-more\) #svHomeMusicWheel>\.s30-player-more\{display:none!important\}/);
+ assert.match(player,/layer\.append\(options\)/);assert.match(read('assets/seyveo-2030/interface.css'),/\.sv-queue-current-more\) #svHomeMusicWheel>\.sv-mw-song-options\{display:none!important\}/);
 });
 
-test('Signature options button never returns to the header when the actual wheel is rebuilt',()=>{
- let wheel=null;const button={hidden:true,isConnected:false,remove(){button.isConnected=false;button.parentNode=null}};
- const env={morePlayer:button,root:{matches:()=>true},$:()=>wheel};
- vm.runInNewContext(extract(city,'function syncSongOptions(){',' new MutationObserver(syncSongOptions)'),env);
- env.syncSongOptions();assert.equal(button.hidden,true);
- wheel={append(b){b.parentNode=this;b.isConnected=true}};env.syncSongOptions();assert.equal(button.hidden,false);assert.equal(button.parentNode,wheel);
- wheel=null;env.syncSongOptions();assert.equal(button.isConnected,false);assert.equal(button.hidden,true);
- assert.match(city,/morePlayer=make\(document\.createDocumentFragment\(\)/);
- assert.match(read('assets/seyveo-2030/interface.css'),/#stage>\.s30-player-more\{display:none!important\}/);
+test('Signature ellipsis belongs to the actual wheel and the header does not create one',()=>{
+ assert.match(player,/options\.className='sv-mw-song-options'/);
+ assert.match(player,/layer\.append\(options\)/);
+ assert.match(player,/new CustomEvent\('seyveo:home-player-options'/);
+ assert.doesNotMatch(city,/morePlayer=make\(/);
+ assert.match(city,/window\.addEventListener\('seyveo:home-player-options'/);
+ assert.match(read('assets/seyveo-2030/interface.css'),/#stage>\.s30-player-more\{display:none!important;visibility:hidden!important/);
+ assert.match(page,/seyveo-home-music\.js\?v=20261223-song-menu-v3/);
 });

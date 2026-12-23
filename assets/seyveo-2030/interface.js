@@ -63,19 +63,14 @@
  back.setAttribute('aria-label','Закрыть погоду');
  back.onclick=()=>closeWeather();
  const message=make(stage,'div','s30-headline');
- const morePlayer=make(document.createDocumentFragment(),'button','s30-player-more','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="2" fill="currentColor" stroke="none"/></svg>');
- morePlayer.hidden=true;
- morePlayer.setAttribute('aria-label','Действия песни и плеера');
- morePlayer.setAttribute('aria-expanded','false');
- morePlayer.setAttribute('aria-controls','s30PlayerMenu');
  const playerMenu=make(stage,'div','s30-player-menu');
  playerMenu.id='s30PlayerMenu';playerMenu.hidden=true;
  playerMenu.setAttribute('role','group');playerMenu.setAttribute('aria-label','Действия плеера');
- let playerMenuAnchor=morePlayer;
+ let playerMenuAnchor=null;
  function closePlayerMenu(focus=false){
   if(playerMenu.hidden)return;
-  playerMenu.hidden=true;playerMenuAnchor.setAttribute('aria-expanded','false');
-  if(focus&&playerMenuAnchor.isConnected)playerMenuAnchor.focus({preventScroll:true});
+  playerMenu.hidden=true;playerMenuAnchor?.setAttribute('aria-expanded','false');
+  if(focus&&playerMenuAnchor?.isConnected)playerMenuAnchor.focus({preventScroll:true});
  }
  function openFullPlayerAction(id){
   closePlayerMenu();
@@ -135,7 +130,11 @@
   awakeMenu.querySelector('small').textContent=!supported?'Недоступно':active?'Вкл.':enabled?'Ожидание':'Выкл.';
  }
  window.addEventListener('seyveo:screen-awake-state',syncPlayerMenu);
- morePlayer.onclick=()=>openSongActions(morePlayer);
+ window.addEventListener('seyveo:home-player-options',event=>{
+  const anchor=event.detail?.anchor;
+  if(!anchor?.isConnected)return;
+  event.preventDefault();openSongActions(anchor);
+ });
  // One ellipsis by the track, not a second one in the masthead.
  function openPlayerPreferences(anchor){
   closePlayerMenu();playerMenuAnchor=anchor;
@@ -171,7 +170,7 @@
  },true);
  window.addEventListener('resize',()=>closePlayerMenu());
  document.addEventListener('pointerdown',event=>{
-  if(!playerMenu.hidden&&!playerMenu.contains(event.target)&&!playerMenuAnchor.contains(event.target))closePlayerMenu();
+  if(!playerMenu.hidden&&!playerMenu.contains(event.target)&&!playerMenuAnchor?.contains(event.target))closePlayerMenu();
  });
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!playerMenu.hidden){
@@ -723,22 +722,12 @@
   }
   if(changed||(!agendaTimer&&upcoming.length&&active)||(!active&&agendaTimer))renderAgenda(new Date());
   library.hidden=playerBack.hidden=!active||mode!=='song';
-  syncSongOptions();
-  if(morePlayer.hidden||(!playerMenu.hidden&&(!playerMenuAnchor.isConnected||!playerMenuAnchor.getClientRects().length)))closePlayerMenu();
+  if(!active||mode!=='song'||(!playerMenu.hidden&&(!playerMenuAnchor?.isConnected||!playerMenuAnchor.getClientRects().length)))closePlayerMenu();
   const title=mode==='hello'?greeting():'';
   if(message.textContent!==title)message.textContent=title;
   const label=inWorld?'Главная':'Мой мир';
   if(grid.getAttribute('aria-label')!==label)grid.setAttribute('aria-label',label);
  }
- // The wave deck is constructed and destroyed independently of scene changes.
- // Keep the ellipsis physically inside the deck; never restore it to the header.
- function syncSongOptions(){
-  const wheel=$('svHomeMusicWheel');
-  morePlayer.hidden=!wheel||!root.matches('.s30-home[data-s30-scene=song]');
-  if(wheel&&morePlayer.parentNode!==wheel)wheel.append(morePlayer);
-  else if(!wheel&&morePlayer.isConnected)morePlayer.remove();
- }
- new MutationObserver(syncSongOptions).observe(cluster,{childList:true});
  const observe=(node,attrs,update=sync)=>{
   if(node)new MutationObserver(update).observe(node,{attributes:true,attributeFilter:attrs});
  };
