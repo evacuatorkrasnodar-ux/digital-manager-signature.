@@ -237,26 +237,13 @@
   position:relative;isolation:isolate;border-color:transparent;border-radius:25px / 24px;
   background:transparent!important;box-shadow:none!important;
  }
- /* Keep the original rim and contact shadow at the perimeter.
-    The neutral matte porcelain only blends over the inner surface. */
- html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip::before,
- html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip::after{
+ /* Use the original warm pearl shell as one continuous material.
+    A second tinted face creates a visible inset patch on the capsule. */
+ html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip::before{
   content:"";display:block!important;position:absolute;inset:-8px -14px -15px -7px;z-index:-1;pointer-events:none;
   box-sizing:border-box;border:solid transparent;border-width:34px 39px 41px 32px;
- }
- html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip::before{
   border-image:url("mini-porcelain-reference-clean.svg") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
-  filter:grayscale(1) brightness(1.025);
- }
- html.sv-vinyl:not([data-theme=dark]) #svVinyl .vin-strip::after{
-  /* The face now uses Sound Studio's approved pearl material. Feather it
-     into the original photographed rim; the shadow and silhouette stay. */
-  inset:1px 5px 2px;box-sizing:border-box;border:0;border-image:none;border-radius:inherit;
-  background:linear-gradient(180deg,#f5f1ed,#eeebe7 67%,#f8f5f1);
   filter:none;
-  -webkit-mask-image:linear-gradient(to right,transparent,#000 20px,#000 calc(100% - 20px),transparent),linear-gradient(to bottom,transparent,#000 7px,#000 calc(100% - 7px),transparent);
-  mask-image:linear-gradient(to right,transparent,#000 20px,#000 calc(100% - 20px),transparent),linear-gradient(to bottom,transparent,#000 7px,#000 calc(100% - 7px),transparent);
-  -webkit-mask-composite:source-in;mask-composite:intersect;
  }
  html.sv-vinyl[data-theme=dark] #svVinyl .vin-strip{
   padding:5px 13px 5px 10px;border-radius:22px / 21px;
