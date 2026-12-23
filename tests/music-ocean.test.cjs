@@ -83,7 +83,7 @@ function scene(localStorage){
   make:()=>{const b=node(),children={span:{},small:{}};b.querySelector=q=>children[q];b.classList={add(){}};rows.push(b);return b},
   window:{addEventListener:(k,fn)=>events[k]=fn,SEYVEO_MUSIC_SMART:{openHomeSound:()=>calls.push('sound'),sleepSheet:()=>calls.push('sleep')},
    SEYVEO_SCREEN_AWAKE:{enabled:()=>wanted,active:()=>wanted,supported:()=>true,toggle:()=>{wanted=!wanted;calls.push('awake');events['seyveo:screen-awake-state']?.()}}}};
- vm.runInNewContext(extract(city,'const playerMenuGlyph=','morePlayer.onclick=()=>{')+'\nsyncPlayerMenu();',env);
+ vm.runInNewContext(extract(city,'const playerMenuGlyph=','morePlayer.onclick=()=>openSongActions')+'\nsyncPlayerMenu();',env);
  return {root,button:rows.find(b=>b.dataset.playerOption==='appearance'),rows,calls};
 }
 test('Signature settings contain four useful direct actions, with no legacy player route',()=>{
@@ -186,7 +186,7 @@ test('Signature title replaces idle status only in music; night Weather supplies
  assert.match(css,/\.s30-player-signature\{display:none!important\}/);
  for(const token of ['#fffefa','#f1ece4','#c3bdb3','rgba(255,249,238,.56)','rgba(10,18,17,.57)','url("#sv-dock-glass-ink") currentColor','url("#sv-ocean-active-jade") #8ef0cd'])assert.ok(frost.includes(token));
  assert.match(frost,/\[data-s30-scene="night"\],\[data-s30-scene="song"\]:is\(\[data-s30-ocean\],\[data-s30-player-theme="dark"\]\)/);
- assert.match(page,/interface\.js\?v=20261223-player-preferences-v1/);
+ assert.match(page,/interface\.js\?v=20261223-song-menu-v1/);
  assert.match(page,/seyveo-mint-frost\.css\?v=20261222-signature-v1/);
 });
 test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
@@ -291,4 +291,13 @@ test('sound quick sheet uses one switch through existing music-mode buttons, wit
  assert.match(css,/#svSmartMusicBody>:is\([^}]*#svAdaptiveModes[^}]*\)\{\s*display:none!important/);
  assert.match(css,/--sq-bg:#103735/);
  assert.match(page,/music-sound-quick\.js\?v=20261222-sound-quick-v1/);
+});
+
+test('current track menu keeps native song actions and a single player preferences entry',()=>{
+ const calls=[],anchor={},item={textContent:'Настройки плеера',querySelector:()=>({})},menu={lastElementChild:item,classList:{add:k=>calls.push(k)}};
+ const env={playerMenu:{hidden:true},closePlayerMenu:()=>calls.push('close'),openPlayerPreferences:a=>calls.push(a),glyph:{settings:'<path/>'},document:{querySelector:()=>menu},window:{SEYVEO_MUSIC:{state:()=>({trackId:'track'}),openTrackContextById:(id,a,extras)=>{assert.equal(id,'track');assert.equal(a,anchor);assert.equal(extras.length,1);assert.equal(extras[0].label,'Настройки плеера');calls.push(extras[0].action);return true}}}};
+ vm.runInNewContext(extract(city,'function openSongActions(anchor){'," document.addEventListener('click',event=>{"),env);
+ assert.equal(env.openSongActions(anchor),true);assert.equal(calls[1],'s30-song-actions');calls[0]();assert.equal(calls[2],anchor);
+ env.window.SEYVEO_MUSIC.openTrackContextById=()=>false;env.openSongActions(anchor);assert.equal(calls[3],anchor);
+ assert.match(city,/wheel\.append\(morePlayer\)/);assert.match(read('assets/seyveo-2030/interface.css'),/\.sv-queue-current-more\) #svHomeMusicWheel>\.s30-player-more\{display:none!important\}/);
 });

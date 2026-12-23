@@ -1633,3 +1633,25 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   grid-column:1/-1!important;
  }
 }
+
+/* Place the shared options beside the current track's favorite button. */
+@layer city2030 {
+ html.s30-home[data-s30-scene=song] #homePage #stage #svHomeMusicWheel>.s30-player-more:not([hidden]){
+  grid-area:1/1/2/-1!important;position:relative!important;inset:auto!important;margin:0!important;
+  justify-self:end!important;align-self:center!important;z-index:6!important;
+  width:44px!important;height:44px!important;color:var(--ink30);pointer-events:auto!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel>.s30-player-more{color:#fffefa!important}
+ html.s30-home[data-s30-scene=song] #svHomeMusicWheel .sv-mw-favorite:not([hidden]){margin-right:44px!important}
+ html.s30-home[data-s30-scene=song] #svHomeMusicWheel .sv-mw-meta{padding-right:88px!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svHomeMusicWheel .sv-mw-meta{padding-right:94px!important}
+ @media(orientation:portrait){
+  html.s30-home[data-s30-scene=song] #orbCluster[data-home-queue]:has(>#sayviMusicCollection[data-vqi=inline]:not([hidden])>.sv-queue-current-row>.sv-queue-current-more) #svHomeMusicWheel>.s30-player-more{display:none!important}
+ }
+ html.s30-home[data-s30-scene=song] #stage .s30-player-menu:not([hidden]){grid-area:auto!important;right:auto!important;max-height:calc(100dvh - 24px);overflow-y:auto}
+}
+
+@layer svMusicVinyl {
+ html.s30-home[data-s30-scene=song][data-s30-ocean] body>.sv-track-popover.s30-song-actions{background:#173a36!important;background-image:none!important;color:#effaf8!important;border:1px solid #41665e!important;--sv-track-popover-icon-cut:#173a36;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ html.s30-home[data-s30-scene=song][data-s30-ocean] body>.sv-track-popover.s30-song-actions .sv-track-popover-action:not(.is-danger)>svg{color:#9de8d0!important}
+}

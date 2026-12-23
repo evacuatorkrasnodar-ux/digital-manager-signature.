@@ -65,16 +65,17 @@
  const message=make(stage,'div','s30-headline');
  const morePlayer=make(stage,'button','s30-player-more','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="2" fill="currentColor" stroke="none"/></svg>');
  morePlayer.hidden=true;
- morePlayer.setAttribute('aria-label','Другие действия плеера');
+ morePlayer.setAttribute('aria-label','Действия песни и плеера');
  morePlayer.setAttribute('aria-expanded','false');
  morePlayer.setAttribute('aria-controls','s30PlayerMenu');
  const playerMenu=make(stage,'div','s30-player-menu');
  playerMenu.id='s30PlayerMenu';playerMenu.hidden=true;
  playerMenu.setAttribute('role','group');playerMenu.setAttribute('aria-label','Действия плеера');
+ let playerMenuAnchor=morePlayer;
  function closePlayerMenu(focus=false){
   if(playerMenu.hidden)return;
-  playerMenu.hidden=true;morePlayer.setAttribute('aria-expanded','false');
-  if(focus)morePlayer.focus({preventScroll:true});
+  playerMenu.hidden=true;playerMenuAnchor.setAttribute('aria-expanded','false');
+  if(focus&&playerMenuAnchor.isConnected)playerMenuAnchor.focus({preventScroll:true});
  }
  function openFullPlayerAction(id){
   closePlayerMenu();
@@ -134,13 +135,43 @@
   awakeMenu.querySelector('small').textContent=!supported?'Недоступно':active?'Вкл.':enabled?'Ожидание':'Выкл.';
  }
  window.addEventListener('seyveo:screen-awake-state',syncPlayerMenu);
- morePlayer.onclick=()=>{
-  if(!playerMenu.hidden){closePlayerMenu(true);return;}
-  syncPlayerMenu();playerMenu.hidden=false;morePlayer.setAttribute('aria-expanded','true');
+ morePlayer.onclick=()=>openSongActions(morePlayer);
+ // One ellipsis by the track, not a second one in the masthead.
+ function openPlayerPreferences(anchor){
+  closePlayerMenu();playerMenuAnchor=anchor;
+  syncPlayerMenu();playerMenu.hidden=false;anchor.setAttribute('aria-expanded','true');
+  const a=anchor.getBoundingClientRect(),s=stage.getBoundingClientRect();
+  const w=playerMenu.offsetWidth,h=playerMenu.offsetHeight;
+  const vw=window.innerWidth,vh=window.innerHeight;
+  const left=Math.max(12,Math.min(a.right-w,vw-w-12));
+  const below=a.bottom+5,above=a.top-h-5;
+  const top=Math.max(12,Math.min(below+h<=vh-12?below:above,vh-h-12));
+  playerMenu.style.left=(left-s.left)+'px';playerMenu.style.top=(top-s.top)+'px';
   playerMenu.querySelector('button')?.focus({preventScroll:true});
- };
+ }
+ function openSongActions(anchor){
+  if(!playerMenu.hidden){closePlayerMenu(true);return true;}
+  const engine=window.SEYVEO_MUSIC,id=engine?.state?.()?.trackId;
+  // Reuse the engine's existing menu and append a single settings entry.
+  const label='Настройки плеера';
+  const extra={key:'playlist',label,action:()=>openPlayerPreferences(anchor)};
+  if(id&&engine?.openTrackContextById?.(id,anchor,[extra])){
+   const menu=document.querySelector('body>.sv-track-popover:not(.sv-track-popover-embedded)');
+   menu?.classList.add('s30-song-actions');
+   const item=menu?.lastElementChild;
+   if(item?.textContent===label)item.querySelector('svg').innerHTML=glyph.settings;
+   return true;
+  }
+  openPlayerPreferences(anchor);return true;
+ }
+ document.addEventListener('click',event=>{
+  const anchor=event.target.closest?.('#orbCluster[data-home-queue] #sayviMusicCollection[data-vqi=inline] .sv-queue-current-more');
+  if(!anchor||!root.matches('.s30-home[data-s30-scene=song]'))return;
+  event.preventDefault();event.stopImmediatePropagation();openSongActions(anchor);
+ },true);
+ window.addEventListener('resize',()=>closePlayerMenu());
  document.addEventListener('pointerdown',event=>{
-  if(!playerMenu.hidden&&!playerMenu.contains(event.target)&&!morePlayer.contains(event.target))closePlayerMenu();
+  if(!playerMenu.hidden&&!playerMenu.contains(event.target)&&!playerMenuAnchor.contains(event.target))closePlayerMenu();
  });
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!playerMenu.hidden){
@@ -692,7 +723,10 @@
   }
   if(changed||(!agendaTimer&&upcoming.length&&active)||(!active&&agendaTimer))renderAgenda(new Date());
   library.hidden=morePlayer.hidden=playerBack.hidden=!active||mode!=='song';
-  if(morePlayer.hidden)closePlayerMenu();
+  const wheel=$('svHomeMusicWheel');
+  if(wheel&&morePlayer.parentNode!==wheel)wheel.append(morePlayer);
+  else if(!wheel&&morePlayer.parentNode!==stage)stage.append(morePlayer);
+  if(morePlayer.hidden||(!playerMenu.hidden&&(!playerMenuAnchor.isConnected||!playerMenuAnchor.getClientRects().length)))closePlayerMenu();
   const title=mode==='hello'?greeting():'';
   if(message.textContent!==title)message.textContent=title;
   const label=inWorld?'Главная':'Мой мир';
@@ -702,7 +736,7 @@
   if(node)new MutationObserver(update).observe(node,{attributes:true,attributeFilter:attrs});
  };
  observe(root,['class']);observe(document.body,['class']);observe(home,['hidden']);observe(world,['hidden']);
- observe(stage,['class']);observe(cluster,['data-home-music-wheel']);observe(status,['data-sv-sayvi-state']);
+ observe(stage,['class']);observe(cluster,['data-home-music-wheel','data-home-queue']);observe(status,['data-sv-sayvi-state']);
  observe(reliefLine,['aria-label','hidden','data-sv-presence'],syncWrittenRelief);
  for(const dialog of document.querySelectorAll('dialog'))observe(dialog,['open']);
  for(const key of ['hashchange','pageshow','focus','storage','seyveo:calendar-changed','seyveo:tasks-changed','seyveo:personal-tasks-changed','seyveo:weather-updated','seyveo:route-changed','seyveo:home-sayvi-arrived'])window.addEventListener(key,refresh);
