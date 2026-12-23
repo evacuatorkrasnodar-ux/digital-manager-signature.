@@ -1133,3 +1133,101 @@
   --vin-page:#eaf5f2;background:#eaf5f2!important;background-image:none!important;
  }
 }
+
+
+/* The music canvas, not the inner reading column, owns the screen edges.
+   Keep the cover geometry and every control at its existing scale. */
+@layer svSurfaces {
+ html:root.sv-vinyl.sv-music-browse body{
+  background-color:var(--sv-mint,#eaf5f2)!important;
+ }
+ html:root.sv-vinyl.sv-music-browse[data-theme=dark] body{
+  background-color:var(--sv-midnight,#062529)!important;
+ }
+ html:root.sv-vinyl.sv-music-browse body>.app{
+  border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;
+ }
+ html:root.sv-vinyl.sv-music-browse #sayviMusicPage:not([hidden]){
+  border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;
+ }
+ @media(max-width:759px){
+  html:root.sv-vinyl.sv-music-browse body>.app{width:100%!important;max-width:none!important}
+ }
+}
+@layer svMusicVinyl {
+ /* In the one-column player, the former 520px Home wrapper and the
+    carousel button both clipped the next/previous records. Only the
+    physical viewport is now the clipping boundary. */
+ @media(max-width:759px) and (orientation:portrait){
+  html:root.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready[data-music-view=home] #svMusicHome:not([hidden]){
+   overflow:visible!important;
+  }
+  html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=home] #svVinyl{
+   grid-template-columns:minmax(0,1fr)!important;
+   --vin-previous-column:min(520px,calc(100vw - max(12px,env(safe-area-inset-left,0px)) - max(12px,env(safe-area-inset-right,0px))));
+  }
+  html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=home] #svVinyl .vin-covers[data-turntable]{
+   width:100vw!important;max-width:none!important;justify-self:center!important;
+   margin-inline:0!important;overflow:clip!important;border:0!important;border-radius:0!important;
+   background:none!important;
+  }
+  #svVinyl .vin-covers[data-turntable]>.vin-crate{
+   width:min(var(--vin-previous-column),max(156px,calc((var(--vin-height) - 426px)*1.5)))!important;
+  }
+  @supports(width:1cqh){
+   #svVinyl .vin-covers[data-turntable]>.vin-crate{
+    width:min(var(--vin-previous-column),147cqh)!important;
+    --distance:min(calc(var(--vin-previous-column)*1.51),222cqh);
+   }
+  }
+ }
+ /* Both sides of the album and pinned shelves are true scrolling edges.
+    Padding belongs to the scroll content so first/last covers retain the
+    existing reading gutter and become fully visible. */
+ @media(max-width:759px) and (min-height:691px){
+  html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svMusicLibrary.sv-library-overview-active,
+  html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svLibraryOverview{
+   overflow:visible!important;
+  }
+  html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svMusicLibrary.sv-library-overview-active :is(#svLibraryAddedGrid:has([data-sleeve]),#svLibraryPinnedGrid:not([hidden])){
+   width:100vw!important;max-width:none!important;box-sizing:border-box!important;
+   margin-inline:calc((100% - 100vw)/2)!important;
+   padding-inline:max(1px,calc((100vw - 100%)/2 + 1px))!important;
+   scroll-padding-inline:max(12px,calc((100vw - 100%)/2 + 1px));
+   overflow-x:auto!important;overflow-y:hidden!important;
+  }
+ }
+ @media(max-width:759px) and (max-height:690px){
+  html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svMusicLibrary.sv-library-overview-active,
+  html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svLibraryOverview,
+  html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svLibraryPins{
+   overflow:visible!important;
+  }
+  html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svMusicLibrary.sv-library-overview-active #svLibraryOverview:not(:has(#svLibraryPins:not([hidden]))) #svLibraryAddedGrid:has([data-sleeve]){
+   width:100vw!important;max-width:none!important;box-sizing:border-box!important;
+   margin-inline:calc((100% - 100vw)/2)!important;
+   padding-inline:max(1px,calc((100vw - 100%)/2 + 1px))!important;
+   scroll-padding-inline:max(12px,calc((100vw - 100%)/2 + 1px));overflow-x:auto!important;
+  }
+ }
+}
+
+@layer svMusicVinyl {
+ @supports(width:1cqw){
+  @media(max-width:759px) and (max-height:690px){
+   html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svLibraryOverview:has(#svLibraryPins:not([hidden])){
+    container-type:inline-size;
+   }
+   html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svLibraryOverview:has(#svLibraryPins:not([hidden])) #svLibraryAddedGrid:has([data-sleeve]){
+    --lib-edge:max(0px,calc(50vw - 50cqw));
+    box-sizing:border-box!important;width:calc(100% + var(--lib-edge))!important;max-width:none!important;
+    margin-inline-start:calc(0px - var(--lib-edge))!important;padding-inline-start:calc(var(--lib-edge) + 1px)!important;
+   }
+   html:root.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svLibraryOverview:has(#svLibraryPins:not([hidden])) #svLibraryPinnedGrid:not([hidden]){
+    --lib-edge:max(0px,calc(50vw - 50cqw));
+    box-sizing:border-box!important;width:calc(100% + var(--lib-edge))!important;max-width:none!important;
+    margin-inline-end:calc(0px - var(--lib-edge))!important;padding-inline-end:calc(var(--lib-edge) + 1px)!important;
+   }
+  }
+ }
+}
