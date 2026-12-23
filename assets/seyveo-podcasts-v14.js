@@ -628,7 +628,7 @@ function renderHighlights(){
 }
 function render(){
  list.replaceChildren();list.classList.toggle('sv-podcast-grid',state.feeds.length>0&&!manageOpen);if(!state.feeds.some(f=>f.id===selected))selected=null;panel.classList.toggle('sv-podcast-detail',!!selected);syncPodcastView();const label=document.querySelector('#sayviMusicPage [data-title-view="podcasts"]');if(label)label.textContent=manual.hidden?'Подкасты':'Добавить подкаст';
- get('svPodcastIntro').hidden=!!state.feeds.length;editSubscriptions.hidden=!state.feeds.length;
+ editSubscriptions.hidden=!state.feeds.length;
  get('svPodcastTopics').hidden=!!state.feeds.length;restoreOption.hidden=!Object.keys(state.hiddenEpisodes).length&&!Object.keys(state.resumeHidden).length;
  if(bulkScope){list.classList.remove('sv-podcast-grid');if(bulkScope==='feeds')renderBulk(list);renderHighlights();renderEpisodes();return}
  for(const feed of state.feeds){
@@ -637,7 +637,7 @@ function render(){
   if(manageOpen){if(https(feed.id)){const refresh=action('↻',()=>load(feed.id,feed));refresh.setAttribute('aria-label','Обновить выпуски');row.append(refresh)}const remove=action('',()=>{if(!confirm('Убрать подписку «'+feed.title+'»?'))return;if(current?.feed===feed.id){audio.pause();current=null;fullOpen=false;podcastOwnsAudio=false;audio.removeAttribute('src');audio.load();syncPodcastView()}state.feeds=state.feeds.filter(f=>f.id!==feed.id);persist();render()});remove.classList.add('sv-podcast-trash');remove.setAttribute('aria-label','Удалить подписку «'+feed.title+'»');row.append(remove)}
   list.append(row)
  }
- if(!state.feeds.length){list.append(el('p','sv-podcast-muted','Найди любимого автора, чтобы не пропускать выпуски.'));}
+ if(!state.feeds.length){list.append(el('p','sv-podcast-muted','Подписок пока нет. Выбери тему или найди автора.'));}
  renderHighlights();renderEpisodes();
 }
 // Cross-site callback runs in an opaque sandbox, not in the app origin.
