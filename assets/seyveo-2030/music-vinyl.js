@@ -7,9 +7,9 @@
  if(!page||!home||!audio||$('svVinyl'))return;
  const music=()=>window.SEYVEO_MUSIC, dock=()=>window.SEYVEO_MUSIC_DOCK;
  const sleeves=()=>window.SEYVEO_MUSIC_SLEEVES,chosen=()=>sleeves()?.selection?.();
- // While sound is audible the strip is the real playing track, not a
- // picture in the browsing carousel. On pause the selected sleeve becomes
- // an explicit Play target again, with no automatic change of track.
+ // Active sleeve gestures switch the native playing track, so the strip
+ // always follows actual audio. Paused gestures only preview metadata;
+ // the next explicit Play selects that sleeve.
  const previewSelection=(state=music()?.state?.())=>state?.playing?null:chosen();
  const icons={
   back:'M15.5 4 7.5 12l8 8', next:'m9 5 7 7-7 7', add:'M12 3v18M3 12h18',

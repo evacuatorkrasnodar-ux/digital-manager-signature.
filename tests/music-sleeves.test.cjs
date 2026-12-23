@@ -181,8 +181,8 @@ test('radio, disconnected PC and empty library do not reuse a local cover',()=>{
  assert.ok(!s.button.hasAttribute('data-spinning'));
 });
 
-test('horizontal gestures and keys browse without touching transport, taps still open the player',()=>{
- const s=setup();
+test('paused horizontal gestures and keys browse without touching transport, taps still open the player',()=>{
+ const s=setup();s.state.playing=false;s.sync();
  assert.ok(s.swipe(-70).stopped);
  assert.ok(s.swipe(68).cancelled);
  assert.ok(!s.swipe(2).cancelled);
@@ -217,7 +217,7 @@ test('the floor reflection follows swipe direction and settles without a timer',
 
 test('reduced motion stops the visible animation and a single loaded track keeps its picture',()=>{
  const s=setup();
- s.track.canNavigate=false;s.sync();s.motion.matches=true;s.motion.fire('change');
+ s.track.canNavigate=false;s.window.SEYVEO_MUSIC.studioQueue=()=>[s.window.SEYVEO_MUSIC.rhythmFile()];s.sync();s.motion.matches=true;s.motion.fire('change');
  assert.equal(s.timers.size,0);assert.ok(!s.button.hasAttribute('data-spinning'));
  assert.ok(s.button.hasAttribute('data-record-playing'));
  s.advance(100000);assert.equal(s.front().dataset.print,'lake');
@@ -229,7 +229,7 @@ test('reduced motion stops the visible animation and a single loaded track keeps
 // Drive requestAnimationFrame explicitly. The transport emits a synchronous
 // music-state event just like switchTrack(), independent of animation time.
 function carousel(useGallery=false){
- const s=setup(useGallery);
+ const s=setup(useGallery);s.state.playing=false;s.sync();
  const frames=new Map();
  let seq=0,now=0;
  s.window.requestAnimationFrame=fn=>{frames.set(++seq,fn);return seq};
@@ -375,21 +375,32 @@ test('a player without the optional file accessors still shows the existing artw
  s.swipe(-100);s.frame(500);assert.deepEqual(s.calls,[]);
 });
 
-test('choosing a record preserves paused and playing transport, then Play starts the selected file exactly once',()=>{
- for(const playing of [false,true]){
-  const s=carousel();s.state.playing=playing;s.sync();
-  const actual=s.hero().dataset.print;
-  s.swipe(-90);s.frame(500);
-  assert.equal(s.state.trackId,'a');assert.equal(s.state.playing,playing);
-  assert.equal(s.selection().title,'b');assert.equal(s.hero().dataset.print,actual);
-  assert.ok(!s.button.hasAttribute('data-record-playing'));
-  assert.deepEqual(s.calls,[]);
-  assert.equal(s.playSelected(),true);
-  assert.equal(s.state.trackId,'b');assert.equal(s.state.playing,true);
-  assert.deepEqual(s.calls,[['play','b']]);
-  assert.equal(s.selection(),null);assert.ok(s.button.hasAttribute('data-record-playing'));
-  assert.equal(s.hero().dataset.print,'ocean');
- }
+test('while paused, browsing is silent; explicit Play starts the selected recording once',()=>{
+ const s=carousel(),actual=s.hero().dataset.print;
+ s.swipe(-90);s.frame(500);
+ assert.equal(s.state.trackId,'a');assert.equal(s.state.playing,false);
+ assert.equal(s.selection().title,'b');assert.equal(s.hero().dataset.print,actual);
+ assert.ok(!s.button.hasAttribute('data-record-playing'));assert.deepEqual(s.calls,[]);
+ assert.equal(s.playSelected(),true);assert.equal(s.state.trackId,'b');assert.equal(s.state.playing,true);
+ assert.deepEqual(s.calls,[['play','b']]);assert.equal(s.selection(),null);
+ assert.ok(s.button.hasAttribute('data-record-playing'));assert.equal(s.hero().dataset.print,'ocean');
+});
+test('while playing, a committed swipe immediately plays the next sleeve, including reverse and repeated gestures',()=>{
+ const s=carousel();s.state.playing=true;s.sync();
+ const second=s.slot(1);s.point('down',260);s.point('move',173);
+ assert.deepEqual(s.calls,[]);s.point('up',173);assert.equal(s.state.trackId,'b');assert.equal(s.state.playing,true);
+ assert.deepEqual(s.calls,[['play','b']]);s.frame(500);
+ assert.equal(s.slot(0),second);assert.equal(s.selection(),null);assert.ok(s.button.hasAttribute('data-record-playing'));
+ s.swipe(-90);s.frame(500);assert.equal(s.state.trackId,'c');s.swipe(90);s.frame(500);assert.equal(s.state.trackId,'b');
+ assert.deepEqual(s.calls,[['play','b'],['play','c'],['play','b']]);
+ // Now pause and preview; the current audio stays paused on b.
+ s.state.playing=false;s.sync();s.swipe(-90);s.frame(500);assert.equal(s.state.trackId,'b');assert.equal(s.selection().title,'c');assert.equal(s.calls.length,3);
+ assert.equal(s.playSelected(),true);assert.equal(s.state.trackId,'c');assert.equal(s.state.playing,true);assert.equal(s.selection(),null);
+});
+test('a cancelled or vertical gesture while playing never switches audio',()=>{
+ const s=carousel();s.state.playing=true;s.sync();
+ s.point('down',200);s.point('move',155);s.point('cancel',155);s.frame(500);
+ s.swipe(-10,120);s.frame(500);assert.deepEqual(s.calls,[]);assert.equal(s.state.trackId,'a');assert.equal(s.state.playing,true);
 });
 
 test('a removed preview is cleared and leaving the browser does not start music',()=>{
@@ -440,7 +451,7 @@ test('sleeves have no redundant upper caption; browsing still exposes correct tr
  s.player.recognitionLibrary=()=>files.map(f=>({file:f,title:'Title '+f.name,artist:'Artist '+f.name}));
  s.sync();clear();assert.equal(s.selection(),null);
  s.swipe(-85);s.frame(500);clear();assert.equal(s.selection().title,'Title b');assert.equal(s.selection().artist,'Artist b');
- assert.equal(s.state.trackId,'a');assert.equal(s.state.playing,true);assert.deepEqual(s.calls,[]);
+ assert.equal(s.state.trackId,'a');assert.equal(s.state.playing,false);assert.deepEqual(s.calls,[]);
  s.swipe(-85);s.frame(500);clear();assert.equal(s.selection().title,'Title c');assert.equal(s.selection().artist,'Artist c');
  s.swipe(85);s.frame(500);assert.equal(s.selection().title,'Title b');
  s.swipe(85);s.frame(500);assert.equal(s.selection(),null);
@@ -457,7 +468,7 @@ test('the artwork uses its original full canvas without a caption reservation',(
 test('silent browsing, explicit Play and shared next arrow agree on the selected track',()=>{
  const s=carousel(),files=s.player.studioQueue(),fromEngine=read('assets/seyveo-music.js');
  const native=fromEngine.slice(fromEngine.indexOf('function navigateTrack('),fromEngine.indexOf('shuffleButton?.addEventListener'));
- const ctx={remoteDevice:()=>false,mixEngine:()=>null,mixCancel:()=>{},tracks:files,index:0,audio:{paused:true,ended:false},miniDismissed:false,isRadio:()=>false,chapterRows:[],mix:null,repeat:'off',shuffle:false,switchTrack:(at,play)=>{s.state.trackId=files[at].name;s.state.playing=play;ctx.audio.paused=!play;ctx.index=at;s.calls.push(['switch',files[at].name,play]);s.sync();return true}};
+ const ctx={remoteDevice:()=>false,mixEngine:()=>null,mixCancel:()=>{},tracks:files,index:0,audio:{paused:true,ended:false},miniDismissed:false,isRadio:()=>false,isCatalogPreview:()=>false,chapterRows:[],mix:null,repeat:'off',shuffle:false,switchTrack:(at,play)=>{s.state.trackId=files[at].name;s.state.playing=play;ctx.audio.paused=!play;ctx.index=at;s.calls.push(['switch',files[at].name,play]);s.sync();return true}};
  vm.runInNewContext(native,ctx);
  s.state.playing=false;s.sync();s.swipe(-90);s.frame(500);
  assert.equal(s.selection().title,'b');assert.equal(s.state.trackId,'a');assert.deepEqual(s.calls,[]);
@@ -468,4 +479,12 @@ test('silent browsing, explicit Play and shared next arrow agree on the selected
  ctx.audio.paused=true;s.state.playing=false;s.sync();s.player.studioNavigate(-1);
  assert.equal(s.state.trackId,'b');assert.equal(s.state.playing,false);
  assert.deepEqual(s.calls,[['play','b'],['switch','c',true],['switch','b',false]]);
+});
+
+test('a Pause transition stays silent even while the old deck fades, an audible handoff still switches',()=>{
+ const s=carousel();s.state.playing=true;s.sync();s.window.SEYVEO_ADAPTIVE_SOUND={isPausing:()=>true};
+ s.swipe(-90);s.frame(500);assert.deepEqual(s.calls,[]);assert.equal(s.selection().title,'b');
+ s.state.playing=false;s.sync();assert.equal(s.selection().title,'b');
+ const h=carousel();h.state.playing=false;h.sync();h.player.diagnostics=()=>({mixPhase:'handoff',activeDecks:1});
+ h.swipe(-90);h.frame(500);assert.deepEqual(h.calls,[['play','b']]);assert.equal(h.state.trackId,'b');
 });

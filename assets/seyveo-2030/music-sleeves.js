@@ -200,6 +200,8 @@
   if(state.shuffle&&i>=0&&(next<0||next>=order.length))return false;
   const file=order[(next+order.length)%order.length];
   if(!file||file===current)return false;
+  const diagnostics=player?.diagnostics?.(),handoff=['overlap','handoff','settling'].includes(diagnostics?.mixPhase)&&diagnostics?.activeDecks>0;
+  const keepPlaying=!window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.()&&(!!state.playing||!!handoff);
   const base=selected?selectedScene:hasTrack?scene:emptyScene;
   if(file===actual)clearSelection(false);
   else{
@@ -208,6 +210,13 @@
   }
   local=state.source!=='radio'&&state.source!=='remote-pc';
   syncWindow(player,state);selectionEvent();updateVisibility();
+  // Commit one native transition only for a completed horizontal gesture
+  // while playback is active. Paused gestures remain visual selections.
+  // The pending sleeve is set first so the synchronous player event can
+  // match its artwork and keep the physical sleeve animation intact.
+  if(keepPlaying&&file!==actual&&!playSelection()){
+   clearSelection(false);refresh();return false;
+  }
   return true;
  }
  function playSelection(){
@@ -246,7 +255,7 @@
   playing=!!s.playing&&!offline;
   syncWindow(player,s);paint();updateVisibility();
   if(previousSelection!==selected)selectionEvent();
-  const help=canSkip?'Смахните влево или вправо для выбора, нажмите Play для воспроизведения':!hasTrack&&!real?'Смахните, чтобы сменить пейзаж':'';
+  const help=canSkip?(playing?'Смахните влево или вправо, чтобы переключить песню':'Смахните влево или вправо для выбора, нажмите Play для воспроизведения'):!hasTrack&&!real?'Смахните, чтобы сменить пейзаж':'';
   button.setAttribute('aria-label','Открыть плеер'+(help?'. '+help:''));
  }
  function readSurfaces(){
