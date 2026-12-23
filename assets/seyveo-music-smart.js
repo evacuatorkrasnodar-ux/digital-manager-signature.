@@ -846,7 +846,7 @@
    if(studioEntry){
     const studio=action('Студия звука',()=>{close();studioEntry.click()});
     studio.classList.add('sv-sound-lab-link');
-    studio.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg><span>Студия звука</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    studio.innerHTML='<svg class="sv-studio-volume-glyph" viewBox="0 0 48 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path stroke-width="2.7" d="M7.5 2.5a21 21 0 0 0 0 27M40.5 2.5a21 21 0 0 1 0 27M12.5 6.5a15 15 0 0 0 0 19M35.5 6.5a15 15 0 0 1 0 19M17.5 11a8 8 0 0 0 0 10M30.5 11a8 8 0 0 1 0 10"/><circle cx="24" cy="16" r="2.55" fill="currentColor" stroke="none"/></svg><span>Студия звука</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
    }
    if(w.SEYVEO_SOUND_LAB?.mountInPlayer){
     const lab=action('Диагностика звука',()=>{

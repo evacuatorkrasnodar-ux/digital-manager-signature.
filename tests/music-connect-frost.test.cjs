@@ -11,7 +11,7 @@ test('the audio output sheet and PC consent use the approved shared frost surfac
  assert.match(css,/sv-route-body\{overflow-y:auto;min-height:0/);
  assert.match(css,/sv-route-row>svg\{[^}]*drop-shadow/);
  assert.match(css,/forced-colors:active/);
- assert.match(read('index.html'),/seyveo-music-smart\.js\?v=20261223-connect-frost-v1/);
+ assert.match(read('index.html'),/seyveo-music-smart\.js\?v=20261224-studio-volume-icon-v1/);
 });
 test('Connect retains native pairing guidance, explicit remote switching and output consent',()=>{
  const js=read('assets/seyveo-music-smart.js');

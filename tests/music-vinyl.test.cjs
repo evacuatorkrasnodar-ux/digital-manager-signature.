@@ -339,7 +339,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261224-recognition-orbit-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261224-studio-volume-icon-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{
@@ -588,4 +588,14 @@ test('recognition shortcuts reuse the concentric orb and seven-line wave from th
   const start=index.indexOf('id="'+id+'"'),end=index.indexOf('</svg>',start)+6;
   assert.ok(index.slice(start,end).includes(glyph),id);
  }
+});
+
+test('Studio shortcut uses the spatial sound symbol already inside Studio, distinct from recognition and Profile Lab',()=>{
+ const glyph=code.match(/const studioVolumeGlyph='([^']+)'/)[1];
+ const heading=code.match(/heading\.innerHTML='(<svg[^']+<\/svg>)Объёмный звук';/)[1];
+ assert.equal(glyph.match(/<path[^>]+d="([^"]+)"/)[1],heading.match(/<path[^>]+d="([^"]+)"/)[1]);
+ assert.equal(glyph.match(/<circle[^>]+r="([^"]+)"/)[1],heading.match(/<circle[^>]+r="([^"]+)"/)[1]);
+ assert.match(code,/row\('studio','Студия звука','studio'\)/);
+ assert.ok(read('assets/seyveo-music-smart.js').includes(glyph+'<span>Студия звука</span>'));
+ assert.match(code,/row\('recognize','Распознать музыку','recognize'\)/);
 });

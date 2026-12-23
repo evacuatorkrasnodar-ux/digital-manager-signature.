@@ -17,7 +17,6 @@
   list:'M3 5h11M3 11h8m-8 6h6m6-8 7 5-7 5z',
   queue:'M3.5 5.5a.52.52 0 1 0 1.04 0a.52.52 0 1 0-1.04 0M7.5 5.5H21M3.5 12a.52.52 0 1 0 1.04 0a.52.52 0 1 0-1.04 0M7.5 12H21M3.5 18.5a.52.52 0 1 0 1.04 0a.52.52 0 1 0-1.04 0M7.5 18.5H21',
   star:'M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z',
-  lab:'M2 11v2m4-6v10m4-13v16m4-13v10m4-8v6m4-4v2',
   play:'M7 4.5v15L20 12Z', pause:'M7 5h3v14H7zM14 5h3v14h-3z',
   search:'M18 10.5A7.5 7.5 0 1 1 3 10.5a7.5 7.5 0 1 1 15 0Zm-2.2 5.3L22 22',
   musicMore:'M9.3 17.1V4.5q2.1 3.9 5.9 4.8M9.3 17.1c0 1.6-1.6 2.8-3.5 2.8S2.3 18.8 2.3 17.2s1.6-2.8 3.5-2.8 3.5 1.1 3.5 2.7ZM13.1 17.1a.62.62 0 1 0 1.24 0a.62.62 0 1 0-1.24 0M16.8 17.1a.62.62 0 1 0 1.24 0a.62.62 0 1 0-1.24 0M20.5 17.1a.62.62 0 1 0 1.24 0a.62.62 0 1 0-1.24 0',
@@ -32,7 +31,8 @@
  // Only static strings and icon paths enter the templates. Library metadata
  // is written through textContent, never parsed as markup.
  const recognitionGlyph='<svg class="sv-recognition-glyph" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="95" stroke-width="4.3" opacity=".22"/><circle cx="100" cy="100" r="81" stroke-width="4.3" opacity=".34"/><circle cx="100" cy="100" r="66" stroke-width="4.3" opacity=".50"/><circle cx="100" cy="100" r="51" stroke-width="4.5" opacity=".68"/><circle cx="100" cy="100" r="44" stroke-width="3" stroke-opacity=".27" fill="currentColor" fill-opacity=".08"/><path d="M69 89v22M79 78v44M89 69v62M100 60v80M111 74v52M121 84v32M131 92v16" stroke-width="6.8" stroke-linecap="round"/></svg>';
- const icon=k=>k==='recognize'?recognitionGlyph:'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>';
+ const studioVolumeGlyph='<svg class="sv-studio-volume-glyph" viewBox="0 0 48 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path stroke-width="2.7" d="M7.5 2.5a21 21 0 0 0 0 27M40.5 2.5a21 21 0 0 1 0 27M12.5 6.5a15 15 0 0 0 0 19M35.5 6.5a15 15 0 0 1 0 19M17.5 11a8 8 0 0 0 0 10M30.5 11a8 8 0 0 1 0 10"/><circle cx="24" cy="16" r="2.55" fill="currentColor" stroke="none"/></svg>';
+ const icon=k=>k==='recognize'?recognitionGlyph:k==='studio'?studioVolumeGlyph:'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>';
  const key=(action,label,glyph)=>'<button type="button" data-vkey="'+action+'" aria-label="'+label+'">'+icon(glyph)+'</button>';
  const row=(action,label,glyph)=>'<button type="button" class="vin-row" data-vkey="'+action+'">'+icon(glyph)+'<span>'+label+'</span>'+icon('next')+'</button>';
  const homeView=document.createElement('section');
@@ -59,7 +59,7 @@
     </div>
     <span class="vin-time">0:00</span>
    </div>
-   ${row('library','Медиатека','library')}${row('lists','Плейлисты','list')}${row('podcasts','Подкасты','podcast')}${row('studio','Студия звука','lab')}
+   ${row('library','Медиатека','library')}${row('lists','Плейлисты','list')}${row('podcasts','Подкасты','podcast')}${row('studio','Студия звука','studio')}
   </div>`;
  home.prepend(homeView);
  const navigation=document.createElement('nav');
