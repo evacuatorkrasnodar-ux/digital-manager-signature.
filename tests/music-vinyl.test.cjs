@@ -513,3 +513,12 @@ test('the note remains a sections button while the separate podcast indicator op
  active=false;f.document.fire('seyveo:podcast-dock');assert.equal(key.hidden,true);
  f.click('sections',nav);assert.equal(f.ids.svVinylSections.open,true);
 });
+
+test('podcasts rely on the dock search and have no duplicate header search affordance',()=>{
+ const pod=read('assets/seyveo-podcasts-v14.js'),globalSearch=read('assets/seyveo-global-search.js');
+ assert.match(index,/<button id="svPodcastSearchOpen" hidden type="button"/);
+ assert.match(index,/#svPodcastSearchOpen\{display:none!important\}/);
+ assert.doesNotMatch(index,/#svPodcastSearchOpen\{display:grid!important/);
+ assert.match(globalSearch,/if\(podcastContext\(\)\)\{close\(\);window\.SEYVEO_PODCAST_SEARCH\?\.search\(raw\)/);
+ assert.match(pod,/openSearch\(false\);document\.querySelector\('#svVinylNav \[data-vkey=search\]'\)\?\.focus/);
+});

@@ -682,7 +682,7 @@ window.SEYVEO_PODCAST_SEARCH=Object.freeze({
 });
 searchForm.addEventListener('submit',e=>{e.preventDefault();search(searchInput.value)});
 searchInput.addEventListener('input',()=>{if(!searchInput.value.trim()){searchSerial++;results.hidden=true;results.replaceChildren();panel.classList.remove('sv-podcast-search-active')}});
-searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();openSearch(false);searchOpen.focus()}});
+searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();openSearch(false);document.querySelector('#svVinylNav [data-vkey=search]')?.focus({preventScroll:true})}});
 get('svPodcastTopics').addEventListener('click',e=>{const b=e.target.closest('[data-podcast-topic]');if(!b)return;openSearch();searchInput.value=b.dataset.podcastTopic;search(searchInput.value)});
 let refreshing=false,repairing=false;
 const artAttempts=new Set();
