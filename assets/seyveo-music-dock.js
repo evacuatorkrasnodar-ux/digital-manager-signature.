@@ -1276,7 +1276,8 @@ function init(){
   const changed=view!==key;view=key;if(key!=='player')last=key;
   page.dataset.musicView=key;root.classList.toggle('sv-music-browse',key!=='player');root.classList.toggle('sv-music-player-open',key==='player');
   for(const [name,id] of Object.entries(panels))get(id).hidden=name!==key;
-  const discovery=get('sayviDiscoveryPanel');if(discovery)discovery.hidden=key!=='new';
+  // The New Releases page has its own licensed-catalogue placeholder.
+  const discovery=get('sayviDiscoveryPanel');if(discovery)discovery.hidden=true;
   get('sayviMusicDiscoveryToggle')?.setAttribute('aria-expanded',String(key==='new'));
   get('svMusicRadioToggle')?.setAttribute('aria-expanded',String(key==='radio'));
   for(const btn of nav.querySelectorAll('button')){const selected=btn.dataset.musicNav===(key==='podcasts'?'library':['radio-favorites','radio-archive'].includes(key)?'radio':['replay','history','moods'].includes(key)?'home':key);btn.setAttribute('aria-pressed',String(selected));if(selected)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');/* V413: selected SVG ink survives shared blue dock rules. */const glyph=btn.querySelector('svg');if(glyph){for(const node of [glyph,...glyph.querySelectorAll('path,use,circle,ellipse,rect,line,polyline,polygon')]){if(selected){node.style.setProperty('color','var(--sv-music-tab-ink)'+ '', 'important');if(node.getAttribute('stroke')!=='none')node.style.setProperty('stroke','var(--sv-music-tab-ink)','important');}else{node.style.removeProperty('color');node.style.removeProperty('stroke');}}}}

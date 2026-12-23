@@ -12,6 +12,10 @@ const consent=$('sayviDiscoveryToggle'),checkButton=$('sayviDiscoveryCheck'),
  clearButton=$('sayviDiscoveryForget'),info=$('sayviDiscoveryStatus'),
  releasesList=$('svMusicDiscoveryReleases'),empty=$('svMusicDiscoveryEmpty'),emptyTitle=$('svMusicDiscoveryEmptyTitle');
 if(!panel||!consent||!checkButton||!clearButton||!info)return;
+// The public New Releases shelf now belongs exclusively to the licensed
+// SEYVEO catalogue. Until it is connected, do not request, render or
+// recommend releases from external catalogues. Keep on-device taste data.
+const OWN_RELEASES_ONLY=true;
 const STORE='seyveo-discovery-music-v1';
 const CHOICE='seyveo-discovery-choice-v1';
 const GENRES_KEY='seyveo.music.preferences.v1';
@@ -57,6 +61,7 @@ function read(){
 let state=read(),checking=false,runId=0;
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(state))}catch{status('Недостаточно места для сохранения настроек на этом устройстве.')}}
 function status(message=''){
+ if(OWN_RELEASES_ONLY){info.textContent='';info.hidden=true;return}
  info.textContent=message||'';
  info.hidden=mode!=='for-you'||!message;
 }
@@ -69,7 +74,7 @@ function update(){
  syncChoice();
  consent.setAttribute('aria-pressed',String(state.enabled));
  consent.setAttribute('aria-label',state.enabled?'Выключить музыкальные открытия':'Включить музыкальные открытия');
- checkButton.hidden=!state.enabled;
+ checkButton.hidden=OWN_RELEASES_ONLY||!state.enabled;
  clearButton.hidden=!state.enabled&&!state.artists.length&&!state.releases.length&&!likes.length;
  checkButton.disabled=checking;
  const qualified=qualifiedArtists().length;
@@ -139,6 +144,7 @@ function mergePersonal(items){
  return [...merged.values()];
 }
 function renderReleases(){
+ if(OWN_RELEASES_ONLY)return;
  if(!releasesList||!empty||!emptyTitle)return;
  syncPersonal();
  const signature=JSON.stringify(personalItems().map(r=>[r.id,r.date,r.artwork,r.url]));
@@ -181,6 +187,7 @@ async function lookup(artist,signal){
  return chooseReleases(await response.json(),artist);
 }
 async function check({force=false}={}){
+ if(OWN_RELEASES_ONLY)return false;
  if(!state.enabled||checking||document.hidden)return false;
  if(!catalogAvailable()){if(force)status('Для проверки новинок откройте SEYVEO через локальный сервер.');return false}
  const now=Date.now();
@@ -229,7 +236,7 @@ async function check({force=false}={}){
   'Проверка каталога сейчас недоступна. Сэйви ничего не придумывает.');
  return true;
 }
-function maybeCheck(){if(state.enabled&&!checking&&
+function maybeCheck(){if(OWN_RELEASES_ONLY)return;if(state.enabled&&!checking&&
  qualifiedArtists().length)void check()}
 function asCard(release){
  const engine=window.SEYVEO_CARD_ENGINE;
@@ -244,6 +251,7 @@ function asCard(release){
  return event?Object.freeze({...event,releaseId:release.id,releaseUrl:release.url}):null;
 }
 function current(){
+ if(OWN_RELEASES_ONLY)return null;
  if(!state.enabled)return null;
  const top=state.releases.find(r=>!state.ignored.includes(r.id)&&
   Date.now()>=Number(state.snoozed[r.id]||0)&&safeUrl(r.url)&&Date.parse(r.date+'T00:00:00Z')>=Date.now()-LOOKBACK);
@@ -333,6 +341,7 @@ function markHeard(r){
  if(feedVisible()&&!previewBox.open)showPublic(lastItems,lastStale);
 }
 function observeSavedListen(payload){
+ if(OWN_RELEASES_ONLY)return;
  const artist=normalize(payload?.artist),title=normalize(payload?.title),album=normalize(payload?.album);
  if(!artist||!title)return;
  for(const r of likes){if(normalize(r.artist)!==artist||r.saved?.heard||r.date>today())continue;
@@ -341,12 +350,14 @@ function observeSavedListen(payload){
  }
 }
 function pendingReminders(){
+ if(OWN_RELEASES_ONLY)return [];
  if(!state.enabled)return [];
  const now=Date.now();
  return likes.filter(r=>r.saved?.confirmed&&!r.saved.heard&&r.date<=today()&&now>=Number(r.saved.snooze||0)&&(r.saved.waiting||r.saved.at>0&&now-r.saved.at>=3*DAY)).slice(0,3);
 }
 let savedCheckRunning=false;
 async function checkSavedReleases(){
+ if(OWN_RELEASES_ONLY)return;
  if(savedCheckRunning||document.hidden||!state.enabled)return;
  const now=Date.now();
  const due=likes.filter(r=>uuid(r.id)&&r.saved?.waiting&&!r.saved.confirmed&&r.date<=today()&&now-Number(r.saved.checked||0)>=6*3600000).slice(0,2);
@@ -404,7 +415,7 @@ function qualifiedArtists(){
 function selectedTags(){return tasteTags()}
 function syncPersonal(){if(feedHead)feedHead.hidden=true;releasesList.hidden=true;empty.hidden=true;info.hidden=!info.textContent}
 function syncFilters(){if(!favButton)return;const saved=mode==='liked';favButton.setAttribute('aria-pressed',String(saved));favButton.removeAttribute('aria-haspopup');favButton.title=saved?'Вернуться к новинкам':'Понравилось';favButton.setAttribute('aria-label',favButton.title);favButton.innerHTML=saved?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>':heartIcon}
-function feedVisible(){return location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='new'&&!panel.hidden&&!document.hidden}
+function feedVisible(){return !OWN_RELEASES_ONLY&&location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='new'&&!panel.hidden&&!document.hidden}
 function favoriteArtists(){if(!state.enabled)return [];return qualifiedArtists().slice(0,3).map(a=>a.name)}
 function setMode(next){mode=next==='liked'?'liked':'for-you';syncFilters();closePreview();if(mode==='liked'){++publicRun;publicController?.abort();publicController=null;showPublic(lastItems,lastStale);return}void loadPublic()}
 const previewBox=document.createElement('dialog');previewBox.className='sv-new-preview';previewBox.setAttribute('aria-label','Предпрослушивание');document.body.append(previewBox);
@@ -417,6 +428,7 @@ function appleAlbumURL(value){
  try{const u=new URL(value);if(!['music.apple.com','itunes.apple.com'].includes(u.hostname)||u.protocol!=='https:'||!/^\/[a-z]{2}\/album\/(?:[^/]+\/)?\d+\/?$/i.test(u.pathname))return '';return 'https://music.apple.com'+u.pathname}catch{return ''}
 }
 async function preview(r,anchor){
+ if(OWN_RELEASES_ONLY)return;
  closePreview();const run=previewRun;previewAnchor=anchor;
  const top=document.createElement('div');top.className='sv-new-preview-head';
  const title=document.createElement('strong');title.textContent=r.artist+' · '+r.title;
@@ -704,6 +716,7 @@ function story(r,future){
 }
 let lastMotionFeed='';
 function showPublic(items,stale=false){
+ if(OWN_RELEASES_ONLY)return;
  if(!publicList||!publicTitle)return;
  closePreview();if(mode!=='liked'){lastItems=items;lastStale=stale}
  lastFeedMode=mode;lastPersonalSignature=JSON.stringify(personalItems().map(r=>[r.id,r.date,r.artwork,r.url]));
@@ -760,6 +773,7 @@ async function requestCatalog(tags,future,signal,artists=[]){
  return catalogItems(await response.json(),country);
 }
 async function loadPublic(force=false){
+ if(OWN_RELEASES_ONLY)return;
  if(!publicList)return;
  if(mode==='liked'){showPublic(lastItems,lastStale);return}
  if(mode==='genres'&&!state.enabled){mode='for-you';syncFilters();syncChoice();syncPersonal()}

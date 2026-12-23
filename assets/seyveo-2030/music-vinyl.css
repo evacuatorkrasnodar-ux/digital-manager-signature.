@@ -1244,3 +1244,36 @@
   pointer-events:none!important;
  }
 }
+
+/* Owned New Releases: a clean, quiet shelf awaiting licensed SEYVEO
+   releases. Do not show the old third-party editorial/loading panel. */
+@layer svMusicVinyl {
+ html.sv-vinyl:not([data-theme=dark]) #sayviMusicPage.sv-vinyl-ready[data-music-view=new]{
+  --vin-page:var(--sv-mint,#eaf5f2);
+  background:var(--vin-page)!important;background-image:none!important;
+ }
+ html.sv-vinyl[data-theme=dark] #sayviMusicPage.sv-vinyl-ready[data-music-view=new]{
+  --vin-page:var(--sv-midnight,#062529);
+  background:var(--vin-page)!important;background-image:none!important;
+ }
+ #sayviMusicPage[data-music-view=new] #sayviDiscoveryPanel{display:none!important;visibility:hidden!important}
+ #sayviMusicPage.sv-vinyl-ready #svMusicNew:not([hidden])::before{
+  margin:6px auto 0!important;box-shadow:0 6px 14px #143f3326!important;
+ }
+ .sv-vinyl-ready #svMusicNew .sv-owned-release-intro{
+  width:min(100%,520px);box-sizing:border-box;margin:clamp(22px,4.8dvh,38px) auto 0;
+  padding:0 2px;text-align:left;background:none;border:0;box-shadow:none;
+ }
+ .sv-vinyl-ready #svMusicNew .sv-owned-release-intro h3{
+  color:var(--vin-fg,#103732)!important;font:660 clamp(20px,5.6vw,27px)/1.2 var(--font30,system-ui)!important;
+  letter-spacing:-.03em!important;margin:0 0 9px!important;
+  text-shadow:0 -.55px .25px #ffffffe0,0 .7px .75px #143b323c!important;
+ }
+ .sv-vinyl-ready #svMusicNew .sv-owned-release-intro p{
+  margin:0!important;color:var(--vin-soft,#506a65)!important;max-width:38ch;
+  font:430 clamp(14px,4vw,16px)/1.45 var(--font30,system-ui)!important;
+ }
+ html[data-theme=dark] .sv-vinyl-ready #svMusicNew .sv-owned-release-intro h3{
+  text-shadow:0 -.5px .25px #ffffff40,0 .8px .8px #0008!important;
+ }
+}
