@@ -248,7 +248,7 @@ test('library headings and All actions use restrained light and dark relief with
  assert.match(finish, /button\.sv-library-all\{\s*text-shadow:var\(--library-action-relief\)!important/);
  assert.match(finish, /forced-colors:active[\s\S]*?--library-title-relief:none/);
  assert.doesNotMatch(finish,/\b(?:height|width|margin|padding|gap|overflow|font-weight|background):/);
- assert.match(read('index.html'),/music-vinyl\.css\?v=20261223-library-relief-v1/);
+ assert.match(read('index.html'),/music-vinyl\.css\?v=20261223-playlist-detail-unified-v1/);
 });
 
 test('library single-song previews start their real listening context rather than an empty one-song queue',()=>{

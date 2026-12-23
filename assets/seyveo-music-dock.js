@@ -102,7 +102,7 @@ function init(){
   if(validPhoto(p.photo))return null;
   const c=playlistArtworkCredits[coverTheme(p.name,p.id||'')[0]];if(!c)return null;
   const a=document.createElement('a');a.className='sv-pl-cover-credit';a.href=c.source;a.target='_blank';a.rel='noopener noreferrer';
-  a.textContent=c.credit+' · '+c.license;a.title=c.caption;
+  a.textContent=c.license==='Unsplash License'?c.credit.replace(' / ',' · '):c.credit+' · '+c.license;a.title=c.caption+' · '+c.license;
   return a;
  }
  async function readPlaylistPhoto(file){
@@ -145,14 +145,21 @@ function init(){
   else{if(!window.confirm('Удалить плейлист «'+p.name+'»? Песни останутся в медиатеке.'))return;if(!saveLists(personalLists.filter(x=>x.id!==p.id))){window.alert('Не удалось удалить плейлист.');return}}
   if(playlistOpen===p.id)playlistOpen='';renderTracks();
  }
+ function playlistRemote(){return music()?.state?.().source==='remote-pc'||!!page.dataset.connectTarget}
+ function playPlaylistSongs(ids,startId=null,random=false){
+  const keys=canonicalIds(ids);if(!keys.length)return false;
+  if(playlistRemote()&&keys.length>1){window.alert('Чтобы воспроизвести плейлист целиком, переключитесь на это устройство. На ПК можно выбрать отдельную песню.');return false}
+  if(!music()?.playCollection?.(keys,startId,true,random)){window.alert('Не удалось воспроизвести песни.');return false}
+  resetBulk();show('player');return true;
+ }
  function playlistQueueActions(ids){
-  const state=music()?.state?.(),current=state?.trackId,canQueue=!!current&&state?.source==='local-file'&&ids.some(id=>canonicalId(id)!==current);
+  const state=music()?.state?.(),current=state?.trackId?canonicalId(state.trackId):null,canQueue=!!current&&!playlistRemote()&&state?.source==='local-file'&&ids.some(id=>canonicalId(id)!==current);
   return [['next','Играть следующими'],['last','В конец очереди']].map(([key,label])=>({key,label,disabled:!canQueue,run:()=>{if(!music()?.queueCollection?.(ids,key))window.alert('Не удалось добавить подборку в очередь.')}}));
  }
- function openPlaylistCardMenu(b,p,library){
+ function openPlaylistCardMenu(b,p,library,includePlay=true){
   const smart=smartIds.has(p.id),valid=new Set(library.map(t=>t.artKey)),ids=canonicalIds(p.ids).filter(id=>valid.has(id));
-  const actions=[{key:'play',label:'Воспроизвести',disabled:!ids.length,run:()=>{if(music()?.playCollection?.(ids))show('player')}},...playlistQueueActions(ids)];
-  if(!smart)actions.push({key:'edit',label:'Изменить плейлист',run:()=>{if(view==='library'&&['overview','added','pinned'].includes(libraryMode)){playlistFromLibrary=libraryMode;playlistDirectFromLibrary=false;if(libraryMode==='overview')libraryOverviewTop=page.scrollTop}libraryMode='playlists';playlistOpen='';renderTracks();playlistEditor(get('svMusicLibraryTracks'),music()?.browseTracks?.()||[],p)}});
+  const actions=[...(includePlay?[{key:'play',label:'Воспроизвести',disabled:!ids.length,run:()=>playPlaylistSongs(ids)}]:[]),...playlistQueueActions(ids)];
+  if(!smart)actions.push({key:'edit',label:'Изменить плейлист',run:()=>{if(view==='library'&&libraryMode==='playlists'&&playlistOpen===p.id){playlistEditor(get('svMusicLibraryTracks'),music()?.browseTracks?.()||[],p);return}if(view==='library'&&['overview','added','pinned'].includes(libraryMode)){playlistFromLibrary=libraryMode;playlistDirectFromLibrary=false;if(libraryMode==='overview')libraryOverviewTop=page.scrollTop}libraryMode='playlists';playlistOpen='';renderTracks();playlistEditor(get('svMusicLibraryTracks'),music()?.browseTracks?.()||[],p)}});
   if(!smart)actions.push(pinAction('playlist',p.id));
   actions.push({key:smart?'hide':'remove',label:smart?'Скрыть подборку':'Удалить плейлист',danger:!smart,run:()=>removePlaylistCard(p)});
   return openHomeCardMenu(b,p.name,trackCountLabel(ids.length),actions);
@@ -294,9 +301,9 @@ function init(){
   const glyph=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
   make('Закончить выбор','sv-bulk-close',glyph('m5 12 4.5 4.5L19 7'),()=>{resetBulk();renderTracks()});
   const center=make('Выбрать все','sv-bulk-center','<span></span><small></small>',()=>{bulk.ids=bulk.ids.size===ids.length?new Set():new Set(ids);sync()});
-  const trash=remove?make('Удалить выбранное','sv-bulk-trash',glyph('M4.5 6.5h15M9 6.5V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.7M6.5 6.5l.8 12.2a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.8-12.2M10.2 9.8v7.1m3.6-7.1v7.1'),async()=>{const chosen=ids.filter(id=>bulk.ids.has(id));if(chosen.length&&window.confirm(question+' ('+chosen.length+')?')){resetBulk();await remove(chosen);renderTracks()}}):null;
+  const trash=remove?make('Удалить выбранное','sv-bulk-trash',glyph('M4.5 6.5h15M9 6.5V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.7M6.5 6.5l.8 12.2a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.8-12.2M10.2 9.8v7.1m3.6-7.1v7.1'),async()=>{const chosen=ids.filter(id=>bulk.ids.has(id));if(chosen.length&&window.confirm(question+' ('+chosen.length+')?')){if(await remove(chosen)===false)return;resetBulk();renderTracks()}}):null;
   const play=playSelected?make('Слушать выбранное','sv-bulk-play',glyph('M8 5.5v13L19 12z'),()=>{const chosen=ids.filter(id=>bulk.ids.has(id));if(chosen.length)playSelected(chosen)}):null;
-  function sync(){center.children[0].textContent='Выбрано: '+bulk.ids.size;center.children[1].textContent=bulk.ids.size===ids.length?'Снять все':'Выбрать все';center.setAttribute('aria-label',center.children[1].textContent);if(trash)trash.disabled=!bulk.ids.size;if(play)play.disabled=!bulk.ids.size;for(const [id,b] of rows)b.setAttribute('aria-pressed',String(bulk.ids.has(id)))}
+  function sync(){center.children[0].textContent='Выбрано: '+bulk.ids.size;center.children[1].textContent=bulk.ids.size===ids.length?'Снять все':'Выбрать все';center.setAttribute('aria-label',center.children[0].textContent+'. '+center.children[1].textContent);if(trash)trash.disabled=!bulk.ids.size;if(play)play.disabled=!bulk.ids.size;for(const [id,b] of rows)b.setAttribute('aria-pressed',String(bulk.ids.has(id)))}
   sync();
   return (button,id)=>{button.classList.add('sv-bulk-row');rows.set(id,button);button.setAttribute('aria-pressed',String(bulk.ids.has(id)));const mark=document.createElement('span');mark.className='sv-bulk-mark';mark.setAttribute('aria-hidden','true');mark.innerHTML=glyph('m5 12 4.5 4.5L19 7');button.prepend(mark);button.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(bulk.ids.has(id))bulk.ids.delete(id);else bulk.ids.add(id);sync()},true);return button};
  }
@@ -539,10 +546,7 @@ function init(){
   setPlaylistDetail(selected);
   const play=(p,t,random=false)=>{
    const ids=getTracks(p).map(x=>x.artKey);
-   if(random)for(let i=ids.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];
-   }
-   if(music()?.playCollection?.(ids,t?.artKey))show('player');
+   return playPlaylistSongs(t&&playlistRemote()?[t.artKey]:ids,t?.artKey,random);
   };
   if(selected){
    const items=getTracks(selected),custom=!selected.id.startsWith('smart:');
@@ -552,12 +556,12 @@ function init(){
     else if(scope==='smart:favorites')for(const id of keys){if(!music()?.removeFavoriteFromList?.(id))ok=false}
     else if(scope==='smart:recent')for(const id of keys){if(!music()?.removeRecentHistory?.(id))ok=false}
     else if(scope==='smart:taste')ok=hideTaste(ids);
-    if(!ok)window.alert('Не удалось сохранить часть изменений.');
+    if(!ok)window.alert('Не удалось сохранить часть изменений.');return ok;
    };
-   const selectRow=bulkUI(scope,items.map(t=>t.artKey),removable?removeIds:null,'Убрать выбранные записи',ids=>{if(music()?.playCollection?.(ids))show('player')});
+   const selectRow=bulkUI(scope,items.map(t=>t.artKey),removable?removeIds:null,custom?'Убрать выбранные песни из плейлиста — песни останутся в медиатеке':'Убрать выбранные записи',ids=>playPlaylistSongs(ids));
    const actions=document.createElement('div');actions.className='sv-pl-actions';
    const count=document.createElement('span');count.className='sv-pl-detail-count';count.textContent=trackCountLabel(items.length);actions.append(count);
-   const playBtn=playlistButton('Слушать',()=>play(selected),'sv-pl-primary');playBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13L19 12z"/></svg><span>Слушать</span>';playBtn.disabled=!items.length;if(items.length||custom)actions.append(playBtn);
+   const playBtn=playlistButton('Слушать',()=>play(selected),'sv-pl-primary');playBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13L19 12z" fill="currentColor" stroke="none"/></svg><span>Слушать</span>';playBtn.disabled=!items.length;if(items.length||custom)actions.append(playBtn);
    if(items.length>1&&music()?.state?.().source!=='remote-pc'&&!page.dataset.connectTarget){
     const shuffle=playlistButton('',()=>play(selected,null,true),'sv-pl-random');
     shuffle.setAttribute('aria-label','Перемешать и слушать');
@@ -565,26 +569,10 @@ function init(){
     shuffle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>';
     actions.append(shuffle);
    }
-   if(custom){
-    const wrap=document.createElement('div');wrap.className='sv-pl-more-wrap';
-    const more=playlistButton('',()=>{const open=menu.hidden;menu.hidden=!open;more.setAttribute('aria-expanded',String(open));if(open)edit.focus({preventScroll:true})},'sv-pl-more');
-    more.setAttribute('aria-label','Действия с плейлистом');more.setAttribute('aria-expanded','false');
-    more.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
-    const menu=document.createElement('div');menu.className='sv-pl-more-menu';menu.hidden=true;menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия с плейлистом');
-    const close=(restore=false)=>{menu.hidden=true;more.setAttribute('aria-expanded','false');if(restore)more.focus({preventScroll:true})};
-    const glyph=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
-    const edit=playlistButton('',()=>{close();playlistEditor(el,library,selected)},'sv-pl-menu-row');
-    edit.innerHTML=glyph('M4 20h4l12-12-4-4L4 16v4Zm10-14 4 4')+'<span>Изменить плейлист</span>';
-    const del=playlistButton('',()=>{close(true);if(!window.confirm('Удалить плейлист? Песни останутся в медиатеке.'))return;if(saveLists(personalLists.filter(p=>p.id!==selected.id))){playlistOpen='';renderTracks()}else playlistNotice(el,'Не удалось удалить плейлист.')},'sv-pl-menu-row sv-pl-menu-delete');
-    del.innerHTML=glyph('M4.5 6.5h15M9 6.5V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.7M6.5 6.5l.8 12.2a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.8-12.2M10.2 9.8v7.1m3.6-7.1v7.1')+'<span>Удалить плейлист</span>';
-    wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();e.stopPropagation();close(true)}});
-    wrap.addEventListener('focusout',e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))close()});
-    const pin=pinAction('playlist',selected.id),pinBtn=playlistButton('',()=>{close(true);pin.run()},'sv-pl-menu-row');
-    pinBtn.innerHTML=glyph(pin.key==='pin'?pinPath:unpinPath)+'<span>'+pin.label+'</span>';
-    const queueButtons=playlistQueueActions(canonicalIds(items.map(t=>t.artKey))).map(action=>{const btn=playlistButton('',()=>{close(true);action.run()},'sv-pl-menu-row');btn.disabled=action.disabled;btn.innerHTML=glyph(action.key==='next'?'M5 6h11M5 11h11M5 16h6m5-3v6m-3-3h6':'M5 5h14M5 10h14M5 15h8m3 2 3 3 3-3')+'<span>'+action.label+'</span>';return btn});
-    menu.append(...queueButtons,edit,pinBtn,del);wrap.append(more,menu);actions.append(wrap);
-   }
-   if(!custom){const wrap=document.createElement('div');wrap.className='sv-pl-more-wrap';const more=playlistButton('',()=>openPlaylistCardMenu(more,selected,library),'sv-pl-more');more.setAttribute('aria-label','Действия с подборкой');more.setAttribute('aria-haspopup','true');more.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';wrap.append(more);actions.append(wrap)}
+   const wrap=document.createElement('div');wrap.className='sv-pl-more-wrap';
+   const more=playlistButton('',()=>openPlaylistCardMenu(more,selected,library,false),'sv-pl-more');
+   more.setAttribute('aria-label',custom?'Действия с плейлистом':'Действия с подборкой');more.setAttribute('aria-haspopup','true');more.setAttribute('aria-expanded','false');
+   more.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';wrap.append(more);actions.append(wrap);
    if(!selectRow){const cover=document.createElement('div');cover.className='sv-pl-detail-cover';cover.setAttribute('aria-hidden','true');paintPlaylistCover(cover,selected);el.append(cover);const credit=playlistCredit(selected);if(credit)el.append(credit);el.append(actions);if(custom){const add=playlistButton('＋  Добавить музыку',()=>playlistEditor(el,library,selected,true),'sv-pl-apple-add');el.append(add)}}
    if(!items.length){
     if(scope==='smart:taste'){
@@ -599,9 +587,11 @@ function init(){
     const button=document.createElement('button');button.type='button';button.className='sv-music-library-track';const art=document.createElement('span');art.className='sv-music-track-tile';art.setAttribute('aria-hidden','true');if(!paintCover(art,t.artwork))fallbackCover(art,t);
     const copy=document.createElement('span');copy.className='sv-music-track-tile-copy';const name=document.createElement('strong');name.textContent=t.title;const artist=document.createElement('small');artist.textContent=t.artist;copy.append(name,artist);button.append(art,copy);const icon=document.createElement('span');icon.className='sv-library-track-play';icon.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.5v13L19 12z"/></svg>';button.append(icon);markPlaying(button,t);button.addEventListener('click',()=>play(selected,t));if(selectRow)el.append(selectRow(button,t.artKey));else{
     const label=custom?'Убрать из плейлиста':scope==='smart:favorites'?'Убрать из избранного':scope==='smart:taste'?'Убрать из рекомендаций':'Удалить из истории';
-    const remove=()=>{removeIds([t.artKey]);renderTracks()};
-    const open=anchor=>music()?.openTrackContextById?.(t.artKey,anchor,removable?[{key:'remove',label,danger:true,action:remove}]:[]);
-    const row=historySwipe(button,t,el,{label,remove,enabled:()=>removable,hold:()=>open(button)});
+    const remove=()=>{if(removeIds([t.artKey]))renderTracks()};
+    const open=anchor=>{if(playlistRemote()){openHomeCardMenu(anchor,t.title,t.artist,[{key:'play',label:'Воспроизвести',run:()=>play(selected,t)},...(removable?[{key:'remove',label,danger:true,run:remove}]:[])]);return}music()?.openTrackContextById?.(t.artKey,anchor,removable?[{key:'remove',label,danger:true,action:remove}]:[])};
+    // Playlist removal is deliberate: no swipe-delete or Delete-key shortcut on songs.
+    const row=document.createElement('div');row.className='sv-history-swipe sv-pl-track-row';row.append(button);
+    button.addEventListener('contextmenu',e=>{e.preventDefault();open(button)});
     el.append(addTrackMore(row,button,t,open));
     }watchCover(button,t,art,name,artist,coverGeneration);
    }
@@ -797,7 +787,8 @@ function init(){
  const homeCardHandlers=new WeakMap();
  let closeHomeCardMenu=null;
  function openHomeCardMenu(anchor,title,subtitle,actions){
-  if(!anchor.isConnected||!active||!(view==='home'||view==='history'||(view==='library'&&['overview','playlists'].includes(libraryMode))))return false;
+  if(!anchor.isConnected||!active||!(view==='home'||view==='history'||(view==='library'&&['overview','added','pinned','playlists'].includes(libraryMode))))return false;
+  if(anchor.getAttribute('aria-expanded')==='true'&&closeHomeCardMenu){closeHomeCardMenu(true);return true}
   closeHomeCardMenu?.();music()?.closeTrackContext?.();
   const menu=document.createElement('div');menu.className='sv-track-popover sv-home-card-popover';menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия: '+title);
   const head=document.createElement('div');head.className='sv-track-popover-title';
@@ -806,7 +797,7 @@ function init(){
   const vp=window.visualViewport;
   let closed=false;
   function dismiss(restore=false){if(closed)return;closed=true;menu.remove();anchor.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',outside,true);document.removeEventListener('touchstart',outside,true);document.removeEventListener('keydown',key,true);document.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',resize);vp?.removeEventListener('resize',resize);vp?.removeEventListener('scroll',resize);if(closeHomeCardMenu===dismiss)closeHomeCardMenu=null;if(restore&&anchor.isConnected)anchor.focus?.({preventScroll:true})}
-  function outside(e){if(!menu.contains(e.target))dismiss()}
+  function outside(e){if(!menu.contains(e.target)&&!anchor.contains(e.target))dismiss()}
   function key(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dismiss(true)}}
   function scroll(e){if(!menu.contains(e.target))dismiss()}
   function resize(){dismiss()}
@@ -818,9 +809,13 @@ function init(){
   }
   document.body.append(menu);anchor.setAttribute('aria-expanded','true');closeHomeCardMenu=dismiss;
   const r=anchor.getBoundingClientRect(),vw=vp?.width||window.innerWidth,vh=vp?.height||window.innerHeight,vx=vp?.offsetLeft||0,vy=vp?.offsetTop||0;
-  menu.style.maxHeight=Math.max(80,vh-24)+'px';const w=menu.offsetWidth,ht=menu.offsetHeight;
+  menu.style.maxHeight=Math.max(80,vh-24)+'px';
+  const spaceBelow=vy+vh-12-r.bottom-6,spaceAbove=r.top-6-vy-12;
+  const placeBelow=menu.offsetHeight<=spaceBelow||spaceBelow>=spaceAbove;
+  menu.style.maxHeight=Math.max(80,Math.min(vh-24,placeBelow?spaceBelow:spaceAbove))+'px';menu.style.overflowY='auto';
+  const w=menu.offsetWidth,ht=menu.offsetHeight;
   menu.style.left=Math.round(Math.max(vx+12,Math.min(r.right-w,vx+vw-w-12)))+'px';
-  const below=r.bottom+6;menu.style.top=Math.round(Math.max(vy+12,Math.min(below+ht<=vy+vh-12?below:r.top-ht-6,vy+vh-ht-12)))+'px';
+  menu.style.top=Math.round(Math.max(vy+12,Math.min(placeBelow?r.bottom+6:r.top-ht-6,vy+vh-ht-12)))+'px';
   document.addEventListener('pointerdown',outside,true);document.addEventListener('touchstart',outside,true);document.addEventListener('keydown',key,true);document.addEventListener('scroll',scroll,true);window.addEventListener('resize',resize);vp?.addEventListener('resize',resize);vp?.addEventListener('scroll',resize);
   return true;
  }

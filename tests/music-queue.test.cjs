@@ -493,10 +493,10 @@ test('shared collection picker exposes live favorites, recommendations and exist
 test('playlist menus send the native queue destination without starting playback',()=>{
  const start=dock.indexOf(' function playlistQueueActions('),end=dock.indexOf(' function openPlaylistCardMenu(',start);
  const calls=[],state={trackId:'a',source:'local-file'};
- const ctx={music:()=>({state:()=>state,queueCollection:(ids,dest)=>{calls.push([Array.from(ids),dest]);return true}}),canonicalId:x=>x,window:{alert:()=>assert.fail('queue failed')}};
+ const ctx={music:()=>({state:()=>state,queueCollection:(ids,dest)=>{calls.push([Array.from(ids),dest]);return true}}),canonicalId:x=>x,playlistRemote:()=>false,window:{alert:()=>assert.fail('queue failed')}};
  vm.runInNewContext(dock.slice(start,end),ctx);
  const actions=ctx.playlistQueueActions(['a','c','b']);assert.equal(actions[0].disabled,false);
  actions[0].run();actions[1].run();assert.deepEqual(calls,[[['a','c','b'],'next'],[['a','c','b'],'last']]);
  assert.equal(ctx.playlistQueueActions(['a'])[0].disabled,true);state.source='radio';assert.equal(ctx.playlistQueueActions(['b'])[0].disabled,true);
- assert.match(dock,/menu\.append\(\.\.\.queueButtons,edit,pinBtn,del\)/);
+ assert.match(dock,/openPlaylistCardMenu\(more,selected,library,false\)/);
 });

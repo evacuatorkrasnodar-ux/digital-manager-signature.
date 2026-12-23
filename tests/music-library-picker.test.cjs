@@ -68,11 +68,12 @@ test('playlist group adds only eligible songs, reflects selections across catego
  playlist.children[0].click();assert.equal(f.rows().length,2);assert.equal(f.rows()[0].disabled,true);assert.equal(f.rows()[1].getAttribute('aria-pressed'),'true');
 });
 
-test('queue and playlist picker headers use the clean Calendar material and never overlay scrolling art',()=>{
- const css=fs.readFileSync(path.join(__dirname,'..','assets/seyveo-2030/music-queue.css'),'utf8'),finish=css.slice(css.indexOf('/* Calendar-style navigation'));
- assert.match(finish,/sv-queue-picker-head\{[\s\S]*?position:relative!important[\s\S]*?flex:0 0 var\(--sv-picker-header-h\)[\s\S]*?background:transparent!important;backdrop-filter:none!important/);
- assert.match(finish,/sv-queue-picker-results\{[\s\S]*?flex:1 1 0!important;min-height:0!important;overflow-y:auto!important[\s\S]*?padding-block-start:0!important/);
- assert.match(finish,/sv-pl-picker-open:has\(#svMusicLibraryTracks\[data-sv-shared-library-picker="1"\]\)>header.sv-music-head\{[\s\S]*?background:transparent!important;backdrop-filter:none!important/);
+test('picker headers use the actual shared frosted color and reserve space for scrolling',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'..','assets/seyveo-2030/music-queue.css'),'utf8'),finish=css.slice(css.indexOf('/* Same frosted material'));
+ assert.match(finish,/--sv-picker-frost:var\(--sv-frost-header,#edf5f2\)/);
+ assert.match(finish,/sv-queue-picker-head\{[\s\S]*?position:absolute!important[\s\S]*?background:var\(--sv-picker-frost\)!important/);
+ assert.match(finish,/padding-block-start:calc\(var\(--sv-picker-header-h\) \+ var\(--sv-picker-bar-h\) \+ 9px\)/);
+ assert.match(finish,/sv-pl-picker-open:has\(#svMusicLibraryTracks\[data-sv-shared-library-picker="1"\]\)>header.sv-music-head\{[\s\S]*?background:var\(--sv-frost-header,#edf5f2\)/);
  assert.match(finish,/text-shadow:none!important/);
- assert.doesNotMatch(finish,/position:absolute!important|color-mix\(/);
+ assert.doesNotMatch(finish,/color-mix\(|--vq-page|--vin-page/);
 });

@@ -2410,15 +2410,16 @@ function playIndexFromSearch(trackIndex){
  tracks=localTracks;open();
  return switchTrack(idx,true);
 }
-function playCollection(ids,startId,reveal=true){
- if(remoteDevice()){const id=startId||ids?.[0];return !!id&&remoteControl('select',null,id);}
+function playCollection(ids,startId,reveal=true,playlistShuffle=null){
+ if(remoteDevice()){if(typeof playlistShuffle==='boolean'&&ids?.length>1)return false;const id=startId||ids?.[0];return !!id&&remoteControl('select',null,id);}
  if(!Array.isArray(ids))return false;
  const byId=new Map(localTracks.map(file=>[favoriteId(file),file]));
  const order=[...new Set(ids.map(canonicalTrackId))].map(id=>byId.get(id)).filter(Boolean);
  if(!order.length)return false;
- const at=startId?order.findIndex(file=>favoriteId(file)===canonicalTrackId(startId)):0;
+ const at=startId?order.findIndex(file=>favoriteId(file)===canonicalTrackId(startId)):playlistShuffle===true?Math.floor(Math.random()*order.length):0;
  if(at<0)return false;
- tracks=order;if(reveal)open();return switchTrack(at,true);
+ if(typeof playlistShuffle==='boolean'){shuffle=playlistShuffle&&order.length>1;persistModes()}
+ tracks=order;if(reveal)open();const ok=switchTrack(at,true);if(typeof playlistShuffle==='boolean')syncModes();return ok;
 }
 function playFromSearch(query){
  const q=musicKey(query),hits=searchTracks(q);
