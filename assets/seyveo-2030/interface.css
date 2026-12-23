@@ -1495,3 +1495,51 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   .s30-ocean{visibility:hidden}
  }
 }
+
+/* Signature's single compact settings menu. No duplicate transport actions. */
+@layer city2030 {
+ html.s30-home[data-s30-scene=song] #stage .s30-player-menu:not([hidden]){
+  width:min(262px,calc(100vw - 32px));padding:4px 10px;border-radius:24px;
+  background:var(--pearl30);overflow:hidden;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #stage .s30-player-menu{
+  --pearl30:#173a36;--seam30:#41665e;--shade30:0 12px 30px #001c1b65,inset 0 1px 0 #e7fff52b;
+  --s30-menu-icon:#a0e9d5;--s30-menu-divider:#b6e0d221;
+ }
+ html.s30-home[data-s30-player-theme=light] #stage .s30-player-menu{
+  --pearl30:#edf5f2;--s30-menu-icon:#075e49;--s30-menu-divider:#b9d1c9;
+ }
+ html.s30-home #stage .s30-player-menu .s30-player-option{
+  display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;
+  min-height:46px;padding:0 2px;position:relative;text-align:left;border-radius:0;
+  color:inherit;font:500 14px/1.2 var(--font30);white-space:nowrap;
+ }
+ html.s30-home #stage .s30-player-menu .s30-player-option:not(:last-child)::after{
+  content:"";position:absolute;inset:auto 0 0 32px;height:1px;background:var(--s30-menu-divider,var(--seam30));pointer-events:none;
+ }
+ html.s30-home #stage .s30-player-menu .s30-player-option>svg{
+  width:21px;height:21px;color:var(--s30-menu-icon,currentColor);
+ }
+ html.s30-home #stage .s30-player-menu .s30-player-option>small{font-size:11px;opacity:.76;white-space:nowrap;font-weight:450}
+ html.s30-home #stage .s30-player-menu .s30-player-option:disabled{opacity:.55;cursor:default}
+ html.s30-home #stage .s30-player-menu .s30-player-option>span{min-width:0;white-space:normal}
+}
+
+/* Native sleep timer keeps the actual Signature palette even when the app
+   itself is in its light theme. The old timer engine and controls are reused. */
+@layer svSurfaces {
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svSmartMusicSheet[data-music-sheet=sleep]{
+  background:#173a36!important;background-image:none!important;color:#fffefa!important;
+  border:1px solid #41665e!important;border-radius:24px!important;color-scheme:dark;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svSmartMusicSheet[data-music-sheet=sleep] :is(#svSmartMusicTitle,#svSmartMusicClose,.sv-smart-music-choice,.sv-sleep-info strong,.sv-sleep-time-label){
+  color:#fffefa!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svSmartMusicSheet[data-music-sheet=sleep] :is(.sv-sleep-unit,.sv-sleep-info small,.sv-smart-music-message){
+  color:#bedbd3!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svSmartMusicSheet[data-music-sheet=sleep] .sv-smart-music-choice{
+  background:transparent!important;box-shadow:none!important;border-bottom:1px solid #b6e0d221!important;
+ }
+ html.s30-home[data-s30-scene=song][data-s30-ocean] #svSmartMusicSheet[data-music-sheet=sleep] :is(.sv-sleep-mark,.sv-smart-music-choice>svg){color:#a0e9d5!important}
+}

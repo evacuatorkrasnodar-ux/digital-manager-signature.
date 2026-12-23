@@ -93,32 +93,50 @@
   if(!window.SEYVEO_MUSIC_DOCK?.openPlayerDetails?.(id==='svNowKaraoke'?'lyrics':id==='svNowQueue'?'queue':'settings'))window.SEYVEO_MUSIC?.open?.();
   openAction();
  }
- for(const [caption,id] of [['Очередь','svNowQueue'],['Текст песни и караоке','svNowKaraoke'],['Все настройки плеера','svNowMore']]){
-  const button=make(playerMenu,'button','');
-  button.textContent=caption;button.onclick=()=>openFullPlayerAction(id);
+ // The compact player menu owns only player-wide preferences. Queue and
+ // karaoke already have dedicated controls in the actual Signature deck.
+ const playerMenuGlyph=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+ function playerMenuRow(key,label,path,action){
+  const button=make(playerMenu,'button','s30-player-option',playerMenuGlyph(path)+'<span></span><small></small>');
+  button.dataset.playerOption=key;button.querySelector('span').textContent=label;button.onclick=action;return button;
  }
+ const adaptiveMenu=playerMenuRow('sound','Звучание','<path d="M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4"/>',()=>{
+  closePlayerMenu(true);window.SEYVEO_MUSIC_SMART?.openHomeSound?.();
+ });
  // This is a player skin. Keep library artwork, app colours and audio preferences intact.
  const oceanKey='seyveo-music-ocean-v1';
- const oceanSwitch=make(playerMenu,'button','s30-ocean-toggle');
- oceanSwitch.type='button';
+ const oceanSwitch=playerMenuRow('appearance','Оформление','<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',()=>{
+  const enabled=!root.hasAttribute('data-s30-ocean');oceanAppearance(enabled);
+  try{localStorage.setItem(oceanKey,enabled?'on':'off')}catch{}
+  closePlayerMenu(true);
+ });
+ oceanSwitch.classList.add('s30-ocean-toggle');
  function oceanAppearance(enabled){
   root.toggleAttribute('data-s30-ocean',enabled);
-  oceanSwitch.textContent=enabled?'Обычный вид и обложки':'Включить «Океан»';
+  oceanSwitch.querySelector('small').textContent=enabled?'Океан':'Обложки';
+  oceanSwitch.setAttribute('aria-label','Оформление: '+(enabled?'Океан. Переключить на обложки':'Обложки. Переключить на Океан'));
  }
  let oceanEnabled=true;
  try{oceanEnabled=localStorage.getItem(oceanKey)!=='off'}catch{}
  oceanAppearance(oceanEnabled);
- oceanSwitch.onclick=()=>{
-  const enabled=!root.hasAttribute('data-s30-ocean');
-  oceanAppearance(enabled);
-  try{localStorage.setItem(oceanKey,enabled?'on':'off')}catch{}
-  closePlayerMenu(true);
- };
- const adaptiveMenu=make(playerMenu,'button','','Звучание');
- adaptiveMenu.onclick=()=>{closePlayerMenu(true);window.SEYVEO_MUSIC_SMART?.openHomeSound?.()};
+ const sleepMenu=playerMenuRow('sleep','Таймер сна','<path d="M20.5 15.5A9 9 0 0 1 8.5 3.5a9.1 9.1 0 1 0 12 12Z"/><path d="M16 3v4m-2-2h4"/>',()=>{
+  closePlayerMenu(true);window.SEYVEO_MUSIC_SMART?.sleepSheet?.();
+ });
+ const awakeMenu=playerMenuRow('awake','Не гасить экран',glyph.sun,()=>{
+  // The existing Wake Lock controller owns opt-in, system permissions and state.
+  void window.SEYVEO_SCREEN_AWAKE?.toggle?.();syncPlayerMenu();
+ });
+ function syncPlayerMenu(){
+  const raw=$('svSmartSleepLabel')?.textContent||'';
+  sleepMenu.querySelector('small').textContent=raw.includes(' · ')?raw.split(' · ').pop():'';
+  const engine=window.SEYVEO_SCREEN_AWAKE,enabled=!!engine?.enabled?.(),active=!!engine?.active?.(),supported=!!engine?.supported?.();
+  awakeMenu.disabled=!supported;awakeMenu.setAttribute('aria-pressed',String(enabled));
+  awakeMenu.querySelector('small').textContent=!supported?'Недоступно':active?'Вкл.':enabled?'Ожидание':'Выкл.';
+ }
+ window.addEventListener('seyveo:screen-awake-state',syncPlayerMenu);
  morePlayer.onclick=()=>{
   if(!playerMenu.hidden){closePlayerMenu(true);return;}
-  playerMenu.hidden=false;morePlayer.setAttribute('aria-expanded','true');
+  syncPlayerMenu();playerMenu.hidden=false;morePlayer.setAttribute('aria-expanded','true');
   playerMenu.querySelector('button')?.focus({preventScroll:true});
  };
  document.addEventListener('pointerdown',event=>{
@@ -615,7 +633,7 @@
  function sync(){
   const active=!home.hidden&&!document.body.classList.contains('seyveo-browser-open')&&(!location.hash||location.hash==='#home')&&
    !root.matches('.seyveo-conversation,.sv-broadcast-onboarding,.sv-broadcast-sheet-open,.sv-broadcast-active,.sv-home-care-active,.sv-review-open,.sv-smart-start-home-active,.sv-home-empty-route-exit')&&
-   !stage.classList.contains('has-inline-reply')&&!document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive],#svSoundLabDialog[data-home-studio])');
+   !stage.classList.contains('has-inline-reply')&&!document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive],#svSmartMusicSheet[data-music-sheet=sleep],#svSoundLabDialog[data-home-studio])');
   const inWorld=!world.hidden&&location.hash==='#life'&&!root.matches('.seyveo-conversation,.sv-review-open');
   root.classList.toggle('s30-home',active);
   root.classList.toggle('s30-world',inWorld);

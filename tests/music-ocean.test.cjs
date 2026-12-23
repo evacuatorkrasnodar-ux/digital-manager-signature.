@@ -77,11 +77,26 @@ test('live radio and unavailable time clear the dial without starting a timer',(
  }
 });
 function scene(localStorage){
- const root=node(),button={};
- const env={root,localStorage,playerMenu:{},make:()=>button,closePlayerMenu:()=>{}};
- vm.runInNewContext(extract(city,'const oceanKey=','const adaptiveMenu='),env);
- return {root,button};
+ const root=node(),rows=[],calls=[],events={};let wanted=false;
+ const env={root,localStorage,playerMenu:{},glyph:{sun:'<circle/>'},closePlayerMenu:()=>calls.push('close'),
+  $:id=>id==='svSmartSleepLabel'?{textContent:'Таймер сна · 10 мин'}:null,
+  make:()=>{const b=node(),children={span:{},small:{}};b.querySelector=q=>children[q];b.classList={add(){}};rows.push(b);return b},
+  window:{addEventListener:(k,fn)=>events[k]=fn,SEYVEO_MUSIC_SMART:{openHomeSound:()=>calls.push('sound'),sleepSheet:()=>calls.push('sleep')},
+   SEYVEO_SCREEN_AWAKE:{enabled:()=>wanted,active:()=>wanted,supported:()=>true,toggle:()=>{wanted=!wanted;calls.push('awake');events['seyveo:screen-awake-state']?.()}}}};
+ vm.runInNewContext(extract(city,'const playerMenuGlyph=','morePlayer.onclick=()=>{')+'\nsyncPlayerMenu();',env);
+ return {root,button:rows.find(b=>b.dataset.playerOption==='appearance'),rows,calls};
 }
+test('Signature settings contain four useful direct actions, with no legacy player route',()=>{
+ const sceneState=scene({getItem:()=>null,setItem(){}});
+ const {rows,calls}=sceneState;
+ assert.deepEqual(rows.map(b=>b.dataset.playerOption),['sound','appearance','sleep','awake']);
+ assert.equal(rows[2].querySelector('small').textContent,'10 мин');
+ rows[0].onclick();rows[2].onclick();rows[3].onclick();
+ assert.deepEqual(calls,['close','sound','close','sleep','awake']);
+ assert.equal(rows[3]['aria-pressed'],'true');assert.equal(rows[3].querySelector('small').textContent,'Вкл.');
+ assert.match(player,/#svSmartMusicSheet\[data-music-sheet=sleep\]/);
+ assert.match(city,/#svSmartMusicSheet\[data-music-sheet=sleep\]/);
+});
 test('switching scenes persists only the ocean preference, including after reload',()=>{
  const values=new Map([['seyveo-music-appearance-v2','light']]);
  const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
@@ -90,7 +105,7 @@ test('switching scenes persists only the ocean preference, including after reloa
  first.button.onclick();
  const second=scene(storage);
  assert.ok(!second.root.hasAttribute('data-s30-ocean'));
- assert.match(second.button.textContent,/Океан/);
+ assert.equal(second.button.querySelector('small').textContent,'Обложки');
  second.button.onclick();
  assert.ok(scene(storage).root.hasAttribute('data-s30-ocean'));
  assert.equal(values.get('seyveo-music-appearance-v2'),'light');
@@ -166,12 +181,12 @@ test('Ocean pearl polish keeps the live orbit geometry and only styles enabled g
 });
 test('Signature title replaces idle status only in music; night Weather supplies the glyph material',()=>{
  const css=read('assets/seyveo-2030/interface.css'),frost=read('assets/seyveo-mint-frost.css');
- assert.match(city,/make\(status,'span','s30-player-signature','SEYVEO SIGNATURE'\)/);
+ assert.match(city,/make\(status,'span','s30-player-signature','SOUND SIGNATURE'\)/);
  assert.match(css,/\[data-s30-scene=song\][^{}]*\[data-sv-sayvi-state=online\][^{}]*\.s30-player-signature\{/);
  assert.match(css,/\.s30-player-signature\{display:none!important\}/);
  for(const token of ['#fffefa','#f1ece4','#c3bdb3','rgba(255,249,238,.56)','rgba(10,18,17,.57)','url("#sv-dock-glass-ink") currentColor','url("#sv-ocean-active-jade") #8ef0cd'])assert.ok(frost.includes(token));
  assert.match(frost,/\[data-s30-scene="night"\],\[data-s30-scene="song"\]:is\(\[data-s30-ocean\],\[data-s30-player-theme="dark"\]\)/);
- assert.match(page,/interface\.js\?v=20261222-home-handoff-v1/);
+ assert.match(page,/interface\.js\?v=20261223-player-preferences-v1/);
  assert.match(page,/seyveo-mint-frost\.css\?v=20261222-signature-v1/);
 });
 test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
