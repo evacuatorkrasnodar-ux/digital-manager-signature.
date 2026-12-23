@@ -968,3 +968,47 @@
   #sayviMusicCollection:is([data-vq=page],[data-vqi=inline]) .sv-queue-track-more{transition:none!important}
  }
 }
+
+
+/* Compact standalone queue: native DOM order already places the playback
+   modes immediately after the current track. The adapter inserts seek in
+   front of them. Keep Adaptive Mix there, rather than beneath the list. */
+@layer svMusicVinyl {
+ #sayviMusicCollection[data-vq=page][data-collection-mode=tracks]:not([hidden]){
+  --vq-hero:clamp(64px,min(23vw,12dvh),119px);
+  --vq-cover:clamp(44px,min(15vw,7.3dvh),66px);
+  --vq-thumb:var(--vq-cover);
+ }
+ #sayviMusicCollection[data-vq=page]>.vq-seek{
+  height:44px;border-bottom:0;
+ }
+ #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes{
+  order:0!important;border-top:0!important;border-bottom:var(--vq-rule)!important;
+  flex:0 0 44px!important;height:44px!important;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-mode.sv-queue-mix{
+  height:44px!important;min-height:44px!important;gap:8px!important;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-mix>svg{
+  width:20px!important;height:20px!important;flex:0 0 20px!important;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-mix>span{
+  font-size:clamp(14px,3.8vw,16px)!important;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-mix>i{
+  width:44px;height:26px;flex:0 0 44px;padding:3px;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-mix>i::after{
+  width:20px;height:20px;flex:0 0 20px;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-mix[aria-pressed=true]>i::after{
+  transform:translateX(18px);
+ }
+ #sayviMusicCollection[data-vq=page]>.sv-queue-section-head{height:44px!important}
+ #sayviMusicCollection[data-vq=page]::after{height:var(--vin-bottom)}
+ @media(max-height:520px){
+  #sayviMusicCollection[data-vq=page][data-collection-mode=tracks]:not([hidden]){
+   --vq-hero:60px;--vq-cover:42px;--vq-thumb:var(--vq-cover);
+  }
+ }
+}
