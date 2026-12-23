@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SEYVEO for Artists · Закрытый прототип</title><link rel="stylesheet" href="/artist-studio.css"></head>
+<body><main id="shell">
+<header class="mast"><div class="brand"><img class="orb" src="/sayvi.webp" alt=""><div><strong>SEYVEO <span>for Artists</span></strong><small>Кабинет артиста</small></div></div><span class="badge">Закрытый тест</span></header>
+<section class="welcome"><p class="eyebrow">THE INTELLIGENCE OF SOUND</p><h1>Твоя музыка.<br>Твоя аудитория.</h1><p>Публикуй релизы, следи за их проверкой и узнавай, как слушают твою музыку.</p></section>
+<section id="login" class="panel login"><h2>Вход в тестовый кабинет</h2><p>Введите код, который показан в терминале после запуска. Данные этого теста временные.</p><form id="login-form"><label for="token">Код доступа</label><input id="token" type="password" autocomplete="off" required><button class="primary">Войти</button></form></section>
+<section id="studio" hidden>
+<div class="account"><div><small>Артист</small><h2 id="artist-name">—</h2></div><label class="month">Период <input type="month" id="month"></label></div>
+<nav id="tabs" aria-label="Разделы кабинета"><button data-tab="releases" aria-pressed="true">Релизы</button><button data-tab="stats" aria-pressed="false">Статистика</button><button data-tab="rights" aria-pressed="false">Договоры</button><button data-tab="earnings" aria-pressed="false">Заработок</button></nav>
+<section id="releases" class="section"><div class="heading"><h2>Мои релизы</h2><button id="new-release" class="primary">＋ Новый релиз</button></div><form id="release-form" class="panel" hidden><label>Название релиза<input name="title" maxlength="160" placeholder="Например, первый сингл" required></label><label>Имя исполнителя<input name="displayArtist" maxlength="160" placeholder="Твой псевдоним" required></label><div class="actions"><button type="button" class="quiet" id="cancel-release">Отмена</button><button class="primary">Создать черновик</button></div></form><div id="release-list"></div></section>
+<section id="stats" class="section" hidden><h2>Прослушивания</h2><div class="metrics"><article class="panel"><small>Учтённое время</small><strong id="minutes">0 мин</strong></article><article class="panel"><small>Сессии</small><strong id="sessions">0</strong></article></div><p class="muted">Отображается только подтверждённая серверная статистика твоих релизов. В тесте без слушателей показатели нулевые.</p></section>
+<section id="rights" class="section" hidden><h2>Договоры и проверка прав</h2><div id="rights-list"></div><p class="muted">Загрузка PDF является лишь предоставлением документа на проверку. Публикация возможна только после подтверждения прав модератором и проверки лицензий.</p></section>
+<section id="earnings" class="section" hidden><h2>Предварительный заработок</h2><div id="earnings-list"></div><p class="muted">Суммы рассчитываются по согласованному договору, отдельно по валютам. Это не начисленные платежи и не баланс для вывода.</p></section>
+</section>
+<p id="notice" role="status" aria-live="polite"></p>
+<footer>SEYVEO · Приватный локальный прототип. Только тестовые аудиофайлы и документы.</footer>
+</main><script src="/artist-studio-ui.js"></script></body></html>
