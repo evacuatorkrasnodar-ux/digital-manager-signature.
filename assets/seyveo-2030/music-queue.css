@@ -943,3 +943,28 @@
   #orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline] .sv-queue-mode:not([hidden]){height:30px!important;min-height:30px!important;max-height:30px!important}
  }
 }
+
+/* Keep the upcoming queue visually calm. The current-song menu always
+   remains visible; upcoming songs expose their separate action on mouse
+   hover or keyboard focus, while touch retains the native long press. */
+@layer svMusicVinyl {
+ #sayviMusicCollection:is([data-vq=page],[data-vqi=inline]) .sv-collection-list .sv-queue-slide>.sv-queue-track-more{
+  opacity:0!important;pointer-events:none!important;transition:opacity .13s ease!important;
+ }
+ @media(hover:hover) and (pointer:fine){
+  #sayviMusicCollection:is([data-vq=page],[data-vqi=inline]) .sv-collection-list .sv-queue-slide:not(.sv-queue-open,.sv-queue-sliding):hover>.sv-queue-track-more{
+   opacity:1!important;pointer-events:auto!important;
+  }
+ }
+ #sayviMusicCollection:is([data-vq=page],[data-vqi=inline]) .sv-collection-list .sv-queue-slide:not(.sv-queue-open,.sv-queue-sliding):has(>:focus-visible)>.sv-queue-track-more{
+  opacity:1!important;pointer-events:auto!important;
+ }
+ @media(hover:none),(pointer:coarse){
+  #sayviMusicCollection:is([data-vq=page],[data-vqi=inline]) .sv-collection-list .sv-queue-slide:has(>.sv-queue-track-more):not(:has(>:focus-visible)) .sv-collection-copy{
+   padding-right:0!important;
+  }
+ }
+ @media(prefers-reduced-motion:reduce){
+  #sayviMusicCollection:is([data-vq=page],[data-vqi=inline]) .sv-queue-track-more{transition:none!important}
+ }
+}

@@ -377,3 +377,12 @@ test('Signature keeps gallery artwork and compact icons when native rows leave t
  assert.match(css,/\.sv-queue-current-star>svg>path\{fill:none!important;stroke:currentColor!important/);
  assert.match(css,/\.sv-queue-current-star\[aria-pressed=true\]>svg>path\{fill:currentColor!important/);
 });
+
+test('upcoming song ellipses are discreet until desktop hover or keyboard focus',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css');
+ const rules=css.slice(css.indexOf('/* Keep the upcoming queue visually calm.'));
+ assert.match(rules,/\.sv-queue-slide>\.sv-queue-track-more\{\s*opacity:0!important;pointer-events:none!important/);
+ assert.match(rules,/@media\(hover:hover\) and \(pointer:fine\)\{[\s\S]*:hover>\.sv-queue-track-more\{\s*opacity:1!important/);
+ assert.match(rules,/:has\(>:focus-visible\)>\.sv-queue-track-more\{\s*opacity:1!important/);
+ assert.doesNotMatch(rules,/sv-queue-current-more/);
+});
