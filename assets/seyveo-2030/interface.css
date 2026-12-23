@@ -630,7 +630,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   --wash30:#fff;--ink30:var(--s30-player-ink);--text30:var(--s30-player-ink);--leaf30:#005943;--silk-opacity:.42;
  }
  html.s30-home[data-s30-scene=song][data-s30-player-theme=light] #orbCluster .s30-art .s30-song{
-  background:transparent url("../seyveo-watch/signature.webp") center/contain no-repeat;
+  background:transparent url("sayvi-porcelain.webp?v=balanced-light-v6") center/contain no-repeat;
   -webkit-mask-image:none;mask-image:none;
  }
  html.s30-home[data-s30-scene=song][data-s30-player-theme=light] #orbCluster .s30-art:not([data-song-cover])::after{
@@ -662,7 +662,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   color:var(--s30-player-accent)!important;
  }
  html.s30[data-s30-player-theme=light] #sayviMusicPage[data-music-view=player] #sayviMusicStage:has(#sayviMusicArtwork[hidden]):has(#svInlineKaraoke[hidden]) .sv-now-fallback{
-  background:transparent url("../seyveo-watch/signature.webp") center/contain no-repeat!important;
+  background:transparent url("sayvi-porcelain.webp?v=balanced-light-v6") center/contain no-repeat!important;
   -webkit-mask-image:none;mask-image:none;
  }
 }
@@ -738,7 +738,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  }
  html.s30-home[data-s30-scene=song][data-s30-player-theme=dark] #orbCluster .s30-art .s30-song,
  html.s30[data-s30-player-theme=dark] #sayviMusicPage[data-music-view=player] #sayviMusicStage:has(#sayviMusicArtwork[hidden]):has(#svInlineKaraoke[hidden]) .sv-now-fallback{
-  background:transparent url("../seyveo-watch/signature.webp") center/contain no-repeat!important;
+  background:transparent url("sayvi-porcelain.webp?v=balanced-light-v6") center/contain no-repeat!important;
   -webkit-mask-image:none;mask-image:none;filter:drop-shadow(0 10px 13px #001c1bd0);
  }
 }
