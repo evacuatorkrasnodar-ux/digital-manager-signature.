@@ -257,6 +257,18 @@ function init(){
   if(!parsed.query.trim())return {...parsed,ids:new Set()};
   return parsed;
  }
+ // The preview deliberately shares the command parser and never starts playback.
+ function smartPlaylistPreview(value,library){
+  const query=String(value||'').trim(),parsed=query?parseSmartPlaylistRequest(query,library):null;
+  const byId=new Map(library.map(t=>[t.artKey,t]));
+  const pool=parsed?[...parsed.ids].map(id=>byId.get(id)).filter(Boolean):[...byId.values()].sort((a,b)=>(Number(b.addedAt)||0)-(Number(a.addedAt)||0)||(Number(b.index)||0)-(Number(a.index)||0));
+  const seen=new Set(),tracks=[];
+  for(const t of pool){
+   const key=t.artwork||(String(t.album||'').trim()?plNorm(t.artist)+'\u0000'+plNorm(t.album):t.artKey);
+   if(seen.has(key))continue;seen.add(key);tracks.push(t);if(tracks.length===3)break;
+  }
+  return {query,tracks,count:pool.length};
+ }
  function clearBulkHeader(){page.classList.remove('sv-music-bulk','sv-library-bulk-open','sv-bulk-entry','sv-bulk-can-play');page.querySelectorAll('.sv-music-bulk-action').forEach(n=>n.remove())}
  function resetBulk(){bulk=null;clearBulkHeader()}
  function beginBulk(scope,id){bulk={scope,ids:new Set(id==null?[]:[id])};renderTracks()}
@@ -346,9 +358,32 @@ function init(){
   function renderSmart(){
    title.textContent='Создать с Сэйви';el.replaceChildren();page.scrollTop=0;syncDone();
    const form=document.createElement('div');form.className='sv-pl-sayvi-form';
-   const hero=document.createElement('div');hero.className='sv-pl-sayvi-hero';hero.setAttribute('aria-hidden','true');
-   const wave='M2 25h1M7 23v4M12 20v10M17 16v18M22 10v30M27 5v40M32 13v24M37 1v48M42 8v34M47 16v18M52 11v28M57 18v14M62 22v6M67 25h1';
-   hero.innerHTML='<span class="sv-pl-sayvi-rings"><i></i><i></i></span><span class="sv-pl-sayvi-wave left">'+glyph(wave).replace('viewBox="0 0 24 24"','viewBox="0 0 70 50"')+'</span><span class="sv-pl-sayvi-orb"></span><span class="sv-pl-sayvi-wave right">'+glyph(wave).replace('viewBox="0 0 24 24"','viewBox="0 0 70 50"')+'</span>';
+   const hero=document.createElement('div');hero.className='sv-pl-sayvi-hero';
+   const records=document.createElement('div');records.className='sv-pl-sayvi-records';records.setAttribute('aria-hidden','true');
+   const previewLabel=document.createElement('p');previewLabel.className='sv-pl-sayvi-preview-label';previewLabel.setAttribute('role','status');
+   hero.append(records,previewLabel);
+   let previewTimer=0,previewSignature='';
+   function renderPreview(){
+    if(!form.isConnected)return;
+    const preview=smartPlaylistPreview(field.value,library);
+    const signature=JSON.stringify(preview.tracks.map(t=>t.artKey));
+    previewLabel.textContent=preview.query?(preview.count?'Предпросмотр · '+trackCountLabel(preview.count):'Нет подходящих треков'):(preview.count?'Из твоей медиатеки':'Медиатека пока пуста');
+    if(signature===previewSignature)return;
+    previewSignature=signature;records.replaceChildren();
+    records.dataset.count=String(preview.tracks.length);
+    if(!preview.tracks.length){
+     const placeholder=document.createElement('span');placeholder.className='sv-pl-sayvi-empty-record';records.append(placeholder);return;
+    }
+    for(const t of preview.tracks){
+     const sleeve=document.createElement('span');sleeve.className='sv-pl-sayvi-record';sleeve.dataset.trackId=t.artKey;
+     const disc=document.createElement('span');disc.className='sv-pl-sayvi-disc';
+     const art=document.createElement('span');art.className='sv-pl-sayvi-art';
+     if(!paintCover(art,t.artwork))fallbackCover(art,t);
+     sleeve.append(disc,art);records.append(sleeve);
+     if(!t.artwork&&Number.isInteger(t.index)&&music()?.prepareTrackPreview)music().prepareTrackPreview(t.index).then(info=>{if(art.isConnected&&info?.artwork)paintCover(art,info.artwork)}).catch(()=>{});
+    }
+   }
+   function refreshPreview(defer=false){clearTimeout(previewTimer);if(defer)previewTimer=setTimeout(renderPreview,160);else renderPreview()}
    const label=document.createElement('label');label.htmlFor='svPlaylistSmartRequest';label.textContent='Какую музыку собрать?';
    const field=document.createElement('textarea');field.id='svPlaylistSmartRequest';field.className='sv-pl-sayvi-input';field.rows=1;field.maxLength=400;field.placeholder='В дорогу, добавь рок и поп';
    const inputWrap=document.createElement('div');inputWrap.className='sv-pl-sayvi-input-wrap';
@@ -389,9 +424,9 @@ function init(){
     name=parsed.name||'Мой микс';chosen=new Set(parsed.ids);smartMode=false;renderEditor();
     if(parsed.missing.length)editorError('Не найдены: '+parsed.missing.join(', ')+'. Проверьте подобранные песни.');
    },'sv-pl-sayvi-submit');submit.disabled=true;submit.textContent='Подобрать';
-   function syncField(){submit.disabled=!field.value.trim();result.textContent='';field.style.height='auto';field.style.height=Math.min(136,Math.max(44,field.scrollHeight))+'px'}
-   field.addEventListener('input',()=>{stopVoice();syncField()});
-   form.append(hero,label,inputWrap,examples,submit,result,hint);el.append(form);
+   function syncField(deferPreview=false){submit.disabled=!field.value.trim();result.textContent='';field.style.height='auto';field.style.height=Math.min(136,Math.max(44,field.scrollHeight))+'px';refreshPreview(deferPreview)}
+   field.addEventListener('input',()=>{stopVoice();syncField(true)});
+   form.append(hero,label,inputWrap,examples,submit,result,hint);el.append(form);renderPreview();
   }
   let editorError=text=>window.alert(text);
   function renderPicker(){

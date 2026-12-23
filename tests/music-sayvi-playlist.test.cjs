@@ -14,9 +14,9 @@ test('Sayvi playlist has one live command field, three illustrated presets and o
  assert.match(source,/\['Для отдыха','Для отдыха, добавь джаз и классику'/);
  assert.match(source,/name=parsed\.name\|\|'Мой микс';chosen=new Set\(parsed\.ids\);smartMode=false;renderEditor\(\)/);
  assert.match(source,/submit\.disabled=!field\.value\.trim\(\)/);
- assert.match(index,/sv-pl-sayvi-form:has\(\.sv-pl-sayvi-mic\[aria-pressed=true\]\)/);
- assert.match(index,/prefers-reduced-motion:reduce[^\n]*sv-pl-sayvi-wave/);
- assert.match(index,/seyveo-music-dock\.js\?v=20261223-sayvi-playlist-calm-v1/);
+ assert.match(source,/smartPlaylistPreview\(field\.value,library\)/);
+ assert.match(index,/prefers-reduced-motion:reduce[^\n]*sv-pl-sayvi-record/);
+ assert.match(index,/seyveo-music-dock\.js\?v=20261223-sayvi-playlist-preview-v1/);
 });
 test('all three presets select only real library records and unrecognized commands never fabricate music',()=>{
  const js=read('assets/seyveo-music-dock.js');
@@ -29,13 +29,19 @@ test('all three presets select only real library records and unrecognized comman
  assert.equal(parser('В дорогу, добавь рок и поп',[]).ids.size,0);
 });
 
-test('idle hero is calm and decoration responds only to dictation; selection is not play',()=>{
+test('preview uses the actual command matches, never duplicates artwork and never invents tracks',()=>{
  const js=read('assets/seyveo-music-dock.js'),index=read('index.html');
+ const preview=new Function('window',js.slice(js.indexOf(' const plNorm='),js.indexOf(' function clearBulkHeader'))+';return smartPlaylistPreview;')({});
+ const library=[{title:'One',genre:'rock',artKey:'r',favorite:true,addedAt:4,artist:'A',album:'A'},{title:'Two',genre:'pop',artKey:'p',addedAt:3,artist:'A',album:'A'},{title:'Three',genre:'jazz',artKey:'j',addedAt:2},{title:'Four',genre:'classical',artKey:'c',addedAt:1}];
+ assert.deepEqual(preview('',library).tracks.map(t=>t.artKey),['r','j','c']);
+ assert.equal(preview('В дорогу, добавь рок и поп',library).count,2);
+ assert.deepEqual(preview('В дорогу, добавь рок и поп',library).tracks.map(t=>t.artKey),['r']);
+ assert.deepEqual(preview('Для отдыха, добавь джаз и классику',library).tracks.map(t=>t.artKey),['j','c']);
+ assert.deepEqual(preview('Создай плейлист из любимых песен',library).tracks.map(t=>t.artKey),['r']);
+ assert.equal(preview('Неизвестный жанр',library).count,0);
+ assert.equal(preview('',[]).tracks.length,0);
  const source=js.slice(js.indexOf('  function renderSmart(){'),js.indexOf('  let editorError='));
- assert.match(source,/sv-pl-sayvi-rings"><i><\/i><i><\/i><\/span>/);
- assert.match(index,/\.sv-pl-sayvi-wave\{[^}]*opacity:0/);
- assert.match(index,/\.sv-pl-sayvi-rings i\{[^}]*opacity:0/);
- assert.match(index,/\.sv-pl-sayvi-mic\[aria-pressed=true\][^\n]*\{opacity:1\}/);
- assert.match(source,/submit\.textContent='Подобрать'/);
- assert.doesNotMatch(source,/M8 5v14l12-7z/);
+ assert.doesNotMatch(source,/sv-pl-sayvi-orb|playCollection|sv-pl-sayvi-wave/);
+ assert.match(source,/renderPreview\(\);/);
+ assert.match(index,/sv-pl-sayvi-art\.sv-track-fallback\[data-sv-gallery\]/);
 });
