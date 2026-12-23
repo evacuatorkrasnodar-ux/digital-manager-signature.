@@ -867,7 +867,7 @@
  }
  #orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline] .sv-queue-mode[aria-pressed=true]{color:white!important;background:var(--vqi-active)!important}
  #orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline] .sv-queue-section-head{min-height:31px!important}
- html.s30-home[data-s30-ocean] body:has(#orbCluster[data-home-queue]) .sv-track-popover:not(.sv-track-popover-embedded){background:#173a36f5!important;color:#effaf8!important;border:1px solid #41665e!important;--sv-track-popover-icon-cut:#173a36;}
+ html.s30-home[data-s30-ocean] body:has(#orbCluster[data-home-queue]) .sv-track-popover:not(.sv-track-popover-embedded){background:#173a36!important;background-image:none!important;color:#effaf8!important;border:1px solid #41665e!important;--sv-track-popover-icon-cut:#173a36;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
  html.s30-home[data-s30-ocean] body:has(#orbCluster[data-home-queue]) .sv-track-popover:not(.sv-track-popover-embedded) .sv-track-popover-action:not(.is-danger)>svg{color:#9de8d0!important;}
  #orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline]>.sv-collection-list{
   flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
