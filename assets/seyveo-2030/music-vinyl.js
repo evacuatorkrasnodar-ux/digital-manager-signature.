@@ -58,7 +58,7 @@
     </div>
     <span class="vin-time">0:00</span>
    </div>
-   ${row('library','Медиатека','library')}${row('lists','Плейлисты','list')}${row('likes','Избранное','star')}${row('studio','Студия звука','lab')}
+   ${row('library','Медиатека','library')}${row('lists','Плейлисты','list')}${row('podcasts','Подкасты','podcast')}${row('studio','Студия звука','lab')}
   </div>`;
  home.prepend(homeView);
  const navigation=document.createElement('nav');
@@ -76,7 +76,7 @@
  };
  const sectionMenu='<div class="vin-head"><h2>Разделы</h2>'+key('dismiss','Закрыть','add')+'</div>'+
   row('history','Недавно слушали','clock')+row('moods','Подборки по настроению','list')+
-  row('podcasts','Подкасты','podcast')+row('replay','Статистика прослушивания','stats')+
+  row('replay','Статистика прослушивания','stats')+
   row('recognize','Распознать музыку','lab')+row('connect','SEYVEO Connect','connect')+
   '<figure class="vin-sphere-concept" aria-label="SEYVEO Sphere — концепт">'+
    '<img src="'+sphereConcepts.smart.image+'" width="1200" height="675" alt="'+sphereConcepts.smart.alt+'" loading="lazy" decoding="async">'+

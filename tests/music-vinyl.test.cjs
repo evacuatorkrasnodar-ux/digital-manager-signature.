@@ -140,7 +140,7 @@ test('Connect follows remote time only while visible, offline actions are disabl
  f.click('star');f.click('toggle');f.seek.fire('change');
  assert.equal(f.seek.disabled,true);assert.equal(f.timers.size,0);assert.equal(f.calls.length,1);
 });
-test('add, favorites, playlists, navigation, studio, voice and search use application actions',()=>{
+test('add, podcasts, playlists, navigation, studio, voice and search use application actions',()=>{
  const f=fixture();
  f.click('add');assert.ok(f.ids.svVinylSections.open);
  assert.match(f.ids.svVinylSections.markup,/Загрузить с устройства/);assert.match(f.ids.svVinylSections.markup,/Источники музыки/);
@@ -148,14 +148,14 @@ test('add, favorites, playlists, navigation, studio, voice and search use applic
  f.click('import',f.ids.svVinylSections);
  f.ids.svVinylLibraryAdd.fire('click');assert.ok(f.ids.svVinylSections.open);
  f.click('sources',f.ids.svVinylSections);
- for(const k of ['lists','library','likes','studio','radio','new','back'])f.click(k);
+ for(const k of ['lists','library','podcasts','studio','radio','new','back'])f.click(k);
  f.click('sections',f.ids.svVinylNav);assert.ok(f.ids.svVinylSections.open);
- assert.deepEqual([...f.ids.svVinylSections.markup.matchAll(/data-vkey="(\w+)"/g)].map(m=>m[1]),['dismiss','history','moods','podcasts','replay','recognize','connect']);
+ assert.deepEqual([...f.ids.svVinylSections.markup.matchAll(/data-vkey="(\w+)"/g)].map(m=>m[1]),['dismiss','history','moods','replay','recognize','connect']);
  assert.doesNotMatch(f.ids.svVinylSections.markup,/d="undefined"/);
- f.click('podcasts',f.ids.svVinylSections);assert.ok(!f.ids.svVinylSections.open);
+ assert.doesNotMatch(f.ids.svVinylSections.markup,/data-vkey="podcasts"/);f.click('dismiss',f.ids.svVinylSections);assert.ok(!f.ids.svVinylSections.open);
  for(const key of ['history','moods','replay','recognize','connect']){f.click('sections',f.ids.svVinylNav);f.click(key,f.ids.svVinylSections);assert.ok(!f.ids.svVinylSections.open);}
  f.click('sayvi',f.ids.svVinylNav);f.click('search',f.ids.svVinylNav);
- assert.deepEqual(f.calls,['sayviMusicImport','sayviMusicSourcesToggle','lists','library','sayviMusicFavoritesToggle','studio','radio','new','back','podcasts','history','moods','replay','svMusicRecognizeHome','connect','voice','search']);
+ assert.deepEqual(f.calls,['sayviMusicImport','sayviMusicSourcesToggle','lists','library','podcasts','studio','radio','new','back','history','moods','replay','svMusicRecognizeHome','connect','voice','search']);
  assert.match(library,/openPlaylists:\(\)=>active&&openHomeCollections\(\)/);
  assert.match(index,/SEYVEO_STUDIO_VOICE_DRAFT=Object\.freeze\(\{\s+open:/);
  assert.match(engine,/studioToggle:play/);
@@ -339,7 +339,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261223-sleeve-play-intent-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-podcasts-primary-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{
@@ -443,7 +443,7 @@ test('saved radio songs use the same material and transparent scroll canvas as t
  assert.match(library,/function paintSavedSongs\(\)/);
 });
 
-test('sections keep all six row separators and compact concept card with full original art',()=>{
+test('sections keep five row separators and compact concept card with full original art',()=>{
  const css=read('assets/seyveo-2030/music-vinyl.css');
  assert.match(css,/#svVinylSections:has\(\.vin-sphere-concept\)>\.vin-row::after\{[^}]*inset:auto 0 0 43px!important/s);
  assert.match(css,/vin-head>h2\{\s*text-shadow:var\(--section-title-relief\)/);
@@ -563,4 +563,14 @@ test('green slider beads share the same rendered glass asset; Ocean keeps pearl'
  assert.match(queue,/--vqi-knob:url\("emerald-glass-thumb\.webp"\)/);
  assert.match(queue,/--vq-knob:url\("emerald-glass-thumb\.webp"\)/);
  assert.match(studio,/--qs-slider-knob:url\("emerald-glass-thumb\.webp"\)/);
+});
+
+test('My Music has exactly four primary sections, with podcasts moved out of overflow and favorites retained in the library',()=>{
+ const f=fixture();
+ const matches=[...f.vinyl.markup.matchAll(/class="vin-row" data-vkey="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(matches,['library','lists','podcasts','studio']);
+ f.click('podcasts');assert.deepEqual(f.calls,['podcasts']);
+ assert.match(f.vinyl.markup,/data-vkey="star"/);
+ f.click('sections',f.ids.svVinylNav);assert.doesNotMatch(f.ids.svVinylSections.markup,/data-vkey="podcasts"/);
+ assert.match(index,/sv-library-favorites-shelf[\s\S]*?data-music-view-action="favorites"/);
 });
