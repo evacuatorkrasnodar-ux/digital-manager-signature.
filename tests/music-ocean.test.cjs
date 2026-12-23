@@ -288,7 +288,7 @@ test('sound quick sheet uses one switch through existing music-mode buttons, wit
  assert.match(js,/report\.addEventListener\('close',\(\)=>engine\.restore/);
  assert.match(css,/#svSmartMusicBody>:is\([^}]*#svAdaptiveModes[^}]*\)\{\s*display:none!important/);
  assert.match(css,/--sq-bg:#103735/);
- assert.match(page,/music-sound-quick\.js\?v=20261223-profile-lab-v1/);
+ assert.match(page,/music-sound-quick\.js\?v=20261223-profile-toggle-v1/);
 });
 
 test('one current track menu includes all four native player preferences',()=>{
@@ -355,10 +355,10 @@ test('Profile Lab uses the existing advanced button and keeps the technical repo
  const adaptive={after:button=>{moved=button}},quick={querySelector:key=>key==='[data-studio-adaptive]'?adaptive:null};
  const diagnostic={after:button=>{inserted=button}};
  const root={querySelector(key){return key==='.sv-quick-studio-body'?quick:key==='[data-studio-advanced]'?native:key==='.sv-lab-diagnostic-action:not([data-studio-diagnostic])'?diagnostic:key==='[data-studio-diagnostic]'?inserted:null}};
- const d={addEventListener:(event,fn)=>{handle=fn},createElement:()=>({setAttribute(){}})};
- vm.runInNewContext(js.slice(start,end+5),{d,window:{SEYVEO_SOUND_LAB:{mountInPlayer(){}}},openDiagnostics:()=>reportOpened++});
+ const d={addEventListener:(event,fn)=>{handle=fn},createElement:()=>({children:[],setAttribute(){},addEventListener(){},append(...nodes){this.children.push(...nodes)}})};
+ vm.runInNewContext(js.slice(start,end+5),{d,window:{SEYVEO_SOUND_LAB:{mountInPlayer(){}}},openDiagnostics:()=>reportOpened++,profileControl:null,profileLink:null,profileNative:()=>null,paintProfile(){}});
  handle({detail:root});const report=inserted;handle({detail:root});
- assert.equal(moved,native);assert.equal(inserted,report);assert.match(native.innerHTML,/>Profile Lab</);assert.match(native.innerHTML,/Профессиональная настройка звука/);
+ assert.equal(moved.children[0],native);assert.equal(moved.children.length,2);assert.equal(inserted,report);assert.match(native.innerHTML,/>Profile Lab</);assert.match(native.innerHTML,/Профессиональная настройка звука/);
  native.onclick();report.onclick();assert.equal(opened,1);assert.equal(reportOpened,1);
  assert.equal(report.textContent,'Технический отчёт');
 });

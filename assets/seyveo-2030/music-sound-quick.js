@@ -86,6 +86,21 @@
   if(report.open)return;
   report.showModal();if(!engine.mountInPlayer(reportHost))report.close();
  }
+ // Mirror the existing persistent playback switch; never create a second DSP mode.
+ let profileControl=null,profileLink=null;
+ const profileNative=()=>get('svNowSoundLabSwitch');
+ function paintProfile(){
+  const native=profileNative();if(!profileControl||!profileLink?.isConnected||!native)return;
+  const enabled=native.getAttribute('aria-checked')==='true',state=window.SEYVEO_MUSIC?.state?.(),active=window.SEYVEO_MOBILE_AUDIO?.studioActive?.();
+  profileControl.setAttribute('aria-checked',String(enabled));profileControl.disabled=!!native.disabled;
+  profileControl.title=enabled?'Выключить профиль в плеере':'Включить профиль в плеере';
+  const status=enabled?(state?.source==='radio'?'Радио · без обработки':state?.source==='remote-pc'?'ПК · без местного DSP':active?'Включён · звук настроен':state?.playing?'Включён · ожидание аудио':'Включён · готов'):'Выключен · настройки сохранены';
+  text(profileLink.querySelector('small'),status);
+ }
+ const nativeProfile=profileNative();
+ if(nativeProfile)new MutationObserver(paintProfile).observe(nativeProfile,{attributes:true,attributeFilter:['aria-checked','disabled']});
+ d.addEventListener('seyveo:audio-route',paintProfile);
+ d.addEventListener('seyveo:music-state',paintProfile);
  d.addEventListener('seyveo:studio-ready',event=>{
   const root=event.detail,quick=root?.querySelector?.('.sv-quick-studio-body');
   if(!quick)return;
@@ -98,7 +113,12 @@
    profile.removeAttribute('title');
    profile.style.setProperty('color','var(--qs-ink)','important');
    profile.innerHTML='<svg class="sv-profile-lab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 3v6m0 4v8M12 3v11m0 4v3M19 3v3m0 4v11"/><rect x="3" y="9" width="4" height="4" rx="1"/><rect x="10" y="14" width="4" height="4" rx="1"/><rect x="17" y="6" width="4" height="4" rx="1"/></svg><span><strong>Profile Lab</strong><small>Профессиональная настройка звука</small></span><svg class="sv-profile-lab-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-   adaptive.after(profile);
+   const row=d.createElement('div');row.className='sv-profile-lab-row';
+   const control=d.createElement('button');control.type='button';control.setAttribute('data-studio-profile-switch','');
+   control.setAttribute('role','switch');control.setAttribute('aria-label','Применять профиль звука в плеере');control.setAttribute('aria-checked','false');
+   control.innerHTML='<i aria-hidden="true"></i>';
+   control.addEventListener('click',()=>{profileNative()?.click();paintProfile()});
+   adaptive.after(row);row.append(profile,control);profileControl=control;profileLink=profile;paintProfile();
   }
   // The passive technical report is available alongside the native
   // sound check in Profile Lab's Sayvi panel; the management entry remains.

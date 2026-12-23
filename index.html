@@ -7395,7 +7395,7 @@ window.addEventListener('load',()=>{
 <script src="assets/seyveo-weather-brief.js?v=2030.5"></script>
 <script src="assets/seyveo-home-music.js?v=20261223-live-mixing-v1"></script>
 <script src="assets/seyveo-2030/music-karaoke.js?v=20261223-karaoke-text-only-v1"></script>
-<script src="assets/seyveo-2030/music-sound-quick.js?v=20261223-profile-lab-v1"></script>
+<script src="assets/seyveo-2030/music-sound-quick.js?v=20261223-profile-toggle-v1"></script>
 <script src="assets/seyveo-music-appearance.js?v=20261218-shared-theme-1"></script>
 <script src="assets/seyveo-power-saver.js?v=20261213-idle120-voice-v1"></script>
 
@@ -11157,7 +11157,7 @@ function loadRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='assets/seyveo-soundlab-runtime.js?v=20261221-studio-modes-v1';
+  script.src='assets/seyveo-soundlab-runtime.js?v=20261223-profile-toggle-v1';
   script.async=true;
   let settled=false,timer=0;
   const finish=error=>{
@@ -11177,7 +11177,7 @@ document.getElementById('svNowMore')?.addEventListener('click',warmRuntime,{pass
 const prefKey='seyveo.soundlab.player.enabled.v1',bridge=()=>window.SEYVEO_MOBILE_AUDIO;
 let enabled=false,chosen=false;
 try{const p=localStorage.getItem(prefKey);chosen=p==='0'||p==='1';const profiles=JSON.parse(localStorage.getItem('seyveo.soundlab.environment.profiles.v1')||'null');enabled=chosen?p==='1':!!Object.keys(profiles?.profiles||{}).length}catch{}
-function paintSwitch(){toggle.setAttribute('aria-checked',String(enabled));const playing=window.SEYVEO_MUSIC?.state?.().playing,radio=window.SEYVEO_MUSIC?.state?.().source==='radio';label.textContent=!enabled?'Стандартный звук':bridge()?.studioActive?.()&&!dialog.open?'Профессиональный звук':activationFailed?'DSP недоступен':radio?'Радио · без DSP':playing?'DSP · ожидание Web Audio':'Профессиональный звук · готов';toggle.title=enabled?'Выключить обработку Sound Lab':'Включить обработку Sound Lab'}
+function paintSwitch(){if(toggle.getAttribute('aria-checked')!==String(enabled))toggle.setAttribute('aria-checked',String(enabled));const playing=window.SEYVEO_MUSIC?.state?.().playing,radio=window.SEYVEO_MUSIC?.state?.().source==='radio';label.textContent=!enabled?'Стандартный звук':bridge()?.studioActive?.()?'Профессиональный звук':activationFailed?'DSP недоступен':radio?'Радио · без DSP':playing?'DSP · ожидание Web Audio':'Профессиональный звук · готов';toggle.title=enabled?'Выключить обработку Sound Lab':'Включить обработку Sound Lab'}
 function saveSwitch(){chosen=true;try{localStorage.setItem(prefKey,enabled?'1':'0')}catch{}}
 function activateSaved(){if(mounting||!enabled)return false;try{const ready=ensureLab()?.activate?.();activationFailed=!ready;return !!ready}catch{activationFailed=true;return false}}
 function activateWhenReady(){
@@ -11187,7 +11187,7 @@ function activateWhenReady(){
  void loadRuntime().then(()=>{if(enabled)activateSaved();syncSwitch()}).catch(()=>{activationFailed=true;paintSwitch()});
 }
 function syncSwitch(){bridge()?.setStudioEnabled?.(enabled);paintSwitch()}
-toggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();enabled=!enabled;saveSwitch();activationFailed=false;if(enabled)activateWhenReady();syncSwitch()});
+toggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();enabled=!enabled;saveSwitch();activationFailed=false;if(!enabled)bridge()?.setStudioPreview?.(false);if(enabled)activateWhenReady();syncSwitch()});
 document.addEventListener('seyveo:audio-route',paintSwitch);
 document.addEventListener('seyveo:music-state',paintSwitch);
 const musicAudio=document.getElementById('sayviMusicAudio');
@@ -11221,7 +11221,7 @@ async function openStudioLab(draft=''){
   }
   if(!dialog.open||generation!==openGeneration)return;
   const view=ensureLab();if(!view)throw Error('Sound Lab unavailable');
-  if(!chosen){enabled=true;saveSwitch()}bridge()?.setStudioPreview?.(true);view.open({advanced:!!draft});syncSwitch();const studioRoot=dialog.querySelector('#svSoundLabFrame')?.shadowRoot;
+  if(!chosen){enabled=true;saveSwitch()}bridge()?.setStudioPreview?.(false);view.open({advanced:!!draft});syncSwitch();const studioRoot=dialog.querySelector('#svSoundLabFrame')?.shadowRoot;
   if(studioRoot)document.dispatchEvent(new CustomEvent('seyveo:studio-ready',{detail:studioRoot}));
   (studioRoot?.querySelector('.sv-quick-studio:not([hidden]) [data-studio-back]')||studioRoot?.querySelector('.sv-lab-close-grabber:not([hidden]),.sv-lab-return-clean:not([hidden])'))?.focus({preventScroll:true});
   if(draft&&!prepareStudioVoiceDraft(draft)){const root=dialog.querySelector('#svSoundLabFrame')?.shadowRoot;const status=root?.getElementById('carVoiceStatus');if(status)status.textContent='Не удалось подготовить команду. Введите её в Сэйви.'}
@@ -13540,7 +13540,7 @@ html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceD
 </style>
 <script defer src="assets/seyveo-today-brief.js?v=20261220-today-brief-v1"></script>
 <script defer src="assets/seyveo-2030/interface.js?v=20261223-live-calendar-icon-v1"></script>
-<script defer src="assets/seyveo-2030/music-vinyl.js?v=20261223-podcasts-primary-v1"></script>
+<script defer src="assets/seyveo-2030/music-vinyl.js?v=20261223-studio-profile-toggle-v1"></script>
 <link rel="stylesheet" href="assets/seyveo-2030/music-catalog-demo.css?v=20261223-catalog-pilot-v1">
 <script defer src="assets/seyveo-2030/music-catalog-demo.js?v=20261223-catalog-port-v2"></script>
 <script defer src="assets/seyveo-2030/music-sleeves.js?v=20261223-sleeve-play-intent-v1"></script>
