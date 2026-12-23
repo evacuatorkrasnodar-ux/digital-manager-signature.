@@ -2059,8 +2059,7 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
 
 
 /* Song action pictograms use the same carefully lit glyphs as the player
-   transport. The download's cutout is a raised white arrow on emerald
-   glass, not a barely-visible dark cutout in a pale circle. */
+   transport. Download is the same outline glyph as the other quick actions. */
 @layer svMusicVinyl {
  @media(forced-colors:none){
   html:root:is(.sv-vinyl,.s30-home[data-s30-scene=song]) body .sv-track-popover,
@@ -2084,10 +2083,30 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
    filter:var(--s30-action-relief)!important;
   }
   html:root:is(.sv-vinyl,.s30-home[data-s30-scene=song]) body .sv-track-popover .sv-track-popover-action>svg:has(>path[stroke*="sv-track-popover-icon-cut"])>circle{
-   fill:#08775a!important;stroke:none!important;
+   display:none!important;
   }
   html:root:is(.sv-vinyl,.s30-home[data-s30-scene=song]) body .sv-track-popover .sv-track-popover-action>svg>path[stroke*="sv-track-popover-icon-cut"]{
-   stroke:#fff!important;stroke-width:2.1!important;fill:none!important;
+   d:path("M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4");stroke:var(--s30-action-ink)!important;stroke-width:1.55!important;fill:none!important;
   }
+ }
+}
+
+
+/* Player preferences are the lower group of the native song actions, not
+   another popup. Retain the native menu's compact scrolling and focus. */
+@layer svMusicVinyl {
+ html:root.s30-home[data-s30-scene=song] body>.sv-track-popover.s30-song-actions .sv-track-popover-action[data-player-option]{
+  display:grid!important;grid-template-columns:17px minmax(0,1fr) auto!important;gap:8px!important;align-items:center!important;
+  min-height:34px!important;padding:5px 10px!important;
+ }
+ html:root.s30-home[data-s30-scene=song] body>.sv-track-popover.s30-song-actions .sv-track-popover-action[data-player-option=sound]{
+  border-top:1px solid rgba(125,155,145,.25)!important;margin-top:3px!important;padding-top:7px!important;
+ }
+ html:root.s30-home[data-s30-scene=song] body>.sv-track-popover.s30-song-actions .sv-track-popover-action[data-player-option]>small{
+  font:400 10px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;opacity:.76;white-space:nowrap;min-width:0;
+ }
+ html:root.s30-home[data-s30-scene=song] body>.sv-track-popover.s30-song-actions .sv-track-popover-action[data-player-option]>small:empty{display:none!important}
+ @media(pointer:coarse){
+  html:root.s30-home[data-s30-scene=song] body>.sv-track-popover.s30-song-actions .sv-track-popover-action[data-player-option]{min-height:40px!important}
  }
 }

@@ -148,21 +148,59 @@
   playerMenu.style.left=(left-s.left)+'px';playerMenu.style.top=(top-s.top)+'px';
   playerMenu.querySelector('button')?.focus({preventScroll:true});
  }
+ // The track menu and player preferences share one compact anchored menu.
+ // Source preference buttons own all behaviour and current state, even
+ // when the settings-only fallback is hidden.
+ let songActionAnchor=null;
+ function unifiedPreferenceSources(){return [adaptiveMenu,oceanSwitch,sleepMenu,awakeMenu]}
+ function decorateUnifiedSongMenu(menu){
+  if(!menu||menu.dataset.s30Unified==='true')return;
+  const sources=unifiedPreferenceSources();
+  const buttons=[...menu.children].filter(node=>node.classList.contains('sv-track-popover-action'));
+  const pairs=sources.map(source=>[source,buttons.find(button=>button.querySelector('span')?.textContent===source.querySelector('span').textContent)]);
+  if(pairs.some(([,button])=>!button))return;
+  menu.classList.add('s30-song-actions');menu.dataset.s30Unified='true';
+  syncPlayerMenu();
+  for(const [source,button] of pairs){
+   button.dataset.playerOption=source.dataset.playerOption;
+   button.querySelector('svg').innerHTML=source.querySelector('svg').innerHTML;
+   const value=document.createElement('small');value.textContent=source.querySelector('small').textContent;button.append(value);
+   button.disabled=source.disabled;
+   const label=source.getAttribute('aria-label')||source.querySelector('span').textContent;
+   button.setAttribute('aria-label',label+(value.textContent&&!label.includes(value.textContent)?': '+value.textContent:''));
+  }
+  // All quick actions now use matching outline strokes.
+  const download=menu.querySelector('svg:has(>path[stroke*="sv-track-popover-icon-cut"])');
+  if(download)download.innerHTML='<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>';
+  // The native menu has already been measured once. Re-clamp after
+  // inserting the status values, including short landscape viewports.
+  const anchor=songActionAnchor;
+  if(anchor?.isConnected){
+   const rect=anchor.getBoundingClientRect(),vp=window.visualViewport;
+   const vw=vp?.width||window.innerWidth,vh=vp?.height||window.innerHeight,vx=vp?.offsetLeft||0,vy=vp?.offsetTop||0;
+   const w=menu.offsetWidth,h=menu.offsetHeight,below=rect.bottom+6,above=rect.top-h-6;
+   menu.style.left=Math.round(Math.max(vx+12,Math.min(rect.right-w,vx+vw-w-12)))+'px';
+   menu.style.top=Math.round(Math.max(vy+12,Math.min(below+h<=vy+vh-12?below:above,vy+vh-h-12)))+'px';
+  }
+ }
  function openSongActions(anchor){
   if(!playerMenu.hidden){closePlayerMenu(true);return true;}
   const engine=window.SEYVEO_MUSIC,id=engine?.state?.()?.trackId;
-  // Reuse the engine's existing menu and append a single settings entry.
-  const label='Настройки плеера';
-  const extra={key:'playlist',label,action:()=>openPlayerPreferences(anchor)};
-  if(id&&engine?.openTrackContextById?.(id,anchor,[extra])){
-   const menu=document.querySelector('body>.sv-track-popover:not(.sv-track-popover-embedded)');
-   menu?.classList.add('s30-song-actions');
-   const item=menu?.lastElementChild;
-   if(item?.textContent===label)item.querySelector('svg').innerHTML=glyph.settings;
+  songActionAnchor=anchor;syncPlayerMenu();
+  const extras=unifiedPreferenceSources().map(source=>({key:'playlist',label:source.querySelector('span').textContent,action:()=>source.click()}));
+  if(id&&engine?.openTrackContextById?.(id,anchor,extras)){
+   decorateUnifiedSongMenu(document.querySelector('body>.sv-track-popover:not(.sv-track-popover-embedded)'));
    return true;
   }
   openPlayerPreferences(anchor);return true;
  }
+ // Native playlist selection can rebuild the original menu on Back.
+ // Decorate that replacement too, without touching unrelated song menus.
+ const unifiedSongObserver=new MutationObserver(records=>{
+  if(!root.matches('.s30-home[data-s30-scene=song]'))return;
+  for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1&&node.matches('.sv-track-popover:not(.sv-track-popover-embedded)'))decorateUnifiedSongMenu(node);
+ });
+ unifiedSongObserver.observe(document.body,{childList:true});
  document.addEventListener('click',event=>{
   const anchor=event.target.closest?.('#orbCluster[data-home-queue] #sayviMusicCollection[data-vqi=inline] .sv-queue-current-more');
   if(!anchor||!root.matches('.s30-home[data-s30-scene=song]'))return;

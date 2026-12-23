@@ -186,7 +186,7 @@ test('Signature title replaces idle status only in music; night Weather supplies
  assert.match(css,/\.s30-player-signature\{display:none!important\}/);
  for(const token of ['#fffefa','#f1ece4','#c3bdb3','rgba(255,249,238,.56)','rgba(10,18,17,.57)','url("#sv-dock-glass-ink") currentColor','url("#sv-ocean-active-jade") #8ef0cd'])assert.ok(frost.includes(token));
  assert.match(frost,/\[data-s30-scene="night"\],\[data-s30-scene="song"\]:is\(\[data-s30-ocean\],\[data-s30-player-theme="dark"\]\)/);
- assert.match(page,/interface\.js\?v=20261223-player-vinyl-v1/);
+ assert.match(page,/interface\.js\?v=20261223-merged-song-menu-v1/);
  assert.match(page,/seyveo-mint-frost\.css\?v=20261222-signature-v1/);
 });
 test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
@@ -293,12 +293,14 @@ test('sound quick sheet uses one switch through existing music-mode buttons, wit
  assert.match(page,/music-sound-quick\.js\?v=20261222-sound-quick-v1/);
 });
 
-test('current track menu keeps native song actions and a single player preferences entry',()=>{
- const calls=[],anchor={},item={textContent:'Настройки плеера',querySelector:()=>({})},menu={lastElementChild:item,classList:{add:k=>calls.push(k)}};
- const env={playerMenu:{hidden:true},closePlayerMenu:()=>calls.push('close'),openPlayerPreferences:a=>calls.push(a),glyph:{settings:'<path/>'},document:{querySelector:()=>menu},window:{SEYVEO_MUSIC:{state:()=>({trackId:'track'}),openTrackContextById:(id,a,extras)=>{assert.equal(id,'track');assert.equal(a,anchor);assert.equal(extras.length,1);assert.equal(extras[0].label,'Настройки плеера');calls.push(extras[0].action);return true}}}};
- vm.runInNewContext(extract(city,'function openSongActions(anchor){'," document.addEventListener('click',event=>{"),env);
- assert.equal(env.openSongActions(anchor),true);assert.equal(calls[1],'s30-song-actions');calls[0]();assert.equal(calls[2],anchor);
- env.window.SEYVEO_MUSIC.openTrackContextById=()=>false;env.openSongActions(anchor);assert.equal(calls[3],anchor);
+test('one current track menu includes all four native player preferences',()=>{
+ const calls=[],anchor={},labels=['Звучание','Оформление','Таймер сна','Не гасить экран'];
+ const sources=labels.map(label=>({querySelector:()=>({textContent:label}),click:()=>calls.push(label)}));
+ const menu={},env={songActionAnchor:null,playerMenu:{hidden:true},closePlayerMenu:()=>calls.push('close'),openPlayerPreferences:a=>calls.push(a),syncPlayerMenu:()=>calls.push('sync'),unifiedPreferenceSources:()=>sources,decorateUnifiedSongMenu:m=>calls.push(m),document:{querySelector:()=>menu},window:{SEYVEO_MUSIC:{state:()=>({trackId:'track'}),openTrackContextById:(id,a,extras)=>{assert.equal(id,'track');assert.equal(a,anchor);assert.equal(JSON.stringify(extras.map(x=>x.label)),JSON.stringify(labels));extras.forEach(x=>x.action());return true}}}};
+ vm.runInNewContext(extract(city,'function openSongActions(anchor){',' // Native playlist selection'),env);
+ assert.equal(env.openSongActions(anchor),true);assert.deepEqual(calls,['sync',...labels,menu]);
+ env.window.SEYVEO_MUSIC.openTrackContextById=()=>false;env.openSongActions(anchor);assert.equal(calls.at(-1),anchor);
+ assert.match(city,/menu.dataset.s30Unified='true'/);assert.match(city,/button.dataset.playerOption=source.dataset.playerOption/);
  assert.match(player,/layer\.append\(options\)/);assert.match(read('assets/seyveo-2030/interface.css'),/\.sv-queue-current-more\) #svHomeMusicWheel>\.sv-mw-song-options\{display:none!important\}/);
 });
 
