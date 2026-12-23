@@ -5,7 +5,6 @@ const $=id=>document.getElementById(id);
 const orbCluster=$('orbCluster'),stage=$('stage'),companion=$('seyveoCompanion');
 const root=document.documentElement;
 if(!orbCluster||!stage||!companion)return;
-const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
 const screens={
   manage:$('managePage'),
   tasks:$('tasksPage'),
@@ -14,13 +13,13 @@ const screens={
   life:$('lifePage'),
   sayvi:$('sayviSurfacePage')
 };
-let current='home',frame=0;
+let current='home';
 const route=()=>{
  const hash=location.hash;
  if(hash==='#manage'||hash==='#manage-theme')return 'manage';
  if(hash==='#tasks')return 'tasks';
  if(hash==='#picture')return 'picture';
- if(hash==='#calendar')return 'calendar';
+ if(hash==='#calendar'||hash==='#agenda')return 'calendar';
  if(hash==='#life')return 'life';
  if(/^#sayvi-(mail|documents|health)$/.test(hash)||hash==='#sayvi-answer'||hash==='#sayvi-music'||hash==='#sayvi-video')return 'sayvi';
  return 'home';
@@ -124,26 +123,13 @@ function before(next){
  }
  current=next;
 }
-function cascade(page){
- const target=page==='sayvi'?( $('sayviAnswerPage')?.hidden===false?$('sayviAnswerPage'): $('sayviMusicPage')?.hidden===false?$('sayviMusicPage'): $('sayviVideoPage')?.hidden===false?$('sayviVideoPage'):screens[page]):screens[page];
- if(!target||reduce.matches)return;
- target.classList.remove('sv-cascade');
- cancelAnimationFrame(frame);
- // Reapply in a different frame; no geometry reads/forced layout.
- frame=requestAnimationFrame(()=>{
-  if(current!==page||target.hidden)return;
-  target.classList.add('sv-cascade');
- });
-}
+// The route is committed in one pass by the real router. The former
+// delayed cascade started animations on already-painted pages, causing
+// intermediate content flashes and stale frames after rapid Back.
 function after(next){
  if(!next)next=route();
  if(current!==next)before(next);
- // Work Shell already has its own short, composited agenda fade.
- // Never stack the legacy 680ms cascade on My Tasks, or fade it from zero.
- if(next==='tasks'){
-  cancelAnimationFrame(frame);
-  screens.tasks?.classList.remove('sv-cascade');
- }else if(next!=='home')cascade(next);
+ for(const target of [...Object.values(screens),$('sayviAnswerPage'),$('sayviMusicPage'),$('sayviVideoPage')])target?.classList.remove('sv-cascade');
  scheduleDirector();
 }
 function initialize(){
@@ -169,17 +155,6 @@ function initialize(){
  window.addEventListener('storage',scheduleDirector);
  document.addEventListener('click',event=>{
   if(event.target.closest('[data-calendar-mode],[data-picture-period], #seyveoCleanManageMenu [data-clean-section]'))scheduleDirector();
- });
- // Existing rows retain their original click handlers and destinations.
- document.querySelectorAll('#seyveoCleanManageMenu .manage-group')
-  .forEach((group,i)=>group.style.setProperty('--sv-group-index',String(i)));
- document.querySelectorAll('#seyveoCleanManageMenu .seyveo-clean-link')
-  .forEach((row,i)=>row.style.setProperty('--sv-row-index',String(i)));
- document.addEventListener('click',event=>{
-  if(!event.target.closest('#seyveoCleanManageMenu [data-clean-section], #seyveoCleanBack'))return;
-  if(route()!=='manage')return;
-  // A click changes the existing detail view; animate the result, not a copy.
-  requestAnimationFrame(()=>cascade('manage'));
  });
  before(route());
  after(route());

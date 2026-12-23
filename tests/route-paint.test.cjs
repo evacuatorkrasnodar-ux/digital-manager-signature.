@@ -1,0 +1,31 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const page=read('index.html');
+const controller=page.match(/<script id="sv-route-paint-controller">([\s\S]*?)<\/script>/)[1];
+test('route paint fence survives rapid navigation and commits only the latest two-frame handoff',()=>{
+ const dataset={},root={dataset,hasAttribute:k=>k==='data-sv-route-pending'&&'svRoutePending'in dataset},location={hash:'#home'};
+ const frames=new Map(),timers=new Map(),handlers={},window={addEventListener:(name,fn)=>handlers[name]=fn};
+ let id=0;
+ vm.runInNewContext(controller,{window,location,document:{documentElement:root},
+  requestAnimationFrame:fn=>{frames.set(++id,fn);return id},cancelAnimationFrame:i=>frames.delete(i),
+  setTimeout:fn=>{timers.set(++id,fn);return id},clearTimeout:i=>timers.delete(i)});
+ const paint=window.SEYVEO_ROUTE_PAINT,frame=()=>{const work=[...frames.values()];frames.clear();work.forEach(fn=>fn())};
+ location.hash='#sayvi-music';handlers.hashchange();assert.equal(dataset.svRouteTarget,'music');assert.ok('svRoutePending'in dataset);
+ paint.commit();frame();assert.ok('svRoutePending'in dataset);
+ const stale=[...frames.values()][0];
+ location.hash='#agenda';handlers.hashchange();assert.equal(dataset.svRouteTarget,'tasks');stale();assert.ok('svRoutePending'in dataset);
+ paint.commit();frame();assert.ok('svRoutePending'in dataset);frame();assert.ok(!('svRoutePending'in dataset));
+ location.hash='#home';paint.begin();paint.commit();frame();frame();assert.equal(dataset.svRouteTarget,'home');assert.ok(!('svRoutePending'in dataset));
+ assert.equal(paint.page('#manage-feedback'),'manage');assert.equal(paint.page('#calendar'),'calendar');
+});
+test('router gates before page visibility and releases after controllers update; retired cascade stays removed',()=>{
+ const sync=page.slice(page.indexOf('function syncAppPage(){'),page.indexOf('function goHome(){'));
+ assert.ok(sync.indexOf('SEYVEO_ROUTE_PAINT?.begin')<sync.indexOf("$('homeHeader').hidden"));
+ assert.ok(sync.indexOf('SEYVEO_ROUTE_PAINT?.commit')>sync.indexOf("window.dispatchEvent(new Event('seyveo:route-changed'))"));
+ assert.ok(page.indexOf('sv-route-paint-guard')<page.indexOf('assets/seyveo-2030/surfaces.css'));
+ const old=read('assets/living-space.js'),oldCss=read('assets/living-space.css');
+ assert.doesNotMatch(old,/classList\.add\('sv-cascade'\)/);assert.doesNotMatch(oldCss,/\.sv-cascade/);
+ assert.match(old,/hash==='#calendar'\|\|hash==='#agenda'/);
+});

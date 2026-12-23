@@ -139,42 +139,6 @@ html.sv-space-active #managePage #seyveoCleanManageMenu .manage-row:focus-visibl
 html.sv-space-active #managePage #seyveoCleanManageMenu .manage-row:active{
  background:color-mix(in srgb,var(--text) 3%,transparent);
 }
-/* One-time Cascade Reveal: hierarchy first, then rows.
-   No infinite loops, expensive filters, or permanent will-change layers. */
-@media(prefers-reduced-motion:no-preference){
-  @keyframes sv-living-rise{
-    from{opacity:0;transform:translate3d(0,8px,0)}
-    to{opacity:1;transform:translate3d(0,0,0)}
-  }
-  @keyframes sv-living-line{
-    from{opacity:0;transform:translate3d(0,5px,0)}
-    to{opacity:1;transform:translate3d(0,0,0)}
-  }
-  #managePage.sv-cascade .manage-heading,
-  #tasksPage.sv-cascade > .tasks-heading,
-  #picturePage.sv-cascade > .picture-head,
-  #calendarPage.sv-cascade > .calendar-header,
-  #lifePage.sv-cascade > .life-heading{
-    animation:sv-living-rise 310ms cubic-bezier(.22,1,.36,1) both;
-  }
-  #managePage.sv-cascade #seyveoCleanManageMenu .manage-group{
-    animation:sv-living-rise 320ms cubic-bezier(.22,1,.36,1) both;
-    animation-delay:calc(35ms + min(var(--sv-group-index, 0), 5) * 22ms);
-  }
-  #managePage.sv-cascade #seyveoCleanManageMenu .seyveo-clean-link{
-    animation:sv-living-line 290ms cubic-bezier(.22,1,.36,1) both;
-    animation-delay:calc(50ms + min(var(--sv-row-index, 0), 7) * 14ms);
-  }
-  #managePage.sv-cascade #seyveoCleanDetail,
-  #managePage.sv-cascade #manageThemeScreen,
-  #tasksPage.sv-cascade > :not(.tasks-heading),
-  #picturePage.sv-cascade > :not(.picture-head),
-  #calendarPage.sv-cascade > :not(.calendar-header),
-  #lifePage.sv-cascade > :not(.life-heading){
-    animation:sv-living-rise 330ms cubic-bezier(.22,1,.36,1) both;
-    animation-delay:35ms;
-  }
-}
 @media(max-height:760px),(max-width:350px){
   #seyveoCompanion{min-height:99px;padding-bottom:6px}
   #seyveoCompanion #orbCluster,
@@ -183,8 +147,7 @@ html.sv-space-active #managePage #seyveoCleanManageMenu .manage-row:active{
 }
 @media(prefers-reduced-motion:reduce){
   #seyveoCompanion,
-  #seyveoCompanion *,
-  .sv-cascade,.sv-cascade *{
+  #seyveoCompanion *{
     animation:none!important;
     transition:none!important;
   }
@@ -605,21 +568,6 @@ html.sv-space-active #sayviMusicPage button.sv-music-intent{
  }
  html.sv-space-active #managePage #seyveoCleanManageMenu .smc-illustration{width:58px;min-width:58px;height:64px}
  html.sv-space-active #managePage #seyveoCleanManageMenu .smc-illustration svg{width:53px;height:53px}
-}
-/* A single bounded reveal per scene.
-   My World, Tasks and Business now animate their common parent once;
-   do not separately animate child rows or the page will double-jump. */
-@media(prefers-reduced-motion:no-preference){
- @keyframes sv-continuity-item{
-  from{opacity:.08;transform:translate3d(0,12px,0)}
-  to{opacity:1;transform:translate3d(0,0,0)}
- }
- #calendarPage.sv-cascade .calendar-space-button{
-  animation:sv-continuity-item .66s cubic-bezier(.22,1,.36,1) both;
- }
- #calendarPage.sv-cascade .calendar-space-button:nth-child(2){animation-delay:60ms}
- #calendarPage.sv-cascade .calendar-space-button:nth-child(3){animation-delay:110ms}
- #calendarPage.sv-cascade .calendar-space-button:nth-child(4){animation-delay:160ms}
 }
 @media(prefers-reduced-motion:reduce){
  #calendarPage .calendar-space-button{animation:none!important;transition:none!important}
@@ -1321,22 +1269,6 @@ html.sv-space-active :is(#tasksPage,#calendarPage,#picturePage,#lifePage,
  :is(button,a[href],summary):focus-visible{
  outline:1px solid var(--text);
  outline-offset:3px;
-}
-/* One entrance for real content. Never animate the PWA's fixed dock or orb. */
-@media(prefers-reduced-motion:no-preference){
- @keyframes sv-quiet-scene-enter{
-  from{opacity:0;transform:translate3d(0,24px,0)}
-  to{opacity:1;transform:translate3d(0,0,0)}
- }
- html.sv-space-active :is(#lifePage,#calendarPage,#tasksPage,#picturePage,#managePage,
- #sayviSurfacePage,#sayviAnswerPage,#sayviMusicPage,#sayviVideoPage).sv-cascade
- :is(.calendar-spaces,.personal-tasks-panel,#calendarView,#pictureWidgetArea,
-  #pictureBusinessCharts,.sv-deep-hero,.sv-video-form,.sv-music-cover){
-  animation:sv-quiet-scene-enter 680ms cubic-bezier(.22,1,.36,1) both;
- }
- html.sv-space-active #calendarPage.sv-cascade #calendarView{animation-delay:90ms}
- html.sv-space-active #picturePage.sv-cascade #pictureBusinessCharts{animation-delay:110ms}
- html.sv-space-active #lifePage.sv-cascade .calendar-spaces{animation-delay:80ms}
 }
 @media(max-width:375px){
  html.sv-space-active #lifePage #calendarSpaces.calendar-spaces-grid{
