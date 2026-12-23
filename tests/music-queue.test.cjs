@@ -12,7 +12,7 @@ function section(src,a,b){
 // the pre-existing queue actions and history, before applying the page view.
 class Node {
  constructor(tag='div'){
-  this.tag=tag;this.children=[];this.handlers={};this.attrs={};this.dataset={};
+  this.tag=tag;this.children=[];this.handlers={};this.attrs={};this.dataset={};this.value='';
   this.className='';this.classList={add:(...args)=>{this.className+=' '+args.join(' ')},remove:cls=>{this.className=this.className.replace(cls,'')},toggle(){}};
   this.style={setProperty:(name,value)=>{this.style[name]=value}};
  }
@@ -211,7 +211,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-queue-compact-v1/);
+ assert.match(index,/music-queue\.js\?v=20261223-queue-picker-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -290,4 +290,34 @@ test('track actions offer only meaningful moves in the upcoming queue',()=>{
  assert.deepEqual(collect(['a','b'],0,'b',true),[]);
  assert.deepEqual(collect(['a','b','c','d'],1,'c'),['last']);
  assert.match(engine,/if\(\(action==='next'&&from===at\+1\)\|\|\(action==='last'&&from===order\.length-1\)\)return true/);
+});
+
+test('adding songs opens the dedicated full-page picker and returns to the same queue',()=>{
+ const f=fixture(),extra={title:'New song',artist:'New artist'};
+ f.env.localTracks=[...f.env.tracks,extra];f.env.trackDescriptions=new Map();f.env.safeName=x=>x.title;
+ f.env.queueCollection=(ids,action)=>{const selected=f.env.localTracks.filter(x=>ids.includes(x.title));f.env.tracks.push(...selected);f.env.collectionRender();f.calls.push([action,...ids]);return true};
+ vm.runInNewContext(section(engine,'renderQueuePicker','collectionRender'),f.env);
+ f.menu('Добавить песни');f.refresh();
+ assert.equal(f.panel.dataset.vq,'picker');
+ const picker=f.find('.sv-queue-picker-panel');assert.ok(picker);
+ const back=picker.querySelector('.sv-queue-picker-action');
+ assert.equal(back.getAttribute('aria-label'),'Назад в очередь');
+ const rows=picker.querySelectorAll('.sv-queue-picker-row');
+ assert.equal(rows.length,3);assert.equal(rows[0].disabled,true);
+ const added=rows.find(row=>row.getAttribute('aria-label').startsWith('New song'));
+ assert.ok(added&&!added.disabled);added.click();
+ assert.equal(added.getAttribute('aria-pressed'),'true');
+ const done=picker.querySelectorAll('.sv-queue-picker-action').at(-1);assert.equal(done.disabled,false);
+ done.click();f.refresh();assert.equal(f.panel.dataset.vq,'page');
+ assert.equal(f.env.tracks.at(-1),extra);assert.equal(f.env.tracks[f.env.index].title,'A');
+ f.menu('Добавить песни');f.refresh();assert.equal(f.panel.dataset.vq,'picker');
+ f.find('.sv-queue-picker-panel').querySelector('.sv-queue-picker-action').click();f.refresh();
+ assert.equal(f.panel.dataset.vq,'page');assert.equal(f.env.tracks.length,4);
+});
+test('picker hides old header and scrolls the results in its own full viewport',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css');
+ assert.match(queue,/if\(picker\)\{\s*current=picker;panel.dataset.vq='picker'/);
+ assert.match(css,/#sayviMusicCollection\[data-vq=picker\]\[data-collection-mode=tracks\]>.sv-collection-head\{display:none!important\}/);
+ assert.match(css,/#sayviMusicCollection\[data-vq=picker\] .sv-queue-picker-results\{[^}]*overflow-y:auto!important/s);
+ assert.match(css,/padding:0 0 calc\(var\(--vin-bottom\) \+ 10px\)!important/);
 });

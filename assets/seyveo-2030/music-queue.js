@@ -207,12 +207,24 @@
  }
  function update(){
   const favorites=!panel.hidden&&panel.dataset.collectionMode==='favorites';
-  const row=favorites?find('.sv-collection-list'):!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-current-row');
+  const picker=!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-picker-panel');
+  const row=picker||(favorites?find('.sv-collection-list'):!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-current-row'));
   if(row&&row===current)return;
   watchList?.disconnect();watchList=null;
   if(!favorites){searching=false;query=''}
   if(dialog.open)dialog.close();
   current=slider=preview=transport=null;
+  // The native picker replaces the queue rows. It is still a full-screen
+  // queue destination, not a reason to fall back to the legacy bottom sheet.
+  if(picker){
+   current=picker;panel.dataset.vq='picker';
+   const cancel=picker.querySelector('.sv-queue-picker-action');
+   if(cancel){
+    cancel.innerHTML=glyph('m15.5 4-8 8 8 8');
+    cancel.title='Назад в очередь';cancel.setAttribute('aria-label','Назад в очередь');
+   }
+   return;
+  }
   const head=row&&find('.sv-collection-head'),back=head&&head.querySelector('.sv-music-panel-close');
   if(favorites&&row&&back){
    current=row;panel.dataset.vq='favorites';
