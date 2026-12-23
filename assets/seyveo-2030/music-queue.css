@@ -396,6 +396,7 @@
  /* Reuse the home screen's glass stroke, reflection and contact shadow. */
  @media(forced-colors:none){
   #sayviMusicCollection[data-vq=page] .sv-collection-head :is(.sv-music-panel-close,.vq-more)>svg,
+  #sayviMusicCollection[data-vq=page] .sv-queue-mix>svg,
   html.sv-vinyl:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-mini-active) body:has(#sayviMusicPage:not([hidden])>#sayviMusicCollection[data-vq=page]:not([hidden])):not(:has(dialog[open]))>#svVinylNav button:not([data-vkey=sayvi])>svg{
    stroke:url("#sv-dock-glass-ink") currentColor!important;
    filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,rgba(255,255,255,.82)))

@@ -204,3 +204,13 @@ test('PC favorites filter only the displayed songs and retain the remote select 
  rows[1].querySelector('.sv-music-library-track').click();
  assert.deepEqual(f.calls,[['select',null,'03']]);
 });
+
+test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe plus',()=>{
+ const f=fixture(),mix=f.find('.sv-queue-mix'),index=read('index.html');
+ assert.match(mix.innerHTML,/m10 13\.5 4-4M8\.5 15/);
+ assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
+ assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
+ assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
+ assert.match(index,/music-queue\.js\?v=20261223-mix-icon-v1/);
+ assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
+});

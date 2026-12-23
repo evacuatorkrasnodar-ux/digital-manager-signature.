@@ -216,6 +216,12 @@
   if(!row||!back||!mix){delete panel.dataset.vq;return}
   current=row;panel.dataset.vq='page';
   mix.setAttribute('aria-label','Adaptive Mix');
+  // The linked loops are the original podcast link glyph, repurposed as
+  // the brand's seamless transition mark. Only presentation changes.
+  const mixGlyph='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 13.5 4-4M8.5 15l-1.6 1.6a3.5 3.5 0 0 1-5-5L6 7.5a3.5 3.5 0 0 1 5 0M15.5 9l1.6-1.6a3.5 3.5 0 0 1 5 5L18 16.5a3.5 3.5 0 0 1-5 0" transform="rotate(-8 12 12)"/></svg>';
+  const mixIcon=mix.querySelector('svg');
+  if(mixIcon)mixIcon.outerHTML=mixGlyph;
+  else mix.innerHTML=mix.innerHTML.replace(/<svg[\s\S]*?<\/svg>/,mixGlyph);
   const mixLabel=mix.querySelector('span');
   if(mixLabel)mixLabel.textContent='Adaptive Mix';
   else mix.innerHTML=mix.innerHTML.replace('<span>Автомикс</span>','<span>Adaptive Mix</span>');
