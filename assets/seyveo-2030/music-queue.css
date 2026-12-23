@@ -1078,3 +1078,43 @@
   outline:2px solid currentColor!important;outline-offset:2px!important;
  }
 }
+
+
+/* Signature's sculpted emerald glyphs and light satin glass, shared by
+   standalone and embedded mode rows. The live player theme, not just the
+   operating-system theme, selects the material. Layout and state stay put. */
+@layer svMusicVinyl {
+ #sayviMusicCollection:is([data-vq=page],[data-vqi=inline]){
+  --vq-mode-face:linear-gradient(155deg,#f6fcf9a0,#d4e8e06e);
+  --vq-mode-on:linear-gradient(155deg,#39b79a,#087a61 34%,#00513d 82%,#06886b);
+  --vq-mode-rim:inset 0 1px 1px #ffffffc9,inset 0 -1px 1px #21755a17,0 1px 2px #123b3012;
+  --vq-mode-on-rim:inset 0 1px 1px #d4fff2b0,inset 0 -1px 1px #004a3470,0 2px 4px #0b493a25;
+  --vq-mode-glyph:url("#sv-dock-glass-ink") #075e49;
+  --vq-mode-glyph-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
+  --vq-mode-pearl:#fffaf2;
+  --vq-mode-pearl-relief:drop-shadow(0 -.55px .25px #ffffffa0) drop-shadow(0 1.2px .65px #003a2e8c);
+ }
+ html[data-theme=dark] #sayviMusicCollection[data-vq=page],
+ #sayviMusicPage[data-music-view=player]:not([data-player-appearance=light])>#sayviMusicCollection[data-vqi=inline],
+ html.s30-home[data-s30-scene=song]:is([data-s30-ocean],[data-s30-player-theme=dark]) #orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline]{
+  --vq-mode-face:linear-gradient(155deg,#c5f8e71c,#9edbc408);
+  --vq-mode-rim:inset 0 1px 1px #cffff42d,inset 0 -1px 1px #001c1a55,0 1px 2px #001c1a22;
+  --vq-mode-glyph:#a4e7d2;
+  --vq-mode-glyph-relief:drop-shadow(0 -.65px .22px #effff44f) drop-shadow(0 1.15px .65px #001c1bc0);
+ }
+ /* Same geometry as the already accepted queue buttons, no new frames. */
+ :is(#sayviMusicCollection[data-vq=page],#orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline],#sayviMusicPage[data-music-view=player]>#sayviMusicCollection[data-vqi=inline])>.sv-queue-playback-modes>.sv-queue-mode:not([hidden]){
+  background:var(--vq-mode-face)!important;box-shadow:var(--vq-mode-rim)!important;
+ }
+ :is(#sayviMusicCollection[data-vq=page],#orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline],#sayviMusicPage[data-music-view=player]>#sayviMusicCollection[data-vqi=inline])>.sv-queue-playback-modes>.sv-queue-mode[aria-pressed=true]:not([hidden]){
+  background:var(--vq-mode-on)!important;box-shadow:var(--vq-mode-on-rim)!important;color:var(--vq-mode-pearl)!important;
+ }
+ @media(forced-colors:none){
+  :is(#sayviMusicCollection[data-vq=page],#orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline],#sayviMusicPage[data-music-view=player]>#sayviMusicCollection[data-vqi=inline])>.sv-queue-playback-modes>.sv-queue-mode>svg{
+   stroke:var(--vq-mode-glyph)!important;filter:var(--vq-mode-glyph-relief)!important;
+  }
+  :is(#sayviMusicCollection[data-vq=page],#orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline],#sayviMusicPage[data-music-view=player]>#sayviMusicCollection[data-vqi=inline])>.sv-queue-playback-modes>.sv-queue-mode[aria-pressed=true]>svg{
+   stroke:var(--vq-mode-pearl)!important;filter:var(--vq-mode-pearl-relief)!important;
+  }
+ }
+}
