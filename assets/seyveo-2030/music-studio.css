@@ -137,7 +137,8 @@
  }
  .sv-quick-studio[data-silk] [data-profile-lab] small{
   color:var(--qs-muted)!important;font-size:clamp(12px,3.35vw,15px)!important;
-  line-height:1.25;font-weight:450!important;white-space:normal!important;
+  display:block!important;min-width:0!important;line-height:1.25!important;font-weight:450!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
  }
  .sv-quick-studio[data-silk] [data-profile-lab]>svg{
   color:var(--qs-control)!important;stroke:currentColor!important;fill:none!important;

@@ -95,7 +95,10 @@
   profileControl.setAttribute('aria-checked',String(enabled));profileControl.disabled=!!native.disabled;
   profileControl.title=enabled?'Выключить профиль в плеере':'Включить профиль в плеере';
   const status=enabled?(state?.source==='radio'?'Радио · без обработки':state?.source==='remote-pc'?'ПК · без местного DSP':active?'Включён · звук настроен':state?.playing?'Включён · ожидание аудио':'Включён · готов'):'Выключен · настройки сохранены';
-  text(profileLink.querySelector('small'),status);
+  const caption=profileLink.querySelector('small');
+  text(caption,enabled?status.replace('звук настроен','настроен').replace('ожидание аудио','ожидание'):'Выключен');
+  if(caption)caption.title=status;
+  profileLink.setAttribute('aria-label','Profile Lab — профессиональная настройка звука. '+status);
  }
  const nativeProfile=profileNative();
  if(nativeProfile)new MutationObserver(paintProfile).observe(nativeProfile,{attributes:true,attributeFilter:['aria-checked','disabled']});

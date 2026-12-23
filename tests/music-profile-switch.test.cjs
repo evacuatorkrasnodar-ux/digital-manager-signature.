@@ -33,3 +33,11 @@ test('profile row mirrors the persisted control and its scrollbar is hidden with
  assert.match(css,/overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important/);
  assert.match(css,/\.sv-quick-studio\[data-silk\]::-webkit-scrollbar\{display:none!important/);
 });
+
+test('Profile Lab status occupies one fixed line and preserves full state for accessibility',()=>{
+ const js=read('assets/seyveo-2030/music-sound-quick.js'),css=read('assets/seyveo-2030/music-studio.css');
+ assert.match(css,/\[data-profile-lab\] small\{[^}]*white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important/);
+ assert.match(js,/if\(caption\)caption.title=status/);
+ assert.match(js,/profileLink.setAttribute\('aria-label','Profile Lab — профессиональная настройка звука\. '\+status\)/);
+ assert.match(js,/:'Выключен'\);/);
+});

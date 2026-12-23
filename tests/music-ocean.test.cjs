@@ -288,7 +288,7 @@ test('sound quick sheet uses one switch through existing music-mode buttons, wit
  assert.match(js,/report\.addEventListener\('close',\(\)=>engine\.restore/);
  assert.match(css,/#svSmartMusicBody>:is\([^}]*#svAdaptiveModes[^}]*\)\{\s*display:none!important/);
  assert.match(css,/--sq-bg:#103735/);
- assert.match(page,/music-sound-quick\.js\?v=20261223-profile-toggle-v1/);
+ assert.match(page,/music-sound-quick\.js\?v=20261223-studio-stable-row-v1/);
 });
 
 test('one current track menu includes all four native player preferences',()=>{
