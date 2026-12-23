@@ -202,7 +202,7 @@
     const browse=button('Открыть медиатеку');
     browse.textContent='Открыть медиатеку';
     browse.onclick=()=>window.SEYVEO_MUSIC_DOCK?.openLibrary();
-    note.innerHTML=glyph('m12 2.4 3.06 6.24 6.9.98-5 4.86 1.18 6.86L12 18.1l-6.14 3.24 1.18-6.86-5-4.86 6.9-.98Z');
+    note.innerHTML=glyph('M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z');
     const text=document.createElement('span');
     text.textContent='Нажми на звёздочку рядом с песней, чтобы сохранить её здесь.';
     note.append(text,browse);

@@ -213,7 +213,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-shared-library-selection-v1/);
+ assert.match(index,/music-queue\.js\?v=20261224-signature-star-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 

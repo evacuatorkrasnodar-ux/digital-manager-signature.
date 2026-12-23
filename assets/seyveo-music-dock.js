@@ -415,7 +415,7 @@ function init(){
    const roadCarIcon='<svg class="sv-pl-sayvi-car-icon" viewBox="0 0 52 34" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 13.5 12 6.7Q13.7 3.8 18 3.5h16q4.3.3 6 3.2l4.5 6.8M7.5 13.5q18.5-2 37 0M7.5 13.5C4.8 14.6 3 16.7 3 20.2v9.1q0 1.2 1.3 1.2h4.8l1.5-2.7h30.8l1.5 2.7h4.8q1.3 0 1.3-1.2v-9.1c0-3.5-1.8-5.6-4.5-6.7M7.3 12.9l-3.1-.7q-2.1-.2-2.1 1.2 0 1.4 2.4 1.5l2.2-.3M44.7 12.9l3.1-.7q2.1-.2 2.1 1.2 0 1.4-2.4 1.5l-2.2-.3M7 17.6l9.4 2.5q.7 1.2-1.2 1.6l-5.7-1.2Q7.8 20 7 17.6ZM45 17.6l-9.4 2.5q-.7 1.2 1.2 1.6l5.7-1.2Q44.2 20 45 17.6ZM20 21h12M15 27.8l2.2-2.6h17.6l2.2 2.6" vector-effect="non-scaling-stroke"/></svg>';
    for(const [caption,request,icon] of [
     ['В машину','В машину, добавь рок и поп',roadCarIcon],
-    ['Любимые песни','Создай плейлист из любимых песен',glyph('m12 2.5 2.9 6.2 6.8.8-5 4.7 1.4 6.7-6.1-3.4-6.1 3.4 1.4-6.7-5-4.7 6.8-.8z')],
+    ['Любимые песни','Создай плейлист из любимых песен',glyph('M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z')],
     ['Для отдыха','Музыка для отдыха',glyph('M20.7 15.1A9 9 0 0 1 8.9 3.3 9 9 0 1 0 20.7 15.1Z')]
    ]){
     const chip=playlistButton('',()=>{stopVoice();field.value=request;syncField()},'sv-pl-sayvi-example');
@@ -1828,7 +1828,7 @@ html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="
    cover.title=station.name;cover.append(label,band);
    const star=document.createElement('button');star.type='button';star.className='vin-radio-star';
    star.setAttribute('aria-label','Избранное · '+station.name);star.setAttribute('aria-pressed',String(isFavorite(station.id)));
-   star.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m12 2.4 3.06 6.24 6.9.98-5 4.86 1.18 6.86L12 18.1l-6.14 3.24 1.18-6.86-5-4.86 6.9-.98Z"/></svg>';
+   star.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z"/></svg>';
    star.addEventListener('pointerdown',e=>e.stopPropagation());
    star.addEventListener('click',()=>{cancelPause();if(toggleFavorite(station.id))buttons.get(station.id)?.nextElementSibling?.focus({preventScroll:true})});
    row.append(cover,star);bindRadioHold(row,station);list.append(row);

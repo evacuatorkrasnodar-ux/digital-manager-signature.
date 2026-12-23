@@ -1,0 +1,41 @@
+/* SOUND SIGNATURE: one actual rounded star glyph, independent of legacy heart,
+   menu, shelf or radio strokes. Only the canonical music favorite path is
+   styled; no layout, hit targets, or favorite state are changed. */
+@layer svFavoriteStar {
+ :root{
+  --sv-star-outline:url("#sv-dock-glass-ink") #075e49;
+  --sv-star-fill:url("#sv-music-favorite-jade") #08775a;
+  --sv-star-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
+ }
+ :root[data-theme=dark],
+ :root.s30-home[data-s30-scene=song]:is([data-s30-ocean],[data-s30-player-theme=dark]),
+ #sayviMusicPage[data-music-view=player][data-player-appearance=dark]{
+  --sv-star-outline:#a3e4c9;
+  --sv-star-fill:url("#sv-music-favorite-pearl") #a3e4c9;
+  --sv-star-relief:drop-shadow(0 -.65px .25px #f4fff4a0) drop-shadow(0 1.3px .75px #001c1bb0);
+ }
+ :root.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]),
+ #sayviMusicPage[data-music-view=player][data-player-appearance=light]{
+  --sv-star-outline:url("#sv-dock-glass-ink") #075e49;
+  --sv-star-fill:url("#sv-music-favorite-jade") #08775a;
+  --sv-star-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
+ }
+ html body :is(#svHomeMusicWheel,#sayviMusicPage,#sayviMusicCollection,#svPodcastViewport,#svPodcastCatalogueContext,.sv-track-popover,.sv-radio-like-flash) svg:has(>path[d^="M11.78 3.08 Q12 2.56"]){filter:var(--sv-star-relief)!important}
+ html body :is(#svHomeMusicWheel,#sayviMusicPage,#sayviMusicCollection,#svPodcastViewport,#svPodcastCatalogueContext,.sv-track-popover,.sv-radio-like-flash) svg>path[d^="M11.78 3.08 Q12 2.56"]{
+  fill:none!important;stroke:var(--sv-star-outline)!important;stroke-width:1.5!important;
+  stroke-linejoin:round!important;stroke-linecap:round!important;
+ }
+ /* Selected controls retain the established emerald/pearl glass state. The
+    Favorites section label and unselected icons always stay open-outline. */
+ html body :is(#svHomeMusicWheel,#sayviMusicPage,#sayviMusicCollection,#svPodcastViewport,#svPodcastCatalogueContext,.sv-track-popover,.sv-radio-like-flash) :is([aria-pressed=true],[aria-checked=true])>svg>path[d^="M11.78 3.08 Q12 2.56"],
+ html body :is(#svHomeMusicWheel,#sayviMusicPage,#sayviMusicCollection,#svPodcastViewport,#svPodcastCatalogueContext,.sv-track-popover,.sv-radio-like-flash) svg[fill="currentColor"]>path[d^="M11.78 3.08 Q12 2.56"]{
+  fill:var(--sv-star-fill)!important;stroke:var(--sv-star-fill)!important;stroke-width:1.5!important;
+ }
+ @media(forced-colors:active){
+  :root,:root[data-theme=dark],#sayviMusicPage[data-music-view=player]{
+   --sv-star-outline:ButtonText;--sv-star-fill:Highlight;--sv-star-relief:none;
+  }
+  html body svg:has(>path[d^="M11.78 3.08 Q12 2.56"]){filter:none!important}
+  html body svg>path[d^="M11.78 3.08 Q12 2.56"]{stroke:ButtonText!important}
+ }
+}
