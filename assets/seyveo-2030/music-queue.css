@@ -1156,7 +1156,7 @@
   --picker-water:linear-gradient(180deg,#fcfffeeF 0%,#f7faf9 28%,#ebf2ef 67%,#f5faf8 100%);
   --picker-water-line:#e0e9e5;
   --picker-water-shadow:inset 0 1px 2px #ffffffef,inset 0 -2px 3px #ffffffc4,0 5px 11px #1c55452b;
-  --picker-wash:#f0ede9;--picker-capsule:linear-gradient(180deg,#f5f1ed,#eeebe7 67%,#f8f5f1);--picker-divider:#c7c4c0;--picker-capsule-shadow:inset 0 1px 1px #ffffffd6,inset 0 -1px 1px #ffffff93,0 6px 12px #503a2626;--picker-muted:#506a65;--picker-ink:#103732;--picker-icon:#075e49;
+  --picker-wash:#fbfbfb;--picker-capsule:linear-gradient(180deg,#fff 0%,#fdfdfd 9%,#fbfbfb 32%,#f9f9f9 56%,#fbfbfb 79%,#fefefe 100%);--picker-divider:#d1d6d3;--picker-capsule-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #dce5df66;--picker-muted:#506a65;--picker-ink:#103732;--picker-icon:#075e49;
   --picker-ring:linear-gradient(155deg,#f9fffc,#d7eae3 58%,#edf6f1);
   --picker-ring-line:#83b0a2;--picker-rule:#0b5b4520;
  }
@@ -1374,5 +1374,22 @@
  }
  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-picker-select-all:focus-visible{
   outline:2px solid currentColor!important;outline-offset:-2px!important;border-radius:6px!important;
+ }
+}
+
+/* Neutral porcelain sampled from mini-porcelain-matte-clean (the same
+   brightness adjustment as the Music mini-player). Remove the clipped
+   rectangular halo without changing the selected emerald motion face. */
+@layer svMusicVinyl {
+ html:not([data-theme=dark]) body :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs{
+  background:var(--picker-capsule)!important;background-image:var(--picker-capsule)!important;
+  border:1px solid #fff!important;box-shadow:var(--picker-capsule-shadow)!important;
+  filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  --sv-volume-card-shadow:var(--picker-capsule-shadow);--sv-white-pearl-dock-shadow:var(--picker-capsule-shadow);
+  --sv-white-pearl-floating-blur:none;
+ }
+ html:not([data-theme=dark]) body :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs::after,
+ html:not([data-theme=dark]) body :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs:not([data-sv-motion-ready])::before{
+  content:none!important;display:none!important;background:none!important;box-shadow:none!important;
  }
 }
