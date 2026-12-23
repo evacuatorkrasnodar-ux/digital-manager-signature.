@@ -264,9 +264,9 @@ test('shuffle is temporary and preserves every saved ID',()=>{
  env.start(list);assert.deepEqual(env.played,['a','b','c','d']);
 });
 
-test('a browsed sleeve has its own title, Play and favorite, never scrubs the playing track',()=>{
+test('a browsed sleeve has its own title, Play and favorite, never scrubs the paused track',()=>{
  const f=fixture(),file={name:'b'};
- f.state.playing=true;
+ f.state.playing=false;
  f.window.SEYVEO_MUSIC_SLEEVES={selection:()=>({file,title:'Preview title',artist:'Preview artist',favorite:false}),playSelection:()=>{f.calls.push('play-selection');return true}};
  f.window.SEYVEO_MUSIC.queueFileAction=(target,action)=>f.calls.push([target.name,action]);
  f.document.fire('seyveo:vinyl-selection');
@@ -279,6 +279,27 @@ test('a browsed sleeve has its own title, Play and favorite, never scrubs the pl
  assert.deepEqual(f.calls,[]);
  f.click('star');f.click('toggle');
  assert.deepEqual(f.calls,[['b','favorite'],'play-selection']);
+});
+
+test('browsing during playback keeps the real track, time and Pause button in the mini-player',()=>{
+ const f=fixture(),file={name:'b'};
+ f.state.playing=true;
+ f.window.SEYVEO_MUSIC_SLEEVES={selection:()=>({file,title:'Preview title',artist:'Preview artist',favorite:false}),playSelection:()=>{f.calls.push('play-selection');return true}};
+ f.window.SEYVEO_MUSIC.queueFileAction=(target,action)=>f.calls.push([target.name,action]);
+ f.window.SEYVEO_MUSIC.studioToggle=()=>{f.calls.push('toggle');f.state.playing=!f.state.playing;f.update()};
+ f.document.fire('seyveo:vinyl-selection');
+ const play=f.vinyl.querySelector('[data-vkey="toggle"]');
+ assert.equal(play.dataset.playing,'true');assert.equal(play.attrs['aria-label'],'Пауза');
+ assert.equal(f.vinyl.querySelector('strong').textContent,f.track.title);
+ assert.equal(f.vinyl.querySelector('small').textContent,f.track.artist);
+ assert.equal(f.seek.disabled,false);assert.equal(f.vinyl.querySelector('.vin-time').textContent,'0:30');
+ f.clock.position=35;f.ids.sayviMusicAudio.fire('timeupdate');
+ assert.equal(f.vinyl.querySelector('.vin-time').textContent,'0:35');
+ assert.deepEqual(f.calls,[]);
+ f.click('star');assert.equal(f.track.favorite,true);
+ f.click('toggle');assert.deepEqual(f.calls,['toggle']);assert.equal(f.state.playing,false);
+ assert.equal(play.dataset.playing,'false');assert.equal(f.vinyl.querySelector('strong').textContent,'Preview title');assert.equal(f.seek.disabled,true);
+ f.click('toggle');assert.deepEqual(f.calls,['toggle','play-selection']);
 });
 
 test('mini waveform uses two distinct jade colors and progress follows the real clock',()=>{
@@ -316,7 +337,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261223-profile-lab-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-live-mini-player-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{

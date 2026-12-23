@@ -7,6 +7,10 @@
  if(!page||!home||!audio||$('svVinyl'))return;
  const music=()=>window.SEYVEO_MUSIC, dock=()=>window.SEYVEO_MUSIC_DOCK;
  const sleeves=()=>window.SEYVEO_MUSIC_SLEEVES,chosen=()=>sleeves()?.selection?.();
+ // While sound is audible the strip is the real playing track, not a
+ // picture in the browsing carousel. On pause the selected sleeve becomes
+ // an explicit Play target again, with no automatic change of track.
+ const previewSelection=(state=music()?.state?.())=>state?.playing?null:chosen();
  const icons={
   back:'M15.5 4 7.5 12l8 8', next:'m9 5 7 7-7 7', add:'M12 3v18M3 12h18',
   library:'M5 5v14M9 5v14M13 5v14M16.5 5.5l4 13', sources:'M8 16 16 8m-9 5-2 2a4 4 0 0 0 6 6l4-4a4 4 0 0 0 0-6m2 0 2-2a4 4 0 0 0-6-6L9 7a4 4 0 0 0 0 6',
@@ -140,7 +144,7 @@
   button.setAttribute('aria-label',playing?'Пауза':title);
  }
  function position(){
-  if(chosen())return timeline(0,0,false);
+  if(previewSelection())return timeline(0,0,false);
   const p=music()?.playbackPosition?.()||{};
   return timeline(p.position,p.duration,homeView.dataset.radio==='true');
  }
@@ -176,7 +180,7 @@
   if(!visible('home')||!music()){
    clearInterval(remoteTimer);remoteTimer=0;preview=null;lastProgress=null;return;
   }
-  const state=music().state(),selected=chosen(),track=selected||music().ambientTrack?.(),radio=!selected&&(state.source==='radio'||!!track?.radio);
+  const state=music().state(),selected=previewSelection(state),track=selected||music().ambientTrack?.(),radio=!selected&&(state.source==='radio'||!!track?.radio);
   const remote=state.source==='remote-pc'||page.dataset.connectTarget==='pc';
   const offline=remote&&!state.connectedServices;
   const id=state.source+':'+(state.trackId||state.stationId||track?.title||'');
@@ -184,7 +188,7 @@
   homeView.dataset.radio=String(radio);
   set(label,track?.title||(state.libraryCount||remote||state.libraryLoading?'Моя музыка':'Добавить музыку'));
   set(artist,offline?'Нет связи с ПК':track?.artist||(state.libraryLoading?'Загрузка…':state.libraryCount?'Выберите композицию':'Выберите аудиофайлы'));
-  setTransport(play,!selected&&!!state.playing,track?'Воспроизвести':state.libraryCount?'Открыть медиатеку':'Добавить музыку');
+  setTransport(play,!!state.playing,track?'Воспроизвести':state.libraryCount?'Открыть медиатеку':'Добавить музыку');
   play.disabled=!!offline||!!(state.libraryLoading&&!track);
   queue.disabled=!!offline||!!(state.libraryLoading&&!state.loaded);
   star.disabled=!track||radio||!!offline;
@@ -245,10 +249,11 @@
    case 'import':return $('sayviMusicImport').click();
    case 'sources':return $('sayviMusicSourcesToggle').click();
    case 'toggle':
-    if(chosen()){sleeves().playSelection();return sync()}
+    if(player.state().playing)return player.studioToggle();
+    if(previewSelection(player.state())){sleeves().playSelection();return sync()}
     if(!player.ambientTrack?.()&&(player.state().libraryCount||page.dataset.connectTarget==='pc'))return views.openLibrary();
     return player.studioToggle();
-   case 'star':{const selected=chosen();if(selected)player.queueFileAction?.(selected.file,'favorite');else player.toggleCurrentFavorite();return sync()}
+   case 'star':{const selected=previewSelection(player.state());if(selected)player.queueFileAction?.(selected.file,'favorite');else player.toggleCurrentFavorite();return sync()}
    case 'library':return views.openLibrary();
    case 'lists':return views.openPlaylists();
    case 'likes':return $('sayviMusicFavoritesToggle').click();
