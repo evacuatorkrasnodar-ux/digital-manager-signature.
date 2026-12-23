@@ -113,7 +113,9 @@
   const total=Number.isFinite(duration)&&duration>0?duration:0;
   const time=preview===null?Math.min(total,Math.max(0,Number(position)||0)):preview*total;
   const progress=total?time/total:0;
-  const {elapsed,remain,input}=slider;
+  const {elapsed,remain,input,mixing}=slider;
+  const nativeMix=document.getElementById('svNowMixing'),source=player()?.state?.()?.source;
+  if(mixing)mixing.hidden=!(nativeMix&&!nativeMix.hidden&&source!=='radio'&&source!=='remote-pc');
   input.disabled=!total;
   if(preview===null)input.value=String(Math.round(progress*1000));
   input.style.setProperty('--vq-filled',(progress*100)+'%');
@@ -124,10 +126,11 @@
  }
  function seekbar(){
   const line=document.createElement('div'),elapsed=document.createElement('span');
-  const remain=document.createElement('span'),input=document.createElement('input');
+  const remain=document.createElement('span'),input=document.createElement('input'),mixing=document.createElement('span');
+  mixing.className='vq-mixing';mixing.hidden=true;mixing.textContent='Mixing';mixing.setAttribute('role','status');
   line.className='vq-seek';input.type='range';input.min='0';input.max='1000';input.step='1';
   input.setAttribute('aria-label','Перемотка текущей песни');
-  slider={elapsed,remain,input};preview=null;
+  slider={elapsed,remain,input,mixing};preview=null;
   input.addEventListener('input',()=>{preview=Number(input.value)/1000;paint()});
   input.addEventListener('change',()=>{
    if(slider?.input!==input||input.disabled)return;
@@ -135,7 +138,7 @@
   });
   const cancel=()=>{preview=null;paint()};
   input.addEventListener('pointercancel',cancel);input.addEventListener('blur',cancel);
-  line.append(elapsed,input,remain);paint();return line;
+  line.append(elapsed,input,remain,mixing);paint();return line;
  }
  // Native thumbnails replace .sv-track-fallback asynchronously. The CSS
  // only supplies a scene while that class is present, never over a real cover.
@@ -333,6 +336,7 @@
  new MutationObserver(update).observe(panel,{childList:true,attributes:true,attributeFilter:['hidden','data-collection-mode']});
  for(const type of ['timeupdate','durationchange','loadedmetadata','seeked','emptied','play','playing','pause','ended'])audio.addEventListener(type,paint);
  document.addEventListener('seyveo:music-state',paint);
+ document.addEventListener('seyveo:mix-state',paint);
  document.addEventListener('seyveo:wave-ready',paintInlineWave);
  document.addEventListener('seyveo:music-player-mode',update);
  document.addEventListener('seyveo:music-view',update);

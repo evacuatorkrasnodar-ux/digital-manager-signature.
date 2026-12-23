@@ -46,9 +46,9 @@ class Node {
  close(){this.open=false}
 }
 function fixture(){
- const document=new Node(),panel=new Node(),audio=new Node(),page=new Node(),callbacks=[],calls=[];
+ const document=new Node(),panel=new Node(),audio=new Node(),page=new Node(),nativeMix=new Node(),callbacks=[],calls=[];nativeMix.hidden=true;
  document.createElement=t=>new Node(t);document.body=new Node();
- document.getElementById=id=>({sayviMusicCollection:panel,sayviMusicAudio:audio,sayviMusicPage:page})[id];
+ document.getElementById=id=>({sayviMusicCollection:panel,sayviMusicAudio:audio,sayviMusicPage:page,svNowMixing:nativeMix})[id];
  const tracks=['A','B','C'].map((title,i)=>({title,artist:'Artist '+i}));
  const clock={duration:200,position:50,playing:false};
  const player={studioQueue:()=>env.tracks,playbackPosition:()=>clock,studioSeek:v=>calls.push(['seek',v]),state:()=>({playing:clock.playing}),studioToggle:()=>{calls.push('toggle');clock.playing=!clock.playing;document.fire('seyveo:music-state')}};
@@ -93,7 +93,7 @@ function fixture(){
   const target=dialog.querySelectorAll('.vq-option').find(b=>b.getAttribute('aria-label')===label);
   assert.ok(target,label);target.click();assert.equal(dialog.open,false);
  }
- return {find,env,draw,panel,audio,clock,calls,menu,dialog,refresh:()=>callbacks.forEach(cb=>cb())};
+ return {find,env,draw,panel,audio,clock,calls,menu,dialog,nativeMix,refresh:()=>callbacks.forEach(cb=>cb())};
 }
 test('local queue retains native art, reorder handles, row selection and back action',()=>{
  const f=fixture();f.refresh();
@@ -213,7 +213,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-queue-mode-row-v1/);
+ assert.match(index,/music-queue\.js\?v=20261223-live-mixing-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -387,4 +387,12 @@ test('upcoming song ellipses are discreet until desktop hover or keyboard focus'
  assert.match(rules,/@media\(hover:hover\) and \(pointer:fine\)\{[\s\S]*:hover>\.sv-queue-track-more\{\s*opacity:1!important/);
  assert.match(rules,/:has\(>:focus-visible\)>\.sv-queue-track-more\{\s*opacity:1!important/);
  assert.doesNotMatch(rules,/sv-queue-current-more/);
+});
+
+test('standalone queue displays Mixing only during the actual deck handoff',()=>{
+ const f=fixture(),status=()=>f.find('.vq-mixing');
+ assert.equal(status().hidden,true);
+ f.nativeMix.hidden=false;f.env.document.fire('seyveo:mix-state');assert.equal(status().hidden,false);
+ f.draw();f.refresh();assert.equal(status().hidden,false);
+ f.nativeMix.hidden=true;f.env.document.fire('seyveo:mix-state');assert.equal(status().hidden,true);
 });

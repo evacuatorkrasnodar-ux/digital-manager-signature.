@@ -1133,3 +1133,16 @@
   }
  }
 }
+
+
+/* The standalone collection mirrors the same real crossfade status
+   just under its native progress line, without shifting the queue. */
+@layer svMusicVinyl {
+ #sayviMusicCollection[data-vq=page]>.vq-seek{position:relative!important}
+ #sayviMusicCollection[data-vq=page]>.vq-seek>.vq-mixing{
+  position:absolute!important;left:50%!important;bottom:0!important;transform:translateX(-50%)!important;
+  color:#216d68!important;font:550 10px/1 var(--font30,system-ui)!important;letter-spacing:.03em!important;white-space:nowrap;pointer-events:none;
+ }
+ html[data-theme=dark] #sayviMusicCollection[data-vq=page]>.vq-seek>.vq-mixing{color:#a5e8d0!important}
+ #sayviMusicCollection[data-vq=page]>.vq-seek>.vq-mixing[hidden]{display:none!important}
+}

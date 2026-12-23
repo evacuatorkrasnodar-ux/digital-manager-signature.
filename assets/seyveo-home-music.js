@@ -235,6 +235,10 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   const times=[['[data-mw-now]',fmt(now)],['[data-mw-end]',total?'−'+fmt(total-now):'—']];
   for(const [selector,label] of times){const item=layer.querySelector(selector);if(item.textContent!==label)item.textContent=label}
  }
+ function syncMixingStatus(layer,state){
+  const mixing=layer.querySelector('[data-mw-mixing]'),nativeMix=$('svNowMixing');
+  if(mixing)mixing.hidden=!(state.trackIndex>=0&&state.source!=='radio'&&state.source!=='remote-pc'&&nativeMix&&!nativeMix.hidden);
+ }
  function radialSync(){
   if(!radial||radialClosing||root.classList.contains('sv-listening-ambient'))return;
   if(!radialPlace()){radialClose(true);return;}
@@ -267,6 +271,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   const seek=radial.querySelector('[data-mw-seek]');seek.disabled=radioMode||!total||(st.source==='remote-pc'&&!st.connectedServices);if(seek.disabled||seek.dataset.dragging!=='true')seek.value=String(total?Math.round(Math.min(1,now/total)*1000):0);
   const shown=total&&seek.dataset.dragging==='true'?total*Number(seek.value)/1000:Math.min(total||now,now);
   syncTimeline(radial,seek,shown,total);
+  syncMixingStatus(radial,st);
   syncWave(radial.querySelector('.sv-mw-scrub'),radioMode?null:window.SEYVEO_MUSIC?.rhythmFile?.(),total);
   const air=radial.querySelector('.sv-mw-air');
   if(air){const label=playing?'В эфире':'Радио';if(air.textContent!==label)air.textContent=label}
@@ -356,7 +361,8 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
    scrub.className='sv-mw-scrub';times.className='sv-mw-times';air.className='sv-mw-air';
    const svg='<svg aria-hidden="true" focusable="false" viewBox="0 0 240 24" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke"/></svg>';
    scrub.innerHTML=svg+svg;
-   scrub.append(seek);times.append(row.querySelector('[data-mw-now]'),row.querySelector('[data-mw-end]'));
+   const mixing=document.createElement('span');mixing.dataset.mwMixing='';mixing.hidden=true;mixing.textContent='Mixing';mixing.setAttribute('role','status');
+   scrub.append(seek);times.append(row.querySelector('[data-mw-now]'),mixing,row.querySelector('[data-mw-end]'));
    row.append(scrub,times);row.after(air);
   }
   const favorite=document.createElement('button');favorite.type='button';favorite.className='sv-mw-favorite';favorite.hidden=true;
@@ -455,7 +461,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
  });
  window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({open:openSharedPlayer,back:backFromSharedPlayer,close:()=>{radialRequested=false;radialClose(true);},active:()=>!!radial&&!radialClosing,quickPlay:toggleHomeMusic,syncWave});
  for(const name of ['playing','play','pause','ended','timeupdate','seeked','durationchange','loadedmetadata','volumechange'])audio.addEventListener(name,radialSync);
- for(const name of ['seyveo:music-state','seyveo:volume-state','seyveo:adaptive-sound','seyveo:audio-route'])document.addEventListener(name,radialSync);
+ for(const name of ['seyveo:music-state','seyveo:volume-state','seyveo:adaptive-sound','seyveo:audio-route','seyveo:mix-state'])document.addEventListener(name,radialSync);
  audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',radialSync);
  for(const name of ['connect','disconnect','connecting'])audio.remote?.addEventListener?.(name,radialSync);
  document.addEventListener('close',e=>{if(e.target?.id==='svSharedAudioOutput')schedule()},true);

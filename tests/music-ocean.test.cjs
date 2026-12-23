@@ -311,7 +311,7 @@ test('Signature ellipsis belongs to the actual wheel and the header does not cre
  assert.doesNotMatch(city,/morePlayer=make\(/);
  assert.match(city,/window\.addEventListener\('seyveo:home-player-options'/);
  assert.match(read('assets/seyveo-2030/interface.css'),/#stage>\.s30-player-more\{display:none!important;visibility:hidden!important/);
- assert.match(page,/seyveo-home-music\.js\?v=20261223-song-menu-v3/);
+ assert.match(page,/seyveo-home-music\.js\?v=20261223-live-mixing-v1/);
 });
 
 test('ordinary player shows the actual gallery sleeve, native album art wins, no standalone sphere',()=>{
@@ -334,4 +334,17 @@ test('only the current ordinary player sleeve reveals its vinyl while playing',(
  assert.match(city,/art\.toggleAttribute\('data-song-playing',!!playing&&music\?\.source!=='radio'\)/);
  assert.match(css,/\.s30-song-record::before\{[^}]*vinyl-reference\.webp[^}]*animation:s30-sleeve-turn 4\.8s linear infinite paused/s);
  assert.match(css,/\[data-song-playing\] \.s30-song-record::before\{animation-play-state:running\}/);
+});
+
+test('Signature Mixing follows real native crossfade state, including opening during a transition',()=>{
+ const label={hidden:true},status={hidden:true},context={$:id=>id==='svNowMixing'?label:null},layer={querySelector:s=>s==='[data-mw-mixing]'?status:null};
+ vm.runInNewContext(extract(player,'function syncMixingStatus(','function radialSync('),context);
+ const update=(source='local',trackIndex=0)=>context.syncMixingStatus(layer,{source,trackIndex});
+ update();assert.equal(status.hidden,true);
+ label.hidden=false;update();assert.equal(status.hidden,false);
+ update('radio');assert.equal(status.hidden,true);
+ update('remote-pc');assert.equal(status.hidden,true);
+ update('local',-1);assert.equal(status.hidden,true);
+ label.hidden=true;update();assert.equal(status.hidden,true);
+ assert.match(player,/'seyveo:audio-route','seyveo:mix-state'\]\)document.addEventListener\(name,radialSync\)/);
 });
