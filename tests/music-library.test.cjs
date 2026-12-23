@@ -28,7 +28,7 @@ const document={createElement:()=>new Element()};
 test('library has one recent shelf and pinned section before the five browsing destinations',()=>{
  const html=read('index.html');
  const start=html.indexOf('class="sv-library-overview-list"');
- const list=html.slice(start,html.indexOf('</div>',start));
+ const list=html.slice(start,html.indexOf('<div class="sv-music-library-actions"',start));
  assert.ok(html.indexOf('id="svLibraryAddedGrid"')>0&&html.indexOf('id="svLibraryAddedGrid"')<start);
  assert.deepEqual([...list.matchAll(/data-(?:library-mode|music-view-action)="([^"]+)"/g)].map(m=>m[1]),
   ['artists','albums','tracks','genres','downloads']);
@@ -141,9 +141,9 @@ test('personal fallback covers are stable, different from the Sayvi direction an
  assert.equal(cover.dataset.vinylCover,undefined);assert.equal(cover.children[0].src,'data:image/jpeg;base64,QQ==');
 });
 
-test('only the library overview is fixed; horizontal pins preserve all entries and the larger back glyph',()=>{
+test('the library overview scrolls vertically; horizontal pins preserve all entries and the larger back glyph',()=>{
  const css=read('assets/seyveo-2030/music-vinyl.css');
- assert.match(css,/\[data-music-view=library\]:has\(#svMusicLibrary\.sv-library-overview-active\):not\(\[hidden\],\.sv-music-bulk,\.sv-pl-editor-open,\.sv-pl-detail-open\)\{[^}]*height:100dvh!important;[^}]*overflow:clip!important/s);
+ assert.match(css,/\[data-music-view=library\]:has\(#svMusicLibrary\.sv-library-overview-active\):not\(\[hidden\],\.sv-music-bulk,\.sv-pl-editor-open,\.sv-pl-detail-open\)\{[^}]*height:100dvh!important;[^}]*overflow-y:auto!important/s);
  assert.match(css,/#svMusicLibrary\.sv-library-overview-active #svLibraryPinnedGrid:not\(\[hidden\]\)\{[^}]*display:flex!important;[^}]*overflow-x:auto!important;overflow-y:hidden!important/s);
  assert.match(css,/\.sv-music-back-mask\{[^}]*width:26px!important;height:26px!important;[^}]*M15\.5 4 7\.5 12l8 8/s);
  assert.match(read('assets/seyveo-2030/music-vinyl.js'),/libraryNotice=visible\('library'\).*sv-library-playlists-active/);
@@ -151,7 +151,7 @@ test('only the library overview is fixed; horizontal pins preserve all entries a
  const elements={svLibraryPins:new Element(),svLibraryPinnedGrid:grid,svLibraryPinHint:new Element(),svLibraryPinnedHeading:new Element()};
  const entries=[{title:'one'},{title:'two'},{title:'three'},{title:'four'}];
  const context={get:id=>elements[id],pinnedLibraryEntries:()=>entries,pinHintDismissed:false,renderLibraryCard:(g,entry)=>g.append(entry)};
- vm.runInNewContext(span('function renderLibraryPins(','function renderLibraryOverview('),context);
+ vm.runInNewContext(span('function renderLibraryPins(','function decorateLibrarySleeve('),context);
  context.renderLibraryPins([],1);
  assert.deepEqual(grid.children,entries);
  assert.equal(grid.scrollLeft,156);
@@ -170,4 +170,47 @@ test('scrolling library categories use a quiet surface and a count instead of a 
  assert.equal(ctx.libraryCountLabel('genres',12),'12 жанров');
  assert.equal(ctx.libraryCountLabel('artists',21),'21 исполнитель');
  assert.equal(ctx.libraryCountLabel('downloads',12),'12 треков');
+});
+
+test('shelves group real artists, albums and genres, keep homonymous albums separate, and downloads contain only saved music',()=>{
+ const ctx={pinNorm:v=>String(v||'').trim().toLowerCase(),albumPinKey:t=>JSON.stringify([String(t.artist||'').toLowerCase(),String(t.album||'').toLowerCase()]),compareLibrary:(a,b)=>a.localeCompare(b),trackCountLabel:n=>n+' tracks'};
+ vm.runInNewContext(span('function libraryShelfKey(','function showLibraryCategory('),ctx);
+ const data=[
+  {artKey:'a',title:'A',artist:'Alpha',album:'One',genre:'Rock',addedAt:4,saved:true},
+  {artKey:'b',title:'B',artist:'alpha',album:'one',genre:'Rock',addedAt:3},
+  {artKey:'c',title:'C',artist:'Beta',album:'One',genre:'Jazz',saved:true},
+  {artKey:'d',title:'D',artist:'Beta',album:'',genre:'Jazz'}
+ ];
+ assert.equal(ctx.libraryShelfEntries('artists',data).length,2);
+ const albums=ctx.libraryShelfEntries('albums',data);assert.equal(albums.length,2);
+ assert.deepEqual(Array.from(albums,x=>x.tracks.length),[2,1]);
+ assert.equal(ctx.libraryShelfEntries('genres',data).length,2);
+ assert.deepEqual(Array.from(ctx.libraryShelfEntries('downloads',data),x=>x.cover.artKey),['a','c']);
+ assert.equal(ctx.libraryShelfEntries('tracks',data).length,4);
+ assert.equal(ctx.libraryShelfKey('albums',data[0]),ctx.libraryShelfKey('albums',data[1]));
+ assert.notEqual(ctx.libraryShelfKey('albums',data[0]),ctx.libraryShelfKey('albums',data[2]));
+});
+test('all seven shelves link to complete lists, group cards open the real filtered records and track cards play the category queue',()=>{
+ const index=read('index.html');
+ const overview=index.slice(index.indexOf('id="svLibraryOverview"'),index.indexOf('<div class="sv-music-library-actions"',index.indexOf('id="svLibraryOverview"')));
+ assert.deepEqual([...overview.matchAll(/data-library-mode="([^"]+)"/g)].map(m=>m[1]),['added','pinned','artists','albums','tracks','genres','downloads']);
+ const {libraryOverviewEntries}=vm.runInNewContext(span('function libraryOverviewEntries(','function libraryShelfKey(')+';({libraryOverviewEntries})');
+ const items=Array.from({length:75},(_,i)=>({title:'T'+i,index:i}));
+ assert.equal(libraryOverviewEntries(items,[]).length,12);
+ assert.equal(libraryOverviewEntries(items,[],Infinity).length,75);
+ assert.match(dock,/libraryShelfKey\(libraryMode,t\)===libraryFocus\.key/);
+ assert.match(dock,/showLibraryCategory\(mode,\{key:item\.key,title:item\.title\}\)/);
+ assert.match(dock,/playCollection\?\.\(canonicalIds\(items\.map\(x=>x\.cover\.artKey\)\),item\.cover\.artKey\)/);
+ assert.match(dock,/libraryOverviewEntries\(library,\[\],Infinity\)/);
+});
+
+test('playback ticks leave shelf positions stable, but real collection changes invalidate the shelf snapshot',()=>{
+ const ctx={music:()=>({state:()=>({libraryLoading:false})}),pinHintDismissed:false,libraryPins:[],personalLists:[]};
+ vm.runInNewContext(span('function libraryOverviewSignature(','function renderLibraryOverview('),ctx);
+ const a={artKey:'a',title:'Song',artist:'Artist',album:'Release',genre:'Rock',addedAt:2,saved:false,index:0};
+ assert.equal(ctx.libraryOverviewSignature([a]),ctx.libraryOverviewSignature([{...a,playedAt:10,currentTime:3}]));
+ assert.notEqual(ctx.libraryOverviewSignature([a]),ctx.libraryOverviewSignature([{...a,saved:true}]));
+ assert.notEqual(ctx.libraryOverviewSignature([a]),ctx.libraryOverviewSignature([{...a,artwork:'new-image'}]));
+ const before=ctx.libraryOverviewSignature([a]);ctx.libraryPins.push({kind:'track',key:'a'});
+ assert.notEqual(before,ctx.libraryOverviewSignature([a]));
 });

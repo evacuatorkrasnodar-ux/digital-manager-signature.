@@ -49,11 +49,11 @@
   background:transparent!important;box-shadow:none!important;border:0!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
- /* The overview is fixed and need not fade; its browsable lists, New
-    releases, playlists and Replay already scroll to the viewport edge.
+ /* The library shelves and vertical lists, New releases, playlists and
+    Replay scroll together with the same transparent dock fade.
     The original bottom clearance remains, including native focus/drag. */
  html.sv-vinyl.sv-music-browse:not(.sv-global-search-open,.seyveo-conversation) #sayviMusicPage.sv-vinyl-ready:is([data-music-view=new],[data-music-view=replay]):not([hidden]):not(:has(>#sayviMusicCollection:not([hidden]),>#sayviMusicSourcesPanel:not([hidden]),dialog[open])),
- html.sv-vinyl.sv-music-browse:not(.sv-global-search-open,.seyveo-conversation) #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:has(#svMusicLibrary:not(.sv-library-overview-active)):not([hidden],.sv-pl-editor-open):not(:has(>#sayviMusicCollection:not([hidden]),>#sayviMusicSourcesPanel:not([hidden]),dialog[open])){
+ html.sv-vinyl.sv-music-browse:not(.sv-global-search-open,.seyveo-conversation) #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not([hidden],.sv-pl-editor-open):not(:has(>#sayviMusicCollection:not([hidden]),>#sayviMusicSourcesPanel:not([hidden]),dialog[open])){
   padding-bottom:calc(var(--vin-bottom) + 24px)!important;
   scroll-padding-bottom:calc(var(--vin-bottom) + 24px)!important;
   -webkit-mask-image:var(--sv-clear-dock-fade)!important;mask-image:var(--sv-clear-dock-fade)!important;
