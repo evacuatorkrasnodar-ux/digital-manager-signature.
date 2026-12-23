@@ -316,7 +316,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261223-podcast-separate-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-glass-bead-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{
@@ -529,4 +529,15 @@ test('track actions share the same pearl menu and raised icons across Music rout
  assert.match(css,/\.sv-track-popover:not\(\.sv-track-popover-embedded\) \.sv-track-popover-action:not\(\.is-danger\)>svg\{[^}]*filter:var\(--track-menu-relief\)!important/s);
  assert.match(css,/\.sv-track-popover-action\.is-danger\{\s*color:var\(--sv-destructive-ink/);
  assert.match(index,/music-vinyl\.css\?v=20261223-track-popover-v1/);
+});
+
+test('green slider beads share the same rendered glass asset; Ocean keeps pearl',()=>{
+ const asset=fs.readFileSync(path.join(__dirname,'..','assets/seyveo-2030/emerald-glass-thumb.webp'));
+ assert.equal(asset.subarray(0,4).toString(),'RIFF');assert.equal(asset.subarray(8,12).toString(),'WEBP');
+ const ui=read('assets/seyveo-2030/interface.css'),queue=read('assets/seyveo-2030/music-queue.css'),studio=read('assets/seyveo-2030/music-studio.css');
+ assert.match(ui,/--mw-volume-thumb:url\("emerald-glass-thumb\.webp"\)/);
+ assert.match(ui,/--mw-volume-thumb:radial-gradient\(circle at 34% 26%,white/);
+ assert.match(queue,/--vqi-knob:url\("emerald-glass-thumb\.webp"\)/);
+ assert.match(queue,/--vq-knob:url\("emerald-glass-thumb\.webp"\)/);
+ assert.match(studio,/--qs-slider-knob:url\("emerald-glass-thumb\.webp"\)/);
 });
