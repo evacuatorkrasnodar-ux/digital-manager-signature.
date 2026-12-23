@@ -41,3 +41,14 @@ test('Profile Lab status occupies one fixed line and preserves full state for ac
  assert.match(js,/profileLink.setAttribute\('aria-label','Profile Lab — профессиональная настройка звука\. '\+status\)/);
  assert.match(js,/:'Выключен'\);/);
 });
+
+test('Quick Studio compacts whitespace before Profile Lab without disabling reachable controls',()=>{
+ const css=read('assets/seyveo-2030/music-studio.css');
+ assert.match(css,/margin-top:clamp\(7px,1\.4dvh,13px\)!important/);
+ assert.match(css,/margin:clamp\(4px,\.9dvh,8px\) 0 0/);
+ assert.match(css,/calc\(25\.5dvh - \(env\(safe-area-inset-top,0px\) \+ env\(safe-area-inset-bottom,0px\)\) \/ 2\)/);
+ assert.match(css,/@media\(max-height:620px\) and \(orientation:portrait\)/);
+ assert.match(css,/\[data-studio-profile-switch\]\{[^}]*min-height:44px!important/);
+ assert.match(css,/overflow-y:auto!important;overflow-x:hidden!important/);
+ assert.match(read('assets/seyveo-2030/music-vinyl.js'),/music-studio\.css\?v=20261224-studio-one-screen-v1/);
+});
