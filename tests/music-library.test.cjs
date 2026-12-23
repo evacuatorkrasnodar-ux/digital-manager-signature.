@@ -31,7 +31,7 @@ test('library has one recent shelf and pinned section before the five browsing d
  const list=html.slice(start,html.indexOf('<div class="sv-music-library-actions"',start));
  assert.ok(html.indexOf('id="svLibraryAddedGrid"')>0&&html.indexOf('id="svLibraryAddedGrid"')<start);
  assert.deepEqual([...list.matchAll(/data-(?:library-mode|music-view-action)="([^"]+)"/g)].map(m=>m[1]),
-  ['artists','albums','tracks','genres','downloads']);
+  ['favorites','artists','albums','tracks','genres','downloads']);
  assert.ok(html.indexOf('id="svLibraryPinnedGrid"')<start&&html.indexOf('id="svLibraryPinnedGrid"')>html.indexOf('id="svLibraryAddedGrid"'));
  const {libraryOverviewEntries}=vm.runInNewContext(span('function libraryOverviewEntries(','function showLibraryCategory(')+';({libraryOverviewEntries})');
  const items=libraryOverviewEntries([
@@ -190,10 +190,10 @@ test('shelves group real artists, albums and genres, keep homonymous albums sepa
  assert.equal(ctx.libraryShelfKey('albums',data[0]),ctx.libraryShelfKey('albums',data[1]));
  assert.notEqual(ctx.libraryShelfKey('albums',data[0]),ctx.libraryShelfKey('albums',data[2]));
 });
-test('all seven shelves link to complete lists, group cards open the real filtered records and track cards play the category queue',()=>{
+test('all eight shelves link to complete lists, group cards open the real filtered records and track cards play the category queue',()=>{
  const index=read('index.html');
  const overview=index.slice(index.indexOf('id="svLibraryOverview"'),index.indexOf('<div class="sv-music-library-actions"',index.indexOf('id="svLibraryOverview"')));
- assert.deepEqual([...overview.matchAll(/data-library-mode="([^"]+)"/g)].map(m=>m[1]),['added','pinned','artists','albums','tracks','genres','downloads']);
+ assert.deepEqual([...overview.matchAll(/data-(?:library-mode|music-view-action)="([^"]+)"/g)].map(m=>m[1]),['added','pinned','favorites','artists','albums','tracks','genres','downloads']);
  const {libraryOverviewEntries}=vm.runInNewContext(span('function libraryOverviewEntries(','function libraryShelfKey(')+';({libraryOverviewEntries})');
  const items=Array.from({length:75},(_,i)=>({title:'T'+i,index:i}));
  assert.equal(libraryOverviewEntries(items,[]).length,12);
@@ -210,7 +210,31 @@ test('playback ticks leave shelf positions stable, but real collection changes i
  const a={artKey:'a',title:'Song',artist:'Artist',album:'Release',genre:'Rock',addedAt:2,saved:false,index:0};
  assert.equal(ctx.libraryOverviewSignature([a]),ctx.libraryOverviewSignature([{...a,playedAt:10,currentTime:3}]));
  assert.notEqual(ctx.libraryOverviewSignature([a]),ctx.libraryOverviewSignature([{...a,saved:true}]));
+ assert.notEqual(ctx.libraryOverviewSignature([a]),ctx.libraryOverviewSignature([{...a,favorite:true}]));
  assert.notEqual(ctx.libraryOverviewSignature([a]),ctx.libraryOverviewSignature([{...a,artwork:'new-image'}]));
  const before=ctx.libraryOverviewSignature([a]);ctx.libraryPins.push({kind:'track',key:'a'});
  assert.notEqual(before,ctx.libraryOverviewSignature([a]));
+});
+
+test('favorites shelf reads the same star flag, retains a native list action and includes no merely pinned tracks',()=>{
+ const ctx={pinNorm:v=>String(v||'').trim().toLowerCase(),albumPinKey:t=>JSON.stringify([t.artist,t.album]),compareLibrary:(a,b)=>a.localeCompare(b),trackCountLabel:n=>n+' tracks'};
+ vm.runInNewContext(span('function libraryShelfKey(','function showLibraryCategory('),ctx);
+ const data=[{artKey:'a',title:'Loved',favorite:true,addedAt:2},{artKey:'b',title:'Pinned',favorite:false,pinned:true,addedAt:3},{artKey:'c',title:'Also loved',favorite:true,addedAt:1}];
+ assert.deepEqual(Array.from(ctx.libraryShelfEntries('favorites',data),item=>item.cover.artKey),['a','c']);
+ assert.equal(ctx.libraryShelfEntries('favorites',[data[1]]).length,0);
+ const index=read('index.html');
+ assert.match(index,/sv-library-favorites-shelf[\s\S]*?data-music-view-action="favorites"/);
+ assert.match(dock,/else if\(key==='favorites'\)get\('sayviMusicFavoritesToggle'\)\?\.click\(\)/);
+ assert.match(dock,/mode==='tracks'\|\|mode==='downloads'\|\|mode==='favorites'\)decorateLibrarySleeve/);
+});
+test('fallback artist illustrations are unique, two regular then one Sayvi, and actual art is never changed',()=>{
+ const galleryCtx={window:{}};
+ vm.runInNewContext(read('assets/seyveo-2030/music-gallery.js'),galleryCtx);
+ const gallery=galleryCtx.window.SEYVEO_MUSIC_GALLERY;
+ const ctx={coverHash:()=>0};
+ vm.runInNewContext(span('function artistShelfPrints(','function libraryOverviewSignature('),ctx);
+ const artists=Array.from({length:13},(_,i)=>({key:'artist'+i,title:'Artist '+i,cover:{artwork:i===3?'original.jpg':null}}));
+ const a=ctx.artistShelfPrints(artists,gallery);assert.equal(a.size,12);assert.equal(new Set(a.values()).size,12);assert.ok(!a.has('artist3'));
+ assert.deepEqual(Array.from(a.values(),(name)=>gallery.isSayvi(name)),[false,false,true,false,false,true,false,false,true,false,false,true]);
+ assert.deepEqual(Array.from(ctx.artistShelfPrints(artists,gallery)),Array.from(a));
 });

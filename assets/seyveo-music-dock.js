@@ -918,8 +918,8 @@ function init(){
   return t.artKey;
  }
  function libraryShelfEntries(mode,library){
-  const pool=mode==='downloads'?library.filter(t=>t.saved===true):library;
-  if(mode==='tracks'||mode==='downloads')return [...pool].sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)||b.index-a.index).map(t=>({kind:'track',title:t.title,artist:t.artist,tracks:[t],cover:t}));
+  const pool=mode==='downloads'?library.filter(t=>t.saved===true):mode==='favorites'?library.filter(t=>t.favorite===true):library;
+  if(mode==='tracks'||mode==='downloads'||mode==='favorites')return [...pool].sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)||b.index-a.index).map(t=>({kind:'track',title:t.title,artist:t.artist,tracks:[t],cover:t}));
   const map=new Map();
   for(const t of pool){
    if(mode==='albums'&&!pinNorm(t.album))continue;
@@ -992,9 +992,26 @@ function init(){
   card.dataset.sleeve=gallery?.at(index)||['lake','coast','moon','aurora','forest','city'][Math.abs(index)%6];
   const art=card.querySelector('.sv-track-fallback');if(art)gallery?.apply(art,card.dataset.sleeve);
  }
+ // Artist tiles are collection illustrations, not track covers. In the
+ // absence of real art keep a stable, varied gallery (two regular, one Sayvi).
+ function artistShelfPrints(entries,gallery){
+  if(!gallery?.prints?.length)return new Map();
+  const used=new Set(),out=new Map(),normal=gallery.prints.filter(name=>!gallery.isSayvi?.(name)),sayvi=gallery.prints.filter(name=>gallery.isSayvi?.(name));
+  let i=0;
+  for(const item of entries){
+   if(item.cover.artwork)continue;
+   const pool=(i++%3===2?sayvi:normal);const candidates=pool.length?pool:gallery.prints;
+   const start=coverHash(item.key||item.title)%candidates.length;
+   let name;
+   for(let j=0;j<candidates.length;j++){const candidate=candidates[(start+j)%candidates.length];if(!used.has(candidate)){name=candidate;break}}
+   if(!name)name=gallery.prints.find(candidate=>!used.has(candidate))||candidates[start];
+   used.add(name);out.set(item.key,name);
+  }
+  return out;
+ }
  function libraryOverviewSignature(library){
   const artKey=src=>src?String(src).length+':'+String(src).slice(-48):'';
-  return JSON.stringify([!!music()?.state?.().libraryLoading,pinHintDismissed,libraryPins,personalLists.map(p=>[p.id,p.name,p.ids,artKey(p.photo)]),library.map(t=>[t.artKey,t.index,t.title,t.artist,t.album,t.genre,t.saved,t.addedAt,artKey(t.artwork)])]);
+  return JSON.stringify([!!music()?.state?.().libraryLoading,pinHintDismissed,libraryPins,personalLists.map(p=>[p.id,p.name,p.ids,artKey(p.photo)]),library.map(t=>[t.artKey,t.index,t.title,t.artist,t.album,t.genre,t.saved,t.favorite,t.addedAt,artKey(t.artwork)])]);
  }
  function renderLibraryOverview(library,generation){
   const panel=get('svLibraryOverview'),grid=get('svLibraryAddedGrid');if(!panel||!grid)return;
@@ -1007,15 +1024,17 @@ function init(){
   if(!entries.length)emptyMusic(grid,'library',!!music()?.state?.().libraryLoading);
   for(const [i,item] of entries.entries())decorateLibrarySleeve(renderLibraryCard(grid,item,library,generation),i,item);
   grid.scrollLeft=offset;
-  for(const mode of ['artists','albums','tracks','genres','downloads']){
+  for(const mode of ['favorites','artists','albums','tracks','genres','downloads']){
    const shelf=get('svLibraryShelf-'+mode);if(!shelf)continue;
-   const x=shelf.scrollLeft;const items=libraryShelfEntries(mode,library);
+   const x=shelf.scrollLeft;const items=libraryShelfEntries(mode,library),preview=items.slice(0,12);
+   const artistPrints=mode==='artists'?artistShelfPrints(preview,window.SEYVEO_MUSIC_GALLERY):null;
    shelf.replaceChildren();
-   if(!items.length){const empty=document.createElement('p');empty.className='sv-library-shelf-empty';empty.textContent=mode==='downloads'?'Нет загруженных песен':mode==='albums'&&library.length?'Альбомы не указаны':'Пока нет музыки';shelf.append(empty)}
-   for(const [i,item] of items.slice(0,12).entries()){
+   if(!items.length){const empty=document.createElement('p');empty.className='sv-library-shelf-empty';empty.textContent=mode==='favorites'?'Отметьте песню звёздочкой, и она появится здесь.':mode==='downloads'?'Нет загруженных песен':mode==='albums'&&library.length?'Альбомы не указаны':'Пока нет музыки';shelf.append(empty)}
+   for(const [i,item] of preview.entries()){
     const open=['artists','albums','genres'].includes(mode)?()=>showLibraryCategory(mode,{key:item.key,title:item.title}):()=>{if(music()?.playCollection?.(canonicalIds(items.map(x=>x.cover.artKey)),item.cover.artKey))show('player')};
     const card=renderLibraryCard(shelf,item,library,generation,open);
-    if(mode==='tracks'||mode==='downloads')decorateLibrarySleeve(card,i,item);
+    if(mode==='tracks'||mode==='downloads'||mode==='favorites')decorateLibrarySleeve(card,i,item);
+    if(artistPrints?.has(item.key)){const art=card.querySelector('.sv-track-fallback');if(art)window.SEYVEO_MUSIC_GALLERY?.apply(art,artistPrints.get(item.key));}
    }
    shelf.scrollLeft=x;
   }
