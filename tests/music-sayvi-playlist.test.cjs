@@ -16,7 +16,7 @@ test('Sayvi playlist has one live command field, three illustrated presets and o
  assert.match(source,/submit\.disabled=!field\.value\.trim\(\)/);
  assert.match(source,/smartPlaylistPreview\(field\.value,library\)/);
  assert.match(index,/prefers-reduced-motion:reduce[^\n]*sv-pl-sayvi-record/);
- assert.match(index,/seyveo-music-dock\.js\?v=20261223-sayvi-playlist-preview-v1/);
+ assert.match(index,/seyveo-music-dock\.js\?v=20261223-sayvi-playlist-car-v1/);
 });
 test('all three presets select only real library records and unrecognized commands never fabricate music',()=>{
  const js=read('assets/seyveo-music-dock.js');
@@ -72,4 +72,16 @@ test('capsule typography and microphone match reference proportions without grow
  assert.match(css,/textarea\.sv-pl-sayvi-input\{[^}]*font:400 clamp\(16px,5.05vw,21px\)/);
  assert.match(css,/button\.sv-pl-sayvi-mic svg\{width:28px;height:28px/);
  assert.match(css,/@media\(max-width:350px\)[^\n]*font-size:15px!important/);
+});
+
+test('road preset shares the visible professional Profile Lab car and preview count is visually hidden',()=>{
+ const js=read('assets/seyveo-music-dock.js'),runtime=read('assets/seyveo-soundlab-runtime.js'),index=read('index.html');
+ const icon=js.match(/const roadCarIcon='(<svg[^']+<\/svg>)'/)[1];
+ assert.match(icon,/viewBox="0 0 52 34"/);
+ const path=icon.match(/<path[^>]+>/)[0];
+ assert.ok(runtime.includes(path.replaceAll('"','\\"')));
+ const css=index.match(/<style id="svPlaylistSayviV7">([\s\S]*?)<\/style>/)[1];
+ assert.doesNotMatch(css,/\.sv-pl-sayvi-records::before/);
+ assert.match(css,/\.sv-pl-sayvi-preview-label\{position:absolute;width:1px;height:1px/);
+ assert.match(css,/\[data-count="0"\]\) \.sv-pl-sayvi-preview-label\{position:static/);
 });

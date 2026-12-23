@@ -390,14 +390,16 @@ function init(){
    const mic=playlistButton('',toggleVoice,'sv-pl-sayvi-mic');mic.setAttribute('aria-label','Диктовать команду');mic.setAttribute('aria-pressed','false');mic.innerHTML=glyph('M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6');
    inputWrap.append(field,mic);
    const examples=document.createElement('div');examples.className='sv-pl-sayvi-examples';examples.setAttribute('aria-label','Примеры команд');
+   // The road icon uses the exact visible Profile Lab car geometry (52 × 34).
+   const roadCarIcon='<svg class="sv-pl-sayvi-car-icon" viewBox="0 0 52 34" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 13.5 12 6.7Q13.7 3.8 18 3.5h16q4.3.3 6 3.2l4.5 6.8M7.5 13.5q18.5-2 37 0M7.5 13.5C4.8 14.6 3 16.7 3 20.2v9.1q0 1.2 1.3 1.2h4.8l1.5-2.7h30.8l1.5 2.7h4.8q1.3 0 1.3-1.2v-9.1c0-3.5-1.8-5.6-4.5-6.7M7.3 12.9l-3.1-.7q-2.1-.2-2.1 1.2 0 1.4 2.4 1.5l2.2-.3M44.7 12.9l3.1-.7q2.1-.2 2.1 1.2 0 1.4-2.4 1.5l-2.2-.3M7 17.6l9.4 2.5q.7 1.2-1.2 1.6l-5.7-1.2Q7.8 20 7 17.6ZM45 17.6l-9.4 2.5q-.7 1.2 1.2 1.6l5.7-1.2Q44.2 20 45 17.6ZM20 21h12M15 27.8l2.2-2.6h17.6l2.2 2.6" vector-effect="non-scaling-stroke"/></svg>';
    for(const [caption,request,icon] of [
-    ['В дорогу','В дорогу, добавь рок и поп','M3 11l2-5h14l2 5M3 11h18v7H3zM6 18v2M18 18v2M6.5 14.5h2M15.5 14.5h2'],
-    ['Любимые песни','Создай плейлист из любимых песен','m12 2.5 2.9 6.2 6.8.8-5 4.7 1.4 6.7-6.1-3.4-6.1 3.4 1.4-6.7-5-4.7 6.8-.8z'],
-    ['Для отдыха','Для отдыха, добавь джаз и классику','M20.7 15.1A9 9 0 0 1 8.9 3.3 9 9 0 1 0 20.7 15.1Z']
+    ['В дорогу','В дорогу, добавь рок и поп',roadCarIcon],
+    ['Любимые песни','Создай плейлист из любимых песен',glyph('m12 2.5 2.9 6.2 6.8.8-5 4.7 1.4 6.7-6.1-3.4-6.1 3.4 1.4-6.7-5-4.7 6.8-.8z')],
+    ['Для отдыха','Для отдыха, добавь джаз и классику',glyph('M20.7 15.1A9 9 0 0 1 8.9 3.3 9 9 0 1 0 20.7 15.1Z')]
    ]){
     const chip=playlistButton('',()=>{stopVoice();field.value=request;syncField()},'sv-pl-sayvi-example');
     const text=document.createElement('span');text.textContent=caption;
-    chip.innerHTML=glyph(icon);chip.append(text);examples.append(chip);
+    chip.innerHTML=icon;chip.append(text);examples.append(chip);
    }
    const hint=document.createElement('p');hint.className='sv-pl-sayvi-hint';hint.textContent='Подбор из медиатеки. Можно изменить перед сохранением.';
    let recognition=null,voiceObserver=null;
