@@ -2056,3 +2056,38 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   }
  }
 }
+
+
+/* Song action pictograms use the same carefully lit glyphs as the player
+   transport. The download's cutout is a raised white arrow on emerald
+   glass, not a barely-visible dark cutout in a pale circle. */
+@layer svMusicVinyl {
+ @media(forced-colors:none){
+  html:root:is(.sv-vinyl,.s30-home[data-s30-scene=song]) body .sv-track-popover,
+  html:root.s30-home[data-s30-scene=song] #stage .s30-player-menu{
+   --s30-action-ink:url("#sv-dock-glass-ink") #075e49;
+   --s30-action-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
+  }
+  html:root[data-theme=dark].sv-vinyl body .sv-track-popover,
+  html:root.s30-home[data-s30-scene=song]:is([data-s30-ocean],[data-s30-player-theme=dark]) body .sv-track-popover,
+  html:root.s30-home[data-s30-scene=song]:is([data-s30-ocean],[data-s30-player-theme=dark]) #stage .s30-player-menu{
+   --s30-action-ink:#a9e8d5;
+   --s30-action-relief:drop-shadow(0 -.65px .22px #f1fff46b) drop-shadow(0 1.15px .65px #001c1bc0);
+  }
+  html:root.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) body .sv-track-popover{
+   --s30-action-ink:url("#sv-dock-glass-ink") #075e49;
+   --s30-action-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
+  }
+  html:root:is(.sv-vinyl,.s30-home[data-s30-scene=song]) body .sv-track-popover .sv-track-popover-action:not(.is-danger)>svg,
+  html:root.s30-home[data-s30-scene=song] #stage .s30-player-menu .s30-player-option>svg{
+   stroke:var(--s30-action-ink)!important;
+   filter:var(--s30-action-relief)!important;
+  }
+  html:root:is(.sv-vinyl,.s30-home[data-s30-scene=song]) body .sv-track-popover .sv-track-popover-action>svg:has(>path[stroke*="sv-track-popover-icon-cut"])>circle{
+   fill:#08775a!important;stroke:none!important;
+  }
+  html:root:is(.sv-vinyl,.s30-home[data-s30-scene=song]) body .sv-track-popover .sv-track-popover-action>svg>path[stroke*="sv-track-popover-icon-cut"]{
+   stroke:#fff!important;stroke-width:2.1!important;fill:none!important;
+  }
+ }
+}
