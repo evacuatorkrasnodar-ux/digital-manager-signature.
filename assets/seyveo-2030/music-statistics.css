@@ -1,0 +1,75 @@
+/* Statistics: a quiet data-first surface. Keep native period, playback,
+   genre/source colors, coverage notes and listening totals unchanged. */
+@layer svMusicStatistics {
+ :root{
+  --sv-stats-page:var(--sv-mint,#eaf5f2);--sv-stats-ink:#123b34;--sv-stats-soft:#506b64;--sv-stats-accent:#075e49;
+  --sv-stats-panel:rgba(247,252,249,.63);--sv-stats-edge:rgba(100,155,140,.17);--sv-stats-center:#edf6f1;
+  --sv-stats-shadow:0 3px 12px #164c380c,inset 0 1px 0 #ffffff9e;
+  --sv-stats-rail:rgba(79,142,123,.10);--sv-stats-bar:linear-gradient(180deg,#328d72,#79bda8);--sv-stats-peak:linear-gradient(180deg,#075e49,#2da985);
+  --sv-stats-total:radial-gradient(ellipse at 87% 1%,#3b9c7970,transparent 58%),linear-gradient(145deg,#205c4e,#164b40 60%,#123c36);
+ }
+ :root[data-theme=dark]{
+  --sv-stats-page:var(--sv-midnight,#062529);--sv-stats-ink:#e7f6f1;--sv-stats-soft:#b0c9c4;--sv-stats-accent:#a3e4c9;
+  --sv-stats-panel:rgba(23,58,54,.68);--sv-stats-edge:rgba(137,194,179,.20);--sv-stats-center:#173b36;
+  --sv-stats-shadow:0 3px 12px #00191955,inset 0 1px 0 #d9ffef22;
+  --sv-stats-rail:rgba(178,224,210,.13);--sv-stats-bar:linear-gradient(180deg,#6dc3aa,#34846d);--sv-stats-peak:linear-gradient(180deg,#c1f3df,#50bb97);
+  --sv-stats-total:radial-gradient(ellipse at 87% 1%,#328a705e,transparent 65%),linear-gradient(145deg,#204b43,#143e37 60%,#10322f);
+ }
+ html body #sayviMusicPage[data-music-view=replay].sv-vinyl-ready{background:var(--sv-stats-page)!important}
+ html body #sayviMusicPage[data-music-view=replay]>.sv-music-head{
+  background:var(--sv-frost-header)!important;-webkit-backdrop-filter:var(--sv-frost-filter)!important;backdrop-filter:var(--sv-frost-filter)!important;
+ }
+ html body #sayviMusicPage[data-music-view=replay]>.sv-music-head>.sv-music-inner-title{color:var(--sv-stats-ink)!important;text-shadow:none!important;filter:none!important}
+ html body #svMusicReplay{color:var(--sv-stats-ink)!important}
+ html body #svMusicReplay .sv-replay-period{color:var(--sv-stats-soft)!important;align-items:center;margin:8px 0 6px!important}
+ html body #svMusicReplay #svReplayPeriodTrigger{color:var(--sv-stats-accent)!important;background:transparent!important;box-shadow:none!important;min-height:44px!important}
+ html body #svMusicReplay #svReplayPeriodTrigger svg{color:var(--sv-stats-accent)!important}
+ html body #svMusicReplay #svReplayPeriodTrigger:focus-visible,html body #svMusicReplay #svReplayPeriodMenu button:focus-visible{outline:2px solid var(--sv-stats-accent)!important;outline-offset:-2px}
+ html body #svMusicReplay #svReplayPeriodMenu:not([hidden]){
+  background:var(--sv-frost-menu)!important;border:1px solid var(--sv-frost-line)!important;border-radius:24px!important;
+  -webkit-backdrop-filter:var(--sv-frost-filter)!important;backdrop-filter:var(--sv-frost-filter)!important;
+  color:var(--sv-stats-ink)!important;box-shadow:0 10px 24px #123c3625!important;
+ }
+ html body #svMusicReplay #svReplayPeriodMenu :is(.sv-period-check,.sv-replay-wheel-done){color:var(--sv-stats-accent)!important}
+ html body #svMusicReplay .sv-replay-total{
+  background:var(--sv-stats-total)!important;color:#f5fff9!important;border:1px solid #60bda53b!important;
+  border-radius:22px!important;box-shadow:0 4px 12px #0f443425,inset 0 1px 0 #c6f7df38!important;
+  margin:8px 0 16px!important;padding:20px 17px 18px!important;
+ }
+ html body #svMusicReplay .sv-replay-total::before{opacity:.42!important}
+ html body #svMusicReplay .sv-replay-total>strong{font-variant-numeric:tabular-nums;color:#f5fff9!important}
+ html body #svMusicReplay .sv-replay-total>span{color:#d4ede4!important}
+ html body #svMusicReplay .sv-portrait-insight{border-top-color:#c5f5df33!important;margin-top:12px!important;padding-top:12px!important}
+ html body #svMusicReplay .sv-portrait-insight-copy small{color:#b9e8d5!important}
+ html body #svMusicReplay .sv-portrait-insight-copy p{color:#f0faf4!important;font-weight:450!important}
+ html body #svMusicReplay .sv-replay-chart-music{--sv-replay-accent:#a3e4c9}
+ html body #svMusicReplay .sv-replay-chart-radio{--sv-replay-accent:#f0d7a1}
+ html body #svMusicReplay .sv-portrait-grid{gap:12px!important}
+ html body #svMusicReplay .sv-portrait-panel{
+  background:var(--sv-stats-panel)!important;border:1px solid var(--sv-stats-edge)!important;
+  border-radius:20px!important;box-shadow:var(--sv-stats-shadow)!important;
+ }
+ html body #svMusicReplay :is(.sv-portrait-title,.sv-music-section-title,.sv-portrait-chart-detail,.sv-portrait-source-head){color:var(--sv-stats-ink)!important;text-shadow:none!important}
+ html body #svMusicReplay .sv-portrait-title{font-size:clamp(16px,4.4vw,20px)!important;font-weight:630!important}
+ html body #svMusicReplay :is(.sv-portrait-note,.sv-portrait-sub,.sv-portrait-empty,.sv-portrait-rhythm-note,.sv-portrait-source-time,.sv-replay-time,.sv-music-browse-caption){color:var(--sv-stats-soft)!important}
+ /* Show the whole selected period instead of clipping the later days at the
+    right edge. Each bar still owns its original click and accessible label. */
+ html body #svMusicReplay .sv-portrait-bars{
+  grid-auto-columns:minmax(0,1fr)!important;gap:2px!important;overflow-x:visible!important;
+  padding-bottom:4px!important;min-width:0!important;
+ }
+ html body #svMusicReplay .sv-portrait-bar-col{min-width:0!important;min-height:0!important;color:var(--sv-stats-soft)!important}
+ html body #svMusicReplay .sv-portrait-bar-col:focus-visible{outline:1.5px solid var(--sv-stats-accent)!important;outline-offset:-1px!important}
+ html body #svMusicReplay .sv-portrait-bar-rail{background:var(--sv-stats-rail)!important;border-radius:4px!important;max-width:26px!important}
+ html body #svMusicReplay .sv-portrait-bar{background:var(--sv-stats-bar)!important;border-radius:4px!important}
+ html body #svMusicReplay .sv-portrait-bar.is-peak{background:var(--sv-stats-peak)!important}
+ html body #svMusicReplay .sv-portrait-bars:has(>.sv-portrait-bar-col:nth-child(13))>.sv-portrait-bar-col:is(:nth-last-child(2),:nth-last-child(3))>small{visibility:hidden}
+ html body #svMusicReplay .sv-portrait-donut-center{background:var(--sv-stats-center)!important;color:var(--sv-stats-ink)!important}
+ html body #svMusicReplay .sv-portrait-rhythm-track{background:var(--sv-stats-rail)!important}
+ html body #svMusicReplay .sv-replay-rank{color:var(--sv-stats-accent)!important}
+ @media(prefers-reduced-transparency:reduce){html body #svMusicReplay .sv-portrait-panel{background:var(--sv-stats-center)!important}}
+ @media(forced-colors:active){
+  :root,:root[data-theme=dark]{--sv-stats-page:Canvas;--sv-stats-ink:CanvasText;--sv-stats-soft:CanvasText;--sv-stats-accent:LinkText;--sv-stats-panel:Canvas;--sv-stats-edge:CanvasText;--sv-stats-center:Canvas;--sv-stats-shadow:none;--sv-stats-rail:GrayText;--sv-stats-bar:ButtonText;--sv-stats-peak:Highlight;--sv-stats-total:Canvas}
+  html body #svMusicReplay .sv-replay-total,html body #svMusicReplay .sv-replay-total :is(strong,span,small,p){color:CanvasText!important}
+ }
+}
