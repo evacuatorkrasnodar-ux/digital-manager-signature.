@@ -403,24 +403,65 @@
     drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,rgba(7,56,43,.24)))!important;
   }
  }
+ /* Same opaque pearl sheet and soft entrance as Music Sections. */
+ #svQueueOptions{--vq-sheet:#edf4f2;--vq-menu-ink:#0b2523;--vq-menu-glyph:#075e49;
+  --vq-menu-line:rgba(48,98,87,.16);
+  --vq-menu-relief:drop-shadow(0 -1px .28px #ffffffed) drop-shadow(0 1px .25px #003d2e90) drop-shadow(0 2px 1.35px #0b493a45);
+  --vq-menu-title:0 -1px .25px #ffffffec,0 1px .35px #173a3566,0 2px 1.8px #173a3526
+ }
+ html[data-theme=dark] #svQueueOptions{--vq-sheet:#103235;--vq-menu-ink:#effaf8;--vq-menu-glyph:#85e0c3;
+  --vq-menu-line:rgba(172,216,221,.19);
+  --vq-menu-relief:drop-shadow(0 -.8px .28px #d5fff6a0) drop-shadow(0 1px .25px #001c1bd0) drop-shadow(0 2px 1.35px #001c1b86);
+  --vq-menu-title:0 -1px .25px #ccfff24a,0 1px .35px #001c1bc0,0 2px 1.8px #001c1b80
+ }
  #svQueueOptions:not([open]){display:none!important}
  #svQueueOptions[open]{
-  display:block!important;width:min(94%,440px);max-height:86dvh;overflow:auto;box-sizing:border-box;
-  position:fixed;inset:auto 0 12px;margin:auto;padding:8px 18px max(16px,env(safe-area-inset-bottom));
-  border:0;border-radius:26px;background:var(--vin-panel);color:var(--vin-fg);box-shadow:0 12px 64px #00292035;
+  display:block!important;width:min(94%,440px)!important;max-height:86dvh!important;overflow:auto!important;box-sizing:border-box!important;
+  position:fixed!important;inset:auto 0 12px!important;margin:auto!important;padding:0 18px max(16px,env(safe-area-inset-bottom))!important;
+  border:1px solid var(--vq-menu-line)!important;border-radius:28px!important;background:var(--vq-sheet)!important;color:var(--vq-menu-ink)!important;
+  box-shadow:0 12px 64px #00292035!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  transform-origin:50% 100%;animation:sv-sections-enter .32s cubic-bezier(.2,.8,.2,1) both!important;
  }
- #svQueueOptions::backdrop{background:#031d2166;backdrop-filter:blur(5px)}
- #svQueueOptions .vq-menu-head{display:flex;align-items:center;justify-content:space-between;min-height:50px;font:650 21px/1 var(--font30,system-ui)}
+ #svQueueOptions::backdrop{background:#031d2166;backdrop-filter:blur(5px);animation:sv-sections-shade .28s ease-out both!important}
+ #svQueueOptions .vq-menu-head{
+  display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;
+  position:sticky!important;top:0;z-index:5;min-height:64px!important;padding:14px 0 4px!important;
+  background:var(--vq-sheet)!important
+ }
+ #svQueueOptions .vq-menu-head strong{
+  grid-column:2;grid-row:1;text-align:center!important;color:var(--vq-menu-ink)!important;
+  font:650 clamp(20px,5.5vw,25px)/1.2 var(--font30,system-ui)!important;letter-spacing:-.03em;
+  text-shadow:var(--vq-menu-title)!important
+ }
+ #svQueueOptions .vq-menu-head button{grid-column:3;grid-row:1;justify-self:end}
  #svQueueOptions .vq-option{
-  appearance:none!important;display:flex!important;align-items:center!important;
-  width:100%!important;margin:0!important;padding:0!important;
-  min-height:50px!important;gap:12px!important;background:transparent!important;color:var(--vin-fg)!important;
-  border:0!important;border-top:1px solid var(--vin-hair)!important;border-radius:0!important;
-  box-shadow:none!important;text-align:left!important;font:500 16px/1.2 var(--font30,system-ui)!important;
+  appearance:none!important;display:flex!important;align-items:center!important;position:relative!important;
+  width:100%!important;margin:0!important;padding:0 0 0 3px!important;
+  min-height:50px!important;gap:14px!important;background:transparent!important;color:var(--vq-menu-ink)!important;
+  border:0!important;border-radius:0!important;
+  box-shadow:none!important;text-align:left!important;font:500 clamp(16px,4.2vw,18px)/1.2 var(--font30,system-ui)!important;
  }
- #svQueueOptions .vq-option svg{color:var(--vin-jade)!important;flex:none}
- #svQueueOptions .vq-option[aria-pressed=true]::after{content:"✓"!important;display:block!important;position:static!important;margin-left:auto;color:var(--vin-jade)}
+ #svQueueOptions .vq-option:not(:last-child)::before{
+  content:""!important;display:block!important;position:absolute!important;inset:auto 0 0 43px!important;
+  width:auto!important;height:1px!important;background:var(--vq-menu-line)!important;pointer-events:none
+ }
+ #svQueueOptions .vq-option span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+ #svQueueOptions .vq-option svg,#svQueueOptions .vq-menu-head svg{color:var(--vq-menu-glyph)!important;flex:none}
+ @media(forced-colors:none){
+  #svQueueOptions :is(.vq-option,.vq-menu-head button)>svg{
+   stroke:url("#sv-dock-glass-ink") currentColor!important;filter:var(--vq-menu-relief)!important
+  }
+  #svQueueOptions .vq-option[aria-pressed=true]::after{text-shadow:var(--vq-menu-title)}
+ }
+ #svQueueOptions .vq-option[aria-pressed=true]::after{content:"✓"!important;display:block!important;position:static!important;margin-left:auto;color:var(--vq-menu-glyph);flex:none}
  #svQueueOptions .vq-option:disabled{opacity:.5!important}
+ #svQueueOptions button:focus-visible{outline:2px solid currentColor!important;outline-offset:-2px!important}
+ @media(prefers-reduced-motion:reduce){#svQueueOptions[open],#svQueueOptions[open]::backdrop{animation:none!important}}
+ @media(forced-colors:active){
+  #svQueueOptions[open],#svQueueOptions .vq-menu-head{background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important}
+  #svQueueOptions .vq-option,#svQueueOptions .vq-menu-head strong{color:CanvasText!important;text-shadow:none!important}
+  #svQueueOptions svg{stroke:ButtonText!important;filter:none!important}
+ }
  @media(max-height:520px){
   #sayviMusicCollection[data-vq]:not([hidden]){--vq-hero:60px;--vq-cover:60px;--vq-thumb:42px}
   #sayviMusicCollection[data-vq]>.sv-direction-now{height:30px!important;font-size:17px!important}

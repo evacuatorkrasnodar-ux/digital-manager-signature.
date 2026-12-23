@@ -93,7 +93,7 @@ function fixture(){
   const target=dialog.querySelectorAll('.vq-option').find(b=>b.getAttribute('aria-label')===label);
   assert.ok(target,label);target.click();assert.equal(dialog.open,false);
  }
- return {find,env,draw,panel,audio,clock,calls,menu,refresh:()=>callbacks.forEach(cb=>cb())};
+ return {find,env,draw,panel,audio,clock,calls,menu,dialog,refresh:()=>callbacks.forEach(cb=>cb())};
 }
 test('local queue retains native art, reorder handles, row selection and back action',()=>{
  const f=fixture();f.refresh();
@@ -211,6 +211,33 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-mix-icon-v1/);
+ assert.match(index,/music-queue\.js\?v=20261223-queue-menu-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
+});
+
+test('queue mode commands use source identity even when mode order changes',()=>{
+ const f=fixture(),[shuffle,repeat]=f.panel.querySelectorAll('.sv-queue-mode[data-mode-source]');
+ shuffle.parent.insertBefore(repeat,shuffle);
+ f.menu('Перемешать');f.menu('Повтор');
+ assert.deepEqual(f.calls,['shuffle','repeat']);
+});
+test('song actions use the current local track and do not appear for an unsupported stream',()=>{
+ const f=fixture(),p=f.env.window.SEYVEO_MUSIC;
+ p.state=()=>({playing:false,trackId:'A',source:'local-file'});
+ p.openTrackContextById=(id,anchor)=>f.calls.push(['context',id,anchor.className]);
+ f.menu('Действия с песней');
+ assert.deepEqual(f.calls,[['context','A','vq-more']]);
+ p.state=()=>({playing:false,trackId:'remote-id',source:'remote-pc'});
+ f.find('.vq-more').click();
+ assert.ok(!f.dialog.querySelectorAll('.vq-option').some(b=>b.getAttribute('aria-label')==='Действия с песней'));
+});
+test('queue options use an opaque pearl panel, centered heading, relief and reduced-motion entrance',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css');
+ assert.match(css,/#svQueueOptions\{--vq-sheet:#edf4f2/);
+ assert.match(css,/#svQueueOptions\[open\]\{[^}]*background:var\(--vq-sheet\)!important/s);
+ assert.match(css,/\.vq-menu-head\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px/s);
+ assert.match(css,/\.vq-menu-head strong\{[^}]*text-align:center!important/s);
+ assert.match(css,/\.vq-option:not\(:last-child\)::before\{[^}]*inset:auto 0 0 43px/s);
+ assert.match(css,/animation:sv-sections-enter \.32s/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{#svQueueOptions\[open\]/);
 });
