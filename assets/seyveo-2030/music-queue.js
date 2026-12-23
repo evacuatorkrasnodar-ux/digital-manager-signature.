@@ -87,7 +87,7 @@
   seek?.removeAttribute('data-vqi-wave');seek?.style.removeProperty('--vqi-wave-image');
  }
  function paintInlineWave(){
-  if(panel.dataset.vqi!=='inline'||!page)return;
+  if(homeHost||panel.dataset.vqi!=='inline'||!page)return;
   const seek=document.getElementById('sayviMusicSeek'),wheel=window.SEYVEO_HOME_MUSIC_WHEEL;
   const p=player(),file=p?.rhythmFile?.(),clock=p?.playbackPosition?.();
   if(!seek||!wheel?.syncWave||!file||!(clock?.duration>0)){clearInlineWave();return}
@@ -237,11 +237,38 @@
   watchList=new MutationObserver(()=>{if(searching)filter()});
   watchList.observe(list,{subtree:true,childList:true,characterData:true});
  }
+ // The Signature player lives on Home, not on the old Music detail page.
+ // Move the real collection element, with its native event handlers, into
+ // the artwork slot only while the player queue is expanded.
+ let homeHost=null,homeNext=null;
+ function restoreHome(){
+  if(!homeHost)return;
+  const host=homeHost;homeHost=null;host.removeAttribute('data-home-queue');
+  host.querySelector('[data-mw="queue"]')?.setAttribute('aria-pressed','false');
+  page.insertBefore(panel,homeNext?.parentNode===page?homeNext:null);
+  homeNext=null;delete panel.dataset.vqi;delete panel.dataset.vq;current=null;
+ }
+ function closeHome(){
+  if(!homeHost)return false;
+  player()?.closePanels?.();restoreHome();return true;
+ }
+ function toggleHome(host){
+  if(homeHost)return closeHome();
+  if(!host||!page||!player()?.openQueue)return false;
+  homeNext=panel.nextSibling;homeHost=host;host.setAttribute('data-home-queue','');
+  host.append(panel);
+  if(!player().openQueue()||panel.hidden){restoreHome();return false}
+  host.querySelector('[data-mw="queue"]')?.setAttribute('aria-pressed','true');
+  update();return true;
+ }
+ window.SEYVEO_QUEUE_EMBED=Object.freeze({toggle:toggleHome,close:closeHome,active:()=>!!homeHost});
  function update(){
+  if(homeHost&&(panel.hidden||panel.dataset.collectionMode!=='tracks'))restoreHome();
+  const home=!!homeHost;
   const favorites=!panel.hidden&&panel.dataset.collectionMode==='favorites';
   const picker=!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-picker-panel');
   const row=picker||(favorites?find('.sv-collection-list'):!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-current-row'));
-  const inline=!!(row&&!picker&&!favorites&&page?.dataset.musicView==='player'&&page.classList.contains('sv-queue-inline'));
+  const inline=!!(row&&!picker&&!favorites&&(home||(page?.dataset.musicView==='player'&&page.classList.contains('sv-queue-inline'))));
   if(row&&row===current&&inline===(panel.dataset.vqi==='inline'))return;
   watchList?.disconnect();watchList=null;
   if(!favorites){searching=false;query=''}
@@ -259,6 +286,8 @@
    }
    return;
   }
+  // A connected PC queue has no local current row or mode clones.
+  if(home&&!row&&find('.sv-collection-list')){delete panel.dataset.vq;panel.dataset.vqi='inline';return}
   const head=row&&find('.sv-collection-head'),back=head&&head.querySelector('.sv-music-panel-close');
   if(favorites&&row&&back){
    current=row;panel.dataset.vq='favorites';
@@ -289,7 +318,7 @@
    find('.vq-seek')?.remove();head.querySelector('.vq-more')?.remove();
    mix.querySelector('i')?.remove();
    for(const remove of find('.sv-collection-list')?.querySelectorAll('.sv-queue-swipe-delete')||[])remove.textContent='Убрать';
-   pictures();paintInlineWave();return;
+   pictures();if(!home)paintInlineWave();return;
   }
   mountRecord(row);mountTransport(row);
   if(!head.querySelector('.vq-more')){

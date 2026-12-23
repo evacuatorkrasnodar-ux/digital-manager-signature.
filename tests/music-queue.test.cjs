@@ -211,7 +211,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-inline-queue-v2/);
+ assert.match(index,/music-queue\.js\?v=20261223-signature-queue-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -345,4 +345,22 @@ test('inline queue replaces the old sheet header and owns its visible palette',(
  assert.match(css,/\.sv-music-head,\.sv-now-ambient,\.sv-now-backdrop,#svMusicRadioToggle,\.sv-radio-air-status\)\{display:none!important\}/);
  assert.match(css,/\.sv-collection-head>h2\{[^}]*clip-path:none!important/s);
  assert.match(css,/\.sv-queue-inline:has\(>#sayviMusicCollection\[data-vqi=inline\]:not\(\[hidden\]\)\)\{[^}]*position:fixed!important/s);
+});
+
+test('Signature queue moves the original collection into the artwork host and restores it',()=>{
+ const f=fixture(),host=new Node(),api=f.env.window.SEYVEO_QUEUE_EMBED;
+ f.env.page.append(f.panel);
+ f.env.window.SEYVEO_MUSIC.openQueue=()=>{f.env.queueOpen=true;f.env.collectionRender();return true};
+ f.env.window.SEYVEO_MUSIC.closePanels=()=>{f.env.queueOpen=false;f.panel.hidden=true;f.panel.replaceChildren()};
+ assert.ok(api.toggle(host));assert.equal(f.panel.parent,host);assert.ok(host.hasAttribute('data-home-queue'));
+ assert.equal(f.panel.dataset.vqi,'inline');assert.equal(f.panel.dataset.vq,undefined);
+ assert.equal(f.find('.vq-transport'),null);assert.equal(f.find('.vq-seek'),null);
+ f.panel.querySelectorAll('[data-queue-index]')[1].click();assert.ok(f.calls.includes('B'));
+ assert.ok(api.toggle(host));assert.equal(f.panel.parent,f.env.page);assert.ok(f.panel.hidden);assert.ok(!host.hasAttribute('data-home-queue'));
+ assert.ok(api.toggle(host));assert.ok(api.close());assert.equal(f.panel.parent,f.env.page);
+});
+test('the actual Signature queue button no longer routes to Music details',()=>{
+ const home=read('assets/seyveo-home-music.js');
+ assert.match(home,/layer\.querySelector\('\[data-mw="queue"\]'\)\.onclick=\(\)=>\{window\.SEYVEO_QUEUE_EMBED\?\.toggle\(cluster\);\}/);
+ assert.match(home,/function radialClose\(instant=false\)\{if\(!radial\)return;window\.SEYVEO_QUEUE_EMBED\?\.close\(\)/);
 });

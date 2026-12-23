@@ -126,8 +126,8 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   centerHit.style.setProperty('--sv-mw-hit',Math.min(size*.32,visualWidth*.70,r.width*.70,r.height*.70)+'px');
   return true;
  }
- function radialFinish(){clearTimeout(radialTimer);clearTimeout(radialOpening);radial?.remove();radial=null;centerHit?.remove();centerHit=null;radialClosing=false;cluster?.removeAttribute('data-home-music-wheel');root.classList.remove('sv-home-music-wheel');schedule();}
- function radialClose(instant=false){if(!radial)return;if(instant){radialFinish();return;}if(radialClosing)return;radialClosing=true;cluster?.setAttribute('data-home-music-wheel','folding');clearTimeout(radialOpening);radial.classList.remove('is-open');radial.classList.add('is-folding');radialTimer=setTimeout(radialFinish,matchMedia('(prefers-reduced-motion: reduce)').matches?0:900);}
+ function radialFinish(){window.SEYVEO_QUEUE_EMBED?.close();clearTimeout(radialTimer);clearTimeout(radialOpening);radial?.remove();radial=null;centerHit?.remove();centerHit=null;radialClosing=false;cluster?.removeAttribute('data-home-music-wheel');root.classList.remove('sv-home-music-wheel');schedule();}
+ function radialClose(instant=false){if(!radial)return;window.SEYVEO_QUEUE_EMBED?.close();if(instant){radialFinish();return;}if(radialClosing)return;radialClosing=true;cluster?.setAttribute('data-home-music-wheel','folding');clearTimeout(radialOpening);radial.classList.remove('is-open');radial.classList.add('is-folding');radialTimer=setTimeout(radialFinish,matchMedia('(prefers-reduced-motion: reduce)').matches?0:900);}
  // Decode the local file on demand, without touching the live audio graph.
  // Cache only the two small SVG paths, not the decoded PCM.
  const waveCache=new WeakMap();
@@ -240,7 +240,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   if(!radialPlace()){radialClose(true);return;}
   const st=window.SEYVEO_MUSIC?.state?.()||{},playing=!!st.playing,has=st.trackIndex>=0;
   const radioMode=has&&st.source==='radio',station=radioMode&&!window.SEYVEO_MUSIC_CONNECT?.targetState?.()?window.SEYVEO_RADIO?.currentStation?.():null;
-  radial.dataset.radio=String(radioMode);
+  radial.dataset.radio=String(radioMode);if(radioMode)window.SEYVEO_QUEUE_EMBED?.close();
   const karaoke=radial.querySelector('[data-mw=karaoke]');if(karaoke)karaoke.disabled=!has||radioMode;
   const favorite=radial.querySelector('.sv-mw-favorite'), sourceFavorite=$('sayviMusicFavorite');
   if(favorite){
@@ -390,7 +390,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   for(const [key,direction] of [['previous',-1],['next',1]])layer.querySelector('[data-mw="'+key+'"]').onclick=()=>{window.SEYVEO_MUSIC?.studioNavigate?.(direction);radialSync()};
   layer.querySelector('[data-mw="radio"]').onclick=()=>{window.SEYVEO_RADIO?.playLast?.();radialSync()};
   musicButton.onclick=()=>{radialClose(true);window.SEYVEO_MUSIC_DOCK?.openLibrary?.()||window.SEYVEO_MUSIC?.open?.()};
-  layer.querySelector('[data-mw="queue"]').onclick=()=>{radialClose(true);const dock=window.SEYVEO_MUSIC_DOCK,music=window.SEYVEO_MUSIC;let pending=true,timeout=0;const cleanup=()=>{pending=false;clearTimeout(timeout);document.removeEventListener('seyveo:music-view',ready)};const ready=()=>{if(pending&&location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='player'){cleanup();music?.openQueue?.();}};document.addEventListener('seyveo:music-view',ready);timeout=setTimeout(cleanup,2500);if(dock?.openPlayerDetails)dock.openPlayerDetails('queue');else music?.open?.();ready();};
+  layer.querySelector('[data-mw="queue"]').onclick=()=>{window.SEYVEO_QUEUE_EMBED?.toggle(cluster);};
   layer.querySelector('[data-mw="output"]').onclick=e=>{window.SEYVEO_AUDIO_OUTPUT?.open?.({opener:e.currentTarget,title:'Sound Connect'});};
   for(const [key,id] of [['shuffle','sayviMusicShuffle'],['repeat','sayviMusicRepeat']])layer.querySelector('[data-mw="'+key+'"]').onclick=()=>{const source=$(id);if(source&&!source.disabled){source.click();radialSync()}};
   bindSeekDrag(layer.querySelector('[data-mw-seek]'));
@@ -451,7 +451,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
  for(const name of ['connect','disconnect','connecting'])audio.remote?.addEventListener?.(name,radialSync);
  document.addEventListener('close',e=>{if(e.target?.id==='svSharedAudioOutput')schedule()},true);
  for(const name of ['hashchange','seyveo:route-changed','resize','seyveo:home-shortcuts-layout'])window.addEventListener(name,radialSync);
- document.addEventListener('keydown',e=>{if(radial&&e.key==='Escape'&&!$('svSharedAudioOutput')?.open){e.preventDefault();backFromSharedPlayer();}});
+ document.addEventListener('keydown',e=>{if(radial&&e.key==='Escape'&&!$('svSharedAudioOutput')?.open){e.preventDefault();if(!window.SEYVEO_QUEUE_EMBED?.close())backFromSharedPlayer();}});
 
  const onHome=()=>!home.hidden&&(!location.hash||location.hash==='#home')&&!root.classList.contains('seyveo-conversation');
  const fmt=n=>{n=Math.max(0,Math.floor(Number.isFinite(n)?n:0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
