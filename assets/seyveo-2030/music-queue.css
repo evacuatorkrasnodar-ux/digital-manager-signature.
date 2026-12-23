@@ -668,26 +668,25 @@
  }
  #sayviMusicCollection[data-vq=page] .sv-collection-art::after{display:none!important;content:none!important}
  #sayviMusicCollection[data-vq=page]>.sv-collection-list{
-  mask-image:linear-gradient(#000 0%,#000 calc(100% - 8px),transparent 100%)!important;
-  -webkit-mask-image:linear-gradient(#000 0%,#000 calc(100% - 8px),transparent 100%)!important;
+  mask-image:none!important;-webkit-mask-image:none!important;
  }
  #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes{
   border-top:var(--vq-rule)!important;
  }
- /* One continuous frosted surface, below both AutoMix and the dock. */
- #sayviMusicCollection[data-vq=page]::after{
-  content:"";position:fixed;inset:auto 0 0;z-index:-1;pointer-events:none;
-  height:calc(clamp(54px,7dvh,68px) + var(--vin-bottom));
-  background:var(--vq-frost);-webkit-backdrop-filter:blur(18px) saturate(112%);backdrop-filter:blur(18px) saturate(112%);
- }
+ /* No separate dock surface: the queue's page background is continuous. */
+ #sayviMusicCollection[data-vq=page]::after{display:none!important;content:none!important}
  #sayviMusicCollection[data-vq=page] .sv-queue-mix span{font-weight:500!important;letter-spacing:-.01em!important}
  #sayviMusicCollection[data-vq=page] .sv-queue-mix[aria-pressed=true] i{
   background:linear-gradient(180deg,#20a789,#079877 27%,#04765b 68%,#05654d)!important;
   box-shadow:inset 0 1px 1px #b7ffe6a0,inset 0 -1px 1px #004a3470!important;
  }
  html.sv-vinyl:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-mini-active) body:has(#sayviMusicPage:not([hidden])>#sayviMusicCollection[data-vq=page]:not([hidden])):not(:has(dialog[open]))>#svVinylNav{
-  background:transparent!important;
+  background:transparent!important;box-shadow:none!important;border:0!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html.sv-vinyl body:has(#sayviMusicPage:not([hidden])>#sayviMusicCollection[data-vq=page]:not([hidden]))>#svVinylNav::before,
+ html.sv-vinyl body:has(#sayviMusicPage:not([hidden])>#sayviMusicCollection[data-vq=page]:not([hidden]))>#svVinylNav::after{
+  content:none!important;display:none!important;
  }
  /* Reuse the home screen's glass stroke, reflection and contact shadow. */
  @media(forced-colors:none){
@@ -1005,7 +1004,6 @@
   transform:translateX(18px);
  }
  #sayviMusicCollection[data-vq=page]>.sv-queue-section-head{height:44px!important}
- #sayviMusicCollection[data-vq=page]::after{height:var(--vin-bottom)}
  @media(max-height:520px){
   #sayviMusicCollection[data-vq=page][data-collection-mode=tracks]:not([hidden]){
    --vq-hero:60px;--vq-cover:42px;--vq-thumb:var(--vq-cover);
