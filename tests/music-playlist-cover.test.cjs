@@ -15,5 +15,5 @@ test('personal playlist art remains in place while the native swipe actions move
  assert.match(engine,/historySwipe\(b,\{title:p.name\},grid/);
  assert.match(engine,/more\.className='sv-pl-row-more'/);
  assert.match(engine,/openPlaylistCardMenu\(more,p,library\)/);
- assert.match(read('index.html'),/music-vinyl\.css\?v=20261223-owned-releases-v1/);
+ assert.match(read('index.html'),/music-vinyl\.css\?v=20261223-sayvi-playlist-signature-v1/);
 });
