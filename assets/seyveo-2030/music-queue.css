@@ -1010,3 +1010,31 @@
   }
  }
 }
+
+
+/* The floating queue dock is not a sheet: let the scrollable queue extend
+   to the actual viewport edge and reserve the dock space at the end of the
+   scroll content, not outside the scrolling viewport. */
+@layer svMusicVinyl {
+ html:root.sv-vinyl #sayviMusicPage>#sayviMusicCollection[data-vq=page][data-collection-mode=tracks]:not([hidden]){
+  padding-bottom:0!important;
+ }
+ html:root.sv-vinyl #sayviMusicPage>#sayviMusicCollection[data-vq=page][data-collection-mode=tracks]:not([hidden])>.sv-collection-list{
+  box-sizing:border-box!important;min-height:0!important;flex:1 1 0%!important;
+  padding:0 0 calc(var(--vin-bottom) + 10px)!important;
+  scroll-padding-bottom:calc(var(--vin-bottom) + 10px)!important;
+  mask:none!important;-webkit-mask:none!important;mask-image:none!important;-webkit-mask-image:none!important;
+  background:transparent!important;box-shadow:none!important;
+ }
+ html:root.sv-vinyl #sayviMusicPage>#sayviMusicCollection[data-vq=page][data-collection-mode=tracks]:not([hidden])>.sv-collection-list::before,
+ html:root.sv-vinyl #sayviMusicPage>#sayviMusicCollection[data-vq=page][data-collection-mode=tracks]:not([hidden])>.sv-collection-list::after{
+  content:none!important;display:none!important;
+ }
+ html:root.sv-vinyl:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-mini-active) body:has(#sayviMusicPage:not([hidden])>#sayviMusicCollection[data-vq=page]:not([hidden])):not(:has(dialog[open]))>#svVinylNav{
+  background:none!important;background-image:none!important;border:0!important;outline:0!important;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important;
+ }
+ html:root.sv-vinyl:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-mini-active) body:has(#sayviMusicPage:not([hidden])>#sayviMusicCollection[data-vq=page]:not([hidden])):not(:has(dialog[open]))>#svVinylNav>button{
+  pointer-events:auto!important;
+ }
+}
