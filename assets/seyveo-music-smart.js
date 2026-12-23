@@ -1030,36 +1030,62 @@
    routeDialog=d.createElement('dialog');routeDialog.id='svSharedAudioOutput';routeDialog.setAttribute('aria-labelledby','svSharedAudioOutputTitle');
    routeDialog.innerHTML='<div class="sv-route-sheet"><header><button type="button" class="sv-route-grip" aria-label="Закрыть меню"><span aria-hidden="true"></span></button><h2 id="svSharedAudioOutputTitle">Выход звука</h2></header><div class="sv-route-body"></div><p class="sv-route-status" role="status" aria-live="polite"></p></div>';
    const style=d.createElement('style');style.textContent=`
-   html:root body #svSharedAudioOutput{position:fixed!important;inset:auto 16px 16px auto!important;margin:0!important;padding:0!important;width:min(410px,calc(100% - 32px))!important;max-width:none!important;max-height:calc(100% - 32px)!important;border:1px solid #dfe4e6!important;border-radius:26px!important;background:#f8f9fa!important;color:#24323a!important;box-shadow:0 12px 40px #172a3826!important;overflow:hidden!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;box-sizing:border-box!important;z-index:2147483647}
-   #svSharedAudioOutput:not([open]){display:none!important}#svSharedAudioOutput::backdrop{background:rgba(22,34,41,.16)}
-   #svSharedAudioOutput .sv-route-sheet{display:flex;flex-direction:column;max-height:min(78vh,650px);min-height:0;padding:9px 14px 12px;box-sizing:border-box}
-   #svSharedAudioOutput header{position:relative!important;display:grid!important;grid-template-columns:1fr!important;align-items:center!important;gap:0!important;padding:28px 0 8px!important;min-height:44px!important;box-sizing:border-box!important;background:transparent!important;box-shadow:none!important;border:0!important;flex:0 0 auto}
-   #svSharedAudioOutput .sv-route-grip{position:absolute;top:-9px;left:calc(50% - 44px);width:88px;height:36px;padding:0!important;display:grid!important;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent}#svSharedAudioOutput .sv-route-grip>span{display:block;width:32px;height:4px;border-radius:9px;background:#a5afb4;pointer-events:none}
-   #svSharedAudioOutput h2{margin:0!important;padding:0 4px!important;font-size:18px!important;letter-spacing:-.025em;font-weight:650!important;color:#24323a!important}
-   #svSharedAudioOutput button{font:inherit!important;cursor:pointer!important;box-sizing:border-box!important;border:0!important;border-radius:13px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transform:none!important;color:#33444b!important}
-   #svSharedAudioOutput button:focus-visible{outline:2px solid #216d68!important;outline-offset:-2px}
+   /* Same matte material as the approved playlist context menu. Device routes and consent stay untouched. */
+   html:root body :is(#svSharedAudioOutput,.sv-mconnect-dialog){
+    --sv-output-ink:#123b34;--sv-output-soft:#4d6862;--sv-output-jade:#076352;--sv-output-rule:rgba(22,96,77,.13);
+    --sv-output-reflection:#ffffffb0;--sv-output-shadow:#075e493b;--sv-output-grip:#7caaa0;
+    position:fixed!important;inset:auto 16px 16px auto!important;margin:0!important;padding:0!important;width:min(410px,calc(100% - 32px))!important;max-width:none!important;max-height:calc(100% - 32px)!important;
+    border:1px solid var(--sv-frost-line,#bfd2cd)!important;border-radius:26px!important;background:var(--sv-frost-menu,#edf5f2)!important;color:var(--sv-output-ink)!important;
+    -webkit-backdrop-filter:var(--sv-frost-filter,none);backdrop-filter:var(--sv-frost-filter,none);
+    box-shadow:0 12px 30px #173a3025,inset 0 1px 0 #ffffff66!important;overflow:hidden!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;box-sizing:border-box!important;z-index:2147483647;
+   }
+   html:root[data-theme=dark] body :is(#svSharedAudioOutput,.sv-mconnect-dialog){
+    --sv-output-ink:#e7f6f1;--sv-output-soft:#a8c9c0;--sv-output-jade:#9be2c8;--sv-output-rule:rgba(177,234,216,.15);
+    --sv-output-reflection:#b2f6d955;--sv-output-shadow:#001f1e88;--sv-output-grip:#578d80;
+    box-shadow:0 12px 30px #00191955,inset 0 1px 0 #d9ffef22!important;
+   }
+   #svSharedAudioOutput:not([open]){display:none!important}
+   #svSharedAudioOutput::backdrop,.sv-mconnect-dialog::backdrop{background:rgba(12,48,42,.14)}
+   #svSharedAudioOutput .sv-route-sheet{display:flex;flex-direction:column;max-height:min(78vh,650px);max-height:min(78dvh,650px);min-height:0;padding:9px 16px 14px;box-sizing:border-box}
+   #svSharedAudioOutput header{position:relative!important;display:grid!important;grid-template-columns:1fr!important;align-items:center!important;gap:0!important;padding:27px 0 7px!important;min-height:44px!important;box-sizing:border-box!important;background:transparent!important;box-shadow:none!important;border:0!important;flex:0 0 auto}
+   #svSharedAudioOutput .sv-route-grip{position:absolute;top:-9px;left:calc(50% - 44px);width:88px;height:36px;padding:0!important;display:grid!important;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent}
+   #svSharedAudioOutput .sv-route-grip>span,.sv-mconnect-dialog .sv-mconnect-grip>span{display:block;width:32px;height:4px;border-radius:9px;background:var(--sv-output-grip)!important;pointer-events:none}
+   #svSharedAudioOutput h2{margin:0!important;padding:0 5px!important;font-size:19px!important;line-height:1.3!important;letter-spacing:-.025em;font-weight:650!important;color:var(--sv-output-ink)!important}
+   #svSharedAudioOutput button{font:inherit!important;cursor:pointer!important;box-sizing:border-box!important;border:0!important;border-radius:13px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transform:none!important;color:var(--sv-output-ink)!important}
+   #svSharedAudioOutput :is(button,summary):focus-visible{outline:2px solid var(--sv-output-jade)!important;outline-offset:-2px;border-radius:8px}
    #svSharedAudioOutput button:disabled{opacity:.5!important;cursor:default!important}
-   #svSharedAudioOutput svg{width:20px!important;height:20px!important;flex:0 0 20px}
+   #svSharedAudioOutput svg{width:21px!important;height:21px!important;flex:0 0 21px}
    #svSharedAudioOutput .sv-route-body{overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:none}
    #svSharedAudioOutput .sv-route-body::-webkit-scrollbar{display:none}
-   #svSharedAudioOutput .sv-route-caption{font-size:11px!important;line-height:1.45!important;color:#66737b!important;margin:9px 5px 5px!important}
-   #svSharedAudioOutput .sv-route-label{font-size:11px!important;font-weight:600!important;color:#65737a!important;margin:10px 5px 3px!important}
-   #svSharedAudioOutput .sv-route-row{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;min-height:48px!important;padding:7px 5px!important;margin:0!important;text-align:left!important;border-bottom:1px solid #e4e8ea!important;border-radius:0!important;box-sizing:border-box!important}
-   #svSharedAudioOutput .sv-route-row>svg{color:#216d68!important}
+   #svSharedAudioOutput .sv-route-caption{font-size:12px!important;line-height:1.45!important;color:var(--sv-output-soft)!important;margin:8px 5px 5px!important}
+   #svSharedAudioOutput .sv-route-label{font-size:12px!important;font-weight:550!important;color:var(--sv-output-soft)!important;margin:15px 5px 3px!important}
+   #svSharedAudioOutput .sv-route-row{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;min-height:52px!important;padding:8px 5px!important;margin:0!important;text-align:left!important;border-bottom:0!important;border-radius:0!important;box-sizing:border-box!important}
+   #svSharedAudioOutput .sv-route-row+.sv-route-row{border-top:1px solid var(--sv-output-rule)!important}
+   #svSharedAudioOutput button.sv-route-row:active{background:var(--sv-output-rule)!important;border-radius:10px!important}
+   #svSharedAudioOutput .sv-route-row>svg{color:var(--sv-output-jade)!important;filter:drop-shadow(0 -.65px .2px var(--sv-output-reflection)) drop-shadow(0 1.2px .65px var(--sv-output-shadow))}
    #svSharedAudioOutput .sv-route-copy{flex:1;min-width:0;display:grid;gap:3px}
-   #svSharedAudioOutput .sv-route-copy strong{font-size:13px!important;font-weight:550!important;color:#24323a!important;overflow-wrap:anywhere}
-   #svSharedAudioOutput .sv-route-copy small{font-size:11px!important;color:#687780!important;line-height:1.35!important}
-   #svSharedAudioOutput .sv-route-end{color:#216d68;display:grid;place-items:center}
-   #svSharedAudioOutput .sv-connect-switch{position:relative;display:block;flex:none;width:39px;height:24px;box-sizing:border-box;border:1px solid #c9d0d2;border-radius:999px;background:#dfe4e5;box-shadow:inset 0 1px 3px #0002;transition:background-color .18s ease,border-color .18s ease}
-   #svSharedAudioOutput .sv-connect-switch::before{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
-   #svSharedAudioOutput [role=switch][aria-checked=true] .sv-connect-switch{background:#216d68;border-color:#216d68}
-   #svSharedAudioOutput [role=switch][aria-checked=true] .sv-connect-switch::before{transform:translateX(15px)}
-   #svSharedAudioOutput .sv-route-status{color:#216d68!important;font-size:11px!important;line-height:1.4;margin:6px 5px 0!important}
+   #svSharedAudioOutput .sv-route-copy strong{font-size:14px!important;font-weight:550!important;color:var(--sv-output-ink)!important;overflow-wrap:anywhere;line-height:1.3!important}
+   #svSharedAudioOutput .sv-route-copy small{font-size:12px!important;color:var(--sv-output-soft)!important;line-height:1.35!important}
+   #svSharedAudioOutput .sv-route-end{color:var(--sv-output-jade);display:grid;place-items:center;flex:none}
+   #svSharedAudioOutput .sv-route-end svg{width:17px!important;height:17px!important;filter:drop-shadow(0 -.5px .2px var(--sv-output-reflection)) drop-shadow(0 1px .5px var(--sv-output-shadow))}
+   #svSharedAudioOutput .sv-connect-switch{position:relative;display:block;flex:none;width:43px;height:25px;box-sizing:border-box;border:0;border-radius:999px;background:linear-gradient(180deg,#d9d5d0,#f0ede8);box-shadow:inset 0 1px 2px #00231a24,inset 0 -1px 1px #ffffffb0;transition:background .18s ease}
+   #svSharedAudioOutput .sv-connect-switch::before{content:'';position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:radial-gradient(circle at 34% 22%,#fff,#fcfcfa 44%,#e8e9e3 96%);box-shadow:inset 0 1px 1px #fff,0 1px 3px #00251c53;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+   html[data-theme=dark] #svSharedAudioOutput .sv-connect-switch{background:linear-gradient(180deg,#314a51,#496068)}
+   #svSharedAudioOutput [role=switch][aria-checked=true] .sv-connect-switch{background:linear-gradient(180deg,#20a789,#079877 27%,#04765b 68%,#05654d);box-shadow:inset 0 1px 1px #b7ffe6a0,inset 0 -1px 1px #004a3470}
+   #svSharedAudioOutput [role=switch][aria-checked=true] .sv-connect-switch::before{transform:translateX(18px)}
+   #svSharedAudioOutput .sv-route-status{color:var(--sv-output-jade)!important;font-size:12px!important;line-height:1.4;margin:8px 5px 0!important;max-height:5.6em;overflow:auto}
    #svSharedAudioOutput .sv-route-status:empty{display:none}
-   #svSharedAudioOutput .sv-route-help{margin:12px 5px 2px;color:#65737a;font-size:12px;line-height:1.45}
-   #svSharedAudioOutput .sv-route-help summary{cursor:pointer;min-height:32px;display:list-item;padding:6px 0;box-sizing:border-box;color:#216d68}
-   #svSharedAudioOutput .sv-route-help p{margin:5px 0 9px}
-   @media(max-width:600px){html:root body #svSharedAudioOutput{inset:auto 6px max(6px,env(safe-area-inset-bottom)) 6px!important;width:auto!important;margin:0!important;max-height:calc(100% - 20px)!important}}
+   #svSharedAudioOutput .sv-route-help{margin:10px 5px 0;color:var(--sv-output-soft);font-size:12px;line-height:1.45}
+   #svSharedAudioOutput .sv-route-help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;padding:6px 0;box-sizing:border-box;color:var(--sv-output-jade)}
+   #svSharedAudioOutput .sv-route-help summary::-webkit-details-marker{display:none}
+   #svSharedAudioOutput .sv-route-help summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);margin:0 3px 0 2px}
+   #svSharedAudioOutput .sv-route-help[open] summary::before{transform:rotate(45deg)}
+   #svSharedAudioOutput .sv-route-help p{margin:3px 0 9px}
+   html:root body .sv-mconnect-dialog .sv-mconnect-body{padding:9px 21px 18px;gap:14px}
+   html:root body .sv-mconnect-dialog :is(.sv-mconnect-detail,.sv-mconnect-status){color:var(--sv-output-soft)}
+   html:root body .sv-mconnect-dialog .sv-mconnect-primary{background:linear-gradient(180deg,#159e78,#087e61 23%,#00513d 72%,#0b9970)!important;color:#fff!important;border:1px solid #65d0af70!important;border-radius:24px!important;box-shadow:inset 0 1px 1px #b8ffdfaa,0 3px 8px #002d202d!important}
+   @media(max-width:600px){html:root body :is(#svSharedAudioOutput,.sv-mconnect-dialog){inset:auto 6px max(6px,env(safe-area-inset-bottom)) 6px!important;width:auto!important;margin:0!important;max-height:calc(100% - 20px)!important}}
+   @media(forced-colors:active){html:root body :is(#svSharedAudioOutput,.sv-mconnect-dialog){--sv-output-ink:CanvasText;--sv-output-soft:CanvasText;--sv-output-jade:LinkText;--sv-output-rule:CanvasText;--sv-output-grip:CanvasText;box-shadow:none!important}#svSharedAudioOutput svg{filter:none!important}#svSharedAudioOutput .sv-connect-switch{border:1px solid ButtonText;background:Canvas!important}#svSharedAudioOutput .sv-connect-switch::before{background:ButtonText!important}html:root body .sv-mconnect-dialog .sv-mconnect-primary{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important}}
    @media(prefers-reduced-motion:no-preference){#svSharedAudioOutput[open]{animation:svRouteAppear .24s cubic-bezier(.2,.8,.25,1) both}@keyframes svRouteAppear{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}}
    `;
    d.head.append(style);d.body.append(routeDialog);routeBody=routeDialog.querySelector('.sv-route-body');routeStatus=routeDialog.querySelector('.sv-route-status');
