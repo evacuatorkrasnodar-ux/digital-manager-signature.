@@ -71,7 +71,9 @@ test('playlist group adds only eligible songs, reflects selections across catego
 test('picker headers use the actual shared frosted color and reserve space for scrolling',()=>{
  const css=fs.readFileSync(path.join(__dirname,'..','assets/seyveo-2030/music-queue.css'),'utf8'),finish=css.slice(css.indexOf('/* Same frosted material'));
  assert.match(finish,/--sv-picker-frost:var\(--sv-frost-header,#edf5f2\)/);
- assert.match(finish,/sv-queue-picker-head\{[\s\S]*?position:absolute!important[\s\S]*?background:var\(--sv-picker-frost\)!important/);
+ assert.match(finish,/sv-queue-picker-panel\[data-sv-shared-library-picker="1"\]::before\{[\s\S]*?content:""!important[\s\S]*?height:calc\(var\(--sv-picker-header-h\) \+ var\(--sv-picker-bar-h\)\)[\s\S]*?background:var\(--sv-picker-frost\)!important/);
+ assert.match(finish,/sv-queue-picker-head\{[^}]*position:absolute!important[^}]*background:transparent!important;backdrop-filter:none!important/);
+ assert.match(finish,/sv-picker-select-tools:not\(\[hidden\]\)\{[^}]*background:transparent!important;[^}]*backdrop-filter:none!important/);
  assert.match(finish,/padding-block-start:calc\(var\(--sv-picker-header-h\) \+ var\(--sv-picker-bar-h\) \+ 9px\)/);
  assert.match(finish,/sv-pl-picker-open:has\(#svMusicLibraryTracks\[data-sv-shared-library-picker="1"\]\)>header.sv-music-head\{[\s\S]*?background:var\(--sv-frost-header,#edf5f2\)/);
  assert.match(finish,/text-shadow:none!important/);
