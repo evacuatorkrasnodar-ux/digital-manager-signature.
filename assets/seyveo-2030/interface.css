@@ -1605,3 +1605,31 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  html.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) #svSmartMusicSheet[data-music-sheet=sleep] .sv-smart-music-message{color:#506563!important}
  html.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) #svSmartMusicSheet[data-music-sheet=sleep] .sv-smart-music-choice{border-bottom:1px solid #c7d9d4!important}
 }
+
+/* Two-column timer choices keep useful touch targets in a much smaller menu. */
+@layer svSurfaces {
+ html.s30-home[data-s30-scene=song] #svSmartMusicSheet[data-music-sheet=sleep]{
+  width:min(224px,calc(100vw - 28px))!important;max-width:224px!important;
+  padding:4px 9px 7px!important;gap:0!important;
+ }
+ html.s30-home[data-s30-scene=song] #svSmartMusicSheet[data-music-sheet=sleep] #svSmartMusicBody{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;gap:0 6px!important;
+ }
+ html.s30-home[data-s30-scene=song] #svSmartMusicSheet[data-music-sheet=sleep] :is(.sv-sleep-summary,.sv-smart-music-message){
+  grid-column:1/-1!important;
+ }
+ html.s30-home[data-s30-scene=song] #svSmartMusicSheet[data-music-sheet=sleep] .sv-sleep-summary{
+  padding:0 4px 6px!important;
+ }
+ html.s30-home[data-s30-scene=song] #svSmartMusicSheet[data-music-sheet=sleep] .sv-smart-music-choice:not([hidden]){
+  justify-content:center!important;min-height:42px!important;height:42px!important;min-width:0!important;
+  padding:0 2px!important;gap:3px!important;font-size:13px!important;
+ }
+ html.s30-home[data-s30-scene=song] #svSmartMusicSheet[data-music-sheet=sleep] #svSleepCancel:not([hidden]){
+  font-size:11px!important;color:inherit!important;text-align:center;white-space:normal!important;
+ }
+ html.s30-home[data-s30-scene=song] #svSmartMusicSheet[data-music-sheet=sleep] #svSmartMusicBody:has(>#svSleepCancel[hidden])>button:nth-of-type(5){
+  grid-column:1/-1!important;
+ }
+}
