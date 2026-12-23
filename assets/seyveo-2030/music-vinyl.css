@@ -1126,3 +1126,10 @@
   }
  }
 }
+
+/* The library is a reading/cover surface; leave the pressed S on Home. */
+@layer svMusicVinyl {
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark]) #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not([hidden]){
+  --vin-page:#eaf5f2;background:#eaf5f2!important;background-image:none!important;
+ }
+}
