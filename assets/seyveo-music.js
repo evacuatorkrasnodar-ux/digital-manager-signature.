@@ -1599,7 +1599,7 @@ function openTrackContext(file,anchor,extras=[],mount=null){
  const afterAction=add('last','Играть после очереди',()=>{if(!queueFileAction(file,'last'))sayviMessage('Не удалось изменить очередь.')});
  const remaining=order.slice(at+1).filter(f=>f!==file),tail=remaining[remaining.length-1];if(tail){const label=afterAction.querySelector('span'),sub=document.createElement('small');sub.textContent=infoFor(tail).title||tail.name||'Последний трек';label.append(sub)}
  }
- if(position>at&&at>=0&&!isRadio())add('unqueue','Убрать из очереди',()=>queueFileAction(file,'remove'));
+ if(position>at&&at>=0&&!isRadio()&&!anchor.closest?.('#sayviMusicCollection[data-vq="page"]'))add('unqueue','Убрать из очереди',()=>queueFileAction(file,'remove'));
  if(dock?.recommendLessTrack){const less=add('less','Рекомендовать реже',()=>{if(dock.recommendLessTrack(favoriteId(file)))sayviMessage('Учту это в подборке «Ваше направление».');else sayviMessage('Не удалось сохранить предпочтение.')});less.classList.add('sv-track-queue-start')}
  for(const pin of dock?.trackPinActions?.(favoriteId(file))||[])add(pin.key,pin.label,pin.run);
  for(const extra of extras)add(extra.key,extra.label,extra.action,extra.danger);
@@ -1618,18 +1618,54 @@ function renderCurrentMenu(mount,anchor){if(remoteDevice()){mount?.replaceChildr
 function openTrackContextById(id,anchor,extras=[]){if(remoteDevice())return false;const file=localTracks.find(f=>favoriteId(f)===canonicalTrackId(id));return openTrackContext(file,anchor,extras)}
 function bindQueueContext(btn,file,anchor=btn,hold=true){
  if(!file||file.radio)return;
- let timer=0,origin=null,blocked=0,longHeld=false;
- function close(){clearTimeout(timer);timer=0;origin=null}
+ let timer=0,origin=null,blocked=0,longHeld=false,releaseShield=null,pressId=null;
+ function close(){clearTimeout(timer);timer=0;origin=null;pressId=null}
  function open(e){
-  if(e?.target?.closest('.sv-queue-handle'))return;e?.preventDefault();e?.stopPropagation();close();
-  if(openTrackContext(file,btn))blocked=Date.now()+650;
+  if(e?.target?.closest('.sv-queue-handle'))return false;
+  e?.preventDefault();e?.stopPropagation();close();
+  const shown=openTrackContext(file,btn);
+  if(shown)blocked=Date.now()+650;
+  return shown;
+ }
+ // A popup can appear beneath the pointer while it is still held.
+ // Consume only that press's release-click, never the next intentional tap.
+ function shieldReleaseClick(){
+  releaseShield?.();
+  let expiry=0;
+  const cleanup=()=>{
+   clearTimeout(expiry);document.removeEventListener('click',swallow,true);
+   document.removeEventListener('pointerdown',cleanup,true);document.removeEventListener('keydown',cleanup,true);
+   if(releaseShield===cleanup)releaseShield=null;
+  };
+  const swallow=e=>{if(e.detail===0)return;e.preventDefault();e.stopImmediatePropagation();cleanup()};
+  releaseShield=cleanup;
+  document.addEventListener('click',swallow,true);
+  document.addEventListener('pointerdown',cleanup,true);
+  document.addEventListener('keydown',cleanup,true);
+  expiry=setTimeout(cleanup,30000);
  }
  btn.addEventListener('contextmenu',open);
- btn.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))open(e)});
- if(hold){btn.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.target.closest('.sv-queue-handle'))return;longHeld=false;origin=[e.clientX,e.clientY];timer=setTimeout(()=>{longHeld=true;open()},520)});
- btn.addEventListener('pointermove',e=>{if(origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>9)close()});
- for(const type of ['pointerup','pointercancel','pointerleave'])btn.addEventListener(type,()=>{if(longHeld)blocked=Date.now()+650;longHeld=false;close()});
- btn.addEventListener('click',e=>{if(Date.now()<blocked){e.preventDefault();e.stopImmediatePropagation()}},true)}
+ btn.addEventListener('keydown',e=>{
+  if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))open(e);
+  else if(e.key==='Enter'||e.key===' '){delete btn.dataset.queueContextHold;blocked=0;releaseShield?.()}
+ });
+ if(hold){
+  btn.addEventListener('pointerdown',e=>{
+   if(e.button!==0||e.isPrimary===false||e.target.closest('.sv-queue-handle'))return;
+   close();releaseShield?.();delete btn.dataset.queueContextHold;blocked=0;longHeld=false;
+   origin=[e.clientX,e.clientY];pressId=e.pointerId;
+   // Mouse, touch and pen follow the same deliberate hold interaction.
+   timer=setTimeout(()=>{
+    longHeld=true;btn.dataset.queueContextHold='true';blocked=Date.now()+650;
+    shieldReleaseClick();open();
+   },520);
+  });
+  btn.addEventListener('pointermove',e=>{if(origin&&e.pointerId===pressId&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>9)close()});
+  for(const type of ['pointerup','pointercancel','pointerleave'])btn.addEventListener(type,()=>{
+   if(longHeld)blocked=Date.now()+650;longHeld=false;close();
+  });
+  btn.addEventListener('click',e=>{if(btn.dataset.queueContextHold==='true'||Date.now()<blocked){e.preventDefault();e.stopImmediatePropagation()}},true);
+ }
 }
 function removeFavoriteFromList(key){
  if(!favorites.has(key))return false;
@@ -1647,6 +1683,7 @@ function bindQueueGesture(btn,handle,file,list,slide,remove,onRemove=null){
   if(row!==slide){row.classList.remove('sv-queue-open');const action=row.querySelector('.sv-queue-swipe-delete');if(action){action.hidden=true;action.tabIndex=-1}}
  });
  function begin(x,y,drag,id){
+  delete btn.dataset.queueContextHold;
   closeOthers();
   if(!drag&&remove.disabled)return;
   gesture={x,y,drag,id,swipe:false,vertical:false,startOpen:open()};
@@ -1654,6 +1691,7 @@ function bindQueueGesture(btn,handle,file,list,slide,remove,onRemove=null){
  }
  function move(x,y,event){
   const g=gesture;if(!g||g.vertical)return;
+  if(btn.dataset.queueContextHold==='true'){if(event.cancelable)event.preventDefault();return}
   const dx=x-g.x,dy=y-g.y;
   if(g.drag){
    if(event.cancelable)event.preventDefault();
@@ -1680,6 +1718,7 @@ function bindQueueGesture(btn,handle,file,list,slide,remove,onRemove=null){
   const to=target?Number(target.dataset.queueIndex):-1;
   target?.classList.remove('sv-queue-target','sv-queue-target-before');target=null;
   btn.classList.remove('sv-queue-dragging');slide.classList.remove('sv-queue-sliding');slide.style.removeProperty('--sv-queue-offset');
+  if(btn.dataset.queueContextHold==='true'){setOpen(false);return}
   const dx=x-g.x,dy=y-g.y;
   if(g.drag){blockedUntil=Date.now()+450;if(!cancel&&Math.abs(dy)>8&&to>=0)editQueue(locate(),to);return}
   if(g.swipe||(!cancel&&!g.vertical&&dx<-35&&Math.abs(dx)>Math.abs(dy)*1.25)){
@@ -1863,15 +1902,20 @@ function collectionRender(){
     swipeDelete.addEventListener('click',()=>queueFileAction(match.file,'remove'));
     slide.append(btn,swipeDelete);row=slide;
     bindQueueGesture(btn,current?null:handle,match.file,list,slide,swipeDelete);
+    // Standalone ellipsis: never a child of the playback button or drag
+    // handle. Every local song has its own actions, and swipe owns removal.
+    const more=document.createElement('button');more.type='button';more.className=current?'sv-queue-current-more':'sv-queue-track-more';
+    more.setAttribute('aria-label','Действия: '+name.textContent);more.setAttribute('aria-haspopup','true');
+    more.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="19" cy="12" r="1.55"/></svg>';
+    more.addEventListener('click',e=>{e.stopPropagation();openTrackContext(match.file,more)});
+    slide.append(more);
     if(current){
      handle.remove();
      const star=document.createElement('button');star.type='button';star.className='sv-queue-current-star';
      const glyph=favoriteButton?.querySelector('svg')?.cloneNode(true);if(glyph)star.append(glyph);else star.textContent='☆';
      const liked=isFavorite(match.file);star.setAttribute('aria-pressed',String(liked));star.title=liked?'Убрать из избранного':'В избранное';star.setAttribute('aria-label',star.title+': '+name.textContent);
      star.addEventListener('click',e=>{e.stopPropagation();queueFileAction(match.file,'favorite')});
-     const more=document.createElement('button');more.type='button';more.className='sv-queue-current-more';more.setAttribute('aria-label','Действия: '+name.textContent);more.setAttribute('aria-haspopup','true');const moreGlyph=$('svNowMore')?.querySelector('svg')?.cloneNode(true);if(moreGlyph)more.append(moreGlyph);else more.textContent='•••';
-     more.addEventListener('click',e=>{e.stopPropagation();document.getElementById('svNowMore')?.click()});
-     slide.classList.add('sv-queue-current-row');slide.append(star,more);
+     slide.classList.add('sv-queue-current-row');slide.append(star);
     }
     bindQueueContext(btn,match.file,slide);
   }else if(favoriteView){

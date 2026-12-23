@@ -227,7 +227,7 @@ test('queue menu exposes only its five commands; native song context remains on 
  assert.deepEqual(f.dialog.querySelectorAll('.vq-option').map(b=>b.getAttribute('aria-label')),['Добавить песни','Недавно слушали','Перемешать','Повтор','Автовоспроизведение']);
  assert.match(engine,/bindQueueContext\(btn,match\.file,slide\)/);
  assert.match(engine,/btn\.addEventListener\('contextmenu',open\)/);
- assert.match(engine,/btn\.addEventListener\('pointerdown',[^\n]*timer=setTimeout/);
+ assert.match(engine,/btn\.addEventListener\('pointerdown',[\s\S]*?timer=setTimeout/);
 });
 test('queue settings are a compact anchored popover, without a second modal sheet',()=>{
  const css=read('assets/seyveo-2030/music-queue.css');
@@ -237,4 +237,35 @@ test('queue settings are a compact anchored popover, without a second modal shee
  assert.match(css,/animation:vq-popover-in \.18s/);
  assert.match(css,/prefers-reduced-motion:reduce\)\{#svQueueOptions\[open\]/);
  assert.match(queue,/anchor\?\.getBoundingClientRect\?\.\(\)/);
+});
+
+test('holding the primary mouse button opens song actions, never selects the queued track on release',()=>{
+ const src=section(engine,'bindQueueContext','removeFavoriteFromList');
+ const handlers={},docHandlers={},timers=new Map(),calls=[];let serial=0;
+ const btn={dataset:{},addEventListener(type,fn){(handlers[type]??=[]).push(fn)}};
+ const document={addEventListener(type,fn){(docHandlers[type]??=[]).push(fn)},removeEventListener(type,fn){docHandlers[type]=(docHandlers[type]||[]).filter(f=>f!==fn)}};
+ const env={document,openTrackContext:file=>{calls.push(file.title);return true},setTimeout(fn,ms){timers.set(++serial,{fn,ms});return serial},clearTimeout:id=>timers.delete(id),btn,file:{title:'queued song'}};
+ vm.runInNewContext(src+';bindQueueContext(btn,file);',env);
+ const ev=(over={})=>({pointerType:'mouse',button:0,isPrimary:true,pointerId:1,clientX:80,clientY:100,detail:1,target:{closest:()=>false},preventDefault(){this.prevented=true},stopPropagation(){},stopImmediatePropagation(){this.stopped=true},...over});
+ const fire=(type,e)=>{for(const fn of handlers[type]||[])fn(e);return e};
+ fire('pointerdown',ev());assert.equal([...timers.values()].find(x=>x.ms===520)?.ms,520);
+ const hold=[...timers.values()].find(x=>x.ms===520);hold.fn();
+ assert.deepEqual(calls,['queued song']);assert.equal(btn.dataset.queueContextHold,'true');
+ fire('pointerup',ev());const release=fire('click',ev());assert.ok(release.prevented&&release.stopped);
+ const overMenu=ev();[...(docHandlers.click||[])].forEach(fn=>fn(overMenu));assert.ok(overMenu.prevented&&overMenu.stopped);
+ fire('pointerdown',ev());fire('pointerup',ev());assert.equal(fire('click',ev()).prevented,undefined);
+ fire('pointerdown',ev());fire('pointermove',ev({clientX:100}));assert.equal([...timers.values()].some(t=>t.ms===520),false);
+ fire('pointerdown',ev({target:{closest:()=>true}}));assert.equal([...timers.values()].some(t=>t.ms===520),false);
+});
+
+test('each local queued song has its own ellipsis outside playback and drag targets',()=>{
+ const f=fixture(),dots=f.panel.querySelectorAll('.sv-queue-track-more');
+ assert.equal(dots.length,2);
+ assert.equal(dots[0].parent.querySelector('.sv-music-track-row').querySelector('.sv-queue-track-more'),null);
+ dots[0].click();assert.deepEqual(f.calls,[['more','B']]);
+ f.find('.sv-queue-current-more').click();assert.deepEqual(f.calls,[['more','B'],['more','A']]);
+ assert.match(engine,/!anchor\.closest\?\.\('#sayviMusicCollection\[data-vq="page"\]'\)/);
+ assert.match(engine,/swipeDelete\.addEventListener\('click',\(\)=>queueFileAction\(match\.file,'remove'\)\)/);
+ const css=read('assets/seyveo-2030/music-queue.css');
+ assert.match(css,/\.sv-queue-slide:is\(\.sv-queue-open,\.sv-queue-sliding\)>\.sv-queue-track-more\{display:none!important/);
 });

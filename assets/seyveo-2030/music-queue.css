@@ -255,6 +255,30 @@
   padding:0!important;margin:0!important;border:0!important;background:transparent!important;
   box-shadow:none!important;border-radius:50%!important;cursor:pointer!important;
  }
+ /* Separate song ellipsis. It cannot cover the drag handle or the play
+    control; it disappears while the reserved swipe-to-remove tray is open. */
+ #sayviMusicCollection[data-vq=page] .sv-collection-list .sv-queue-slide:has(>.sv-queue-track-more){position:relative!important}
+ #sayviMusicCollection[data-vq=page] .sv-queue-slide>.sv-queue-track-more,
+ #sayviMusicCollection[data-vq=page] .sv-queue-current-row>.sv-queue-current-more{
+  position:absolute!important;inset:50% 44px auto auto!important;transform:translateY(-50%)!important;
+  z-index:3!important;display:grid!important;place-items:center!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;color:var(--vin-jade)!important;cursor:pointer!important;
+ }
+ #sayviMusicCollection[data-vq=page] :is(.sv-queue-track-more,.sv-queue-current-more)>svg{
+  display:block!important;width:22px!important;height:22px!important;fill:currentColor!important;stroke:none!important;
+ }
+ #sayviMusicCollection[data-vq=page] .sv-queue-slide:has(>.sv-queue-track-more) .sv-collection-copy{padding-right:44px!important}
+ #sayviMusicCollection[data-vq=page] .sv-queue-current-row:has(>.sv-queue-current-more)>.sv-music-track-row{padding-right:88px!important}
+ #sayviMusicCollection[data-vq=page] .sv-queue-slide:is(.sv-queue-open,.sv-queue-sliding)>.sv-queue-track-more{display:none!important;pointer-events:none!important}
+ #sayviMusicCollection[data-vq=page] :is(.sv-queue-track-more,.sv-queue-current-more):focus-visible{outline:2px solid currentColor!important;outline-offset:-2px!important}
+ @media(forced-colors:none){
+  #sayviMusicCollection[data-vq=page] :is(.sv-queue-track-more,.sv-queue-current-more)>svg{
+   fill:url("#sv-dock-glass-ink") currentColor!important;
+   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,rgba(255,255,255,.82))) drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,rgba(7,56,43,.24)))!important;
+  }
+ }
  #sayviMusicCollection[data-vq=page] .vq-transport-disc{
   position:relative!important;isolation:isolate;overflow:hidden!important;
   display:grid!important;place-items:center!important;width:36px!important;height:36px!important;border-radius:50%!important;
