@@ -2110,3 +2110,45 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   html:root.s30-home[data-s30-scene=song] body>.sv-track-popover.s30-song-actions .sv-track-popover-action[data-player-option]{min-height:40px!important}
  }
 }
+
+
+/* A favorite is carved jade when selected, not a yellow or neon badge.
+   The fill is independent of the OS palette in the live Signature player. */
+@layer svMusicVinyl {
+ @media(forced-colors:none){
+  html:root{
+   --s30-favorite-fill:url("#sv-music-favorite-jade") #08775a;
+   --s30-favorite-relief:drop-shadow(0 -.65px .25px #ffffffce) drop-shadow(0 1.15px .65px #0e4b3b64);
+  }
+  html:root[data-theme=dark],
+  html:root.s30-home[data-s30-scene=song]:is([data-s30-ocean],[data-s30-player-theme=dark]),
+  #sayviMusicPage[data-music-view=player][data-player-appearance=dark]{
+   --s30-favorite-fill:url("#sv-music-favorite-pearl") #a3e4c9;
+   --s30-favorite-relief:drop-shadow(0 -.65px .25px #f4fff4a0) drop-shadow(0 1.3px .75px #001c1bb0);
+  }
+  html:root.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]),
+  #sayviMusicPage[data-music-view=player][data-player-appearance=light]{
+   --s30-favorite-fill:url("#sv-music-favorite-jade") #08775a;
+   --s30-favorite-relief:drop-shadow(0 -.65px .25px #ffffffce) drop-shadow(0 1.15px .65px #0e4b3b64);
+  }
+  html:root body :is(
+   #svHomeMusicWheel>.sv-mw-favorite,
+   #orbCluster[data-home-queue]>#sayviMusicCollection .sv-queue-current-star,
+   #sayviMusicPage>#sayviMusicCollection .sv-queue-current-star,
+   #sayviMusicPage #sayviMusicFavorite,
+   .sv-track-popover .sv-track-popover-quick>.sv-track-popover-action[aria-pressed]
+  )[aria-pressed=true]>svg{
+   fill:var(--s30-favorite-fill)!important;stroke:var(--s30-favorite-fill)!important;
+   filter:var(--s30-favorite-relief)!important;
+  }
+  html:root body :is(
+   #svHomeMusicWheel>.sv-mw-favorite,
+   #orbCluster[data-home-queue]>#sayviMusicCollection .sv-queue-current-star,
+   #sayviMusicPage>#sayviMusicCollection .sv-queue-current-star,
+   #sayviMusicPage #sayviMusicFavorite,
+   .sv-track-popover .sv-track-popover-quick>.sv-track-popover-action[aria-pressed]
+  )[aria-pressed=true]>svg path{
+   fill:var(--s30-favorite-fill)!important;stroke:var(--s30-favorite-fill)!important;
+  }
+ }
+}
