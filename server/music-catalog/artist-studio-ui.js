@@ -1,7 +1,7 @@
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id),month=$('month'),notice=$('notice');
- const statuses={draft:'Черновик',submitted:'На проверке',changes_requested:'Нужны изменения',approved:'Одобрено',catalogued:'Передано в каталог'};
+ const statuses={draft:'Черновик',submitted:'На проверке',changes_requested:'Нужны изменения',approved:'Одобрено',catalogued:'Передано в каталог',published:'Опубликовано',partially_published:'Часть опубликована',rights_blocked:'Доступ ограничен',withdrawn:'Снято'};
  let token='',tab='releases',data=null,busy=false;
  month.value=new Date().toISOString().slice(0,7);
  function message(value,error=false){notice.textContent=value;notice.classList.toggle('error',error)}
@@ -58,7 +58,7 @@
     const submit=el('form'),check=input('checkbox','declare'),confirmation=el('label','','check');check.required=true;confirmation.append(check,el('span','Подтверждаю, что имею разрешение передать музыку на рассмотрение. Понимаю, что публикация требует отдельной проверки.'));submit.append(confirmation,button('Отправить на проверку'));
     submit.querySelector('button').disabled=!r.evidenceAttached||!r.tracks.length||r.tracks.some(t=>!t.uploaded);
     submit.addEventListener('submit',e=>{e.preventDefault();run(()=>api(base+'/submit','POST',{rightsDeclared:check.checked}),'Релиз передан на проверку')});card.append(submit);
-   }else card.append(el('p',r.status==='submitted'?'Материалы закрыты для редактирования на время проверки.':r.status==='catalogued'?'Черновик каталога создан. Публикация ещё требует проверки лицензий.':'Релиз прошёл проверку.','muted'));
+   }else card.append(el('p',r.status==='submitted'?'Материалы закрыты для редактирования на время проверки.':r.status==='catalogued'?'Черновик каталога создан. Публикация ещё требует проверки лицензий.':r.status==='published'?'Релиз доступен в разрешённых странах.':r.status==='partially_published'?'Часть треков доступна в разрешённых странах.':r.status==='rights_blocked'?'Прослушивание закрыто: действующие права отсутствуют.':r.status==='withdrawn'?'Релиз снят с публикации.':'Релиз прошёл проверку.','muted'));
    list.append(card);
   }
   $('minutes').textContent=(data.usage.reduce((a,x)=>a+x.observedMs,0)/60000).toLocaleString('ru-RU',{maximumFractionDigits:1})+' мин';

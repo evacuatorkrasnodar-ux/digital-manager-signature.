@@ -136,8 +136,33 @@ export class ArtistStudio{
   const a=this.#artist(p),releases=this.#state.releases.filter(r=>r.artistId===a.id),ids=new Set(releases.filter(r=>r.status==='catalogued').flatMap(r=>r.tracks.map(t=>t.id))),report=this.#catalog.report(period);
   const usage=report.usage.filter(row=>ids.has(row.trackId)),royalties=report.royalties.filter(row=>ids.has(row.trackId)&&a.payeeRefs.includes(row.payeeRef)),byCurrency=new Map();
   for(const row of royalties)if(row.currency&&row.estimatedOwedMicros!==null)byCurrency.set(row.currency,(byCurrency.get(row.currency)??0n)+BigInt(row.estimatedOwedMicros));
-  return {artist:{id:a.id,displayName:a.displayName},period:report.period,releases:releases.map(publicRelease),usage,
+  const catalogById=new Map((this.#catalog.operatorCatalogue?.()||[]).map(t=>[t.id,t]));
+  const visible=releases.map(r=>{
+   const out=publicRelease(r);if(r.status!=='catalogued')return out;
+   const states=r.tracks.map(t=>catalogById.get(t.id));
+   if(states.every(t=>t?.status==='withdrawn'))out.status='withdrawn';
+   else if(states.every(t=>t?.status==='published'&&t.markets.length))out.status='published';
+   else if(states.some(t=>t?.status==='published'&&t.markets.length))out.status='partially_published';
+   else if(states.some(t=>t?.status==='published'))out.status='rights_blocked';
+   out.tracks=out.tracks.map(t=>({...t,catalogStatus:catalogById.get(t.id)?.status??'draft',available:catalogById.get(t.id)?.status==='published'&&catalogById.get(t.id).markets.length>0}));
+   return out;
+  });
+  return {artist:{id:a.id,displayName:a.displayName},period:report.period,releases:visible,usage,
    royalties:royalties.map(({agreementRef,payeeRef,...row})=>row),estimatedTotals:[...byCurrency].map(([currency,value])=>({currency,amountMicros:value.toString()}))};
+ }
+ // A reviewer can see the progress of a submitted release, not drafts.
+ // Evidence bytes are never rendered by the service; a production operator
+ // must scan quarantined documents before opening them.
+ adminReleases(reviewer){
+  requireRole(reviewer,'reviewer');
+  return this.#state.releases.filter(r=>r.status!=='draft').map(r=>({...publicRelease(r),evidenceBytes:r.evidence?.bytes??null,evidenceSha256:r.evidence?.sha256??null,agreementRefs:copy(r.agreementRefs??[])}));
+ }
+ reviewEvidence(reviewer,releaseId){
+  const r=this.#review(reviewer,releaseId);
+  if(r.status==='draft'||!r.evidence)err('NOT_FOUND','No submitted evidence');
+  const bytes=readFileSync(join(this.#vault,r.evidence.name));
+  if(sha(bytes)!==r.evidence.sha256)err('CONFLICT','Quarantined file failed integrity check');
+  return bytes;
  }
  // Private reviewer metadata only (no public link, no PDF rendering).
  reviewQueue(reviewer){

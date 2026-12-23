@@ -64,8 +64,8 @@ function active(g,trackId,region,plan,use,now){
  return g.trackId===trackId&&g.fullScopeVerified&&g.revokedAt===null&&g.startMs<=now&&now<g.endMs&&
   g.countries.includes(region)&&g.plans.includes(plan)&&g.uses.includes(use);
 }
-function getAuthorization(state,trackId,region,plan,use,now){
- const track=state.tracks.find(t=>t.id===trackId&&t.status==='published');
+function getAuthorization(state,trackId,region,plan,use,now,allowDraft=false){
+ const track=state.tracks.find(t=>t.id===trackId&&(t.status==='published'||(allowDraft&&t.status==='draft')));
  if(!track)return null;
  const matches=(use==='artwork'?['artwork']:RIGHTS).map(right=>state.grants.filter(g=>g.right===right&&active(g,trackId,region,plan,use,now)));
  // Do not guess which contract covers a conflicting right. Neither missing
@@ -217,6 +217,20 @@ export class MusicCatalog{
  closePlayback(sessionId){
   const id=key(sessionId,'session id');
   return this.#change(s=>{const live=s.sessions.find(x=>x.id===id);if(!live)fail('NOT_FOUND','Unknown session');live.closed=true;return {sessionId:id,closed:true}});
+ }
+ // Internal operator view, only called by an authenticated admin service.
+ // Do not expose private asset locators, session IDs or accounts here.
+ operatorCatalogue(){
+  const now=this.#now();
+  return this.#state.tracks.map(t=>{
+   const grants=this.#state.grants.filter(g=>g.trackId===t.id);
+   const markets=[];
+   for(const g of grants)if(g.right==='master'&&g.uses.includes('stream'))for(const country of g.countries)for(const plan of g.plans){
+    if(getAuthorization(this.#state,t.id,country,plan,'stream',now,true)&&!markets.some(x=>x.country===country&&x.plan===plan))markets.push({country,plan});
+   }
+   return {...publicTrack(t),status:t.status,canPublish:t.status==='draft'&&markets.length>0,markets,
+    grants:grants.map(g=>({id:g.id,right:g.right,agreementRef:g.agreementRef,payeeRef:g.payeeRef,countries:copy(g.countries),plans:copy(g.plans),uses:copy(g.uses),startMs:g.startMs,endMs:g.endMs,revokedAt:g.revokedAt,royalty:copy(g.royalty)}))};
+  });
  }
  // Restricted operator report. No account IDs, device details or private assets.
  report(period){

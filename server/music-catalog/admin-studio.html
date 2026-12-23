@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SEYVEO Music · Кабинет владельца</title><link rel="stylesheet" href="/artist-studio.css"><link rel="stylesheet" href="/admin-studio.css"></head>
+<body><main id="shell">
+<header class="mast"><div class="brand"><img class="orb" src="/sayvi.webp" alt=""><div><strong>SEYVEO <span>Music</span></strong><small>Кабинет владельца</small></div></div><span class="badge">Закрытый тест</span></header>
+<section class="welcome admin-welcome"><p class="eyebrow">THE INTELLIGENCE OF SOUND</p><h1>Управление каталогом</h1><p>Релизы артистов, подтверждение прав, публикация и отчётность в одном месте.</p></section>
+<section id="login" class="panel login"><h2>Вход владельца</h2><p>Введи код владельца из терминала. Код артиста здесь не работает.</p><form id="login-form"><label for="token">Код доступа</label><input id="token" type="password" autocomplete="off" required><button class="primary">Войти</button></form></section>
+<section id="studio" hidden>
+<div class="account"><div><small>Управление</small><h2>Музыкальная площадка</h2></div><label class="month">Период <input type="month" id="month"></label></div>
+<div class="metrics admin-metrics"><article class="panel"><small>На проверке</small><strong id="submitted-count">0</strong></article><article class="panel"><small>Одобрено</small><strong id="approved-count">0</strong></article><article class="panel"><small>Доступно по лицензии</small><strong id="published-count">0</strong></article></div>
+<nav id="tabs" aria-label="Разделы каталога"><button data-tab="review" aria-pressed="true">Релизы</button><button data-tab="catalog" aria-pressed="false">Каталог</button><button data-tab="rights" aria-pressed="false">Права</button><button data-tab="reports" aria-pressed="false">Отчёты</button></nav>
+<section id="review" class="section"><div class="heading"><h2>Входящие релизы</h2><button class="quiet" id="refresh" type="button">Обновить</button></div><div id="review-list"></div></section>
+<section id="catalog" class="section" hidden><h2>Каталог SEYVEO</h2><p class="muted">Передача в каталог создаёт черновики. Публикация возможна только при действующих правах.</p><div id="catalog-list"></div></section>
+<section id="rights" class="section" hidden><h2>Лицензии</h2><p class="muted">Для каждого трека нужны права на запись и произведение. Отзыв лицензии закрывает доступ.</p><div id="rights-list"></div></section>
+<section id="reports" class="section" hidden><h2>Месячный отчёт</h2><div class="metrics"><article class="panel"><small>Подтверждённое время</small><strong id="minutes">0 мин</strong></article><article class="panel"><small>Сессии</small><strong id="sessions">0</strong></article></div><div id="report-list"></div><p class="muted">Предварительный расчёт по договору, не платёж. В тесте без слушателей показатели нулевые.</p></section>
+</section>
+<p id="notice" role="status" aria-live="polite"></p>
+<footer>SEYVEO · Локальная демо-модерация. Не используйте реальные документы, договоры или аудиозаписи.</footer>
+</main><script src="/admin-studio-ui.js"></script></body></html>

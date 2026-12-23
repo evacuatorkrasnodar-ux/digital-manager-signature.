@@ -7,14 +7,16 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openPrivateCatalog } from './catalog.mjs';
 import { openPrivateArtistStudio } from './artist-studio.mjs';
+import { MusicAdmin } from './admin-studio.mjs';
 
 export async function startArtistDemo({port=0,quiet=false}={}){
- const dir=mkdtempSync(join(tmpdir(),'seyveo-artist-demo-')),token=randomBytes(24).toString('base64url');
+ const dir=mkdtempSync(join(tmpdir(),'seyveo-artist-demo-')),token=randomBytes(24).toString('base64url'),adminToken=randomBytes(24).toString('base64url');
  const catalog=openPrivateCatalog(join(dir,'catalog.json'),{accountHmacKey:randomBytes(32).toString('hex')});
  const studio=openPrivateArtistStudio(join(dir,'studio.json'),{catalog,vault:join(dir,'private-files')});
  const reviewer={role:'reviewer',verified:true,accountId:'demo-reviewer'},actor={role:'artist',verified:true,accountId:'demo-artist'};
  studio.registerArtist(reviewer,{accountId:actor.accountId,displayName:'Новый артист',payeeRefs:['demo-payee']});
- const files=new Map([['/',['artist-studio.html','text/html; charset=utf-8']],['/artist-studio.css',['artist-studio.css','text/css; charset=utf-8']],['/artist-studio-ui.js',['artist-studio-ui.js','text/javascript; charset=utf-8']],['/sayvi.webp',['../../assets/seyveo-2030/sayvi-porcelain.webp','image/webp']]]);
+ const admin=new MusicAdmin({studio,catalog});
+ const files=new Map([['/',['artist-studio.html','text/html; charset=utf-8']],['/artist-studio.css',['artist-studio.css','text/css; charset=utf-8']],['/artist-studio-ui.js',['artist-studio-ui.js','text/javascript; charset=utf-8']],['/sayvi.webp',['../../assets/seyveo-2030/sayvi-porcelain.webp','image/webp']],['/admin',['admin-studio.html','text/html; charset=utf-8']],['/admin-studio.css',['admin-studio.css','text/css; charset=utf-8']],['/admin-studio-ui.js',['admin-studio-ui.js','text/javascript; charset=utf-8']]]);
  const same=(a,b)=>{const x=Buffer.from(a||''),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y)};
  let origin='';
  async function body(req,limit){
@@ -32,8 +34,28 @@ export async function startArtistDemo({port=0,quiet=false}={}){
    const u=new URL(req.url,origin),path=u.pathname;
    if(req.method==='GET'&&files.has(path)){const [name,type]=files.get(path);res.writeHead(200,{'Content-Type':type});res.end(readFileSync(new URL(name,import.meta.url)));return}
    if(!path.startsWith('/api/'))return json(res,404,{error:'Страница не найдена'});
-   if(!same(req.headers.authorization,'Bearer '+token))return json(res,401,{error:'Введи код из терминала'});
+   const operator=path.startsWith('/api/admin/');
+   if(!same(req.headers.authorization,'Bearer '+(operator?adminToken:token)))return json(res,401,{error:'Введи код соответствующего кабинета из терминала'});
    if(req.method!=='GET'&&((req.headers.origin&&req.headers.origin!==origin)||req.headers['sec-fetch-site']==='cross-site'))return json(res,403,{error:'Недопустимый источник запроса'});
+   if(operator){
+    if(req.method==='GET'&&path==='/api/admin/dashboard')return json(res,200,admin.dashboard(reviewer,u.searchParams.get('month')||new Date().toISOString().slice(0,7)));
+    const release=path.match(/^\/api\/admin\/releases\/([A-Za-z0-9:_.-]+)\/(evidence|changes|approve|import)$/);
+    if(release){
+     const [,releaseId,action]=release;
+     if(req.method==='GET'&&action==='evidence'){
+      const bytes=admin.evidence(reviewer,releaseId);
+      res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="demo-rights-document.pdf"','Content-Length':bytes.length});res.end(bytes);return;
+     }
+     if(req.method==='POST'&&action==='changes')return json(res,200,admin.requestChanges(reviewer,releaseId,(await jsonBody(req))?.notes));
+     if(req.method==='POST'&&action==='approve')return json(res,200,admin.approve(reviewer,releaseId,await jsonBody(req)));
+     if(req.method==='POST'&&action==='import')return json(res,200,admin.importRelease(reviewer,releaseId,await jsonBody(req)));
+    }
+    const recording=path.match(/^\/api\/admin\/tracks\/([A-Za-z0-9:_.-]+)\/(publish|withdraw)$/);
+    if(req.method==='POST'&&recording)return json(res,200,recording[2]==='publish'?admin.publish(reviewer,recording[1]):admin.withdraw(reviewer,recording[1]));
+    const grant=path.match(/^\/api\/admin\/grants\/([A-Za-z0-9:_.-]+)\/revoke$/);
+    if(req.method==='POST'&&grant)return json(res,200,admin.revoke(reviewer,grant[1]));
+    return json(res,404,{error:'Операция модератора не найдена'});
+   }
    if(req.method==='GET'&&path==='/api/dashboard')return json(res,200,studio.dashboard(actor,u.searchParams.get('month')||new Date().toISOString().slice(0,7)));
    if(req.method==='POST'&&path==='/api/releases')return json(res,201,studio.createRelease(actor,await jsonBody(req)));
    const match=path.match(/^\/api\/releases\/([A-Za-z0-9:_.-]+)(?:\/(tracks|evidence|submit)(?:\/([A-Za-z0-9:_.-]+)\/audio)?)?$/);
@@ -53,8 +75,8 @@ export async function startArtistDemo({port=0,quiet=false}={}){
  try{await new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.0.0.1',ok)});origin='http://127.0.0.1:'+server.address().port}
  catch(e){rmSync(dir,{recursive:true,force:true});throw e}
  const stop=async()=>{await new Promise(resolve=>server.close(resolve));rmSync(dir,{recursive:true,force:true})};
- if(!quiet){console.log('SEYVEO for Artists — тестовый кабинет\n'+origin+'\nКод доступа: '+token+'\nСессия временная. Используйте только тестовые файлы. Ctrl+C — завершить и очистить данные.')}
- return {origin,token,stop};
+ if(!quiet){console.log('SEYVEO for Artists — тестовый кабинет\n'+origin+'\nКод артиста: '+token+'\n\nSEYVEO Music — кабинет владельца\n'+origin+'/admin\nКод владельца: '+adminToken+'\n\nСессия временная. Используйте только тестовые файлы. Ctrl+C — завершить и очистить данные.')}
+ return {origin,token,adminToken,stop};
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
  const app=await startArtistDemo();process.on('SIGINT',async()=>{await app.stop();process.exit(0)});process.on('SIGTERM',async()=>{await app.stop();process.exit(0)});
