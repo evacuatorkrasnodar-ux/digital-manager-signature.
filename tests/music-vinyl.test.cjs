@@ -143,6 +143,7 @@ test('Connect follows remote time only while visible, offline actions are disabl
 test('add, favorites, playlists, navigation, studio, voice and search use application actions',()=>{
  const f=fixture();
  f.click('add');assert.ok(f.ids.svVinylSections.open);
+ assert.match(f.ids.svVinylSections.markup,/Загрузить с устройства/);assert.match(f.ids.svVinylSections.markup,/Источники музыки/);
  assert.deepEqual(f.calls,[]);
  f.click('import',f.ids.svVinylSections);
  f.ids.svVinylLibraryAdd.fire('click');assert.ok(f.ids.svVinylSections.open);
@@ -338,7 +339,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261223-studio-material-restored-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-library-add-clarity-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{

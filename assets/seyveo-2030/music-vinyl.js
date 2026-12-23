@@ -37,7 +37,7 @@
  const homeView=document.createElement('section');
  homeView.id='svVinyl';
  homeView.innerHTML=`
-  <div class="vin-head">${key('back','Назад','back')}<h1>Музыка</h1>${key('add','Добавить музыку','add')}</div>
+  <div class="vin-head">${key('back','Назад','back')}<h1>Музыка</h1>${key('add','Добавить в медиатеку','add')}</div>
   <div class="vin-tabs" role="group" aria-label="Разделы музыки">
    <button type="button" data-vkey="home" aria-current="page">Моя музыка</button>
    <button type="button" data-vkey="new">Новинки</button>
@@ -86,10 +86,10 @@
    '<button type="button" data-sphere-variant="smart" aria-pressed="true">Smart Dock</button></div>'+
    '<small aria-live="polite">'+sphereConcepts.smart.description+'</small></figcaption>'+
   '</figure>';
- const addMenu='<div class="vin-head"><h2>Добавить</h2>'+key('dismiss','Закрыть','add')+'</div>'+
-  row('import','Добавить музыку','add')+row('sources','Источники','sources');
+ const addMenu='<div class="vin-head"><h2>Добавить музыку</h2>'+key('dismiss','Закрыть','add')+'</div>'+
+  row('import','Загрузить с устройства','add')+row('sources','Источники музыки','sources');
  function showMenu(add){
-  sections.setAttribute('aria-label',add?'Добавить музыку или источник':'Разделы музыки');
+  sections.setAttribute('aria-label',add?'Добавить в медиатеку':'Разделы музыки');
   sections.innerHTML=add?addMenu:sectionMenu;
   sections.showModal();
  }
@@ -107,7 +107,7 @@
  syncPodcastKey();
  const libraryAdd=document.createElement('button');
  libraryAdd.id='svVinylLibraryAdd';libraryAdd.type='button';
- libraryAdd.setAttribute('aria-label','Добавить музыку или источник');
+ libraryAdd.setAttribute('aria-label','Добавить в медиатеку');
  libraryAdd.setAttribute('aria-haspopup','dialog');
  libraryAdd.innerHTML=icon('add');
  libraryAdd.addEventListener('click',()=>showMenu(true));
