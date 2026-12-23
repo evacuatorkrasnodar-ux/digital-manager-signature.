@@ -446,3 +446,11 @@ test('heading relief and raised picker marks are shared without changing their g
  assert.match(css,/\.sv-queue-picker-head h3,\s*#sayviMusicPage\.sv-pl-picker-open>\.sv-music-head \.sv-music-inner-title\{\s*text-shadow:var\(--vq-title-relief\)!important/);
  assert.match(css,/background:var\(--picker-ring\)!important;box-shadow:var\(--picker-ring-shadow\)!important/);
 });
+
+test('picker artwork has fine edge highlights and a soft cast shadow, not a raised row',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css');
+ assert.match(css,/--picker-art-lift:inset 0 \.7px 1px #ffffff80[^;]*0 3px 6px #123b302c;/);
+ assert.match(css,/\.sv-queue-picker-row \.sv-collection-art\{[^}]*box-shadow:var\(--picker-art-lift\)!important/s);
+ assert.match(css,/\.sv-picker-group-thumb\{[^}]*box-shadow:var\(--picker-art-lift\)!important/s);
+ assert.match(css,/\.sv-queue-picker-results \.sv-queue-picker-row\{[^}]*background:transparent!important;box-shadow:none!important/s);
+});
