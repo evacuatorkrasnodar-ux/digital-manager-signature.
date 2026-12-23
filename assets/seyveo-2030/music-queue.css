@@ -710,7 +710,7 @@
  }
  #svQueueOptions:not([open]){display:none!important}
  #svQueueOptions[open]{
-  display:block!important;width:min(260px,calc(100vw - 24px))!important;max-height:calc(100dvh - 24px)!important;
+  display:block!important;width:min(216px,calc(100vw - 24px))!important;max-height:calc(100dvh - 24px)!important;
   overflow:auto!important;box-sizing:border-box!important;position:fixed!important;
   inset:var(--vq-menu-top,72px) var(--vq-menu-right,12px) auto auto!important;margin:0!important;padding:4px 10px!important;
   border:1px solid var(--sv-frost-line,var(--vq-menu-line))!important;border-radius:24px!important;
@@ -1036,5 +1036,46 @@
  }
  html:root.sv-vinyl:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-mini-active) body:has(#sayviMusicPage:not([hidden])>#sayviMusicCollection[data-vq=page]:not([hidden])):not(:has(dialog[open]))>#svVinylNav>button{
   pointer-events:auto!important;
+ }
+}
+
+
+/* Same four playback modes as the full Signature queue, using the existing
+   native controls and their live pressed/disabled/repeat states. */
+@layer svMusicVinyl {
+ #sayviMusicCollection[data-vq=page]{
+  --vq-mode-rest:rgba(40,109,91,.08);--vq-mode-active:#076c53;
+  --vq-mode-edge:rgba(255,255,255,.62);--vq-mode-ink:var(--vin-jade,#075e49);
+ }
+ html[data-theme=dark] #sayviMusicCollection[data-vq=page]{
+  --vq-mode-rest:rgba(235,251,246,.09);--vq-mode-active:#076c53;
+  --vq-mode-edge:rgba(176,233,218,.22);--vq-mode-ink:#9de8d0;
+ }
+ #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:8px!important;align-items:center!important;padding:0!important;
+  border:0!important;flex:0 0 42px!important;height:42px!important;
+ }
+ #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes>.sv-queue-mode:not([hidden]){
+  display:grid!important;place-items:center!important;grid-template:1fr/1fr!important;
+  width:100%!important;min-width:0!important;height:36px!important;min-height:36px!important;max-height:36px!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:14px!important;
+  background:var(--vq-mode-rest)!important;color:var(--vq-mode-ink)!important;
+  box-shadow:inset 0 1px 1px var(--vq-mode-edge)!important;
+ }
+ #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes>.sv-queue-mode[aria-pressed=true]{
+  background:var(--vq-mode-active)!important;color:#fff!important;
+  box-shadow:inset 0 1px 1px #b7ffe67a!important;
+ }
+ #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes>.sv-queue-mode:disabled{opacity:.42!important}
+ #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes>.sv-queue-mode>:is(span,i){display:none!important}
+ #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes>.sv-queue-mode>svg{
+  display:block!important;width:22px!important;height:22px!important;stroke:currentColor!important;fill:none!important;
+  filter:none!important;
+ }
+ #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes>.sv-queue-mode>svg .sv-repeat-one{display:none!important}
+ #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes>.sv-queue-mode[data-repeat=one]>svg .sv-repeat-one{display:block!important}
+ #sayviMusicCollection[data-vq=page]>.sv-queue-playback-modes>.sv-queue-mode:focus-visible{
+  outline:2px solid currentColor!important;outline-offset:2px!important;
  }
 }
