@@ -1105,3 +1105,24 @@
   }
  }
 }
+
+/* On a phone the two wide music shelves scroll to the screen edge, not to
+   the reading column's right gutter. The final sleeve can be fully visible. */
+@layer svMusicVinyl {
+ @media(max-width:699px) and (min-height:691px){
+  html.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svMusicLibrary.sv-library-overview-active :is(#svLibraryAddedGrid:has([data-sleeve]),#svLibraryPinnedGrid:not([hidden])){
+   box-sizing:border-box!important;align-self:flex-start!important;width:calc(50vw + 50%)!important;max-width:none!important;
+   margin-inline-end:calc(50% - 50vw)!important;padding-inline-end:max(12px,calc(50vw - 50% + 1px))!important;
+   overflow-x:auto!important;scroll-padding-inline:1px max(12px,env(safe-area-inset-right,0px));
+  }
+ }
+ @media(max-width:699px) and (max-height:690px){
+  /* With two side-by-side shelves, keep each in its own column. A lone
+     recent shelf still uses all of the available reading width. */
+  html.sv-vinyl.sv-music-browse #sayviMusicPage[data-music-view=library] #svMusicLibrary.sv-library-overview-active #svLibraryOverview:not(:has(#svLibraryPins:not([hidden]))) #svLibraryAddedGrid:has([data-sleeve]){
+   box-sizing:border-box!important;align-self:flex-start!important;width:calc(50vw + 50%)!important;max-width:none!important;
+   margin-inline-end:calc(50% - 50vw)!important;padding-inline-end:max(12px,calc(50vw - 50% + 1px))!important;
+   overflow-x:auto!important;scroll-padding-inline:1px max(12px,env(safe-area-inset-right,0px));
+  }
+ }
+}
