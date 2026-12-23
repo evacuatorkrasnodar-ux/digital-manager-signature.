@@ -1610,7 +1610,7 @@ function openTrackContext(file,anchor,extras=[],mount=null){
    sub.textContent=infoFor(tail).title||tail.name||'Последний трек';label.append(sub);
   }
  }
- if(position>at&&at>=0&&!isRadio()&&!anchor.closest?.('#sayviMusicCollection[data-vq="page"]'))add('unqueue','Убрать из очереди',()=>queueFileAction(file,'remove'));
+ if(position>at&&at>=0&&!isRadio()&&!anchor.closest?.('#sayviMusicCollection:is([data-vq="page"],[data-vqi="inline"])'))add('unqueue','Убрать из очереди',()=>queueFileAction(file,'remove'));
  if(dock?.recommendLessTrack){const less=add('less','Рекомендовать реже',()=>{if(dock.recommendLessTrack(favoriteId(file)))sayviMessage('Учту это в подборке «Ваше направление».');else sayviMessage('Не удалось сохранить предпочтение.')});less.classList.add('sv-track-queue-start')}
  for(const pin of dock?.trackPinActions?.(favoriteId(file))||[])add(pin.key,pin.label,pin.run);
  for(const extra of extras)add(extra.key,extra.label,extra.action,extra.danger);

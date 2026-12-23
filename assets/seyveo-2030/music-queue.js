@@ -2,7 +2,7 @@
    Queue rebuilds are synchronous. Mount once per new current row, before paint. */
 (()=>{
  'use strict';
- const panel=document.getElementById('sayviMusicCollection'),audio=document.getElementById('sayviMusicAudio');
+ const panel=document.getElementById('sayviMusicCollection'),audio=document.getElementById('sayviMusicAudio'),page=document.getElementById('sayviMusicPage');
  if(!panel||!audio||document.getElementById('svQueueOptions'))return;
  const player=()=>window.SEYVEO_MUSIC;
  const find=selector=>panel.querySelector(selector);
@@ -53,7 +53,7 @@
   }
  }
  const fmt=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
- let current=null,slider=null,preview=null,transport=null;
+ let current=null,slider=null,preview=null,transport=null,inlineWave=null,inlineWaveFile=null,inlineWaveKey='';
  function paintTransport(){
   if(!transport||panel.hidden||document.hidden)return;
   const playing=!!player()?.state?.()?.playing;
@@ -80,7 +80,39 @@
   }
   paintTransport();
  }
+ function clearInlineWave(){
+  if(!inlineWave)return;
+  inlineWave.remove();inlineWave=null;inlineWaveFile=null;inlineWaveKey='';
+  const seek=document.getElementById('sayviMusicSeek');
+  seek?.removeAttribute('data-vqi-wave');seek?.style.removeProperty('--vqi-wave-image');
+ }
+ function paintInlineWave(){
+  if(panel.dataset.vqi!=='inline'||!page)return;
+  const seek=document.getElementById('sayviMusicSeek'),wheel=window.SEYVEO_HOME_MUSIC_WHEEL;
+  const p=player(),file=p?.rhythmFile?.(),clock=p?.playbackPosition?.();
+  if(!seek||!wheel?.syncWave||!file||!(clock?.duration>0)){clearInlineWave();return}
+  if(!inlineWave){
+   inlineWave=document.createElement('span');inlineWave.hidden=true;
+   inlineWave.innerHTML='<svg viewBox="0 0 240 24"><path/></svg>';
+   page.append(inlineWave);
+  }
+  if(inlineWaveFile!==file){inlineWaveFile=file;inlineWaveKey='';delete inlineWave.dataset.waveReady;seek.removeAttribute('data-vqi-wave');seek.style.removeProperty('--vqi-wave-image')}
+  // Reuse the actual decoded waveform cache, not a synthetic equalizer.
+  // The original native range input retains all of its seeking handlers.
+  wheel.syncWave(inlineWave,file,clock.duration,'regular');
+  const path=inlineWave.dataset.waveReady==='true'?inlineWave.querySelector('path')?.getAttribute('d'):null;
+  if(!path){seek.removeAttribute('data-vqi-wave');return}
+  const progress=Math.max(0,Math.min(1,clock.position/clock.duration));
+  const width=Math.round(progress*240),light=page.dataset.playerAppearance==='light';
+  const key=path+'|'+width+'|'+light;
+  if(inlineWaveKey===key)return;inlineWaveKey=key;
+  const full=light?'#075e49':'#eafbf8',rest=light?'#79aa9c':'#59817f';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 24" preserveAspectRatio="none"><defs><clipPath id="p"><rect width="'+width+'" height="24"/></clipPath></defs><path d="'+path+'" stroke="'+rest+'" stroke-width="1.25" fill="none" stroke-linecap="round"/><path d="'+path+'" stroke="'+full+'" stroke-width="1.5" fill="none" stroke-linecap="round" clip-path="url(#p)"/></svg>';
+  seek.style.setProperty('--vqi-wave-image','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")');
+  seek.setAttribute('data-vqi-wave','true');
+ }
  function paint(){
+  paintInlineWave();
   paintTransport();
   if(!slider||panel.hidden||document.hidden)return;
   const {position,duration}=player()?.playbackPosition?.()||{};
@@ -209,11 +241,13 @@
   const favorites=!panel.hidden&&panel.dataset.collectionMode==='favorites';
   const picker=!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-picker-panel');
   const row=picker||(favorites?find('.sv-collection-list'):!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-current-row'));
-  if(row&&row===current)return;
+  const inline=!!(row&&!picker&&!favorites&&page?.dataset.musicView==='player'&&page.classList.contains('sv-queue-inline'));
+  if(row&&row===current&&inline===(panel.dataset.vqi==='inline'))return;
   watchList?.disconnect();watchList=null;
   if(!favorites){searching=false;query=''}
   if(dialog.open)dialog.close();
   current=slider=preview=transport=null;
+  delete panel.dataset.vqi;clearInlineWave();
   // The native picker replaces the queue rows. It is still a full-screen
   // queue destination, not a reason to fall back to the legacy bottom sheet.
   if(picker){
@@ -233,7 +267,8 @@
   }
   const mix=row&&find('.sv-queue-mix');
   if(!row||!back||!mix){delete panel.dataset.vq;return}
-  current=row;panel.dataset.vq='page';
+  current=row;
+  if(inline){delete panel.dataset.vq;panel.dataset.vqi='inline'}else panel.dataset.vq='page';
   mix.setAttribute('aria-label','Adaptive Mix');
   // The linked loops are the original podcast link glyph, repurposed as
   // the brand's seamless transition mark. Only presentation changes.
@@ -244,6 +279,15 @@
   const mixLabel=mix.querySelector('span');
   if(mixLabel)mixLabel.textContent='Adaptive Mix';
   else mix.innerHTML=mix.innerHTML.replace('<span>Автомикс</span>','<span>Adaptive Mix</span>');
+  if(inline){
+   // In the full player the native transport and seek stay visible below
+   // the queue. Do not mount a second Play button, seek bar or big record.
+   row.querySelector('.vq-transport')?.remove();row.querySelector('.vq-record')?.remove();
+   find('.vq-seek')?.remove();head.querySelector('.vq-more')?.remove();
+   mix.querySelector('i')?.remove();
+   for(const remove of find('.sv-collection-list')?.querySelectorAll('.sv-queue-swipe-delete')||[])remove.textContent='Убрать';
+   pictures();paintInlineWave();return;
+  }
   mountRecord(row);mountTransport(row);
   if(!head.querySelector('.vq-more')){
    back.innerHTML=glyph('m15.5 4-8 8 8 8');back.title='Назад';
@@ -263,6 +307,9 @@
  new MutationObserver(update).observe(panel,{childList:true,attributes:true,attributeFilter:['hidden','data-collection-mode']});
  for(const type of ['timeupdate','durationchange','loadedmetadata','seeked','emptied','play','playing','pause','ended'])audio.addEventListener(type,paint);
  document.addEventListener('seyveo:music-state',paint);
+ document.addEventListener('seyveo:wave-ready',paintInlineWave);
+ document.addEventListener('seyveo:music-player-mode',update);
+ document.addEventListener('seyveo:music-view',update);
  document.addEventListener('visibilitychange',paint);
  update();
 })();

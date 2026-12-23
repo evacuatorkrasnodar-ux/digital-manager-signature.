@@ -13,7 +13,7 @@ function section(src,a,b){
 class Node {
  constructor(tag='div'){
   this.tag=tag;this.children=[];this.handlers={};this.attrs={};this.dataset={};this.value='';
-  this.className='';this.classList={add:(...args)=>{this.className+=' '+args.join(' ')},remove:cls=>{this.className=this.className.replace(cls,'')},toggle(){}};
+  this.className='';this.classList={add:(...args)=>{this.className+=' '+args.join(' ')},remove:cls=>{this.className=this.className.replace(cls,'')},contains:cls=>this.className.split(/\s+/).includes(cls),toggle(){}};
   this.style={setProperty:(name,value)=>{this.style[name]=value}};
  }
  setAttribute(k,v){this.attrs[k]=String(v)}
@@ -46,9 +46,9 @@ class Node {
  close(){this.open=false}
 }
 function fixture(){
- const document=new Node(),panel=new Node(),audio=new Node(),callbacks=[],calls=[];
+ const document=new Node(),panel=new Node(),audio=new Node(),page=new Node(),callbacks=[],calls=[];
  document.createElement=t=>new Node(t);document.body=new Node();
- document.getElementById=id=>({sayviMusicCollection:panel,sayviMusicAudio:audio})[id];
+ document.getElementById=id=>({sayviMusicCollection:panel,sayviMusicAudio:audio,sayviMusicPage:page})[id];
  const tracks=['A','B','C'].map((title,i)=>({title,artist:'Artist '+i}));
  const clock={duration:200,position:50,playing:false};
  const player={studioQueue:()=>env.tracks,playbackPosition:()=>clock,studioSeek:v=>calls.push(['seek',v]),state:()=>({playing:clock.playing}),studioToggle:()=>{calls.push('toggle');clock.playing=!clock.playing;document.fire('seyveo:music-state')}};
@@ -73,7 +73,7 @@ function fixture(){
   prepareTrackPreview:async()=>null,openTrackContext:file=>calls.push(['more',file.title]),
   switchTrack:(index,play)=>calls.push(['track',index,play]),removeFavoriteFromList:id=>calls.push(['forget',id]),
   fileInput:{click:()=>calls.push('reimport')},metadata:null,
-  queueFileAction:(file,op)=>calls.push(op),view:'home',last:'home',page:new Node(),
+  queueFileAction:(file,op)=>calls.push(op),view:'home',last:'home',page,
   show:view=>calls.push(view),toggleAutoplayNext:()=>calls.push('auto')
  };
  vm.runInNewContext([
@@ -211,7 +211,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-queue-picker-v1/);
+ assert.match(index,/music-queue\.js\?v=20261223-inline-queue-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -264,7 +264,7 @@ test('each local queued song has its own ellipsis outside playback and drag targ
  assert.equal(dots[0].parent.querySelector('.sv-music-track-row').querySelector('.sv-queue-track-more'),null);
  dots[0].click();assert.deepEqual(f.calls,[['more','B']]);
  f.find('.sv-queue-current-more').click();assert.deepEqual(f.calls,[['more','B'],['more','A']]);
- assert.match(engine,/!anchor\.closest\?\.\('#sayviMusicCollection\[data-vq="page"\]'\)/);
+ assert.match(engine,/!anchor\.closest\?\.\('#sayviMusicCollection:is\(\[data-vq="page"\],\[data-vqi="inline"\]\)'\)/);
  assert.match(engine,/swipeDelete\.addEventListener\('click',\(\)=>queueFileAction\(match\.file,'remove'\)\)/);
  const css=read('assets/seyveo-2030/music-queue.css');
  assert.match(css,/\.sv-queue-slide:is\(\.sv-queue-open,\.sv-queue-sliding\)>\.sv-queue-track-more\{display:none!important/);
@@ -320,4 +320,21 @@ test('picker hides old header and scrolls the results in its own full viewport',
  assert.match(css,/#sayviMusicCollection\[data-vq=picker\]\[data-collection-mode=tracks\]>.sv-collection-head\{display:none!important\}/);
  assert.match(css,/#sayviMusicCollection\[data-vq=picker\] .sv-queue-picker-results\{[^}]*overflow-y:auto!important/s);
  assert.match(css,/padding:0 0 calc\(var\(--vin-bottom\) \+ 10px\)!important/);
+});
+
+test('opening queue from the player uses the native single transport and compact list',()=>{
+ const f=fixture();f.env.page.dataset.musicView='player';f.env.page.classList.add('sv-queue-inline');f.draw();f.refresh();
+ assert.equal(f.panel.dataset.vqi,'inline');assert.equal(f.panel.dataset.vq,undefined);
+ assert.ok(f.find('.sv-queue-current-row'));assert.equal(f.find('.vq-transport'),null);assert.equal(f.find('.vq-seek'),null);
+ assert.equal(f.find('.vq-record'),null);assert.ok(f.find('.sv-queue-mix'));assert.ok(f.find('.sv-queue-track-more'));
+ f.env.page.dataset.musicView='home';f.env.page.classList.remove('sv-queue-inline');f.draw();f.refresh();
+ assert.equal(f.panel.dataset.vqi,undefined);assert.equal(f.panel.dataset.vq,'page');
+ assert.equal(f.panel.querySelectorAll('.vq-transport').length,1);
+});
+test('inline queue uses original native seek waveform and clear compact list',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css');
+ assert.match(queue,/wheel.syncWave\(inlineWave,file,clock.duration,'regular'\)/);
+ assert.match(css,/#sayviMusicCollection\[data-vqi=inline\]>.sv-collection-list\{[^}]*flex:1 1 0!important/s);
+ assert.match(css,/#sayviMusicCollection\[data-vqi=inline\] .sv-queue-track-more\{/);
+ assert.match(css,/#sayviMusicSeek\[data-vqi-wave\]::-webkit-slider-runnable-track\{[^}]*--vqi-wave-image/s);
 });
