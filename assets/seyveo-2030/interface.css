@@ -1963,24 +1963,24 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  }
 }
 
-/* Adaptive sound reveal: compact satin jade, matched to both Signature
+/* Adaptive sound reveal: light translucent glass, matched to both Signature
    palettes. Keep the existing symbol → expanded → closing state machine. */
 @layer city2030 {
  html.s30-home[data-s30-scene=song] #homePage #stage>#svAdaptiveQuickGroup{
-  --adaptive-face:linear-gradient(145deg,#e1f1e9 0%,#d4e9e1 100%);
-  --adaptive-edge:#bcd8cd;--adaptive-ink:#103d32;--adaptive-muted:#46675e;--adaptive-icon:#075e49;
-  --adaptive-shadow:inset 0 1px 0 #f6fffa95,0 3px 8px #1a59451c;
+  --adaptive-face:rgba(222,239,233,.34);
+  --adaptive-edge:rgba(48,108,91,.09);--adaptive-ink:#103d32;--adaptive-muted:#46675e;--adaptive-icon:#075e49;
+  --adaptive-shadow:none;
   max-width:min(220px,calc(100% - 24px))!important;height:46px!important;border-radius:22px!important;
   color:var(--adaptive-ink)!important;
  }
  html.s30-home[data-s30-scene=song]:is([data-s30-ocean],[data-s30-player-theme=dark]) #homePage #stage>#svAdaptiveQuickGroup{
-  --adaptive-face:linear-gradient(145deg,#1c4841 0%,#12332f 100%);
-  --adaptive-edge:#3b6259;--adaptive-ink:#effaf8;--adaptive-muted:#b1cec5;--adaptive-icon:#9de8d0;
-  --adaptive-shadow:inset 0 1px 0 #b8e4d32e,0 4px 12px #001c1b65;
+  --adaptive-face:rgba(21,62,56,.28);
+  --adaptive-edge:rgba(192,237,221,.10);--adaptive-ink:#effaf8;--adaptive-muted:#b1cec5;--adaptive-icon:#9de8d0;
+  --adaptive-shadow:none;
  }
  html.s30-home[data-s30-scene=song] #homePage #stage>#svAdaptiveQuickGroup[data-reveal=expanded]{
   width:220px!important;background:var(--adaptive-face)!important;border-color:var(--adaptive-edge)!important;
-  box-shadow:var(--adaptive-shadow)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  box-shadow:var(--adaptive-shadow)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;
  }
  html.s30-home[data-s30-scene=song] #homePage #stage>#svAdaptiveQuickGroup:not([data-reveal=expanded]){
   background:transparent!important;border-color:transparent!important;box-shadow:none!important;
