@@ -1741,7 +1741,7 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
 @layer city2030 {
  html.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]){
   /* Exact My Music pearl-mint surface, independent of OS dark mode. */
-  --wash30:linear-gradient(#eef9f672,#eef9f672),url("home-relief.svg") center/100% 100% no-repeat,#eaf5f2;
+  --wash30:#eaf5f2;
   --silk-opacity:0;--s30-player-ink:#103732;--s30-player-muted:#506563;--s30-player-accent:#075e49;--s30-player-track:#c5dcd5;
   --ocean-deck:clamp(235px,calc(var(--room30)*.345),336px);
   --ocean-foot:calc(var(--size30) + 14px);
@@ -1863,5 +1863,20 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-song-cover[data-sv-gallery]{
   background-image:var(--sv-gallery-image)!important;background-position:var(--sv-gallery-position)!important;
   background-size:var(--sv-gallery-size)!important;background-repeat:no-repeat!important;
+ }
+}
+
+/* Keep the brand relief on Home only; artwork and queue should be calm. */
+@layer city2030 {
+ html.s30-home[data-s30-scene=song] #homePage::before,
+ html.s30-home[data-s30-scene=song] #homePage>.s30-player-sunset::after,
+ html.s30 #sayviMusicPage[data-music-view=player]>.s30-player-sunset::after{display:none!important;opacity:0!important}
+}
+@layer svMusicVinyl {
+ html.sv-vinyl:not([data-theme=dark]) #sayviMusicPage:has(>#sayviMusicCollection[data-vq=page]:not([hidden])){
+  background:#eaf5f2!important;background-image:none!important;
+ }
+ html.sv-vinyl:not([data-theme=dark]) #sayviMusicCollection[data-vq=page]:not([hidden]){
+  --vq-page:#eaf5f2;background-image:none!important;
  }
 }
