@@ -281,7 +281,7 @@
    current=picker;panel.dataset.vq='picker';
    const cancel=picker.querySelector('.sv-queue-picker-action');
    if(cancel){
-    cancel.innerHTML=glyph('m15.5 4-8 8 8 8');
+    cancel.innerHTML=glyph('M15.5 4 L7.5 12 L15.5 20');
     cancel.title='Назад в очередь';cancel.setAttribute('aria-label','Назад в очередь');
    }
    return;
@@ -291,7 +291,7 @@
   const head=row&&find('.sv-collection-head'),back=head&&head.querySelector('.sv-music-panel-close');
   if(favorites&&row&&back){
    current=row;panel.dataset.vq='favorites';
-   back.innerHTML=glyph('m15.5 4-8 8 8 8');back.title='Назад';back.setAttribute('aria-label','Назад');
+   back.innerHTML=glyph('M15.5 4 L7.5 12 L15.5 20');back.title='Назад';back.setAttribute('aria-label','Назад');
    mountFavorites(row,head);return;
   }
   const mix=row&&find('.sv-queue-mix');
@@ -312,7 +312,7 @@
    // In the full player the native transport and seek stay visible below
    // the queue. Do not mount a second Play button, seek bar or big record.
    // Reuse the native close action as the standard back arrow, not the old sheet handle.
-   back.classList.remove('sv-queue-grabber');back.innerHTML=glyph('m15.5 4-8 8 8');
+   back.classList.remove('sv-queue-grabber');back.innerHTML=glyph('M15.5 4 L7.5 12 L15.5 20');
    back.title='Назад к плееру';back.setAttribute('aria-label','Назад к плееру');
    row.querySelector('.vq-transport')?.remove();row.querySelector('.vq-record')?.remove();
    find('.vq-seek')?.remove();head.querySelector('.vq-more')?.remove();
@@ -322,7 +322,7 @@
   }
   mountRecord(row);mountTransport(row);
   if(!head.querySelector('.vq-more')){
-   back.innerHTML=glyph('m15.5 4-8 8 8 8');back.title='Назад';
+   back.innerHTML=glyph('M15.5 4 L7.5 12 L15.5 20');back.title='Назад';
    const more=button('Действия с очередью');more.className='vq-more';
    more.setAttribute('aria-haspopup','dialog');more.setAttribute('aria-controls',dialog.id);
    more.innerHTML=glyph('M4 12h.01M12 12h.01M20 12h.01');

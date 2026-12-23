@@ -211,7 +211,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-signature-queue-v1/);
+ assert.match(index,/music-queue\.js\?v=20261223-signature-queue-v2/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -363,4 +363,9 @@ test('the actual Signature queue button no longer routes to Music details',()=>{
  const home=read('assets/seyveo-home-music.js');
  assert.match(home,/layer\.querySelector\('\[data-mw="queue"\]'\)\.onclick=\(\)=>\{window\.SEYVEO_QUEUE_EMBED\?\.toggle\(cluster\);\}/);
  assert.match(home,/function radialClose\(instant=false\)\{if\(!radial\)return;window\.SEYVEO_QUEUE_EMBED\?\.close\(\)/);
+});
+
+test('all queue back arrows have complete explicit SVG coordinates',()=>{
+ assert.equal((queue.match(/glyph\('M15\.5 4 L7\.5 12 L15\.5 20'\)/g)||[]).length,4);
+ assert.doesNotMatch(queue,/glyph\('m15\.5 4-8 8 8/);
 });
