@@ -9,8 +9,8 @@
  const calendarOutline = '<rect x="3" y="4.6" width="18" height="16.5" rx="3"/><path d="M7.4 2.4v4m9.2-4v4M3 9h18"/>';
  const glyph = {
   back:'<path d="m15.5 4-7.5 8 7.5 8"/>',
-  agendaCalendar:calendarOutline+'<g stroke="none" fill="currentColor"><circle cx="7.8" cy="12.8" r="1.05"/><circle cx="12" cy="12.8" r="1.05"/><circle cx="16.2" cy="12.8" r="1.05"/><circle cx="7.8" cy="17" r="1.05"/><circle cx="12" cy="17" r="1.05"/><circle cx="16.2" cy="17" r="1.05"/></g>',
-  calendar:calendarOutline+'<text x="12" y="18.2" stroke="none" fill="currentColor" font-weight="570" font-size="8" text-anchor="middle" data-day=""></text>',
+  agendaCalendar:calendarOutline+'<text x="12" y="18.7" stroke="none" fill="currentColor" font-weight="620" font-size="10" text-anchor="middle" data-day=""></text>',
+  calendar:calendarOutline+'<text x="12" y="18.7" stroke="none" fill="currentColor" font-weight="620" font-size="10" text-anchor="middle" data-day=""></text>',
   notes:'<path d="M11 21H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v2M7 8h7M7 12h3m2 8.6.8-3.1 7.4-7.4c1.4-1.4 3.6.8 2.2 2.2L15 19.7z"/>',
   tasks:'<path d="m1.7 6.8 2.4 2.4L8 4.7m3.3 2.2h10.8M1.7 16l2.4 2.4L8 14m3.3 2.2h10.8"/>',
   music:'<path d="M8.2 17.5V6L20 3v12"/><ellipse cx="5.6" cy="17.8" rx="2.7" ry="2.5"/><ellipse cx="17.4" cy="15.3" rx="2.7" ry="2.5"/>',
@@ -610,9 +610,12 @@
   const asked=visible&&!preview&&!discreet()?askedAgenda:null;
   line.toggleAttribute('data-event',!!item||!!asked);
   line.toggleAttribute('data-asked-agenda',!!asked);
-  const time=asked?asked.short:item?(item.time||'Сегодня'):words.format(selected||now);
-  const title=asked?asked.description:item?item.title:weekday.format(selected||now);
-  const label=asked||item?time+' · '+title:'Открыть календарь';
+  const displayed=selected||now,day=line.querySelector('[data-day]');
+  if(day&&day.textContent!==String(displayed.getDate()))day.textContent=String(displayed.getDate());
+  const month=words.formatToParts(displayed).find(part=>part.type==='month')?.value||words.format(displayed).replace(/^\d+\s+/,'');
+  const time=asked?asked.short:item?(item.time||'Сегодня'):month;
+  const title=asked?asked.description:item?item.title:weekday.format(displayed);
+  const label=asked||item?time+' · '+title:'Открыть календарь, '+words.format(displayed)+', '+title;
   if(line.title!==label||line.querySelector('strong').textContent!==time){
    line.querySelector('strong').textContent=time;
    line.querySelector('span').textContent=title;

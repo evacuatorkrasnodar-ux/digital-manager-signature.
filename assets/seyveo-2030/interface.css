@@ -2169,3 +2169,15 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  }
  html:root.s30-home[data-s30-scene=song] #svHomeMusicWheel [data-mw-mixing][hidden]{display:none!important}
 }
+
+
+/* The calendar's day number is part of the icon, not a second caption.
+   Keep the glyph readable in the compact date strip and in app launchers. */
+@layer city2030 {
+ html:root.s30-home #stage .s30-agenda>svg:has([data-day]){
+  width:1.75em!important;height:1.75em!important;flex:0 0 1.75em!important;
+ }
+ html:root :is(.s30-glyph [data-day],.sv-app-source-icon [data-app-calendar-day]){
+  fill:currentColor!important;stroke:none!important;font-variant-numeric:tabular-nums;
+ }
+}

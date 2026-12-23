@@ -1,0 +1,32 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+
+test('calendar app icon contains local day and updates its existing copies at midnight',()=>{
+ let time=new Date(2026,11,23,23,59,59).getTime(),tick=null;
+ class LocalDate extends Date{constructor(...a){super(...(a.length?a:[time]))}}
+ const days=[];
+ const document={querySelectorAll:s=>s==='[data-app-calendar-day]'?days:[],addEventListener(){},
+  createElementNS(){const day={textContent:''};const node={dataset:{},setAttribute(){},querySelector:s=>s==='[data-app-calendar-day]'?day:null};days.push(day);return node}};
+ const window={setTimeout(fn){tick=fn;return 1},clearTimeout(){},addEventListener(){}};
+ vm.runInNewContext(read('assets/seyveo-app-icons.js'),{window,document,Date:LocalDate});
+ const icon=window.SEYVEO_APP_ICONS.svg('calendar'),day=icon.querySelector('[data-app-calendar-day]');
+ assert.equal(day.textContent,'23');assert.match(icon.innerHTML,/data-app-calendar-day/);
+ time=new Date(2026,11,24,0,0,1).getTime();tick();assert.equal(day.textContent,'24');
+ assert.equal(window.SEYVEO_APP_ICONS.svg('calendar').querySelector('[data-app-calendar-day]').textContent,'24');
+ const globe=window.SEYVEO_APP_ICONS.glyphs.browser;
+ assert.equal((globe.match(/<circle/g)||[]).length,1);assert.match(globe,/<circle cx="32" cy="32" r="24"/);
+});
+
+test('home date shows the day inside the calendar and the month alone beside it',()=>{
+ const js=read('assets/seyveo-2030/interface.js'),start=js.indexOf(' function renderAgenda(now){'),end=js.indexOf(' if(setting)',start);
+ const day={textContent:''},strong={textContent:''},span={textContent:''};
+ const line={title:'',querySelector:s=>({'[data-day]':day,strong,span})[s],toggleAttribute(){},setAttribute(name,value){this[name]=value}};
+ const env={line,mode:'day',root:{classList:{contains:()=>true}},document:{hidden:false},hourPreview:()=>null,upcoming:[],discreet:()=>false,clearTimeout(){},agendaTimer:0,entryIndex:-1,showingEvent:false,askedAgenda:null,date:'2026-12-23',weekday:new Intl.DateTimeFormat('ru-RU',{weekday:'long'}),words:new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}),matchMedia:()=>({matches:true}),pad:n=>String(n).padStart(2,'0'),iso:d=>d.toISOString().slice(0,10)};
+ vm.runInNewContext(js.slice(start,end),env);
+ env.renderAgenda(new Date(2026,11,23,12));assert.equal(day.textContent,'23');assert.equal(strong.textContent,'декабря');assert.equal(span.textContent,'среда');assert.match(line['aria-label'],/23 декабря/);
+ env.renderAgenda(new Date(2027,0,1,12));assert.equal(day.textContent,'1');assert.equal(strong.textContent,'января');
+});

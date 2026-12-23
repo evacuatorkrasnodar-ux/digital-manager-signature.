@@ -8,9 +8,9 @@ const glyphs=Object.freeze({
  documents:'<path d="M17 7h24l10 10v32a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6V13a6 6 0 0 1 6-6Z" fill="none"/><path d="M41 7v8a3 3 0 0 0 3 3h7" stroke-width="1.9"/><path d="M20 28h23M20 35h18" stroke-width="2.1" opacity=".85"/><path d="M20 46c4-5 5 3 9-1 3-3 4-3 6 0 2 2 5-1 8-1" stroke-width="2.5"/><circle cx="46" cy="44" r="3.2" fill="var(--sv-icon-blue-wash,#e5edf3)" stroke-width="1.7"/>',
  wallet:'<path d="M14 17v-5a6 6 0 0 1 6-6h28M11 17h39a6 6 0 0 1 6 6v24a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7V24a7 7 0 0 1 7-7Z" fill="none"/><path d="M42 30h14v14H42a7 7 0 0 1 0-14Z" fill="var(--sv-icon-green-wash,#e4eee8)" stroke-width="1.9"/><circle cx="44" cy="37" r="2.5" fill="var(--sv-icon-green-wash,#e4eee8)" stroke="none"/><path d="M14 23h20" opacity=".45" stroke-width="1.8"/>',
  notebook:'<path d="M16 8h28l8 8v33a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6Z" fill="none"/><path d="M44 8v6a2 2 0 0 0 2 2h6" stroke-width="1.9"/><path d="M17 42c5-8 7-14 10-12 3 2-4 12 1 11 4-1 6-10 9-10 3 0-1 8 2 8 2 0 4-2 6-4" stroke-width="2.6"/><path d="m40 23 10-10a3.4 3.4 0 0 1 5 5L45 28l-7 2Z" fill="var(--sv-icon-blue-wash,#e5edf3)" stroke-width="1.7"/><path d="m48 15 5 5M19 49h14" stroke-width="1.8" opacity=".7"/>',
- calendar:'<rect x="9" y="12" width="46" height="44" rx="6" fill="none"/><path d="M9 24h46M21 7v12M43 7v12" stroke-width="2.2"/><path d="M18 32h8M39 32h8M18 42h8M39 42h8" opacity=".56" stroke-width="2.2"/><circle cx="43" cy="43" r="9" fill="var(--sv-icon-green-wash,#e4eee8)" stroke-width="1.8"/><path d="m39 43 3 3 6-7" stroke-width="2.1"/>',
+ calendar:'<rect x="9" y="12" width="46" height="44" rx="6" fill="none"/><path d="M9 24h46M21 7v12M43 7v12" stroke-width="2.2"/><text x="32" y="47" data-app-calendar-day="" fill="currentColor" stroke="none" text-anchor="middle" font-family="system-ui,sans-serif" font-size="24" font-weight="570" font-variant-numeric="tabular-nums"></text>',
  health:'<path d="M32 55S8 41 8 24c0-8 5.7-14 13-14 5.2 0 8.7 2.5 11 6.3 2.3-3.8 5.8-6.3 11-6.3 7.3 0 13 6 13 14 0 17-24 31-24 31Z" fill="none"/><path data-ink="accent" d="M16 32h9l5-9 8 19 5-10h7" stroke-width="2.35"/><path data-ink="glint" d="M24 16c-3 0-6 2-7 6" opacity=".38" stroke-width="1.8"/><circle data-ink="glint" cx="44" cy="17" r="2.2" fill="var(--sv-icon-rose-wash,#f2e5e5)" stroke="none"/>',
- browser:'<circle cx="32" cy="32" r="24" fill="none"/><path d="M8 32h48M32 8c-8 7-12 16-12 24s4 17 12 24M32 8c8 7 12 16 12 24s-4 17-12 24" stroke-width="2"/><path d="M13 20c11 5 27 5 38 0M13 44c11-5 27-5 38 0" opacity=".68" stroke-width="1.8"/><circle cx="46.2" cy="14.5" r="3.6" fill="var(--sv-icon-blue-wash,#e5edf3)" stroke="none"/>',
+ browser:'<circle cx="32" cy="32" r="24" fill="none"/><path d="M8 32h48M32 8c-8 7-12 16-12 24s4 17 12 24M32 8c8 7 12 16 12 24s-4 17-12 24" stroke-width="2"/><path d="M13 20c11 5 27 5 38 0M13 44c11-5 27-5 38 0" opacity=".68" stroke-width="1.8"/>',
  mail:'<path d="M14 15V9a5 5 0 0 1 5-5h26a5 5 0 0 1 5 5v6" opacity=".53"/><rect x="7" y="15" width="50" height="37" rx="6" fill="none"/><path d="m9 19 20 16a5 5 0 0 0 6 0l20-16M10 48l16-14M54 48 38 34" stroke-width="2"/><path d="M21 10h22" stroke-width="1.8" opacity=".48"/><circle cx="48" cy="22" r="2.3" fill="var(--sv-icon-blue-wash,#e5edf3)" stroke="none"/>',
  contacts:'<rect x="11" y="6" width="42" height="51" rx="6" fill="none"/><path d="M24 6v7h16V6" stroke-width="1.8"/><circle cx="32" cy="27" r="7" fill="var(--sv-icon-blue-wash,#e5edf3)" stroke-width="1.9"/><path d="M19 45c1-9 6-13 13-13s12 4 13 13M21 50h22" stroke-width="2"/><circle cx="47" cy="17" r="2.2" fill="var(--sv-icon-blue-wash,#e5edf3)" stroke="none"/>',
  care:'<path d="M32 27C25 22 23 18 24 13c1-5 5-7 8-3 3-4 7-2 8 3 1 5-1 9-8 14Z" fill="var(--sv-icon-rose-wash,#f2e5e5)" stroke-width="1.9"/><path d="M7 37c5-4 9-3 14 0l7 5h8l7-5c5-3 9-4 14 0M7 42c3 9 10 14 19 15h12c9-1 16-6 19-15" stroke-width="2.3"/><path d="M17 43c5-2 8 0 11 2M47 43c-5-2-8 0-11 2" opacity=".64" stroke-width="1.8"/>',
@@ -45,9 +45,9 @@ function svg(id){
  node.setAttribute('stroke-linecap','round');node.setAttribute('stroke-linejoin','round');
  node.setAttribute('aria-hidden','true');node.setAttribute('focusable','false');
  node.setAttribute('class','sv-app-source-icon');node.dataset.appIcon=key;
- node.innerHTML=all[key];return node;
+ node.innerHTML=all[key];if(key==='calendar'){const day=node.querySelector('[data-app-calendar-day]');if(day)day.textContent=String(new Date().getDate())}return node;
 }
-root.SEYVEO_APP_ICONS=Object.freeze({version:4,glyphs:all,has,sourceFor,svg});
+root.SEYVEO_APP_ICONS=Object.freeze({version:5,glyphs:all,has,sourceFor,svg});
 // Only known application launchers; never replace arbitrary action or dock SVGs.
 function syncLaunchers(){
  const business={pulse:'business-pulse',chats:'business-chats',mail:'business-mail',documents:'business-documents',company:'business-company',people:'business-people'};
@@ -58,5 +58,22 @@ function syncLaunchers(){
   if(old&&old.dataset.appIcon!==key)old.replaceWith(svg(key));
  }
 }
-if(typeof document!=='undefined')syncLaunchers();
+if(typeof document!=='undefined'){
+ syncLaunchers();
+ // Update existing launchers, cards and open shortcut pickers at local
+ // midnight. New icons are populated at creation, not from stale markup.
+ let calendarTimer=0;
+ function syncCalendarDays(){
+  const now=new Date(),day=String(now.getDate());
+  for(const node of document.querySelectorAll('[data-app-calendar-day]'))if(node.textContent!==day)node.textContent=day;
+  if(typeof root.setTimeout==='function'){
+   root.clearTimeout?.(calendarTimer);
+   const next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+   calendarTimer=root.setTimeout(syncCalendarDays,Math.max(1000,next-now+100));
+  }
+ }
+ syncCalendarDays();
+ document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)syncCalendarDays()});
+ root.addEventListener?.('pageshow',syncCalendarDays);
+}
 })(window);
