@@ -468,22 +468,46 @@ audio.addEventListener('loadedmetadata',resume,{once:true});audio.play().catch((
 }
 audio.addEventListener('play',()=>{document.getElementById('sayviMusicAudio')?.pause();say('')});
 const seek=get('svPodcastSeek'),toggle=get('svPodcastToggle'),mini=get('svPodcastMini'),miniToggle=get('svPodcastMiniToggle'),root=document.documentElement,page=get('sayviMusicPage');
+let lastDockState='',dockOpenPending=false;
+const podcastGlyph='<svg class="s30-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15h6l-1 6h-4zM12 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6.5 16a8 8 0 1 1 11 0"/></svg>';
+function podcastActive(){return !!(current&&podcastOwnsAudio)}
+function podcastPlaying(){return podcastActive()&&!audio.paused&&!audio.ended}
+function syncPodcastDock(){
+ const active=podcastActive(),playing=podcastPlaying();
+ root.classList.toggle('sv-podcast-dock-active',active);
+ const key=active+':'+playing;
+ if(lastDockState===key)return;
+ lastDockState=key;
+ document.dispatchEvent(new CustomEvent('seyveo:podcast-dock',{detail:{active,playing}}));
+}
+function openFromDock(){
+ if(!podcastActive())return false;
+ if(window.SEYVEO_MUSIC_DOCK?.isActive?.()){openFull();return true}
+ if(dockOpenPending)return true;dockOpenPending=true;
+ let timer;
+ const cleanup=()=>{clearTimeout(timer);document.removeEventListener('seyveo:music-view',arrive);dockOpenPending=false};
+ function arrive(){if(!window.SEYVEO_MUSIC_DOCK?.isActive?.())return;cleanup();if(podcastActive())openFull()}
+ document.addEventListener('seyveo:music-view',arrive);timer=setTimeout(cleanup,2500);
+ location.hash='#sayvi-music';arrive();return true;
+}
+window.SEYVEO_PODCAST_DOCK=Object.freeze({active:podcastActive,playing:podcastPlaying,open:openFromDock,glyph:podcastGlyph});
 function syncPodcastView(){
- const inside=page.dataset.musicView&&root.classList.contains('sv-music-screen'),browse=inside&&page.dataset.musicView!=='player';
  const full=!!(fullOpen&&current&&podcastOwnsAudio&&page.dataset.musicView==='podcasts'&&!panel.hidden);
  root.classList.toggle('sv-podcast-full-open',full);
  panel.classList.toggle('sv-podcast-full-open',full);
  overlay.hidden=!full;player.hidden=!full;
  if(full)get('svPodcastCollapse').focus({preventScroll:true});
- const showMini=!!(current&&podcastOwnsAudio&&browse&&!full);
- mini.hidden=!showMini;root.classList.toggle('sv-podcast-mini-active',showMini);
+ // The floating strip is retired. Audio ownership is independent of route,
+ // and a paused episode keeps its dock shortcut until music takes over.
+ mini.hidden=true;mini.inert=true;root.classList.remove('sv-podcast-mini-active');
+ syncPodcastDock();
 }
 function openFull(){
  if(!current||!podcastOwnsAudio)return;
  if(page.dataset.musicView!=='podcasts')window.SEYVEO_MUSIC_DOCK?.show?.('podcasts');
  openSearch(false);resetTools();fullOpen=true;syncPodcastView();panel.scrollTop=0;page.scrollTop=0;renderHighlights();
 }
-function closeFull(){closePopups();fullOpen=false;syncPodcastView();renderHighlights();panel.scrollTop=0;page.scrollTop=0;if(!mini.hidden)get('svPodcastMiniOpen').focus({preventScroll:true})}
+function closeFull(){closePopups();fullOpen=false;syncPodcastView();renderHighlights();panel.scrollTop=0;page.scrollTop=0;document.querySelector('#svVinylNav [data-vkey=sections]')?.focus({preventScroll:true})}
 const collapseHandle=get('svPodcastCollapse');let collapseGesture=null,ignoreCollapseClick=0;
 collapseHandle.addEventListener('click',()=>{if(Date.now()>ignoreCollapseClick)closeFull()});
 function finishCollapseGesture(x,y){if(!collapseGesture)return;const dx=x-collapseGesture.x,dy=y-collapseGesture.y;collapseGesture=null;if(dy>48&&dy>Math.abs(dx)*1.3){ignoreCollapseClick=Date.now()+450;closeFull()}}
@@ -498,7 +522,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fullOpen){e.prevent
 function updateTransport(){
  const d=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0,t=Number.isFinite(audio.currentTime)?audio.currentTime:0;
  seek.disabled=!d;seek.max=String(d||1);seek.value=String(Math.min(t,d||1));seek.style.setProperty('--sv-podcast-progress',(d?100*t/d:0)+'%');get('svPodcastElapsed').textContent=duration(t);get('svPodcastRemaining').textContent='−'+duration(Math.max(0,d-t));
- const playing=!audio.paused&&!audio.ended;if(toggle.dataset.playing===String(playing))return;toggle.dataset.playing=String(playing);toggle.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');toggle.innerHTML=playing?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="2.7" width="5.6" height="18.6" rx="1.25"/><rect x="13.4" y="2.7" width="5.6" height="18.6" rx="1.25"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.7a1 1 0 0 1 1.5-.85l12 7.3a1 1 0 0 1 0 1.7L9 20.15a1 1 0 0 1-1.5-.85z"/></svg>';miniToggle.innerHTML=toggle.innerHTML;miniToggle.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');
+ syncPodcastDock();const playing=!audio.paused&&!audio.ended;if(toggle.dataset.playing===String(playing))return;toggle.dataset.playing=String(playing);toggle.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');toggle.innerHTML=playing?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="2.7" width="5.6" height="18.6" rx="1.25"/><rect x="13.4" y="2.7" width="5.6" height="18.6" rx="1.25"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.7a1 1 0 0 1 1.5-.85l12 7.3a1 1 0 0 1 0 1.7L9 20.15a1 1 0 0 1-1.5-.85z"/></svg>';miniToggle.innerHTML=toggle.innerHTML;miniToggle.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');
 }
 function jump(delta){if(Number.isFinite(audio.duration)&&audio.duration>0){audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+delta));updateTransport()}}
 seek.addEventListener('input',()=>{if(Number.isFinite(audio.duration)){audio.currentTime=Number(seek.value);updateTransport()}});
@@ -692,7 +716,7 @@ async function refreshSubscriptions(){
   }
  }finally{refreshing=false}
 }
-document.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='podcasts'){panel.scrollTop=0;render();refreshSubscriptions();restoreArtwork()}else{fullOpen=false;selected=null;openSearch(false);resetTools();if(current){savePosition(true);if(!e.detail?.view||e.detail.view==='player')audio.pause()}syncPodcastView()}});
+document.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='podcasts'){panel.scrollTop=0;render();refreshSubscriptions();restoreArtwork()}else{fullOpen=false;selected=null;openSearch(false);resetTools();if(current)savePosition(true);syncPodcastView()}});
 render();
 };
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();

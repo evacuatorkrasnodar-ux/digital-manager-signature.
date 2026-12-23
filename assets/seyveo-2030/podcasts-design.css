@@ -23,9 +23,6 @@
   overflow:hidden!important;overflow:clip!important;overscroll-behavior:none!important;
   padding-bottom:0!important;scroll-behavior:auto!important;
  }
- html.sv-vinyl.sv-music-browse.sv-podcast-mini-active:not(.sv-podcast-full-open) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden]){
-  --pod-clearance:calc(var(--vin-bottom) + 70px);
- }
  html.sv-vinyl.sv-music-browse:not(.sv-podcast-full-open) #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]>header.sv-music-head{
   flex:0 0 auto!important;background:transparent!important;box-shadow:none!important;border:0!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
@@ -46,17 +43,6 @@
   -webkit-mask-image:var(--pod-dock-fade)!important;mask-image:var(--pod-dock-fade)!important;
  }
  #svMusicPodcasts::-webkit-scrollbar{display:none!important}
- /* The legacy tab dock formerly reappeared whenever podcast audio owned
-    the mini player. Keep one shared Music dock even during playback. */
- html.sv-vinyl.sv-music-browse.sv-podcast-mini-active body>footer.seyveo-music-dock,
- html.sv-vinyl.sv-music-browse.sv-podcast-mini-active body>.s30-shared-player-note{display:none!important}
- html.sv-vinyl.sv-music-browse.sv-podcast-mini-active:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-full-open) body:not(:has(#sayviMusicCollection:not([hidden]),#sayviMusicSourcesPanel:not([hidden]),dialog[open]))>#svVinylNav{
-  position:fixed!important;inset:auto 0 0!important;z-index:2100!important;
-  display:flex!important;align-items:center!important;justify-content:space-between!important;
-  padding:0 max(calc((100vw - 460px)/2),11vw,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(calc((100vw - 460px)/2),11vw,env(safe-area-inset-left))!important;
-  height:var(--vin-bottom)!important;background:var(--sv-frost-dock,var(--vin-low))!important;
-  -webkit-backdrop-filter:var(--sv-frost-filter,none)!important;backdrop-filter:var(--sv-frost-filter,none)!important;
- }
  html.sv-vinyl.sv-music-browse:not(.sv-global-search-open,.seyveo-conversation,.sv-podcast-full-open) body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden])):not(:has(#sayviMusicCollection:not([hidden]),#sayviMusicSourcesPanel:not([hidden]),dialog[open]))>#svVinylNav{
   background:transparent!important;box-shadow:none!important;border:0!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
@@ -101,86 +87,17 @@
  #sayviMusicPage #svMusicPodcasts #svPodcastOptions{background:var(--vin-panel)!important;border-color:var(--vin-hair)!important}
  #sayviMusicPage #svMusicPodcasts #svPodcastOptions button{color:var(--vin-fg)!important}
  #sayviMusicPage #svMusicPodcasts #svPodcastOptions button.is-remove{color:var(--sv-destructive-ink,#d93238)!important}
- /* A pearl mini player, separate from the transparent three-key dock. */
- html.sv-vinyl.sv-music-browse:not(.sv-podcast-full-open) body #svPodcastMini:not([hidden]){
-  position:fixed!important;display:flex!important;z-index:2099!important;box-sizing:border-box!important;
-  left:50%!important;right:auto!important;top:auto!important;transform:translateX(-50%)!important;
-  bottom:calc(var(--vin-bottom) + 7px)!important;width:min(calc(100% - 38px),520px)!important;
-  max-width:none!important;margin:0!important;height:56px!important;min-height:56px!important;max-height:56px!important;
-  padding:0 7px!important;gap:3px!important;border-radius:17px!important;color:var(--vin-fg)!important;
-  background:var(--pod-mini-face)!important;border:1px solid var(--pod-mini-edge)!important;
-  box-shadow:inset 0 1px 1px #ffffffb3,0 3px 11px #123b3038!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ /* The active episode uses the existing dock shortcut; no second card
+    can cover the content, even during a route or audio transition. */
+ #svPodcastMini{display:none!important}
+ html.sv-podcast-dock-active body #sayviMusicMini{display:none!important}
+ #svVinylNav [data-vkey=sections][data-podcast]>svg{
+  stroke:url("#sv-dock-glass-ink") currentColor!important;
+  fill:none!important;filter:var(--pod-glyph-relief)!important;
  }
- html.sv-vinyl.sv-music-browse[data-theme=dark] body #svPodcastMini:not([hidden]){
-  box-shadow:inset 0 1px 1px #aee4d64f,0 3px 11px #001c1b95!important;
- }
- html.sv-vinyl.sv-music-browse body #svPodcastMini #svPodcastMiniOpen{
-  flex:1 1 0!important;min-width:0!important;width:auto!important;gap:8px;
-  color:var(--vin-fg)!important;
- }
- html.sv-vinyl.sv-music-browse body #svPodcastMini #svPodcastMiniAuthor{color:var(--vin-soft)!important}
- html.sv-vinyl.sv-music-browse body #svPodcastMini #svPodcastMiniToggle{
-  flex:0 0 44px!important;width:44px!important;height:44px!important;
-  min-width:44px!important;min-height:44px!important;border-radius:50%!important;color:white!important;
-  background:linear-gradient(155deg,#31b396 0%,#0b8064 33%,#00513d 75%,#07926a 100%)!important;
-  box-shadow:inset 0 1px 1.5px #d7fff1a0,0 2px 5px #07422f40!important;
- }
- #svPodcastMini #svPodcastMiniToggle svg{width:24px!important;height:24px!important;fill:#fff!important;stroke:none!important}
- #svPodcastMini #svPodcastMiniToggle svg :is(path,rect){fill:#fff!important;stroke:none!important}
- html.sv-vinyl.sv-music-browse body #svPodcastMini #svPodcastMiniForward{color:var(--vin-jade)!important}
- #svPodcastMini #svPodcastMiniForward svg{stroke:url("#sv-dock-glass-ink") currentColor!important;filter:var(--pod-glyph-relief)!important}
- #svPodcastMini #svPodcastMiniForward svg text{fill:currentColor!important;stroke:none!important}
- /* Reuse the approved Music home's original porcelain rim and jade button.
-    A fixed podcast strip keeps its own episode artwork and controls. */
- html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]){
-  isolation:isolate;overflow:visible!important;border-color:transparent!important;
-  height:60px!important;min-height:60px!important;max-height:60px!important;
-  padding:0 12px!important;border-radius:25px / 24px!important;
-  background:transparent!important;box-shadow:none!important;
- }
- html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::before,
- html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::after{
-  content:"";display:block!important;position:absolute;inset:-8px -14px -15px -7px;z-index:-1;pointer-events:none;
-  box-sizing:border-box;border:solid transparent;border-width:34px 39px 41px 32px;
- }
- html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::before{
-  border-image:url("mini-porcelain-reference-clean.svg") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
-  filter:grayscale(1) brightness(1.025);
- }
- html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::after{
-  border-image:url("mini-porcelain-matte-clean.svg") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
-  filter:brightness(1.025);
-  -webkit-mask-image:linear-gradient(to right,transparent 11px,#000 38px,#000 calc(100% - 44px),transparent calc(100% - 17px)),linear-gradient(to bottom,transparent 11px,#000 25px,#000 calc(100% - 32px),transparent calc(100% - 19px));
-  mask-image:linear-gradient(to right,transparent 11px,#000 38px,#000 calc(100% - 44px),transparent calc(100% - 17px)),linear-gradient(to bottom,transparent 11px,#000 25px,#000 calc(100% - 32px),transparent calc(100% - 19px));
-  -webkit-mask-composite:source-in;mask-composite:intersect;
- }
- html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]) #svPodcastMiniToggle{
-  position:relative;display:grid;place-items:center;
-  background:transparent url("mini-jade-reference.webp") center/100% 100% no-repeat!important;
-  box-shadow:none!important;border:0!important;
- }
- html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]) #svPodcastMiniToggle::before,
- html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]) #svPodcastMiniToggle::after{
-  content:none!important;display:none!important;
- }
- html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]) #svPodcastMiniToggle svg{
-  width:28px!important;height:28px!important;filter:drop-shadow(0 .55px .65px #003d2b88);
- }
- /* Keep the last row fully reachable while a podcast mini-player is
-    present in the other already-polished scrolling music surfaces. */
- html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=history] #svMusicHistoryTracks,
- html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=moods] #svMusicMoods,
- html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=radio] #svMusicRadioStations,
- html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=radio-favorites] #svRadioSavedSongs,
- html.sv-podcast-mini-active #sayviMusicPage.sv-vinyl-ready[data-music-view=radio-archive] #svRadioArchiveRows{
-  padding-bottom:calc(var(--vin-bottom) + 74px)!important;scroll-padding-bottom:calc(var(--vin-bottom) + 74px)!important;
- }
+ #svVinylNav [data-vkey=sections][data-podcast][data-playing]{color:var(--vin-jade)!important}
  @media(forced-colors:active){
   #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts] #svMusicPodcasts{-webkit-mask-image:none!important;mask-image:none!important}
-  #svPodcastMini #svPodcastMiniToggle{background:Highlight!important;color:HighlightText!important}
-  html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]){background:Canvas!important;border-color:CanvasText!important}
-  html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::before,html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden])::after{content:none!important;display:none!important}
-  html.sv-vinyl.sv-music-browse:not([data-theme=dark],.sv-podcast-full-open) body #svPodcastMini:not([hidden]) #svPodcastMiniToggle{background:Highlight!important;color:HighlightText!important}
+  #svVinylNav [data-vkey=sections][data-podcast]>svg{stroke:ButtonText!important;filter:none!important}
  }
 }
