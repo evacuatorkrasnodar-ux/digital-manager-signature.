@@ -1023,7 +1023,6 @@
   box-sizing:border-box!important;min-height:0!important;flex:1 1 0%!important;
   padding:0 0 calc(var(--vin-bottom) + 10px)!important;
   scroll-padding-bottom:calc(var(--vin-bottom) + 10px)!important;
-  mask:none!important;-webkit-mask:none!important;mask-image:none!important;-webkit-mask-image:none!important;
   background:transparent!important;box-shadow:none!important;
  }
  html:root.sv-vinyl #sayviMusicPage>#sayviMusicCollection[data-vq=page][data-collection-mode=tracks]:not([hidden])>.sv-collection-list::before,

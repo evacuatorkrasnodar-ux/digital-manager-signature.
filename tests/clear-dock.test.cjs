@@ -18,3 +18,10 @@ test('scroll fading keeps queue editors and overlays separate, with bottom clear
  assert.match(css,/prefers-reduced-transparency:reduce/);
  assert.match(css,/mask-image:none!important/);
 });
+
+test('standalone queue and favorites use the playlist fog with full dock clearance',()=>{
+ const queue=css.match(/#sayviMusicCollection:is\(\[data-vq=page\],\[data-vq=favorites\]\):not\(\[hidden\]\)>\.sv-collection-list\{([^}]+)\}/s)[1];
+ assert.match(queue,/padding-bottom:calc\(var\(--vin-bottom\) \+ 24px\)!important/);
+ assert.match(queue,/mask-image:var\(--sv-clear-dock-fade\)!important/);
+ assert.doesNotMatch(css,/has\(\.sv-queue-playback-modes:not/);
+});

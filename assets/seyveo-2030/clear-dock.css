@@ -58,22 +58,19 @@
   scroll-padding-bottom:calc(var(--vin-bottom) + 24px)!important;
   -webkit-mask-image:var(--sv-clear-dock-fade)!important;mask-image:var(--sv-clear-dock-fade)!important;
  }
- /* A fixed queue mode row still owns its switch. Only the scrolling list
-    fades before it. Favorites without a mode row scroll underneath. */
+ /* Queue modes now sit above the upcoming songs, so both standalone
+    collection views can scroll all the way through the dock's footprint.
+    Use precisely the same alpha fog as playlist and library content. */
+ #sayviMusicCollection:is([data-vq=page],[data-vq=favorites]):not([hidden]){
+  padding-bottom:0!important;
+ }
  #sayviMusicCollection[data-vq=page]::after{
   content:none!important;display:none!important;
  }
- #sayviMusicCollection[data-vq=page]:not([hidden]):has(.sv-queue-playback-modes:not([hidden]))>.sv-collection-list{
-  padding-bottom:20px!important;
-  scroll-padding-bottom:20px!important;
-  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 20px),transparent 100%)!important;
-  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 20px),transparent 100%)!important;
- }
- #sayviMusicCollection[data-vq]:not([hidden]):not(:has(.sv-queue-playback-modes:not([hidden]))){
-  padding-bottom:0!important;
- }
- #sayviMusicCollection[data-vq]:not([hidden]):not(:has(.sv-queue-playback-modes:not([hidden])))>.sv-collection-list{
-  padding-bottom:calc(var(--vin-bottom) + 8px)!important;scroll-padding-bottom:calc(var(--vin-bottom) + 8px)!important;
+ #sayviMusicCollection:is([data-vq=page],[data-vq=favorites]):not([hidden])>.sv-collection-list{
+  box-sizing:border-box!important;min-height:0!important;
+  padding-bottom:calc(var(--vin-bottom) + 24px)!important;
+  scroll-padding-bottom:calc(var(--vin-bottom) + 24px)!important;
   -webkit-mask-image:var(--sv-clear-dock-fade)!important;mask-image:var(--sv-clear-dock-fade)!important;
  }
  /* The agenda, checklist and notebook lists already
@@ -95,6 +92,7 @@
   html body :is(#svVinylNav,footer.dock.sv-shared-dock,.s30-nav,#svAgendaFlatDock){
    background:var(--sv-route,Canvas)!important;
   }
+  #sayviMusicCollection:is([data-vq=page],[data-vq=favorites]):not([hidden])>.sv-collection-list,
   html body :is(#sayviMusicPage,#svMusicLibraryTracks,#personalTaskList,.sv-personal-checklist,#notesList,#calendarWeekTimelineScroll,#lifePage,#sayviMusicCollection>.sv-collection-list){
    -webkit-mask-image:none!important;mask-image:none!important;
   }
