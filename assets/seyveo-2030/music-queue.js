@@ -15,10 +15,8 @@
  document.body.append(dialog);
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
  function options(anchor){
-  const head=document.createElement('div'),title=document.createElement('strong'),close=button('Закрыть');
-  head.className='vq-menu-head';title.textContent='Очередь';
-  close.innerHTML=glyph('M6 6l12 12M6 18 18 6');close.onclick=()=>dialog.close();
-  head.append(title,close);dialog.replaceChildren(head);
+  // Queue-wide commands only; each song owns its existing contextual menu.
+  dialog.replaceChildren();
   const action=(text,path,run,source)=>{
    const b=button(text),label=document.createElement('span');
    b.className='vq-option';label.textContent=text;b.innerHTML=glyph(path);b.append(label);
@@ -42,16 +40,17 @@
   if(shuffle)action('Перемешать','M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3',()=>shuffle.click(),shuffle);
   if(repeat)action(repeat.title||'Повтор','M4 11V9a3 3 0 0 1 3-3h13l-3-3m3 3-3 3M20 13v2a3 3 0 0 1-3 3H4l3 3m-3-3 3-3',()=>repeat.click(),repeat);
   proxy('.sv-queue-autoplay','Автовоспроизведение','M12 12c-3-4-4-4-6-4a4 4 0 0 0 0 8c5 0 7-8 12-8a4 4 0 0 1 0 8c-2 0-3 0-6-4Z');
-  proxy('.sv-queue-current-star','','m12 2.4 3.06 6.24 6.9.98-5 4.86 1.18 6.86L12 18.1l-6.14 3.24 1.18-6.86-5-4.86 6.9-.98Z');
-  // A local song's contextual actions are unavailable for radio or PC
-  // streams. Do not present an action that can only silently fail.
-  const state=player()?.state?.();
-  if(player()?.openTrackContextById&&state?.trackId&&state.source!=='radio'&&state.source!=='remote-pc')
-   action('Действия с песней','M5 6h14M5 12h14M5 18h9',()=>{
-    const p=player(),live=p?.state?.();
-    if(live?.trackId&&live.source!=='radio'&&live.source!=='remote-pc')p.openTrackContextById(live.trackId,anchor);
-   });
   dialog.showModal();
+  // Anchor the compact sheet to the header ellipsis and keep it within
+  // the viewport, including short landscape screens.
+  const rect=anchor?.getBoundingClientRect?.(),box=dialog.getBoundingClientRect?.();
+  if(rect&&box){
+   const vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight;
+   const right=Math.max(12,Math.min(vw-box.width-12,vw-rect.right));
+   const top=Math.max(12,Math.min(rect.bottom+5,vh-box.height-12));
+   dialog.style.setProperty('--vq-menu-right',right+'px');
+   dialog.style.setProperty('--vq-menu-top',top+'px');
+  }
  }
  const fmt=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
  let current=null,slider=null,preview=null,transport=null;

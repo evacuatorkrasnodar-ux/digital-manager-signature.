@@ -427,7 +427,7 @@ test('sections keep all six row separators and compact concept card with full or
  assert.match(css,/vin-sphere-concept\{[^}]*width:min\(100%,360px\)!important/s);
  assert.match(css,/vin-sphere-concept>img\{[^}]*aspect-ratio:16\/9!important;object-fit:contain!important/s);
  assert.match(css,/vin-sphere-variants button\[aria-pressed=true\]\{[^}]*background:linear-gradient/s);
- assert.match(index,/music-vinyl\.css\?v=20261223-podcast-separate-v1/);
+ assert.match(index,/music-vinyl\.css\?v=20261223-track-popover-v1/);
 });
 
 test('sections enter gently from the bottom and honor reduced motion',()=>{
@@ -521,4 +521,12 @@ test('podcasts rely on the dock search and have no duplicate header search affor
  assert.doesNotMatch(index,/#svPodcastSearchOpen\{display:grid!important/);
  assert.match(globalSearch,/if\(podcastContext\(\)\)\{close\(\);window\.SEYVEO_PODCAST_SEARCH\?\.search\(raw\)/);
  assert.match(pod,/openSearch\(false\);document\.querySelector\('#svVinylNav \[data-vkey=search\]'\)\?\.focus/);
+});
+
+test('track actions share the same pearl menu and raised icons across Music routes',()=>{
+ const css=read('assets/seyveo-2030/music-vinyl.css');
+ assert.match(css,/html\.sv-vinyl\.sv-music-browse body \.sv-track-popover:not\(\.sv-track-popover-embedded\)\{[^}]*background:var\(--sv-frost-menu,var\(--vin-panel\)\)!important/s);
+ assert.match(css,/\.sv-track-popover:not\(\.sv-track-popover-embedded\) \.sv-track-popover-action:not\(\.is-danger\)>svg\{[^}]*filter:var\(--track-menu-relief\)!important/s);
+ assert.match(css,/\.sv-track-popover-action\.is-danger\{\s*color:var\(--sv-destructive-ink/);
+ assert.match(index,/music-vinyl\.css\?v=20261223-track-popover-v1/);
 });

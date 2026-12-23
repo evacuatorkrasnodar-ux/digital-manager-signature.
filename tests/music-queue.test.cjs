@@ -144,8 +144,8 @@ test('mix, clear and overflow commands delegate to the engine and history',()=>{
  const f=fixture();const mix=f.find('.sv-queue-mix');
  mix.click();assert.equal(f.env.autoMix,false);assert.equal(mix.getAttribute('aria-pressed'),'false');
  f.find('.sv-queue-section-action').click();
- for(const label of ['Перемешать','Повтор','Автовоспроизведение','В избранное','Недавно слушали','Добавить песни'])f.menu(label);
- assert.deepEqual(f.calls,['clear','shuffle','repeat','auto','favorite','history','pick']);
+ for(const label of ['Перемешать','Повтор','Автовоспроизведение','Недавно слушали','Добавить песни'])f.menu(label);
+ assert.deepEqual(f.calls,['clear','shuffle','repeat','auto','history','pick']);
  f.refresh();assert.equal(f.panel.dataset.vq,undefined);
 });
 test('empty favorites shows the library action without queue controls',()=>{
@@ -211,7 +211,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-queue-menu-v1/);
+ assert.match(index,/music-queue\.js\?v=20261223-queue-compact-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -221,23 +221,20 @@ test('queue mode commands use source identity even when mode order changes',()=>
  f.menu('Перемешать');f.menu('Повтор');
  assert.deepEqual(f.calls,['shuffle','repeat']);
 });
-test('song actions use the current local track and do not appear for an unsupported stream',()=>{
- const f=fixture(),p=f.env.window.SEYVEO_MUSIC;
- p.state=()=>({playing:false,trackId:'A',source:'local-file'});
- p.openTrackContextById=(id,anchor)=>f.calls.push(['context',id,anchor.className]);
- f.menu('Действия с песней');
- assert.deepEqual(f.calls,[['context','A','vq-more']]);
- p.state=()=>({playing:false,trackId:'remote-id',source:'remote-pc'});
- f.find('.vq-more').click();
- assert.ok(!f.dialog.querySelectorAll('.vq-option').some(b=>b.getAttribute('aria-label')==='Действия с песней'));
+
+test('queue menu exposes only its five commands; native song context remains on each song',()=>{
+ const f=fixture();f.find('.vq-more').click();
+ assert.deepEqual(f.dialog.querySelectorAll('.vq-option').map(b=>b.getAttribute('aria-label')),['Добавить песни','Недавно слушали','Перемешать','Повтор','Автовоспроизведение']);
+ assert.match(engine,/bindQueueContext\(btn,match\.file,slide\)/);
+ assert.match(engine,/btn\.addEventListener\('contextmenu',open\)/);
+ assert.match(engine,/btn\.addEventListener\('pointerdown',[^\n]*timer=setTimeout/);
 });
-test('queue options use an opaque pearl panel, centered heading, relief and reduced-motion entrance',()=>{
+test('queue settings are a compact anchored popover, without a second modal sheet',()=>{
  const css=read('assets/seyveo-2030/music-queue.css');
- assert.match(css,/#svQueueOptions\{--vq-sheet:#edf4f2/);
- assert.match(css,/#svQueueOptions\[open\]\{[^}]*background:var\(--vq-sheet\)!important/s);
- assert.match(css,/\.vq-menu-head\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px/s);
- assert.match(css,/\.vq-menu-head strong\{[^}]*text-align:center!important/s);
- assert.match(css,/\.vq-option:not\(:last-child\)::before\{[^}]*inset:auto 0 0 43px/s);
- assert.match(css,/animation:sv-sections-enter \.32s/);
+ assert.match(css,/#svQueueOptions\[open\]\{[^}]*width:min\(260px,calc\(100vw - 24px\)\)!important/s);
+ assert.match(css,/#svQueueOptions\[open\]\{[^}]*border-radius:24px!important/s);
+ assert.match(css,/#svQueueOptions::backdrop\{background:transparent!important/);
+ assert.match(css,/animation:vq-popover-in \.18s/);
  assert.match(css,/prefers-reduced-motion:reduce\)\{#svQueueOptions\[open\]/);
+ assert.match(queue,/anchor\?\.getBoundingClientRect\?\.\(\)/);
 });

@@ -403,63 +403,54 @@
     drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,rgba(7,56,43,.24)))!important;
   }
  }
- /* Same opaque pearl sheet and soft entrance as Music Sections. */
- #svQueueOptions{--vq-sheet:#edf4f2;--vq-menu-ink:#0b2523;--vq-menu-glyph:#075e49;
-  --vq-menu-line:rgba(48,98,87,.16);
-  --vq-menu-relief:drop-shadow(0 -1px .28px #ffffffed) drop-shadow(0 1px .25px #003d2e90) drop-shadow(0 2px 1.35px #0b493a45);
-  --vq-menu-title:0 -1px .25px #ffffffec,0 1px .35px #173a3566,0 2px 1.8px #173a3526
+ /* The compact queue popover shares the floating track menu's material.
+    Only queue-wide controls are shown; song actions live on the song. */
+ #svQueueOptions{--vq-sheet:var(--sv-frost-menu,#edf5f2);--vq-menu-ink:var(--vin-fg,#0b2523);--vq-menu-glyph:var(--vin-jade,#075e49);
+  --vq-menu-line:var(--vin-hair,rgba(48,98,87,.16));
+  --vq-menu-relief:drop-shadow(0 -1px .28px #ffffffed) drop-shadow(0 1px .25px #003d2e90) drop-shadow(0 2px 1.35px #0b493a45)
  }
- html[data-theme=dark] #svQueueOptions{--vq-sheet:#103235;--vq-menu-ink:#effaf8;--vq-menu-glyph:#85e0c3;
+ html[data-theme=dark] #svQueueOptions{--vq-sheet:var(--sv-frost-menu,#173a36);--vq-menu-ink:#effaf8;--vq-menu-glyph:#85e0c3;
   --vq-menu-line:rgba(172,216,221,.19);
-  --vq-menu-relief:drop-shadow(0 -.8px .28px #d5fff6a0) drop-shadow(0 1px .25px #001c1bd0) drop-shadow(0 2px 1.35px #001c1b86);
-  --vq-menu-title:0 -1px .25px #ccfff24a,0 1px .35px #001c1bc0,0 2px 1.8px #001c1b80
+  --vq-menu-relief:drop-shadow(0 -.8px .28px #d5fff6a0) drop-shadow(0 1px .25px #001c1bd0) drop-shadow(0 2px 1.35px #001c1b86)
  }
  #svQueueOptions:not([open]){display:none!important}
  #svQueueOptions[open]{
-  display:block!important;width:min(94%,440px)!important;max-height:86dvh!important;overflow:auto!important;box-sizing:border-box!important;
-  position:fixed!important;inset:auto 0 12px!important;margin:auto!important;padding:0 18px max(16px,env(safe-area-inset-bottom))!important;
-  border:1px solid var(--vq-menu-line)!important;border-radius:28px!important;background:var(--vq-sheet)!important;color:var(--vq-menu-ink)!important;
-  box-shadow:0 12px 64px #00292035!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-  transform-origin:50% 100%;animation:sv-sections-enter .32s cubic-bezier(.2,.8,.2,1) both!important;
+  display:block!important;width:min(260px,calc(100vw - 24px))!important;max-height:calc(100dvh - 24px)!important;
+  overflow:auto!important;box-sizing:border-box!important;position:fixed!important;
+  inset:var(--vq-menu-top,72px) var(--vq-menu-right,12px) auto auto!important;margin:0!important;padding:4px 10px!important;
+  border:1px solid var(--sv-frost-line,var(--vq-menu-line))!important;border-radius:24px!important;
+  background:var(--vq-sheet)!important;color:var(--vq-menu-ink)!important;
+  box-shadow:0 10px 28px rgba(13,54,43,.12),0 2px 6px rgba(13,54,43,.05),inset 0 1px 0 rgba(255,255,255,.55)!important;
+  backdrop-filter:var(--sv-frost-filter,none)!important;-webkit-backdrop-filter:var(--sv-frost-filter,none)!important;
+  transform-origin:100% 0;animation:vq-popover-in .18s ease-out both!important;
  }
- #svQueueOptions::backdrop{background:#031d2166;backdrop-filter:blur(5px);animation:sv-sections-shade .28s ease-out both!important}
- #svQueueOptions .vq-menu-head{
-  display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;
-  position:sticky!important;top:0;z-index:5;min-height:64px!important;padding:14px 0 4px!important;
-  background:var(--vq-sheet)!important
- }
- #svQueueOptions .vq-menu-head strong{
-  grid-column:2;grid-row:1;text-align:center!important;color:var(--vq-menu-ink)!important;
-  font:650 clamp(20px,5.5vw,25px)/1.2 var(--font30,system-ui)!important;letter-spacing:-.03em;
-  text-shadow:var(--vq-menu-title)!important
- }
- #svQueueOptions .vq-menu-head button{grid-column:3;grid-row:1;justify-self:end}
+ @keyframes vq-popover-in{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+ #svQueueOptions::backdrop{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  #svQueueOptions .vq-option{
   appearance:none!important;display:flex!important;align-items:center!important;position:relative!important;
-  width:100%!important;margin:0!important;padding:0 0 0 3px!important;
-  min-height:50px!important;gap:14px!important;background:transparent!important;color:var(--vq-menu-ink)!important;
+  width:100%!important;margin:0!important;padding:0 3px!important;
+  min-height:44px!important;gap:12px!important;background:transparent!important;color:var(--vq-menu-ink)!important;
   border:0!important;border-radius:0!important;
-  box-shadow:none!important;text-align:left!important;font:500 clamp(16px,4.2vw,18px)/1.2 var(--font30,system-ui)!important;
+  box-shadow:none!important;text-align:left!important;font:500 14px/1.2 var(--font30,system-ui)!important;
  }
  #svQueueOptions .vq-option:not(:last-child)::before{
-  content:""!important;display:block!important;position:absolute!important;inset:auto 0 0 43px!important;
+  content:""!important;display:block!important;position:absolute!important;inset:auto 0 0 37px!important;
   width:auto!important;height:1px!important;background:var(--vq-menu-line)!important;pointer-events:none
  }
  #svQueueOptions .vq-option span{min-width:0;white-space:normal;overflow-wrap:anywhere}
- #svQueueOptions .vq-option svg,#svQueueOptions .vq-menu-head svg{color:var(--vq-menu-glyph)!important;flex:none}
+ #svQueueOptions .vq-option svg{color:var(--vq-menu-glyph)!important;flex:none;width:20px!important;height:20px!important}
  @media(forced-colors:none){
-  #svQueueOptions :is(.vq-option,.vq-menu-head button)>svg{
+  #svQueueOptions .vq-option>svg{
    stroke:url("#sv-dock-glass-ink") currentColor!important;filter:var(--vq-menu-relief)!important
   }
-  #svQueueOptions .vq-option[aria-pressed=true]::after{text-shadow:var(--vq-menu-title)}
  }
  #svQueueOptions .vq-option[aria-pressed=true]::after{content:"✓"!important;display:block!important;position:static!important;margin-left:auto;color:var(--vq-menu-glyph);flex:none}
  #svQueueOptions .vq-option:disabled{opacity:.5!important}
  #svQueueOptions button:focus-visible{outline:2px solid currentColor!important;outline-offset:-2px!important}
- @media(prefers-reduced-motion:reduce){#svQueueOptions[open],#svQueueOptions[open]::backdrop{animation:none!important}}
+ @media(prefers-reduced-motion:reduce){#svQueueOptions[open]{animation:none!important}}
  @media(forced-colors:active){
-  #svQueueOptions[open],#svQueueOptions .vq-menu-head{background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important}
-  #svQueueOptions .vq-option,#svQueueOptions .vq-menu-head strong{color:CanvasText!important;text-shadow:none!important}
+  #svQueueOptions[open]{background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important}
+  #svQueueOptions .vq-option{color:CanvasText!important}
   #svQueueOptions svg{stroke:ButtonText!important;filter:none!important}
  }
  @media(max-height:520px){

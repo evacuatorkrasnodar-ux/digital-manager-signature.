@@ -703,19 +703,43 @@
  #sayviMusicPage.sv-vinyl-ready #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active) .sv-track-more svg{
   width:22px!important;height:22px!important;fill:currentColor!important;
  }
- html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage[data-music-view=library] #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active):not([hidden])) .sv-track-popover{
+ /* The same standalone track menu is opened from queue, library, history
+    and playlists. Keep embedded full-player menus in their own material. */
+ html.sv-vinyl.sv-music-browse body .sv-track-popover:not(.sv-track-popover-embedded){
+  --track-menu-glyph:var(--vin-jade,#075e49);
+  --track-menu-relief:drop-shadow(0 -1px .28px #ffffffed) drop-shadow(0 1px .25px #003d2e90) drop-shadow(0 2px 1.35px #0b493a45);
+  --sv-track-popover-icon-cut:var(--sv-frost-menu,#edf5f2);
   background:var(--sv-frost-menu,var(--vin-panel))!important;color:var(--vin-fg)!important;
-  border-color:var(--sv-frost-line,var(--vin-hair))!important;
+  border:1px solid var(--sv-frost-line,var(--vin-hair))!important;border-radius:24px!important;
   -webkit-backdrop-filter:var(--sv-frost-filter,none)!important;backdrop-filter:var(--sv-frost-filter,none)!important;
+  box-shadow:0 10px 28px rgba(13,54,43,.12),0 2px 6px rgba(13,54,43,.05),inset 0 1px 0 rgba(255,255,255,.55)!important;
  }
- html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage[data-music-view=library] #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active):not([hidden])) .sv-track-popover .sv-track-popover-action{
+ html.sv-vinyl.sv-music-browse[data-theme=dark] body .sv-track-popover:not(.sv-track-popover-embedded){
+  --track-menu-relief:drop-shadow(0 -.8px .28px #d5fff6a0) drop-shadow(0 1px .25px #001c1bd0) drop-shadow(0 2px 1.35px #001c1b86);
+  --sv-track-popover-icon-cut:#173a36;
+  box-shadow:0 10px 28px #001c1b85,inset 0 1px 0 #a9ddd62a!important;
+ }
+ html.sv-vinyl.sv-music-browse body .sv-track-popover:not(.sv-track-popover-embedded) .sv-track-popover-action{
   min-height:44px!important;
  }
- html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage[data-music-view=library] #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active):not([hidden])) .sv-track-popover .sv-track-popover-title small{
+ html.sv-vinyl.sv-music-browse body .sv-track-popover:not(.sv-track-popover-embedded) :is(.sv-track-popover-title small,.sv-track-popover-section,.sv-track-popover-action>span>small,.sv-track-popover-unavailable){
   color:var(--vin-soft)!important;
  }
- html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage[data-music-view=library] #svMusicLibrary:not(.sv-library-overview-active,.sv-library-playlists-active):not([hidden])) .sv-track-popover .sv-track-popover-action.is-danger{
+ html.sv-vinyl.sv-music-browse body .sv-track-popover:not(.sv-track-popover-embedded) .sv-track-popover-action.is-danger{
   color:var(--sv-destructive-ink,#D93238)!important;
+ }
+ html.sv-vinyl.sv-music-browse body .sv-track-popover:not(.sv-track-popover-embedded) .sv-track-popover-quick button[aria-pressed=true]{
+  color:var(--track-menu-glyph)!important;
+ }
+ @media(forced-colors:none){
+  html.sv-vinyl.sv-music-browse body .sv-track-popover:not(.sv-track-popover-embedded) .sv-track-popover-action:not(.is-danger)>svg{
+   color:var(--track-menu-glyph)!important;filter:var(--track-menu-relief)!important;
+  }
+ }
+ @media(forced-colors:active){
+  html.sv-vinyl.sv-music-browse body .sv-track-popover:not(.sv-track-popover-embedded){
+   background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important;box-shadow:none!important;
+  }
  }
  /* Library and Playlists: the same free-standing back glyph as the main UI. */
  #sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not(.sv-music-bulk,.sv-pl-detail-open,.sv-pl-editor-open):has(#svMusicLibrary:not([hidden]))>header.sv-music-head>.sv-music-inner-back{
