@@ -40,3 +40,13 @@ test('group selection and switching shelves keep the unsaved draft; playlist use
  f.root.svSelectMusicTrack('a');assert.equal(f.selected.size,3);
  assert.equal(f.rows()[0].getAttribute('aria-pressed'),'true');
 });
+
+test('genre labels wrap within the tile and direction cards use their original artwork; shelves scroll to true viewport edges',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'..','assets/seyveo-2030/music-queue.css'),'utf8');
+ assert.match(source,/a\.append\(node\('span','sv-shared-picker-genre-label',item\.title\)\)/);
+ assert.match(css,/sv-shared-picker-genre-label\{[\s\S]*?-webkit-line-clamp:2[\s\S]*?font:630 clamp\(13px,3\.8vw,18px\)/);
+ assert.match(css,/sv-shared-picker-group-art\)\.sv-direction-art\{\s*background:url\("music-prints-pearl\.webp"\)/);
+ const edges=css.slice(css.indexOf('/* Give the selection shelves'));
+ assert.match(edges,/sv-queue-picker-results\{[\s\S]*?width:100vw!important[\s\S]*?padding-inline:/);
+ assert.match(edges,/sv-shared-picker-shelf\{[\s\S]*?width:100vw!important[\s\S]*?margin-inline:calc\(\(100% - 100vw\)\/2\)/);
+});

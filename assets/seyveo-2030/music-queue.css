@@ -1494,7 +1494,7 @@
   display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;position:relative;isolation:isolate;flex:0 0 clamp(91px,26vw,152px)!important;width:auto!important;min-width:0!important;
   height:auto!important;gap:4px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;transform:none!important;text-align:left!important;scroll-snap-align:start;touch-action:pan-x pan-y pinch-zoom;
  }
- .sv-shared-picker-card .sv-shared-picker-art{display:grid!important;place-items:center;position:relative;z-index:1;box-sizing:border-box;width:100%!important;height:auto!important;aspect-ratio:1!important;overflow:hidden;border-radius:12px!important;box-shadow:var(--picker-art-lift,0 3px 6px #00181322)!important}
+ .sv-shared-picker-card .sv-shared-picker-art{display:grid!important;place-items:center;position:relative;z-index:1;box-sizing:border-box;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;max-width:none!important;flex:0 0 auto!important;aspect-ratio:1!important;overflow:hidden;border-radius:12px!important;box-shadow:var(--picker-art-lift,0 3px 6px #00181322)!important}
  .sv-shared-picker-card[data-kind=artist] .sv-shared-picker-art{border-radius:50%!important}
  .sv-shared-picker-card[data-kind=artist]>:is(strong,small){text-align:center}
  .sv-shared-picker-card[data-kind=track] .sv-shared-picker-art{width:88%!important}
@@ -1510,8 +1510,12 @@
  .sv-shared-picker-card:disabled .sv-shared-picker-card-mark{display:none}
  .sv-shared-picker-card:disabled{opacity:.65!important}
  .sv-shared-picker-art img,.sv-shared-picker-group-art img,.sv-queue-picker-row .sv-collection-art img{width:100%;height:100%;object-fit:cover;display:block}
- .sv-shared-picker-card[data-kind=genre]{flex-basis:clamp(115px,32vw,177px)!important}
- .sv-shared-picker-card .sv-shared-picker-genre{aspect-ratio:1.55!important;align-items:end;justify-items:start;padding:10px;color:white;text-shadow:0 1px 2px #001c2044;font:600 15px/1.2 var(--font30,system-ui)}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) button.sv-shared-picker-card[data-kind=genre]{flex-basis:clamp(115px,32vw,177px)!important}
+ .sv-shared-picker-card .sv-shared-picker-genre{aspect-ratio:1.55!important;align-items:end!important;justify-items:start!important;padding:10px!important;color:white!important;text-shadow:0 1px 2px #001c2044!important}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-shared-picker-card .sv-shared-picker-genre-label{
+  display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;box-sizing:border-box;min-width:0;max-width:100%;overflow:hidden!important;overflow-wrap:anywhere;
+  white-space:normal!important;letter-spacing:normal!important;color:white!important;text-align:left!important;font:630 clamp(13px,3.8vw,18px)/1.15 var(--font30,system-ui)!important;
+ }
  .sv-shared-picker-card[data-kind=genre]>strong{display:none!important}
  .sv-shared-picker-genre{background:linear-gradient(145deg,#79ad9a,#14594e)!important}
  .sv-shared-picker-genre[data-palette="1"]{background:linear-gradient(145deg,#648ba5,#2b456b)!important}
@@ -1520,12 +1524,33 @@
  .sv-shared-picker-genre[data-palette="4"]{background:linear-gradient(145deg,#b6a36a,#716037)!important}
  .sv-shared-picker-genre[data-palette="5"]{background:linear-gradient(145deg,#7f9eae,#345763)!important}
  .sv-shared-picker-group .sv-shared-picker-group-art{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:9px;overflow:hidden}
- .sv-shared-picker-group .sv-shared-picker-group-art.sv-shared-picker-genre{font-size:9px;color:white;overflow-wrap:anywhere}
+ .sv-shared-picker-group .sv-shared-picker-group-art.sv-shared-picker-genre{padding:3px;box-sizing:border-box;color:white!important;overflow-wrap:anywhere}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-shared-picker-group-art .sv-shared-picker-genre-label{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;white-space:normal!important;overflow-wrap:anywhere;font:600 9px/1.1 var(--font30,system-ui)!important;color:white!important}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) :is(.sv-shared-picker-art,.sv-shared-picker-group-art).sv-direction-art{
+  background:url("music-prints-pearl.webp") left top/201% 201% no-repeat!important;
+ }
  .sv-shared-picker-group .sv-picker-group-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .sv-shared-picker-empty{margin:5px 0;color:var(--picker-muted,var(--vin-soft));font-size:14px}
  .sv-shared-picker-art[data-sv-gallery],.sv-shared-picker-group-art[data-sv-gallery],.sv-queue-picker-row .sv-collection-art[data-sv-gallery]{background-image:var(--sv-gallery-image)!important;background-position:var(--sv-gallery-position)!important;background-size:var(--sv-gallery-size)!important;background-repeat:no-repeat!important}
  #sayviMusicCollection:not([data-vq=page]) .sv-queue-empty-add{display:none!important}
  #sayviMusicCollection[data-vq=page] .sv-queue-empty-add{
   align-self:flex-start;display:inline-flex!important;align-items:center;justify-content:center;min-height:44px!important;width:auto!important;padding:0 3px!important;margin:4px 0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--vin-jade,#075e49)!important;font:550 15px/1.2 var(--font30,system-ui)!important;
+ }
+}
+
+/* Give the selection shelves the same true screen edges as the main
+ * media library. Reading gutters stay inside the vertical scrollport. */
+@layer svMusicVinyl {
+ @media(max-width:759px){
+  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) [data-sv-shared-library-picker="1"] .sv-queue-picker-results,
+  #sayviMusicPage.sv-pl-picker-open #svMusicLibraryTracks[data-sv-shared-library-picker="1"]>.sv-queue-picker-results{
+   box-sizing:border-box!important;width:100vw!important;max-width:none!important;min-width:0!important;
+   margin-inline:calc((100% - 100vw)/2)!important;padding-inline:max(12px,calc((100vw - 100%)/2))!important;
+  }
+  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) [data-sv-shared-library-picker="1"] .sv-shared-picker-shelf{
+   box-sizing:border-box!important;width:100vw!important;max-width:none!important;
+   margin-inline:calc((100% - 100vw)/2)!important;padding-inline:max(1px,calc((100vw - 100%)/2 + 1px))!important;
+   scroll-padding-inline:max(12px,calc((100vw - 100%)/2 + 1px));
+  }
  }
 }

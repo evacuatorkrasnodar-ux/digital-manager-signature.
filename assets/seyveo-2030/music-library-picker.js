@@ -18,7 +18,7 @@
   function record(t){return {kind:'track',key:t.artKey,title:t.title,subtitle:t.artist,ids:[t.artKey],cover:t}}
   function art(item,cls){
    const a=node('span',cls);a.setAttribute('aria-hidden','true');
-   if(item.kind==='genre'){a.classList.add('sv-shared-picker-genre');let hash=0;for(const c of item.title)hash=(hash*31+c.charCodeAt(0))>>>0;a.dataset.palette=String(hash%6);a.textContent=item.title;return a}
+   if(item.kind==='genre'){a.classList.add('sv-shared-picker-genre');let hash=0;for(const c of item.title)hash=(hash*31+c.charCodeAt(0))>>>0;a.dataset.palette=String(hash%6);a.append(node('span','sv-shared-picker-genre-label',item.title));return a}
    if(item.playlistId&&window.SEYVEO_MUSIC_DOCK?.paintBrowsePlaylistCover?.(a,item.playlistId))return a;
    if(item.cover?.artwork){a.classList.add('sv-track-cover');const img=node('img');img.alt='';img.src=item.cover.artwork;img.loading='lazy';a.append(img);return a}
    a.classList.add('sv-track-fallback');

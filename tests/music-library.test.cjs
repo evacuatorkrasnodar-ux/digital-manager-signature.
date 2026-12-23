@@ -264,5 +264,5 @@ test('queue and playlist selection request the same live library sections, not a
  assert.match(dock,/browseLibraryPickerSections:\(\)=>libraryPickerSections\(music\(\)\?\.browseTracks\?\.\(\)\|\|\[\]\)/);
  const source=read('assets/seyveo-music.js');assert.match(source,/sections:dock\.browseLibraryPickerSections\(\),library,selected:queuePicked/);
  assert.match(source,/if\(favoriteView\)playCollection\(entries\.filter\(entry=>entry\.match\)\.map\(entry=>entry\.key\),key,false\)/);
- assert.match(read('index.html'),/music-library-picker\.js\?v=20261223-shared-library-selection-v1/);
+ assert.match(read('index.html'),/music-library-picker\.js\?v=20261223-picker-edge-polish-v1/);
 });
