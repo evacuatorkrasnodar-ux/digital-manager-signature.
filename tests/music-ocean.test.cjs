@@ -330,7 +330,9 @@ test('only the current ordinary player sleeve reveals its vinyl while playing',(
  const css=read('assets/seyveo-2030/interface.css');
  assert.match(city,/class="s30-song-record" aria-hidden="true"/);
  assert.match(city,/art\.toggleAttribute\('data-song-playing',!!playing&&music\?\.source!=='radio'\)/);
- assert.match(css,/\.s30-song-record::before\{[^}]*vinyl-reference\.webp[^}]*animation:s30-sleeve-turn 4\.8s linear infinite paused/s);
+ assert.match(css,/\.s30-song-record\{[^}]*background:var\(--sv-record-surface,url\("vinyl-reference\.webp"\)/s);
+ assert.match(css,/\.s30-song-record::before\{[^}]*--sv-record-reflection[^}]*animation:s30-sleeve-turn 4\.8s linear infinite paused/s);
+ assert.doesNotMatch(css,/\.s30-song-record::before\{[^}]*vinyl-reference\.webp/s);
  assert.match(css,/\[data-song-playing\] \.s30-song-record::before\{animation-play-state:running\}/);
 });
 

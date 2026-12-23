@@ -1882,8 +1882,10 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  }
 }
 
-/* Record and square sleeve are one composition. The original photographed
-   groove material is shared with the music collection; only the live track spins. */
+/* Record and square sleeve are one composition. Keep the photographed
+   grooves and right-side studio light stationary so they remain visible
+   outside the sleeve. The transparent moving sheen suggests rotation,
+   like the main music collection; the artwork itself stays still. */
 @layer city2030 {
  .s30-song-record{display:none!important}
  html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover] .s30-song-record{
@@ -1891,11 +1893,11 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   border-radius:50%;z-index:0;pointer-events:none;opacity:0;transform:translate(-50%,-50%);
   transition:transform .68s cubic-bezier(.22,.7,.25,1),left .68s cubic-bezier(.22,.7,.25,1),opacity .38s ease;
   box-shadow:2px 4px 7px #0005,inset -1px 0 1px #b4b1a966,inset 0 0 0 1px #0a090c;
-  background:#131315;overflow:hidden;
+  background:var(--sv-record-surface,url("vinyl-reference.webp") center/100% 100% no-repeat);overflow:hidden;isolation:isolate;
  }
  html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover] .s30-song-record::before{
-  content:"";position:absolute;inset:0;border-radius:50%;
-  background:var(--sv-record-surface,url("vinyl-reference.webp") center/100% 100% no-repeat);
+  content:"";position:absolute;inset:1%;border-radius:50%;
+  background:var(--sv-record-reflection,conic-gradient(transparent 8%,#ffffff00 11%,#ffffff22 15%,#ffffff11 19%,transparent 25% 48%,#ffffff11 53%,transparent 63% 78%,#ffffff11 83%,transparent 94%));opacity:.8;
   animation:s30-sleeve-turn 4.8s linear infinite paused;
  }
  html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover] .s30-song-cover{
