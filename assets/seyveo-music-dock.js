@@ -348,7 +348,7 @@ function init(){
    const form=document.createElement('div');form.className='sv-pl-sayvi-form';
    const hero=document.createElement('div');hero.className='sv-pl-sayvi-hero';hero.setAttribute('aria-hidden','true');
    const wave='M2 25h1M7 23v4M12 20v10M17 16v18M22 10v30M27 5v40M32 13v24M37 1v48M42 8v34M47 16v18M52 11v28M57 18v14M62 22v6M67 25h1';
-   hero.innerHTML='<span class="sv-pl-sayvi-rings"><i></i><i></i><i></i><i></i></span><span class="sv-pl-sayvi-wave left">'+glyph(wave).replace('viewBox="0 0 24 24"','viewBox="0 0 70 50"')+'</span><span class="sv-pl-sayvi-orb"></span><span class="sv-pl-sayvi-wave right">'+glyph(wave).replace('viewBox="0 0 24 24"','viewBox="0 0 70 50"')+'</span>';
+   hero.innerHTML='<span class="sv-pl-sayvi-rings"><i></i><i></i></span><span class="sv-pl-sayvi-wave left">'+glyph(wave).replace('viewBox="0 0 24 24"','viewBox="0 0 70 50"')+'</span><span class="sv-pl-sayvi-orb"></span><span class="sv-pl-sayvi-wave right">'+glyph(wave).replace('viewBox="0 0 24 24"','viewBox="0 0 70 50"')+'</span>';
    const label=document.createElement('label');label.htmlFor='svPlaylistSmartRequest';label.textContent='Какую музыку собрать?';
    const field=document.createElement('textarea');field.id='svPlaylistSmartRequest';field.className='sv-pl-sayvi-input';field.rows=1;field.maxLength=400;field.placeholder='В дорогу, добавь рок и поп';
    const inputWrap=document.createElement('div');inputWrap.className='sv-pl-sayvi-input-wrap';
@@ -362,9 +362,9 @@ function init(){
    ]){
     const chip=playlistButton('',()=>{stopVoice();field.value=request;syncField()},'sv-pl-sayvi-example');
     const text=document.createElement('span');text.textContent=caption;
-    chip.innerHTML=glyph(icon);chip.append(text);chip.insertAdjacentHTML('beforeend',glyph('M17 17 7 7M7 15V7h8'));examples.append(chip);
+    chip.innerHTML=glyph(icon);chip.append(text);examples.append(chip);
    }
-   const hint=document.createElement('p');hint.className='sv-pl-sayvi-hint';hint.textContent='Из вашей медиатеки. Можно изменить перед сохранением.';
+   const hint=document.createElement('p');hint.className='sv-pl-sayvi-hint';hint.textContent='Подбор из медиатеки. Можно изменить перед сохранением.';
    let recognition=null,voiceObserver=null;
    function stopVoice(){const old=recognition;recognition=null;voiceObserver?.disconnect();voiceObserver=null;mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','Диктовать команду');if(old){old.onresult=old.onerror=old.onend=null;try{old.abort()}catch{}}}
    function toggleVoice(){
@@ -388,7 +388,7 @@ function init(){
     if(!parsed.ids.size){result.textContent='Подходящие песни не найдены. Попробуйте другое название исполнителя или жанра.';return}
     name=parsed.name||'Мой микс';chosen=new Set(parsed.ids);smartMode=false;renderEditor();
     if(parsed.missing.length)editorError('Не найдены: '+parsed.missing.join(', ')+'. Проверьте подобранные песни.');
-   },'sv-pl-sayvi-submit');submit.disabled=true;submit.innerHTML=glyph('M8 5v14l12-7z')+'<span>Подобрать</span>';
+   },'sv-pl-sayvi-submit');submit.disabled=true;submit.textContent='Подобрать';
    function syncField(){submit.disabled=!field.value.trim();result.textContent='';field.style.height='auto';field.style.height=Math.min(136,Math.max(44,field.scrollHeight))+'px'}
    field.addEventListener('input',()=>{stopVoice();syncField()});
    form.append(hero,label,inputWrap,examples,submit,result,hint);el.append(form);

@@ -16,7 +16,7 @@ test('Sayvi playlist has one live command field, three illustrated presets and o
  assert.match(source,/submit\.disabled=!field\.value\.trim\(\)/);
  assert.match(index,/sv-pl-sayvi-form:has\(\.sv-pl-sayvi-mic\[aria-pressed=true\]\)/);
  assert.match(index,/prefers-reduced-motion:reduce[^\n]*sv-pl-sayvi-wave/);
- assert.match(index,/seyveo-music-dock\.js\?v=20261223-library-playlists-v1/);
+ assert.match(index,/seyveo-music-dock\.js\?v=20261223-sayvi-playlist-calm-v1/);
 });
 test('all three presets select only real library records and unrecognized commands never fabricate music',()=>{
  const js=read('assets/seyveo-music-dock.js');
@@ -27,4 +27,15 @@ test('all three presets select only real library records and unrecognized comman
  }
  assert.equal(parser('Неизвестный жанр',library).ids.size,0);
  assert.equal(parser('В дорогу, добавь рок и поп',[]).ids.size,0);
+});
+
+test('idle hero is calm and decoration responds only to dictation; selection is not play',()=>{
+ const js=read('assets/seyveo-music-dock.js'),index=read('index.html');
+ const source=js.slice(js.indexOf('  function renderSmart(){'),js.indexOf('  let editorError='));
+ assert.match(source,/sv-pl-sayvi-rings"><i><\/i><i><\/i><\/span>/);
+ assert.match(index,/\.sv-pl-sayvi-wave\{[^}]*opacity:0/);
+ assert.match(index,/\.sv-pl-sayvi-rings i\{[^}]*opacity:0/);
+ assert.match(index,/\.sv-pl-sayvi-mic\[aria-pressed=true\][^\n]*\{opacity:1\}/);
+ assert.match(source,/submit\.textContent='Подобрать'/);
+ assert.doesNotMatch(source,/M8 5v14l12-7z/);
 });
