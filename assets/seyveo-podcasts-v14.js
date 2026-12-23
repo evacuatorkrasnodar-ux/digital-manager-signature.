@@ -507,7 +507,7 @@ function openFull(){
  if(page.dataset.musicView!=='podcasts')window.SEYVEO_MUSIC_DOCK?.show?.('podcasts');
  openSearch(false);resetTools();fullOpen=true;syncPodcastView();panel.scrollTop=0;page.scrollTop=0;renderHighlights();
 }
-function closeFull(){closePopups();fullOpen=false;syncPodcastView();renderHighlights();panel.scrollTop=0;page.scrollTop=0;document.querySelector('#svVinylNav [data-vkey=sections]')?.focus({preventScroll:true})}
+function closeFull(){closePopups();fullOpen=false;syncPodcastView();renderHighlights();panel.scrollTop=0;page.scrollTop=0;document.querySelector('#svVinylNav [data-vkey=podcast-player]:not([hidden])')?.focus({preventScroll:true})}
 const collapseHandle=get('svPodcastCollapse');let collapseGesture=null,ignoreCollapseClick=0;
 collapseHandle.addEventListener('click',()=>{if(Date.now()>ignoreCollapseClick)closeFull()});
 function finishCollapseGesture(x,y){if(!collapseGesture)return;const dx=x-collapseGesture.x,dy=y-collapseGesture.y;collapseGesture=null;if(dy>48&&dy>Math.abs(dx)*1.3){ignoreCollapseClick=Date.now()+450;closeFull()}}

@@ -87,17 +87,17 @@
  #sayviMusicPage #svMusicPodcasts #svPodcastOptions{background:var(--vin-panel)!important;border-color:var(--vin-hair)!important}
  #sayviMusicPage #svMusicPodcasts #svPodcastOptions button{color:var(--vin-fg)!important}
  #sayviMusicPage #svMusicPodcasts #svPodcastOptions button.is-remove{color:var(--sv-destructive-ink,#d93238)!important}
- /* The active episode uses the existing dock shortcut; no second card
+ /* The active episode has a distinct transport key; no second card
     can cover the content, even during a route or audio transition. */
  #svPodcastMini{display:none!important}
  html.sv-podcast-dock-active body #sayviMusicMini{display:none!important}
- #svVinylNav [data-vkey=sections][data-podcast]>svg{
+ #svVinylNav [data-vkey=podcast-player]>svg{
   stroke:url("#sv-dock-glass-ink") currentColor!important;
   fill:none!important;filter:var(--pod-glyph-relief)!important;
  }
- #svVinylNav [data-vkey=sections][data-podcast][data-playing]{color:var(--vin-jade)!important}
+ #svVinylNav [data-vkey=podcast-player][data-playing]{color:var(--vin-jade)!important}
  @media(forced-colors:active){
   #sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts] #svMusicPodcasts{-webkit-mask-image:none!important;mask-image:none!important}
-  #svVinylNav [data-vkey=sections][data-podcast]>svg{stroke:ButtonText!important;filter:none!important}
+  #svVinylNav [data-vkey=podcast-player]>svg{stroke:ButtonText!important;filter:none!important}
  }
 }

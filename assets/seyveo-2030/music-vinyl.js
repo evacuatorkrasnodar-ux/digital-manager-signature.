@@ -61,7 +61,7 @@
  navigation.id='svVinylNav';
  navigation.setAttribute('aria-label','Быстрый доступ к музыке');
  navigation.innerHTML=key('sections','Дополнительные разделы музыки','musicMore')+
-  '<button type="button" data-vkey="sayvi" aria-label="Говорить с Сэйви"></button>'+key('search','Поиск','search');
+  '<button type="button" data-vkey="sayvi" aria-label="Говорить с Сэйви"></button>'+key('podcast-player','Открыть плеер подкаста','podcast')+key('search','Поиск','search');
  const sections=document.createElement('dialog');
  sections.id='svVinylSections';
  sections.setAttribute('aria-label','Разделы музыки');
@@ -90,33 +90,17 @@
   sections.showModal();
  }
  document.body.append(navigation,sections);
- const podcastKey=navigation.querySelector('[data-vkey="sections"]');
+ // The left note always opens the sections menu. A separate transient
+ // transport key occupies the same relative slot used on the Home dock.
+ const podcastKey=navigation.querySelector('[data-vkey="podcast-player"]');
  function syncPodcastKey(){
   const pod=window.SEYVEO_PODCAST_DOCK,active=!!pod?.active();
-  if(podcastKey.hasAttribute('data-podcast')!==active){
-   podcastKey.toggleAttribute('data-podcast',active);
-   podcastKey.innerHTML=icon(active?'podcast':'musicMore');
-   podcastKey.setAttribute('aria-label',active?'Открыть плеер подкаста. Удержание — разделы музыки':'Дополнительные разделы музыки');
-   podcastKey.title=active?'Подкаст · удержание — разделы музыки':'Разделы музыки';
-  }
+  podcastKey.hidden=!active;
+  navigation.toggleAttribute('data-podcast-active',active);
   podcastKey.toggleAttribute('data-playing',!!(active&&pod.playing()));
  }
  document.addEventListener('seyveo:podcast-dock',syncPodcastKey);
  syncPodcastKey();
- // Retain the section menu under a long press/right-click, without a
- // fourth dock key. Ordinary taps always open the current episode.
- let sectionHold=0,sectionOrigin=null,sectionSuppress=0;
- function stopSectionHold(){clearTimeout(sectionHold);sectionHold=0;sectionOrigin=null}
- podcastKey.addEventListener('pointerdown',e=>{
-  if(e.button!==0||!window.SEYVEO_PODCAST_DOCK?.active())return;
-  sectionOrigin={x:e.clientX,y:e.clientY};sectionHold=setTimeout(()=>{
-   stopSectionHold();sectionSuppress=Date.now()+700;showMenu(false);
-  },520);
- });
- podcastKey.addEventListener('pointermove',e=>{if(sectionOrigin&&Math.hypot(e.clientX-sectionOrigin.x,e.clientY-sectionOrigin.y)>12)stopSectionHold()});
- for(const type of ['pointerup','pointercancel','pointerleave'])podcastKey.addEventListener(type,stopSectionHold);
- podcastKey.addEventListener('contextmenu',e=>{if(!window.SEYVEO_PODCAST_DOCK?.active())return;e.preventDefault();stopSectionHold();sectionSuppress=Date.now()+700;if(!sections.open)showMenu(false)});
- podcastKey.addEventListener('keydown',e=>{if((e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))&&window.SEYVEO_PODCAST_DOCK?.active()){e.preventDefault();if(!sections.open)showMenu(false)}});
  const libraryAdd=document.createElement('button');
  libraryAdd.id='svVinylLibraryAdd';libraryAdd.type='button';
  libraryAdd.setAttribute('aria-label','Добавить музыку или источник');
@@ -251,7 +235,6 @@
   const button=event.target.closest('button[data-vkey]');
   if(!button||button.disabled)return;
   const action=button.dataset.vkey;
-  if(button===podcastKey&&Date.now()<sectionSuppress)return;
   if(sections.open)sections.close();
   const player=music(),views=dock();
   if(!player||!views)return;
@@ -280,10 +263,8 @@
    case 'home':case 'history':case 'moods':case 'replay':case 'new':case 'radio':case 'podcasts':return views.show(action);
    case 'sayvi':return window.SEYVEO_CONVERSATION_TOGGLE_VOICE?window.SEYVEO_CONVERSATION_TOGGLE_VOICE():$('assistantButton')?.click();
    case 'search':return window.SEYVEO_GLOBAL_SEARCH?window.SEYVEO_GLOBAL_SEARCH.open({source:button}):$('navManage')?.click();
-   case 'sections':
-    if(button===podcastKey&&Date.now()<sectionSuppress)return;
-    if(button===podcastKey&&window.SEYVEO_PODCAST_DOCK?.active())return window.SEYVEO_PODCAST_DOCK.open();
-    return showMenu(false);
+   case 'sections':return showMenu(false);
+   case 'podcast-player':return window.SEYVEO_PODCAST_DOCK?.open?.();
    case 'prev':case 'air':case 'next':return radioAction(action);
   }
  }

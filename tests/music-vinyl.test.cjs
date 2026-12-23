@@ -316,7 +316,7 @@ test('Sphere is a single informational concept only in the optional music sectio
  assert.doesNotMatch(menu.markup,/vin-sphere-concept/);
  assert.equal(f.state.playing,true);
  assert.deepEqual(f.calls,[]);
- assert.match(index,/music-vinyl\.js\?v=20261223-podcast-dock-v1/);
+ assert.match(index,/music-vinyl\.js\?v=20261223-podcast-separate-v1/);
 });
 
 test('music multiselect uses jade controls, red deletion and shared matte dock without changing Music home',()=>{
@@ -427,7 +427,7 @@ test('sections keep all six row separators and compact concept card with full or
  assert.match(css,/vin-sphere-concept\{[^}]*width:min\(100%,360px\)!important/s);
  assert.match(css,/vin-sphere-concept>img\{[^}]*aspect-ratio:16\/9!important;object-fit:contain!important/s);
  assert.match(css,/vin-sphere-variants button\[aria-pressed=true\]\{[^}]*background:linear-gradient/s);
- assert.match(index,/music-vinyl\.css\?v=20261223-porcelain-clean-v1/);
+ assert.match(index,/music-vinyl\.css\?v=20261223-podcast-separate-v1/);
 });
 
 test('sections enter gently from the bottom and honor reduced motion',()=>{
@@ -459,13 +459,14 @@ test('all ten mood collections use approved art and a transparent scroll canvas 
 
 test('podcasts use one dock shortcut rather than a floating player',()=>{
  const css=read('assets/seyveo-2030/podcasts-design.css'),pod=read('assets/seyveo-podcasts-v14.js'),vin=read('assets/seyveo-2030/music-vinyl.js'),home=read('assets/seyveo-2030/interface.js');
- assert.match(index,/podcasts-design\.css\?v=20261223-podcast-dock-v1/);
+ assert.match(index,/podcasts-design\.css\?v=20261223-podcast-separate-v1/);
  assert.match(css,/#svPodcastMini\{display:none!important\}/);
  assert.match(css,/--pod-clearance:var\(--vin-bottom\)/);
  assert.match(pod,/mini.hidden=true;mini.inert=true/);
  assert.match(pod,/podcastOwnsAudio=false;fullOpen=false;syncPodcastView/);
- assert.match(vin,/case 'sections':[\s\S]*?SEYVEO_PODCAST_DOCK.open\(\)/);
- assert.match(vin,/sectionHold=setTimeout/);
+ assert.match(vin,/case 'sections':return showMenu\(false\)/);
+ assert.match(vin,/case 'podcast-player':return window\.SEYVEO_PODCAST_DOCK\?\.open\?\.\(\)/);
+ assert.match(read('assets/seyveo-2030/music-vinyl.css'),/#svVinylNav \[data-vkey=podcast-player\]\[hidden\]\{display:none!important\}/);
  assert.match(home,/podcastDock.glyph/);
  assert.match(home,/transportActive=!!playing\|\|podcastActive/);
  assert.match(pod,/get\('svPodcastForward'\).addEventListener\('click',\(\)=>jump\(30\)\)/);
@@ -500,11 +501,15 @@ test('the porcelain shell retains a clean mirrored rim without the old printed b
  }
 });
 
-test('the existing Music dock key opens the episode and returns to sections after takeover',()=>{
- const f=fixture(),nav=f.ids.svVinylNav,key=nav.querySelector('[data-vkey="sections"]');
+
+test('the note remains a sections button while the separate podcast indicator opens the episode',()=>{
+ const f=fixture(),nav=f.ids.svVinylNav,key=nav.querySelector('[data-vkey="podcast-player"]'),note=nav.querySelector('[data-vkey="sections"]');
+ assert.equal(key.hidden,true);
  let active=true;f.window.SEYVEO_PODCAST_DOCK={active:()=>active,playing:()=>active,open:()=>f.calls.push('podcast')};
- f.document.fire('seyveo:podcast-dock');assert.equal(key.hasAttribute('data-podcast'),true);
- f.click('sections',nav);assert.equal(f.calls.at(-1),'podcast');
- active=false;f.document.fire('seyveo:podcast-dock');assert.equal(key.hasAttribute('data-podcast'),false);
+ f.document.fire('seyveo:podcast-dock');assert.equal(key.hidden,false);
+ assert.equal(note.hasAttribute('data-podcast'),false);
+ f.click('sections',nav);assert.equal(f.ids.svVinylSections.open,true);
+ f.ids.svVinylSections.close();f.click('podcast-player',nav);assert.equal(f.calls.at(-1),'podcast');
+ active=false;f.document.fire('seyveo:podcast-dock');assert.equal(key.hidden,true);
  f.click('sections',nav);assert.equal(f.ids.svVinylSections.open,true);
 });

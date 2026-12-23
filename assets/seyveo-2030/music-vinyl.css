@@ -351,6 +351,14 @@
  html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=home]:not([hidden]))>#svVinylNav::before,
  html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=home]:not([hidden]))>#svVinylNav::after{content:none!important;display:none!important}
  #svVinylNav button{width:54px!important;height:54px!important}
+ #svVinylNav [data-vkey=podcast-player][hidden]{display:none!important}
+ #svVinylNav [data-vkey=podcast-player]:not([hidden]){
+  position:absolute!important;left:calc(50% + min(calc(16vw - 2px),100px))!important;
+  top:calc((100% - env(safe-area-inset-bottom,0px))/2)!important;transform:translate(-50%,-50%)!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  display:grid!important;place-items:center!important;
+ }
+ @media(max-width:322px){#svVinylNav :is([data-vkey=sections],[data-vkey=search]){width:53px!important}}
  #svVinylNav button svg{width:27px!important;height:27px!important}
  #svVinylNav [data-vkey=sayvi]{
   background:transparent url("sayvi-porcelain.webp?v=balanced-light-v6") center/contain no-repeat!important;
