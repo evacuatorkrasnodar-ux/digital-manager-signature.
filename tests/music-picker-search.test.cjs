@@ -6,8 +6,8 @@ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 test('picker magnifier invokes the original live search, whose result selects a native row without playing',()=>{
  const source=read('assets/seyveo-2030/music-picker-search.js'),handlers={},tracks=[{index:0,artKey:'a',title:'Current',artist:'Artist'},{index:1,artKey:'b',title:'Song',artist:'Artist'},{index:2,artKey:'c',title:'Song',artist:'Artist'}];
  let opened=null,active=false,playlistActive=false,cleared=0,stopped=0,plays=0;
- const row=(t,disabled=false)=>{let selected=disabled,clicks=0;return {disabled,get clicks(){return clicks},querySelector:k=>({textContent:k==='strong'?t.title:t.artist+(disabled?' · В очереди':'')}),getAttribute:()=>String(selected),click(){clicks++;selected=!selected},scrollIntoView(){}}};
- const qrows=[row(tracks[1],true),row(tracks[2])],prows=tracks.map(t=>row(t));
+ const row=(t,disabled=false)=>{let selected=false,clicks=0;return {disabled,get clicks(){return clicks},querySelector:k=>({textContent:k==='strong'?t.title:t.artist+(disabled?' · Текущий трек':' · В очереди')}),getAttribute:()=>String(selected),click(){clicks++;selected=!selected},scrollIntoView(){}}};
+ const qrows=[row(tracks[0],true),row(tracks[1]),row(tracks[2])],prows=tracks.map(t=>row(t));
  const makeRoot=rows=>{const field={value:'old search',dispatchEvent:()=>cleared++},tab={clicks:0,click(){this.clicks++}};return {tab,field,querySelector:q=>q==='.sv-queue-picker-tabs'?{children:[tab]}:field,querySelectorAll:()=>rows}};
  const qroot=makeRoot(qrows),proot=makeRoot(prows);
  const collection={hidden:true,dataset:{vq:'picker'},getClientRects:()=>[1],querySelector:()=>qroot};
@@ -19,8 +19,9 @@ test('picker magnifier invokes the original live search, whose result selects a 
  const button={};function click(){handlers.click({target:{closest:()=>button},preventDefault(){},stopImmediatePropagation(){stopped++}})}
  click();assert.equal(opened,null);assert.equal(stopped,0);
  collection.hidden=false;click();assert.equal(opened.scope,'music-picker');assert.equal(opened.source,button);
- assert.equal(opened.onMusicSelect(tracks[2]),true);assert.equal(qrows[0].clicks,0);assert.equal(qrows[1].clicks,1);assert.equal(cleared,1);
- assert.equal(opened.onMusicSelect(tracks[2]),true);assert.equal(qrows[1].clicks,1);
+ assert.equal(opened.onMusicSelect(tracks[2]),true);assert.equal(qrows[0].clicks,0);assert.equal(qrows[1].clicks,0);assert.equal(qrows[2].clicks,1);assert.equal(cleared,1);
+ assert.equal(opened.onMusicSelect(tracks[2]),true);assert.equal(qrows[2].clicks,1);
+ assert.equal(opened.onMusicSelect(tracks[1]),true);assert.equal(qrows[1].clicks,1);
  assert.equal(opened.onMusicSelect(tracks[0]),false);assert.equal(plays,0);
  active=false;collection.hidden=true;playlistActive=true;page.dataset.musicView='library';click();
  assert.equal(opened.onMusicSelect(tracks[0]),true);assert.equal(prows[0].clicks,1);

@@ -16,7 +16,7 @@
   if(category<1)return;
   const player=window.SEYVEO_MUSIC,dock=window.SEYVEO_MUSIC_DOCK;
   const tracks=category===2?player?.browseTracks?.()||[]:[];
-  const playlists=category===3?dock?.browsePlaylists?.()||[]:[];
+  const playlists=category===3?(dock?.browsePickerCollections?.()||dock?.browsePlaylists?.()||[]):[];
   for(const row of groups){
    if(row.dataset.svPickerGroup)continue;
    const label=row.querySelector('span');if(!label)continue;

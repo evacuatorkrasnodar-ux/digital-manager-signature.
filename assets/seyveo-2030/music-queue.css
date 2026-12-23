@@ -1460,3 +1460,8 @@
   background-image:var(--sv-gallery-image)!important;background-position:var(--sv-gallery-position)!important;background-size:var(--sv-gallery-size)!important;
  }
 }
+
+@layer svMusicVinyl {
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-picker-group-art.sv-direction-art{background:url("music-prints-pearl.webp") left top/201% 201% no-repeat!important}
+ #sayviMusicCollection[data-vq=picker] .sv-queue-picker-row:disabled .sv-queue-picker-mark{visibility:hidden!important}
+}

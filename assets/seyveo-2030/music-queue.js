@@ -176,7 +176,7 @@
   for(const [i,row] of Array.from(results.querySelectorAll('.sv-queue-picker-row')).entries()){
    const art=row.querySelector('.sv-collection-art');
    if(!art||!art.classList.contains('sv-track-fallback')){previous='';continue}
-   const title=row.querySelector('strong')?.textContent,artist=(row.querySelector('small')?.textContent||'').replace(/ · В очереди$/,'');
+   const title=row.querySelector('strong')?.textContent,artist=(row.querySelector('small')?.textContent||'').replace(/ · (?:В очереди|В конец очереди|Текущий трек)$/,'');
    const ordinal=byTrack.get(key(title,artist))??i;
    let name=prints?.at(ordinal)||scenes[ordinal%scenes.length];
    if(name===previous)name=prints?.at(ordinal+1)||scenes[(ordinal+1)%scenes.length];

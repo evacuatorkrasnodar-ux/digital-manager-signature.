@@ -213,7 +213,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-picker-water-v1/);
+ assert.match(index,/music-queue\.js\?v=20261223-unified-collection-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -305,7 +305,8 @@ test('adding songs opens the dedicated full-page picker and returns to the same 
  const back=picker.querySelector('.sv-queue-picker-action');
  assert.equal(back.getAttribute('aria-label'),'Назад в очередь');
  const rows=picker.querySelectorAll('.sv-queue-picker-row');
- assert.equal(rows.length,3);assert.equal(rows[0].disabled,true);
+ assert.equal(rows.length,4);assert.equal(rows[0].disabled,true);assert.match(rows[0].getAttribute('aria-label'),/текущий трек/);
+ assert.equal(rows[1].disabled,false);assert.equal(rows[1].getAttribute('aria-pressed'),'false');
  const added=rows.find(row=>row.getAttribute('aria-label').startsWith('New song'));
  assert.ok(added&&!added.disabled);added.click();
  assert.equal(added.getAttribute('aria-pressed'),'true');
@@ -326,16 +327,17 @@ test('Add Music uses varied stable gallery art, retains embedded covers and repa
  f.menu('Добавить песни');f.refresh();
  const picker=f.find('.sv-queue-picker-panel'),rows=()=>picker.querySelectorAll('.sv-queue-picker-row');
  const original=rows().map(row=>row.querySelector('.sv-collection-art'));
- assert.equal(original[0].style.backgroundImage,'url("real.jpg")');
- assert.equal(original[0].dataset.svGallery,undefined);
- assert.deepEqual(original.slice(1).map(art=>art.dataset.svGallery),['lake','piano','poppy','aurora']);
+ assert.equal(original[1].style.backgroundImage,'url("real.jpg")');
+ assert.equal(original[1].dataset.svGallery,undefined);
+ assert.equal(original[0].dataset.svGallery,'coast');
+ assert.deepEqual(original.slice(2).map(art=>art.dataset.svGallery),['lake','piano','poppy','aurora']);
  const search=picker.querySelector('.sv-queue-picker-search');
  search.value='Another';search.fire('input');f.refresh();
  assert.equal(rows().length,1);assert.equal(rows()[0].querySelector('.sv-collection-art').dataset.svGallery,'poppy');
  rows()[0].click();assert.equal(rows()[0].getAttribute('aria-pressed'),'true');
  search.value='';search.fire('input');f.refresh();
- assert.equal(rows()[3].querySelector('.sv-collection-art').dataset.svGallery,'poppy');
- assert.equal(rows()[3].getAttribute('aria-pressed'),'true');
+ assert.equal(rows()[4].querySelector('.sv-collection-art').dataset.svGallery,'poppy');
+ assert.equal(rows()[4].getAttribute('aria-pressed'),'true');
 });
 
 test('picker hides old header and scrolls the results in its own full viewport',()=>{
@@ -453,4 +455,48 @@ test('picker artwork has fine edge highlights and a soft cast shadow, not a rais
  assert.match(css,/\.sv-queue-picker-row \.sv-collection-art\{[^}]*box-shadow:var\(--picker-art-lift\)!important/s);
  assert.match(css,/\.sv-picker-group-thumb\{[^}]*box-shadow:var\(--picker-art-lift\)!important/s);
  assert.match(css,/\.sv-queue-picker-results \.sv-queue-picker-row\{[^}]*background:transparent!important;box-shadow:none!important/s);
+});
+
+test('native picker shows existing collections and preserves order, with queued songs available to move',()=>{
+ const f=fixture(),extra={title:'D',artist:'Artist 3'};
+ f.env.localTracks=[...f.env.tracks,extra];f.env.trackDescriptions=new Map();f.env.safeName=x=>x.title;f.env.canonicalTrackId=x=>x;
+ f.env.window.SEYVEO_MUSIC_DOCK.browsePickerCollections=()=>[{name:'Твоё направление',ids:['C','B','A']},{name:'Избранное',ids:['D','B']},{name:'123',ids:['B','D']}];
+ let saved;f.clock.playing=true;
+ f.env.applyQueueOrder=order=>{saved=order.map(t=>t.title);return true};
+ vm.runInNewContext(section(engine,'queueCollection','toggleAutoplayNext'),f.env);
+ vm.runInNewContext(section(engine,'renderQueuePicker','collectionRender'),f.env);
+ f.menu('Добавить песни');f.refresh();
+ const picker=f.find('.sv-queue-picker-panel');
+ picker.querySelector('.sv-queue-picker-tabs').children[3].click();f.refresh();
+ const groups=picker.querySelectorAll('.sv-queue-picker-group');
+ assert.deepEqual(groups.map(g=>g.children[0].textContent),['Твоё направление','Избранное','123']);
+ groups[0].click();f.refresh();
+ const rows=picker.querySelectorAll('.sv-queue-picker-row');
+ assert.deepEqual(rows.map(r=>r.querySelector('strong').textContent),['C','B','A']);
+ assert.equal(rows[0].disabled,false);assert.equal(rows[2].disabled,true);
+ rows[0].click();rows[1].click();assert.equal(rows[0].getAttribute('aria-pressed'),'true');
+ assert.match(rows[0].querySelector('small').textContent,/В конец очереди/);
+ picker.querySelectorAll('.sv-queue-picker-action').at(-1).click();
+ assert.deepEqual(saved,['A','C','B']);assert.equal(f.env.index,0);assert.equal(f.clock.playing,true);assert.equal(f.clock.position,50);
+});
+test('shared collection picker exposes live favorites, recommendations and existing playlists',()=>{
+ const start=dock.indexOf(' function pickerCollections('),end=dock.indexOf(' // Explicit voice requests',start);
+ assert.ok(start>=0&&end>start);
+ const context={smartLists:()=>[{id:'smart:taste',name:'Твоё направление',ids:['b','a']},{id:'smart:favorites',name:'Любимые песни',ids:['a']}],hiddenSmart:new Set(),personalLists:[{id:'p',name:'123',ids:['c','b']}],canonicalIds:ids=>ids};
+ vm.runInNewContext(dock.slice(start,end),context);
+ assert.deepEqual(Array.from(context.pickerCollections([]),p=>p.name),['Твоё направление','Избранное','123']);
+ assert.deepEqual(Array.from(context.pickerCollections([])[0].ids),['b','a']);
+ context.hiddenSmart.add('smart:taste');assert.deepEqual(Array.from(context.pickerCollections([]),p=>p.name),['Избранное','123']);
+ assert.match(dock,/groups=pickerCollections\(library\)\.map/);
+});
+
+test('playlist menus send the native queue destination without starting playback',()=>{
+ const start=dock.indexOf(' function playlistQueueActions('),end=dock.indexOf(' function openPlaylistCardMenu(',start);
+ const calls=[],state={trackId:'a',source:'local-file'};
+ const ctx={music:()=>({state:()=>state,queueCollection:(ids,dest)=>{calls.push([Array.from(ids),dest]);return true}}),canonicalId:x=>x,window:{alert:()=>assert.fail('queue failed')}};
+ vm.runInNewContext(dock.slice(start,end),ctx);
+ const actions=ctx.playlistQueueActions(['a','c','b']);assert.equal(actions[0].disabled,false);
+ actions[0].run();actions[1].run();assert.deepEqual(calls,[[['a','c','b'],'next'],[['a','c','b'],'last']]);
+ assert.equal(ctx.playlistQueueActions(['a'])[0].disabled,true);state.source='radio';assert.equal(ctx.playlistQueueActions(['b'])[0].disabled,true);
+ assert.match(dock,/menu\.append\(\.\.\.queueButtons,edit,pinBtn,del\)/);
 });

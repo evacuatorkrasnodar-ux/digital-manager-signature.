@@ -26,14 +26,14 @@
   const field=root.querySelector('.sv-queue-picker-search');
   if(field?.value){field.value='';field.dispatchEvent(new Event('input',{bubbles:true}))}
   const matching=Array.from(root.querySelectorAll('.sv-queue-picker-row')).filter(row=>
-   same(text(row.querySelector('strong')),track.title)&&same(text(row.querySelector('small')).replace(/ · В очереди$/,''),track.artist||'Моя музыка'));
-  const player=window.SEYVEO_MUSIC,library=player?.browseTracks?.()||[],now=player?.state?.()?.trackId;
+   same(text(row.querySelector('strong')),track.title)&&same(text(row.querySelector('small')).replace(/ · (?:В очереди|В конец очереди|Текущий трек)$/,''),track.artist||'Моя музыка'));
+  const player=window.SEYVEO_MUSIC,library=player?.browseTracks?.()||[];
   // Identical title/artist can refer to different recordings. Match the
   // native library order only when the visible rows reconcile exactly.
-  const candidates=library.filter(t=>(!queue||t.artKey!==now)&&same(t.title,track.title)&&same(t.artist||'Моя музыка',track.artist||'Моя музыка'));
+  const candidates=library.filter(t=>same(t.title,track.title)&&same(t.artist||'Моя музыка',track.artist||'Моя музыка'));
   const at=candidates.findIndex(t=>t.artKey===track.artKey);
   if(at<0||matching.length!==candidates.length)return false;
-  const row=matching[at];if(!row)return false;
+  const row=matching[at];if(!row||row.disabled)return false;
   if(!row.disabled&&row.getAttribute('aria-pressed')!=='true')row.click();
   const selected=row.getAttribute('aria-pressed')==='true';
   if(selected)row.scrollIntoView?.({block:'nearest',behavior:'instant'});
