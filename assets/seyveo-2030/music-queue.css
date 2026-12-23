@@ -1146,3 +1146,202 @@
  html[data-theme=dark] #sayviMusicCollection[data-vq=page]>.vq-seek>.vq-mixing{color:#a5e8d0!important}
  #sayviMusicCollection[data-vq=page]>.vq-seek>.vq-mixing[hidden]{display:none!important}
 }
+
+/* Add Music: light pearl-water search, a single moving jade selection and
+   the same square Signature artwork as the library. Queue data is native. */
+@layer svMusicVinyl {
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open){
+  --picker-jade:linear-gradient(165deg,#38b99a 0%,#087e61 35%,#00513d 76%,#078970 100%);
+  --picker-jade-shadow:inset 0 1px 1px #baffdfb8,inset 0 -1px 1px #00513d88,0 2px 5px #003d2e26;
+  --picker-water:linear-gradient(165deg,#fffdfaeb 0%,#f0f8f4da 52%,#e0efe8da 100%);
+  --picker-water-line:#cfdfd8;
+  --picker-water-shadow:inset 0 1px 1px #ffffffed,inset 0 -1px 1px #a1c6b744,0 3px 8px #06362410;
+  --picker-wash:#f5faf7b3;--picker-muted:#506a65;--picker-ink:#103732;--picker-icon:#075e49;
+  --picker-ring:linear-gradient(155deg,#f9fffc,#d7eae3 58%,#edf6f1);
+  --picker-ring-line:#83b0a2;--picker-rule:#0b5b4520;
+ }
+ html[data-theme=dark] :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open){
+  --picker-water:linear-gradient(165deg,#23605b88,#123d3b88 50%,#0b292bb0);
+  --picker-water-line:#70b7a740;
+  --picker-water-shadow:inset 0 1px 1px #d5fff02b,inset 0 -1px 1px #001c2044,0 3px 8px #00191f30;
+  --picker-wash:#163e3d99;--picker-muted:#b1d0c9;--picker-ink:#f2fbf8;--picker-icon:#a2e3cc;
+  --picker-ring:linear-gradient(155deg,#28534d,#103531 58%,#21564b);
+  --picker-ring-line:#72c6aa75;--picker-rule:#c9f2e219;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-panel{gap:clamp(7px,1.15dvh,12px)!important}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-head h3{font-size:clamp(17px,4.7vw,24px)!important;color:var(--picker-ink)!important}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-head .sv-queue-picker-action:last-child{
+  justify-self:end!important;font-weight:650!important;font-size:clamp(12px,3.55vw,16px)!important;
+  color:var(--picker-icon)!important;text-shadow:0 1px .5px #ffffff30;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-field{
+  flex:0 0 clamp(44px,5.9dvh,52px)!important;min-height:44px!important;
+  padding:0 clamp(11px,3.6vw,16px)!important;gap:11px!important;
+  border:1px solid var(--picker-water-line)!important;border-radius:999px!important;
+  background:var(--picker-water)!important;box-shadow:var(--picker-water-shadow)!important;
+  color:var(--picker-icon)!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-field>svg{
+  width:22px!important;height:22px!important;filter:drop-shadow(0 -.5px .2px #ffffffa0) drop-shadow(0 1px .5px #07382b38);
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-field .sv-queue-picker-search{
+  color:var(--picker-ink)!important;font-size:clamp(15px,4.3vw,18px)!important;
+  height:100%!important;min-height:0!important;max-height:none!important;
+  outline:none!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-search::placeholder{color:var(--picker-muted)!important;opacity:1!important}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-field:focus-within{
+  outline:1.5px solid var(--picker-icon)!important;outline-offset:1px!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs{
+  position:relative!important;isolation:isolate!important;box-sizing:border-box!important;display:grid!important;
+  grid-template-columns:.86fr 1.27fr .99fr 1.17fr!important;gap:2px!important;
+  flex:0 0 43px!important;min-height:43px!important;padding:3px!important;
+  border:1px solid var(--picker-water-line)!important;border-radius:999px!important;
+  background:var(--picker-wash)!important;box-shadow:inset 0 1px 0 #ffffff60,0 1px 4px #033c3010!important;
+  --sv-segment-selected:#087e61;--sv-segment-selected-shadow:var(--picker-jade-shadow);
+  --sv-volume-card-face:var(--picker-wash);--sv-volume-card-rim:var(--picker-water-line);
+  --sv-white-pearl-floating-dock:var(--picker-wash);
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs>button{
+  position:relative!important;z-index:1!important;box-sizing:border-box!important;
+  min-height:35px!important;height:100%!important;width:100%!important;
+  min-width:0!important;padding:0 1px!important;border-radius:999px!important;
+  color:var(--picker-muted)!important;opacity:1!important;
+  font:530 clamp(10px,3.1vw,14px)/1.1 var(--font30,system-ui)!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs>button[aria-pressed=true]{color:#fff!important;font-weight:600!important}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs:not([data-sv-motion-ready])>button[aria-pressed=true]{
+  background:var(--picker-jade)!important;box-shadow:var(--picker-jade-shadow)!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs[data-sv-motion-ready]::before{
+  background:var(--picker-jade)!important;background-image:var(--picker-jade)!important;
+  box-shadow:var(--picker-jade-shadow)!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs[data-sv-motion-ready]>button[aria-pressed=true]{
+  background:transparent!important;box-shadow:none!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-results .sv-queue-picker-row{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;box-sizing:border-box!important;
+  width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;margin:0!important;
+  background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;text-align:left!important;
+  min-height:clamp(58px,8.35dvh,79px)!important;
+  padding:7px 0!important;gap:clamp(10px,3.1vw,14px)!important;
+  border-bottom:1px solid var(--picker-rule)!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-results .sv-queue-picker-row .sv-collection-art{
+  display:block!important;box-sizing:border-box!important;flex:0 0 var(--vq-cover)!important;width:var(--vq-cover)!important;height:var(--vq-cover)!important;
+  min-width:0!important;min-height:0!important;margin:0!important;border:0!important;
+  aspect-ratio:1!important;border-radius:clamp(9px,2.7vw,13px)!important;
+  box-shadow:0 2px 5px #002c211a!important;overflow:hidden!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-results .sv-queue-picker-row .sv-track-fallback[data-sv-gallery]{
+  background-image:var(--sv-gallery-image)!important;background-position:var(--sv-gallery-position)!important;
+  background-size:var(--sv-gallery-size)!important;background-repeat:no-repeat!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-row .sv-music-row-title{
+  color:var(--picker-ink)!important;font-size:clamp(15px,4.35vw,19px)!important;font-weight:560!important;line-height:1.2!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-row .sv-collection-copy small{
+  color:var(--picker-muted)!important;font-size:clamp(13px,3.65vw,16px)!important;line-height:1.25!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-mark{
+  width:29px!important;height:29px!important;flex:0 0 29px!important;
+  display:grid!important;place-items:center!important;opacity:1!important;
+  color:var(--picker-icon)!important;border:1px solid var(--picker-ring-line)!important;
+  background:var(--picker-ring)!important;box-shadow:inset 0 1px 1px #ffffff8c,0 1px 3px #07382b20!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-mark svg{
+  stroke:currentColor!important;filter:drop-shadow(0 -.55px .2px #fff8) drop-shadow(0 1px .4px #07382b35);
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-row[aria-pressed=true]:not(:disabled) .sv-queue-picker-mark{
+  background:var(--picker-jade)!important;border-color:transparent!important;color:#fff!important;box-shadow:var(--picker-jade-shadow)!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-row[aria-pressed=true]:not(:disabled) .sv-queue-picker-mark svg{color:#fff!important;stroke:#fff!important}
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-row:disabled .sv-queue-picker-mark{
+  background:none!important;box-shadow:none!important;border-color:transparent!important;color:var(--picker-muted)!important;opacity:.65!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) :is(.sv-queue-picker-group,.sv-queue-picker-group-back){
+  min-height:52px!important;color:var(--picker-ink)!important;font-size:clamp(15px,4.3vw,18px)!important;
+  border-bottom:1px solid var(--picker-rule)!important;
+ }
+ :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-group small{color:var(--picker-icon)!important}
+ @media(max-width:350px){
+  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs{grid-template-columns:.82fr 1.22fr .94fr 1.14fr!important;gap:1px!important}
+  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs>button{font-size:10px!important}
+ }
+ @media(forced-colors:active),(prefers-reduced-transparency:reduce){
+  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-field{background:Canvas!important;box-shadow:none!important;border-color:CanvasText!important}
+  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-search{color:CanvasText!important}
+  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs{background:Canvas!important;box-shadow:none!important}
+  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs:not([data-sv-motion-ready])>button[aria-pressed=true],:is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs[data-sv-motion-ready]::before{background:Highlight!important;box-shadow:none!important}
+  :is(#sayviMusicCollection[data-vq=picker],#sayviMusicPage.sv-pl-picker-open) .sv-queue-picker-tabs>button[aria-pressed=true]{color:HighlightText!important}
+ }
+}
+
+/* Playlist and queue keep their own native save actions, but the picker
+   appearance, category buttons, result size and scroll contract are shared. */
+@layer svMusicVinyl {
+ html.sv-vinyl.sv-music-browse #sayviMusicPage.sv-vinyl-ready.sv-pl-picker-open:not([hidden]){
+  --vq-x:max(16px,min(4.6vw,28px),calc((100vw - 600px)/2));
+  --vq-cover:clamp(44px,min(14vw,7.3dvh),62px);
+  display:flex!important;flex-direction:column!important;box-sizing:border-box!important;
+  height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+  overflow:hidden!important;overscroll-behavior:contain;
+  padding:max(2px,env(safe-area-inset-top)) max(var(--vq-x),env(safe-area-inset-right)) 0 max(var(--vq-x),env(safe-area-inset-left))!important;
+  background:var(--sv-mint,#eaf5f2)!important;
+  -webkit-mask-image:none!important;mask-image:none!important;
+ }
+ html.sv-vinyl.sv-music-browse[data-theme=dark] #sayviMusicPage.sv-pl-picker-open:not([hidden]){background:var(--sv-midnight,#062529)!important}
+ #sayviMusicPage.sv-pl-picker-open>.sv-music-head{
+  flex:0 0 clamp(48px,7dvh,62px)!important;
+  grid-template-columns:minmax(58px,1fr) minmax(0,auto) minmax(58px,1fr)!important;
+  align-items:center!important;gap:4px!important;min-height:44px!important;margin:0!important;padding:0!important;
+ }
+ #sayviMusicPage.sv-pl-picker-open>.sv-music-head .sv-music-inner-title{
+  font-size:clamp(17px,4.7vw,24px)!important;color:var(--picker-ink)!important;
+ }
+ #sayviMusicPage.sv-pl-picker-open>.sv-music-head>.sv-pl-header-done{
+  justify-self:end!important;width:auto!important;min-width:0!important;max-width:100%!important;
+  padding:0 3px!important;font:650 clamp(12px,3.55vw,16px)/1.2 var(--font30,system-ui)!important;
+  color:var(--picker-icon)!important;white-space:nowrap!important;
+ }
+ #sayviMusicPage.sv-pl-picker-open #svMusicLibrary:not([hidden]){
+  flex:1 1 0!important;min-height:0!important;max-height:100%!important;width:100%!important;
+  display:flex!important;flex-direction:column!important;padding:0!important;margin:0!important;overflow:hidden!important;
+ }
+ #sayviMusicPage.sv-pl-picker-open #svMusicLibraryTracks{
+  flex:1 1 0!important;min-height:0!important;width:100%!important;display:flex!important;flex-direction:column!important;
+  padding:0!important;margin:0!important;gap:clamp(7px,1.15dvh,12px)!important;overflow:hidden!important;
+ }
+ #sayviMusicPage.sv-pl-picker-open #svMusicLibraryTracks .sv-queue-picker-search{margin:0!important;padding:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important}
+ #sayviMusicPage.sv-pl-picker-open #svMusicLibraryTracks .sv-queue-picker-tabs>button{
+  display:grid!important;place-items:center!important;border:0!important;box-shadow:none!important;background:transparent!important;
+ }
+ #sayviMusicPage.sv-pl-picker-open #svMusicLibraryTracks .sv-queue-picker-tabs:not([data-sv-motion-ready])>button[aria-pressed=true]{background:var(--picker-jade)!important;box-shadow:var(--picker-jade-shadow)!important}
+ #sayviMusicPage.sv-pl-picker-open #svMusicLibraryTracks .sv-picker-accessible-count{
+  position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;
+ }
+ #sayviMusicPage.sv-pl-picker-open #svMusicLibraryTracks .sv-queue-picker-results{
+  flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+  padding:0 0 calc(var(--vin-bottom) + 10px)!important;scroll-padding-bottom:calc(var(--vin-bottom) + 10px)!important;
+  -webkit-mask-image:var(--sv-clear-dock-fade)!important;mask-image:var(--sv-clear-dock-fade)!important;
+  scrollbar-width:none;overscroll-behavior:contain;
+ }
+ #sayviMusicPage.sv-pl-picker-open .sv-queue-picker-results .sv-queue-picker-row .sv-collection-copy{
+  min-width:0!important;flex:1 1 0!important;display:grid!important;gap:3px!important;
+ }
+ #sayviMusicPage.sv-pl-picker-open .sv-queue-picker-row .sv-collection-copy :is(strong,small){display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ @media(max-width:350px){
+  #sayviMusicCollection[data-vq=picker] .sv-queue-picker-head h3,#sayviMusicPage.sv-pl-picker-open>.sv-music-head .sv-music-inner-title{font-size:clamp(14px,4.35vw,15px)!important}
+  #sayviMusicCollection[data-vq=picker] .sv-queue-picker-head .sv-queue-picker-action:last-child,#sayviMusicPage.sv-pl-picker-open>.sv-music-head>.sv-pl-header-done{font-size:11px!important}
+ }
+ #sayviMusicPage.sv-pl-picker-open :is(.sv-queue-picker-group,.sv-queue-picker-group-back){
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  width:100%!important;gap:8px!important;background:transparent!important;box-shadow:none!important;
+  padding:8px 0!important;text-align:left!important;border:0!important;border-bottom:1px solid var(--picker-rule)!important;border-radius:0!important;
+ }
+ @media(forced-colors:active),(prefers-reduced-transparency:reduce){
+  #sayviMusicPage.sv-pl-picker-open #svMusicLibraryTracks .sv-queue-picker-results{-webkit-mask-image:none!important;mask-image:none!important}
+ }
+}

@@ -162,6 +162,34 @@
    art.dataset.vqPrint=previous=print;gallery?.apply(art,print);
   }
  }
+ // The native picker creates rows without a gallery key. Assign the
+ // same stable library artwork as other music views, including after
+ // searches and category changes; embedded covers always take priority.
+ function paintPickerArtwork(results){
+  const library=player()?.recognitionLibrary?.()||[],key=(title,artist)=>String(title||'').trim()+'\u001f'+String(artist||'').trim();
+  const byTrack=new Map();
+  for(const [i,t] of library.entries()){
+   const k=key(t.title,t.artist);if(!byTrack.has(k))byTrack.set(k,i);
+  }
+  const prints=window.SEYVEO_MUSIC_GALLERY,scenes=prints?.prints||landscapes;
+  let previous='';
+  for(const [i,row] of Array.from(results.querySelectorAll('.sv-queue-picker-row')).entries()){
+   const art=row.querySelector('.sv-collection-art');
+   if(!art||!art.classList.contains('sv-track-fallback')){previous='';continue}
+   const title=row.querySelector('strong')?.textContent,artist=(row.querySelector('small')?.textContent||'').replace(/ · В очереди$/,'');
+   const ordinal=byTrack.get(key(title,artist))??i;
+   let name=prints?.at(ordinal)||scenes[ordinal%scenes.length];
+   if(name===previous)name=prints?.at(ordinal+1)||scenes[(ordinal+1)%scenes.length];
+   art.dataset.vqPrint=previous=name;prints?.apply(art,name);
+  }
+ }
+ function mountPickerArtwork(picker){
+  const results=picker.querySelector('.sv-queue-picker-results');if(!results)return;
+  paintPickerArtwork(results);
+  watchList=new MutationObserver(()=>paintPickerArtwork(results));
+  // Native search/group rendering replaces only direct result children.
+  watchList.observe(results,{childList:true});
+ }
  let searching=false,query='',watchList=null;
  const normalize=value=>value.toLocaleLowerCase('ru-RU').normalize('NFC').replace(/ё/g,'е').trim();
  function mountFavorites(list,head){
@@ -276,11 +304,14 @@
   // queue destination, not a reason to fall back to the legacy bottom sheet.
   if(picker){
    current=picker;panel.dataset.vq='picker';
+   picker.setAttribute('aria-label','Добавить в очередь');
+   const title=picker.querySelector('h3');if(title)title.textContent='Добавить в очередь';
    const cancel=picker.querySelector('.sv-queue-picker-action');
    if(cancel){
     cancel.innerHTML=glyph('M15.5 4 L7.5 12 L15.5 20');
     cancel.title='Назад в очередь';cancel.setAttribute('aria-label','Назад в очередь');
    }
+   mountPickerArtwork(picker);
    return;
   }
   // A connected PC queue has no local current row or mode clones.

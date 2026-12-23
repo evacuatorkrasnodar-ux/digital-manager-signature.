@@ -213,7 +213,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261223-live-mixing-v1/);
+ assert.match(index,/music-queue\.js\?v=20261223-picker-water-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -316,6 +316,28 @@ test('adding songs opens the dedicated full-page picker and returns to the same 
  f.find('.sv-queue-picker-panel').querySelector('.sv-queue-picker-action').click();f.refresh();
  assert.equal(f.panel.dataset.vq,'page');assert.equal(f.env.tracks.length,4);
 });
+test('Add Music uses varied stable gallery art, retains embedded covers and repaints filtered results',()=>{
+ const f=fixture(),extra=[{title:'New song',artist:'New artist'},{title:'Another',artist:'New artist'},{title:'Final',artist:'New artist'}];
+ f.env.localTracks=[...f.env.tracks,...extra];f.env.trackDescriptions=new Map();f.env.safeName=x=>x.title;
+ const prints=['coast','headphones','lake','piano','poppy','aurora'];
+ f.env.window.SEYVEO_MUSIC_GALLERY={prints,at:i=>prints[i%prints.length],apply:(art,print)=>{art.dataset.svGallery=print}};
+ f.env.window.SEYVEO_MUSIC.recognitionLibrary=()=>f.env.localTracks;
+ vm.runInNewContext(section(engine,'renderQueuePicker','collectionRender'),f.env);
+ f.menu('Добавить песни');f.refresh();
+ const picker=f.find('.sv-queue-picker-panel'),rows=()=>picker.querySelectorAll('.sv-queue-picker-row');
+ const original=rows().map(row=>row.querySelector('.sv-collection-art'));
+ assert.equal(original[0].style.backgroundImage,'url("real.jpg")');
+ assert.equal(original[0].dataset.svGallery,undefined);
+ assert.deepEqual(original.slice(1).map(art=>art.dataset.svGallery),['lake','piano','poppy','aurora']);
+ const search=picker.querySelector('.sv-queue-picker-search');
+ search.value='Another';search.fire('input');f.refresh();
+ assert.equal(rows().length,1);assert.equal(rows()[0].querySelector('.sv-collection-art').dataset.svGallery,'poppy');
+ rows()[0].click();assert.equal(rows()[0].getAttribute('aria-pressed'),'true');
+ search.value='';search.fire('input');f.refresh();
+ assert.equal(rows()[3].querySelector('.sv-collection-art').dataset.svGallery,'poppy');
+ assert.equal(rows()[3].getAttribute('aria-pressed'),'true');
+});
+
 test('picker hides old header and scrolls the results in its own full viewport',()=>{
  const css=read('assets/seyveo-2030/music-queue.css');
  assert.match(queue,/if\(picker\)\{\s*current=picker;panel.dataset.vq='picker'/);
@@ -395,4 +417,16 @@ test('standalone queue displays Mixing only during the actual deck handoff',()=>
  f.nativeMix.hidden=false;f.env.document.fire('seyveo:mix-state');assert.equal(status().hidden,false);
  f.draw();f.refresh();assert.equal(status().hidden,false);
  f.nativeMix.hidden=true;f.env.document.fire('seyveo:mix-state');assert.equal(status().hidden,true);
+});
+
+test('queue and playlist use the same Signature picker controls while respecting distinct destinations',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css');
+ assert.match(queue,/title\.textContent='Добавить в очередь'/);
+ const picker=section(dock,'renderPicker','save');
+ assert.match(picker,/title\.textContent='Добавить в плейлист'/);
+ for(const cls of ['sv-queue-picker-field','sv-queue-picker-tabs','sv-queue-picker-results','sv-queue-picker-row','sv-queue-picker-mark'])assert.ok(picker.includes(cls),cls);
+ assert.match(picker,/\[\['songs','Песни'\],\['artists','Исполнители'\],\['albums','Альбомы'\],\['playlists','Плейлисты'\]\]/);
+ assert.match(picker,/draft\.add\(id\)/);assert.match(picker,/draft\.delete\(id\)/);assert.match(dock,/page\.classList\.remove\('sv-pl-picker-open'\)/);
+ assert.match(css,/:is\(#sayviMusicCollection\[data-vq=picker\],#sayviMusicPage\.sv-pl-picker-open\) \.sv-queue-picker-field/);
+ assert.match(css,/--picker-water:linear-gradient/);
 });
