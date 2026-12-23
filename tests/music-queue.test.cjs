@@ -269,3 +269,25 @@ test('each local queued song has its own ellipsis outside playback and drag targ
  const css=read('assets/seyveo-2030/music-queue.css');
  assert.match(css,/\.sv-queue-slide:is\(\.sv-queue-open,\.sv-queue-sliding\)>\.sv-queue-track-more\{display:none!important/);
 });
+
+test('track actions offer only meaningful moves in the upcoming queue',()=>{
+ const start=engine.indexOf(' const canQueue=',engine.indexOf('function openTrackContext(')),end=engine.indexOf(' if(position>at&&',start);
+ assert.ok(start>=0&&end>start);
+ const source=engine.slice(start,end);
+ const collect=(order,at,file,radio=false)=>{
+  const choices=[];
+  const add=key=>{choices.push(key);return {classList:{add(){}},querySelector(){return {append(){}}}}};
+  vm.runInNewContext(source,{order,at,file,position:order.indexOf(file),tracks:order,index:at,isRadio:()=>radio,add,queueFileAction:()=>true,sayviMessage(){},infoFor:f=>({title:f}),document:{createElement:()=>({})}});
+  return choices;
+ };
+ assert.deepEqual(collect(['a','b'],0,'b'),[]);
+ assert.deepEqual(collect(['a','b','c'],0,'b'),['last']);
+ assert.deepEqual(collect(['a','b','c'],0,'c'),['next']);
+ assert.deepEqual(collect(['a','b','c','d'],0,'c'),['next','last']);
+ assert.deepEqual(collect(['a'],0,'x'),['next']);
+ assert.deepEqual(collect(['a','b'],0,'x'),['next','last']);
+ assert.deepEqual(collect(['a','b'],0,'a'),[]);
+ assert.deepEqual(collect(['a','b'],0,'b',true),[]);
+ assert.deepEqual(collect(['a','b','c','d'],1,'c'),['last']);
+ assert.match(engine,/if\(\(action==='next'&&from===at\+1\)\|\|\(action==='last'&&from===order\.length-1\)\)return true/);
+});

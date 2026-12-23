@@ -1520,6 +1520,7 @@ function queueFileAction(file,action){
  const from=order.indexOf(file);
  if(action==='remove')return editQueue(from,-1,true);
  if(action!=='next'&&action!=='last')return false;
+ if((action==='next'&&from===at+1)||(action==='last'&&from===order.length-1))return true;
  if(from>=0)order.splice(from,1);
  order.splice(action==='next'?order.indexOf(current)+1:order.length,0,file);
  return applyQueueOrder(order);
@@ -1594,10 +1595,20 @@ function openTrackContext(file,anchor,extras=[],mount=null){
  },false,false,true);
  const canQueue=at>=0&&!isRadio()&&file!==tracks[index];
  if(canQueue){
- const nextAction=add('next','Играть следующим',()=>{if(!queueFileAction(file,'next'))sayviMessage('Не удалось изменить очередь.')});
- nextAction.classList.add('sv-track-queue-start');
- const afterAction=add('last','Играть после очереди',()=>{if(!queueFileAction(file,'last'))sayviMessage('Не удалось изменить очередь.')});
- const remaining=order.slice(at+1).filter(f=>f!==file),tail=remaining[remaining.length-1];if(tail){const label=afterAction.querySelector('span'),sub=document.createElement('small');sub.textContent=infoFor(tail).title||tail.name||'Последний трек';label.append(sub)}
+  const remaining=order.slice(at+1).filter(f=>f!==file),tail=remaining[remaining.length-1];
+  // Only offer a move if it would change the actual upcoming order.
+  // With no other upcoming song, “next” and “after queue” are equivalent.
+  const canPlayNext=position!==at+1,canPlayLast=position!==order.length-1&&!!tail;
+  if(canPlayNext){
+   const nextAction=add('next','Играть следующим',()=>{if(!queueFileAction(file,'next'))sayviMessage('Не удалось изменить очередь.')});
+   nextAction.classList.add('sv-track-queue-start');
+  }
+  if(canPlayLast){
+   const afterAction=add('last','Играть после очереди',()=>{if(!queueFileAction(file,'last'))sayviMessage('Не удалось изменить очередь.')});
+   if(!canPlayNext)afterAction.classList.add('sv-track-queue-start');
+   const label=afterAction.querySelector('span'),sub=document.createElement('small');
+   sub.textContent=infoFor(tail).title||tail.name||'Последний трек';label.append(sub);
+  }
  }
  if(position>at&&at>=0&&!isRadio()&&!anchor.closest?.('#sayviMusicCollection[data-vq="page"]'))add('unqueue','Убрать из очереди',()=>queueFileAction(file,'remove'));
  if(dock?.recommendLessTrack){const less=add('less','Рекомендовать реже',()=>{if(dock.recommendLessTrack(favoriteId(file)))sayviMessage('Учту это в подборке «Ваше направление».');else sayviMessage('Не удалось сохранить предпочтение.')});less.classList.add('sv-track-queue-start')}
