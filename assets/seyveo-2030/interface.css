@@ -1898,11 +1898,10 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   animation:s30-sleeve-turn 4.8s linear infinite paused;
  }
  html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover] .s30-song-cover{
-  z-index:1;transition:left .68s cubic-bezier(.22,.7,.25,1);
+  z-index:1;left:50%!important;transition:none!important;
  }
- html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover][data-song-playing] .s30-song-cover{left:47%}
  html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover][data-song-playing] .s30-song-record{
-  left:47%;opacity:1;transform:translate(-28%,-50%);
+  opacity:1;transform:translate(-28%,-50%);
  }
  html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster .s30-art[data-song-cover][data-song-playing] .s30-song-record::before{animation-play-state:running}
  @keyframes s30-sleeve-turn{to{transform:rotate(1turn)}}
@@ -1914,5 +1913,34 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  @media(prefers-reduced-motion:reduce){
   html.s30-home #orbCluster .s30-art :is(.s30-song-cover,.s30-song-record){transition:none!important}
   html.s30-home #orbCluster .s30-art .s30-song-record::before{animation:none!important}
+ }
+}
+
+/* Frame-free music canvases: no outer device/card outlines. Leave real
+   artwork, focus indicators, form fields, popup menus and thin row rules intact. */
+@layer svSurfaces {
+ html:root.s30-home[data-s30-scene=song] #homePage,
+ html:root.sv-music-screen body>.app,
+ html:root.sv-music-screen #sayviMusicPage:not([hidden]),
+ html:root #sayviMusicCollection[data-vq=page]:not([hidden]),
+ html:root.sv-music-player-open #sayviMusicPage.sv-karaoke-active #svInlineKaraoke,
+ html:root body #svSoundLabDialog[open]{
+  border:0!important;border-radius:0!important;outline:none!important;box-shadow:none!important;
+ }
+ html:root.sv-music-screen #sayviMusicPage :is(#svMusicHome,#svMusicLibrary,#svMusicRadio,#svMusicRadioArchive,#svMusicRadioFavorites,#svMusicNew,#svMusicReplay,#svMusicPodcasts):not([hidden]){
+  border:0!important;outline:none!important;box-shadow:none!important;
+ }
+ /* Remove inherited decorative rectangles from dormant and visible music
+    panels without taking away their grouping or interactive affordances. */
+ html:root #sayviMusicPage #svMusicLibrary .sv-library-status,
+ html:root #sayviMusicPage #svMusicLibrary .sv-music-library-actions>button,
+ html:root #sayviMusicPage #svMusicReplay .sv-portrait-panel,
+ html:root #svMusicPodcasts :is(.sv-podcast-intro,.sv-podcast-player),
+ html:root #svVinylSections .vin-sphere-concept{
+  border:0!important;box-shadow:none!important;
+ }
+ html:root #sayviMusicPage #svMusicRadio .sv-radio-station{
+  border-top:0!important;border-inline:0!important;border-bottom:1px solid var(--vin-hair,rgba(48,98,87,.16))!important;
+  border-radius:0!important;box-shadow:none!important;
  }
 }
