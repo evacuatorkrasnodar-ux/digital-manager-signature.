@@ -6,7 +6,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Notebook signature has a scoped priority layer and real sketch asset',()=>{
  const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
  assert.match(html,/@layer svHeaderBlend,svRoutePaint,svNotebookSignature;/);
- assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-clean-sheet-v1/);
+ assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-dock-ink-v1/);
  assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-clean-sheet-v1"><\/script>\s*<\/body>/);
  assert.match(css,/#notesList\.is-empty::after/);
  assert.match(css,/\[data-nb-empty=true\]:not\(\.sv-note-keyboard-open\):not\(\.sv-smart-inking\)/);
@@ -73,4 +73,18 @@ test('Work header title opens the original archive; Back returns to the sheet',(
  assert.match(shell,/title\.addEventListener\('click',notebookTitleAction\)/);
  assert.match(shell,/SEYVEO_NOTEBOOK_SIGNATURE\?\.toggleArchive\(\)/);
  assert.match(shell,/notesPage\.dataset\.nbLanding==='archive'\)\{window\.SEYVEO_NOTEBOOK_SIGNATURE\?\.showSheet\(\)/);
+});
+
+test('The native navigation remains below notebook editing tools',()=>{
+ const css=read('assets/seyveo-notebook-signature.css');
+ assert.match(css,/#svNotebookSheetTools\{[\s\S]*?bottom:var\(--sv-clear-dock-depth,calc\(68px \+ env\(safe-area-inset-bottom,0px\)\)\)!important/);
+ assert.doesNotMatch(css,/#notesDialog\[open\]\[data-nb-landing=sheet\]\) :is\(#svAppDock/);
+});
+test('Pencil illustration uses an alpha-isolation filter over the unchanged paper',()=>{
+ const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
+ assert.match(html,/id="sv-notebook-pencil-light"/);
+ assert.match(html,/id="sv-notebook-pencil-dark"/);
+ assert.match(html,/<feComposite in2="SourceAlpha" operator="in"\/>/);
+ assert.match(css,/#svNotebookSheetCanvas::before,[\s\S]*?filter:url\(#sv-notebook-pencil-light\)!important;mix-blend-mode:normal!important/);
+ assert.match(css,/--nb-paper:#f6f5f1/);
 });

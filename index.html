@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
 <style id="sv-header-material-order">@layer svHeaderBlend,svRoutePaint,svNotebookSignature;</style>
 <style id="svRecognitionGlyphOptics">@layer svRecognitionIcon { html body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #0e4b3b40)!important} html[data-theme=dark] body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #001c2088)!important} }</style>
-<link rel="stylesheet" href="assets/seyveo-notebook-signature.css?v=20261224-notebook-clean-sheet-v1">
+<link rel="stylesheet" href="assets/seyveo-notebook-signature.css?v=20261224-notebook-dock-ink-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-favorite-star.css?v=20261224-signature-star-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-podcasts.css?v=20261224-podcast-tool-axis-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-statistics.css?v=20261224-replay-gallery-v3">
@@ -1798,6 +1798,16 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
   <linearGradient id="sv-signature-control-jade" x1="0" x2="0" y1="0" y2="1">
    <stop offset="0" stop-color="#297c6a"/><stop offset=".29" stop-color="#116451"/><stop offset="1" stop-color="#004333"/>
   </linearGradient>
+  <!-- Display-only pencil isolation. The original drawing file is unchanged;
+       pale reference-paper pixels become transparent over the live paper. -->
+  <filter id="sv-notebook-pencil-light" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feColorMatrix type="matrix" values="0 0 0 0 .11  0 0 0 0 .31  0 0 0 0 .26  -.75 -1.85 -.40 0 2.67"/>
+   <feComposite in2="SourceAlpha" operator="in"/>
+  </filter>
+  <filter id="sv-notebook-pencil-dark" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feColorMatrix type="matrix" values="0 0 0 0 .70  0 0 0 0 .86  0 0 0 0 .80  -.75 -1.85 -.40 0 2.67"/>
+   <feComposite in2="SourceAlpha" operator="in"/>
+  </filter>
   <linearGradient id="sv-signature-control-pearl" x1="0" x2="0" y1="0" y2="1">
    <stop offset="0" stop-color="#fffefa"/><stop offset=".29" stop-color="#f1ece4"/><stop offset="1" stop-color="#c3bdb3"/>
   </linearGradient>
