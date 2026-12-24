@@ -1,0 +1,48 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const root=path.join(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const ink=fs.readFileSync(path.join(root,'assets/seyveo-smart-note-ink.js'),'utf8');
+const css=fs.readFileSync(path.join(root,'assets/seyveo-notebook-signature.css'),'utf8');
+test('ink starts below real navigation, not the hidden title',()=>{
+ assert.match(ink,/const navBottom=Math\.max\(0,\.\.\.\['noteReviewBack','svNoteDone'\]/);
+ assert.match(ink,/inkSafeArea\.style\.top=inkTop\+'px'/);
+ assert.match(css,/\.sv-smart-inking:not\(\[data-scan-document\]\) :is\(#svNoteTitle[^}]*display:none!important/);
+ assert.match(ink,/isDrawing:\(\)=>mode!=='text'/);
+});
+function fixture({drawing=true,strokes=1,scan=false,success=true}={}){
+ let closed=0,persisted=0;
+ const els={
+  svNoteDrawingName:{open:false,showModal(){this.open=true},close(){this.open=false}},
+  svNoteDrawingNameInput:{value:'',focus(){}},svNoteDrawingNameError:{hidden:true},
+  svNoteTitle:{value:'Старое название'},noteReviewDialog:{open:true},
+  svNoteDone:{addEventListener(_,fn){this.click=fn}},
+  svNoteDrawingNameCancel:{addEventListener(_,fn){this.click=fn}},
+  svNoteDrawingNameForm:{addEventListener(_,fn){this.submit=fn}}
+ };
+ const start=html.indexOf('function finishNoteReview(){');
+ const end=html.indexOf("$('noteReviewDialog').addEventListener('cancel'",start);
+ const context={$:id=>els[id],window:{SEYVEO_SMART_NOTE_INK:{isDrawing:()=>drawing,getStrokes:()=>strokes}},reviewScanID:scan?'scan':null,noteAutosaveTimer:0,clearTimeout(){},persistNoteReview(){persisted++;return success},closeNoteReviewSafely(){closed++}};
+ vm.runInNewContext(html.slice(start,end),context);
+ return {els,closed:()=>closed,persisted:()=>persisted};
+}
+test('only a finished nonempty drawing opens the naming prompt',()=>{
+ const f=fixture();f.els.svNoteDone.click();
+ assert.equal(f.els.svNoteDrawingName.open,true);assert.equal(f.els.svNoteDrawingNameInput.value,'Старое название');assert.equal(f.closed(),0);
+ for(const options of [{drawing:false},{strokes:0},{scan:true}]){
+  const g=fixture(options);g.els.svNoteDone.click();assert.equal(g.els.svNoteDrawingName.open,false);assert.equal(g.closed(),1);
+ }
+});
+test('cancel keeps drawing open and confirmation persists title in existing editor',()=>{
+ const f=fixture();f.els.svNoteDone.click();f.els.svNoteDrawingNameInput.value='Набросок';f.els.svNoteDrawingNameCancel.click();
+ assert.equal(f.closed(),0);assert.equal(f.els.svNoteTitle.value,'Старое название');assert.equal(f.els.svNoteDrawingName.open,false);
+ f.els.svNoteDone.click();f.els.svNoteDrawingNameInput.value='Набросок';f.els.svNoteDrawingNameForm.submit({preventDefault(){}});
+ assert.equal(f.els.svNoteTitle.value,'Набросок');assert.equal(f.closed(),1);assert.equal(f.els.svNoteDrawingName.open,false);
+ const g=fixture();g.els.svNoteDone.click();g.els.svNoteDrawingNameInput.value='  ';g.els.svNoteDrawingNameForm.submit({preventDefault(){}});assert.equal(g.els.svNoteTitle.value,'Рисунок');
+});
+test('storage failure blocks naming without closing the editor',()=>{
+ const f=fixture({success:false});f.els.svNoteDone.click();assert.equal(f.closed(),0);assert.equal(f.els.svNoteDrawingName.open,false);
+});

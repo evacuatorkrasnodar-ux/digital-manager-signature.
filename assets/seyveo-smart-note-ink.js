@@ -563,10 +563,20 @@
   ink.style.left='0px';ink.style.top='0px';
   ink.style.width=g.width+'px';ink.style.height=g.height+'px';
   const field=getTarget().getBoundingClientRect();
-  // First visible rule sits just below the text placeholder (24px row).
-  paperSheet.style.top=Math.max(0,Math.ceil(field.top-g.rect.top+30))+'px';
-  // Keep the heading and its hint legible, even when the long sheet scrolls.
-  inkSafeArea.style.top=Math.max(0,Math.ceil(field.top-g.rect.top+32))+'px';
+  // Ink begins immediately below the real navigation controls, independent
+  // of the title/text geometry. Version 2 stroke coordinates stay unchanged.
+  const navBottom=Math.max(0,...['noteReviewBack','svNoteDone'].map(id=>{
+   const button=document.getElementById(id);
+   return button?button.getBoundingClientRect().bottom-g.rect.top:0;
+  }));
+  const inkTop=Math.max(0,Math.ceil(navBottom+4));
+  if(mode==='text'){
+   paperSheet.style.top=Math.max(0,Math.ceil(field.top-g.rect.top+30))+'px';
+   inkSafeArea.style.top=Math.max(0,Math.ceil(field.top-g.rect.top+32))+'px';
+  }else{
+   paperSheet.style.top=inkTop+'px';
+   inkSafeArea.style.top=inkTop+'px';
+  }
   syncPaperOffset();
   paperSheet.hidden=paperStyle==='plain';
   const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -758,7 +768,7 @@
   resetInkToolsVisibility();
   closeSayvi();closePaper();closeInkPicker();closeVoiceMenu();sayviStatus.textContent='';clearSayviPreview();
   window.SEYVEO_NOTE_TEXT_ACTIONS?.close?.();
-  pointerId=null;active=null;mode='text';noteId=id||'';redo=[];smoothUndo=null;smoothRedo=null;
+  pointerId=null;active=null;mode='text';dlg.classList.remove('sv-smart-inking');noteId=id||'';redo=[];smoothUndo=null;smoothRedo=null;
   touchPointers.clear();multiTouchPan=false;inkScrollY=0;inkPageHeight=0;
   paperSheet.hidden=true;
   const savedNote=id?window.SEYVEO_NOTES_API?.getNotes()?.find(n=>n.id===id):null;
@@ -1029,6 +1039,6 @@
   if(!dlg.open||mode==='text'||!((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'))return;
   event.preventDefault();travelHistory(event.shiftKey);
  });
- window.SEYVEO_SMART_NOTE_INK=Object.freeze({version:14,open:()=>setMode('pen'),text:()=>setMode('text'),clearHandwriting,getStrokes:()=>strokes.length,getPaperStyle:()=>paperStyle});
+ window.SEYVEO_SMART_NOTE_INK=Object.freeze({version:15,isDrawing:()=>mode!=='text',open:()=>setMode('pen'),text:()=>setMode('text'),clearHandwriting,getStrokes:()=>strokes.length,getPaperStyle:()=>paperStyle});
  syncButtons();syncConfig(false);syncTray();
 })();

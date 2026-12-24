@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
 <style id="sv-header-material-order">@layer svHeaderBlend,svRoutePaint,svNotebookSignature;</style>
 <style id="svRecognitionGlyphOptics">@layer svRecognitionIcon { html body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #0e4b3b40)!important} html[data-theme=dark] body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #001c2088)!important} }</style>
-<link rel="stylesheet" href="assets/seyveo-notebook-signature.css?v=20261224-drawing-archive-v1">
+<link rel="stylesheet" href="assets/seyveo-notebook-signature.css?v=20261224-fullsheet-ink-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-favorite-star.css?v=20261224-signature-star-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-podcasts.css?v=20261224-podcast-tool-axis-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-statistics.css?v=20261224-replay-gallery-v3">
@@ -4094,6 +4094,14 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
 <button id="noteReviewCancel" type="button" hidden aria-hidden="true" tabindex="-1">Отмена</button>
 </div>
 </form></dialog>
+<dialog id="svNoteDrawingName" aria-labelledby="svNoteDrawingNameHeading">
+ <form id="svNoteDrawingNameForm">
+  <h2 id="svNoteDrawingNameHeading">Название рисунка</h2>
+  <input id="svNoteDrawingNameInput" type="text" maxlength="120" placeholder="Рисунок" aria-label="Название рисунка" autocomplete="off">
+  <small id="svNoteDrawingNameError" role="status" hidden></small>
+  <div class="sv-note-drawing-name-actions"><button type="button" id="svNoteDrawingNameCancel">Продолжить рисовать</button><button type="submit">Сохранить</button></div>
+ </form>
+</dialog>
 <dialog id="noteReadDialog" class="notes-dialog note-read-dialog" aria-labelledby="noteReadTitle">
 <header class="sv-note-reader-header">
  <button id="noteReadBack" class="sv-note-reader-circle" type="button" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8"/></svg></button>
@@ -6090,7 +6098,39 @@ $('noteReviewBack').addEventListener('click',event=>{
  event.stopImmediatePropagation();
  closeNoteReviewSafely();
 },true);
-$('svNoteDone').addEventListener('click',closeNoteReviewSafely);
+// Ink is already autosaved stroke by stroke; ask for its name only after Done.
+function finishNoteReview(){
+ const ink=window.SEYVEO_SMART_NOTE_INK;
+ const naming=$('svNoteDrawingName');
+ if(!reviewScanID&&ink?.isDrawing?.()&&ink.getStrokes()>0){
+  if(naming.open)return;
+  clearTimeout(noteAutosaveTimer);noteAutosaveTimer=0;
+  if(!persistNoteReview())return;
+  $('svNoteDrawingNameInput').value=$('svNoteTitle').value;
+  $('svNoteDrawingNameError').hidden=true;
+  naming.showModal();
+  $('svNoteDrawingNameInput').focus({preventScroll:true});
+  return;
+ }
+ closeNoteReviewSafely();
+}
+$('svNoteDone').addEventListener('click',finishNoteReview);
+$('svNoteDrawingNameCancel').addEventListener('click',()=>$('svNoteDrawingName').close());
+$('svNoteDrawingNameForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ const naming=$('svNoteDrawingName'),editor=$('noteReviewDialog');
+ if(!naming.open||!editor.open)return;
+ const title=$('svNoteTitle'),previous=title.value;
+ title.value=$('svNoteDrawingNameInput').value.trim()||'Рисунок';
+ if(!persistNoteReview()){
+  title.value=previous;
+  const error=$('svNoteDrawingNameError');
+  error.textContent='Не удалось сохранить название. Попробуйте ещё раз.';
+  error.hidden=false;return;
+ }
+ naming.close();
+ closeNoteReviewSafely();
+});
 $('noteReviewDialog').addEventListener('cancel',event=>{
  clearTimeout(noteAutosaveTimer);noteAutosaveTimer=0;
  if(!persistNoteReview())event.preventDefault();
@@ -6104,6 +6144,7 @@ $('noteReviewDialog').addEventListener('click',event=>{
 $('noteReviewDialog').addEventListener('close',()=>{
  clearTimeout(noteAutosaveTimer);noteAutosaveTimer=0;
  // The close event follows the native dialog closing (back, Escape, etc.).
+ if($('svNoteDrawingName').open)$('svNoteDrawingName').close();
  const fromTask=noteEditFromTask,skipList=noteSkipListOnClose,scanID=reviewScanID,scanDrawing=reviewScanDrawing;
  noteSkipListOnClose=false;
  persistClosedNoteReview();
@@ -6137,9 +6178,7 @@ function persistClosedNoteReview(){
 }
 $('noteReviewForm').addEventListener('submit',event=>{
  event.preventDefault();
- clearTimeout(noteAutosaveTimer);noteAutosaveTimer=0;
- if(!persistNoteReview())return;
- $('noteReviewDialog').close();
+ finishNoteReview();
 });
 window.addEventListener('pagehide',()=>{
  const dlg=$('noteReviewDialog');
@@ -7476,7 +7515,7 @@ window.addEventListener('load',()=>{
 <script src="assets/seyveo-paper-ai-workbench.js?v=20261208-restore-shape-assist"></script>
 
 <script src="assets/seyveo-handwriting-page.js?v=20261124-note-routes"></script>
-<script src="assets/seyveo-smart-note-ink.js?v=20261208-all-tools-v14"></script>
+<script src="assets/seyveo-smart-note-ink.js?v=20261224-fullsheet-ink-v1"></script>
 <script src="assets/seyveo-note-voice.js?v=20261224-voice-mini-porcelain-v1"></script>
 
 
