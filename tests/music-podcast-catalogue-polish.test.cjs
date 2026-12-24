@@ -18,12 +18,12 @@ test('all six real podcast topic searches retain their labels and get accessible
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/background:var\(--sv-frost-menu\)/);
  assert.match(css,/data-theme=dark/);
- assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-inline-queue-v1/);
+ assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-signature-controls-v1/);
 });
 
 test('podcast search uses the jade field and a single frosted header',()=>{
  const index=read('index.html'),css=read('assets/seyveo-2030/music-podcasts.css');
- assert.match(index,/music-podcasts\.css\?v=20261224-podcast-inline-queue-v1/);
+ assert.match(index,/music-podcasts\.css\?v=20261224-podcast-signature-controls-v1/);
  assert.match(css,/#svPodcastSearchBar:not\(\[hidden\]\)\{[\s\S]*?background:transparent!important;[\s\S]*?backdrop-filter:none!important/);
  assert.match(css,/--sv-pod-field:linear-gradient/);
  assert.match(css,/button\.sv-podcast-follow\{[\s\S]*?width:44px!important;height:44px!important/);
@@ -155,8 +155,23 @@ test('podcast inline queue replaces the cover with one independently scrolling l
 test('favorite, share and appearance are direct tools; unsupported output remains absent',()=>{
  const js=read('assets/seyveo-podcasts-v14.js'),css=read('assets/seyveo-2030/music-podcasts.css');
  assert.match(js,/player.querySelector\('\.sv-podcast-now-identity'\).append\(favButton\)/);
- assert.match(js,/bottom.append\(queueButton,shareButton,appearanceButton\)/);
+ assert.match(js,/bottom.append\(queueButton,shareButton\)/);
+ assert.match(js,/fullHead.append\(appearanceButton\)/);
  assert.match(js,/shareButton.addEventListener\('click',sharePodcast\)/);
  assert.match(js,/if\(canOutput\)\{const output=/);
  assert.match(css,/grid-auto-columns:minmax\(44px,1fr\)/);
+});
+
+test('podcast header has symmetrical direct appearance control and independent Signature jade/porcelain glyphs',()=>{
+ const js=read('assets/seyveo-podcasts-v14.js'),css=read('assets/seyveo-2030/music-podcasts.css'),index=read('index.html');
+ assert.match(js,/fullHead.append\(appearanceButton\)/);
+ assert.match(css,/#svPodcastAppearance\{grid-column:3;grid-row:1\}/);
+ assert.match(css,/#svPodcastCollapse\{grid-column:1;grid-row:1\}/);
+ for(const id of ['sv-signature-control-jade','sv-signature-control-pearl']){
+   assert.match(index,new RegExp('id="'+id+'"'));
+   assert.ok(css.includes("url('#"+id+"')"));
+ }
+ assert.match(css,/--sv-star-outline:var\(--pod-player-glyph\)/);
+ assert.match(css,/stroke:var\(--pod-player-paint\)!important/);
+ assert.match(css,/fill:var\(--pod-player-paint\)!important/);
 });

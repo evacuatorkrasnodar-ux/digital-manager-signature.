@@ -228,6 +228,8 @@
   --pod-player-page:#eaf5f2; /* The exact light Signature music surface. */
   --pod-player-ink:#123b34;--pod-player-soft:#526e68;--pod-player-jade:#075e49;
   --pod-player-control:#0b6c56;--pod-player-quiet:#bad1ca;--pod-player-line:#b8cfca;
+  --pod-player-icon:#075e49;--pod-player-glyph:url('#sv-signature-control-jade') #075e49;--pod-player-active-glyph:url('#sv-music-favorite-jade') #08775a;
+  --sv-star-outline:var(--pod-player-glyph);--sv-star-fill:var(--pod-player-active-glyph);--sv-star-relief:var(--pod-player-relief);
   --pod-player-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
   --pod-player-cover-shadow:0 12px 30px #144b3827,0 2px 6px #164c381e;
   --pod-player-cover-face:linear-gradient(155deg,#e0f0ea,#f3faf6);
@@ -242,7 +244,8 @@
   --pod-player-page:radial-gradient(ellipse at 50% 79%,#0a3939,transparent 58%),#032426; /* Signature Ocean */
   --pod-player-ink:#fffcf6;--pod-player-soft:#c6e2de;--pod-player-jade:#91f2d4;
   --pod-player-control:#91f2d4;--pod-player-quiet:#50716f;--pod-player-line:#456963;
-  --pod-player-relief:drop-shadow(0 -.55px .2px #c7fce055) drop-shadow(0 1.2px .65px #001c2088);
+  --pod-player-icon:#f1ece4;--pod-player-glyph:url('#sv-signature-control-pearl') #f1ece4;--pod-player-active-glyph:url('#sv-music-favorite-pearl') #a3e4c9;
+  --pod-player-relief:drop-shadow(0 -.65px .15px rgba(255,249,238,.56)) drop-shadow(0 1.2px .65px rgba(10,18,17,.57));
   --pod-player-cover-shadow:0 12px 30px #00171c70,0 2px 6px #000b1b50;
   --pod-player-cover-face:linear-gradient(155deg,#28534d,#183d36);
   --pod-player-knob:radial-gradient(circle at 32% 26%,#fff 0%,#edf6f1 32%,#bad6ce 78%,#e0f2ec);
@@ -273,13 +276,15 @@
   grid-column:2;color:var(--pod-player-ink)!important;text-align:center!important;
   font:650 clamp(14px,4vw,18px)/1.2 var(--font30,system-ui)!important;letter-spacing:.13em!important;
  }
- html body #svPodcastViewport #svPodcastCollapse{
-  position:static!important;display:grid!important;place-items:center!important;grid-column:1;
+ html body #svPodcastViewport :is(#svPodcastCollapse,#svPodcastAppearance){
+  position:static!important;display:grid!important;place-items:center!important;
   width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;margin:0!important;
   border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;transform:none!important;
   color:var(--pod-player-jade)!important;touch-action:manipulation;cursor:pointer!important;
  }
- html body #svPodcastViewport #svPodcastCollapse svg{width:26px!important;height:26px!important;filter:var(--pod-player-relief)!important}
+ html body #svPodcastViewport #svPodcastCollapse{grid-column:1;grid-row:1}
+ html body #svPodcastViewport #svPodcastAppearance{grid-column:3;grid-row:1}
+ html body #svPodcastViewport :is(#svPodcastCollapse,#svPodcastAppearance)>svg{width:26px!important;height:26px!important;filter:var(--pod-player-relief)!important}
  html body #svPodcastViewport :is(#svPodcastFullCover,#svPodcastInlineQueue){
   position:relative!important;display:grid!important;place-items:center!important;container-type:size;
   flex:1 1 0!important;min-height:clamp(124px,31dvh,280px)!important;width:100%!important;
@@ -494,19 +499,19 @@
   }
  }
  html.sv-podcast-full-open body>#svVinylNav{
-  --pod-dock-glyph:#075e49;--pod-dock-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
+  --pod-dock-glyph:#075e49;--pod-dock-material:url('#sv-signature-control-jade') #075e49;--pod-dock-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
   --vin-fg:#103732;--vin-jade:var(--pod-dock-glyph);
  }
  html.sv-podcast-full-open[data-sv-podcast-appearance=ocean] body>#svVinylNav,
  html[data-theme=dark].sv-podcast-full-open:not([data-sv-podcast-appearance=light]) body>#svVinylNav{
-  --pod-dock-glyph:#91f2d4;--pod-dock-relief:drop-shadow(0 -.55px .2px #c7fce055) drop-shadow(0 1.2px .65px #001c2088);
+  --pod-dock-glyph:#f1ece4;--pod-dock-material:url('#sv-signature-control-pearl') #f1ece4;--pod-dock-relief:drop-shadow(0 -.65px .15px rgba(255,249,238,.56)) drop-shadow(0 1.2px .65px rgba(10,18,17,.57));
   --vin-fg:#fffcf6;--vin-jade:var(--pod-dock-glyph);
  }
  html.sv-podcast-full-open body>#svVinylNav>:is([data-vkey=sections],[data-vkey=search])>svg{
-  color:var(--pod-dock-glyph)!important;stroke:currentColor!important;filter:var(--pod-dock-relief)!important;
+  color:var(--pod-dock-glyph)!important;stroke:var(--pod-dock-material)!important;filter:var(--pod-dock-relief)!important;
  }
- html.sv-podcast-full-open body>#svVinylNav>:is([data-vkey=sections],[data-vkey=search])>svg :is(path,circle,ellipse,rect,line,polyline)[stroke]:not([stroke=none]){stroke:currentColor!important}
- html.sv-podcast-full-open body>#svVinylNav>:is([data-vkey=sections],[data-vkey=search])>svg :is(path,circle,ellipse,rect)[fill=currentColor]{fill:currentColor!important}
+ html.sv-podcast-full-open body>#svVinylNav>:is([data-vkey=sections],[data-vkey=search])>svg :is(path,circle,ellipse,rect,line,polyline)[stroke]:not([stroke=none]){stroke:var(--pod-dock-material)!important}
+ html.sv-podcast-full-open body>#svVinylNav>:is([data-vkey=sections],[data-vkey=search])>svg :is(path,circle,ellipse,rect)[fill=currentColor]{fill:var(--pod-dock-material)!important}
  @media(forced-colors:active){
   #svPodcastViewport,#svPodcastViewport[data-podcast-appearance=ocean],html[data-theme=dark] #svPodcastViewport:not([data-podcast-appearance=light]){
    --pod-player-menu-face:Canvas;--pod-player-menu-line:CanvasText;
@@ -514,7 +519,7 @@
   html.sv-podcast-full-open body>#svVinylNav,
   html.sv-podcast-full-open[data-sv-podcast-appearance=ocean] body>#svVinylNav,
   html[data-theme=dark].sv-podcast-full-open:not([data-sv-podcast-appearance=light]) body>#svVinylNav{
-   --pod-dock-glyph:ButtonText;--pod-dock-relief:none;
+   --pod-dock-glyph:ButtonText;--pod-dock-material:ButtonText;--pod-dock-relief:none;
   }
  }
 }
@@ -558,7 +563,7 @@
  html body #svPodcastViewport .sv-podcast-inline-row[aria-current=true]{color:var(--pod-player-jade)!important}
  #svPodcastViewport .sv-podcast-inline-row[aria-current=true] .sv-podcast-inline-copy strong{font-weight:650}
  #svPodcastViewport .sv-podcast-inline-row[aria-current=true] .sv-podcast-inline-art{outline:1px solid var(--pod-player-jade);outline-offset:1px}
- html body #svPodcastViewport #svPodcastFavorite[aria-pressed=true]>svg path{fill:currentColor!important;stroke:currentColor!important}
+ /* Favorite shape and selected paint are supplied by svFavoriteStar. */
  html body #svPodcastViewport #svPodcastQueueToggle[aria-pressed=true]{color:var(--pod-player-jade)!important}
  html body #svPodcastViewport #svPodcastQueueToggle[aria-pressed=true]>svg{background:color-mix(in srgb,var(--pod-player-jade) 12%,transparent);border-radius:8px;box-sizing:content-box;padding:5px}
  html body #svPodcastViewport #svPodcastViewportNotice[data-theme-toast]:not([hidden]){
@@ -569,4 +574,33 @@
   color:var(--pod-player-ink)!important;box-shadow:var(--pod-player-menu-shadow)!important;pointer-events:none;
  }
  @media(forced-colors:active){#svPodcastViewport .sv-podcast-inline-row[aria-current=true]{outline:1px solid Highlight!important}}
+}
+
+/* Signature music control materials. Keep the local palette independent from
+   the global app theme, preserve the native SVG fill/stroke geometry, and
+   leave progress rails and enabled/disabled states intact. */
+@layer svPodcastCatalogue {
+ html body #svPodcastViewport :is(#svPodcastCollapse,#svPodcastAppearance,#svPodcastFavorite,.sv-podcast-transport button,.sv-podcast-bottom-tools button,.sv-podcast-volume){
+  color:var(--pod-player-icon)!important;
+  --pod-player-paint:var(--pod-player-glyph);
+ }
+ html body #svPodcastViewport :is(.sv-podcast-quick.is-active,.sv-podcast-quick[aria-expanded=true],.sv-podcast-bottom-tools button:is([aria-pressed=true],[aria-expanded=true]),#svPodcastFavorite[aria-pressed=true]){
+  color:var(--pod-player-control)!important;--pod-player-paint:var(--pod-player-active-glyph);
+ }
+ html body #svPodcastViewport :is(#svPodcastCollapse,#svPodcastAppearance,.sv-podcast-transport button,.sv-podcast-bottom-tools button,.sv-podcast-volume) svg[stroke=currentColor],
+ html body #svPodcastViewport :is(#svPodcastCollapse,#svPodcastAppearance,.sv-podcast-transport button,.sv-podcast-bottom-tools button,.sv-podcast-volume) svg [stroke=currentColor]{
+  stroke:var(--pod-player-paint)!important;
+ }
+ html body #svPodcastViewport :is(#svPodcastCollapse,#svPodcastAppearance,.sv-podcast-transport button,.sv-podcast-bottom-tools button,.sv-podcast-volume) svg[fill=currentColor],
+ html body #svPodcastViewport :is(#svPodcastCollapse,#svPodcastAppearance,.sv-podcast-transport button,.sv-podcast-bottom-tools button,.sv-podcast-volume) svg [fill=currentColor]{
+  fill:var(--pod-player-paint)!important;
+ }
+ html body #svPodcastViewport .sv-podcast-transport .sv-podcast-quick>span{
+  text-shadow:0 -.55px .2px #ffffff70,0 1px .65px #001c204d;
+ }
+ @media(forced-colors:active){
+  #svPodcastViewport,#svPodcastViewport[data-podcast-appearance=ocean],html[data-theme=dark] #svPodcastViewport:not([data-podcast-appearance=light]){
+   --pod-player-icon:ButtonText;--pod-player-glyph:ButtonText;--pod-player-active-glyph:Highlight;--sv-star-outline:ButtonText;--sv-star-fill:Highlight;--sv-star-relief:none;
+  }
+ }
 }

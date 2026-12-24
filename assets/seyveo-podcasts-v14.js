@@ -172,7 +172,7 @@ function notifyMain(message){const existing=get('svMusicOutputNotice');if(existi
 if(supportsOutput(mainAudio))addMainMenuRow('svSharedAudioOutput',outputLabel(mainAudio),outputIcon(mainAudio),()=>void chooseOutput(mainAudio,notifyMain));
 const radioShare=addMainMenuRow('svSharedRadioShare','Поделиться радиостанцией',shareIcon,()=>{const info=window.SEYVEO_MUSIC?.state?.();if(info?.source!=='radio')return;const item=window.SEYVEO_RADIO?.recent?.().find(x=>x.id===info.stationId);const name=item?.title||get('sayviMusicTrack')?.textContent?.trim()||'Радио';void shareOrCopy({title:name,text:name+' · SEYVEO Radio'},notifyMain)});if(radioShare){radioShare.hidden=true;const sync=()=>{radioShare.hidden=window.SEYVEO_MUSIC?.state?.()?.source!=='radio'};get('svNowMore')?.addEventListener('click',sync);document.addEventListener('seyveo:music-state',sync);sync()}
 const shareButton=document.createElement('button');shareButton.type='button';shareButton.id='svPodcastShare';shareButton.setAttribute('aria-label','Поделиться выпуском');shareButton.title='Поделиться выпуском';shareButton.innerHTML=shareIcon;shareButton.addEventListener('click',sharePodcast);
-bottom.append(queueButton,shareButton,appearanceButton);player.insertBefore(bottom,speedPop);
+bottom.append(queueButton,shareButton);player.insertBefore(bottom,speedPop);fullHead.append(appearanceButton);
 // The episode list occupies the very same flex/grid slot as the artwork.
 // It has its own native scrollport; transport and dock never move into it.
 const fullCover=get('svPodcastFullCover');
