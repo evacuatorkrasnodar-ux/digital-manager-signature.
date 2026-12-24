@@ -93,12 +93,18 @@
  }
  /* Just the four selected Home designs need lighter lines and relief. */
  html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg:is([data-app-icon="smart-home"],[data-app-icon="contacts"],[data-app-icon="notebook"],[data-app-icon="music"]){
-  stroke-width:2.25!important;
+  stroke-width:1.45px!important;
   filter:var(--sv-world-icon-relief)!important;
   --sv-icon-blue-wash:var(--sv-world-light-wash);
   --sv-icon-green-wash:var(--sv-world-light-wash);
   --sv-icon-rose-wash:var(--sv-world-light-wash);
   --sv-icon-gold-wash:var(--sv-world-light-wash);
+ }
+ /* The legacy World tile rule uses non-scaling strokes. Preserve that
+    coordinate system explicitly on the four selected 64-unit SVGs: their
+    physical line weight must not be inherited from a scaled artwork. */
+ html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg:is([data-app-icon="smart-home"],[data-app-icon="contacts"],[data-app-icon="notebook"],[data-app-icon="music"]) :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+  vector-effect:non-scaling-stroke!important;stroke-width:1.45px!important;
  }
  /* All the canonical app glyphs use their original 64-unit artwork.
     Shade nested 24/32-unit paths in their own coordinate space. */
