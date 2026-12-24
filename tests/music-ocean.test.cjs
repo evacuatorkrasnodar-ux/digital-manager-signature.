@@ -187,7 +187,7 @@ test('Signature title replaces idle status only in music; night Weather supplies
  for(const token of ['#fffefa','#f1ece4','#c3bdb3','rgba(255,249,238,.56)','rgba(10,18,17,.57)','url("#sv-dock-glass-ink") currentColor','url("#sv-ocean-active-jade") #8ef0cd'])assert.ok(frost.includes(token));
  assert.match(frost,/\[data-s30-scene="night"\],\[data-s30-scene="song"\]:is\(\[data-s30-ocean\],\[data-s30-player-theme="dark"\]\)/);
  assert.match(page,/interface\.js\?v=20261223-live-calendar-icon-v1/);
- assert.match(page,/seyveo-mint-frost\.css\?v=20261224-ocean-menu-glass-v1/);
+ assert.match(page,/seyveo-mint-frost\.css\?v=20261224-seamless-headers-v1/);
 });
 test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
  const env={};

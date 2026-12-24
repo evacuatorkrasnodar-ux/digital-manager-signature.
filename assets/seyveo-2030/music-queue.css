@@ -1631,6 +1631,8 @@
   inset-block-start:0;inset-inline-start:0;width:100%;height:calc(var(--sv-picker-header-h) + var(--sv-picker-bar-h));
   box-sizing:border-box;border:0;border-radius:0;box-shadow:none;
   background:var(--sv-picker-frost)!important;backdrop-filter:var(--sv-picker-frost-filter)!important;-webkit-backdrop-filter:var(--sv-picker-frost-filter)!important;
+  opacity:var(--sv-header-opacity,0)!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 13px),transparent 100%)!important;mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 13px),transparent 100%)!important;
  }
  #sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]>.sv-queue-picker-head{
   position:absolute!important;z-index:6;inset-block-start:0;inset-inline-start:0;width:100%!important;

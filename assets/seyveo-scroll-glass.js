@@ -174,7 +174,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(sticky){sticky.setAttribute('data-sv-full-glass-sticky','');lastSticky=sticky}
    root.classList.add('sv-full-glass-ready');
    if(oldPort===port&&port.scrollTop!==oldTop)port.scrollTop=oldTop;
+   paintFull();
   }
+  // At the original scroll offset there is no separate coloured strip.
+  // Fade in the existing measured material only when content enters it.
+  function paintFull(){if(lastPort)root.style.setProperty('--sv-full-glass-opacity',String(Math.max(0,Math.min(1,lastPort.scrollTop/12))))}
+  root.addEventListener('scroll',e=>{if(e.target===lastPort)paintFull()},{capture:true,passive:true});
   watch(root);
   new MutationObserver(schedule).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open','data-active','data-shared-work','data-task-tool-mode','data-view','data-sv-subject','data-sv-doc-view']});
   new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -185,4 +190,99 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function init(){configs.forEach(([id,config])=>mount($(id),config))}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
  window.addEventListener('load',init,{once:true});
+})();
+
+/* Seamless shared headers: the existing title stays in its native flow.
+   Only its decorative frost layer responds to the actual scroll offset.
+   Separate scrollports do not paint glass over empty canvas. */
+(()=>{
+ 'use strict';
+ const selectors=[
+  '#sayviMusicPage.sv-vinyl-ready:not([data-music-view=home],[data-music-view=player],.sv-pl-editor-open)>header.sv-music-head',
+  '#sayviMusicCollection:is([data-vq=page],[data-vq=favorites]):not([hidden])>.sv-collection-head',
+  '#svGlobalSearch.sv-search-jade .sv-jade-head',
+  '#lifePage>.life-heading','#managePage>.manage-heading','#calendarPage>.calendar-header','#manageThemeScreen>.manage-theme-head',
+  '#picturePage:not(.sv-scroll-glass-ready)>.picture-head',
+  '#svWorkShell:not(.sv-full-glass-ready)>seyveo-work-head',
+  '#sayviSurfacePage:not(.sv-full-glass-ready):not([data-sv-subject=mail])>.sv-deep-top',
+  '#svcpWorkChatScreen:not(.sv-full-glass-ready)>.svcp-work-chat-header',
+  '#svcpManagerPeople:not(.sv-full-glass-ready,.sv-scroll-glass-ready)>.sv-staff-head',
+  '#svTaskPlaceViewer .sv-place-map-header','#sayviMusicSourcesDialog .sv-sources-head',
+  '#seyveoContactsDialog:not(.sv-scroll-glass-ready)>.sv-phonebook-toolbar',
+  '.sv-note-reader-header','.sv-paper-top'
+ ].join(',');
+ const pickerSelector='#sayviMusicCollection[data-vq=picker]:not([hidden])>.sv-queue-picker-panel[data-sv-shared-library-picker="1"]';
+ const records=new Map();
+ let frame=0;
+ const visible=el=>!!el&&el.isConnected&&el.getClientRects().length>0&&!el.closest('[hidden],dialog:not([open])');
+ const portLike=el=>el instanceof HTMLElement&&/^(auto|scroll|overlay)$/.test(getComputedStyle(el).overflowY);
+ const phase=top=>String(Math.max(0,Math.min(1,top/12)));
+ function paint(record,top){const value=phase(top);if(record.head.style.getPropertyValue('--sv-header-opacity')!==value)record.head.style.setProperty('--sv-header-opacity',value)}
+ function rootFor(head){return head.closest('#sayviMusicPage,#sayviMusicCollection,#svGlobalSearch,#lifePage,#managePage,#calendarPage,#manageThemeScreen,#picturePage,#svWorkShell,#sayviSurfacePage,#svcpWorkChatScreen,#svcpManagerPeople,#svTaskPlaceViewer,#sayviMusicSourcesDialog,#seyveoContactsDialog,dialog')||head.parentElement}
+ function overlapping(record,port){
+  if(!portLike(port)||port.scrollHeight<=port.clientHeight+1||!visible(port))return false;
+  if(port.contains(record.head))return ['sticky','fixed'].includes(getComputedStyle(record.head).position);
+  if(!record.root.contains(port))return false;
+  const h=record.head.getBoundingClientRect(),p=port.getBoundingClientRect();
+  return p.top<h.bottom-6&&p.bottom>h.top+6&&p.right>h.left&&p.left<h.right&&p.width>=h.width*.55;
+ }
+ function findPort(record){
+  for(let el=record.head.parentElement;el;el=el.parentElement){
+   if(overlapping(record,el))return el;
+   if(el===record.root)break;
+  }
+  if(record.port&&overlapping(record,record.port))return record.port;
+  // Only inspect native measured/scroller nodes, not every artwork tile.
+  for(const port of record.root.querySelectorAll('.sv-page-scroll,[data-sv-full-glass-port],.sv-queue-picker-results,#svMusicLibraryTracks,#svMusicHistoryTracks,#svMusicReplayResults,#svMusicPodcasts')){
+   if(overlapping(record,port))return port;
+  }
+  return null;
+ }
+ function remove(record){
+  record.material?.remove();record.head.removeAttribute('data-sv-blended-header');record.head.removeAttribute('data-sv-blend-static');
+  record.head.style.removeProperty('--sv-header-opacity');records.delete(record.head)
+ }
+ function scan(){
+  frame=0;
+  if(document.hidden)return;
+  const heads=[...document.querySelectorAll(selectors)].filter(visible);
+  for(const [head,record] of records)if(!heads.includes(head))remove(record);
+  for(const head of heads){
+   let record=records.get(head);
+   if(!record){
+    const position=getComputedStyle(head).position;
+    const material=position==='static'?null:document.createElement('span');
+    head.setAttribute('data-sv-blended-header','');
+    if(material){material.className='sv-seamless-header-material';material.setAttribute('aria-hidden','true');head.append(material)}
+    record={head,material,root:rootFor(head),port:null};records.set(head,record);
+   }
+   record.root=rootFor(head);record.port=findPort(record);paint(record,record.port?.scrollTop||0);
+  }
+  for(const picker of document.querySelectorAll(pickerSelector)){
+   const result=picker.querySelector(':scope > .sv-queue-picker-results');
+   if(result)picker.style.setProperty('--sv-header-opacity',phase(result.scrollTop));
+  }
+ }
+ function schedule(){if(!frame&&!document.hidden)frame=requestAnimationFrame(scan)}
+ document.addEventListener('scroll',e=>{
+  const port=e.target;if(!(port instanceof HTMLElement))return;
+  const picker=port.closest(pickerSelector);
+  if(picker&&port.classList.contains('sv-queue-picker-results'))picker.style.setProperty('--sv-header-opacity',phase(port.scrollTop));
+  for(const record of records.values()){
+   if(record.port===port||overlapping(record,port)){record.port=port;paint(record,port.scrollTop)}
+  }
+ },{capture:true,passive:true});
+ function init(){
+  scan();new MutationObserver(changes=>{
+   if(changes.some(change=>change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>node instanceof Element&&(node.matches(selectors)||node.matches(pickerSelector)||node.querySelector(selectors)||node.querySelector(pickerSelector)))))schedule();
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open','data-music-view','data-vq','data-active','data-view','data-sv-subject','data-sv-doc-view']});
+  // Measured controllers can claim a header on their next animation frame.
+  // Observe only their roots so a legacy and a new material never coexist.
+  const ownership=new MutationObserver(schedule);
+  for(const root of document.querySelectorAll('#sayviMusicPage,#svWorkShell,#svcpWorkChatScreen,#sayviSurfacePage,#svcpManagerPeople,#picturePage,#seyveoContactsDialog,#svGlobalSearch'))ownership.observe(root,{attributes:true,attributeFilter:['class']});
+ }
+ document.addEventListener('seyveo:music-view',schedule);
+ document.addEventListener('visibilitychange',schedule);
+ window.addEventListener('hashchange',schedule,{passive:true});window.addEventListener('resize',schedule,{passive:true});window.addEventListener('pageshow',schedule,{passive:true});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

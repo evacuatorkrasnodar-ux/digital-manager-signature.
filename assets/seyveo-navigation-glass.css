@@ -500,7 +500,8 @@ html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpCo
  -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur)!important;backdrop-filter:var(--sv-white-pearl-floating-blur)!important;
  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 24px),transparent 100%)!important;mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 24px),transparent 100%)!important;
  border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none!important;
- }
+ 
+ opacity:var(--sv-full-glass-opacity,0)!important;}
  html:root[data-theme="light"] body :is(#svWorkShell#svWorkShell,#svcpWorkChatScreen#svcpWorkChatScreen,#sayviSurfacePage#sayviSurfacePage,#svcpManagerPeople#svcpManagerPeople).sv-full-glass-ready :is(#notesList#notesList,#seyveoPayDialog#seyveoPayDialog,#unifiedBusinessTasksView#unifiedBusinessTasksView,#svcpConversationList#svcpConversationList,#sayviSurfaceBody#sayviSurfaceBody,#svcpManagerPeopleScroll#svcpManagerPeopleScroll,#svAllTasksView#svAllTasksView > .sv-tool-results)[data-sv-full-glass-port]{
   box-sizing:border-box!important;
   margin-top:var(--sv-full-glass-margin)!important;
