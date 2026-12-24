@@ -48,14 +48,19 @@
   const button=world.querySelector('[data-calendar-space="'+key+'"]');
   if(!button)continue;
   button.style.setProperty('--s30-order',i);
-  button.insertAdjacentHTML('afterbegin',svg(key));
+  const iconKey=key==='notes'?'notebook':key,lib=window.SEYVEO_APP_ICONS;
+  const old=Array.from(button.querySelectorAll(':scope > svg'));
+  const icon=old.find(node=>node.dataset.appIcon===iconKey)||(lib?.has(iconKey)?lib.svg(iconKey):null);
+  if(icon){
+   for(const node of old)if(node!==icon)node.remove();
+   if(!icon.isConnected)button.prepend(icon);
+   icon.classList.add('s30-world-glyph');
+  }else{for(const node of old)node.remove();button.insertAdjacentHTML('afterbegin',svg(key));}
   const label=button.querySelector('span');
   if(label&&key==='smart-home')label.textContent='Дом';
   if(label&&key==='tasks')label.textContent='Дела';
  }
- const worldBrand=make(world,'button','s30-brand','SEYVEO');
- worldBrand.setAttribute('aria-label','SEYVEO · Главная');
- worldBrand.onclick=()=> $('lifeBack').click();
+ // The original page title and Back are the only header controls.
  const heading=make(stage,'div','s30-top','<button id="s30-clock" type="button"></button><button type="button" class="s30-weather" aria-label="Прогноз погоды"><span class="s30-sky"></span><span class="s30-forecast"><span></span><span></span></span></button>');
  const clock=$('s30-clock'), weather=heading.lastElementChild;
  const compactWeather=make(stage,'button','s30-quick-weather','<span class="s30-sky"></span><span></span><strong></strong>');
@@ -399,6 +404,7 @@
  const nav=make(document.body,'nav','s30-nav','<div><button type="button">'+svg('grid')+'</button><button type="button" aria-label="Управление">'+svg('settings')+'</button></div><button type="button" aria-label="Свернуть" class="s30-fold">'+svg('close')+'</button><button type="button" class="s30-nav-search" aria-label="Поиск">'+svg('search')+'</button>');
  nav.setAttribute('aria-label','Навигация SEYVEO');
  const [grid,settings,fold,search]=nav.querySelectorAll('button');
+ grid.classList.add('s30-nav-grid');settings.classList.add('s30-nav-settings');
  const playerBack=make(stage,'button','s30-player-back',svg('back'));
  stage.insertBefore(playerBack,playerMenu);
  playerBack.hidden=true;

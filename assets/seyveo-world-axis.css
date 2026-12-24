@@ -1,0 +1,168 @@
+/* My World: the native application artwork and a single SEYVEO navigation
+   axis. No extra logo, card surfaces, copied buttons, or new routes. */
+@layer svRoutePaint {
+ :root{
+  --sv-world-gutter:var(--sv-work-dock-gutter,16px);
+  --sv-world-dock-bottom:var(--sv-work-dock-bottom,max(16px,calc(env(safe-area-inset-bottom,0px) + 8px)));
+  --sv-world-dock-depth:var(--sv-work-dock-depth,72px);
+  --sv-world-ink:var(--nb-jade,#075c48);
+  --sv-world-icon-wash:rgba(33,109,104,.09);
+ }
+ :root[data-theme=dark]{--sv-world-icon-wash:rgba(166,233,212,.12)}
+ html:root.s30-world body #lifePage:not([hidden]){
+  --s30-composition-drop:clamp(0px,calc(var(--room30)*.12 - var(--size30) - 18px),30px);
+  grid-template-rows:var(--sv-page-nav-row,60px) minmax(0,1fr) max(64px,calc(var(--sv-world-dock-depth) - var(--floor30,0px)))!important;
+  overflow:hidden!important;mask-image:none!important;-webkit-mask-image:none!important;
+  align-content:stretch!important;justify-items:center!important;
+ }
+ html:root.s30-world body #lifePage::before{
+  background-image:url("seyveo-2030/home-relief.svg")!important;
+  background-position:center var(--s30-composition-drop)!important;
+  -webkit-mask-image:linear-gradient(to bottom,transparent var(--s30-composition-drop),#000 calc(var(--s30-composition-drop) + 32px))!important;
+  mask-image:linear-gradient(to bottom,transparent var(--s30-composition-drop),#000 calc(var(--s30-composition-drop) + 32px))!important;
+ }
+ html:root.s30-world body #lifePage>.s30-brand{display:none!important}
+ html:root.s30-world body #lifePage:not([hidden]) > .life-heading{
+  grid-area:1/1!important;box-sizing:border-box!important;display:block!important;position:relative!important;
+  width:min(100%,840px)!important;max-width:none!important;height:60px!important;min-height:60px!important;max-height:60px!important;
+  padding:var(--sv-page-nav-top-gap,8px) max(var(--sv-world-gutter),env(safe-area-inset-right,0px)) 0 max(var(--sv-world-gutter),env(safe-area-inset-left,0px))!important;
+  margin:0 auto!important;background:transparent!important;box-shadow:none!important;border:0!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html:root.s30-world body #lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar{
+  display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;
+  align-items:center!important;column-gap:4px!important;position:relative!important;inset:auto!important;
+  width:100%!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;
+ }
+ html:root.s30-world body #lifePage:not([hidden]) #lifeBack{
+  grid-column:1!important;grid-row:1!important;display:grid!important;place-items:center!important;
+  position:static!important;inset:auto!important;transform:none!important;translate:none!important;margin:0!important;padding:0!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;
+  background:transparent!important;color:var(--sv-world-ink)!important;box-shadow:none!important;border:0!important;
+ }
+ html:root.s30-world body #lifePage:not([hidden]) #lifeBack>span{display:none!important}
+ html:root.s30-world body #lifePage:not([hidden]) #lifeBack>svg{
+  width:26px!important;height:26px!important;display:block!important;stroke:currentColor!important;fill:none!important;
+  stroke-width:1.65!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:var(--nb-glyph-relief)!important;
+ }
+ html:root.s30-world body #lifePage:not([hidden]) #lifeBack>svg path{fill:none!important;stroke:inherit!important;stroke-width:1.65!important}
+ html:root.s30-world body #lifePage:not([hidden]) #lifeTitle{
+  position:static!important;grid-column:2!important;grid-row:1!important;display:grid!important;place-items:center!important;
+  align-self:center!important;justify-self:stretch!important;inset:auto!important;transform:none!important;translate:none!important;
+  width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;padding:0!important;
+  font:650 var(--nb-heading-size,clamp(20px,5.8vw,27px))/44px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+  color:var(--nb-ink,#182e2b)!important;text-shadow:var(--nb-title-relief)!important;letter-spacing:-.03em!important;
+  text-align:center!important;white-space:nowrap!important;
+ }
+ html:root.s30-world body #lifePage:not([hidden]) #lifeTitle span{
+  font:inherit!important;color:inherit!important;line-height:inherit!important;letter-spacing:inherit!important;text-shadow:inherit!important;
+ }
+ html:root.s30-world body #lifePage:not([hidden]) > .calendar-spaces{
+  grid-area:2/1!important;box-sizing:border-box!important;display:block!important;align-self:stretch!important;
+  width:min(100%,840px)!important;max-width:none!important;height:100%!important;min-height:0!important;
+  padding:clamp(4px,1.2dvh,12px) max(12px,env(safe-area-inset-right,0px)) 4px max(12px,env(safe-area-inset-left,0px))!important;
+  margin:0 auto!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:none;
+ }
+ html:root.s30-world body #calendarSpaces{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(5,minmax(64px,1fr))!important;
+  width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;gap:0!important;margin:0!important;padding:0!important;
+ }
+ html:root.s30-world body #calendarSpaces :is(.sv-life-category,.sv-life-category-grid){display:contents!important}
+ html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden]){
+  box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:clamp(6px,1.1dvh,9px)!important;
+  align-items:center!important;justify-content:center!important;order:var(--s30-order)!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:64px!important;max-width:none!important;
+  margin:0!important;padding:3px 4px!important;background:transparent!important;box-shadow:none!important;border:0!important;
+  transform:none!important;filter:none!important;opacity:1!important;
+  --sv-icon-blue-wash:var(--sv-world-icon-wash);--sv-icon-green-wash:var(--sv-world-icon-wash);--sv-icon-rose-wash:var(--sv-world-icon-wash);
+  --sv-icon-gold-wash:var(--sv-world-icon-wash);--sv-icon-paper:transparent;
+ }
+ html:root.s30-world body #calendarSpaces .calendar-space-button[hidden]{display:none!important}
+ html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg:is(.s30-world-glyph,.s30-glyph,.sv-app-source-icon){
+  display:block!important;position:static!important;flex:none!important;
+  width:clamp(30px,min(12vw,calc(var(--room30)*.052)),53px)!important;
+  height:clamp(30px,min(12vw,calc(var(--room30)*.052)),53px)!important;
+  max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;transform:none!important;
+  color:var(--sv-world-ink)!important;fill:none!important;stroke:currentColor!important;stroke-width:2.6!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;shape-rendering:geometricPrecision!important;
+  filter:var(--nb-glyph-relief)!important;
+ }
+ /* All the canonical app glyphs use their original 64-unit artwork.
+    Shade nested 24/32-unit paths in their own coordinate space. */
+ @media(forced-colors:none){
+  html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg[data-app-icon]{
+   stroke:url("#sv-world-app-ink") currentColor!important;
+  }
+  html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg.s30-glyph{
+   stroke:url("#sv-dock-glass-ink") currentColor!important;stroke-width:1.65!important;
+  }
+  html:root.s30-world body #calendarSpaces .calendar-space-button svg :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke:inherit!important}
+  html:root.s30-world body #calendarSpaces .calendar-space-button svg[data-app-icon]:not([data-app-icon="tasks"],[data-app-icon="watch"],[data-app-icon="business"],[data-app-icon="family"]) :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke-width:inherit!important}
+  html:root.s30-world body #calendarSpaces .calendar-space-button svg:is([data-app-icon="tasks"],[data-app-icon="business"],[data-app-icon="watch"])>g{stroke:url("#sv-dock-glass-ink") currentColor!important;stroke-width:1.02!important}
+  html:root.s30-world body #calendarSpaces .calendar-space-button svg[data-app-icon="family"]>g{stroke:url("#sv-world-compact-ink") currentColor!important}
+  html:root.s30-world body #calendarSpaces svg[data-app-icon="music"] [data-ink="accent"],
+  html:root.s30-world body #calendarSpaces svg[data-app-icon="calendar"] [data-app-calendar-day]{fill:url("#sv-world-app-ink") currentColor!important}
+  html:root.s30-world body #calendarSpaces svg [data-ink="glint"]{display:none!important}
+ }
+ html:root.s30-world body #calendarSpaces .calendar-space-button>span{
+  display:block!important;position:static!important;min-width:0!important;max-width:100%!important;
+  margin:0!important;padding:0!important;transform:none!important;color:var(--nb-ink,#182e2b)!important;
+  font:450 clamp(12px,min(3.65vw,calc(var(--room30)*.019)),18px)/1.24 var(--font30,system-ui)!important;
+  letter-spacing:-.016em!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-align:center!important;
+ }
+ html:root.s30-world body #calendarSpaces .calendar-space-button:focus-visible{
+  outline:2px solid currentColor!important;outline-offset:-3px!important;border-radius:12px!important;
+ }
+ @media(min-width:700px) and (min-height:600px),(max-height:520px) and (orientation:landscape){
+  html:root.s30-world body #calendarSpaces{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:repeat(3,minmax(64px,1fr))!important}
+ }
+ /* Same exact physical dock as the Work shell. Home, day/night weather
+    and World keep the same node, not a second or rescaled artwork.
+    Full-screen Music retains its own player transport. */
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])):not(.sv-global-search-open,.seyveo-conversation) body:not(:has(dialog[open]))>.s30-nav{
+  box-sizing:border-box!important;position:fixed!important;inset:auto!important;left:50%!important;bottom:var(--sv-world-dock-bottom)!important;
+  width:min(808px,calc(100% - max(var(--sv-world-gutter),env(safe-area-inset-left,0px)) - max(var(--sv-world-gutter),env(safe-area-inset-right,0px))))!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;max-width:none!important;
+  display:block!important;margin:0!important;padding:0!important;transform:translateX(-50%)!important;translate:none!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  pointer-events:none!important;transition:none!important;
+ }
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav>div{
+  display:contents!important;transform:none!important;scale:none!important;
+ }
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav button:not([hidden]){
+  display:grid!important;place-items:center!important;position:absolute!important;top:0!important;bottom:auto!important;
+  width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;min-height:44px!important;max-height:44px!important;
+  margin:0!important;padding:0!important;color:var(--sv-world-ink)!important;background:none!important;border:0!important;
+  box-shadow:none!important;transform:none!important;translate:none!important;scale:1!important;pointer-events:auto!important;
+ }
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav button[hidden]{display:none!important}
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-nav-grid{left:0!important;right:auto!important}
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-nav-settings{left:44px!important;right:auto!important}
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-mini{left:calc(50% - 22px)!important;right:auto!important;transform:none!important}
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-fold:not([hidden]){left:50%!important;right:auto!important;transform:translateX(-50%)!important}
+ html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body>.s30-nav .s30-fold[data-action=listen]:not([hidden]){width:clamp(44px,20vw,86px)!important;max-width:86px!important}
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-nav-search{right:0!important;left:auto!important}
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-nav-note{right:44px!important;left:auto!important}
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav button>svg{
+  width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;filter:var(--nb-glyph-relief)!important;
+ }
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-mini>img{
+  width:40px!important;height:40px!important;object-fit:contain!important;max-width:none!important;max-height:none!important;
+  transform:none!important;opacity:1!important;filter:drop-shadow(0 1.4px 1.25px #152d2940)!important;
+ }
+ html:root:is(.s30-world[data-theme=dark],.s30-home[data-s30-scene=night],.s30-home[data-s30-scene=hello][data-theme=dark]) body>.s30-nav .s30-mini>img{
+  filter:drop-shadow(0 1.4px 1.25px #0008)!important;
+ }
+ html:root.s30-home[data-s30-scene=night] body>.s30-nav button:not([hidden]){color:var(--leaf30)!important}
+ @media(forced-colors:none){
+  html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{stroke:url("#sv-dock-glass-ink") currentColor!important}
+  html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-nav-note[data-playing]{
+   color:#fff!important;background:radial-gradient(circle closest-side,var(--s30-player-dot,#216d68) 96%,transparent 100%) center/31px 31px no-repeat!important;
+  }
+  html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-nav-note[data-playing]>svg{width:21px!important;height:21px!important;filter:none!important}
+ }
+ html[data-sv-route-pending] body>.s30-nav button{pointer-events:none!important}
+}
