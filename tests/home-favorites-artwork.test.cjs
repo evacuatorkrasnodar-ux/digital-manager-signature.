@@ -53,3 +53,14 @@ test('Home and its dock have calendar-like optical weight without filters or geo
  assert.match(css,/\.s30-home:is\(\[data-s30-scene=hello\],\[data-s30-scene=day\],\[data-s30-scene=night\]\) body>\.s30-nav :is\(\.s30-nav-grid,\.s30-nav-settings,\.s30-nav-search\)>svg\{stroke-width:1\.72px!important\}/);
  assert.match(css,/stroke-width:1\.45px!important/); // World remains unchanged
 });
+
+test('light Home uses the actual light player dock relief, rather than a new blur effect',()=>{
+ const css=read('assets/seyveo-world-axis.css'),player=read('assets/seyveo-2030/interface.css');
+ const source=player.match(/body>\.s30-nav :is\(\.s30-player-library,\.s30-nav-search,\.s30-nav-note,\.s30-fold\)>svg\{\s*color:#075e49!important;stroke:url\("#sv-dock-glass-ink"\) #075e49!important;\s*filter:([^;]+)!important;/);
+ assert.ok(source);
+ assert.ok(css.includes('--sv-home-player-relief:'+source[1]+';'));
+ assert.match(css,/\[data-launcher-art="24"\],[\s\S]*?stroke:url\("#sv-dock-glass-ink"\) #075e49!important/);
+ assert.match(css,/\[data-launcher-art="64"\]\{stroke:url\("#sv-world-app-ink"\) #075e49!important/);
+ assert.match(css,/filter:var\(--sv-home-player-relief\)!important;-webkit-filter:var\(--sv-home-player-relief\)!important/);
+ assert.match(css,/--sv-world-icon-relief:none/);
+});

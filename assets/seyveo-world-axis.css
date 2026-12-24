@@ -252,6 +252,21 @@
  html:root.s30-home[data-s30-scene=night] #homePage #svHomeFavorites{
   --sv-world-ink:#a6e9d4;--sv-world-light-wash:rgba(166,233,212,.06);
  }
+
+ /* The actual light music player dock is the reference, not a new
+    bevel. Apply its exact emerald ink and two small shadows to Home.
+    Original paths stay crisp; the dark theme and player are untouched. */
+ @media(forced-colors:none){
+  html:root:is([data-theme=light]:not(.s30-home[data-s30-scene=night]),.s30-home[data-s30-scene=day]) body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon],
+  html:root:is([data-theme=light]:not(.s30-home[data-s30-scene=night]),.s30-home[data-s30-scene=day]).s30-home:is([data-s30-scene=hello],[data-s30-scene=day]) body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{
+   color:#075e49!important;
+   --sv-home-player-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
+   filter:var(--sv-home-player-relief)!important;-webkit-filter:var(--sv-home-player-relief)!important;
+  }
+  html:root:is([data-theme=light]:not(.s30-home[data-s30-scene=night]),.s30-home[data-s30-scene=day]) body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"],
+  html:root:is([data-theme=light]:not(.s30-home[data-s30-scene=night]),.s30-home[data-s30-scene=day]).s30-home:is([data-s30-scene=hello],[data-s30-scene=day]) body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{stroke:url("#sv-dock-glass-ink") #075e49!important}
+  html:root:is([data-theme=light]:not(.s30-home[data-s30-scene=night]),.s30-home[data-s30-scene=day]) body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="64"]{stroke:url("#sv-world-app-ink") #075e49!important}
+ }
  html[data-sv-route-pending] body>.s30-nav button{pointer-events:none!important}
 }
 
