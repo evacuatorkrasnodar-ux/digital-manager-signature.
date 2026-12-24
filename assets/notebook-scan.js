@@ -214,7 +214,7 @@ const menuSaveImage=menuButton('Сохранить скан',docIcon);
 const menuSource=menuButton('К снимку',imageIcon);menuSource.addEventListener('click',()=>{closeMenu();const low=dialog.dataset.ocrLow==='true';setStep('photo');showDocument(false);if(low)dialog.dataset.ocrLow='true';syncActions();message('Проверьте границы и качество снимка.');});
 const menuMarkup=menuButton('Разметка','<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>');
 const settingsPanel=document.createElement('section');settingsPanel.id='svScanSettings';settingsPanel.hidden=true;
-settingsPanel.innerHTML=`<small class="sv-scan-build">Сканер · 24.12 / обновление 2</small><label class="sv-scan-setting-language"><span>Язык распознавания</span><select id="svScanLanguage" aria-label="Язык распознавания"><option value="rus+eng">Авто · Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select></label><label class="sv-scan-setting-toggle"><input id="svScanAutoAlign" type="checkbox"><span>Автовыравнивание<small>Определять границы нового снимка</small></span></label><label class="sv-scan-setting-toggle"><input id="svScanAutoCapture" type="checkbox"><span>Автосъёмка<small>Снимать после проверки резкости и освещения</small></span></label><label class="sv-scan-setting-toggle"><input id="svScanAutoRecognize" type="checkbox"><span>Автораспознавание<small>Подготовить текст, не закрывая снимок</small></span></label>`;
+settingsPanel.innerHTML=`<small class="sv-scan-build">Сканер · 24.12 / живая рамка</small><label class="sv-scan-setting-language"><span>Язык распознавания</span><select id="svScanLanguage" aria-label="Язык распознавания"><option value="rus+eng">Авто · Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select></label><label class="sv-scan-setting-toggle"><input id="svScanAutoAlign" type="checkbox"><span>Автовыравнивание<small>Определять границы нового снимка</small></span></label><label class="sv-scan-setting-toggle"><input id="svScanAutoCapture" type="checkbox"><span>Автосъёмка<small>Снимать после проверки резкости и освещения</small></span></label><label class="sv-scan-setting-toggle"><input id="svScanAutoRecognize" type="checkbox"><span>Автораспознавание<small>Подготовить текст, не закрывая снимок</small></span></label>`;
 const languageChoice=settingsPanel.querySelector('#svScanLanguage'),autoChoice=settingsPanel.querySelector('#svScanAutoAlign'),captureChoice=settingsPanel.querySelector('#svScanAutoCapture'),recognizeChoice=settingsPanel.querySelector('#svScanAutoRecognize');
 languageChoice.value=scanPrefs.language;autoChoice.checked=scanPrefs.autoAlign;captureChoice.checked=scanPrefs.autoCapture;recognizeChoice.checked=scanPrefs.autoRecognize;
 const lineSetting=keepLines?.closest('label');
@@ -839,7 +839,7 @@ function openSaved(note,options={}){
 // Live camera is the scan entry; native file capture remains the fallback.
 let priorCameraState=null;
 const liveCamera=window.SEYVEO_SCAN_CAMERA?.create({
- dialog,onCapture:file=>{restoreCameraStep();void select(file);},
+ dialog,onCapture:(file,corners)=>{restoreCameraStep();void select(file,{liveCorners:corners});},
  onNative:()=>{restoreCameraStep();$('noteScanCamera').click()},
  onGallery:()=>{restoreCameraStep();$('noteScanGallery').click()},
  getAuto:()=>scanPrefs.autoCapture,
@@ -855,25 +855,22 @@ function restoreCameraStep(){
 }
 function beginLiveCamera(){
  if(running||busy||scanPreparing||exportBusy)return false;
- const camera=$('noteScanCamera');
- if(!liveCamera||!window.SEYVEO_SCAN_CAMERA.available()){camera?.click();return true}
+ if(!liveCamera){message('Живая камера не загрузилась. Обновите SEYVEO.');return false}
  if(dialog.dataset.step==='camera')return true;
  priorCameraState={step:dialog.dataset.step,status:status.textContent,failed:dialog.dataset.ocrFailed==='true',low:dialog.dataset.ocrLow==='true',manualHidden:manualButton?.hidden!==false};
  closeMenu();closeScanTools();clearPrepared();
  if(consentBox)consentBox.hidden=true;
  setStep('camera');void liveCamera.start();return true;
 }
-$('noteScanCamera')?.closest('label')?.addEventListener('click',event=>{
- if(event.target===$('noteScanCamera'))return;
- if(liveCamera&&window.SEYVEO_SCAN_CAMERA.available()){event.preventDefault();beginLiveCamera();}
-});
+$('svScanLiveLaunch')?.addEventListener('click',event=>{event.preventDefault();beginLiveCamera()});
+function openCamera(){open();return beginLiveCamera();}
 function scanIntoNote(){
  if(dialog.open||!$('noteReviewDialog')?.open)return false;
  intoOpenNote=true;reset();dialog.showModal();
  // Start the scanner itself; both live and native camera retain the reviewed OCR flow.
  return beginLiveCamera();
 }
-async function select(file,{auto=true}={}){
+async function select(file,{auto=true,liveCorners=null}={}){
  if(!file)return;
  if(!file.type.startsWith('image/')||file.type==='image/svg+xml'||file.size>15*1024*1024){
   dialog.dataset.scanError='true';
@@ -887,7 +884,7 @@ async function select(file,{auto=true}={}){
  pendingScanEdit=!intoOpenNote;
  if(auto&&scanPrefs.autoAlign){
   const token=session;scanPreparing=true;button.disabled=true;syncActions();message('Проверяем границы документа…');
-  let result=null;try{result=await window.SEYVEO_SCAN_AUTO?.process(file)}catch{}
+  let result=null;try{result=await window.SEYVEO_SCAN_AUTO?.process(file,{liveCorners})}catch{}
   if(token!==session||!dialog.open)return;
   scanPreparing=false;
   if(result?.corrected){scanCorrected=result.file;selected=result.file;clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent='Оригинал';}
@@ -1122,7 +1119,7 @@ dialog.addEventListener('close',()=>{
  if(!handoff&&!$('noteReviewDialog').open&&!$('notePaperDialog').open)
   window.SEYVEO_NOTES_API?.openNotes();
 });
-window.SEYVEO_NOTE_SCANNER=Object.freeze({open,openSaved,scanIntoNote,refreshSaved:(note,position)=>{
+window.SEYVEO_NOTE_SCANNER=Object.freeze({open,openCamera,openSaved,scanIntoNote,refreshSaved:(note,position)=>{
  if(!dialog.open||savedScan?.id!==note?.id)return false;
  savedScan=note;shareCache=null;showDocument(true);syncActions();message('');void warmSharePDF();
  const surface=formattedRead.hidden?text:formattedRead;

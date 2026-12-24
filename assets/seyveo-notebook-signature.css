@@ -550,13 +550,13 @@
  dialog#noteScanDialog[open] :is(.paper-scan-inputs,.sv-scan-tool-rail,.sv-scan-tool-panel){
   background:var(--nb-card)!important;border-color:var(--nb-edge)!important;box-shadow:none!important;
  }
- dialog#noteScanDialog[open] :is(.paper-scan-inputs label,#svScanTools button,#noteScanManual,#svScanTextExport,.sv-note-scan-original,#svNoteScanExample){
+ dialog#noteScanDialog[open] :is(.paper-scan-inputs :is(label,#svScanLiveLaunch),#svScanTools button,#noteScanManual,#svScanTextExport,.sv-note-scan-original,#svNoteScanExample){
   color:var(--nb-jade)!important;background:transparent!important;box-shadow:none!important;
  }
  dialog#noteScanDialog[open] #svScanTools button[aria-pressed=true]{
   background:color-mix(in srgb,var(--nb-jade) 12%,transparent)!important;
  }
- dialog#noteScanDialog[open] :is(.paper-scan-inputs label,#svScanTools button,#noteScanRecognize,#svScanMenu button,#svScanPrepared button) svg{
+ dialog#noteScanDialog[open] :is(.paper-scan-inputs :is(label,#svScanLiveLaunch),#svScanTools button,#noteScanRecognize,#svScanMenu button,#svScanPrepared button) svg{
   filter:var(--nb-glyph-relief)!important;
  }
  dialog#noteScanDialog[open] :is(.paper-scan-actions button,#noteScanRecognize,#noteScanConsentNo){
@@ -1115,11 +1115,11 @@
   box-sizing:border-box!important;border:1px solid var(--nb-edge)!important;border-radius:999px!important;
   background:var(--nb-card)!important;box-shadow:none!important;
  }
- #noteScanDialog[open][data-step=photo] > .paper-scan-inputs label{
+ #noteScanDialog[open][data-step=photo] > .paper-scan-inputs :is(label,#svScanLiveLaunch){
   position:relative!important;min-height:44px!important;height:44px!important;
   background:transparent!important;border:0!important;box-shadow:none!important;
  }
- #noteScanDialog[open][data-step=photo] > .paper-scan-inputs label+label::before{
+ #noteScanDialog[open][data-step=photo] > .paper-scan-inputs :is(label,#svScanLiveLaunch) ~ label::before{
   content:"";position:absolute;left:-1px;top:12px;bottom:12px;width:1px;background:var(--nb-edge)!important;
  }
  #noteScanDialog[open] #svScanTools .sv-scan-tool-panel{
@@ -1310,4 +1310,18 @@
  #noteScanDialog[open] #svScanSaveRow>button:not([hidden]){display:grid!important;place-items:center!important;flex:1 1 0!important;min-width:0!important;width:auto!important;min-height:44px!important;margin:0!important;padding:8px 10px!important;border:1px solid var(--nb-edge)!important;border-radius:999px!important;background:var(--nb-card)!important;color:var(--nb-jade)!important;font:600 14px/1.2 system-ui,sans-serif!important;box-shadow:none!important}
  #noteScanDialog[open] #svScanSaveRow>button:disabled{opacity:.55!important}
  #svScanSettings .sv-scan-build{display:block;color:var(--nb-muted);font:500 11px/1.35 system-ui,sans-serif;margin:0 0 8px}
+}
+
+@layer svNotebookSignature {
+ #noteScanDialog #noteScanCamera[hidden]{display:none!important}
+ #noteScanDialog[open] .paper-scan-inputs #svScanLiveLaunch{color:var(--nb-jade)!important;background:transparent!important;box-shadow:none!important;border:0!important}
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-live-scan-outline{z-index:2!important}
+ #svLiveScanCamera .sv-live-scan-corners{fill:none!important;stroke:#d9fff0!important;stroke-width:3.5!important;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+ #svLiveScanCamera[data-quality=dark] .sv-live-scan-corners,#svLiveScanCamera[data-quality=blur] .sv-live-scan-corners{stroke:#ffe0a2!important}
+ #svLiveScanCamera[data-tracking=hold] .sv-live-scan-outline :is(polygon,.sv-live-scan-corners){opacity:.48!important}
+ #svLiveScanCamera .sv-live-scan-status{z-index:3!important;pointer-events:none!important}
+}
+
+@layer svNotebookSignature{
+ #svLiveScanCamera .sv-live-scan-controls button[hidden]{display:none!important}
 }

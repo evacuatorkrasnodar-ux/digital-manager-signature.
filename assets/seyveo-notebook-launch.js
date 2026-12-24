@@ -37,7 +37,7 @@
  const destinations={
   noteModeText:{label:'Заметка',run:()=>window.SEYVEO_NOTES_API?.reviewText?.('')},
   noteModePaper:{label:'От руки',run:()=>window.SEYVEO_HANDWRITING?.open?.()},
-  noteModeScan:{label:'Сканировать',run:()=>window.SEYVEO_NOTE_SCANNER?.open?.()},
+  noteModeScan:{label:'Сканировать',run:()=>{const scanner=window.SEYVEO_NOTE_SCANNER;if(scanner?.openCamera)scanner.openCamera();else scanner?.open?.();}},
   noteModeDraw:{label:'Рисовать',run:()=>window.SEYVEO_PAPER?.open?.()}
  };
  function report(message){

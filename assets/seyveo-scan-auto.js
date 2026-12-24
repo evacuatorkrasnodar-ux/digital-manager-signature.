@@ -195,7 +195,8 @@ async function process(file,options={}){
   const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
   const scale=Math.min(1,3000/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(6_000_000/(img.naturalWidth*img.naturalHeight))),c=canvas(Math.max(1,Math.round(img.naturalWidth*scale)),Math.max(1,Math.round(img.naturalHeight*scale)));
   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
-  const cropped=correct(c,options.corners||null);let result=cropped,geometry=null;
+  const captured=validCorners(options.liveCorners)?options.liveCorners:null;
+  const cropped=correct(c,options.corners||captured||null);let result=cropped,geometry=null;
   // Manual corners are deliberate: do not introduce an additional rotation.
   if(!options.corners&&root.SEYVEO_SCAN_RECTIFY){
    geometry=root.SEYVEO_SCAN_RECTIFY.straighten(cropped||c);

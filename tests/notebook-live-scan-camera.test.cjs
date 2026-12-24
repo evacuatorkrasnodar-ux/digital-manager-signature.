@@ -14,7 +14,27 @@ test('camera has no audio or remote OCR upload, and releases every track',()=>{
  assert.match(source,/getUserMedia\(\{video:\{facingMode:\{ideal:'environment'\}[\s\S]*?audio:false\}\)/);
  assert.match(source,/for\(const track of candidate\?\.getTracks\?\.\(\)\|\|\[\]\)try\{track\.stop\(\)/);
  assert.match(source,/if\(token!==epoch\|\|!active\|\|!dialog\.open\)\{release\(candidate\);return\}/);
- assert.match(source,/stable>=4&&now-stableSince>=700/);
+ assert.match(source,/stable>=4&&now-stableSince>=620/);
  assert.match(source,/root\.SEYVEO_SCAN_AUTO\?\.detect/);
  assert.doesNotMatch(source,/fetch\(|XMLHttpRequest|sendBeacon/);
+});
+
+test('The outline tracks new actual frames and holds briefly without permitting capture on a miss',()=>{
+ const smooth=window.SEYVEO_SCAN_CAMERA.smoothCorners;
+ const a=[{x:.2,y:.1},{x:.8,y:.1},{x:.8,y:.9},{x:.2,y:.9}],b=a.map(p=>({x:p.x+.04,y:p.y}));
+ assert.ok(smooth(a,b)[0].x>a[0].x&&smooth(a,b)[0].x<b[0].x);
+ assert.equal(smooth(null,b),b);
+ assert.match(source,/observed=null;resetStability\(\)/);
+ assert.match(source,/stage\.dataset\.tracking='hold'/);
+ assert.match(source,/onCapture\(file,bounds\)/);
+});
+test('Actual camera entry is an explicit button and native capture is only a fallback',()=>{
+ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+ const html=read('index.html'),scan=read('assets/notebook-scan.js'),auto=read('assets/seyveo-scan-auto.js'),launch=read('assets/seyveo-notebook-launch.js');
+ assert.match(html,/<button id="svScanLiveLaunch" type="button"/);
+ assert.match(scan,/\$\('svScanLiveLaunch'\)\?\.addEventListener\('click'/);
+ assert.match(scan,/onCapture:\(file,corners\)=>\{restoreCameraStep\(\);void select\(file,\{liveCorners:corners\}\);\}/);
+ assert.match(auto,/validCorners\(options\.liveCorners\)/);
+ assert.match(launch,/scanner\.openCamera\(\)/);
+ assert.doesNotMatch(scan,/if\(!liveCamera\|\|!window\.SEYVEO_SCAN_CAMERA\.available\(\)\)\{camera\?\.click/);
 });
