@@ -8,14 +8,14 @@ test('weather back is an open stroked chevron in both palettes, not a filled tri
  assert.match(css,/\.s30-weather-back>svg path\{[\s\S]*?fill:none!important;stroke:currentColor!important/);
  assert.match(css,/\.s30-weather-back>svg\{width:26px!important;height:26px!important/);
 });
-test('day and night use independent original renders, with a neutral white gloss only on day',()=>{
+test('day and night use original city renders, with the actual Home porcelain pass on daylight',()=>{
  assert.match(css,/\.s30-art \.s30-day\{[\s\S]*?background-image:url\("city.webp"\)/);
  assert.match(css,/\.s30-art \.s30-day\{[\s\S]*?city-sphere-day-mask.svg/);
  assert.match(css,/\.s30-art \.s30-night\{[\s\S]*?city-night-winter.webp/);
  assert.doesNotMatch(css,/data-s30-scene=day[^{}]*\.s30-night::after/);
- assert.match(css,/\.s30-art \.s30-day::after\{[\s\S]*?mix-blend-mode:normal;opacity:\.48/);
- assert.match(css,/\.s30-art \.s30-day::before,\.s30-art \.s30-day::after\{[\s\S]*?city-porcelain-mask.svg/);
- assert.match(css,/\.s30-art \.s30-day::before\{[\s\S]*?city-porcelain-gloss-mask.svg[\s\S]*?filter:saturate\(0\) brightness\(1\.24\)/);
+ assert.match(css,/\.s30-art \.s30-day::after\{[\s\S]*?background:url\("sayvi-porcelain\.webp\?v=balanced-light-v6"\) center\/100% 100% no-repeat/);
+ assert.match(css,/\.s30-art \.s30-day::after\{[\s\S]*?city-porcelain-mask\.svg[\s\S]*?mix-blend-mode:normal;opacity:\.96/);
+ assert.doesNotMatch(css,/\.s30-art \.s30-day::before\{/);
 });
 test('one Home optical diameter and stationary content grid apply to both weather scenes',()=>{
  assert.match(css,/--s30-weather-optic:calc\(var\(--s30-hero-side\)\*\.905\)/);
@@ -33,7 +33,7 @@ test('day and night share the same stationary Home relief and backing instead of
  assert.match(css,/background:var\(--sv-midnight,#062529\);opacity:0;transition:opacity .4s ease/);
  assert.match(css,/\[data-s30-scene=night\],\[data-s30-scene=hello\]\[data-theme=dark\]\) #homePage>\.s30-weather-night-wash\{opacity:1\}/);
  assert.match(css,/\[data-s30-scene=hello\],\[data-s30-scene=day\],\[data-s30-scene=night\]\) #homePage::before\{transition:opacity .4s ease/);
- assert.match(page,/interface\.css\?v=20261224-weather-shell-optical-v2/);
+ assert.match(page,/interface\.css\?v=20261224-weather-home-ceramic-v3/);
 });
 
 test('measured alpha bounds register each original image to the same optical square',()=>{

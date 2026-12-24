@@ -1118,35 +1118,17 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   -webkit-mask:url("city-sphere-day-mask.svg") center/100% 100% no-repeat;
   mask:url("city-sphere-day-mask.svg") center/100% 100% no-repeat;
  }
- /* A white specular reflection, limited to the original DAY porcelain
-    faces, gives the same glossy character as Home without tinting the
-    city, emerald band, gold seams, or approved night render. */
- .s30-art .s30-day::before,.s30-art .s30-day::after{
+ /* Restore the exact approved Home ceramic texture from 6a558b6338.
+    Its actual rectangular studio reflection is preserved, rather than
+    approximated with radial highlights or lightened night pixels.
+    The original city, emerald glass, silhouette and shared weather
+    envelope remain unchanged. The mask feathers the porcelain only. */
+ .s30-art .s30-day::after{
   content:"";position:absolute;inset:-2.222% 8.0078% 2.222%;pointer-events:none;
+  background:url("sayvi-porcelain.webp?v=balanced-light-v6") center/100% 100% no-repeat;
   -webkit-mask:url("city-porcelain-mask.svg") center/100% 100% no-repeat;
   mask:url("city-porcelain-mask.svg") center/100% 100% no-repeat;
- }
- /* The polished lighting from the original render is registered to the
-    same optical square, neutralized to white pearl, and feathered strictly
-    inside the existing day porcelain. Never borrow the night city or rim. */
- .s30-art .s30-day::before{
-  background:url("city-night-winter.webp?v=1") calc(var(--s30-weather-optic)*.0087395) calc(var(--s30-weather-optic)*.0069596)/calc(var(--s30-weather-optic)*1.12871287) calc(var(--s30-weather-optic)*1.10290237) no-repeat;
-  -webkit-mask:url("city-porcelain-gloss-mask.svg") center/100% 100% no-repeat;
-  mask:url("city-porcelain-gloss-mask.svg") center/100% 100% no-repeat;
-  filter:saturate(0) brightness(1.24) contrast(1.02);opacity:.78;
- }
- .s30-art .s30-day::after{
-  /* A bright, narrow studio reflection sits over a gently shaded pearl
-     surface. A normal optical blend adds contrast instead of screening
-     already-white pixels to a flat matte sheet. The original city stays intact. */
-  background:
-   radial-gradient(ellipse 20% 5.5% at 63% 14%,#fff 0%,#fffffff2 24%,#ffffff9c 47%,#ffffff34 70%,transparent 100%),
-   radial-gradient(ellipse 27% 13% at 66% 19%,#ffffff94,transparent 90%),
-   radial-gradient(ellipse 32% 14% at 53% 28%,#4c657150,transparent 100%),
-   radial-gradient(ellipse 26% 14% at 31% 83%,#fff8,transparent 100%),
-   radial-gradient(ellipse 42% 23% at 19% 93%,#53676b5c,transparent 100%),
-   radial-gradient(ellipse 30% 11% at 41% 7%,#85949c44,transparent 100%);
-  mix-blend-mode:normal;opacity:.48;
+  mix-blend-mode:normal;opacity:.96;
  }
  @media(prefers-reduced-motion:reduce){
   .s30-art :is(.s30-day,.s30-night){transition:none}
