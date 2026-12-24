@@ -9,257 +9,7 @@ const KEY='seyveo-podcasts-v1';
 const overlay=document.createElement('section');overlay.id='svPodcastViewport';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Плеер подкаста');
 const notice=document.createElement('p');notice.id='svPodcastViewportNotice';notice.hidden=true;notice.setAttribute('role','status');
 const polish=document.createElement('style');polish.id='svPodcastPlayerPolishV35';polish.textContent=`
-html body #svPodcastViewport[hidden],html body #svPodcastViewport [hidden]{display:none!important}
-html body #svPodcastViewport:not([hidden]){display:block!important;position:fixed!important;inset:0!important;z-index:2147483000!important;overflow:hidden!important;background:#151515!important;color:#fff!important;isolation:isolate;--text:#fff;--secondary:#ffffffa8;--soft-line:#ffffff38}
-html body #svPodcastViewport #svPodcastPlayer:not([hidden]){position:relative!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;gap:14px!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:calc(env(safe-area-inset-top,0px) + min(36px,env(safe-area-inset-top,0px))) 24px calc(22px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;overflow-y:auto!important;border:0!important;border-radius:0!important;background:#151515!important;box-shadow:none!important;color:#fff!important}
-html body #svPodcastViewport #svPodcastFullCover{display:block!important;position:relative!important;flex:1 1 0!important;min-height:160px!important;max-height:none!important;width:calc(100% + 48px)!important;margin:0 -24px!important;overflow:hidden!important;isolation:isolate;background:#25262c}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art{display:grid!important;place-items:center!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border-radius:0!important;overflow:hidden!important;background:radial-gradient(ellipse at 45% 20%,#465267,#272d39 48%,#151515 100%)!important;color:#ffffffb0}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 42%!important;display:block!important}
-html body #svPodcastViewport #svPodcastFullCover::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0004 0%,transparent 15%,transparent 52%,#151515 100%);pointer-events:none}
-#svPodcastViewport #svPodcastFullCover .sv-podcast-art>svg{width:70px;height:70px}
-#svPodcastViewport .sv-podcast-cover-label{position:absolute;top:15%;left:8%;right:8%;font-size:clamp(23px,7vw,40px);font-weight:650;line-height:1.15;text-align:center;overflow-wrap:anywhere;color:#f5f5f7}
-html body #svPodcastViewport #svPodcastCollapse{display:grid!important;place-items:center!important;position:absolute!important;z-index:3;top:env(safe-area-inset-top,0px);right:auto!important;left:50%!important;transform:translateX(-50%)!important;width:64px!important;height:44px!important;min-width:64px!important;min-height:44px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#fff!important}
-html body #svPodcastViewport #svPodcastCollapse{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 2px)!important;z-index:12!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;overflow:visible!important;align-items:center!important;justify-items:center!important}
-html body #svPodcastViewport #svPodcastCollapse > .sv-podcast-grab-handle{display:block!important;position:static!important;width:36px!important;min-width:36px!important;height:4px!important;min-height:4px!important;margin:0!important;padding:0!important;border:0!important;border-radius:999px!important;background:#f5f5f7!important;box-shadow:0 0 0 1px rgba(0,0,0,.38),0 1px 5px rgba(0,0,0,.48)!important;opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:none!important}
-#svPodcastViewport #svPodcastNowArt{display:none!important}
-#svPodcastViewport .sv-podcast-now-identity,#svPodcastViewport .sv-podcast-timeline,#svPodcastViewport .sv-podcast-transport{width:100%;max-width:480px;margin:0 auto!important;flex:0 0 auto;box-sizing:border-box}
-#svPodcastViewport .sv-podcast-now-copy{display:grid;gap:5px;min-width:0}
-#svPodcastViewport #svPodcastPlaying{font-size:clamp(19px,5vw,25px);font-weight:650;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#fff}
-#svPodcastViewport #svPodcastPlayingFeed{font-size:14px;color:#ffffffa8}
-#svPodcastViewport .sv-podcast-timeline{display:grid;gap:4px}
-#svPodcastViewport .sv-podcast-times{display:flex;justify-content:space-between;font-size:12px;color:#ffffffa8;font-variant-numeric:tabular-nums}
-html body #svPodcastViewport #svPodcastSeek{appearance:none;-webkit-appearance:none;width:100%!important;height:24px!important;min-height:0!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;accent-color:#fff}
-#svPodcastViewport #svPodcastSeek::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(to right,#fff var(--sv-podcast-progress,0%),#ffffff40 var(--sv-podcast-progress,0%))}
-#svPodcastViewport #svPodcastSeek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;margin-top:-4px}
-#svPodcastViewport #svPodcastSeek::-moz-range-track{height:4px;background:#ffffff40;border-radius:99px}
-#svPodcastViewport #svPodcastSeek::-moz-range-progress{height:4px;background:#fff}
-#svPodcastViewport #svPodcastSeek::-moz-range-thumb{width:12px;height:12px;background:#fff;border:0;border-radius:50%}
-html body #svPodcastViewport .sv-podcast-transport{display:grid!important;grid-template-columns:repeat(5,minmax(44px,1fr));align-items:center;justify-items:center;gap:0!important;padding:4px 0 8px!important}
-html body #svPodcastViewport .sv-podcast-transport button,html body #svPodcastViewport .sv-podcast-transport .sv-podcast-quick{display:grid!important;place-items:center!important;position:relative!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;margin:0!important;color:#fff!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;transform:none!important;font:inherit}
-#svPodcastViewport .sv-podcast-transport button::before,#svPodcastViewport .sv-podcast-transport button::after{content:none!important}
-#svPodcastViewport .sv-podcast-transport button svg{width:30px;height:30px}
-#svPodcastViewport #svPodcastToggle svg{width:44px;height:44px}
-#svPodcastViewport .sv-podcast-quick>span{font-size:14px;font-weight:600;pointer-events:none}
-#svPodcastViewport .sv-podcast-quick>svg{width:24px;height:24px;pointer-events:none}
-html body #svPodcastViewport .sv-podcast-quick select{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;cursor:pointer}
-#svPodcastViewport .sv-podcast-quick:focus-within{outline:2px solid #fff9;border-radius:12px}
-#svPodcastViewport .sv-podcast-quick.is-active{color:#8fbbff!important}
-#svPodcastViewport .sv-podcast-player-tools{display:none!important}
-#svPodcastViewportNotice{flex:0 0 auto;color:#ffffffa8;text-align:center;font-size:12px;margin:0}
-@media(min-width:650px){html body #svPodcastViewport #svPodcastFullCover{width:min(calc(100% + 48px),680px)!important;margin:0 auto!important}}
-@media(max-height:600px){html body #svPodcastViewport #svPodcastPlayer:not([hidden]){gap:7px!important;padding-bottom:12px!important}html body #svPodcastViewport #svPodcastFullCover{min-height:120px!important}}
-
-#svPodcastViewport #svPodcastFullCover .sv-podcast-art.is-low-res img{width:min(100%,var(--sv-art-side,150px))!important;height:auto!important;max-height:70%;object-fit:contain!important;object-position:center!important;border-radius:12px}
-#svPodcastViewport #svPodcastFullCover .sv-podcast-art:not(.is-low-res) img{object-fit:contain!important;object-position:center top!important}
-#svPodcastViewport #svPodcastFullCover::after{background:linear-gradient(180deg,#0003 0%,transparent 17%,transparent 55%,#151515 100%)}
-#svPodcastViewport .sv-podcast-volume,#svPodcastViewport .sv-podcast-bottom-tools{display:flex;align-items:center;gap:12px;width:100%;max-width:480px;margin:0 auto;flex:0 0 auto;color:#a6a6aa}
-#svPodcastViewport .sv-podcast-volume svg{width:17px;height:17px;flex-shrink:0}
-html body #svPodcastViewport .sv-podcast-volume input,html body #svPodcastViewport .sv-podcast-speed-pop input{appearance:none;-webkit-appearance:none;min-width:0;width:100%;height:28px;min-height:0!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;accent-color:#b9b9bd}
-#svPodcastViewport .sv-podcast-volume input::-webkit-slider-runnable-track,#svPodcastViewport .sv-podcast-speed-pop input::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,#b9b9bd var(--sv-value,50%),#ffffff30 var(--sv-value,50%));border-radius:8px}
-#svPodcastViewport .sv-podcast-volume input::-webkit-slider-thumb,#svPodcastViewport .sv-podcast-speed-pop input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:#ddd}
-#svPodcastViewport .sv-podcast-bottom-tools{justify-content:space-evenly}
-html body #svPodcastViewport .sv-podcast-bottom-tools button,html body #svPodcastViewport .sv-podcast-speed-pop button,html body #svPodcastViewport .sv-podcast-queue-pop button{border:0!important;background:transparent!important;box-shadow:none!important;transform:none!important;color:inherit!important;min-height:44px!important;padding:0 8px!important;font:inherit}
-#svPodcastViewport .sv-podcast-bottom-tools button{display:grid;place-items:center;min-width:44px}
-#svPodcastViewport .sv-podcast-bottom-tools svg{width:24px;height:24px}
-#svPodcastViewport .sv-podcast-bottom-tools button[aria-pressed=true]{color:#216d68!important}
-#svPodcastViewport .sv-podcast-speed-pop,#svPodcastViewport .sv-podcast-queue-pop{position:absolute;z-index:5;bottom:calc(145px + env(safe-area-inset-bottom,0px));left:24px;right:24px;max-width:380px;margin:0 auto;padding:16px;border:1px solid #ffffff25;border-radius:22px;background:#232326f5;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#fff;box-sizing:border-box}
-#svPodcastViewport .sv-podcast-speed-pop{right:auto;width:min(280px,calc(100% - 48px));display:grid;gap:8px}
-#svPodcastViewport .sv-podcast-speed-pop small{color:#aaa;text-align:center}
-#svPodcastViewport .sv-podcast-queue-pop{max-height:50%;overflow:auto}
-#svPodcastViewport .sv-podcast-queue-pop strong{display:block;margin:0 0 8px}
-#svPodcastViewport .sv-podcast-queue-pop button{display:block;width:100%;text-align:left;border-bottom:1px solid #ffffff15!important;font-size:14px;line-height:1.35}
-#svPodcastViewport .sv-podcast-queue-pop button[aria-current=true]{color:#91bfff!important}
-@media(max-height:650px){html body #svPodcastViewport #svPodcastPlayer:not([hidden]){gap:7px!important}#svPodcastViewport .sv-podcast-speed-pop,#svPodcastViewport .sv-podcast-queue-pop{bottom:110px}}
-
-/* Fade the actual artwork, not its taller empty container. */
-html body #svPodcastViewport #svPodcastFullCover{background:#151515!important;margin-bottom:-8px!important}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art{background:#151515!important;align-items:start!important}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art:not(.is-low-res) img{width:100%!important;height:auto!important;max-height:100%!important;object-fit:contain!important;object-position:center top!important;align-self:start;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.92) 63%,rgba(0,0,0,.55) 81%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.92) 63%,rgba(0,0,0,.55) 81%,transparent 100%)}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.is-low-res{align-items:center!important;background:radial-gradient(ellipse at 50% 24%,#343842,#151515 77%)!important}
-#svPodcastViewport #svPodcastFullCover .sv-podcast-art:not(:has(img)){align-items:center!important;background:radial-gradient(ellipse at 50% 24%,#343842,#151515 77%)!important}
-#svPodcastViewport #svPodcastFullCover::after{background:linear-gradient(to bottom,#0005 0%,transparent 15%);pointer-events:none}
-
-html body #svPodcastViewport #svPodcastPlayer:not([hidden]){gap:12px!important;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}
-#svPodcastViewport #svPodcastPlaying{font-weight:600;font-size:clamp(18px,4.7vw,23px)}
-#svPodcastViewport .sv-podcast-now-copy{gap:4px}
-#svPodcastViewport .sv-podcast-volume{margin-top:8px}
-#svPodcastViewport .sv-podcast-bottom-tools{margin-top:2px}
-html body #svPodcastViewport .sv-podcast-speed-pop{bottom:var(--sv-speed-pop-bottom,155px);left:var(--sv-speed-pop-left,24px);width:min(270px,calc(100% - 48px));padding:14px 16px 12px;background:#202023ed;border-color:#ffffff30;box-shadow:0 12px 30px #0003}
-#svPodcastViewport .sv-podcast-speed-pop::after{content:'';position:absolute;bottom:-6px;left:var(--sv-speed-arrow,23px);width:10px;height:10px;transform:rotate(45deg);background:#202023;border-right:1px solid #ffffff30;border-bottom:1px solid #ffffff30}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-webkit-slider-runnable-track{height:26px;border-radius:0;background:repeating-linear-gradient(90deg,transparent 0px,transparent 6px,#ffffff40 6px,#ffffff40 8px,transparent 8px,transparent 10px)}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-webkit-slider-thumb{height:26px;width:3px;border-radius:3px;margin-top:0;background:#f5f5f7}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-moz-range-track{height:26px;background:repeating-linear-gradient(90deg,transparent 0px,transparent 6px,#ffffff40 6px,#ffffff40 8px,transparent 8px,transparent 10px)}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-moz-range-thumb{height:26px;width:3px;border:0;border-radius:3px;background:#f5f5f7}
-@media(max-height:650px){html body #svPodcastViewport #svPodcastPlayer:not([hidden]){gap:7px!important;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}#svPodcastViewport .sv-podcast-volume,#svPodcastViewport .sv-podcast-bottom-tools{margin-top:0}}
-
-/* Editorial full-screen artwork: preserve the square original; extend only its soft colour field. */
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover{display:block!important;background:#151515!important}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover .sv-podcast-art-ambient{position:absolute!important;inset:10% -12% -12%!important;width:124%!important;height:102%!important;max-height:none!important;object-fit:cover!important;object-position:center!important;filter:blur(32px);opacity:.28;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 38%,#000 53%,transparent 94%);mask-image:linear-gradient(to bottom,transparent 0%,#000 38%,#000 53%,transparent 94%)}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover .sv-podcast-art-main{position:relative!important;z-index:1;display:block!important;width:100%!important;height:auto!important;max-height:100%!important;object-fit:contain!important;object-position:center top!important;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 61%,rgba(0,0,0,.95) 73%,rgba(0,0,0,.55) 88%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 61%,rgba(0,0,0,.95) 73%,rgba(0,0,0,.55) 88%,transparent 100%)}
-html body #svPodcastViewport #svPodcastFullCover::after{z-index:2;background:linear-gradient(to bottom,#0003 0%,transparent 13%,transparent 65%,#151515 100%)}
-html body #svPodcastViewport #svPodcastPlayer:not([hidden]){gap:15px!important;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
-#svPodcastViewport .sv-podcast-now-identity{padding-bottom:1px}
-#svPodcastViewport .sv-podcast-transport{padding-top:7px!important;padding-bottom:10px!important}
-#svPodcastViewport .sv-podcast-volume{margin-top:12px}
-#svPodcastViewport .sv-podcast-bottom-tools{margin-top:4px}
-#svPodcastViewport .sv-podcast-bottom-tools button{opacity:.86}
-#svPodcastViewport .sv-podcast-bottom-tools button[aria-pressed=true]{opacity:1}
-@media(max-height:700px){html body #svPodcastViewport #svPodcastPlayer:not([hidden]){gap:8px!important;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}#svPodcastViewport .sv-podcast-volume,#svPodcastViewport .sv-podcast-bottom-tools{margin-top:0}#svPodcastViewport .sv-podcast-transport{padding-top:0!important;padding-bottom:4px!important}}
-@media(prefers-reduced-motion:reduce){#svPodcastViewport .sv-podcast-art-ambient{filter:blur(24px)}}
-
-/* Playback controls only. Artwork pipeline deliberately unchanged. */
-html body #svPodcastViewport #svPodcastPlayer:not([hidden]){padding-left:24px!important;padding-right:24px!important;gap:12px!important;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
-#svPodcastViewport .sv-podcast-now-identity,#svPodcastViewport .sv-podcast-timeline,#svPodcastViewport .sv-podcast-transport,#svPodcastViewport .sv-podcast-volume,#svPodcastViewport .sv-podcast-bottom-tools{max-width:440px}
-#svPodcastViewport .sv-podcast-now-copy{gap:4px}
-#svPodcastViewport #svPodcastPlaying{font-size:clamp(18px,4.5vw,23px);font-weight:600;letter-spacing:-.025em}
-#svPodcastViewport #svPodcastPlayingFeed{font-size:13px;letter-spacing:-.01em;color:#ffffff99}
-#svPodcastViewport .sv-podcast-times{font-size:11px;color:#ffffff80}
-html body #svPodcastViewport .sv-podcast-transport{grid-template-columns:repeat(5,minmax(44px,1fr));padding:5px 0 7px!important}
-html body #svPodcastViewport .sv-podcast-transport button{width:44px!important;height:44px!important;min-height:44px!important}
-#svPodcastViewport .sv-podcast-transport button svg{width:27px;height:27px}
-#svPodcastViewport .sv-podcast-transport #svPodcastToggle svg{width:42px;height:42px}
-#svPodcastViewport .sv-podcast-quick>span{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-#svPodcastViewport .sv-podcast-quick[aria-expanded=true]{color:#a8c9ff!important}
-#svPodcastViewport .sv-podcast-quick.is-active{color:#a8c9ff!important}
-#svPodcastViewport #svPodcastSeek::-webkit-slider-thumb,#svPodcastViewport .sv-podcast-volume input::-webkit-slider-thumb{width:9px;height:9px;margin-top:-2.5px}
-#svPodcastViewport #svPodcastSeek::-moz-range-thumb,#svPodcastViewport .sv-podcast-volume input::-moz-range-thumb{width:9px;height:9px;border:0;background:#ddd;border-radius:50%}
-#svPodcastViewport .sv-podcast-volume input::-moz-range-track{height:4px;background:#ffffff30;border-radius:8px}
-#svPodcastViewport .sv-podcast-volume input::-moz-range-progress{height:4px;background:#b9b9bd;border-radius:8px}
-#svPodcastViewport .sv-podcast-volume{margin-top:7px;gap:10px}
-#svPodcastViewport .sv-podcast-bottom-tools{margin-top:2px;justify-content:space-around}
-#svPodcastViewport .sv-podcast-bottom-tools svg{width:22px;height:22px}
-#svPodcastViewport button:focus-visible,#svPodcastViewport input:focus-visible{outline:2px solid #a8c9ff;outline-offset:3px;border-radius:10px}
-#svPodcastViewport .sv-podcast-speed-pop,#svPodcastViewport .sv-podcast-queue-pop,#svPodcastViewport .sv-podcast-sleep-pop{background:rgba(34,34,36,.88);border:1px solid #ffffff25;box-shadow:0 12px 32px #0004;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-#svPodcastViewport .sv-podcast-sleep-pop{position:absolute;z-index:5;right:var(--sv-sleep-right,24px);bottom:var(--sv-sleep-bottom,145px);width:min(230px,calc(100% - 48px));padding:8px 13px;border-radius:20px;box-sizing:border-box;color:#fff}
-#svPodcastViewport .sv-podcast-sleep-pop::after{content:'';position:absolute;bottom:-6px;right:var(--sv-sleep-arrow,20px);width:10px;height:10px;transform:rotate(45deg);background:#222224;border-right:1px solid #ffffff25;border-bottom:1px solid #ffffff25}
-#svPodcastViewport .sv-podcast-sleep-pop strong{display:block;font-size:12px;font-weight:500;color:#ffffff80;padding:7px 8px 4px}
-html body #svPodcastViewport .sv-podcast-sleep-pop button{display:flex!important;align-items:center;justify-content:space-between;width:100%;height:44px;min-height:44px!important;padding:0 8px!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;transform:none!important;color:#fff!important;font-size:14px;font-weight:400;text-align:left}
-#svPodcastViewport .sv-podcast-sleep-pop button+button{border-top:1px solid #ffffff12!important}
-#svPodcastViewport .sv-podcast-sleep-pop button svg{width:16px;height:16px;color:#a8c9ff}
-@media(max-height:700px){html body #svPodcastViewport #svPodcastPlayer:not([hidden]){gap:8px!important;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}#svPodcastViewport .sv-podcast-volume,#svPodcastViewport .sv-podcast-bottom-tools{margin-top:0}}
-@media(max-width:350px){html body #svPodcastViewport #svPodcastPlayer:not([hidden]){padding-left:18px!important;padding-right:18px!important}}
-@media(prefers-reduced-transparency:reduce){#svPodcastViewport .sv-podcast-speed-pop,#svPodcastViewport .sv-podcast-queue-pop,#svPodcastViewport .sv-podcast-sleep-pop{background:#242426!important}}
-
-/* Refined playback hierarchy: a generous transport row, quiet sliders and a stable bottom toolbar. */
-html body #svPodcastViewport #svPodcastPlayer:not([hidden]){gap:14px!important;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))!important}
-#svPodcastViewport .sv-podcast-now-identity{display:flex;align-items:center;gap:12px;padding-bottom:0}
-#svPodcastViewport .sv-podcast-now-copy{flex:1;min-width:0}
-#svPodcastViewport #svPodcastPlaying{font-size:clamp(18px,4.7vw,23px);line-height:1.22;letter-spacing:-.02em}
-#svPodcastViewport #svPodcastPlayingFeed{font-size:13px;line-height:1.3}
-html body #svPodcastViewport .sv-podcast-transport{padding:9px 0 15px!important;align-items:center}
-#svPodcastViewport .sv-podcast-transport #svPodcastRewind svg,#svPodcastViewport .sv-podcast-transport #svPodcastForward svg{width:32px;height:32px}
-#svPodcastViewport .sv-podcast-transport #svPodcastToggle svg{width:44px;height:44px}
-#svPodcastViewport .sv-podcast-transport .sv-podcast-quick svg{width:22px;height:22px}
-#svPodcastViewport .sv-podcast-quick>span{font-size:16px;font-weight:550}
-#svPodcastViewport .sv-podcast-volume{margin-top:11px;gap:12px}
-#svPodcastViewport .sv-podcast-bottom-tools{margin-top:6px;justify-content:space-evenly}
-#svPodcastViewport .sv-podcast-bottom-tools svg{width:23px;height:23px}
-#svPodcastViewport #svPodcastSeek::-webkit-slider-runnable-track,#svPodcastViewport .sv-podcast-volume input::-webkit-slider-runnable-track{height:5px;border-radius:8px}
-#svPodcastViewport #svPodcastSeek::-webkit-slider-thumb,#svPodcastViewport .sv-podcast-volume input::-webkit-slider-thumb{width:5px;height:5px;margin-top:0;border-radius:50%;background:#c9c9cc;transition:opacity .15s;opacity:0}
-#svPodcastViewport #svPodcastSeek:active::-webkit-slider-thumb,#svPodcastViewport #svPodcastSeek:focus-visible::-webkit-slider-thumb,#svPodcastViewport .sv-podcast-volume input:active::-webkit-slider-thumb,#svPodcastViewport .sv-podcast-volume input:focus-visible::-webkit-slider-thumb{opacity:1}
-#svPodcastViewport #svPodcastSeek::-moz-range-thumb,#svPodcastViewport .sv-podcast-volume input::-moz-range-thumb{width:5px;height:5px;opacity:0}
-#svPodcastViewport #svPodcastSeek:active::-moz-range-thumb,#svPodcastViewport #svPodcastSeek:focus-visible::-moz-range-thumb,#svPodcastViewport .sv-podcast-volume input:active::-moz-range-thumb,#svPodcastViewport .sv-podcast-volume input:focus-visible::-moz-range-thumb{opacity:1}
-html body #svPodcastViewport #svPodcastMore{display:grid!important;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;transform:none!important;color:#fff!important}
-#svPodcastViewport #svPodcastMore svg{width:28px;height:28px}
-#svPodcastViewport .sv-podcast-more-pop{position:absolute;z-index:5;right:var(--sv-more-right,24px);bottom:var(--sv-more-bottom,220px);width:min(250px,calc(100% - 48px));padding:6px 12px;border:1px solid #ffffff25;border-radius:20px;background:#222224ed;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 12px 32px #0004;color:#fff}
-html body #svPodcastViewport .sv-podcast-more-pop button{display:flex!important;align-items:center;gap:10px;width:100%;min-height:44px!important;padding:0 6px!important;margin:0!important;color:#fff!important;background:transparent!important;box-shadow:none!important;transform:none!important;border:0!important;border-radius:0!important;font:inherit;font-size:14px;text-align:left}
-#svPodcastViewport .sv-podcast-more-pop button+button{border-top:1px solid #ffffff15!important}
-#svPodcastViewport .sv-podcast-more-pop svg{width:19px;height:19px;flex-shrink:0}
-@media(max-height:700px){html body #svPodcastViewport #svPodcastPlayer:not([hidden]){gap:8px!important;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}html body #svPodcastViewport .sv-podcast-transport{padding:2px 0 6px!important}#svPodcastViewport .sv-podcast-volume,#svPodcastViewport .sv-podcast-bottom-tools{margin-top:0}}
-
-/* Compact smoked-glass speed control, anchored to its own button. */
-html body #svPodcastViewport .sv-podcast-speed-pop{width:min(252px,calc(100% - 32px));padding:12px 15px 13px;gap:9px;border-radius:22px;border:1px solid #ffffff24;background:rgba(28,28,30,.79);-webkit-backdrop-filter:blur(24px) saturate(115%);backdrop-filter:blur(24px) saturate(115%);box-shadow:none}
-#svPodcastViewport .sv-podcast-speed-pop::after{background:#1c1c1e;border-color:#ffffff24}
-#svPodcastViewport .sv-podcast-speed-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;border-bottom:1px solid #ffffff15;padding-bottom:4px}
-#svPodcastViewport .sv-podcast-speed-head>strong{font-size:15px;font-weight:550;letter-spacing:-.02em}
-html body #svPodcastViewport .sv-podcast-speed-head button{font-size:12px!important;font-weight:500;min-height:34px!important;padding:0 3px!important;color:#ffffffa8!important}
-#svPodcastViewport .sv-podcast-speed-scale{display:flex;align-items:center;gap:8px;min-height:36px}
-#svPodcastViewport .sv-podcast-speed-scale svg{width:20px;height:20px;flex:0 0 20px;color:#ffffff75}
-html body #svPodcastViewport .sv-podcast-speed-scale input{flex:1;min-width:0;width:100%;height:34px}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-webkit-slider-runnable-track{height:22px;background:repeating-linear-gradient(90deg,transparent 0px,transparent 4px,#ffffff40 4px,#ffffff40 5.5px,transparent 5.5px,transparent 7px)}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-webkit-slider-thumb{height:26px;width:2px;margin-top:-2px;border-radius:2px}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-moz-range-track{height:22px;background:repeating-linear-gradient(90deg,transparent 0px,transparent 4px,#ffffff40 4px,#ffffff40 5.5px,transparent 5.5px,transparent 7px)}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-moz-range-thumb{height:26px;width:2px}
-#svPodcastViewport .sv-podcast-speed-pop small{font-size:11px;color:#ffffff80;line-height:1.35}
-#svPodcastViewport .sv-podcast-quick[aria-expanded=true]{color:#fff!important}
-#svPodcastViewport .sv-podcast-quick[aria-expanded=true]::after{content:''!important;display:block!important;position:absolute;bottom:2px;left:calc(50% - 1.5px);height:3px;width:3px;background:#fff;border-radius:50%;pointer-events:none}
-@media(prefers-reduced-transparency:reduce){html body #svPodcastViewport .sv-podcast-speed-pop{background:#242426!important}}
-
-/* One useful top action rather than two copies of the playback speed. */
-html body #svPodcastViewport .sv-podcast-speed-pop{padding:9px 14px 12px;gap:8px;background:rgba(24,24,26,.76);border-color:#ffffff20}
-#svPodcastViewport .sv-podcast-speed-pop::after{background:#18181a;border-color:#ffffff20}
-#svPodcastViewport .sv-podcast-speed-head{display:block;min-height:44px;padding-bottom:2px}
-html body #svPodcastViewport .sv-podcast-speed-head .sv-podcast-pitch{display:flex!important;align-items:center;gap:8px;width:100%;height:44px;min-height:44px!important;padding:0!important;color:#f5f5f7!important;font-size:13px!important;font-weight:400!important;white-space:nowrap;letter-spacing:-.02em;text-align:left}
-#svPodcastViewport .sv-podcast-pitch svg{width:17px;height:17px;flex-shrink:0}
-#svPodcastViewport .sv-podcast-pitch .sv-podcast-pitch-check{visibility:hidden}
-#svPodcastViewport .sv-podcast-pitch[aria-pressed=true] .sv-podcast-pitch-check{visibility:visible}
-#svPodcastViewport .sv-podcast-speed-scale{min-height:37px;gap:7px}
-#svPodcastViewport .sv-podcast-speed-pop small{font-weight:400;font-size:11px}
-html body #svPodcastViewport .sv-podcast-speed-pop .sv-podcast-reset{font-size:11px!important;min-height:30px!important;padding:0 6px!important;color:#ffffff90!important}
-
-/* Final playback detail pass: no changes to cover artwork. */
-html body #svPodcastViewport .sv-podcast-speed-pop{width:min(248px,calc(100% - 32px));padding:8px 15px 11px;gap:7px;border-radius:26px;border-color:#ffffff20;background:rgba(24,24,26,.76)}
-#svPodcastViewport .sv-podcast-speed-head{padding-bottom:1px}
-html body #svPodcastViewport .sv-podcast-speed-head .sv-podcast-pitch{font-family:inherit;font-weight:400!important;font-size:13px!important;letter-spacing:0;gap:7px}
-#svPodcastViewport .sv-podcast-pitch svg{width:15px;height:15px}
-#svPodcastViewport .sv-podcast-speed-scale{gap:7px;min-height:34px}
-#svPodcastViewport .sv-podcast-speed-scale svg{width:19px;height:19px}
-#svPodcastViewport .sv-podcast-speed-pop small{font-size:11px;font-weight:400;letter-spacing:0}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-webkit-slider-runnable-track{height:20px;background:repeating-linear-gradient(90deg,transparent 0px,transparent 3.5px,#ffffff40 3.5px,#ffffff40 5px,transparent 5px,transparent 7px)}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-webkit-slider-thumb{height:25px;margin-top:-2.5px}
-html body #svPodcastViewport .sv-podcast-speed-pop input::-moz-range-track{height:20px;background:repeating-linear-gradient(90deg,transparent 0px,transparent 3.5px,#ffffff40 3.5px,#ffffff40 5px,transparent 5px,transparent 7px)}
-#svPodcastViewport .sv-podcast-quick>span{font-size:15px;font-weight:500;letter-spacing:-.02em}
-#svPodcastViewport .sv-podcast-transport #svPodcastRewind svg,#svPodcastViewport .sv-podcast-transport #svPodcastForward svg{width:30px;height:30px}
-#svPodcastViewport .sv-podcast-transport #svPodcastToggle svg{width:44px;height:44px}
-#svPodcastViewport .sv-podcast-volume svg{width:16px;height:16px}
-#svPodcastViewport .sv-podcast-bottom-tools svg{width:22px;height:22px}
-@media(prefers-reduced-transparency:reduce){html body #svPodcastViewport .sv-podcast-speed-pop{background:#242426!important}}
-
-/* Interaction polish; keep the approved playback composition and artwork. */
-html body #svPodcastViewport #svPodcastCollapse{touch-action:none;cursor:grab}
-#svPodcastViewport .sv-podcast-speed-pop{transform-origin:20% 100%}
-#svPodcastViewport .sv-podcast-speed-pop:not([hidden]),#svPodcastViewport .sv-podcast-sleep-pop:not([hidden]),#svPodcastViewport .sv-podcast-more-pop:not([hidden]){animation:svPodcastMenuIn .14s ease-out}
-@keyframes svPodcastMenuIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){#svPodcastViewport .sv-podcast-speed-pop,#svPodcastViewport .sv-podcast-sleep-pop,#svPodcastViewport .sv-podcast-more-pop{animation:none!important}}
-#svPodcastViewport .sv-podcast-speed-scale svg{width:24px;height:20px;flex:0 0 24px;color:#ffffff70;display:block}
-
-/* Consistent playback glyphs and three evenly spaced functional tools. */
-html body #svPodcastViewport .sv-podcast-transport #svPodcastRewind svg,html body #svPodcastViewport .sv-podcast-transport #svPodcastForward svg{width:32px;height:32px}
-html body #svPodcastViewport .sv-podcast-transport #svPodcastToggle svg{width:44px;height:44px}
-html body #svPodcastViewport .sv-podcast-transport .sv-podcast-quick:last-child svg{width:22px;height:22px;color:#ffffff80}
-html body #svPodcastViewport .sv-podcast-transport .sv-podcast-quick:last-child.is-active svg{color:#a8c9ff}
-html body #svPodcastViewport .sv-podcast-bottom-tools{display:grid!important;grid-template-columns:repeat(3,minmax(44px,1fr));justify-items:center;align-items:center;gap:0}
-#svPodcastViewport .sv-podcast-bottom-tools button{opacity:1;color:#ffffff85!important;width:44px;min-width:44px;padding:0!important}
-#svPodcastViewport .sv-podcast-bottom-tools button svg{width:23px;height:23px}
-#svPodcastViewport .sv-podcast-bottom-tools button[aria-expanded=true]{color:#fff!important}
-#svPodcastViewport .sv-podcast-transcript{position:absolute;z-index:6;inset:auto 16px calc(72px + env(safe-area-inset-bottom,0px));max-width:480px;max-height:65%;margin:auto;padding:16px;border:1px solid #ffffff25;border-radius:22px;background:#1c1c1ef5;color:#fff;box-shadow:0 12px 30px #0004;overflow:auto;box-sizing:border-box}
-#svPodcastViewport .sv-podcast-transcript-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-html body #svPodcastViewport .sv-podcast-transcript-head button{width:44px;height:44px;min-height:44px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#fff!important;font-size:23px}
-#svPodcastViewport .sv-podcast-transcript-copy{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.55;color:#f5f5f7}
-
-/* Continuous artwork backdrop. Keep every playback control and its position unchanged. */
-html body #svPodcastViewport:not([hidden]),html body #svPodcastViewport #svPodcastPlayer:not([hidden]),html body #svPodcastViewport #svPodcastFullCover{background:#151515!important}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover{background:#151515!important;isolation:isolate}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover .sv-podcast-art-ambient{
- position:absolute!important;inset:-8% -18% -8%!important;width:136%!important;height:116%!important;max-height:none!important;border:0!important;
- object-fit:cover!important;object-position:center 55%!important;filter:blur(36px) saturate(.85);opacity:.48;pointer-events:none;
- -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.8) 60%,transparent 100%);
- mask-image:linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.8) 60%,transparent 100%)
-}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover .sv-podcast-art-main{
- position:relative!important;z-index:1;display:block!important;width:100%!important;height:auto!important;max-height:100%!important;
- object-fit:contain!important;object-position:center top!important;border:0!important;box-shadow:none!important;
- -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 64%,rgba(0,0,0,.98) 72%,rgba(0,0,0,.76) 82%,rgba(0,0,0,.32) 93%,transparent 100%);
- mask-image:linear-gradient(to bottom,#000 0%,#000 64%,rgba(0,0,0,.98) 72%,rgba(0,0,0,.76) 82%,rgba(0,0,0,.32) 93%,transparent 100%)
-}
-html body #svPodcastViewport #svPodcastFullCover::after{
- z-index:2;background:linear-gradient(to right,#151515 0,rgba(21,21,21,.6) 2px,transparent 12px,transparent calc(100% - 12px),rgba(21,21,21,.6) calc(100% - 2px),#151515 100%),linear-gradient(to bottom,#151515 0,rgba(21,21,21,.55) 6px,transparent 20px),linear-gradient(to bottom,transparent 0%,transparent 53%,rgba(21,21,21,.28) 72%,rgba(21,21,21,.83) 91%,#151515 100%);pointer-events:none
-}
-html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.is-low-res,html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art:not(.has-cover):not(.is-low-res){
- background:radial-gradient(ellipse at 50% 24%,#333740 0%,#22252b 34%,#151515 82%)!important
-}
-@media(min-width:650px){html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover .sv-podcast-art-ambient{-webkit-mask-image:radial-gradient(ellipse at 50% 32%,#000 0%,rgba(0,0,0,.85) 35%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 32%,#000 0%,rgba(0,0,0,.85) 35%,transparent 78%)}}
-
+/* The fullscreen player is styled once in music-podcasts.css. */
 /* Align the podcast mini player to the shared music dock and its glass. */
 html:root.sv-music-screen.sv-music-browse body #svPodcastMini:not([hidden]){
  position:fixed!important;z-index:29!important;box-sizing:border-box!important;
@@ -305,14 +55,6 @@ html:root.sv-music-screen.sv-music-browse:not(.sv-podcast-full-open) body #sayvi
 #svMusicOutputNotice{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;max-width:calc(100vw - 32px);width:max-content;padding:10px 15px;border-radius:16px;background:rgba(30,30,32,.92);color:#fff;font-size:13px;text-align:center;box-sizing:border-box}
 html:root body #sayviMusicPage #svNowMenu #svSharedRadioShare[hidden]{display:none!important}
 
-/* Unified glass action menu: identical icon columns, text and separators. */
-html body #svPodcastViewport .sv-podcast-more-pop{box-sizing:border-box;width:min(254px,calc(100% - 32px));padding:5px 12px;border-radius:22px;border:1px solid #ffffff25;background:rgba(28,28,30,.82);-webkit-backdrop-filter:blur(24px) saturate(115%);backdrop-filter:blur(24px) saturate(115%);box-shadow:none}
-html body #svPodcastViewport .sv-podcast-more-pop button{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px;width:100%;height:auto!important;min-height:44px!important;padding:0 6px!important;font-size:14px!important;font-weight:400!important;line-height:1.25;text-align:left!important}
-html body #svPodcastViewport .sv-podcast-more-pop button+button{border-top:1px solid #ffffff18!important}
-html body #svPodcastViewport .sv-podcast-more-pop button>svg{width:20px;height:20px;justify-self:center}
-html body #svPodcastViewport .sv-podcast-more-pop button>span{min-width:0;white-space:normal}
-@media(prefers-reduced-transparency:reduce){html body #svPodcastViewport .sv-podcast-more-pop{background:#242426!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
-
 #svMusicPodcasts .sv-pod-gesture{position:relative;overflow:hidden;touch-action:pan-y}
 #svMusicPodcasts .sv-pod-gesture-body{display:flex;align-items:center;gap:9px;min-width:0;flex:1;background:var(--card,#fff);position:relative;z-index:1;transition:transform .18s ease;transform:translateX(var(--sv-pod-swipe,0px))}
 #svMusicPodcasts .sv-pod-gesture.is-dragging .sv-pod-gesture-body{transition:none}
@@ -331,23 +73,38 @@ html body #svPodcastCatalogueContext button+button{border-top:1px solid var(--so
 #svPodcastCatalogueContext button svg{width:20px;height:20px}
 #svPodcastCatalogueContext button.is-destructive{color:#e5484d!important}
 `;document.head.appendChild(polish);
+const fullHead=document.createElement('header');fullHead.className='sv-podcast-signature-head';
+const fullBack=get('svPodcastCollapse');fullBack.setAttribute('aria-label','Назад к подкастам');fullBack.title='Назад к подкастам';
+fullBack.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8"/></svg>';
+const fullTitle=document.createElement('span');fullTitle.textContent='ПОДКАСТЫ';fullHead.append(fullBack,fullTitle);player.prepend(fullHead);
+const fullCopy=player.querySelector('.sv-podcast-now-copy');fullCopy.prepend(get('svPodcastPlaying'));
 overlay.append(player);player.append(notice);document.body.append(overlay);
+// Anchor the same compact glass menus inside the visible player. When
+// there is no room above a control (landscape/zoom), use the space below.
+function placePlayerMenu(menu,anchor,center=false){
+ const p=player.getBoundingClientRect(),b=anchor.getBoundingClientRect(),m=menu.getBoundingClientRect(),pad=12;
+ const minX=p.left+pad,maxX=Math.max(minX,p.right-m.width-pad),minY=Math.max(0,p.top)+pad,maxY=Math.max(minY,Math.min(innerHeight,p.bottom)-m.height-pad);
+ const desiredX=center?p.left+(p.width-m.width)/2:b.left+(b.width-m.width)/2;
+ const above=b.top-m.height-8,below=b.bottom+8,desiredY=above>=minY?above:below;
+ menu.style.setProperty('--sv-pod-menu-left',Math.max(minX,Math.min(maxX,desiredX))-p.left+player.scrollLeft+'px');
+ menu.style.setProperty('--sv-pod-menu-top',Math.max(minY,Math.min(maxY,desiredY))-p.top+player.scrollTop+'px');
+}
 const speedSelect=get('svPodcastSpeed'),sleepSelect=get('svPodcastSleep'),transport=player.querySelector('.sv-podcast-transport');
 const speedQuick=document.createElement('button'),sleepQuick=document.createElement('button');sleepQuick.type='button';sleepQuick.setAttribute('aria-label','Таймер сна');sleepQuick.setAttribute('aria-expanded','false');speedQuick.type='button';speedQuick.setAttribute('aria-label','Скорость воспроизведения');speedQuick.setAttribute('aria-expanded','false');speedQuick.className=sleepQuick.className='sv-podcast-quick';
 const speedText=document.createElement('span');speedText.textContent='1×';speedSelect.setAttribute('aria-label','Скорость воспроизведения');speedQuick.append(speedText);
-sleepQuick.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.8 15.9A8 8 0 0 1 8.3 5.2a8.8 8.8 0 1 0 11.6 11.6 8.1 8.1 0 0 1-3.1-.9Z"/><path d="M15.2 2.4h4.2v1.2l-2.7 2.8h2.9v1.2h-4.5V6.4l2.7-2.8h-2.6zM20 8.1h3v.9l-1.8 2h1.9v.9H20V11l1.8-2H20z"/></svg>';sleepSelect.setAttribute('aria-label','Таймер сна');transport.prepend(speedQuick);transport.append(sleepQuick);
+sleepQuick.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 15.5A7.8 7.8 0 0 1 8.6 6a8.6 8.6 0 1 0 10.1 10.2"/><path d="M15 3h4l-4 4h4m.5 2.5H22l-2.5 3H22"/></svg>';sleepSelect.setAttribute('aria-label','Таймер сна');transport.prepend(speedQuick);transport.append(sleepQuick);
 function updateQuick(){speedText.textContent=String(speedSelect.value||'1').replace('.',',')+'×';sleepQuick.classList.toggle('is-active',Number(sleepSelect.value)>0)}
 speedSelect.addEventListener('change',updateQuick);sleepSelect.addEventListener('change',updateQuick);
 const sleepPop=document.createElement('div');sleepPop.className='sv-podcast-sleep-pop';sleepPop.hidden=true;player.append(sleepPop);
-function showSleep(value){sleepPop.hidden=!value;sleepQuick.setAttribute('aria-expanded',String(value));if(!value)return;showSpeed(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');sleepPop.replaceChildren(el('strong','','Таймер сна'));for(const option of Array.from(sleepSelect.options)){const b=button(option.textContent,()=>{sleepSelect.value=option.value;sleepSelect.dispatchEvent(new Event('change'));showSleep(false);sleepQuick.focus({preventScroll:true})});if(option.value===sleepSelect.value){const tick=el('span');tick.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';b.append(tick)}sleepPop.append(b)}const p=player.getBoundingClientRect(),b=sleepQuick.getBoundingClientRect();const right=Math.max(12,p.right-b.right-12);sleepPop.style.setProperty('--sv-sleep-right',right+'px');sleepPop.style.setProperty('--sv-sleep-bottom',(p.bottom-b.top+8)+'px');sleepPop.style.setProperty('--sv-sleep-arrow',Math.max(12,p.right-b.right-right+b.width/2-5)+'px')}
+function showSleep(value){sleepPop.hidden=!value;sleepQuick.setAttribute('aria-expanded',String(value));if(!value)return;showSpeed(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');sleepPop.replaceChildren(el('strong','','Таймер сна'));for(const option of Array.from(sleepSelect.options)){const b=button(option.textContent,()=>{sleepSelect.value=option.value;sleepSelect.dispatchEvent(new Event('change'));showSleep(false);sleepQuick.focus({preventScroll:true})});if(option.value===sleepSelect.value){const tick=el('span');tick.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';b.append(tick)}sleepPop.append(b)}placePlayerMenu(sleepPop,sleepQuick)}
 sleepQuick.addEventListener('click',()=>showSleep(sleepPop.hidden));
-const skipIcon=(seconds,back)=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g '+(back?'':'transform="translate(32 0) scale(-1 1)"')+'><path d="M9 7a11.5 11.5 0 1 1-4.2 5.8"/><path d="M12 2 4.5 8.3l9 1.8Z" fill="currentColor" stroke="none"/></g><text x="16" y="21" font-family="system-ui,sans-serif" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor" stroke="none">'+seconds+'</text></svg>';
+const skipIcon=(seconds,back)=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g '+(back?'':'transform="translate(32 0) scale(-1 1)"')+'><path d="M9 7a11.5 11.5 0 1 1-4.2 5.8"/><path d="M12 2 4.5 8.3l9 1.8Z" fill="currentColor" stroke="none"/></g><text x="16" y="21" font-family="system-ui,sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="currentColor" stroke="none">'+seconds+'</text></svg>';
 get('svPodcastRewind').innerHTML=skipIcon(15,true);get('svPodcastForward').innerHTML=skipIcon(30,false);get('svPodcastMiniForward').innerHTML=skipIcon(30,false);
 const speedPop=document.createElement('div');speedPop.className='sv-podcast-speed-pop';speedPop.hidden=true;
 const speedRange=document.createElement('input');speedRange.type='range';speedRange.min='0.75';speedRange.max='2';speedRange.step='0.05';speedRange.value='1';speedRange.setAttribute('aria-label','Скорость речи');
-const moreButton=document.createElement('button');moreButton.id='svPodcastMore';moreButton.type='button';moreButton.setAttribute('aria-label','Дополнительные действия');moreButton.setAttribute('aria-expanded','false');moreButton.innerHTML='<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="currentColor" opacity=".09"/><g fill="currentColor"><circle cx="8" cy="14" r="1.35"/><circle cx="14" cy="14" r="1.35"/><circle cx="20" cy="14" r="1.35"/></g></svg>';player.querySelector('.sv-podcast-now-identity').append(moreButton);
+const moreButton=document.createElement('button');moreButton.id='svPodcastMore';moreButton.type='button';moreButton.setAttribute('aria-label','Дополнительные действия');moreButton.setAttribute('aria-expanded','false');moreButton.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="19" cy="12" r="1.45"/></svg>';player.querySelector('.sv-podcast-now-identity').append(moreButton);
 const morePop=document.createElement('div');morePop.className='sv-podcast-more-pop';morePop.hidden=true;player.append(morePop);
-function showMore(value){morePop.hidden=!value;moreButton.setAttribute('aria-expanded',String(value));if(!value)return;showSpeed(false);showSleep(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');morePop.replaceChildren();const active=!!(current&&state.favorites[current.id]);const favorite=button(active?'Убрать из избранного':'В избранное',()=>{favButton.click();showMore(false)});const listButton=button('Все выпуски',()=>{showMore(false);queueButton.click()});listButton.addEventListener('click',e=>e.stopPropagation());const shareButton=button('Поделиться выпуском',sharePodcast);const menuIcon=(b,markup)=>{const label=document.createElement('span');label.textContent=b.textContent;b.replaceChildren();b.insertAdjacentHTML('afterbegin',markup);b.append(label)};menuIcon(shareButton,shareIcon);menuIcon(favorite,heartIcon);favorite.querySelector('svg').setAttribute('fill',active?'currentColor':'none');menuIcon(listButton,queueButton.innerHTML);morePop.append(shareButton,favorite,listButton);const p=player.getBoundingClientRect(),b=moreButton.getBoundingClientRect();morePop.style.setProperty('--sv-more-right',Math.max(12,p.right-b.right)+'px');morePop.style.setProperty('--sv-more-bottom',(p.bottom-b.top+8)+'px')}
+function showMore(value){morePop.hidden=!value;moreButton.setAttribute('aria-expanded',String(value));if(!value)return;showSpeed(false);showSleep(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');morePop.replaceChildren();const active=!!(current&&state.favorites[current.id]);const favorite=button(active?'Убрать из избранного':'В избранное',()=>{favButton.click();showMore(false)});const listButton=button('Все выпуски',()=>{showMore(false);queueButton.click()});listButton.addEventListener('click',e=>e.stopPropagation());const shareButton=button('Поделиться выпуском',sharePodcast);const menuIcon=(b,markup)=>{const label=document.createElement('span');label.textContent=b.textContent;b.replaceChildren();b.insertAdjacentHTML('afterbegin',markup);b.append(label)};menuIcon(shareButton,shareIcon);menuIcon(favorite,heartIcon);favorite.querySelector('svg').setAttribute('fill',active?'currentColor':'none');menuIcon(listButton,queueButton.innerHTML);morePop.append(shareButton,favorite,listButton);placePlayerMenu(morePop,moreButton)}
 moreButton.addEventListener('click',()=>showMore(morePop.hidden));
 const speedNote=document.createElement('small');speedNote.textContent='Скорость воспроизведения';const speedRead=document.createElement('strong');speedRead.textContent='1×';
 const speedHead=document.createElement('div');speedHead.className='sv-podcast-speed-head';
@@ -361,8 +118,8 @@ const speedScale=document.createElement('div');speedScale.className='sv-podcast-
 const slow=document.createElement('span');slow.innerHTML='<svg viewBox="0 0 32 24" fill="currentColor" aria-hidden="true"><path d="M4.6 14.5C4.8 8.8 8.8 4.8 14.2 4.8c5.6 0 10 4 10.1 9.7H4.6Z"/><path d="M2.2 15.8h22.4c.9-2.4 2-4.1 4-4.1 1.7 0 2.8 1.2 2.8 2.7 0 1.8-1.6 2.8-3.5 2.8h-4l-2 2.7h-3.8l1-2.7H9.4l-2.3 2.7H3.5l1-2.7H2.2l-1.9-2.5z"/><path d="m8.2 7.3 3.8 7.2m6.6-8.6-3.5 8.6" stroke="#1b1b1d" stroke-width="1.25" fill="none" stroke-linecap="round"/></svg>';
 const fast=document.createElement('span');fast.innerHTML='<svg viewBox="0 0 32 24" fill="currentColor" aria-hidden="true"><path d="M3.3 13.9c-1.6-.7-2.7-2-2-3.3.8-1.4 2.6-1.1 3.8.1C7.2 7.5 10 6.1 13.5 6.8c2.4.5 4.7 2.1 6.4 4.1l1.5-2.2-6.1-4.1c-2.1-1.4-1.3-3.2 1-2.6 3.4.8 6.2 3.1 8.3 5.7l-4.3-5.3c-1.4-1.9.4-3 2-1.6 2.8 2.4 4.2 5.2 5 7.6 2.2.7 3.7 2.1 3.7 4 0 2.2-1.9 3.5-4.6 3.2l-3.7-.5-2 2.3 4.4 2.1c1.7.8 1.3 2.1-.6 2.1h-5.9l-4-3.3-3 1.3H6.7c-1.7 0-2-1.5-.5-2.3l3.3-1.4c-2.3-.4-4.6-1-6.2-2Z"/><path d="M7.3 11.6c2.2-2 4.9-2 7.1-.2 1.4 1.2 1.5 2.8.6 4" fill="none" stroke="#1b1b1d" stroke-width="1.25" stroke-linecap="round"/><circle cx="27.3" cy="11.1" r=".75" fill="#1b1b1d"/></svg>';
 speedScale.append(slow,speedRange,fast);speedRange.addEventListener('dblclick',()=>{speedRange.value='1';speedRange.dispatchEvent(new Event('input'))});speedRange.addEventListener('keydown',e=>{if(e.key==='Home'&&e.altKey){e.preventDefault();speedRange.value='1';speedRange.dispatchEvent(new Event('input'))}});speedPop.append(speedHead,speedScale,speedNote);player.append(speedPop);
-function showSpeed(value){speedPop.hidden=!value;speedQuick.setAttribute('aria-expanded',String(value));if(value){showSleep(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');speedRange.value=String(audio.playbackRate||1);applyPitch();paintSpeed();const p=player.getBoundingClientRect(),b=speedQuick.getBoundingClientRect();const left=Math.max(12,Math.min(p.width- speedPop.offsetWidth-12,b.left-p.left-12));speedPop.style.setProperty('--sv-speed-pop-left',left+'px');speedPop.style.setProperty('--sv-speed-pop-bottom',(p.bottom-b.top+8)+'px');speedPop.style.setProperty('--sv-speed-arrow',Math.max(12,b.left-p.left-left+b.width/2-5)+'px')}}
-function paintSpeed(){speedRead.textContent=String(Number(speedRange.value)).replace('.',',')+'×';speedRange.setAttribute('aria-valuetext',speedRead.textContent);speedRange.style.setProperty('--sv-value',((Number(speedRange.value)-.75)/1.25*100)+'%')}
+function showSpeed(value){speedPop.hidden=!value;speedQuick.setAttribute('aria-expanded',String(value));if(value){showSleep(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');speedRange.value=String(audio.playbackRate||1);applyPitch();paintSpeed();placePlayerMenu(speedPop,speedQuick)}}
+function paintSpeed(){speedRead.textContent=String(Number(speedRange.value)).replace('.',',')+'×';speedNote.textContent='Скорость · '+speedRead.textContent;speedRange.setAttribute('aria-valuetext',speedRead.textContent);speedRange.style.setProperty('--sv-value',((Number(speedRange.value)-.75)/1.25*100)+'%')}
 speedQuick.addEventListener('click',()=>showSpeed(speedPop.hidden));speedRange.addEventListener('input',()=>{const v=String(Number(speedRange.value));if(!Array.from(speedSelect.options).some(o=>o.value===v))speedSelect.add(new Option(v.replace('.',',')+'×',v));speedSelect.value=v;speedSelect.dispatchEvent(new Event('change'));paintSpeed()});
 const volumeRow=document.createElement('div');volumeRow.className='sv-podcast-volume';volumeRow.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/></svg><input type="range" min="0" max="1" step="0.01" value="1" aria-label="Громкость"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 9h4l5-4v14l-5-4H2z"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>';
 const volume=volumeRow.querySelector('input');let volumeSupported=false;try{const old=audio.volume;audio.volume=old===.5?.6:.5;volumeSupported=audio.volume!==old;audio.volume=old}catch{}volumeRow.hidden=!volumeSupported;player.insertBefore(volumeRow,speedPop);function paintVolume(){volume.value=String(audio.volume);volume.style.setProperty('--sv-value',audio.volume*100+'%')}volume.addEventListener('input',()=>{audio.volume=Number(volume.value);paintVolume()});audio.addEventListener('volumechange',paintVolume);paintVolume();
@@ -374,7 +131,7 @@ const transcriptButton=document.createElement('button');transcriptButton.type='b
 const transcriptPop=document.createElement('section');transcriptPop.className='sv-podcast-transcript';transcriptPop.hidden=true;transcriptPop.setAttribute('aria-label','Текст выпуска');const transcriptHead=document.createElement('div');transcriptHead.className='sv-podcast-transcript-head';const transcriptTitle=document.createElement('strong');transcriptTitle.textContent='Текст выпуска';const transcriptClose=document.createElement('button');transcriptClose.type='button';transcriptClose.textContent='×';transcriptClose.setAttribute('aria-label','Закрыть текст выпуска');const transcriptCopy=document.createElement('div');transcriptCopy.className='sv-podcast-transcript-copy';transcriptHead.append(transcriptTitle,transcriptClose);transcriptPop.append(transcriptHead,transcriptCopy);player.append(transcriptPop);let transcriptRequest=0,transcriptAbort=null;
 function hideTranscript(){transcriptRequest++;transcriptAbort?.abort();transcriptPop.hidden=true;transcriptButton.setAttribute('aria-expanded','false')}
 transcriptClose.addEventListener('click',()=>{hideTranscript();transcriptButton.focus({preventScroll:true})});
-transcriptButton.addEventListener('click',async()=>{if(!transcriptPop.hidden){hideTranscript();return}closePopups();const feed=state.feeds.find(f=>f.id===current?.feed),ep=feed?.items.find(e=>e.id===current?.id)||current;const url=https(ep?.transcript);transcriptPop.hidden=false;transcriptButton.setAttribute('aria-expanded','true');transcriptCopy.textContent=url?'Загрузка текста…':'Издатель пока не предоставил текст этого выпуска.';if(!url)return;const token=++transcriptRequest,c=new AbortController();transcriptAbort=c;const timer=setTimeout(()=>c.abort(),12000);try{const response=await fetch(url,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('transcript');const raw=await response.text();if(raw.length>1500000)throw Error('size');let plain=raw;if(/json/i.test(ep.transcriptType||response.headers.get('content-type')||'')){const data=JSON.parse(raw);plain=Array.isArray(data.segments)?data.segments.map(x=>typeof x.body==='string'?x.body:typeof x.text==='string'?x.text:'').filter(Boolean).join('\n\n'):typeof data.text==='string'?data.text:''}else if(/vtt|srt/i.test(ep.transcriptType||'')||/^WEBVTT/.test(raw)){plain=raw.split(/\r?\n/).filter(line=>!/^WEBVTT|^\s*\d+\s*$|-->/.test(line)).join('\n').replace(/<[^>]*>/g,'')}if(token===transcriptRequest)transcriptCopy.textContent=plain.trim()||'Текст выпуска недоступен.'}catch{if(token===transcriptRequest)transcriptCopy.textContent='Не удалось загрузить текст выпуска. Попробуй позже.'}finally{clearTimeout(timer)}});
+transcriptButton.addEventListener('click',async()=>{if(!transcriptPop.hidden){hideTranscript();return}closePopups();const feed=state.feeds.find(f=>f.id===current?.feed),ep=feed?.items.find(e=>e.id===current?.id)||current;const url=https(ep?.transcript);transcriptPop.hidden=false;transcriptButton.setAttribute('aria-expanded','true');transcriptCopy.textContent=url?'Загрузка текста…':'Издатель пока не предоставил текст этого выпуска.';placePlayerMenu(transcriptPop,transcriptButton,true);if(!url)return;const token=++transcriptRequest,c=new AbortController();transcriptAbort=c;const timer=setTimeout(()=>c.abort(),12000);try{const response=await fetch(url,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('transcript');const raw=await response.text();if(raw.length>1500000)throw Error('size');let plain=raw;if(/json/i.test(ep.transcriptType||response.headers.get('content-type')||'')){const data=JSON.parse(raw);plain=Array.isArray(data.segments)?data.segments.map(x=>typeof x.body==='string'?x.body:typeof x.text==='string'?x.text:'').filter(Boolean).join('\n\n'):typeof data.text==='string'?data.text:''}else if(/vtt|srt/i.test(ep.transcriptType||'')||/^WEBVTT/.test(raw)){plain=raw.split(/\r?\n/).filter(line=>!/^WEBVTT|^\s*\d+\s*$|-->/.test(line)).join('\n').replace(/<[^>]*>/g,'')}if(token===transcriptRequest){transcriptCopy.textContent=plain.trim()||'Текст выпуска недоступен.';placePlayerMenu(transcriptPop,transcriptButton,true)}}catch{if(token===transcriptRequest)transcriptCopy.textContent='Не удалось загрузить текст выпуска. Попробуй позже.'}finally{clearTimeout(timer)}});
 const airplayIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18a10 10 0 1 1 14 0M7 15.8a7 7 0 1 1 10 0M9 13.8a4.2 4.2 0 1 1 6 0"/><path d="m12 13 6 8H6z" fill="currentColor" stroke="none"/></svg>';
 const castIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-7M3 11a8 8 0 0 1 8 8M3 15a4 4 0 0 1 4 4"/><circle cx="3" cy="19" r="1" fill="currentColor" stroke="none"/></svg>';
 const speakerIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="14.5" r="3.3"/><circle cx="12" cy="7" r="1.1"/></svg>';
@@ -397,7 +154,7 @@ bottom.append(queueButton);player.insertBefore(bottom,speedPop);
 const queuePop=document.createElement('div');queuePop.className='sv-podcast-queue-pop';queuePop.hidden=true;player.append(queuePop);
 function updateFavorite(){const active=!!(current&&state.favorites[current.id]);favButton.setAttribute('aria-pressed',String(active));favButton.setAttribute('aria-label',active?'Убрать из избранного':'В избранное');favButton.innerHTML=heartIcon;favButton.querySelector('svg').setAttribute('fill',active?'currentColor':'none')}
 favButton.addEventListener('click',()=>{if(!current)return;if(state.favorites[current.id])delete state.favorites[current.id];else state.favorites[current.id]=true;persist();updateFavorite();renderEpisodes();renderHighlights()});
-queueButton.addEventListener('click',()=>{const open=queuePop.hidden;showSpeed(false);showSleep(false);queuePop.hidden=!open;queueButton.setAttribute('aria-expanded',String(open));if(!open)return;queuePop.replaceChildren(el('strong','','Выпуски подкаста'));const feed=state.feeds.find(f=>f.id===current?.feed);if(!feed)return;for(const ep of feed.items){const b=button(ep.title,()=>{queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');play(feed,ep)});b.setAttribute('aria-current',String(ep.id===current?.id));queuePop.append(b)}});
+queueButton.addEventListener('click',()=>{const open=queuePop.hidden;showSpeed(false);showSleep(false);queuePop.hidden=!open;queueButton.setAttribute('aria-expanded',String(open));if(!open)return;queuePop.replaceChildren(el('strong','','Выпуски подкаста'));const feed=state.feeds.find(f=>f.id===current?.feed);if(!feed)return;for(const ep of feed.items){const b=button(ep.title,()=>{queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');play(feed,ep)});b.setAttribute('aria-current',String(ep.id===current?.id));queuePop.append(b)}placePlayerMenu(queuePop,queueButton,true)});
 function closePopups(){hideTranscript();showMore(false);showSpeed(false);showSleep(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false')}
 player.addEventListener('click',e=>{if(!transcriptPop.contains(e.target)&&!transcriptButton.contains(e.target))hideTranscript();if(!morePop.contains(e.target)&&!moreButton.contains(e.target))showMore(false);if(!sleepPop.contains(e.target)&&!sleepQuick.contains(e.target))showSleep(false);if(!speedPop.contains(e.target)&&!speedQuick.contains(e.target))showSpeed(false);if(!queuePop.contains(e.target)&&!queueButton.contains(e.target)){queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false')}});
 
@@ -456,7 +213,7 @@ function savePosition(force=false){if(!current||suppressProgress===current.id||a
 function play(feed,ep){
 closeCatalogueContext();closePopups();delete state.resumeHidden[ep.id];if(suppressProgress===ep.id)suppressProgress=null;persist();
 if(current?.id===ep.id&&podcastOwnsAudio){openFull();if(audio.paused)audio.play().catch(()=>say('Не удалось начать воспроизведение.'));return}
-savePosition(true);audio.pause();current=null;const pos=state.progress[ep.id];current={...ep,feed:feed.id};player.hidden=false;get('svPodcastPlaying').textContent=ep.title;get('svPodcastPlayingFeed').textContent=feed.title;paintCurrentCover(feed,ep);updateFavorite();get('svPodcastMiniTitle').textContent=ep.title;get('svPodcastMiniAuthor').textContent=feed.title;podcastOwnsAudio=true;openFull();updateTransport();
+savePosition(true);audio.pause();current=null;const pos=state.progress[ep.id];current={...ep,feed:feed.id};player.hidden=false;get('svPodcastPlaying').textContent=ep.title;get('svPodcastPlaying').title=ep.title;get('svPodcastPlayingFeed').textContent=feed.title;paintCurrentCover(feed,ep);updateFavorite();get('svPodcastMiniTitle').textContent=ep.title;get('svPodcastMiniAuthor').textContent=feed.title;podcastOwnsAudio=true;openFull();updateTransport();
 const main=document.getElementById('sayviMusicAudio');main?.pause();
 audio.src=ep.src;audio.playbackRate=state.speed||1;applyPitch();if(!Array.from(speedSelect.options).some(o=>Number(o.value)===audio.playbackRate))speedSelect.add(new Option(String(audio.playbackRate)+'×',String(audio.playbackRate)));get('svPodcastSpeed').value=String(audio.playbackRate);updateQuick();
 const expected=ep.src;

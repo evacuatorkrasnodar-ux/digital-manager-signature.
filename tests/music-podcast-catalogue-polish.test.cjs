@@ -18,12 +18,12 @@ test('all six real podcast topic searches retain their labels and get accessible
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/background:var\(--sv-frost-menu\)/);
  assert.match(css,/data-theme=dark/);
- assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-bulk-axis-v1/);
+ assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-signature-player-v1/);
 });
 
 test('podcast search uses the jade field and a single frosted header',()=>{
  const index=read('index.html'),css=read('assets/seyveo-2030/music-podcasts.css');
- assert.match(index,/music-podcasts\.css\?v=20261224-podcast-bulk-axis-v1/);
+ assert.match(index,/music-podcasts\.css\?v=20261224-podcast-signature-player-v1/);
  assert.match(css,/#svPodcastSearchBar:not\(\[hidden\]\)\{[\s\S]*?background:transparent!important;[\s\S]*?backdrop-filter:none!important/);
  assert.match(css,/--sv-pod-field:linear-gradient/);
  assert.match(css,/button\.sv-podcast-follow\{[\s\S]*?width:44px!important;height:44px!important/);
@@ -67,4 +67,19 @@ test('subscription bulk header has the same one-row selection axis as playlists'
  assert.match(js,/for\(const \[id,check\] of rows\)check.checked=bulkKeys.has\(id\)/);
  assert.match(css,/grid-template-columns:44px minmax\(0,1fr\) 44px!important/);
  assert.match(css,/\.sv-music-head:has\(>\.sv-pod-select-bar\)>:is\(\.sv-music-inner-back,\.sv-music-inner-title/);
+});
+
+test('fullscreen podcast uses Signature shell with complete original artwork and actual controls',()=>{
+ const js=read('assets/seyveo-podcasts-v14.js'),css=read('assets/seyveo-2030/music-podcasts.css');
+ assert.match(js,/fullHead.append\(fullBack,fullTitle\);player.prepend\(fullHead\)/);
+ assert.match(css,/--pod-player-page:linear-gradient/);
+ assert.match(css,/sv-podcast-art img:not\(\.sv-podcast-art-ambient\)\{[\s\S]*?object-fit:contain!important;[\s\S]*?mask-image:none!important/);
+ assert.match(css,/\.sv-podcast-art-ambient\{display:none!important\}/);
+ assert.match(css,/grid-template-columns:repeat\(5,minmax\(44px,1fr\)\)/);
+ assert.match(js,/volume.addEventListener\('input',\(\)=>\{audio.volume=Number\(volume.value\)/);
+ assert.match(js,/placePlayerMenu\(sleepPop,sleepQuick\)/);
+ assert.match(js,/placePlayerMenu\(speedPop,speedQuick\)/);
+ assert.match(js,/placePlayerMenu\(morePop,moreButton\)/);
+ assert.match(js,/placePlayerMenu\(queuePop,queueButton,true\)/);
+ assert.match(js,/placePlayerMenu\(transcriptPop,transcriptButton,true\)/);
 });
