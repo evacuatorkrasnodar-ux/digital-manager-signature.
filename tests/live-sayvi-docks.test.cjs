@@ -17,8 +17,11 @@ test('idle poses start promptly on the existing engine and still respect reduced
  assert.match(engine,/sharedEmbed\?\{firstBreath:850,breathEvery:18000,breathDuration:5800,firstTurn:7200/);
  assert.match(engine,/queueAutoBreath\(idleMotion.firstBreath\);queueAutoTurn\(idleMotion.firstTurn\)/);
  assert.match(engine,/function canAutoMove\(\)\{return [^\n]*!reduced[^\n]*!sharedSuspended/);
- assert.match(engine,/group\.scale\.setScalar\(1\+lift\);group\.position\.y=lift/);
- assert.match(engine,/moving,breath:lift,yaw:angle,pitch/);
+ assert.match(engine,/group\.scale\.setScalar\(1\);group\.position\.y=0/);
+ assert.match(engine,/amount=idleMotion\.breathAmount\*Math\.sin\(Math\.PI\*u\)\*\*2/);
+ assert.match(engine,/for\(const m of shells\.slice\(1\)\)m\.morphTargetInfluences\[0\]=amount/);
+ assert.doesNotMatch(engine,/breathLift|setScalar\(1\+lift\)/);
+ assert.match(engine,/moving,breath:careMode\?0:amount,wingMorph:amount,scale:group\.scale\.x,centerY:group\.position\.y,yaw:angle,pitch/);
  assert.match(bridge,/packet.state==='idle'&&!desktop&&!carePresentation\?20/);
 });
 test('existing visible docks have one shared canvas, with measured dimensions and a loading fallback',()=>{
