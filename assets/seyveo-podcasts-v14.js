@@ -649,7 +649,7 @@ async function refreshSubscriptions(){
   }
  }finally{refreshing=false}
 }
-document.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='podcasts'){panel.scrollTop=0;page.scrollTop=0;render();refreshSubscriptions();restoreArtwork()}else{fullOpen=false;selected=null;shelfView='';returnShelf='';openSearch(false);resetTools();if(current)savePosition(true);syncPodcastView()}});
+document.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='podcasts'){panel.scrollTop=0;page.scrollTop=0;render();refreshSubscriptions();restoreArtwork()}else{closePopups();closeCatalogueContext();clearTimeout(appearanceNoticeTimer);if(notice.hasAttribute('data-theme-toast')){delete notice.dataset.themeToast;notice.hidden=true;notice.textContent=''}fullOpen=false;selected=null;shelfView='';returnShelf='';openSearch(false);resetTools();if(current)savePosition(true);syncPodcastView()}});
 render();
 };
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();

@@ -418,13 +418,15 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   };
   layer.querySelector('[data-mw-volume]').oninput=e=>{e.target.style.setProperty('--sv-mw-progress',e.target.value+'%');const value=Number(e.target.value)/100;if(window.SEYVEO_MUSIC_CONNECT?.targetState?.()){window.SEYVEO_MUSIC?.setPlaybackVolume?.(value);return}if(value>0&&audio.muted)audio.muted=false;if(!window.SEYVEO_ADAPTIVE_SOUND?.setBaseVolume?.(value))try{audio.volume=value}catch{}};
   cluster.setAttribute('data-home-music-wheel','');root.classList.add('sv-home-music-wheel');if(!panel.hidden)panel.hidden=true;if(!back.hidden)back.hidden=true;replaceWeather(true);radialSync();
-  radialOpening=setTimeout(()=>{if(radial===layer&&!radialClosing)layer.classList.add('is-open')},40);return true;
+  if(root.classList.contains('s30-home')||root.hasAttribute('data-sv-shared-player-handoff'))layer.classList.add('is-open');
+  else radialOpening=setTimeout(()=>{if(radial===layer&&!radialClosing)layer.classList.add('is-open')},40);
+  return true;
  }
  // Visibility is an independent user choice, not a side effect of audio readiness.
  function toggleHomeMusic(){
   if(!onHome())return false;
   if((radial&&!radialClosing)||radialRequested){
-   radialRequested=false;radialDismissed=true;radialClose();schedule();return true;
+   radialRequested=false;radialDismissed=true;radialClose(root.classList.contains('s30-home'));schedule();return true;
   }
   radialRequested=true;radialDismissed=false;
   if(radialClosing)radialFinish();
@@ -432,13 +434,48 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   // Playback starts only from the explicit Play control or a voice request.
   radialOpen();schedule();return true;
  }
- let playerOrigin=null,awaitingHome=false,restoreMusic=null;
+ // The Home stage is the single real player. A Play action from another
+ // page must enter that stage directly, never run the ordinary Sayvi arrival.
+ let playerOrigin=null,awaitingHome=false,handoffTimer=0;
+ const handoffPending=()=>root.dataset.svSharedPlayerHandoff==='opening';
+ function clearHandoff(){
+  clearTimeout(handoffTimer);handoffTimer=0;delete root.dataset.svSharedPlayerHandoff;
+ }
+ function navigatePlayerRoute(route){
+  location.hash=route;
+  window.SEYVEO_COMMIT_SHARED_PLAYER_ROUTE?.();
+ }
+ function finishHandoff(){
+  if(!handoffPending()||!radial||radialClosing||!radial.classList.contains('is-open')||!onHome())return false;
+  // The actual interface updates its scene and native dock in this event.
+  document.dispatchEvent(new Event('seyveo:shared-player-ready'));
+  if(root.classList.contains('s30')&&(!root.classList.contains('s30-home')||root.dataset.s30Scene!=='song'))return false;
+  radial.getBoundingClientRect(); // finalize geometry before lifting the paint gate
+  clearHandoff();return true;
+ }
+ function returnToOrigin(target){
+  if(target?.route==='#sayvi-music')window.SEYVEO_MUSIC_DOCK?.prepareSharedReturn?.(target.music);
+  navigatePlayerRoute(target?.route||'#home');
+ }
+ function abortHandoff(){
+  const target=playerOrigin;playerOrigin=null;awaitingHome=false;
+  radialRequested=false;radialDismissed=true;radialClose(true);
+  if(location.hash==='#home'&&target?.route&&target.route!=='#home'){
+   root.dataset.svSharedPlayerHandoff='returning';try{returnToOrigin(target)}finally{clearHandoff()}
+  }else clearHandoff();
+ }
  function openSharedPlayer({fromDetails=false}={}){
   const route=location.hash||'#home';
   if(route!=='#home'){
-   if(!fromDetails)playerOrigin={route,view:route==='#sayvi-music'?$('sayviMusicPage')?.dataset.musicView:null};
-   awaitingHome=true;location.hash='#home';schedule();return true;
+   if(!fromDetails||!playerOrigin)playerOrigin={route,music:route==='#sayvi-music'?window.SEYVEO_MUSIC_DOCK?.captureSharedReturn?.():null};
+   awaitingHome=true;root.dataset.svSharedPlayerHandoff='opening';
+   clearTimeout(handoffTimer);
+   // A blocked modal or genuinely unavailable stage returns to the actual
+   // source route, rather than leaving a blank or exposing Home.
+   handoffTimer=setTimeout(()=>{if(handoffPending())abortHandoff()},1200);
+   navigatePlayerRoute('#home');schedule();return true;
   }
+  if(handoffPending())return true;
   if(!fromDetails&&!radial&&!awaitingHome)playerOrigin=null;
   if(radial&&!radialClosing)return true;
   if(onHome())return toggleHomeMusic();
@@ -447,19 +484,30 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
  function backFromSharedPlayer(){
   const target=playerOrigin;playerOrigin=null;awaitingHome=false;
   if(!target||target.route==='#home'){
-   const result=toggleHomeMusic();
+   clearHandoff();const result=toggleHomeMusic();
    window.dispatchEvent(new Event('seyveo:shared-player-return'));return result;
   }
+  root.dataset.svSharedPlayerHandoff='returning';
   radialRequested=false;radialDismissed=true;radialClose(true);
-  restoreMusic=target.route==='#sayvi-music'&&target.view&&target.view!=='player'?target.view:null;
-  location.hash=target.route;window.dispatchEvent(new Event('seyveo:shared-player-return'));return true;
+  try{returnToOrigin(target)}finally{clearHandoff();window.dispatchEvent(new Event('seyveo:shared-player-return'))}return true;
  }
- document.addEventListener('seyveo:music-view',event=>{
-  if(location.hash!=='#sayvi-music'||!event.detail?.view||!restoreMusic)return;
-  const key=restoreMusic;restoreMusic=null;
-  if(event.detail.view!==key)window.SEYVEO_MUSIC_DOCK?.show?.(key);
- });
- window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({open:openSharedPlayer,back:backFromSharedPlayer,close:()=>{radialRequested=false;radialClose(true);},active:()=>!!radial&&!radialClosing,quickPlay:toggleHomeMusic,syncWave});
+ function cancelStaleHandoff(){
+  if(location.hash&&location.hash!=='#home'&&handoffPending()){
+   awaitingHome=false;playerOrigin=null;clearHandoff();
+  }
+ }
+ // Browser Back reuses the saved browse context. Explicit library/radio
+ // buttons continue owning their own pending destination.
+ window.addEventListener('popstate',()=>{
+  if(playerOrigin?.route==='#sayvi-music'&&location.hash==='#sayvi-music'&&(radial||handoffPending())){
+   window.SEYVEO_MUSIC_DOCK?.prepareSharedReturn?.(playerOrigin.music);
+   playerOrigin=null;awaitingHome=false;radialRequested=false;radialDismissed=true;radialClose(true);clearHandoff();
+  }
+ },true);
+ window.addEventListener('hashchange',cancelStaleHandoff,true);
+ window.addEventListener('seyveo:route-changed',cancelStaleHandoff);
+ window.addEventListener('pagehide',()=>{awaitingHome=false;clearHandoff()});
+ window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({open:openSharedPlayer,back:backFromSharedPlayer,close:()=>{awaitingHome=false;clearHandoff();radialRequested=false;radialClose(true);},active:()=>!!radial&&!radialClosing,quickPlay:toggleHomeMusic,syncWave});
  for(const name of ['playing','play','pause','ended','timeupdate','seeked','durationchange','loadedmetadata','volumechange'])audio.addEventListener(name,radialSync);
  for(const name of ['seyveo:music-state','seyveo:volume-state','seyveo:adaptive-sound','seyveo:audio-route','seyveo:mix-state'])document.addEventListener(name,radialSync);
  audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',radialSync);
@@ -513,7 +561,7 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   }
  }
  function layout(){
-  frame=0;if(root.classList.contains('sv-listening-ambient'))return;const route=onHome();root.classList.toggle('sv-home-inline-music-route',route);
+  frame=0;if(root.classList.contains('sv-listening-ambient'))return;const route=onHome(),handoff=handoffPending();root.classList.toggle('sv-home-inline-music-route',route);
   if(awaitingHome&&route){awaitingHome=false;radialRequested=true;radialDismissed=false;}
   const target=$('svSayviHomeWeather');
   if(weather!==target){replaceWeather(false);if(weather&&observer)observer.unobserve(weather);weather=target;if(weather&&observer)observer.observe(weather)}
@@ -525,14 +573,17 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active.sv-home-music-wheel
   // state. The embedded player must work in either sphere state, independently
   // of whether the forecast is loaded or painted.
   const sphereMode=root.classList.contains('sv-home-empty-sphere')||root.classList.contains('sv-music-ambient');
-  if(!route){radialRequested=false;radialDismissed=false;if(radial)radialClose(true);hide();return;}
+  if(!route){if(handoff&&(!location.hash||location.hash==='#home')){schedule();return;}radialRequested=false;radialDismissed=false;if(radial)radialClose(true);hide();return;}
+  // Wait for the real City interface, not the legacy radial geometry.
+  if(handoff&&root.classList.contains('s30')&&!root.classList.contains('s30-home')){schedule();return;}
   if(!radialRequested&&!radialClosing&&(!session||(!window.SEYVEO_MUSIC_CONNECT?.targetState?.()&&audio.ended))){if(radial)radialClose(true);hide();return;}
   if(cluster?.hasAttribute('data-home-care')||document.querySelector('dialog[open]:not(#svSharedAudioOutput,#svSmartMusicSheet[data-home-adaptive],#svSmartMusicSheet[data-music-sheet=sleep],#svSoundLabDialog[data-home-studio])')){if(radial)radialClose(true);hide();return;}
-  if((!sphereMode&&!radialRequested&&!radialClosing)||root.classList.contains('sv-home-empty-arriving')||root.classList.contains('sv-home-empty-route-exit')||root.classList.contains('sv-home-weather-preview')){if(radial)radialClose(true);hide();return;}
+  if((!sphereMode&&!radialRequested&&!radialClosing)||(!handoff&&!radial&&root.classList.contains('sv-home-empty-arriving'))||root.classList.contains('sv-home-empty-route-exit')||root.classList.contains('sv-home-weather-preview')){if(radial)radialClose(true);hide();return;}
   // In the city layout the note in the dock restores the player on demand.
   // Never cover the user's weather or shortcuts when a background track changes.
   if(root.classList.contains('s30-home')&&!radialRequested&&!radial){hide();return;}
   if(!radial&&!radialDismissed&&(radialRequested||((musicState?.trackIndex??-1)>=0&&(!root.classList.contains('s30-home')||live))))radialOpen();
+  if(handoff){if(!finishHandoff())schedule();if(!radial){hide();return;}}
   // An explicit shortcut dismissal hides all Home player controls, not playback.
   if(!radial&&radialDismissed){hide();return;}
   if(radial){if(!panel.hidden)panel.hidden=true;if(!back.hidden)back.hidden=true;replaceWeather(true);return;}

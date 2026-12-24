@@ -29,3 +29,34 @@ test('router gates before page visibility and releases after controllers update;
  assert.doesNotMatch(old,/classList\.add\('sv-cascade'\)/);assert.doesNotMatch(oldCss,/\.sv-cascade/);
  assert.match(old,/hash==='#calendar'\|\|hash==='#agenda'/);
 });
+
+test('shared music player intent fences the ordinary Home scene and skips the signature flight',()=>{
+ const wheel=read('assets/seyveo-home-music.js'),signature=read('assets/seyveo-signature-r162.js'),city=read('assets/seyveo-2030/interface.js');
+ assert.match(wheel,/root.dataset.svSharedPlayerHandoff='opening'[\s\S]*?navigatePlayerRoute\('#home'\)/);
+ assert.match(wheel,/function finishHandoff\(\)[\s\S]*?root.dataset.s30Scene!=='song'[\s\S]*?clearHandoff\(\)/);
+ assert.match(wheel,/if\(handoff\)\{if\(!finishHandoff\(\)\)schedule\(\)/);
+ assert.match(city,/document.addEventListener\('seyveo:shared-player-ready',sync\)/);
+ assert.match(signature,/active&&previous===false&&!toPlayer/);
+ assert.match(signature,/wasAway&&!toPlayer\)queueHomeFlight\('in',from\)/);
+ assert.match(signature,/homeRoot.matches\('\.sv-home-music-wheel,\[data-sv-shared-player-handoff\]'\)/);
+ assert.match(page,/html\[data-sv-shared-player-handoff\] body :is\(#homeHeader,#homePage[\s\S]*?opacity:0!important/);
+ assert.match(page,/SEYVEO_COMMIT_SHARED_PLAYER_ROUTE=\(\)=>\{if\(lastSpaceRoute/);
+});
+test('all browse pages commit without old entrance fades, and native player/portals have explicit owners',()=>{
+ const dock=read('assets/seyveo-music-dock.js'),pod=read('assets/seyveo-podcasts-v14.js');
+ assert.doesNotMatch(dock,/motion.id='svMusicEnter'|motion.id='svRadioEnter'|function animateRadio/);
+ assert.match(dock,/function cancelPageEntrances\(\)/);
+ assert.match(dock,/active=false;music\(\)\?\.closePanels\?\.\(\)/);
+ assert.match(dock,/function captureSharedReturn\(\)/);
+ assert.match(dock,/const restored=pending==='shared-return'\?sharedReturn:null/);
+ assert.match(dock,/if\(restored\)page.scrollTop/);
+ assert.match(page,/#sayviMusicPage:not\(\[data-music-view=player\]\)>:is\(\.sv-now-ambient,\.sv-now-backdrop,#sayviMusicStage/);
+ assert.match(page,/data-sv-route-target=music\]\) body :is\(#svPodcastViewport,#svVinylNav\)/);
+ assert.match(pod,/else\{closePopups\(\);closeCatalogueContext\(\);clearTimeout\(appearanceNoticeTimer\)/);
+});
+
+test('retired black in-catalogue podcast player styles are removed, the portalled player owns its surface',()=>{
+ assert.doesNotMatch(page,/#svMusicPodcasts\.sv-podcast-full-open[^{}]*\{[^}]*#151515/);
+ assert.doesNotMatch(page,/#svMusicPodcasts #svPodcastPlayer:not\(\[hidden\]\)/);
+ assert.match(page,/@layer svHeaderBlend,svRoutePaint;/);
+});

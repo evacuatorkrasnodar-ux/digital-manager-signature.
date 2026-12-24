@@ -352,7 +352,7 @@ function beginHomeFlight(from,to,landing,direction,slot){
   return true;
  }catch{finishHomeFlight(f,false);return false;}
 }
-function plainHome(){return homeRoot.matches('.s30-home[data-s30-scene=hello]')&&!homeRoot.matches('.sv-home-care-active,.sv-home-music-wheel');}
+function plainHome(){return homeRoot.matches('.s30-home[data-s30-scene=hello]')&&!homeRoot.matches('.sv-home-care-active,.sv-home-music-wheel,[data-sv-shared-player-handoff]');}
 function queueHomeFlight(direction,from){
  clearTimeout(revealTimer);delete homeRoot.dataset.svHomeReveal;
  if(!from||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches){if(direction==='in')revealHome();return;}
@@ -393,6 +393,7 @@ function syncHomeContinuity(){
  const active=!browserOpen&&!home.hidden&&getComputedStyle(home).display!=='none'&&(!location.hash||location.hash==='#home')&&
   !homeRoot.matches('.seyveo-conversation,.sv-broadcast-onboarding,.sv-broadcast-sheet-open')&&!modal;
  const routeAway=browserOpen||!!location.hash&&location.hash!=='#home',previous=homeMode;
+ const toPlayer=active&&homeRoot.matches('[data-sv-shared-player-handoff],.sv-home-music-wheel');
  // Rapid Back starts at the *current* moving sphere, not an already hidden
  // endpoint. A route or top-layer change always releases the old paint gate.
  if(previous!==active){
@@ -407,22 +408,26 @@ function syncHomeContinuity(){
   homeRoot.classList.toggle('sv-r162-home-docked',!active);
   homeRoot.classList.toggle('sv-home-empty-sphere',active);
   homeRoot.classList.toggle('sv-home-empty-arrived',active&&previous===null);
-  homeRoot.classList.toggle('sv-home-empty-arriving',active&&previous===false);
+  homeRoot.classList.toggle('sv-home-empty-arriving',active&&previous===false&&!toPlayer);
   if(!active)homeRoot.classList.remove('sv-home-empty-at-launch','sv-home-launch-pending');
   const cluster=home.querySelector('#orbCluster');
   if(cluster){cluster.inert=!active;cluster.setAttribute('aria-hidden',String(!active));}
-  if(normalDock)moveDock(dock,active,previous!==null);
+  if(normalDock)moveDock(dock,active,previous!==null&&!toPlayer);
   if(!active){restoreDockMini(button);syncDockPresentation(button,mini,normalDock,false);}
   else if(normalDock){syncDockPresentation(button,mini,normalDock,true);parkDockMini(mini);}
   if(!modal&&previous===true&&!active&&routeAway&&wasPlain)queueHomeFlight('out',from);
-  else if(!modal&&previous===false&&active&&wasAway&&!homeRoot.classList.contains('sv-home-music-wheel'))queueHomeFlight('in',from);
-  else if(active&&previous!==null)revealHome();
+  else if(!modal&&previous===false&&active&&wasAway&&!toPlayer)queueHomeFlight('in',from);
+  else if(active&&previous!==null){if(toPlayer){clearFlightGate();delete homeRoot.dataset.svHomeReveal;markHomeArrived();}else revealHome();}
  }else{
   if(homeFlight&&(modal||location.hash!==homeFlight.route))finishHomeFlight(homeFlight,false,active);
   if(!active||!normalDock)restoreDockMini(button);
   syncDockPresentation(button,mini,normalDock,active);
   if(active&&normalDock&&mini.isConnected)parkDockMini(mini);
   if(normalDock&&(dockOwner!==dock||!dock.style.getPropertyValue('--sv-r162-dock-ratio')))moveDock(dock,active,false);
+ }
+ if(toPlayer&&(homeFlight||pendingFlight||homeRoot.hasAttribute('data-sv-home-flight'))){
+  if(homeFlight)finishHomeFlight(homeFlight,false,false);
+  clearFlightGate();delete homeRoot.dataset.svHomeReveal;markHomeArrived();
  }
  // Measure only the actual sphere positions. The weather artwork and Ocean
  // player are separate full-screen compositions, never treated as Home.
@@ -689,7 +694,7 @@ document.addEventListener('click',rememberHomeOrigin,true);
 // after the renderer's next layout tick.
 function earlyHomeReturnGate(){
  if(homeMode!==false||!awayRoute||document.hidden||document.body.classList.contains('seyveo-browser-open')||
-    (location.hash&&location.hash!=='#home')||homeRoot.classList.contains('sv-home-music-wheel')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    (location.hash&&location.hash!=='#home')||homeRoot.matches('.sv-home-music-wheel,[data-sv-shared-player-handoff]')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  homeRoot.dataset.svHomeFlight='in';
  setTimeout(()=>{if(!homeFlight&&!pendingFlight&&homeRoot.dataset.svHomeFlight==='in')clearFlightGate();},1100);
 }

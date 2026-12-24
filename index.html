@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
-<style id="sv-header-material-order">@layer svHeaderBlend;</style>
+<style id="sv-header-material-order">@layer svHeaderBlend,svRoutePaint;</style>
 <style id="svRecognitionGlyphOptics">@layer svRecognitionIcon { html body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #0e4b3b40)!important} html[data-theme=dark] body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #001c2088)!important} }</style>
 <link rel="stylesheet" href="assets/seyveo-2030/music-favorite-star.css?v=20261224-signature-star-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-podcasts.css?v=20261224-podcast-tool-axis-v1">
@@ -11,6 +11,24 @@
  html:root body :is(#homeHeader,#homePage,#managePage,#tasksPage,#picturePage,#calendarPage,#lifePage,#sayviSurfacePage,#sayviAnswerPage,#sayviMusicPage,#sayviVideoPage,#svWorkShell,#seyveoCompanion,#manageOverview,#manageThemeScreen)[hidden],
  html:root body #sayviMusicPage>:is(#svMusicHome,#svMusicLibrary,#svMusicHistory,#svMusicMoods,#svMusicReplay,#svMusicRadio,#svMusicRadioFavorites,#svMusicRadioArchive,#svMusicNew,#svMusicPodcasts)[hidden]{
   display:none!important;visibility:hidden!important;animation:none!important;transition:none!important;
+ }
+ /* Player-only legacy surfaces are never eligible to paint on browse pages. Native
+    queue/favorites and mini transport are deliberately not in this selector. */
+ html:root body #sayviMusicPage:not([data-music-view=player])>:is(.sv-now-ambient,.sv-now-backdrop,#sayviMusicStage,.sv-music-track-bar,#sayviMusicSeek,.sv-music-times,#svRadioSong,.sv-radio-air-status,.sv-music-controls,#svNowVolumeRow,.sv-now-tools,#svNowMenu,#svNowCornerActions){
+  display:none!important;visibility:hidden!important;animation:none!important;transition:none!important;
+ }
+ html:root body :is(#svPodcastViewport,#sayviMusicCollection,#sayviMusicSourcesPanel,#svNowMenu,#svInlineKaraoke,#svInlineKaraokeSettings)[hidden],
+ html:root[data-sv-route-target]:not([data-sv-route-target=music]) body :is(#svPodcastViewport,#svVinylNav),
+ html:root:not(.sv-home-queue-picker) body>#sayviMusicCollection{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;animation:none!important;transition:none!important;
+ }
+ /* Keep the native stage measurable until the real player is mounted. A normal
+    Sayvi screen and its old floating sphere cannot appear between these routes. */
+ html[data-sv-shared-player-handoff] body :is(#homeHeader,#homePage,.s30-nav,#svAppDock,#seyveoCompanion,[data-seyveo-home-flight]){
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;animation:none!important;transition:none!important;
+ }
+ html[data-sv-shared-player-handoff] body #homePage *,html[data-sv-shared-player-handoff] body #homePage *::before,html[data-sv-shared-player-handoff] body #homePage *::after{
+  pointer-events:none!important;animation:none!important;transition:none!important;
  }
  /* On a new route, suppress old surfaces even if another module has not
     yet received the hashchange. The destination itself is not faded. */
@@ -101,7 +119,7 @@ html.sv-calendar-route body #svAppDock,html:root body:has(#calendarPage:not([hid
 </style>
 
 <link rel="stylesheet" href="assets/seyveo-capsule-contrast.css?v=20261211-flat-selection-v4">
-<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261222-home-handoff-v1">
+<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261224-music-atomic-handoff-v2">
 <style id="svNoteRoundConfirmV1">
 /* One real glyph per state, served locally; no combining mark or CDN. */
 @font-face{font-family:"SEYVEO Note Marks";src:url("assets/seyveo-note-marks-v1.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+2610-2611}
@@ -4782,6 +4800,9 @@ function syncAppPage(){
   window.dispatchEvent(new Event('seyveo:route-changed'));
   window.SEYVEO_ROUTE_PAINT?.commit(location.hash);
 }
+/* The explicit shared-player handoff commits in the same tap task. Other
+   route controllers still receive the native hashchange as usual. */
+window.SEYVEO_COMMIT_SHARED_PLAYER_ROUTE=()=>{if(lastSpaceRoute!==(location.hash||'#home'))syncAppPage()};
 function goHome(){
   if(location.hash)history.pushState(null,'',location.pathname+location.search);
   syncAppPage();
@@ -6918,7 +6939,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=mood-signal-1"></script><script src="assets/seyveo-adaptive-sound.js?v=preserve-incoming-gain-9"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261224-studio-volume-icon-v1"></script><script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script><script src="assets/seyveo-sound-lab.js?v=20261208-white-dock-inset"></script><script src="assets/seyveo-music-dock.js?v=20261224-replay-gallery-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261224-podcast-tool-axis-v1"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261217-compact-1"></script><script src="assets/seyveo-browser-dock.js?v=128"></script><script src="assets/orb-language.js?v=282-signature"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261221-calendar-weather-glyphs-v1"></script><script src="assets/navigation-system.js?v=20261220-sayvi-task-dock-v1"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=8-cached-preview" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=mood-signal-1"></script><script src="assets/seyveo-adaptive-sound.js?v=preserve-incoming-gain-9"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261224-studio-volume-icon-v1"></script><script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script><script src="assets/seyveo-sound-lab.js?v=20261208-white-dock-inset"></script><script src="assets/seyveo-music-dock.js?v=20261224-music-atomic-handoff-v2"></script><script src="assets/seyveo-podcasts-v14.js?v=20261224-music-atomic-handoff-v2"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261217-compact-1"></script><script src="assets/seyveo-browser-dock.js?v=128"></script><script src="assets/orb-language.js?v=282-signature"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261221-calendar-weather-glyphs-v1"></script><script src="assets/navigation-system.js?v=20261220-sayvi-task-dock-v1"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=8-cached-preview" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -7424,7 +7445,7 @@ window.addEventListener('load',()=>{
 <script src="assets/seyveo-home-status-light.js?v=20261220-status-plain-v1"></script>
 
 <script src="assets/seyveo-weather-brief.js?v=2030.5"></script>
-<script src="assets/seyveo-home-music.js?v=20261223-live-mixing-v1"></script>
+<script src="assets/seyveo-home-music.js?v=20261224-music-atomic-handoff-v2"></script>
 <script src="assets/seyveo-2030/music-karaoke.js?v=20261223-karaoke-text-only-v1"></script>
 <script src="assets/seyveo-2030/music-sound-quick.js?v=20261223-studio-stable-row-v1"></script>
 <script src="assets/seyveo-music-appearance.js?v=20261218-shared-theme-1"></script>
@@ -10787,7 +10808,6 @@ html:root body #sayviMusicPage #svMusicPodcasts #svPodcastForm #svPodcastAdd{bor
 </style>
 
 <style id="svPodcastPlayerV12">
-html:root body #sayviMusicPage #svMusicPodcasts #svPodcastPlayer:not([hidden]){display:grid!important;gap:12px;padding:12px 0 16px;margin:0 0 12px;border:0;border-bottom:1px solid var(--soft-line);border-radius:0;background:transparent;box-shadow:none}
 #svMusicPodcasts .sv-podcast-now-identity{display:flex;align-items:center;gap:12px;min-width:0}
 #svPodcastNowArt .sv-podcast-art{width:62px;height:62px;flex-basis:62px;border-radius:12px}
 #svMusicPodcasts .sv-podcast-now-copy{display:grid;gap:4px;min-width:0}
@@ -10806,11 +10826,6 @@ html:root body #sayviMusicPage #svMusicPodcasts .sv-podcast-transport button{dis
 #svMusicPodcasts .sv-podcast-heart[aria-pressed=true]{color:#216d68}
 </style>
 <style id="svPodcastCompactV13">
-html:root body #sayviMusicPage #svMusicPodcasts #svPodcastPlayer:not([hidden]){gap:7px;padding:8px 0 10px;margin:0 0 6px}
-#svMusicPodcasts #svPodcastPlayer .sv-podcast-timeline{gap:2px}
-#svMusicPodcasts #svPodcastPlayer .sv-podcast-player-tools{gap:6px 16px}
-#svMusicPodcasts #svPodcastPlayer .sv-podcast-player-tools select{min-height:44px}
-#svMusicPodcasts #svPodcastPlayer .sv-podcast-transport{gap:20px}
 </style>
 
 <style id="svPodcastAppleV14">
@@ -10839,28 +10854,7 @@ html:root.sv-music-screen.sv-music-browse body #svPodcastMini:not([hidden]){
 #svPodcastMiniToggle svg{width:23px;height:23px}
 #svPodcastMiniForward svg{width:25px;height:25px}
 html:root.sv-podcast-mini-active.sv-music-browse body #sayviMusicPage{scroll-padding-bottom:130px!important}
-#svPodcastFullCover,#svPodcastCollapse{display:none}
 html:root.sv-podcast-full-open body footer.dock{display:none!important}
-html:root.sv-podcast-full-open.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="podcasts"]{background:#151515!important;color:#fff!important;padding:0!important;overflow-y:auto!important}
-html:root.sv-podcast-full-open.sv-music-screen.sv-music-browse body #sayviMusicPage>.sv-music-head{display:none!important}
-html:root body #sayviMusicPage #svMusicPodcasts.sv-podcast-full-open>:not(#svPodcastPlayer):not(#svPodcastStatus){display:none!important}
-html:root body #sayviMusicPage #svMusicPodcasts.sv-podcast-full-open{display:block!important;padding:0!important;margin:0!important;width:100%!important;max-width:none!important;background:#151515!important;color:#fff!important;--text:#fff;--secondary:rgba(255,255,255,.65);--soft-line:rgba(255,255,255,.24)}
-html:root body #sayviMusicPage #svMusicPodcasts.sv-podcast-full-open #svPodcastPlayer:not([hidden]){position:relative;display:flex!important;flex-direction:column;justify-content:center;gap:12px;padding:0 22px max(16px,env(safe-area-inset-bottom,0px))!important;margin:0!important;border:0!important;min-height:calc(100dvh - 8px);min-height:calc(100svh - 8px);box-sizing:border-box;color:#fff;background:#151515!important}
-#svMusicPodcasts.sv-podcast-full-open #svPodcastFullCover{display:block;position:relative;margin:0 -22px;flex:1 0 auto;min-height:0;overflow:hidden}
-#svMusicPodcasts.sv-podcast-full-open #svPodcastFullCover .sv-podcast-art{display:grid;width:100%;height:min(53vh,480px);border-radius:0;background:#252525;place-items:center}
-#svMusicPodcasts.sv-podcast-full-open #svPodcastFullCover img{width:100%;height:100%;object-fit:cover}
-#svMusicPodcasts.sv-podcast-full-open #svPodcastFullCover::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 58%,#151515 100%);pointer-events:none}
-#svMusicPodcasts.sv-podcast-full-open #svPodcastCollapse{display:grid;place-items:center;position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));left:auto;transform:none;width:44px;z-index:2;border:0!important;background:transparent!important;box-shadow:none!important;color:#fff}
-#svPodcastCollapse svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#svMusicPodcasts.sv-podcast-full-open #svPodcastNowArt{display:none}
-#svMusicPodcasts.sv-podcast-full-open .sv-podcast-now-identity{padding-top:2px}
-#svMusicPodcasts.sv-podcast-full-open #svPodcastPlaying{font-size:clamp(18px,5.4vw,25px);line-height:1.15;color:#fff}
-#svMusicPodcasts.sv-podcast-full-open .sv-podcast-transport{justify-content:space-evenly;gap:12px;padding:5px 0}
-#svMusicPodcasts.sv-podcast-full-open .sv-podcast-transport #svPodcastToggle svg{width:44px;height:44px}
-#svMusicPodcasts.sv-podcast-full-open .sv-podcast-transport button{color:#fff!important}
-#svMusicPodcasts.sv-podcast-full-open .sv-podcast-player-tools select{color:#fff;background:#151515!important}
-#svMusicPodcasts.sv-podcast-full-open #svPodcastStatus{color:#fff}
-@media(max-height:650px){#svMusicPodcasts.sv-podcast-full-open #svPodcastFullCover .sv-podcast-art{height:42vh}}
 @media(prefers-reduced-transparency:reduce){#svPodcastMini{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 </style>
 <script>document.getElementById('svcpWorkHistoryDone')?.addEventListener('click',()=>document.getElementById('svcpWorkHistoryBack')?.click());</script>
@@ -11081,7 +11075,6 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:no
  html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicMinimize{transition:none!important}
 }
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"].sv-music-radio-player #svMusicRecognizeQuick{display:none!important}
-#svMusicPodcasts.sv-podcast-full-open #svPodcastCollapse{top:env(safe-area-inset-top,0px);left:50%;right:auto;transform:translateX(-50%);width:64px;height:44px}
 </style>
 <script>
 (()=>{const handle=document.getElementById('sayviMusicMinimize'),page=document.getElementById('sayviMusicPage');if(!handle||!page)return;let start=null,swipedAt=0;const active=()=>page.dataset.musicView==='player';
@@ -11336,7 +11329,7 @@ html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{
  animation:none!important;transition:none!important;image-rendering:auto;mix-blend-mode:normal!important;
 }
 </style>
-<script src="assets/seyveo-signature-r162.js?v=20261222-home-handoff-v1"></script>
+<script src="assets/seyveo-signature-r162.js?v=20261224-music-atomic-handoff-v2"></script>
 <style id="svDockSelectionV335">
 @layer svDockSelection {
 /* One light recessed material, only for navigation and note docks.
@@ -13563,7 +13556,7 @@ html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceD
 html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"][open] #pwCare:not(.is-picking) .pw-harmony-heading{position:relative!important;top:auto!important;transform:none!important;margin-top:4px!important;margin-bottom:8px!important}
 </style>
 <script defer src="assets/seyveo-today-brief.js?v=20261220-today-brief-v1"></script>
-<script defer src="assets/seyveo-2030/interface.js?v=20261223-live-calendar-icon-v1"></script>
+<script defer src="assets/seyveo-2030/interface.js?v=20261224-music-atomic-handoff-v2"></script>
 <script defer src="assets/seyveo-2030/music-vinyl.js?v=20261224-studio-volume-icon-v1"></script>
 <link rel="stylesheet" href="assets/seyveo-2030/music-catalog-demo.css?v=20261223-catalog-pilot-v1">
 <script defer src="assets/seyveo-2030/music-catalog-demo.js?v=20261223-catalog-port-v2"></script>

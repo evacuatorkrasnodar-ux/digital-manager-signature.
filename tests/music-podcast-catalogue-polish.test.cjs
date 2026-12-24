@@ -18,7 +18,7 @@ test('all six real podcast topic searches retain their labels and get accessible
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/background:var\(--sv-frost-menu\)/);
  assert.match(css,/data-theme=dark/);
- assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-tool-axis-v1/);
+ assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-music-atomic-handoff-v2/);
 });
 
 test('podcast search uses the jade field and a single frosted header',()=>{

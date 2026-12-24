@@ -802,6 +802,7 @@
  document.addEventListener('seyveo:music-state',sync);
  document.addEventListener('seyveo:podcast-dock',sync);
  document.addEventListener('seyveo:music-view',sync);
+ document.addEventListener('seyveo:shared-player-ready',sync);
  for(const type of ['playing','pause','ended','emptied','error'])audio?.addEventListener(type,sync);
  document.addEventListener('seyveo:assistant-presence',event=>{
   const {phase,reply}=event.detail||{};

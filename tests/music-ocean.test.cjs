@@ -186,7 +186,7 @@ test('Signature title replaces idle status only in music; night Weather supplies
  assert.match(css,/\.s30-player-signature\{display:none!important\}/);
  for(const token of ['#fffefa','#f1ece4','#c3bdb3','rgba(255,249,238,.56)','rgba(10,18,17,.57)','url("#sv-dock-glass-ink") currentColor','url("#sv-ocean-active-jade") #8ef0cd'])assert.ok(frost.includes(token));
  assert.match(frost,/\[data-s30-scene="night"\],\[data-s30-scene="song"\]:is\(\[data-s30-ocean\],\[data-s30-player-theme="dark"\]\)/);
- assert.match(page,/interface\.js\?v=20261223-live-calendar-icon-v1/);
+ assert.match(page,/interface\.js\?v=20261224-music-atomic-handoff-v2/);
  assert.match(page,/seyveo-mint-frost\.css\?v=20261224-seamless-headers-v1/);
 });
 test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
@@ -244,7 +244,7 @@ test('karaoke reuses the native seek and cached Ocean waveform, then restores th
  assert.match(css,/#svKaraokeWave\[data-wave-ready=true\] > svg:nth-child\(2\)[^{]*\{[^}]*clip-path:inset\(0 calc\(100% - var\(--karaoke-progress,0%\)\)/);
  assert.match(css,/#sayviMusicMinimize > \.sv-player-close-handle\{\s*display:none!important/);
  assert.match(css,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
- assert.match(page,/music-karaoke\.js\?v=20261222-karaoke-title-v1/);
+ assert.match(page,/music-karaoke\.js\?v=20261223-karaoke-text-only-v1/);
 });
 test('karaoke moves the existing direct text settings button and hides only its shared player menu',()=>{
  const js=read('assets/seyveo-2030/music-karaoke.js');
@@ -275,7 +275,9 @@ test('ordinary music switches use the Studio ceramic reference while Profile Lab
  assert.match(css,/transform:translateX\(22px\)/);
  assert.match(css,/transform:translate\(22px,-50%\)/);
  assert.match(page,/music-switches\.css\?v=20261222-pearl-switch-v1/);
- assert.match(karaoke,/#svSmartShare:not\(\[hidden\]\) \{display:none!important/);
+ // Share remains in the normal player's menu; the whole menu is hidden in Karaoke.
+ assert.match(karaoke,/:is\(#svNowMore,#svNowMenu\)\{\s*display:none!important/);
+ assert.match(page,/id="svNowMenu"[\s\S]*?id="svSmartShare"/);
 });
 test('sound quick sheet uses one switch through existing music-mode buttons, with studio diagnostics kept separate',()=>{
  const js=read('assets/seyveo-2030/music-sound-quick.js'),css=read('assets/seyveo-2030/music-sound-quick.css');
@@ -309,7 +311,7 @@ test('Signature ellipsis belongs to the actual wheel and the header does not cre
  assert.doesNotMatch(city,/morePlayer=make\(/);
  assert.match(city,/window\.addEventListener\('seyveo:home-player-options'/);
  assert.match(read('assets/seyveo-2030/interface.css'),/#stage>\.s30-player-more\{display:none!important;visibility:hidden!important/);
- assert.match(page,/seyveo-home-music\.js\?v=20261223-live-mixing-v1/);
+ assert.match(page,/seyveo-home-music\.js\?v=20261224-music-atomic-handoff-v2/);
 });
 
 test('ordinary player shows the actual gallery sleeve, native album art wins, no standalone sphere',()=>{
