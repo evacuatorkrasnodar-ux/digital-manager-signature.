@@ -121,7 +121,7 @@
  dialog#noteReviewDialog[open] :is(.sv-note-tools-compact[data-sv-unified-tools=true]>button,#svNoteHomeNew){color:var(--nb-jade)!important;background:transparent!important;box-shadow:none!important}
  dialog#noteReviewDialog[open] .sv-note-home-new-dock{background:transparent!important;box-shadow:none!important;border:0!important}
  dialog#noteReviewDialog[open] :is(#svNoteAttachmentMenu,#svNoteFormatMenu):not([hidden]),
- body > #svNotebookListMenu:not([hidden]),body > .sv-nb4-actions:not([hidden]),dialog#svNbFolderSheet[open]{
+ body > .sv-nb4-actions:not([hidden]),dialog#svNbFolderSheet[open]{
   background:var(--nb-menu)!important;border-color:var(--nb-edge)!important;
   backdrop-filter:blur(16px) saturate(108%)!important;
   color:var(--nb-ink)!important;box-shadow:0 12px 30px #173a3630!important;
@@ -397,9 +397,6 @@
  }
  #svWorkShell[data-active=notes] #notesDialog[data-nb-landing=archive] #svNotebookListTools:not([hidden]){
   background:transparent!important;box-shadow:none!important;border:0!important;
- }
- body > #svNotebookListMenu:not([hidden]),#svNotebookListTools #svNotebookListMenu:not([hidden]){
-  max-height:calc(100dvh - 120px)!important;overflow-y:auto!important;
  }
 
  /* One optical scale: the main sheet, archive, reader and editor share the
@@ -776,5 +773,144 @@
  dialog#noteReviewDialog[open] :is(#svNoteAttachmentMenu,#svNoteFormatMenu,#svSmartVoiceMenu) > button > svg{
   color:var(--nb-jade)!important;stroke:currentColor!important;
   filter:var(--nb-glyph-relief)!important;
+ }
+
+ /* Archive no longer has a top overflow control. Retain the symmetric
+    empty right slot so the heading does not move when changing views. */
+ #svWorkShell[data-active=notes] #notesDialog[data-nb-landing=archive]:not(.sv-nb-selecting) #svNotebookListTools:not([hidden]){
+  display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;
+ }
+ #svWorkShell[data-active=notes] #svNotebookCatalogBack{grid-column:1!important;grid-row:1!important}
+ #svWorkShell[data-active=notes] #svNotebookListLabel{grid-column:2!important;grid-row:1!important}
+
+ /* Saved drawings and scanner annotations use one native canvas and the
+    same Notebook navigation. The old centre/header capsule is not mounted
+    there anymore: its original tool controls live in the lower toolbar. */
+ dialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open]{
+  --nb-drawing-paper:#102b30;--nb-drawing-ink:#f4f4eb;--nb-drawing-jade:#a6e9d4;
+  --nb-drawing-edge:#31544f;--nb-drawing-menu:#173a36;
+  --nb-drawing-relief:drop-shadow(0 -.55px .2px #effff67a) drop-shadow(0 1px .6px #001c1bd0);
+  --nb-drawing-title:0 -1px 0 #eafff52c,0 1px 1px #001a1ac0;
+  background:var(--nb-drawing-paper)!important;color:var(--nb-drawing-ink)!important;
+  box-shadow:none!important;border:0!important;
+ }
+ dialog#notePaperDialog.sv-paper-studio.sv-markup-ready.sv-paper-light-surface[open]{
+  --nb-drawing-paper:#f6f5f1;--nb-drawing-ink:#182e2b;--nb-drawing-jade:#075c48;
+  --nb-drawing-edge:#d6e1dc;--nb-drawing-menu:rgba(241,248,244,.91);
+  --nb-drawing-relief:drop-shadow(0 -.55px .2px #ffffffc9) drop-shadow(0 1px .55px #075e4942);
+  --nb-drawing-title:0 -1px 0 #ffffff8c,0 1px 1px #163c3430;
+ }
+ dialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open]::backdrop{background:var(--nb-drawing-paper)!important;backdrop-filter:none!important}
+ dialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open] > .sv-paper-top{
+  position:relative!important;inset:auto!important;flex:0 0 auto!important;
+  box-sizing:border-box!important;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;
+  grid-template-rows:44px!important;column-gap:4px!important;row-gap:0!important;
+  align-items:center!important;align-content:start!important;
+  width:100%!important;height:calc(var(--sv-page-nav-row,60px) + env(safe-area-inset-top,0px))!important;
+  min-height:calc(var(--sv-page-nav-row,60px) + env(safe-area-inset-top,0px))!important;
+  max-height:calc(var(--sv-page-nav-row,60px) + env(safe-area-inset-top,0px))!important;
+  padding:calc(var(--sv-page-nav-top-gap,8px) + env(safe-area-inset-top,0px))
+   max(var(--sv-page-nav-side,12px),env(safe-area-inset-right,0px)) 8px max(var(--sv-page-nav-side,12px),env(safe-area-inset-left,0px))!important;
+  margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;transform:none!important;
+ }
+ dialog#notePaperDialog.sv-markup-ready[open] > .sv-paper-top > :is(#svPaperSignatureTitle,#svScanAnnotationTitle):not([hidden]){
+  display:block!important;grid-column:2!important;grid-row:1!important;justify-self:stretch!important;
+  color:var(--nb-drawing-ink)!important;font:650 var(--nb-heading-size)/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+  text-shadow:var(--nb-drawing-title)!important;text-align:center!important;letter-spacing:-.03em!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ }
+ dialog#notePaperDialog.sv-paper-studio.sv-markup-ready.sv-paper-scan-page[open] > .sv-paper-top > #svPaperSignatureTitle,
+ dialog#notePaperDialog.sv-markup-ready.sv-paper-scan-page[open] > .sv-paper-top > #notePaperSave,
+ dialog#notePaperDialog.sv-markup-ready[open] > .sv-paper-top > #svScanAnnotationDone[hidden]{
+  display:none!important;
+ }
+ dialog#notePaperDialog.sv-markup-ready[open] > .sv-paper-top > :is(#notePaperBack,#notePaperSave,#svScanAnnotationDone):not([hidden]){
+  box-sizing:border-box!important;position:relative!important;inset:auto!important;
+  display:grid!important;place-items:center!important;grid-row:1!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+  color:var(--nb-drawing-jade)!important;box-shadow:none!important;transform:none!important;backdrop-filter:none!important;
+ }
+ dialog#notePaperDialog.sv-paper-studio.sv-markup-ready.sv-paper-scan-page[open] > .sv-paper-top > #notePaperSave,
+ dialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open] > .sv-paper-top > :is(#svPaperSignatureTitle,#notePaperSave)[hidden]{display:none!important}
+ dialog#notePaperDialog.sv-markup-ready[open] > .sv-paper-top > #notePaperBack{grid-column:1!important;justify-self:start!important}
+ dialog#notePaperDialog.sv-markup-ready[open] > .sv-paper-top > :is(#notePaperSave,#svScanAnnotationDone){grid-column:3!important;justify-self:end!important}
+ dialog#notePaperDialog.sv-markup-ready[open] > .sv-paper-top > :is(#notePaperBack,#notePaperSave,#svScanAnnotationDone)::before,
+ dialog#notePaperDialog.sv-markup-ready[open] > .sv-paper-top > :is(#notePaperBack,#notePaperSave,#svScanAnnotationDone)::after{content:none!important;display:none!important}
+ dialog#notePaperDialog.sv-markup-ready[open] > .sv-paper-top > :is(#notePaperBack,#notePaperSave,#svScanAnnotationDone) svg{
+  color:var(--nb-drawing-jade)!important;fill:none!important;stroke:currentColor!important;
+  stroke-width:1.65!important;filter:var(--nb-drawing-relief)!important;
+  width:24px!important;height:24px!important;
+ }
+ dialog#notePaperDialog.sv-markup-ready[open] > .sv-paper-top > #notePaperBack svg{
+  width:var(--sv-header-back-icon,26px)!important;height:var(--sv-header-back-icon,26px)!important;
+ }
+ dialog#notePaperDialog.sv-markup-ready[open] > .sv-paper-top > :is(#notePaperBack,#notePaperSave,#svScanAnnotationDone) svg path{stroke:currentColor!important}
+ dialog#notePaperDialog.sv-markup-ready[open] > #notePaperStage{
+  position:relative!important;inset:auto!important;flex:1 1 0!important;
+  min-height:0!important;height:auto!important;min-width:0!important;
+  background:var(--nb-drawing-paper)!important;border:0!important;box-shadow:none!important;
+ }
+ dialog#notePaperDialog.sv-markup-ready[open] > #notePaperStage::after{content:none!important;display:none!important}
+ dialog#notePaperDialog.sv-markup-ready[open]:not(.sv-paper-scan-page) #notePaperSheet{
+  background-color:var(--nb-drawing-paper)!important;
+ }
+ dialog#notePaperDialog.sv-markup-ready[open] > #svPaperSignatureTools{
+  box-sizing:border-box!important;display:grid!important;
+  grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;
+  align-items:center!important;gap:4px!important;
+  flex:0 0 auto!important;position:relative!important;z-index:11!important;
+  width:min(calc(100% - 44px),602px)!important;min-width:0!important;
+  height:calc(60px + env(safe-area-inset-bottom,0px))!important;
+  margin:0 auto!important;padding:5px 0 calc(10px + env(safe-area-inset-bottom,0px))!important;
+  border-top:1px solid var(--nb-drawing-edge)!important;background:transparent!important;box-shadow:none!important;
+ }
+ #svPaperSignatureTools > .sv-paper-history{display:contents!important}
+ #svPaperSignatureTools > .sv-paper-history > #notePaperUndo{grid-column:1!important;grid-row:1!important}
+ #svPaperSignatureTools > .sv-paper-history > #notePaperRedo{grid-column:3!important;grid-row:1!important}
+ #svPaperSignatureTools > #svPaperNewDock{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:center!important;gap:0!important;
+  position:relative!important;inset:auto!important;transform:none!important;grid-column:2!important;grid-row:1!important;
+  width:100%!important;min-width:0!important;max-width:none!important;min-height:44px!important;height:44px!important;
+  margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+  box-shadow:none!important;backdrop-filter:none!important;
+ }
+ #svPaperSignatureTools > #svPaperNewDock > button[data-paper-tool=pen]{grid-column:1!important;grid-row:1!important}
+ #svPaperSignatureTools > #svPaperNewDock > #notePaperSayvi{grid-column:2!important;grid-row:1!important}
+ #svPaperSignatureTools > #svPaperNewDock > #notePaperSettings{grid-column:3!important;grid-row:1!important}
+ #svPaperSignatureTools > #svPaperNewDock::before,#svPaperSignatureTools > #svPaperNewDock::after{content:none!important;display:none!important}
+ #svPaperSignatureTools > #svPaperNewDock > button:not(:is([data-paper-tool=pen],#notePaperSettings,#notePaperSayvi)),
+ #svPaperSignatureTools > #svPaperNewDock > button:is([hidden],[data-sv-retired=true]){display:none!important}
+ #svPaperSignatureTools > .sv-paper-history > button:not([hidden]),
+ #svPaperSignatureTools > #svPaperNewDock > button:is([data-paper-tool=pen],#notePaperSettings,#notePaperSayvi):not([hidden]):not([data-sv-retired=true]){
+  box-sizing:border-box!important;display:grid!important;place-items:center!important;justify-self:center!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;
+  margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+  color:var(--nb-drawing-jade)!important;transform:none!important;
+ }
+ #svPaperSignatureTools > :is(.sv-paper-history,#svPaperNewDock) > button:disabled{opacity:.34!important;pointer-events:none!important}
+ #svPaperSignatureTools > :is(.sv-paper-history,#svPaperNewDock) > button:not(#notePaperSayvi) > svg{
+  width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;max-width:24px!important;max-height:24px!important;
+  color:var(--nb-drawing-jade)!important;stroke:currentColor!important;fill:none!important;
+  filter:var(--nb-drawing-relief)!important;
+ }
+ #svPaperSignatureTools > :is(.sv-paper-history,#svPaperNewDock) > button:not(#notePaperSayvi) > svg :is(path,circle,rect,line,polyline):not([stroke=none]){stroke:currentColor!important;color:var(--nb-drawing-jade)!important}
+ #svPaperSignatureTools #notePaperSayvi img{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;max-width:38px!important;max-height:38px!important;object-fit:contain!important}
+ /* The old palette is not mounted visually; its inputs remain the
+    native implementation for the brush picker and gradients. */
+ dialog#notePaperDialog.sv-markup-ready[open] > #svPaperBottomControls > .paper-color-control > :is(.sv-paper-native-color,#notePaperColorTrigger),
+ dialog#notePaperDialog.sv-markup-ready[open] > #svPaperBottomControls > .sv-paper-color-strip{
+  display:none!important;
+ }
+ dialog#notePaperDialog.sv-markup-ready[open] :is(#notePaperSettingsMenu,#notePaperPatternMenu):not([hidden]){
+  top:auto!important;bottom:calc(60px + env(safe-area-inset-bottom,0px))!important;
+  max-height:min(65dvh,520px)!important;overflow-y:auto!important;
+  --sv-menu-bg:var(--nb-drawing-menu)!important;--sv-menu-text:var(--nb-drawing-ink)!important;
+  --sv-menu-border:1px solid var(--nb-drawing-edge)!important;
+  --sv-settings-ink:var(--nb-drawing-ink)!important;
+  background:var(--nb-drawing-menu)!important;color:var(--nb-drawing-ink)!important;border:1px solid var(--nb-drawing-edge)!important;
+ }
+ @media(max-width:350px){
+  dialog#notePaperDialog.sv-markup-ready[open] > #svPaperSignatureTools{width:calc(100% - 24px)!important}
  }
 }

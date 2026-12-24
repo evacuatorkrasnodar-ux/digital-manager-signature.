@@ -6,7 +6,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Notebook signature has a scoped priority layer and real sketch asset',()=>{
  const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
  assert.match(html,/@layer svHeaderBlend,svRoutePaint,svNotebookSignature;/);
- assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-note-tool-jade-v1/);
+ assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-drawing-archive-v1/);
  assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-two-views-v1"><\/script>\s*<\/body>/);
  assert.match(css,/#notesList\.is-empty::after/);
  assert.match(css,/\[data-nb-empty=true\]:not\(\.sv-note-keyboard-open\):not\(\.sv-smart-inking\)/);
@@ -115,8 +115,9 @@ test('The retired category dashboard cannot reappear from title, dock, Back or a
  assert.match(html,/if\(\$\('notesDialog'\)\.dataset\.nbLanding!=='archive'\)return;/);
  assert.match(shell,/if\(notebookChoices\)setHidden\(notebookChoices,true\)/);
  assert.match(css,/#svWorkShell\[data-active=notes\] > #svNotebookCreateTiles,\s*#svWorkShell\[data-active=notes\] #notesDialog > #svNotebookCategories/);
- assert.match(html,/svNotebookScanInArchive'\)\.addEventListener/);
- assert.match(html,/svNotebookFoldersInArchive'\)\.addEventListener/);
+ assert.doesNotMatch(html,/id="svNotebookListMore"|id="svNotebookListMenu"/);
+ assert.match(html,/action\('Выбрать записи',\(\)=>\{setNotebookSelection\(true\)/);
+ assert.match(html,/action\('Переместить в папку',\(\)=>window\.SEYVEO_NOTE_COLLECTIONS\.move\(note\)\)/);
 });
 
 test('Notebook, native navigation and music share the full-sized back glyph and one 44px row',()=>{
@@ -146,4 +147,15 @@ test('The actual SVGs of the note tools use jade rather than the old grey ink',(
  assert.match(css,/button:not\(\[hidden\]\):not\(\[data-sv-smart-tool=sayvi\]\) > svg,\s*:is\(#svNotebookSheetTools,#svNoteReaderTools\) > button > svg\{\s*color:var\(--nb-jade\)!important/);
  assert.match(css,/stroke:currentColor!important;stroke-width:1\.55!important;\s*stroke-linecap:round!important;stroke-linejoin:round!important;\s*filter:var\(--nb-glyph-relief\)!important/);
  assert.match(css,/> svg :is\(path,rect,circle,line,polyline,ellipse\)\{\s*color:var\(--nb-jade\)!important;stroke:currentColor!important/);
+});
+
+test('Saved drawings use the Notebook header and native tools at the bottom, not the retired top capsule',()=>{
+ const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
+ assert.doesNotMatch(html,/Symmetric drawing header: Back \| Undo \| tools \| Redo \| Save/);
+ assert.match(html,/footer\.id='svPaperSignatureTools'/);
+ assert.match(html,/if\(history\)footer\.append\(history\);if\(dock\)footer\.append\(dock\)/);
+ assert.match(html,/header\.append\(save\)/);
+ assert.match(css,/#svPaperSignatureTools > #svPaperNewDock\{[\s\S]*?grid-column:2!important/);
+ assert.match(css,/--nb-drawing-paper:#f6f5f1/);
+ assert.match(css,/\.sv-paper-scan-page\[open\] > \.sv-paper-top > #svPaperSignatureTitle/);
 });
