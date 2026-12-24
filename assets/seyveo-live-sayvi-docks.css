@@ -1,0 +1,26 @@
+/* One live miniature face per visible dock, from the existing shared
+   Signature engine. Image and canvas have identical optical margins.
+   Prevent the stationary fallback from covering a successfully painted frame. */
+@layer svRoutePaint{
+ html:root body [data-sv-live-dock]{position:relative}
+ html:root body [data-sv-live-dock]>canvas[data-seyveo-signature="dock-live"]{
+  display:block!important;position:absolute!important;inset:auto!important;
+  left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  width:var(--sv-live-dock-side,40px)!important;height:var(--sv-live-dock-side,40px)!important;
+  max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+  object-fit:contain!important;pointer-events:none!important;visibility:visible!important;
+  opacity:0!important;filter:none!important;image-rendering:auto!important;z-index:2!important;
+ }
+ html:root body [data-sv-live-dock][data-sv-live-dock-ready]>canvas[data-seyveo-signature="dock-live"][data-signature-painted]{
+  opacity:1!important;transition:none!important;
+ }
+ html:root body [data-sv-live-dock][data-sv-live-dock-ready]>:is(img,.sv-sayvi-symbol){
+  visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+ }
+ html:root body [data-sv-live-dock][data-sv-live-dock-ready]{background-image:none!important}
+ /* The normal assistant button's existing 40px porcelain and native
+    canvas share the same 0.905 optical diameter; no button resize. */
+ html:root body #assistantButton>canvas[data-seyveo-signature="dock"]{
+  width:min(40px,100%)!important;height:min(40px,100%)!important;
+ }
+}

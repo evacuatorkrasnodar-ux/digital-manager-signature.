@@ -1,0 +1,35 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const crypto=require('node:crypto');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+
+test('existing Three revision is served locally, including license',()=>{
+ const html=read('seyveo-3d-test.html'),module=read('assets/vendor/three-r160/three.module.min.js');
+ assert.match(html,/import\('\.\/assets\/vendor\/three-r160\/three.module.min.js'\)/);
+ assert.doesNotMatch(html,/cdn\.jsdelivr\.net\/npm\/three/);
+ assert.equal(crypto.createHash('sha256').update(module).digest('hex'),'3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6');
+ assert.match(read('assets/vendor/three-r160/LICENSE.txt'),/The MIT License/);
+});
+test('idle poses start promptly on the existing engine and still respect reduced motion',()=>{
+ const engine=read('seyveo-3d-test.html'),bridge=read('assets/seyveo-signature-r162.js');
+ assert.match(engine,/sharedEmbed\?\{firstBreath:850,breathEvery:18000,breathDuration:5800,firstTurn:7200/);
+ assert.match(engine,/queueAutoBreath\(idleMotion.firstBreath\);queueAutoTurn\(idleMotion.firstTurn\)/);
+ assert.match(engine,/function canAutoMove\(\)\{return [^\n]*!reduced[^\n]*!sharedSuspended/);
+ assert.match(engine,/group\.scale\.setScalar\(1\+lift\);group\.position\.y=lift/);
+ assert.match(engine,/moving,breath:lift,yaw:angle,pitch/);
+ assert.match(bridge,/packet.state==='idle'&&!desktop&&!carePresentation\?20/);
+});
+test('existing visible docks have one shared canvas, with measured dimensions and a loading fallback',()=>{
+ const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css'),html=read('index.html');
+ for(const selector of ['#svVinylNav [data-vkey=sayvi]','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#seyveoBrowser .browser-sayvi-avatar'])assert.ok(js.includes(selector),selector);
+ assert.match(js,/if\(!existing\)mount\(button,'dock-live'\)/);
+ assert.match(js,/mountVisibleDockTargets\(\);/);
+ assert.match(js,/reconcileLiveDocks\(targets\);/);
+ assert.match(js,/data-sv-live-dock-ready/);
+ assert.match(css,/width:var\(--sv-live-dock-side,40px\)!important;height:var\(--sv-live-dock-side,40px\)!important/);
+ assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261224-shared-live-docks-v7/);
+ assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
+});

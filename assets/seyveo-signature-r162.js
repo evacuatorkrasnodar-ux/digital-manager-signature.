@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261220-balanced-light-v6',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261224-local-live-v7',ownScript.src).href;
 const SEYVEO_POLISH_MODE=false; // Home uses normal breathing, turns and audio reactions.
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
@@ -109,7 +109,7 @@ function visibleRect(el){
  if(!el?.isConnected||!el.getClientRects().length)return false;
  const w=el.ownerDocument.defaultView,b=el.getBoundingClientRect();
  if(b.width<2||b.height<2||b.bottom<=0||b.right<=0||b.top>=w.innerHeight||b.left>=w.innerWidth)return false;
- for(let n=el;n;){if(n.hidden)return false;const c=w.getComputedStyle(n);if(c.display==='none'||c.visibility==='hidden'||(Number(c.opacity)===0&&!(n===el&&el.tagName==='CANVAS'&&!el.hasAttribute('data-signature-painted'))))return false;const root=n.getRootNode();n=n.parentElement||(root.host||null);}
+ for(let n=el;n;){if(n.hidden)return false;const c=w.getComputedStyle(n);if(c.display==='none'||c.visibility==='hidden'||(Number(c.opacity)===0&&!(n===el&&el.tagName==='CANVAS'&&(!el.hasAttribute('data-signature-painted')||el.dataset.seyveoSignature==='dock-live'))))return false;const root=n.getRootNode();n=n.parentElement||(root.host||null);}
  return b;
 }
 function getLab(){const d=document.getElementById('svSoundLabDialog');return d?.querySelector('#svSoundLabFrame')?.shadowRoot||null;}
@@ -128,6 +128,29 @@ function mountAll(){
   }
   for(const el of root.querySelectorAll('.sv-live-orb')){el.dataset.signatureMounted='1';mount(el,'lab-mini');}
  }
+}
+
+// The existing dock buttons remain the only controls. Mount a small 2D
+// presentation canvas only on an actually visible Sayvi slot, fed by the
+// single shared 3D engine. The original porcelain stays as a fallback.
+const LIVE_DOCK_SELECTORS=['#svVinylNav [data-vkey=sayvi]','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#seyveoBrowser .browser-sayvi-avatar'];
+function mountVisibleDockTargets(){
+ for(const button of document.querySelectorAll(LIVE_DOCK_SELECTORS.join(','))){
+  const rect=visibleRect(button);if(!rect)continue;
+  const existing=button.querySelector(':scope > canvas[data-seyveo-signature]');
+  if(existing&&existing.dataset.seyveoSignature!=='dock-live')continue;
+  const image=button.querySelector('img,.sv-sayvi-symbol'),b=image?.getBoundingClientRect();
+  const measured=b&&b.width>=2&&b.height>=2?Math.min(b.width,b.height):Math.min(rect.width,rect.height);
+  const side=Math.max(2,Math.min(measured,rect.width,rect.height));
+  if(!existing)button.dataset.svLiveDock='1';
+  const value=side.toFixed(2)+'px';
+  if(button.style.getPropertyValue('--sv-live-dock-side')!==value)button.style.setProperty('--sv-live-dock-side',value);
+  if(!existing)mount(button,'dock-live');
+ }
+}
+function reconcileLiveDocks(active){
+ const visible=new Set(active.filter(t=>t.c.dataset.seyveoSignature==='dock-live').map(t=>t.c.parentElement));
+ for(const b of document.querySelectorAll('[data-sv-live-dock-ready]'))if(!visible.has(b))b.removeAttribute('data-sv-live-dock-ready');
 }
 
 /* Home continuity: the old navigation choreography, not the old artwork.
@@ -201,10 +224,9 @@ function syncDockPresentation(button,mini,normal,active){
  }
  if(button.dataset.r162DockState!==mode)button.dataset.r162DockState=mode;
  const restingImage=button.querySelector('.sv-r162-dock-porcelain');
- const animated=voiceUntil>performance.now()&&!!voicePhase||lastState==='music'||pulseUntil>performance.now();
- // The real Calendar porcelain is the resting dock face; animate only for
- // presence/music, and do not expose an empty frame during initial loading.
- button.toggleAttribute('data-r162-porcelain-rest',mode==='dock'&&!animated&&!!restingImage?.complete&&restingImage.naturalWidth>0);
+ const liveReady=first&&ready&&!failed&&mini.hasAttribute('data-signature-painted');
+ // Porcelain is only the loading/recovery fallback, never an idle override.
+ button.toggleAttribute('data-r162-porcelain-rest',mode==='dock'&&!liveReady&&!!restingImage?.complete&&restingImage.naturalWidth>0);
  if(mode==='native')return;
  // Route controllers can change the same inline properties after the first
  // handoff. Reconcile them on every pass without repeatedly saving overrides.
@@ -284,7 +306,7 @@ function markHomeArrived(){
 // The visible docking surface may belong to a real modern page rather than
 // the legacy global footer. Resolve it from measured boxes, never a guess.
 function visibleDockSlot(){
- const selectors=['#svVinylNav [data-vkey=sayvi]','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#seyveoBrowser .browser-sayvi-avatar','#assistantButton'];
+ const selectors=[...LIVE_DOCK_SELECTORS,'#assistantButton'];
  for(const selector of selectors){
   const button=document.querySelector(selector);
   if(!button||button.hidden)continue;
@@ -448,6 +470,7 @@ function syncHomeContinuity(){
 function collect(){
  mountAll();
  syncHomeContinuity();
+ mountVisibleDockTargets();
  const labDialog=document.getElementById('svSoundLabDialog'),lab=getLab(),chatOpen=document.getElementById('seyveoPersistentChat')?.open;
  if(chatCanvas&&!chatCanvas.isConnected){chatCanvas=null;chatPhase='';chatUntil=0;}
  let canvases=[];
@@ -496,7 +519,10 @@ function drawTarget(t,source,serial){
  // never replace an already sharper same-size watch frame with a smaller one.
  const adaptiveFrame=lastInfo?.moving&&Number(lastInfo?.adaptiveScale)<1;
  if(side>=160&&sourceSide<side&&!adaptiveFrame&&(!c.classList.contains('sw-native-signature')||(c.hasAttribute('data-signature-painted')&&old?.w===w&&old?.h===h&&old?.sourceSide>sourceSide)))return;
- if(c.hasAttribute('data-signature-painted')&&old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h)return;
+ if(c.hasAttribute('data-signature-painted')&&old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h){
+  if(c.dataset.seyveoSignature==='dock-live'&&ready&&!failed&&!carePresentation)c.parentElement?.setAttribute('data-sv-live-dock-ready','');
+  return;
+ }
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  const g=qualityContext(c);if(!g)return;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=source.width!==side||source.height!==side;g.imageSmoothingQuality='high';
@@ -520,10 +546,11 @@ function drawTarget(t,source,serial){
   if(c.dataset.seyveoSignature==='home'&&c.parentElement?.id==='orb')c.parentElement.dataset.signatureFrameReady='1';
  }
  painted.set(c,{serial,w,h,side,x,y,sourceSide});
+ if(c.dataset.seyveoSignature==='dock-live'&&ready&&!failed&&!carePresentation)c.parentElement?.setAttribute('data-sv-live-dock-ready','');
 }
 function redraw(){if(snapshot)for(const t of targets){const useLarge=t.side>=160&&snapshot.width<t.side&&largeSnapshot?.width>=t.side;drawTarget(t,useLarge?largeSnapshot:snapshot,useLarge?largeSerial:paintSerial);}}
 function fail(reason){
- clearTimeout(loadTimer);loadTimer=0;ready=false;first=false;failed=true;
+ clearTimeout(loadTimer);loadTimer=0;ready=false;first=false;failed=true;reconcileLiveDocks([]);
  frame?.remove();frame=null;engineSize=0;setMode(snapshot?'r162-recovering':'r162-error');
  console.warn('SEYVEO R162:',reason);
  if(retries<1){retries++;setTimeout(()=>{failed=false;wake()},5000);}
@@ -560,7 +587,7 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    if(!first){first=true;retries=0;clearTimeout(loadTimer);loadTimer=0;setMode('r162-shared');homeRoot.classList.remove('sv-home-launch-pending');}
   }catch(error){fail(error.message);}
  },
- lost(w){if(w!==frame?.contentWindow)return;setMode('r162-recovering');clearTimeout(loadTimer);loadTimer=setTimeout(()=>fail('WebGL restore timeout'),15000);},
+ lost(w){if(w!==frame?.contentWindow)return;first=false;reconcileLiveDocks([]);setMode('r162-recovering');clearTimeout(loadTimer);loadTimer=setTimeout(()=>fail('WebGL restore timeout'),15000);},
  restored(w){if(w!==frame?.contentWindow)return;clearTimeout(loadTimer);loadTimer=0;first=false;wake();},
  error(w,reason){if(w===frame?.contentWindow)fail(reason);}
 });
@@ -614,7 +641,7 @@ function tick(){
  const ambient=homeRoot.classList.contains('sv-listening-ambient');
  const ambientStage=ambient?document.querySelector('#svWatchGallery.is-power-saver[open] .sw-stage'):null;
  const ambientCanvas=ambientStage&&['live','harmony'].includes(ambientStage.dataset.face)?ambientStage.querySelector('canvas[data-seyveo-signature="care"]'):null;
- if(ambient&&!ambientCanvas){targets=[];if(!suspended){api()?.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;return;}
+ if(ambient&&!ambientCanvas){targets=[];reconcileLiveDocks([]);if(!suspended){api()?.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;return;}
  const previousTargets=targets;
  targets=collect();
  if(ambient)targets=targets.filter(t=>t.c===ambientCanvas);
@@ -625,6 +652,7 @@ function tick(){
  const homeCareActive=!!homeCareTarget;
  const presentationTarget=careTarget||homeCareTarget;
  targets=presentationTarget?[presentationTarget]:targets.filter(t=>t.c.dataset.seyveoSignature!=='care');
+ reconcileLiveDocks(targets);
  if(carePresentation!==!!presentationTarget){carePresentation=!!presentationTarget;snapshot=spareSnapshot=largeSnapshot=null;lastState='';
   // Preserve the last visible Home frame while the shared engine closes;
   // modal Care still starts with its normal initial reveal.
@@ -660,7 +688,7 @@ function tick(){
  const packet=sample(),now=performance.now();
  // Gentle idle breathing/turns do not need a full 60 GPU frames per second.
  // Keep 60 FPS for music and voice; retain the existing studio budget cap.
- const presentationRate=ambient?20:carePresentation||packet.state==='idle'||labOpen&&desktop&&budget>=66?30:60;
+ const presentationRate=ambient?20:packet.state==='idle'&&!desktop&&!carePresentation?20:carePresentation||packet.state==='idle'||labOpen&&desktop&&budget>=66?30:60;
  e?.setPresentationFrameRate?.(presentationRate);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  e?.setCareMode?.(careMode);
  e?.setPolishMode?.(polish);

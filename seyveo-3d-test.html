@@ -133,7 +133,7 @@ hdrButton.onclick=async()=>{
  }
 };
 try {
- const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+ const T=await import('./assets/vendor/three-r160/three.module.min.js');
  status.textContent='Построение точных сферических оболочек…';
  const mobile=matchMedia('(pointer:coarse)').matches;
  const segments=mobile?56:80,rowStep=mobile?4:3;
@@ -2695,11 +2695,12 @@ try {
   lightSlow=lightFast=0;slow=fast=0;fps=0;last=0;nextFrameAt=0;lastMotionFrame=0;lastQualityCheck=performance.now();lightQualityCheck=lastQualityCheck;lightRecoveryAfter=lastQualityCheck+4000;recoveryAfter=lastQualityCheck+4000;
   resize();applyDeepColor();invalidate();
  };
+ const idleMotion=sharedEmbed?{firstBreath:850,breathEvery:18000,breathDuration:5800,firstTurn:7200,turnEvery:22000,turnDuration:8500,retry:1800,breathLift:.020,turnAngle:.22}:{firstBreath:12000,breathEvery:75000,breathDuration:8500,firstTurn:30000,turnEvery:60000,turnDuration:14000,retry:10000,breathLift:.014,turnAngle:.19};
  function cancelAutoBreath(){clearTimeout(autoBreathTimer);clearTimeout(autoTurnTimer);autoBreathTimer=autoTurnTimer=0;}
  function canAutoMove(){return !polishMode&&!careMode&&!document.hidden&&!reduced&&!contextLost&&!shaderFailed&&!sharedSuspended&&!rotating&&!geometryMoving&&breathStart<0&&turnStart<0&&!activityDemo&&sequenceStarted<0&&['idle','music'].includes(externalState);}
- function queueAutoBreath(delay=75000){clearTimeout(autoBreathTimer);autoBreathTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoBreathTimer=setTimeout(()=>{autoBreathTimer=0;if(canAutoMove()){breathStart=performance.now();invalidate();queueAutoBreath();}else queueAutoBreath(10000);},delay);}
- function queueAutoTurn(delay=60000){clearTimeout(autoTurnTimer);autoTurnTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoTurnTimer=setTimeout(()=>{autoTurnTimer=0;if(canAutoMove()){turnDirection=-turnDirection;turnStart=performance.now();invalidate();queueAutoTurn();}else queueAutoTurn(10000);},delay);}
- function scheduleAutoBreath(){cancelAutoBreath();if(!autoMotionAllowed||polishMode)return;queueAutoBreath(12000);queueAutoTurn(30000);}
+ function queueAutoBreath(delay=idleMotion.breathEvery){clearTimeout(autoBreathTimer);autoBreathTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoBreathTimer=setTimeout(()=>{autoBreathTimer=0;if(canAutoMove()){breathStart=performance.now();invalidate();queueAutoBreath();}else queueAutoBreath(idleMotion.retry);},delay);}
+ function queueAutoTurn(delay=idleMotion.turnEvery){clearTimeout(autoTurnTimer);autoTurnTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoTurnTimer=setTimeout(()=>{autoTurnTimer=0;if(canAutoMove()){turnDirection=-turnDirection;turnStart=performance.now();invalidate();queueAutoTurn();}else queueAutoTurn(idleMotion.retry);},delay);}
+ function scheduleAutoBreath(){cancelAutoBreath();if(!autoMotionAllowed||polishMode)return;queueAutoBreath(idleMotion.firstBreath);queueAutoTurn(idleMotion.firstTurn);}
  breathButton.onclick=()=>{if(!reduced){turnStart=-1;breathStart=performance.now();invalidate();scheduleAutoBreath();}};
  rotateButton.onclick=()=>{if(reduced)return;turnStart=-1;if(!rotating){manualPhase=0;manualBlend=0;}rotating=!rotating;rotateButton.setAttribute('aria-pressed',String(rotating));invalidate();};
  resetButton.onclick=()=>{rotating=false;rotateButton.setAttribute('aria-pressed','false');breathStart=turnStart=-1;angle=pitch=manualPhase=manualBlend=0;stopActivity();group.rotation.set(0,0,0);invalidate();};
@@ -2760,9 +2761,9 @@ try {
   // Breathe as one object. Keep the two ceramic lips, glass and contact point aligned.
   let lift=0;
   if(breathStart>=0){
-   const u=clamp((t-breathStart)/8500,0,1);
+   const u=clamp((t-breathStart)/idleMotion.breathDuration,0,1);
    if(u>=1||reduced||careMode)breathStart=-1;
-   else lift=.014*Math.sin(Math.PI*u)**2;
+   else lift=idleMotion.breathLift*Math.sin(Math.PI*u)**2;
   }
   // Start timing on an actual render frame, not when the parent requests it.
   // Hold a truly closed sphere, then release the original glass seams slowly.
@@ -2797,7 +2798,7 @@ try {
   if(reduced){if(!careMode)amount=0;breathStart=turnStart=-1;}
   // Small genuine 3D turn, not an image wobble. A smooth return to the front.
   let turn=0;
-  if(turnStart>=0){const u=(t-turnStart)/14000;if(u>=1)turnStart=-1;else turn=turnDirection*.19*Math.sin(Math.PI*clamp(u,0,1))**2;}
+  if(turnStart>=0){const u=(t-turnStart)/idleMotion.turnDuration;if(u>=1)turnStart=-1;else turn=turnDirection*idleMotion.turnAngle*Math.sin(Math.PI*clamp(u,0,1))**2;}
   // Start at zero local phase and ease both axes; never use the wall-clock phase.
   if(rotating){manualPhase+=dt*.00042;manualBlend=Math.min(1,manualBlend+dt/1800);}else manualBlend=0;
   const envelope=manualBlend*manualBlend*(3-2*manualBlend);
@@ -2886,7 +2887,7 @@ try {
    }
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
-   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,adaptiveScale:sharedMotionScale,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
+   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,breath:lift,yaw:angle,pitch,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,adaptiveScale:sharedMotionScale,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
    presentedAmount=amount;presentedClose=careClose;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }

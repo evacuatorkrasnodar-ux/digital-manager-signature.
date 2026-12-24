@@ -39,9 +39,9 @@ test('Home miniature uses the exact Calendar porcelain face without resizing its
  assert.match(page,/id="svCalSayvi"[^>]*><img src="assets\/seyveo-2030\/sayvi-porcelain\.webp\?v=balanced-light-v6"/);
  assert.match(source,/const porcelainURL=new URL\('seyveo-2030\/sayvi-porcelain\.webp\?v=balanced-light-v6'/);
 });
-test('Normal shared dock paints only one resting porcelain and restores live canvas on presence',()=>{
- assert.match(source,/const animated=voiceUntil>performance.now\(\)&&!!voicePhase\|\|lastState==='music'\|\|pulseUntil>performance.now\(\)/);
- assert.match(source,/toggleAttribute\('data-r162-porcelain-rest',mode==='dock'&&!animated&&!!restingImage\?\.complete&&restingImage.naturalWidth>0\)/);
+test('normal shared dock uses porcelain only while the live renderer is unavailable',()=>{
+ assert.match(source,/const liveReady=first&&ready&&!failed&&mini.hasAttribute\('data-signature-painted'\)/);
+ assert.match(source,/toggleAttribute\('data-r162-porcelain-rest',mode==='dock'&&!liveReady&&!!restingImage\?\.complete&&restingImage.naturalWidth>0\)/);
  assert.match(css,/#assistantButton#assistantButton\[data-r162-porcelain-rest\]>.sv-r162-dock-porcelain\{[\s\S]*?display:block!important/);
  assert.match(css,/#assistantButton#assistantButton\[data-r162-porcelain-rest\]>canvas\[data-seyveo-signature\]\{clip-path:inset\(100%\)!important\}/);
 });
