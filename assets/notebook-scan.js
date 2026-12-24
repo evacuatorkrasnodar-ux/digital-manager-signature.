@@ -119,11 +119,11 @@ try{consented=localStorage.getItem(OCR_PERMISSION)==='yes';}catch{}
 let savedScan=null,menuPage='root',exportBusy=false,outputIntent='',preparedFile=null,preparedURL='';
 const consentBox=$('noteScanConsent'),keepLines=$('noteScanKeepLines');
  const SCAN_PREFS='seyveo-scanner-preferences-v1';
- const scanDefaults={language:'rus+eng',autoAlign:true,keepLines:true};
+ const scanDefaults={language:'rus+eng',autoAlign:true,autoCapture:true,keepLines:true};
  let scanPrefs={...scanDefaults};
  try{
   const saved=JSON.parse(localStorage.getItem(SCAN_PREFS)||'null');
-  if(saved)scanPrefs={language:['rus+eng','rus','eng'].includes(saved.language)?saved.language:scanDefaults.language,autoAlign:saved.autoAlign!==false,keepLines:saved.keepLines!==false};
+  if(saved)scanPrefs={language:['rus+eng','rus','eng'].includes(saved.language)?saved.language:scanDefaults.language,autoAlign:saved.autoAlign!==false,autoCapture:saved.autoCapture!==false,keepLines:saved.keepLines!==false};
  }catch{}
  if(keepLines)keepLines.checked=scanPrefs.keepLines;
  function persistScanPrefs(){try{localStorage.setItem(SCAN_PREFS,JSON.stringify(scanPrefs));}catch{}}
@@ -156,13 +156,14 @@ const menuRetry=menuButton('Распознать текст','<path d="M4 8V4h4m
 const menuEdit=menuButton('Редактировать текст',docIcon);
 const menuMarkup=menuButton('Разметка','<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>');
 const settingsPanel=document.createElement('section');settingsPanel.id='svScanSettings';settingsPanel.hidden=true;
-settingsPanel.innerHTML=`<label class="sv-scan-setting-language"><span>Язык распознавания</span><select id="svScanLanguage" aria-label="Язык распознавания"><option value="rus+eng">Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select></label><label class="sv-scan-setting-toggle"><input id="svScanAutoAlign" type="checkbox"><span>Автовыравнивание<small>Определять границы нового снимка</small></span></label>`;
-const languageChoice=settingsPanel.querySelector('#svScanLanguage'),autoChoice=settingsPanel.querySelector('#svScanAutoAlign');
-languageChoice.value=scanPrefs.language;autoChoice.checked=scanPrefs.autoAlign;
+settingsPanel.innerHTML=`<label class="sv-scan-setting-language"><span>Язык распознавания</span><select id="svScanLanguage" aria-label="Язык распознавания"><option value="rus+eng">Авто · Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select></label><label class="sv-scan-setting-toggle"><input id="svScanAutoAlign" type="checkbox"><span>Автовыравнивание<small>Определять границы нового снимка</small></span></label><label class="sv-scan-setting-toggle"><input id="svScanAutoCapture" type="checkbox"><span>Автосъёмка<small>Снимать, когда документ неподвижен</small></span></label>`;
+const languageChoice=settingsPanel.querySelector('#svScanLanguage'),autoChoice=settingsPanel.querySelector('#svScanAutoAlign'),captureChoice=settingsPanel.querySelector('#svScanAutoCapture');
+languageChoice.value=scanPrefs.language;autoChoice.checked=scanPrefs.autoAlign;captureChoice.checked=scanPrefs.autoCapture;
 const lineSetting=keepLines?.closest('label');
 if(lineSetting){lineSetting.classList.remove('paper-scan-line-mode');lineSetting.classList.add('sv-scan-setting-toggle');settingsPanel.append(lineSetting);}
 languageChoice.addEventListener('change',()=>{scanPrefs.language=languageChoice.value;persistScanPrefs()});
 autoChoice.addEventListener('change',()=>{scanPrefs.autoAlign=autoChoice.checked;persistScanPrefs()});
+ captureChoice.addEventListener('change',()=>{scanPrefs.autoCapture=captureChoice.checked;persistScanPrefs()});
 menuSettings.addEventListener('click',()=>page('settings'));
 menuRetry.addEventListener('click',()=>{closeMenu();button.click()});
 menuEdit.addEventListener('click',()=>{closeMenu();openSharedEditor(null)});
@@ -683,14 +684,42 @@ function openSaved(note,options={}){
   return true;
  }catch{if(dialog.open)dialog.close();return false;}
 }
+// Live camera is the scan entry; native file capture remains the fallback.
+let priorCameraState=null;
+const liveCamera=window.SEYVEO_SCAN_CAMERA?.create({
+ dialog,onCapture:file=>{restoreCameraStep();void select(file);},
+ onNative:()=>{restoreCameraStep();$('noteScanCamera').click()},
+ onGallery:()=>{restoreCameraStep();$('noteScanGallery').click()},
+ getAuto:()=>scanPrefs.autoCapture,
+ setAuto:value=>{scanPrefs.autoCapture=value;captureChoice.checked=value;persistScanPrefs()}
+});
+function restoreCameraStep(){
+ liveCamera?.stop();
+ if(!priorCameraState)return;
+ const prior=priorCameraState;priorCameraState=null;
+ setStep(prior.step);if(prior.failed)dialog.dataset.ocrFailed='true';
+ if(manualButton)manualButton.hidden=prior.manualHidden;
+ message(prior.status);syncActions();
+}
+function beginLiveCamera(){
+ if(running||busy||scanPreparing||exportBusy)return false;
+ const camera=$('noteScanCamera');
+ if(!liveCamera||!window.SEYVEO_SCAN_CAMERA.available()){camera?.click();return true}
+ if(dialog.dataset.step==='camera')return true;
+ priorCameraState={step:dialog.dataset.step,status:status.textContent,failed:dialog.dataset.ocrFailed==='true',manualHidden:manualButton?.hidden!==false};
+ closeMenu();closeScanTools();clearPrepared();
+ if(consentBox)consentBox.hidden=true;
+ setStep('camera');void liveCamera.start();return true;
+}
+$('noteScanCamera')?.closest('label')?.addEventListener('click',event=>{
+ if(event.target===$('noteScanCamera'))return;
+ if(liveCamera&&window.SEYVEO_SCAN_CAMERA.available()){event.preventDefault();beginLiveCamera();}
+});
 function scanIntoNote(){
  if(dialog.open||!$('noteReviewDialog')?.open)return false;
  intoOpenNote=true;reset();dialog.showModal();
- // A direct tap on "Фото" opens the native phone camera. The captured image
- // is passed through the existing opt-in OCR and review flow.
- const camera=$('noteScanCamera');
- if(!camera)return false;
- camera.click();return true;
+ // Start the scanner itself; both live and native camera retain the reviewed OCR flow.
+ return beginLiveCamera();
 }
 async function select(file,{auto=true}={}){
  if(!file)return;
@@ -801,7 +830,7 @@ async function recognize(){
   else if(dialog.open&&token===session&&!editingScanText&&!outputIntent)void warmSharePDF();
  }
 }
-function cancel(){if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running){session++;pendingScanEdit=false;autoReadExisting=false;message('Распознавание отменено.');offerManual();return;}if(editingScanText){if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}dialog.close()}
+function cancel(){if(dialog.dataset.step==='camera'){restoreCameraStep();return;}if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running){session++;pendingScanEdit=false;autoReadExisting=false;message('Распознавание отменено.');offerManual();return;}if(editingScanText){if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}dialog.close()}
 function toNote(){
  const value=keepLines?.checked!==false?text.value.replace(/^\n+|\n+$/g,''):text.value.trim();
  if(!value.trim()){message('Сначала распознайте текст или введите его вручную.');return}
@@ -916,8 +945,9 @@ $('noteScanCancel').addEventListener('click',cancel);
 $('noteScanToText').addEventListener('click',toNote);
 $('noteScanToPaper').addEventListener('click',toPaper);
 $('noteScanBack').addEventListener('click',cancel);
-dialog.addEventListener('cancel',event=>{if(!prepared.hidden||editingScanText||running||exportBusy||!consentBox.hidden){event.preventDefault();cancel();}});
+dialog.addEventListener('cancel',event=>{if(dialog.dataset.step==='camera'||!prepared.hidden||editingScanText||running||exportBusy||!consentBox.hidden){event.preventDefault();cancel();}});
 dialog.addEventListener('close',()=>{
+ liveCamera?.stop();priorCameraState=null;
  const handoff=leavingForDocs;leavingForDocs=false;
  session++;reset();intoOpenNote=false;
  if(!handoff&&!$('noteReviewDialog').open&&!$('notePaperDialog').open)

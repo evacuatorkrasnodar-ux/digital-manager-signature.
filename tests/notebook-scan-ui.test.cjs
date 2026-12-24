@@ -75,3 +75,13 @@ test('photo correction and menu never leave competing panels open',()=>{
  assert.match(scan,/clearPrepared\(\);closeScanTools\(\);page\('root'\)/);
  assert.match(paper,/emerald-glass-thumb\.webp/);
 });
+
+test('camera capture and gallery import are distinct with automatic bilingual OCR',()=>{
+ assert.match(html,/<span>Сканировать<\/span><input aria-label="Сканировать новый документ камерой"/);
+ assert.match(html,/<span>Из галереи<\/span><input aria-label="Выбрать готовое фото из галереи"/);
+ assert.match(scan,/Авто · Русский \+ English/);
+ assert.match(scan,/autoCapture:true/);
+ assert.match(scan,/const liveCamera=window\.SEYVEO_SCAN_CAMERA\?\.create/);
+ assert.match(scan,/onCapture:file=>\{restoreCameraStep\(\);void select\(file\);\}/);
+ assert.match(scan,/onNative:\(\)=>\{restoreCameraStep\(\);\$\('noteScanCamera'\)\.click\(\)\}/);
+});
