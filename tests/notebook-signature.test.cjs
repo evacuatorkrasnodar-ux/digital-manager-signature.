@@ -6,7 +6,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Notebook signature has a scoped priority layer and real sketch asset',()=>{
  const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
  assert.match(html,/@layer svHeaderBlend,svRoutePaint,svNotebookSignature;/);
- assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-voice-mini-porcelain-v1/);
+ assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-note-tool-jade-v1/);
  assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-two-views-v1"><\/script>\s*<\/body>/);
  assert.match(css,/#notesList\.is-empty::after/);
  assert.match(css,/\[data-nb-empty=true\]:not\(\.sv-note-keyboard-open\):not\(\.sv-smart-inking\)/);
@@ -139,4 +139,11 @@ test('Scanner uses the same paper, heading axis, and actual native controls acro
  assert.match(css,/\(#noteScanToText,#noteScanRecognize,#noteScanConsentYes\):not\(:disabled\)/);
  assert.match(css,/\(#svScanMenu,#svScanPrepared,#noteScanConsent\):not\(\[hidden\]\)/);
  assert.match(html,/id="noteScanCamera" type="file" accept="image\/\*" capture="environment"/);
+});
+
+test('The actual SVGs of the note tools use jade rather than the old grey ink',()=>{
+ const css=read('assets/seyveo-notebook-signature.css');
+ assert.match(css,/button:not\(\[hidden\]\):not\(\[data-sv-smart-tool=sayvi\]\) > svg,\s*:is\(#svNotebookSheetTools,#svNoteReaderTools\) > button > svg\{\s*color:var\(--nb-jade\)!important/);
+ assert.match(css,/stroke:currentColor!important;stroke-width:1\.55!important;\s*stroke-linecap:round!important;stroke-linejoin:round!important;\s*filter:var\(--nb-glyph-relief\)!important/);
+ assert.match(css,/> svg :is\(path,rect,circle,line,polyline,ellipse\)\{\s*color:var\(--nb-jade\)!important;stroke:currentColor!important/);
 });

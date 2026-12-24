@@ -745,4 +745,36 @@
  @media(max-height:460px){
   dialog#noteReviewDialog[open] #svNoteVoiceCapture:not([hidden]){max-height:40dvh!important;overflow-y:auto!important}
  }
+
+ /* The old global Dock standard colored the SVG itself steel-grey, not
+    merely the parent button. Set the actual drawing ink in the Notebook
+    layer so Aa, paperclip, pen, and microphone share the same jade material.
+    Only existing outline glyphs are touched; Sayvi art, colors/marker chips,
+    native drawing canvas and disabled states retain their own materials. */
+ dialog#noteReviewDialog[open] .sv-note-tools-compact[data-sv-unified-tools=true] > button:not([hidden]):not([data-sv-smart-tool=sayvi]),
+ :is(#svNotebookSheetTools,#svNoteReaderTools) > button{
+  color:var(--nb-jade)!important;
+ }
+ dialog#noteReviewDialog[open] .sv-note-tools-compact[data-sv-unified-tools=true] > button:not([hidden]):not([data-sv-smart-tool=sayvi]) > svg,
+ :is(#svNotebookSheetTools,#svNoteReaderTools) > button > svg{
+  color:var(--nb-jade)!important;
+  width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;
+  max-width:24px!important;max-height:24px!important;
+  fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+  filter:var(--nb-glyph-relief)!important;
+ }
+ dialog#noteReviewDialog[open] .sv-note-tools-compact[data-sv-unified-tools=true] > button:not([hidden]):not([data-sv-smart-tool=sayvi]) > svg :is(path,rect,circle,line,polyline,ellipse),
+ :is(#svNotebookSheetTools,#svNoteReaderTools) > button > svg :is(path,rect,circle,line,polyline,ellipse){
+  color:var(--nb-jade)!important;stroke:currentColor!important;
+ }
+ dialog#noteReviewDialog[open] .sv-note-tools-compact[data-sv-unified-tools=true] > button[data-sv-smart-tool=text] > .sv-smart-aa,
+ :is(#svNotebookSheetTools,#svNoteReaderTools) > button[data-nb-sheet-tool=text],
+ :is(#svNotebookSheetTools,#svNoteReaderTools) > button[data-nb-reader-tool=text]{
+  color:var(--nb-jade)!important;text-shadow:var(--nb-title-relief)!important;
+ }
+ dialog#noteReviewDialog[open] :is(#svNoteAttachmentMenu,#svNoteFormatMenu,#svSmartVoiceMenu) > button > svg{
+  color:var(--nb-jade)!important;stroke:currentColor!important;
+  filter:var(--nb-glyph-relief)!important;
+ }
 }
