@@ -38,3 +38,11 @@ test('Actual camera entry is an explicit button and native capture is only a fal
  assert.match(launch,/scanner\.openCamera\(\)/);
  assert.doesNotMatch(scan,/if\(!liveCamera\|\|!window\.SEYVEO_SCAN_CAMERA\.available\(\)\)\{camera\?\.click/);
 });
+
+test('The torch uses the shared header and status no longer overlays the document',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../assets/seyveo-notebook-signature.css'),'utf8');
+ assert.match(source,/torch\.id='svScanTorch';dialog\.insertBefore\(torch,stage\)/);
+ assert.match(source,/stage\.insertBefore\(status,stage\.querySelector\('\.sv-live-scan-controls'\)\)/);
+ assert.match(css,/#noteScanDialog\[open\]\[data-step=camera\] > #svScanTorch:not\(\[hidden\]\)\{[\s\S]*?top:var\(--sv-note-header-top\)/);
+ assert.match(css,/#svLiveScanCamera > \.sv-live-scan-status\{[\s\S]*?position:relative!important/);
+});
