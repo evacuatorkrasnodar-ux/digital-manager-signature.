@@ -391,7 +391,14 @@
  }
  html body #svPodcastViewport .sv-podcast-volume svg{width:18px!important;height:18px!important;flex:0 0 18px!important;filter:var(--pod-player-relief)!important}
  html body #svPodcastViewport .sv-podcast-volume input{flex:1}
- html body #svPodcastViewport .sv-podcast-bottom-tools{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(44px,1fr);align-items:center!important;justify-items:center!important;gap:0!important}
+ /* Same four horizontal axes as the Signature music wheel: 8/36/64/92%.
+    The optional output slot stays empty when the device has no output API. */
+ html body #svPodcastViewport .sv-podcast-bottom-tools{display:grid!important;width:min(100%,89vw,456px)!important;grid-template-columns:repeat(3,16% 12%) 16%!important;grid-template-rows:44px!important;align-items:center!important;justify-items:center!important;gap:0!important}
+ html body #svPodcastViewport .sv-podcast-bottom-tools>button{grid-row:1!important}
+ html body #svPodcastViewport #svPodcastQueueToggle{grid-column:1!important}
+ html body #svPodcastViewport #svPodcastOutput{grid-column:3!important}
+ html body #svPodcastViewport #svPodcastShare{grid-column:5!important}
+ html body #svPodcastViewport #svPodcastTranscriptToggle{grid-column:7!important}
  html body #svPodcastViewport #svPodcastViewportNotice:not([hidden]){flex:0 0 auto;color:var(--pod-player-soft)!important;text-align:center;font-size:12px;margin:0!important}
  /* The same translucent menu as all music screens, with real remaining
     menu actions and keyboard focus. Position is assigned by the anchor. */
