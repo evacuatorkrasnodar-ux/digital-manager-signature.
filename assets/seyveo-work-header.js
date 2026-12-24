@@ -348,6 +348,11 @@
 
 :host([data-business-tools="true"]){--work-top:14px;--work-left:max(12px,env(safe-area-inset-left,0px));--work-right:max(12px,env(safe-area-inset-right,0px));height:58px!important;min-height:58px!important}
 :host([data-business-tools="true"]) .bar{grid-template-rows:44px!important;align-items:center!important}
+:host([data-notebook="true"]) .bar{background:transparent!important}
+:host([data-notebook="true"]) .control,:host([data-notebook="true"]) .control:is(:hover,:active,:focus){
+ border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;color:var(--nb-jade,#075c48)!important;
+}
+:host([data-notebook="true"]) .back svg{width:24px;height:24px;stroke-width:1.55}
 :host([data-business-tools="true"]) :is(.back,.company,.sv-history-dual){align-self:center!important;margin-block:0!important;transform:none!important}
 `;
  const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';

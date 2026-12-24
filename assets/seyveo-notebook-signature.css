@@ -1,0 +1,156 @@
+/* SEYVEO Notebook — one pearl paper surface; native note storage and commands.
+   The earlier named layer wins over obsolete white/graphite skins, not over route visibility. */
+@layer svNotebookSignature {
+ :root {
+  --nb-paper:#f6f5f1;--nb-ink:#182e2b;--nb-muted:#5c716c;--nb-jade:#075c48;
+  --nb-edge:#d6e1dc;--nb-card:rgba(255,255,255,.55);--nb-row:#f6f5f1;
+  --nb-menu:rgba(241,248,244,.91);--nb-wave:#b2ccc2;
+ }
+ :root[data-theme=dark] {
+  --nb-paper:#102b30;--nb-ink:#f4f4eb;--nb-muted:#b1ccc8;--nb-jade:#a6e9d4;
+  --nb-edge:#31544f;--nb-card:rgba(218,244,234,.055);--nb-row:#102b30;
+  --nb-menu:var(--sv-ocean-menu-face,#173a36);--nb-wave:#547973;
+ }
+ html body .app:has(> #svWorkShell[data-active=notes]:not([hidden])),
+ html body #svWorkShell[data-active=notes]:not([hidden]){
+  --text:var(--nb-ink);--secondary:var(--nb-muted);
+  background:var(--nb-paper)!important;background-image:none!important;
+  box-shadow:none!important;color:var(--nb-ink)!important;
+ }
+ #svWorkShell[data-active=notes] > #notesDialog[open]{background:transparent!important;color:var(--nb-ink)!important}
+ #svWorkShell[data-active=notes] > seyveo-work-head{
+  --sv-work-bar:transparent!important;--sv-header-ink:var(--nb-ink)!important;
+  --sv-header-icon-ink:var(--nb-jade)!important;--sv-header-circle:transparent!important;
+  --sv-header-circle-border:0!important;--sv-header-circle-shadow:none!important;
+  --sv-header-circle-filter:none!important;--sv-header-title-size:22px!important;
+  background:transparent!important;box-shadow:none!important;border:0!important;
+ }
+ #svWorkShell[data-active=notes] > #svNotebookCreateTiles:not([hidden]){
+  width:min(100%,520px)!important;margin:8px auto 14px!important;padding:0 10px!important;
+ }
+ #svWorkShell[data-active=notes] #svNotebookCreateTiles .paper-choice-icon{color:var(--nb-jade)!important}
+ #svWorkShell[data-active=notes] #svNotebookCreateTiles .paper-choice-icon svg{
+  width:30px!important;height:30px!important;stroke-width:1.55!important;
+  filter:drop-shadow(0 .6px .45px #12634d28)!important;
+ }
+ #svWorkShell[data-active=notes] #svNotebookCreateTiles .paper-choice-icon svg path,
+ #svWorkShell[data-active=notes] #svNotebookCreateTiles .paper-choice-icon svg :is(rect,circle){stroke:currentColor!important}
+ #svWorkShell[data-active=notes] #svNotebookCreateTiles .paper-choice-copy strong{color:var(--nb-ink)!important;font-size:clamp(11px,3vw,13px)!important;font-weight:560!important}
+ #svWorkShell[data-active=notes] #svNotebookCategories:not([hidden]){margin:4px 14px 6px!important;gap:8px!important}
+ #svWorkShell[data-active=notes] .sv-nb-category{
+  min-height:47px!important;border-radius:15px!important;
+  border:1px solid var(--nb-edge)!important;background:var(--nb-card)!important;
+  color:var(--nb-ink)!important;box-shadow:none!important;gap:8px!important;
+ }
+ #svWorkShell[data-active=notes] :is(.sv-nb-category,.sv-nb-home-folder-row,.sv-nb-folder-add) svg{
+  color:var(--nb-jade)!important;stroke:currentColor!important;
+  stroke-width:1.55!important;filter:drop-shadow(0 .55px .4px #12634d28)!important;
+ }
+ #svWorkShell[data-active=notes] :is(.sv-nb-category-count,.sv-nb-home-folder-row small,.sv-nb-category-empty){color:var(--nb-muted)!important}
+ #svWorkShell[data-active=notes] :is(.sv-nb-home-folder-head strong,#svNotebookListLabel){color:var(--nb-ink)!important;font-weight:630!important}
+ #svWorkShell[data-active=notes] .sv-nb-home-folders{margin-top:5px!important}
+ #svWorkShell[data-active=notes] :is(.sv-nb-folder-add,.sv-nb-home-folder-link,#svNotebookListMore,#svNotebookCatalogBack,#svNotebookMoveSelected,#svNotebookSelectAll,#svNotebookCancelSelection){
+  color:var(--nb-jade)!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important
+ }
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-front{background:var(--nb-row)!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-front::after{background:var(--nb-edge)!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-details>p{color:var(--nb-ink)!important;font-size:15px!important;font-weight:580!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-details>:is(small,.sv-nb4-excerpt){color:var(--nb-muted)!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-dots{color:var(--nb-jade)!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-preview{border-radius:8px!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-more{background:#216d68!important}
+ #svWorkShell[data-active=notes] #notesList.is-empty::after{
+  content:""!important;display:block!important;pointer-events:none!important;
+  width:min(82%,280px)!important;aspect-ratio:292/164;margin:8px auto 12px!important;
+  background:url("seyveo-notebook-sketch.png") 50% 66.225% / 100% auto no-repeat!important;
+  mix-blend-mode:multiply;opacity:.94;mask-image:radial-gradient(ellipse 66% 57%,#000 60%,transparent 100%);
+ }
+ #svWorkShell[data-active=notes] #svNotebookExampleLaunch{display:none!important}
+ dialog#noteReviewDialog[open] .sv-note-attachments{
+  max-height:min(42dvh,350px)!important;
+ }
+ dialog#noteReviewDialog[open].sv-note-keyboard-open .sv-note-attachments{max-height:min(22dvh,120px)!important}
+ /* Reader: date followed by title, photographs and genuine local media. */
+ dialog#noteReadDialog[open]{
+  --sv-reader-page:var(--nb-paper)!important;--sv-reader-ink:var(--nb-ink)!important;
+  --sv-reader-muted:var(--nb-muted)!important;--sv-reader-card:var(--nb-card)!important;--sv-reader-action:var(--nb-jade)!important;
+  background:var(--nb-paper)!important;color:var(--nb-ink)!important;
+ }
+ dialog#noteReadDialog[open] .sv-note-reader-header{background:transparent!important;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 5px!important}
+ dialog#noteReadDialog[open] #noteReadTitle{font-size:21px!important;font-weight:600!important}
+ dialog#noteReadDialog[open] .sv-note-reader-circle,
+ dialog#noteReviewDialog[open] :is(#noteReviewBack,.sv-note-nav-circle){
+  background:transparent!important;box-shadow:none!important;border:0!important;color:var(--nb-jade)!important;backdrop-filter:none!important;
+ }
+ dialog#noteReadDialog[open] .sv-note-reader-circle svg{width:24px!important;height:24px!important;stroke-width:1.55!important}
+ dialog#noteReadDialog[open] .note-read-head{gap:9px!important;margin-bottom:12px!important}
+ dialog#noteReadDialog[open] #noteReadDate{order:-1!important;color:var(--nb-muted)!important}
+ dialog#noteReadDialog[open] #noteReadName:not([hidden]){font-size:clamp(24px,6.1vw,30px)!important;color:var(--nb-ink)!important;line-height:1.16!important;font-weight:660!important}
+ dialog#noteReadDialog[open] #noteReadContent{color:var(--nb-ink)!important;line-height:1.55!important}
+ dialog#noteReadDialog[open] .sv-note-reader-scroll{padding:10px 18px calc(22px + env(safe-area-inset-bottom,0px))!important}
+ dialog#noteReadDialog[open] .note-smart-insight{border-color:var(--nb-edge)!important;border-radius:18px!important;box-shadow:none!important}
+ dialog#noteReviewDialog[open]{
+  --note-page:var(--nb-paper)!important;--note-ink:var(--nb-ink)!important;
+  --note-title:var(--nb-muted)!important;--note-control:transparent!important;
+  --note-placeholder:var(--nb-muted)!important;background:var(--nb-paper)!important;color:var(--nb-ink)!important;
+ }
+ dialog#noteReviewDialog[open]::backdrop{background:var(--nb-paper)!important}
+ dialog#noteReviewDialog[open] :is(#svNoteTitle,#noteReviewText,#svNoteRichEditor){color:var(--nb-ink)!important}
+ dialog#noteReviewDialog[open] :is(#noteReviewText,#svNoteRichEditor)::placeholder{color:var(--nb-muted)!important}
+ dialog#noteReviewDialog[open] #svNoteRichEditor:empty::before{color:var(--nb-muted)!important}
+ dialog#noteReviewDialog[open] #noteReviewForm{position:relative!important;isolation:isolate}
+ dialog#noteReviewDialog[open][data-nb-empty=true]:not(.sv-note-keyboard-open):not(.sv-smart-inking):not([data-scan-document]) #noteReviewForm::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  width:min(78%,285px);aspect-ratio:292/164;left:50%;top:48%;transform:translate(-50%,-50%);
+  background:url("seyveo-notebook-sketch.png") 50% 66.225% / 100% auto no-repeat;
+  mix-blend-mode:multiply;opacity:.9;mask-image:radial-gradient(ellipse 66% 57%,#000 60%,transparent 100%);
+ }
+ :root[data-theme=dark] #svWorkShell[data-active=notes] #notesList.is-empty::after,
+ :root[data-theme=dark] dialog#noteReviewDialog[open][data-nb-empty=true] #noteReviewForm::before{filter:grayscale(1) invert(1);mix-blend-mode:screen;opacity:.67}
+ dialog#noteReviewDialog[open] .sv-note-bottom .sv-note-tool-row{background:transparent!important;box-shadow:none!important;border:0!important}
+ dialog#noteReviewDialog[open] .sv-note-tools-compact[data-sv-unified-tools=true]{
+  background:transparent!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;
+ }
+ dialog#noteReviewDialog[open] .sv-note-tools-compact[data-sv-unified-tools=true]::before,
+ dialog#noteReviewDialog[open] .sv-note-home-new-dock::before{display:none!important;content:none!important}
+ dialog#noteReviewDialog[open] :is(.sv-note-tools-compact[data-sv-unified-tools=true]>button,#svNoteHomeNew){color:var(--nb-jade)!important;background:transparent!important;box-shadow:none!important}
+ dialog#noteReviewDialog[open] .sv-note-home-new-dock{background:transparent!important;box-shadow:none!important;border:0!important}
+ dialog#noteReviewDialog[open] :is(#svNoteAttachmentMenu,#svNoteFormatMenu):not([hidden]),
+ body > #svNotebookListMenu:not([hidden]),body > .sv-nb4-context-menu:not([hidden]),dialog#svNbFolderSheet[open]{
+  background:var(--nb-menu)!important;border-color:var(--nb-edge)!important;
+  backdrop-filter:blur(16px) saturate(108%)!important;
+  color:var(--nb-ink)!important;box-shadow:0 12px 30px #173a3630!important;
+ }
+ dialog#noteReviewDialog[open] :is(#svNoteAttachmentMenu,#svNoteFormatMenu)>button,
+ dialog#svNbFolderSheet :is(.sv-nb-folder-row,.sv-nb-folder-rename){color:var(--nb-ink)!important}
+ dialog#noteReviewDialog[open] :is(#svNoteAttachmentMenu,#svNoteFormatMenu)>button svg,
+ dialog#svNbFolderSheet svg{color:var(--nb-jade)!important}
+ dialog#svNbFolderSheet .sv-nb-folder-submit{background:#216d68!important;color:#fff!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-file.sv-note-photo{
+  display:grid!important;grid-template-columns:minmax(0,1fr) 36px 36px;gap:4px 8px;
+  padding:0 0 6px!important;border:0!important;background:transparent!important;
+ }
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-photo .sv-note-file-icon{
+  grid-column:1/-1;width:100%!important;height:auto!important;max-height:min(42dvh,350px);
+  border-radius:15px!important;object-fit:contain!important;background:transparent!important;
+ }
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-file-info strong{color:var(--nb-ink)!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-file-info small{color:var(--nb-muted)!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(.sv-note-file-action,.sv-note-file-remove){color:var(--nb-jade)!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-file.sv-note-audio{
+  padding:8px 10px!important;min-height:72px!important;border-radius:18px!important;background:var(--nb-card)!important;
+  border:1px solid var(--nb-edge)!important;box-shadow:0 3px 9px #173a360b!important;
+ }
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-audio-title{color:var(--nb-ink)!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-audio-play{
+  background:linear-gradient(155deg,#159477,#075d48 65%,#034934)!important;
+  color:#fff!important;box-shadow:0 2px 6px #16544035,inset 0 1px 1px #e2fff87a!important;
+ }
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-audio-wave{color:var(--nb-wave)!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-audio-wave i{animation:none!important;transform:none!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-audio-wave i.sv-note-audio-heard{background:var(--nb-jade)!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-audio-controls>small{color:var(--nb-jade)!important;font-size:11px!important}
+ @media(max-width:360px){#svWorkShell[data-active=notes] #svNotebookCategories:not([hidden]){margin-inline:9px!important;gap:6px!important}}
+ @media(max-height:500px){dialog#noteReviewDialog[open] #noteReviewForm::before{display:none!important}}
+ @media(prefers-reduced-transparency:reduce){dialog#noteReviewDialog[open] :is(#svNoteAttachmentMenu,#svNoteFormatMenu):not([hidden]),body>#svNotebookListMenu:not([hidden]),dialog#svNbFolderSheet[open]{background:var(--nb-paper)!important;backdrop-filter:none!important}}
+}

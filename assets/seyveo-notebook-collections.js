@@ -3,12 +3,12 @@
  'use strict';
  const key='seyveo-notebook-folders-v1';
  const defs=[
- ['all','Все записи','#68717d','M4 6h16M4 12h16M4 18h16'],
- ['text','Текст','#007aff','M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6'],
- ['hand','От руки','#e58b17','M3 18c4-5 5-8 7-6s-3 6 0 6 4-5 6-3M14 8l5-5 3 3-5 5-4 1z'],
- ['scan','Сканы','#249a60','M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M7 12h10M8 7h8v10H8z'],
- ['art','Рисунки','#af52de','M3 19l5-7 4 4 4-6 5 9zM17 6a2 2 0 1 0 0 .1'],
- ['folders','Папки','#007aff','M3 6h7l2 2h9v12H3z']
+ ['all','Все записи','currentColor','M4 6h16M4 12h16M4 18h16'],
+ ['text','Текст','currentColor','M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6'],
+ ['hand','От руки','currentColor','M3 18c4-5 5-8 7-6s-3 6 0 6 4-5 6-3M14 8l5-5 3 3-5 5-4 1z'],
+ ['scan','Сканы','currentColor','M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M7 12h10M8 7h8v10H8z'],
+ ['art','Рисунки','currentColor','M3 19l5-7 4 4 4-6 5 9zM17 6a2 2 0 1 0 0 .1'],
+ ['folders','Папки','currentColor','M3 6h7l2 2h9v12H3z']
  ];
  const kind=n=>n.scanDocument||n.scanOrigin||n.sampleKind==='scan-photo'||n.sampleKind==='scan-text'?'scan':n.noteKind==='handwriting'||n.inlineInk?.strokes?.length?'hand':n.noteKind==='art'?'art':n.paper?'hand':'text';
  let active='home',state={folders:[],membership:[]},rerender=()=>{},lastNotes=[];
@@ -75,8 +75,8 @@
    b.onclick=()=>id==='folders'?picker():choose(id);host.append(b);
   }
   const folders=el('section','sv-nb-home-folders');const head=el('div','sv-nb-home-folder-head');head.append(el('strong','','Мои папки'));
-  const addFolder=el('button','sv-nb-folder-add');addFolder.type='button';addFolder.setAttribute('aria-label','Создать папку');addFolder.append(icon('M3 6h7l2 2h9v12H3zM12 11v6M9 14h6','#007aff'));addFolder.onclick=()=>picker(null,true);head.append(addFolder);folders.append(head);
-  for(const f of state.folders.slice(0,2)){const row=el('button','sv-nb-home-folder-row');row.type='button';row.append(icon(defs[5][3],defs[5][2]),el('span','',f.name),el('small','',String(notes.filter(n=>folderOf(n.id)===f.id).length)),icon('m9 6 6 6-6 6','#78818d'));row.onclick=()=>choose('folder:'+f.id);folders.append(row)}
+  const addFolder=el('button','sv-nb-folder-add');addFolder.type='button';addFolder.setAttribute('aria-label','Создать папку');addFolder.append(icon('M3 6h7l2 2h9v12H3zM12 11v6M9 14h6','currentColor'));addFolder.onclick=()=>picker(null,true);head.append(addFolder);folders.append(head);
+  for(const f of state.folders.slice(0,2)){const row=el('button','sv-nb-home-folder-row');row.type='button';row.append(icon(defs[5][3],defs[5][2]),el('span','',f.name),el('small','',String(notes.filter(n=>folderOf(n.id)===f.id).length)),icon('m9 6 6 6-6 6','currentColor'));row.onclick=()=>choose('folder:'+f.id);folders.append(row)}
   if(state.folders.length>2){const more=el('button','sv-nb-home-folder-link','Все папки ('+state.folders.length+')');more.type='button';more.onclick=()=>picker();folders.append(more)}
   host.append(folders);
  }

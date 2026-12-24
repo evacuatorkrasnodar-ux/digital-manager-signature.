@@ -887,6 +887,7 @@
   setData(heading,'theme',String(document.documentElement.dataset.theme==='dark'?'dark':'light'));
   setData(shell,'sharedWork',String(String(visible)));
   setData(shell,'history',String(String(history)));
+  setData(heading,'notebook',String(active==='notes'));
   setData(heading,'taskTools',String(String(active==='personal'&&!history)));
   // Cabinet is a top-level Work tab. Its existing Review and Plus controls
   // share one right capsule, matching the Tasks capsule's 44px button axis.

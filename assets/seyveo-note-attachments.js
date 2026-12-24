@@ -174,7 +174,7 @@
  const readerList=document.createElement('div');
  readerList.id='svNoteReaderAttachments';readerList.className='sv-note-attachments sv-note-reader-files';
  readerList.hidden=true;readerList.setAttribute('aria-label','Вложения заметки');
- byId('noteReadContent')?.after(readerList);
+ reader.querySelector('.note-read-head')?.after(readerList);
  const readStatus=document.createElement('small');
  readStatus.id='svNoteReaderStatus';readStatus.className='sv-note-attachment-status';
  readStatus.setAttribute('role','status');readStatus.hidden=true;
@@ -258,7 +258,7 @@
   waveform.setAttribute('aria-label','Перемотать голосовую запись');
   waveform.setAttribute('aria-valuemin','0');waveform.setAttribute('aria-valuemax','100');
   waveform.setAttribute('aria-valuenow','0');
-  [4,7,10,6,12,9,15,8,13,17,10,14,8,18,12,16,9,15,20,11,17,10,14,12,17,12,14,10,17,11,20,15,9,16,12,18,8,14,10,17,13,8,15,9,12,6,10,7,4].forEach((height,index)=>{
+  Array.from({length:49},()=>9).forEach((height,index)=>{
    const bar=document.createElement('i');bar.style.height=height+'px';
    bar.style.setProperty('--sv-wave-duration',(0.58+(index*7%9)*.065)+'s');
    bar.style.setProperty('--sv-wave-delay',(-((index*11)%17)*.083)+'s');
@@ -266,6 +266,31 @@
   });
   const time=document.createElement('small');time.textContent=durationLabel(item.durationMs||0);
   controls.append(play,waveform,time);card.append(title,controls);
+  // A real waveform from the existing on-device attachment, never a network
+  // request or animated pretend signal. Long/unsupported recordings keep ticks.
+  let analysed=false;
+  async function analyseLocal(){
+   if(analysed||!Number.isFinite(audio.duration)||audio.duration<=0||audio.duration>300||item.blob.size>5*1024*1024)return;
+   analysed=true;
+   const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+   if(!C)return;
+   try{
+    const ctx=new C(1,1,16000);
+    const decoded=await ctx.decodeAudioData(await item.blob.arrayBuffer());
+    if(!card.isConnected||!decoded.length)return;
+    const channel=decoded.getChannelData(0),heights=[];
+    for(let i=0;i<49;i++){
+     const start=Math.floor(channel.length*i/49),end=Math.floor(channel.length*(i+1)/49);
+     let peak=0;for(let j=start;j<end;j+=Math.max(1,Math.floor((end-start)/600)))peak=Math.max(peak,Math.abs(channel[j]));
+     heights.push(peak);
+    }
+    const max=Math.max(...heights,0.001);
+    heights.forEach((value,i)=>waveform.children[i].style.height=(3+22*Math.sqrt(value/max))+'px');
+    waveform.dataset.waveform='local';
+   }catch{/* native seeking remains available with a neutral ruler */}
+  }
+  audio.addEventListener('loadedmetadata',analyseLocal,{once:true});
+
   const duration=()=>Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:(item.durationMs||0)/1000;
   const seek=ratio=>{
    const total=duration();
@@ -339,6 +364,7 @@
   const card=document.createElement('div');card.className='sv-note-file';
   let icon;
   if(previewableImage(item.type)){
+   card.classList.add('sv-note-photo');
    icon=document.createElement('img');icon.alt='';
    const url=URL.createObjectURL(item.blob);
    urls.push(url);icon.src=url;icon.loading='lazy';

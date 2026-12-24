@@ -1,0 +1,36 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+test('Notebook signature has a scoped priority layer and real sketch asset',()=>{
+ const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
+ assert.match(html,/@layer svHeaderBlend,svRoutePaint,svNotebookSignature;/);
+ assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-signature-v1/);
+ assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-signature-v1"><\/script>\s*<\/body>/);
+ assert.match(css,/#notesList\.is-empty::after/);
+ assert.match(css,/\[data-nb-empty=true\]:not\(\.sv-note-keyboard-open\):not\(\.sv-smart-inking\)/);
+ assert.ok(fs.statSync(path.join(__dirname,'../assets/seyveo-notebook-sketch.png')).size>1000);
+});
+test('Blank state derives from the original live note, never writes storage',()=>{
+ const js=read('assets/seyveo-notebook-signature.js');
+ assert.match(js,/hasText/);assert.match(js,/hasFiles/);assert.match(js,/getStrokes/);
+ assert.match(js,/dialog\.addEventListener\('input',sync\)/);
+ assert.doesNotMatch(js,/localStorage|putNotes|appendRemove|fetch\(/);
+});
+test('Notebook uses the original Work header, collection buttons, and reading attachments',()=>{
+ const shell=read('assets/seyveo-work-shell.js'),head=read('assets/seyveo-work-header.js'),a=read('assets/seyveo-note-attachments.js');
+ assert.match(shell,/setData\(heading,'notebook',String\(active==='notes'\)\)/);
+ assert.match(head,/:host\(\[data-notebook="true"\]\) \.bar/);
+ assert.match(a,/card\.classList\.add\('sv-note-photo'\)/);
+ assert.match(a,/reader\.querySelector\('\.note-read-head'\)\?\.after\(readerList\)/);
+ assert.match(a,/appendRemove\(card,item,canRemove\)/);
+});
+test('Local audio waveform uses recorded samples when practical and neutral ticks otherwise',()=>{
+ const a=read('assets/seyveo-note-attachments.js');
+ assert.match(a,/Array\.from\(\{length:49\},\(\)=>9\)/);
+ assert.match(a,/decodeAudioData\(await item\.blob\.arrayBuffer\(\)\)/);
+ assert.match(a,/getChannelData\(0\)/);
+ assert.match(a,/waveform\.dataset\.waveform='local'/);
+ assert.match(a,/audio\.currentTime=Math\.max/);
+});
