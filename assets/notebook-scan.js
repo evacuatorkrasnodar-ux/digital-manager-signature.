@@ -17,7 +17,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  // One dock for new scans; use the existing OCR and Paper engines.
  const tools=document.createElement('section');tools.id='svScanTools';tools.hidden=true;tools.setAttribute('aria-label','Инструменты сканера');
  const rail=document.createElement('div'),panel=document.createElement('div');rail.className='sv-scan-tool-rail';panel.className='sv-scan-tool-panel';panel.hidden=true;tools.append(panel,rail);button.before(tools);
- let mode='',busy=false,history=[];
+ let mode='',busy=false,history=[],angleDraft=0;
  function action(parent,label,fn,icon=''){
   const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);
   if(icon)b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg>';
@@ -33,23 +33,43 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  function syncTools(){
   tools.hidden=!(selected&&!savedScan&&!editingScanText&&dialog.dataset.step==='photo'&&!dialog.hasAttribute('data-scan-reading-text'));
    markupTool.hidden=intoOpenNote;
-  if(tools.hidden){mode='';panel.hidden=true;hideCorners();}
-  for(const node of tools.querySelectorAll('button,input,select'))node.disabled=running||scanPreparing||busy||exportBusy;
+  if(tools.hidden){mode='';panel.hidden=true;hideCorners();clearAngle();}
+  for(const node of tools.querySelectorAll('button,input,select'))node.disabled=running||scanPreparing||busy||exportBusy||node.id==='svScanApplyAngle'&&!angleDraft;
   for(const [key,node] of Object.entries(tabs))node.setAttribute('aria-pressed',String(key===mode));
  }
  function setRaster(file,remember=true){
   if(!file||file===selected)return;
+  clearAngle();
   if(remember&&selected){history.push(selected);if(history.length>6)history.shift();}
   shareCache=null;clearPrepared();selected=file;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;text.value='';backgroundReady=false;
   originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';syncActions();
  }
- function choose(label,fn){return action(panel,label,fn);}
+ function choose(label,fn,icon='',parent=panel){return action(parent,label,fn,icon);}
+ function group(name){const row=document.createElement('div');row.className=name;panel.append(row);return row;}
  // Manual perspective corners sit only on the current photo, not on the
  // document itself. Drag handles or use their arrow keys to refine boundaries.
  const documentStage=dialog.querySelector('.sv-scan-document-stage');
  const cornerOverlay=document.createElement('div');cornerOverlay.id='svScanCornerOverlay';cornerOverlay.hidden=true;
  cornerOverlay.innerHTML=`<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polygon/></svg>${['Верхний левый угол','Верхний правый угол','Нижний правый угол','Нижний левый угол'].map((name,i)=>`<button type="button" data-sv-scan-corner="${i}" aria-label="${name}"></button>`).join('')}`;
  documentStage?.append(cornerOverlay);
+ const angleGrid=document.createElement('div');angleGrid.id='svScanAngleGrid';angleGrid.hidden=true;angleGrid.setAttribute('aria-hidden','true');documentStage?.append(angleGrid);
+ function clearAngle(){
+  angleDraft=0;preview.style.removeProperty('transform');preview.style.removeProperty('transform-origin');angleGrid.hidden=true;
+  const slider=panel.querySelector('#svScanAngle');if(slider){slider.value='0';slider.style.setProperty('--sv-scan-progress','50%');slider.setAttribute('aria-valuetext','0°');}
+  const out=panel.querySelector('#svScanAngleValue');if(out)out.textContent='0°';
+  const apply=panel.querySelector('#svScanApplyAngle');if(apply)apply.disabled=true;
+ }
+ function previewAngle(value){
+  angleDraft=Math.max(-20,Math.min(20,Number(value)||0));
+  const boxW=preview.offsetWidth,boxH=preview.offsetHeight,rad=angleDraft*Math.PI/180;
+  if(boxW&&boxH&&angleDraft){
+   const w=Math.abs(boxW*Math.cos(rad))+Math.abs(boxH*Math.sin(rad)),h=Math.abs(boxH*Math.cos(rad))+Math.abs(boxW*Math.sin(rad));
+   const scale=Math.min(1,boxW/w,boxH/h);
+   preview.style.setProperty('transform','rotate('+angleDraft+'deg) scale('+scale+')','important');preview.style.setProperty('transform-origin','center','important');
+  }else preview.style.removeProperty('transform');
+  angleGrid.hidden=false;
+  syncActions();
+ }
  let quad=null;
  const cornerHandles=Array.from(cornerOverlay.querySelectorAll('button'));
  function hideCorners(){cornerOverlay.hidden=true;quad=null;}
@@ -73,12 +93,12 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  });
  function showCorners(){
   if(!selected||running||busy||scanPreparing||!documentStage)return;
+  clearAngle();
   try{quad=window.SEYVEO_SCAN_AUTO?.estimate?.(preview)||null;}catch{quad=null}
   quad=quad||[{x:.02,y:.02},{x:.98,y:.02},{x:.98,y:.98},{x:.02,y:.98}];
-  cornerOverlay.hidden=false;mode='crop';panel.replaceChildren();panel.hidden=false;
+  cornerOverlay.hidden=false;mode='crop';panel.replaceChildren();panel.dataset.mode='corners';panel.hidden=false;
   const hint=document.createElement('p');hint.textContent='Подвиньте четыре угла к краям листа.';hint.className='sv-scan-corner-hint';panel.append(hint);
-  choose('Применить границы',()=>void applyCorners());
-  choose('Отмена',()=>{hideCorners();openTool('')});
+  const footer=group('sv-scan-edit-footer');choose('Отмена',()=>{hideCorners();closeScanTools()},'',footer);const apply=choose('Выровнять',()=>void applyCorners(),'',footer);apply.classList.add('sv-scan-edit-primary');
   requestAnimationFrame(paintCorners);syncActions();
  }
  async function applyCorners(){
@@ -94,11 +114,11 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
   }finally{if(token===session){busy=false;syncActions();}}
  }
  window.addEventListener('resize',paintCorners);preview.addEventListener('load',paintCorners);
- function closeScanTools(){hideCorners();mode='';panel.hidden=true;panel.replaceChildren();syncActions();}
+ function closeScanTools(){hideCorners();clearAngle();mode='';panel.hidden=true;panel.replaceChildren();delete panel.dataset.mode;syncActions();}
  function openTool(next){
   if(busy||running||scanPreparing)return;
-  hideCorners();closeMenu();clearPrepared();
-  mode=mode===next?'':next;panel.replaceChildren();panel.hidden=!mode;
+  hideCorners();clearAngle();closeMenu();clearPrepared();
+  mode=mode===next?'':next;panel.replaceChildren();panel.hidden=!mode;panel.dataset.mode=mode;
   if(mode==='filter'){
    choose('Исходное',()=>{setRaster(scanSource);message('Исходная фотография.');});
    choose('Авто',()=>{if(scanCorrected){setRaster(scanCorrected);message('Документ выровнен.');}else message('Границы не подтверждены — используйте обрезку.');});
@@ -115,14 +135,47 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
    range.addEventListener('input',updateRange);
    select.addEventListener('change',()=>{range.value='0';updateRange();});updateRange();
    field.append(select,number,range);panel.append(field);
-   choose('Применить',()=>{if(Number(range.value))void raster({adjust:select.value,value:Number(range.value)});});
+   const apply=choose('Применить',()=>{if(Number(range.value))void raster({adjust:select.value,value:Number(range.value)});});apply.classList.add('sv-scan-edit-primary');
   }else if(mode==='crop'){
-   choose('Границы документа',showCorners);
-   choose('↶ 90°',()=>void raster({rotate:-90}));choose('↷ 90°',()=>void raster({rotate:90}));
-   for(const [label,ratio] of [['A4',210/297],['A5',148/210],['1:1',1],['4:3',4/3],['3:4',3/4],['16:9',16/9],['9:16',9/16]])choose(label,()=>void raster({ratio}));
+   const main=group('sv-scan-edit-main');
+   choose('Автовыравнивание',()=>void autoStraighten(),'<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M7 12l3 3 7-7"/>',main);
+   choose('Границы',showCorners,'<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 8h8v8H8z"/>',main);
+   const angle=document.createElement('label');angle.className='sv-scan-adjust-field sv-scan-angle-field';
+   const label=document.createElement('span');label.textContent='Наклон страницы';
+   const value=document.createElement('output');value.id='svScanAngleValue';value.textContent='0°';
+   const range=document.createElement('input');range.id='svScanAngle';range.type='range';range.min='-20';range.max='20';range.step='.2';range.value='0';range.setAttribute('aria-label','Наклон страницы');
+   const ticks=document.createElement('div');ticks.className='sv-scan-angle-ticks';ticks.setAttribute('aria-hidden','true');ticks.innerHTML='<span>−20°</span><span>0°</span><span>+20°</span>';
+   angle.append(label,value,range,ticks);panel.append(angle);
+   const update=()=>{const v=Number(range.value);value.textContent=(v>0?'+':'')+String(Math.round(v*10)/10)+'°';range.style.setProperty('--sv-scan-progress',((v+20)/40*100)+'%');range.setAttribute('aria-valuetext',value.textContent);previewAngle(v);};
+   range.addEventListener('input',update);range.style.setProperty('--sv-scan-progress','50%');range.setAttribute('aria-valuetext','0°');
+   const controls=group('sv-scan-edit-rotate');
+   choose('90°',()=>{clearAngle();void raster({rotate:-90});},'<path d="M7 7 3 10l4 4M3 10h10a5 5 0 1 1-5 5"/>',controls).setAttribute('aria-label','Повернуть влево на 90 градусов');
+   choose('90°',()=>{clearAngle();void raster({rotate:90});},'<path d="m17 7 4 3-4 4m4-4H11a5 5 0 1 0 5 5"/>',controls).setAttribute('aria-label','Повернуть вправо на 90 градусов');
+   const aspect=document.createElement('select');aspect.setAttribute('aria-label','Формат обрезки');aspect.className='sv-scan-format-choice';
+   for(const [name,ratio] of [['Формат',''],['A4',210/297],['A5',148/210],['1:1',1],['4:3',4/3],['3:4',3/4],['16:9',16/9],['9:16',9/16]]){const option=document.createElement('option');option.textContent=name;option.value=ratio;aspect.append(option)}
+   aspect.addEventListener('change',()=>{const ratio=Number(aspect.value);aspect.value='';if(ratio){clearAngle();void raster({ratio})}});controls.append(aspect);
+   const footer=group('sv-scan-edit-footer');
+   choose('Сбросить угол',()=>{clearAngle();syncActions();},'',footer);
+   const apply=choose('Применить',()=>{const v=angleDraft;if(v)void raster({angle:v});},'',footer);apply.id='svScanApplyAngle';apply.classList.add('sv-scan-edit-primary');apply.disabled=true;
   }
-  if(mode)choose('Отменить правку',()=>{const previous=history.pop();if(previous){setRaster(previous,false);message('Последняя правка отменена.');}else message('Нет правок для отмены.');});
+  if(mode){const undo=choose('Отменить правку',()=>{clearAngle();const previous=history.pop();if(previous){setRaster(previous,false);message('Последняя правка отменена.');}else{syncActions();message('Нет правок для отмены.');}},'<path d="M9 8 5 12l4 4M5 12h10a4 4 0 1 1 0 8"/>');undo.classList.add('sv-scan-edit-undo');}
   syncActions();
+ }
+ async function autoStraighten(){
+  if(!selected||running||busy||scanPreparing||savedScan)return;
+  clearAngle();const token=session,source=selected;busy=true;syncActions();message('Выравниваем страницу…');
+  try{
+   const input=source===scanCorrected&&scanSource?scanSource:source;
+   const result=await window.SEYVEO_SCAN_AUTO?.process(input);
+   if(token!==session||!dialog.open||selected!==source)return;
+   if(!result?.corrected){message('Надёжные границы не найдены. Задайте наклон или четыре угла.');return;}
+   scanCorrected=result.file;setRaster(result.file);message('Страница выровнена.');
+  }catch{if(token===session)message('Не удалось выровнять. Снимок не изменён.');}
+  finally{if(token===session){busy=false;syncActions();}}
+ }
+ function rotationSize(w,h,degrees){
+  const rad=degrees*Math.PI/180;
+  return {w:Math.max(1,Math.ceil(Math.abs(w*Math.cos(rad))+Math.abs(h*Math.sin(rad))-1e-8)),h:Math.max(1,Math.ceil(Math.abs(h*Math.cos(rad))+Math.abs(w*Math.sin(rad))-1e-8))};
  }
  async function raster(options){
   if(busy||running||scanPreparing||!selected||savedScan)return;
@@ -130,9 +183,9 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
   try{
    let canvas=await sourceCanvas();
    if(token!==session||!dialog.open||selected!==source)return;
-   if(options.rotate||options.ratio){
+   if(options.rotate||options.angle||options.ratio){
     const out=document.createElement('canvas'),w=canvas.width,h=canvas.height;
-    if(options.rotate){out.width=h;out.height=w;const ctx=out.getContext('2d');ctx.translate(h/2,w/2);ctx.rotate(options.rotate*Math.PI/180);ctx.drawImage(canvas,-w/2,-h/2);}
+    if(options.rotate||options.angle){const degrees=Number(options.rotate||options.angle),size=rotationSize(w,h,degrees);out.width=size.w;out.height=size.h;const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.translate(out.width/2,out.height/2);ctx.rotate(degrees*Math.PI/180);ctx.drawImage(canvas,-w/2,-h/2);}
     else{const r=options.ratio,cw=Math.max(1,Math.min(w,Math.round(h*r))),ch=Math.max(1,Math.min(h,Math.round(w/r)));out.width=cw;out.height=ch;out.getContext('2d').drawImage(canvas,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cw,ch);}
     canvas=out;
    }else if(options.filter==='document'&&window.SEYVEO_SCAN_QUALITY){
@@ -162,7 +215,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
    if(token!==session||!dialog.open||selected!==source)return;
    if(!blob)throw Error('JPEG encoding');
-   setRaster(new File([blob],'scan-edited.jpg',{type:'image/jpeg'}));message('Правка применена. Оригинал доступен в фильтрах.');
+   setRaster(new File([blob],'scan-edited.jpg',{type:'image/jpeg'}));message(options.angle?'Наклон страницы исправлен.':'Правка применена. Оригинал доступен в фильтрах.');
   }catch{if(token===session)message('Не удалось применить правку. Снимок не изменён.');}
   finally{if(token===session){busy=false;syncActions();}}
  }
@@ -411,7 +464,7 @@ function nativeShareFile(file){
  return true;
 }
 function shareDocument(useNative=true){
- if(!selected||running||exportBusy||nativeSharing)return;
+ if(!selected||running||exportBusy||nativeSharing||angleDraft)return;
  closeMenu(true);clearPrepared();
  const snapshot=shareSnapshot();
  let entry=sameShare(shareCache?.snapshot,snapshot)?shareCache:null;
@@ -551,7 +604,7 @@ function requestText(intent){
  button.click();
 }
 async function prepareFormat(format,share=false){
- if(!selected||running||exportBusy||scanPreparing)return;
+ if(!selected||running||exportBusy||scanPreparing||angleDraft)return;
  closeMenu(true);clearPrepared();
  if(format==='searchpdf'&&!consented){message('Сначала разрешите распознавание текста.');button.click();return;}
  if(['docx','txt','textpdf'].includes(format)&&!text.value.trim()&&typeof savedScan?.scanText==='string')text.value=savedScan.scanText;
@@ -628,7 +681,7 @@ function syncMenu(){
  const available=['pick','photo','edit'].includes(dialog.dataset.step);
  more.hidden=!available||editingScanText;if(more.hidden)closeMenu();
  const inEdit=dialog.dataset.step==='edit';
- const blocked=!selected||running||exportBusy||scanPreparing;
+ const blocked=!selected||running||exportBusy||scanPreparing||!!angleDraft;
  textDone.hidden=!editingScanText;textDone.disabled=running||exportBusy;
  text.readOnly=running||exportBusy||dialog.hasAttribute('data-scan-reading-text');
 
@@ -697,10 +750,10 @@ function offerManual(){
 function syncActions(){
  const showSave=!!(selected&&dialog.dataset.step==='photo'&&!editingScanText);
  saveRow.hidden=!showSave;
- savePdfButton.hidden=!showSave||intoOpenNote;savePdfButton.disabled=pdfSavedSource===selected||running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad;savePdfButton.textContent=pdfSavedSource===selected?'PDF сохранён':'Сохранить PDF';
+ savePdfButton.hidden=!showSave||intoOpenNote;savePdfButton.disabled=pdfSavedSource===selected||running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft;savePdfButton.textContent=pdfSavedSource===selected?'PDF сохранён':'Сохранить PDF';
  saveImageButton.hidden=!showSave||!!savedScan;saveImageButton.textContent=intoOpenNote?'Прикрепить скан':'В Блокнот';
- saveImageButton.disabled=running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad;
- button.disabled=!selected||running||scanPreparing||busy||exportBusy||!!quad;
+ saveImageButton.disabled=running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft;
+ button.disabled=!selected||running||scanPreparing||busy||exportBusy||!!quad||!!angleDraft;
  button.querySelector('span').textContent=backgroundRunning?'Распознаём текст…':backgroundReady?'Проверить текст':(dialog.dataset.ocrFailed==='true'||dialog.dataset.ocrLow==='true')?'Повторить распознавание':'Распознать текст';
  originalToggle.hidden=!(scanSource&&scanCorrected&&!savedScan&&!running&&!scanPreparing&&dialog.dataset.step==='photo'&&!editingScanText);
  if(toPaperButton)toPaperButton.disabled=!selected||running;
@@ -900,7 +953,7 @@ async function select(file,{auto=true,liveCorners=null}={}){
 }
 originalToggle.addEventListener('click',()=>{
  if(!scanSource||!scanCorrected||running||scanPreparing||savedScan)return;
- selected=selected===scanSource?scanCorrected:scanSource;clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';text.value='';backgroundReady=false;syncActions();message(selected===scanSource?'Исходная фотография.':'Документ выровнен.');
+ clearAngle();selected=selected===scanSource?scanCorrected:scanSource;clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';text.value='';backgroundReady=false;syncActions();message(selected===scanSource?'Исходная фотография.':'Документ выровнен.');
 });
 function loadEngine(){
  if(window.Tesseract?.createWorker)return Promise.resolve(window.Tesseract);
@@ -995,7 +1048,7 @@ async function recognize({background=false}={}){
   else if(!background&&dialog.open&&token===session&&!editingScanText&&!outputIntent)void warmSharePDF();
  }
 }
-function cancel(){if(dialog.dataset.step==='camera'){restoreCameraStep();return;}if(quad){closeScanTools();return;}if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running){session++;pendingScanEdit=false;autoReadExisting=false;message('Распознавание отменено.');offerManual();return;}if(editingScanText){if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}dialog.close()}
+function cancel(){if(dialog.dataset.step==='camera'){restoreCameraStep();return;}if(quad||angleDraft){closeScanTools();return;}if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running){session++;pendingScanEdit=false;autoReadExisting=false;message('Распознавание отменено.');offerManual();return;}if(editingScanText){if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}dialog.close()}
 function toNote(){
  const value=keepLines?.checked!==false?text.value.replace(/^\n+|\n+$/g,''):text.value.trim();
  if(!value.trim()){message('Сначала распознайте текст или введите его вручную.');return}
