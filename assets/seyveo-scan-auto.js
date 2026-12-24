@@ -93,7 +93,7 @@ function correct(source,manual=null){
  if(!validCorners(found))return null;
  const q=found.map(p=>({x:p.x*(W-1),y:p.y*(H-1)}));
  const width=Math.max(dist(q[0],q[1]),dist(q[3],q[2])),height=Math.max(dist(q[0],q[3]),dist(q[1],q[2]));
- const factor=Math.min(1,2000/Math.max(width,height));
+ const factor=Math.min(1,2800/Math.max(width,height),Math.sqrt(5_600_000/(width*height)));
  const ow=Math.max(2,Math.round(width*factor)),oh=Math.max(2,Math.round(height*factor));
  const src=source.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data;
  const out=canvas(ow,oh),oc=out.getContext('2d'),pixels=oc.createImageData(ow,oh),p=pixels.data,project=mapping(q);
@@ -115,11 +115,18 @@ async function process(file,options={}){
  const url=URL.createObjectURL(file);
  try{
   const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
-  const scale=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight)),c=canvas(Math.max(1,Math.round(img.naturalWidth*scale)),Math.max(1,Math.round(img.naturalHeight*scale)));
+  const scale=Math.min(1,3000/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(6_000_000/(img.naturalWidth*img.naturalHeight))),c=canvas(Math.max(1,Math.round(img.naturalWidth*scale)),Math.max(1,Math.round(img.naturalHeight*scale)));
   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
-  const result=correct(c,options.corners||null);if(!result)return {file,corrected:false};
-  const blob=await new Promise(resolve=>result.toBlob(resolve,'image/jpeg',.94));
-  return blob?{file:new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}),corrected:true}:{file,corrected:false};
+  const cropped=correct(c,options.corners||null);let result=cropped,geometry=null;
+  // Manual corners are deliberate: do not introduce an additional rotation.
+  if(!options.corners&&root.SEYVEO_SCAN_RECTIFY){
+   geometry=root.SEYVEO_SCAN_RECTIFY.straighten(cropped||c);
+   if(geometry.angle||geometry.bend)result=geometry.canvas;
+  }
+  if(!result)return {file,corrected:false};
+  const light=(!options.corners&&cropped)?!!root.SEYVEO_SCAN_QUALITY?.normalizeLight?.(result):false;
+  const blob=await new Promise(resolve=>result.toBlob(resolve,'image/jpeg',.96));
+  return blob?{file:new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}),corrected:true,angle:geometry?.angle||0,bend:!!geometry?.bend,light}:{file,corrected:false};
  }catch{return {file,corrected:false};}finally{URL.revokeObjectURL(url);}
 }
 function capture(onAttach){

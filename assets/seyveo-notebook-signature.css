@@ -1298,3 +1298,8 @@
  /* The direct colour button remains in the footer while the tray opens. */
  dialog#notePaperDialog.sv-paper-scan-page[open] #svPaperBrushPicker .sv-markup-trailing{display:none!important}
 }
+
+@layer svNotebookSignature {
+ #svLiveScanCamera[data-quality=dark] .sv-live-scan-outline polygon,
+ #svLiveScanCamera[data-quality=blur] .sv-live-scan-outline polygon{stroke:#d9b36b!important;fill:#d9b36b1c!important}
+}

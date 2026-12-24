@@ -21,7 +21,7 @@ const sheet=$('notePaperSheet'),stage=$('notePaperStage'),pattern=$('notePaperPa
 const iosFingerInk=/iPhone|iPod/i.test(navigator.userAgent||'');
 let data={pattern:'blank',background:'dark',height:H,strokes:[],texts:[]},editID=null,pending=null,pointerID=null,changed=false,penTime=0,returnToList=false,sayviHandoffBusy=false,handwritingPage=false;
 let hiddenTextIndex=-1;
-let scanReturnFile=null,scanReturnPDF=false,scanSaved=false;
+let scanReturnFile=null,scanReturnPDF=false,scanSaved=false,scanSaveBusy=false;
 const isScan=()=>dialog.classList.contains('sv-paper-scan-page');
 const scanDone=document.createElement('button');
 scanDone.id='svScanAnnotationDone';scanDone.type='button';scanDone.hidden=true;
@@ -1152,14 +1152,15 @@ function open(note=null,options={}){
  });
 }
 function discard(){
+ if(scanSaveBusy)return;
  if(changed&&!window.confirm('Закрыть лист без сохранения?'))return;
  dialog.close();
 }
 $('notePaperCancel').addEventListener('click',discard);$('notePaperBack').addEventListener('click',discard);
-dialog.addEventListener('cancel',e=>{if(changed&&!window.confirm('Закрыть лист без сохранения?'))e.preventDefault()});
+dialog.addEventListener('cancel',e=>{if(scanSaveBusy){e.preventDefault();return;}if(changed&&!window.confirm('Закрыть лист без сохранения?'))e.preventDefault()});
 dialog.addEventListener('close',()=>{document.documentElement.classList.remove('sv-paper-drawing');dialog.classList.remove('sv-paper-inking');if(shapeFrame){cancelAnimationFrame(shapeFrame);shapeFrame=0}liveTail=null;liveMid=null;closeExtras();closePatternMenu();closeColorMenu();pending=null;pointerID=null;if(returnToList){returnToList=false;const original=isScan()&&editID?window.SEYVEO_NOTES_API?.getNotes()?.find(n=>n.id===editID):null;const scanner=window.SEYVEO_NOTE_SCANNER;if(original&&scanner?.openSaved?.(original,{exportPDF:scanReturnPDF&&scanSaved}))return;if(isScan()&&scanReturnFile&&scanner?.resumePhoto?.(scanReturnFile))return;window.SEYVEO_NOTES_API?.openNotes()}});
-$('notePaperSave').addEventListener('click',()=>{
- if(pending)return;
+$('notePaperSave').addEventListener('click',async()=>{
+ if(pending||scanSaveBusy)return;
  if(isScan()&&!data.photo){report('Дождитесь загрузки документа.');return;}
  if(!data.strokes.length&&!data.photo&&!data.texts?.length){report('Напишите, нарисуйте или добавьте фотографию.');return}
  const api=window.SEYVEO_NOTES_API,list=api?.getNotes();
@@ -1172,8 +1173,15 @@ $('notePaperSave').addEventListener('click',()=>{
   updated=list.map(n=>n.id===editID?{...n,paper:page,updatedAt:Date.now()}:n);
  }else updated=[{id:String(Date.now())+'-'+Math.random().toString(36).slice(2),text:dialog.classList.contains('sv-paper-scan-page')?'Скан документа':'Рисунок',noteKind:'art',...(dialog.classList.contains('sv-paper-scan-page')?{scanDocument:true}:{}),paper:page,createdAt:Date.now()},...list];
  if(!api.putNotes(updated)){report('Не хватает места для сохранения. Лист пока открыт.');return}
- if(isScan()){if(!editID)editID=updated[0].id;scanSaved=true;}
- changed=false;dialog.close();
+ if(isScan()){
+  if(!editID)editID=updated[0].id;scanSaved=true;
+  if(scanReturnFile&&window.SEYVEO_NOTE_ATTACHMENTS?.saveScanSource){
+   scanSaveBusy=true;scanDone.disabled=true;
+   try{await window.SEYVEO_NOTE_ATTACHMENTS.saveScanSource(editID,scanReturnFile)}catch{}
+   finally{scanSaveBusy=false;scanDone.disabled=false}
+  }
+ }
+ changed=false;if(dialog.open)dialog.close();
 });
 async function png(p){
  if(p?.photo)await new Promise(resolve=>{const image=photoImage(p.photo,resolve);if(image)resolve()});
@@ -1458,16 +1466,16 @@ window.SEYVEO_PAPER=Object.freeze({
  },
  // Export a copy of a saved scan with vector annotations composited over
  // the original image. Never change the saved page or its coordinates.
- scanAnnotationImage:async note=>{
+ scanAnnotationImage:async (note,sourceFile=null)=>{
   const p=normalize(note?.paper);
   if(!p.photo)throw Error('Оригинал документа недоступен.');
-  const image=new Image();image.src=p.photo;
-  if(!image.complete||!image.naturalWidth)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Не удалось открыть документ.'));});
+  const image=new Image(),url=sourceFile?.size?URL.createObjectURL(sourceFile):null;image.src=url||p.photo;
+  try{if(!image.complete||!image.naturalWidth)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Не удалось открыть документ.'));});}finally{if(url)URL.revokeObjectURL(url)}
   const b=photoBounds(p,image);if(!b)throw Error('Не удалось определить границы документа.');
   const scale=Math.min(2,2400/Math.max(W,p.height));
   const layer=document.createElement('canvas');layer.width=Math.max(1,Math.round(W*scale));layer.height=Math.max(1,Math.round(p.height*scale));
   paint(layer,p,false);
-  const out=document.createElement('canvas');const ratio=Math.min(1,2400/Math.max(image.naturalWidth,image.naturalHeight));
+  const out=document.createElement('canvas');const ratio=Math.min(1,3000/Math.max(image.naturalWidth,image.naturalHeight),Math.sqrt(6_000_000/(image.naturalWidth*image.naturalHeight)));
   out.width=Math.max(1,Math.round(image.naturalWidth*ratio));out.height=Math.max(1,Math.round(image.naturalHeight*ratio));
   const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);
   ctx.drawImage(image,0,0,out.width,out.height);

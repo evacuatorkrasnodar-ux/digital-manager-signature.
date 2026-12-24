@@ -54,7 +54,7 @@
   return new Promise((resolve,reject)=>{
    const tx=db.transaction(STORE,'readonly');
    const request=tx.objectStore(STORE).index('noteId').getAll(noteId);
-   request.onsuccess=()=>resolve((request.result||[]).sort((a,b)=>a.createdAt-b.createdAt));
+   request.onsuccess=()=>resolve((request.result||[]).filter(entry=>entry.kind!=='scan-source').sort((a,b)=>a.createdAt-b.createdAt));
    request.onerror=()=>reject(request.error||new Error('Read failed'));
   });
  }
@@ -475,6 +475,25 @@
  observer(reader,refreshReader);
  window.SEYVEO_NOTE_ATTACHMENTS=Object.freeze({
   deleteForNote,
+  async saveScanSource(noteId,file){
+   if(typeof noteId!=='string'||!noteId||!file?.size||file.size>15*1024*1024||!/^image\/(jpeg|png|webp)$/i.test(file.type||''))return false;
+   const db=await openDatabase();
+   return new Promise((resolve,reject)=>{
+    const tx=db.transaction(STORE,'readwrite');
+    tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error('Scan storage failed'));tx.onabort=()=>reject(tx.error||new Error('Scan storage aborted'));
+    tx.objectStore(STORE).put({id:'scan-source:'+noteId,noteId,kind:'scan-source',blob:file.slice(0,file.size,file.type),type:file.type,size:file.size,name:file.name||'document.jpg',createdAt:Date.now()});
+   });
+  },
+  async scanSourceFor(noteId){
+   if(typeof noteId!=='string'||!noteId)return null;
+   const db=await openDatabase();
+   return new Promise((resolve,reject)=>{
+    const tx=db.transaction(STORE,'readonly'),request=tx.objectStore(STORE).get('scan-source:'+noteId);
+    request.onsuccess=()=>{const v=request.result;resolve(v?.noteId===noteId&&v.kind==='scan-source'&&v.blob?.size?new File([v.blob],v.name,{type:v.type}):null)};
+    request.onerror=()=>reject(request.error||new Error('Scan read failed'));
+   });
+  },
+  deleteScanSource:noteId=>removeAttachment(noteId,'scan-source:'+noteId),
   refreshEditor,
   refreshReader,
   updateTranscript,

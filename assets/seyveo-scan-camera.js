@@ -13,6 +13,7 @@
   dialog.append(stage);
   const video=stage.querySelector('video'),svg=stage.querySelector('svg.sv-live-scan-outline'),outline=svg.querySelector('polygon'),frame=svg.querySelector('rect'),status=stage.querySelector('[role=status]'),auto=stage.querySelector('[data-sv-live-auto]'),shutter=stage.querySelector('[data-sv-live-shutter]'),torch=stage.querySelector('[data-sv-live-torch]'),fallback=stage.querySelector('.sv-live-scan-fallback');
   const sample=document.createElement('canvas'),ctx=sample.getContext('2d',{willReadFrequently:true});
+  const qualityFrame=document.createElement('canvas'),qualityCtx=qualityFrame.getContext('2d',{willReadFrequently:true});
   let stream=null,epoch=0,timer=0,capturing=false,last=null,stable=0,stableSince=0,torchOn=false,active=false;
   const say=value=>{if(status.textContent!==value)status.textContent=value};
   function resetStability(){last=null;stable=0;stableSince=0}
@@ -21,7 +22,7 @@
    ++epoch;clearInterval(timer);timer=0;capturing=false;resetStability();
    release(stream);stream=null;video.srcObject=null;shutter.disabled=true;
    torchOn=false;torch.hidden=true;torch.setAttribute('aria-pressed','false');
-   outline.setAttribute('hidden','');frame.removeAttribute('hidden');stage.removeAttribute('data-detected');
+   outline.setAttribute('hidden','');frame.removeAttribute('hidden');stage.removeAttribute('data-detected');stage.removeAttribute('data-quality');
    if(hide){active=false;stage.hidden=true;}
   }
   function failed(reason){
@@ -33,7 +34,7 @@
    if(capturing||!active||!stream||!video.videoWidth||!video.videoHeight)return;
    capturing=true;shutter.disabled=true;const token=epoch;say('Снимаем документ…');
    try{
-    const factor=Math.min(1,2200/Math.max(video.videoWidth,video.videoHeight)),canvas=document.createElement('canvas');
+    const factor=Math.min(1,2800/Math.max(video.videoWidth,video.videoHeight),Math.sqrt(5_600_000/(video.videoWidth*video.videoHeight))),canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(video.videoWidth*factor));canvas.height=Math.max(1,Math.round(video.videoHeight*factor));
     canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
@@ -58,15 +59,26 @@
     frame.setAttribute('x',w*.1);frame.setAttribute('y',h*.1);frame.setAttribute('width',w*.8);frame.setAttribute('height',h*.8);
     const corners=root.SEYVEO_SCAN_AUTO?.detect?.(ctx.getImageData(0,0,w,h).data,w,h);
     if(!corners){
-     outline.setAttribute('hidden','');frame.removeAttribute('hidden');stage.removeAttribute('data-detected');resetStability();
+     outline.setAttribute('hidden','');frame.removeAttribute('hidden');stage.removeAttribute('data-detected');stage.removeAttribute('data-quality');resetStability();
      say('Держите весь документ в кадре');return;
     }
     const normalized=corners.map(p=>({x:p.x/w,y:p.y/h}));
     outline.setAttribute('points',corners.map(p=>p.x+','+p.y).join(' '));outline.removeAttribute('hidden');frame.setAttribute('hidden','');stage.dataset.detected='true';
+    let quality={ok:true,reason:'ready'};
+    if(root.SEYVEO_SCAN_QUALITY&&qualityCtx){
+     const f=Math.min(1,640/Math.max(W,H));
+     qualityFrame.width=Math.max(40,Math.round(W*f));qualityFrame.height=Math.max(40,Math.round(H*f));
+     qualityCtx.drawImage(video,0,0,qualityFrame.width,qualityFrame.height);
+     quality=root.SEYVEO_SCAN_QUALITY.measure(qualityCtx.getImageData(0,0,qualityFrame.width,qualityFrame.height).data,qualityFrame.width,qualityFrame.height,normalized);
+    }
+    stage.dataset.quality=quality.reason;
+    if(!quality.ok&&quality.reason!=='unknown'){
+     resetStability();say(root.SEYVEO_SCAN_QUALITY.message(quality.reason));return;
+    }
     const now=performance.now();
     if(stableCorners(last,normalized)){stable++;}else{last=normalized;stable=1;stableSince=now;}
     if(getAuto()!==false){
-     say('Границы найдены. Не двигайте телефон.');
+     say('Документ в фокусе. Не двигайте телефон.');
      if(stable>=4&&now-stableSince>=700)void take();
     }else say('Границы найдены. Нажмите кнопку съёмки.');
    }catch{outline.setAttribute('hidden','');frame.removeAttribute('hidden');resetStability();say('Наведите камеру на документ.')}
@@ -76,11 +88,13 @@
    const token=epoch;
    if(!available()){failed('Камера браузера недоступна. Откройте камеру телефона или галерею.');return}
    try{
-    const candidate=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600},height:{ideal:1200}},audio:false});
+    const candidate=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}},audio:false});
     if(token!==epoch||!active||!dialog.open){release(candidate);return}
     stream=candidate;video.srcObject=stream;await video.play();
     if(token!==epoch||!active)return;
-    const track=stream.getVideoTracks()[0];torch.hidden=!(track?.getCapabilities?.()?.torch);
+    const track=stream.getVideoTracks()[0],caps=track?.getCapabilities?.()||{};torch.hidden=!caps.torch;
+    if(caps.focusMode?.includes?.('continuous'))try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}
+    if(token!==epoch||!active)return;
     stage.dataset.cameraState='live';say('Держите весь документ в кадре');
     timer=setInterval(detectFrame,250);detectFrame();
    }catch(error){
