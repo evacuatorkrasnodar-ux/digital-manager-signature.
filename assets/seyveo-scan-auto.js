@@ -125,12 +125,36 @@ function detectEdges(data,w,h){
  const area=q.reduce((v,p,i)=>v+p.x*q[(i+1)%4].y-q[(i+1)%4].x*p.y,0)/2;
  if(area<w*h*.36||area>w*h*.95||q.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.y<0||p.x>w-1||p.y>h-1))return null;
  if(!validCorners(q.map(p=>({x:p.x/(w-1),y:p.y/(h-1)}))))return null;
- return q;
+ Object.defineProperty(q,'edgeFit',{value:true});return q;
+}
+// If the white component ends at an internal coloured band (for example
+// a textbook's red title strip), ask the independent outer-edge detector
+// before accepting the smaller white-only rectangle.
+function extendColourBand(data,w,h,normal){
+ let coloured=false;const d=Math.max(3,Math.round(Math.min(w,h)*.02));
+ for(let j=0;j<4&&!coloured;j++){
+  const p=normal[j],q=normal[(j+1)%4],len=dist(p,q),nx=(q.y-p.y)/len,ny=-(q.x-p.x)/len;
+  let hit=0,total=0;
+  for(let k=1;k<=9;k++)for(const offset of [d,d*2]){
+   const x=Math.round(p.x+(q.x-p.x)*k/10+nx*offset),y=Math.round(p.y+(q.y-p.y)*k/10+ny*offset);
+   if(x<0||x>=w||y<0||y>=h)continue;total++;
+   const i=(y*w+x)*4,r=data[i],g=data[i+1],b=data[i+2];
+   if(Math.max(r,g,b)-Math.min(r,g,b)>43&&lum(r,g,b)>48)hit++;
+  }
+  if(total>=10&&hit/total>.62)coloured=true;
+ }
+ if(!coloured)return normal;
+ const outer=detectEdges(data,w,h);if(!outer)return normal;
+ const area=q=>q.reduce((v,p,i)=>v+p.x*q[(i+1)%4].y-q[(i+1)%4].x*p.y,0)/2;
+ const ratio=area(outer)/area(normal);
+ // Demand agreement on the other edges and only recover a plausible band.
+ if(ratio>1.015&&ratio<1.38&&outer.every((p,i)=>dist(p,normal[i])<Math.min(w,h)*.19))return outer;
+ return normal;
 }
 // Try the original strict detector first; lower the brightness threshold
 // only if the image has real contrast, keeping the same quadrilateral checks.
 function detect(data,w,h){
- const normal=detectAt(data,w,h);if(normal)return normal;
+ const normal=detectAt(data,w,h);if(normal)return extendColourBand(data,w,h,normal);
  const hist=new Uint32Array(256),N=w*h;
  for(let i=0;i<N;i++){const p=i*4;hist[Math.round(lum(data[p],data[p+1],data[p+2]))]++}
  function percentile(f){let n=0;for(let i=0;i<256;i++){n+=hist[i];if(n>=N*f)return i}return 255}
@@ -139,7 +163,7 @@ function detect(data,w,h){
  const candidates=[Math.min(153,Math.max(58,light-12)),Math.min(153,Math.max(52,light-25))];
  for(const threshold of new Set(candidates)){
   const found=detectAt(data,w,h,threshold,65,Math.max(14,Math.min(22,(light-dark)*.35)));
-  if(found)return found;
+  if(found)return extendColourBand(data,w,h,found);
  }
  return detectEdges(data,w,h);
 }
@@ -154,7 +178,7 @@ function estimate(source){
  const factor=Math.min(1,360/Math.max(W,H)),w=Math.max(2,Math.round(W*factor)),h=Math.max(2,Math.round(H*factor));
  const small=canvas(w,h),c=small.getContext('2d',{willReadFrequently:true});c.drawImage(source,0,0,w,h);
  const q=detect(c.getImageData(0,0,w,h).data,w,h);
- return q?q.map(p=>({x:p.x/(w-1),y:p.y/(h-1)})):null;
+ if(!q)return null;const normalized=q.map(p=>({x:p.x/(w-1),y:p.y/(h-1)}));if(q.edgeFit)Object.defineProperty(normalized,'edgeFit',{value:true});return normalized;
 }
 function mapping(q){
  const [a,b,c,d]=q,dx1=b.x-c.x,dx2=d.x-c.x,dx3=a.x-b.x+c.x-d.x,dy1=b.y-c.y,dy2=d.y-c.y,dy3=a.y-b.y+c.y-d.y;
@@ -187,7 +211,52 @@ function correct(source,manual=null){
   const l=lum(p[k],p[k+1],p[k+2]),ch=Math.max(p[k],p[k+1],p[k+2])-Math.min(p[k],p[k+1],p[k+2]);
   if(l>155&&ch<40){const delta=Math.min(24,(l-155)*.20);for(let z=0;z<3;z++)p[k+z]=Math.min(255,p[k+z]+delta);}
  }
- oc.putImageData(pixels,0,0);return out;
+ oc.putImageData(pixels,0,0);out.svEdgeFit=found.edgeFit===true;return out;
+}
+/* The edge-fit detector intentionally pads outward to protect the sheet.
+   Once perspective has been corrected, trim only a small, evidenced band
+   of background touching that padded edge. Printed colour and all
+   uncertain edges remain unchanged. */
+function darkMargins(rgba,w,h){
+ if(w<80||h<80)return {left:0,right:0,top:0,bottom:0};
+ const gray=new Float32Array(w*h),chroma=new Float32Array(w*h);
+ for(let i=0;i<gray.length;i++){const p=i*4,r=rgba[p],g=rgba[p+1],b=rgba[p+2];gray[i]=lum(r,g,b);chroma[i]=Math.max(r,g,b)-Math.min(r,g,b);}
+ function fit(vertical,near){
+  const along=vertical?h:w,across=vertical?w:h;
+  // The original fit adds only a few pixels. Never consume a normal margin.
+  const limit=Math.max(2,Math.min(17,Math.round(across*.037)));
+  const coordinate=(t,d)=>{const a=near?d:across-1-d;return vertical?t*w+a:a*w+t;};
+  let best=null;
+  for(let d=1;d<=limit;d++){
+   let supported=0,total=0,strength=0;
+   for(let t=Math.round(along*.13);t<along*.87;t+=Math.max(3,Math.floor(along/65))){
+    const edge=coordinate(t,0),edgeLum=gray[edge],edgeColor=chroma[edge];
+    const outside=(gray[coordinate(t,Math.max(0,d-2))]+gray[coordinate(t,d-1)])/2;
+    const inside=(gray[coordinate(t,d+1)]+gray[coordinate(t,d+2)]+gray[coordinate(t,d+3)])/3;
+    total++;
+    // A red printed header is not a dark background; a dark stamp in a
+    // few isolated positions cannot pass the across-edge support test.
+    if(edgeLum>120||edgeColor>50&&edgeLum>62||inside-edgeLum<24||Math.abs(outside-edgeLum)>42)continue;
+    const delta=inside-outside;if(delta<19)continue;
+    supported++;strength+=Math.min(220,delta)+Math.min(120,Math.max(0,gray[coordinate(t,d)]-gray[coordinate(t,d-1)]))*.65;
+   }
+   if(supported<total*.72)continue;
+   const score=100*supported/total+strength/supported*.20-d*.11;
+   if(!best||score>best.score)best={d,score};
+  }
+  return best?best.d:0;
+ }
+ return {left:fit(true,true),right:fit(true,false),top:fit(false,true),bottom:fit(false,false)};
+}
+function trimDarkMargins(source){
+ const scale=Math.min(1,520/Math.max(source.width,source.height)),w=Math.max(2,Math.round(source.width*scale)),h=Math.max(2,Math.round(source.height*scale));
+ const small=canvas(w,h),ctx=small.getContext('2d',{willReadFrequently:true});ctx.drawImage(source,0,0,w,h);
+ const edges=darkMargins(ctx.getImageData(0,0,w,h).data,w,h);
+ const l=Math.round(edges.left*source.width/w),r=Math.round(edges.right*source.width/w),t=Math.round(edges.top*source.height/h),b=Math.round(edges.bottom*source.height/h);
+ if(l+r+t+b===0)return {canvas:source,trimmed:false};
+ const ow=source.width-l-r,oh=source.height-t-b;if(ow<2||oh<2)return {canvas:source,trimmed:false};
+ const result=canvas(ow,oh);result.getContext('2d').drawImage(source,l,t,ow,oh,0,0,ow,oh);
+ return {canvas:result,trimmed:true,edges:{left:l,right:r,top:t,bottom:b}};
 }
 async function process(file,options={}){
  const url=URL.createObjectURL(file);
@@ -196,16 +265,17 @@ async function process(file,options={}){
   const scale=Math.min(1,3000/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(6_000_000/(img.naturalWidth*img.naturalHeight))),c=canvas(Math.max(1,Math.round(img.naturalWidth*scale)),Math.max(1,Math.round(img.naturalHeight*scale)));
   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
   const captured=validCorners(options.liveCorners)?options.liveCorners:null;
-  const cropped=correct(c,options.corners||captured||null);let result=cropped,geometry=null;
+  const cropped=correct(c,options.corners||captured||null);let result=cropped,geometry=null,trimmed=false;
+  if(cropped?.svEdgeFit&&!options.corners){const clean=trimDarkMargins(cropped);result=clean.canvas;trimmed=clean.trimmed;}
   // Manual corners are deliberate: do not introduce an additional rotation.
   if(!options.corners&&root.SEYVEO_SCAN_RECTIFY){
-   geometry=root.SEYVEO_SCAN_RECTIFY.straighten(cropped||c);
+   geometry=root.SEYVEO_SCAN_RECTIFY.straighten(result||c,{rotatePage:!cropped});
    if(geometry.angle||geometry.bend)result=geometry.canvas;
   }
   if(!result)return {file,corrected:false};
   const light=(!options.corners&&cropped)?!!root.SEYVEO_SCAN_QUALITY?.normalizeLight?.(result):false;
   const blob=await new Promise(resolve=>result.toBlob(resolve,'image/jpeg',.96));
-  return blob?{file:new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}),corrected:true,angle:geometry?.angle||0,bend:!!geometry?.bend,light}:{file,corrected:false};
+  return blob?{file:new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}),corrected:true,angle:geometry?.angle||0,bend:!!geometry?.bend,light,trimmed}:{file,corrected:false};
  }catch{return {file,corrected:false};}finally{URL.revokeObjectURL(url);}
 }
 function capture(onAttach){
@@ -231,5 +301,5 @@ function capture(onAttach){
  dialog.addEventListener('close',()=>{epoch++;if(url)URL.revokeObjectURL(url);dialog.remove();},{once:true});
  dialog.showModal();
 }
-root.SEYVEO_SCAN_AUTO=Object.freeze({detect,detectEdges,mapping,validCorners,estimate,correct,process,capture});
+root.SEYVEO_SCAN_AUTO=Object.freeze({detect,detectEdges,mapping,validCorners,estimate,correct,darkMargins,trimDarkMargins,process,capture});
 })(typeof window==='object'?window:globalThis);

@@ -107,11 +107,11 @@
   }
   ctx.putImageData(out,0,0);return c;
  }
- function straighten(source,{bend=true}={}){
+ function straighten(source,{bend=true,rotatePage=true}={}){
   let s=sample(source),rotation=estimateRotation(s.ink,s.w,s.h),result=source,curve=null;
-  if(rotation.angle){result=rotate(result,rotation.angle);s=sample(result);}
+  if(rotatePage&&rotation.angle){result=rotate(result,rotation.angle);s=sample(result);}
   if(bend){curve=estimateBend(s.ink,s.w,s.h);if(curve)result=dewarp(result,curve)}
-  return {canvas:result,angle:rotation.angle,bend:!!curve};
+  return {canvas:result,angle:rotatePage?rotation.angle:0,bend:!!curve};
  }
  return Object.freeze({inkMask,estimateRotation,estimateBend,straighten});
 });

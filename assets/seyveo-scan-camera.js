@@ -43,7 +43,7 @@
   auto.addEventListener('click',()=>{setAuto(getAuto()===false);updateAuto()});
   async function take(){
    if(capturing||!active||!stream||!video.videoWidth||!video.videoHeight)return;
-   capturing=true;shutter.disabled=true;const token=epoch,bounds=observed&&stable>=2&&performance.now()-observedAt<220?observed.map(p=>({...p})):null;say('Снимаем документ…');
+   capturing=true;shutter.disabled=true;const token=epoch,bounds=observed&&stable>=2&&performance.now()-observedAt<220?observed.map(p=>({...p})):null;if(bounds&&observed?.edgeFit)bounds.edgeFit=true;say('Снимаем документ…');
    try{
     const factor=Math.min(1,2800/Math.max(video.videoWidth,video.videoHeight),Math.sqrt(5_600_000/(video.videoWidth*video.videoHeight))),canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(video.videoWidth*factor));canvas.height=Math.max(1,Math.round(video.videoHeight*factor));
@@ -80,6 +80,7 @@
      say('Наведите рамку на весь документ');return;
     }
     const normalized=corners.map(p=>({x:p.x/(w-1),y:p.y/(h-1)}));
+    if(corners.edgeFit)normalized.edgeFit=true;
     observed=normalized;observedAt=now;shown=smoothCorners(shown,normalized);
     const painted=shown.map(p=>({x:p.x*(w-1),y:p.y*(h-1)}));
     outline.setAttribute('points',painted.map(p=>p.x+','+p.y).join(' '));outline.removeAttribute('hidden');

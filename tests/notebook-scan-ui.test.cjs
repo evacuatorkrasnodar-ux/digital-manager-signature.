@@ -15,10 +15,10 @@ test('Photo OCR is a full-screen Notebook paper with its common navigation',()=>
 });
 
 test('Camera and gallery keep the actual accessible native file inputs',()=>{
- assert.match(html,/<label for="noteScanCamera"><svg[\s\S]*?<input[^>]*id="noteScanCamera" type="file" accept="image\/\*" capture="environment">/);
+ assert.match(html,/<button id="svScanLiveLaunch" type="button"[\s\S]*?<input[^>]*id="noteScanCamera" type="file" accept="image\/\*" capture="environment" hidden>/);
  assert.match(html,/<label for="noteScanGallery"><svg[\s\S]*?<input[^>]*id="noteScanGallery" type="file" accept="image\/\*">/);
  assert.match(scan,/for\(const id of \['noteScanCamera','noteScanGallery'\]\)/);
- assert.match(paper,/\.paper-scan-inputs label,#svScanTools button,[\s\S]*?color:var\(--nb-jade\)!important/);
+ assert.match(paper,/\.paper-scan-inputs :is\(label,#svScanLiveLaunch\),#svScanTools button,[\s\S]*?color:var\(--nb-jade\)!important/);
 });
 
 test('OCR result remains editable, native actions and line wrapping are preserved',()=>{
@@ -26,8 +26,8 @@ test('OCR result remains editable, native actions and line wrapping are preserve
  assert.match(css,/#noteScanText\{[\s\S]*?resize:none!important/);
  assert.match(paper,/:is\(#noteScanToText,#noteScanRecognize,#noteScanConsentYes\):not\(:disabled\)/);
  assert.match(scan,/text\.value='';text\.wrap='soft'/);
- assert.match(scan,/keepLines\?\.addEventListener\('change',\(\)=>\{scanPrefs\.keepLines=keepLines\.checked;persistScanPrefs\(\);text\.wrap='soft';syncMenu\(\);\}\)/);
- assert.match(scan,/const raw=retainLines\?textInOriginalLines\(result\?\.data\)/);
+ assert.match(scan,/resultLayout\.addEventListener\('change',\(\)=>changeTextLayout/);
+ assert.match(scan,/formatter\?\.capture\?\.\(actual,window\.SEYVEO_OCR_QUALITY\?\.tableText/);
  assert.match(scan,/window\.SEYVEO_NOTES_API\?\.reviewText\(value\.slice\(0,8000\),\{preserveLines:/);
  assert.match(scan,/window\.SEYVEO_PAPER\.importPhoto\(file\)/);
 });
@@ -39,7 +39,7 @@ test('Notebook camera transfers reviewed OCR text into the same open note',()=>{
  assert.match(scan,/const appendToEditor=intoOpenNote&&\$\('noteReviewDialog'\)\?\.open/);
  assert.match(scan,/if\(rich\?\.isActive\?\.\(\)\)rich\.appendText/);
  assert.match(scan,/field\.dispatchEvent\(new Event\('input'/);
- assert.match(scan,/Object\.freeze\(\{open,openSaved,scanIntoNote,/);
+ assert.match(scan,/Object\.freeze\(\{open,openCamera,openSaved,scanIntoNote,/);
 });
 
 test('OCR still requires explicit first-use consent and dark paper has matching colors',()=>{
@@ -70,19 +70,19 @@ test('scanner delete action distinguishes fresh capture from a saved scan',()=>{
  assert.match(html,/stored\.filter\(note=>!ids\.has\(note\?\.id\)\|\|isHealthMeasurementNote\(note\)\)/);
 });
 test('photo correction and menu never leave competing panels open',()=>{
- assert.match(scan,/function closeScanTools\(\)\{hideCorners\(\);mode='';panel\.hidden=true/);
- assert.match(scan,/function openTool\(next\)\{\s*if\(busy\|\|running\|\|scanPreparing\)return;\s*hideCorners\(\);closeMenu\(\);clearPrepared\(\)/);
+ assert.match(scan,/function closeScanTools\(\)\{hideCorners\(\);clearAngle\(\);mode='';panel\.hidden=true/);
+ assert.match(scan,/function openTool\(next\)\{\s*if\(busy\|\|running\|\|scanPreparing\)return;\s*hideCorners\(\);clearAngle\(\);closeMenu\(\);clearPrepared\(\)/);
  assert.match(scan,/clearPrepared\(\);closeScanTools\(\);page\('root'\)/);
  assert.match(paper,/emerald-glass-thumb\.webp/);
 });
 
 test('camera capture and gallery import are distinct with automatic bilingual OCR',()=>{
- assert.match(html,/<span>Сканировать<\/span><input aria-label="Сканировать новый документ камерой"/);
+ assert.match(html,/<span>Сканировать<\/span><\/button><input aria-label="Сканировать новый документ камерой"/);
  assert.match(html,/<span>Из галереи<\/span><input aria-label="Выбрать готовое фото из галереи"/);
  assert.match(scan,/Авто · Русский \+ English/);
  assert.match(scan,/autoCapture:true/);
  assert.match(scan,/const liveCamera=window\.SEYVEO_SCAN_CAMERA\?\.create/);
- assert.match(scan,/onCapture:file=>\{restoreCameraStep\(\);void select\(file\);\}/);
+ assert.match(scan,/onCapture:\(file,corners\)=>\{restoreCameraStep\(\);void select\(file,\{liveCorners:corners\}\);\}/);
  assert.match(scan,/onNative:\(\)=>\{restoreCameraStep\(\);\$\('noteScanCamera'\)\.click\(\)\}/);
 });
 

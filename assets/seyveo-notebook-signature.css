@@ -1487,3 +1487,11 @@
  #noteScanDialog[open] #svScanResultLayout:disabled{opacity:.52!important}
  #noteScanDialog[open] #noteScanText{white-space:pre-wrap!important;overflow-wrap:break-word!important;tab-size:4!important;}
 }
+
+@layer svNotebookSignature{
+ #noteScanDialog[open] #svScanTools .sv-scan-tool-panel[data-mode=filter]:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #noteScanDialog[open] #svScanTools .sv-scan-tool-panel[data-mode=filter] button:not(.sv-scan-edit-undo){min-height:51px!important}
+ #noteScanDialog[open] #svScanTools .sv-scan-tool-rail button{min-width:0!important;white-space:normal!important}
+ #noteScanDialog[open] #svScanTools .sv-scan-tool-rail button > span{white-space:normal!important;overflow-wrap:normal!important;font-size:12px!important}
+ @media(max-width:350px){#noteScanDialog[open] #svScanTools .sv-scan-tool-rail button > span{font-size:11px!important}}
+}

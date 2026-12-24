@@ -78,8 +78,12 @@
     const px=Math.max(0,Math.min(cols-1,u*cols/w-.5)),i=Math.floor(px),i1=Math.min(cols-1,i+1),fx=px-i;
     const bg=(field[j*cols+i]*(1-fx)+field[j*cols+i1]*fx)*(1-fy)+(field[j1*cols+i]*(1-fx)+field[j1*cols+i1]*fx)*fy;
     const k=(y*w+u)*4,gain=Math.min(1.95,Math.max(1,238/bg));
-    // Preserve colour ratios, avoid an artificial white mask on printed ink.
-    for(let z=0;z<3;z++)p[k+z]=Math.min(255,p[k+z]*gain);
+    // Neutral paper receives the full illumination correction. Keep
+    // saturated stamps, illustrations and coloured headers close to their
+    // original colour and avoid clipping a single colour channel.
+    const chroma=Math.max(p[k],p[k+1],p[k+2])-Math.min(p[k],p[k+1],p[k+2]);
+    const protect=Math.max(0,Math.min(1,(chroma-32)/48)),adjusted=1+(gain-1)*(1-protect*.84);
+    for(let z=0;z<3;z++)p[k+z]=Math.min(255,p[k+z]*adjusted);
    }
   }
   ctx.putImageData(img,0,0);return true;

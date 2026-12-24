@@ -17,16 +17,16 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  // One dock for new scans; use the existing OCR and Paper engines.
  const tools=document.createElement('section');tools.id='svScanTools';tools.hidden=true;tools.setAttribute('aria-label','Инструменты сканера');
  const rail=document.createElement('div'),panel=document.createElement('div');rail.className='sv-scan-tool-rail';panel.className='sv-scan-tool-panel';panel.hidden=true;tools.append(panel,rail);button.before(tools);
- let mode='',busy=false,history=[],angleDraft=0;
+ let mode='',busy=false,history=[],angleDraft=0,filterBase=null,filterOutput=null;
  function action(parent,label,fn,icon=''){
   const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);
   if(icon)b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg>';
   const span=document.createElement('span');span.textContent=label;b.append(span);b.addEventListener('click',fn);parent.append(b);return b;
  }
  const tabs={
-  filter:action(rail,'Фильтры',()=>openTool('filter'),'<circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/>'),
-  adjust:action(rail,'Настройка',()=>openTool('adjust'),'<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/>'),
-  crop:action(rail,'Обрезка',()=>openTool('crop'),'<path d="M6 3v15h15M3 6h15v15"/>')
+  crop:action(rail,'Выравнивание',()=>openTool('crop'),'<path d="M6 3v15h15M3 6h15v15"/>'),
+  filter:action(rail,'Вид',()=>openTool('filter'),'<circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/>'),
+  adjust:action(rail,'Настройка',()=>openTool('adjust'),'<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/>')
  };
 
  const markupTool=action(rail,'Разметка',()=>{openTool('');toPaper();},'<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>');
@@ -39,7 +39,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  }
  function setRaster(file,remember=true){
   if(!file||file===selected)return;
-  clearAngle();
+  clearAngle();filterBase=filterOutput=null;
   if(remember&&selected){history.push(selected);if(history.length>6)history.shift();}
   shareCache=null;clearPrepared();selected=file;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;text.value='';backgroundReady=false;clearTextLayout();
   originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';syncActions();
@@ -120,9 +120,10 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
   hideCorners();clearAngle();closeMenu();clearPrepared();
   mode=mode===next?'':next;panel.replaceChildren();panel.hidden=!mode;panel.dataset.mode=mode;
   if(mode==='filter'){
-   choose('Исходное',()=>{setRaster(scanSource);message('Исходная фотография.');});
-   choose('Авто',()=>{if(scanCorrected){setRaster(scanCorrected);message('Документ выровнен.');}else message('Границы не подтверждены — используйте обрезку.');});
-   for(const [label,filter] of [['Документ','document'],['Цветной','color'],['Серый','gray'],['Ч/Б','bw']])choose(label,()=>void raster({filter}));
+   choose('Авто',()=>{if(scanCorrected){setRaster(scanCorrected);message('Автоматическая обработка документа.');}else void autoStraighten({improve:true});},'<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M7 12l3 3 7-7"/>');
+   choose('Оригинал',()=>{setRaster(scanSource);message('Исходная фотография.');},'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/>');
+   choose('Цветной',()=>void raster({filter:'color'}),'<circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/>');
+   choose('Чёрно-белый',()=>void raster({filter:'bw'}),'<circle cx="12" cy="12" r="9"/><path d="M12 3v18" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18" fill="currentColor"/>');
   }else if(mode==='adjust'){
    const field=document.createElement('label');field.className='sv-scan-adjust-field';
    const select=document.createElement('select');select.setAttribute('aria-label','Параметр изображения');
@@ -161,15 +162,18 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
   if(mode){const undo=choose('Отменить правку',()=>{clearAngle();const previous=history.pop();if(previous){setRaster(previous,false);message('Последняя правка отменена.');}else{syncActions();message('Нет правок для отмены.');}},'<path d="M9 8 5 12l4 4M5 12h10a4 4 0 1 1 0 8"/>');undo.classList.add('sv-scan-edit-undo');}
   syncActions();
  }
- async function autoStraighten(){
+ async function autoStraighten({improve=false}={}){
   if(!selected||running||busy||scanPreparing||savedScan)return;
   clearAngle();const token=session,source=selected;busy=true;syncActions();message('Выравниваем страницу…');
   try{
    const input=source===scanCorrected&&scanSource?scanSource:source;
    const result=await window.SEYVEO_SCAN_AUTO?.process(input);
    if(token!==session||!dialog.open||selected!==source)return;
-   if(!result?.corrected){message('Надёжные границы не найдены. Задайте наклон или четыре угла.');return;}
-   scanCorrected=result.file;setRaster(result.file);message('Страница выровнена.');
+   if(!result?.corrected){
+    if(improve){busy=false;await raster({filter:'color'});return;}
+    message('Надёжные границы не найдены. Задайте наклон или четыре угла.');return;
+   }
+   scanCorrected=result.file;setRaster(result.file);message(result.trimmed?'Страница выровнена, лишние поля убраны.':'Страница выровнена.');
   }catch{if(token===session)message('Не удалось выровнять. Снимок не изменён.');}
   finally{if(token===session){busy=false;syncActions();}}
  }
@@ -180,19 +184,21 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  async function raster(options){
   if(busy||running||scanPreparing||!selected||savedScan)return;
   busy=true;syncTools();const token=session,source=selected;
+  const filtering=['color','bw','document','gray'].includes(options.filter),base=filtering?(source===filterOutput&&filterBase?filterBase:source):source;
   try{
-   let canvas=await sourceCanvas();
+   let canvas=await sourceCanvas(false,base);
    if(token!==session||!dialog.open||selected!==source)return;
    if(options.rotate||options.angle||options.ratio){
     const out=document.createElement('canvas'),w=canvas.width,h=canvas.height;
     if(options.rotate||options.angle){const degrees=Number(options.rotate||options.angle),size=rotationSize(w,h,degrees);out.width=size.w;out.height=size.h;const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.translate(out.width/2,out.height/2);ctx.rotate(degrees*Math.PI/180);ctx.drawImage(canvas,-w/2,-h/2);}
     else{const r=options.ratio,cw=Math.max(1,Math.min(w,Math.round(h*r))),ch=Math.max(1,Math.min(h,Math.round(w/r)));out.width=cw;out.height=ch;out.getContext('2d').drawImage(canvas,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cw,ch);}
     canvas=out;
-   }else if(options.filter==='document'&&window.SEYVEO_SCAN_QUALITY){
+   }else if((options.filter==='document'||options.filter==='color')&&window.SEYVEO_SCAN_QUALITY){
     window.SEYVEO_SCAN_QUALITY.normalizeLight(canvas,{force:true});
    }else{
     const ctx=canvas.getContext('2d',{willReadFrequently:true}),img=ctx.getImageData(0,0,canvas.width,canvas.height),p=img.data;
     const v=(options.value||0)/100,key=options.adjust,sharp=key==='sharpness'?new Uint8ClampedArray(p):null,w=canvas.width,h=canvas.height;
+    if(options.filter==='bw'&&window.SEYVEO_OCR_QUALITY)window.SEYVEO_OCR_QUALITY.preparePixels(p,w,h);
     for(let i=0;i<p.length;i+=4){
      const l=.299*p[i]+.587*p[i+1]+.114*p[i+2];
      for(let c=0;c<3;c++){
@@ -215,7 +221,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
    if(token!==session||!dialog.open||selected!==source)return;
    if(!blob)throw Error('JPEG encoding');
-   setRaster(new File([blob],'scan-edited.jpg',{type:'image/jpeg'}));message(options.angle?'Наклон страницы исправлен.':'Правка применена. Оригинал доступен в фильтрах.');
+   setRaster(new File([blob],'scan-edited.jpg',{type:'image/jpeg'}));if(filtering){filterBase=base;filterOutput=selected;}message(options.angle?'Наклон страницы исправлен.':'Правка применена. Оригинал доступен в фильтрах.');
   }catch{if(token===session)message('Не удалось применить правку. Снимок не изменён.');}
   finally{if(token===session){busy=false;syncActions();}}
  }
@@ -386,12 +392,12 @@ function page(name){
  syncMenu();
 }
 function fileBase(){return ($('noteScanTitle').textContent||'Скан').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'-').trim().slice(0,100)||'Скан';}
-async function sourceCanvas(withMarks=false){
+async function sourceCanvas(withMarks=false,file=selected){
  if(withMarks&&savedScan?.paper&&(savedScan.paper.strokes?.length||savedScan.paper.texts?.length)){
   const api=window.SEYVEO_PAPER;if(!api?.scanAnnotationImage)throw Error('Экспорт пометок недоступен.');
-  return api.scanAnnotationImage(savedScan,selected);
+  return api.scanAnnotationImage(savedScan,file);
  }
- const url=URL.createObjectURL(selected);
+ const url=URL.createObjectURL(file);
  try{
   const image=new Image();
   await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Не удалось открыть изображение.'));image.src=url;});
@@ -871,7 +877,7 @@ async function deleteCurrentScan(){
 }
 function reset(){
  shareCache=null;clearPrepared();outputIntent='';backgroundReady=false;clearTextLayout();editingScanText=false;pendingScanEdit=false;delete dialog.dataset.editScanText;savedScan=null;knownScanText=null;editStartText='';showDocument(false);delete dialog.dataset.savedScan;$('noteScanTitle').textContent='Сканирование';
- selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;pdfSavedSource=null;busy=false;history=[];mode='';panel.hidden=true;hideCorners();originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
+ selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;pdfSavedSource=null;filterBase=filterOutput=null;busy=false;history=[];mode='';panel.hidden=true;hideCorners();originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
  if(consentBox)consentBox.hidden=true;
  text.value='';text.wrap='soft';button.disabled=true;
  setStep('pick');syncActions();message('');
@@ -963,7 +969,7 @@ async function select(file,{auto=true,liveCorners=null}={}){
   dialog.dataset.scanError='true';
   message('Выберите обычную фотографию до 15 МБ.');return;
  }
- clearPrepared();showDocument(false);outputIntent='';session++;busy=false;history=[];mode='';panel.hidden=true;hideCorners();scanSource=file;scanCorrected=null;scanPreparing=false;selected=file;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;
+ clearPrepared();showDocument(false);outputIntent='';session++;busy=false;history=[];mode='';panel.hidden=true;hideCorners();scanSource=file;scanCorrected=null;scanPreparing=false;selected=file;filterBase=filterOutput=null;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;
  if(consentBox)consentBox.hidden=true;
  text.value='';backgroundReady=false;clearTextLayout();setStep('photo');
  preview.hidden=false;button.disabled=running;syncActions();
@@ -975,7 +981,7 @@ async function select(file,{auto=true,liveCorners=null}={}){
   if(token!==session||!dialog.open)return;
   scanPreparing=false;
   if(result?.corrected){scanCorrected=result.file;selected=result.file;clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent='Оригинал';}
-  button.disabled=running;syncActions();message(result?.bend?'Изгиб строк исправлен. Проверьте снимок.':result?.light?'Документ выровнен, тени ослаблены.':result?.corrected?'Документ выровнен. Проверьте снимок.':'Границы не найдены. Укажите четыре угла в «Обрезке».');
+  button.disabled=running;syncActions();message(result?.trimmed?'Документ выровнен, лишнее обрезано.':result?.bend?'Изгиб строк исправлен. Проверьте снимок.':result?.light?'Документ выровнен, тени ослаблены.':result?.corrected?'Документ выровнен. Проверьте снимок.':'Границы не найдены. Укажите четыре угла в «Выравнивании».');
   if(window.SEYVEO_SCAN_QUALITY){
    const image=selected,quality=await window.SEYVEO_SCAN_QUALITY.inspect(image);
    if(token!==session||!dialog.open||image!==selected)return;
@@ -987,7 +993,7 @@ async function select(file,{auto=true,liveCorners=null}={}){
 }
 originalToggle.addEventListener('click',()=>{
  if(!scanSource||!scanCorrected||running||scanPreparing||savedScan)return;
- clearAngle();selected=selected===scanSource?scanCorrected:scanSource;clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';text.value='';backgroundReady=false;clearTextLayout();syncActions();message(selected===scanSource?'Исходная фотография.':'Документ выровнен.');
+ clearAngle();filterBase=filterOutput=null;selected=selected===scanSource?scanCorrected:scanSource;clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';text.value='';backgroundReady=false;clearTextLayout();syncActions();message(selected===scanSource?'Исходная фотография.':'Документ выровнен.');
 });
 function loadEngine(){
  if(window.Tesseract?.createWorker)return Promise.resolve(window.Tesseract);
