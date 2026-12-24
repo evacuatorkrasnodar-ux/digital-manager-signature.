@@ -13,7 +13,7 @@ test('Arbitrary rotation preserves all source pixels and 90 degree rotation swap
 });
 test('Manual angle preview is reversible and blocks save until applied',()=>{
  assert.match(scan,/preview\.style\.setProperty\('transform','rotate\('/);
- assert.match(scan,/clearAngle\(\);\s*if\(remember&&selected\)/);
+ assert.match(scan,/clearAngle\(\);clearBrightness\(\);filterBase=filterOutput=null;\s*if\(remember&&selected\)/);
  assert.match(scan,/savePdfButton\.disabled=[^;]*\|\|!!angleDraft/);
  assert.match(scan,/saveImageButton\.disabled=[^;]*\|\|!!angleDraft/);
  assert.match(scan,/button\.disabled=!selected[^;]*\|\|!!angleDraft/);

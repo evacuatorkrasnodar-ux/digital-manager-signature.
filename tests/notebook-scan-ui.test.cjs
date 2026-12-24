@@ -56,7 +56,7 @@ test('scanner settings stay available before and after selecting a photo',()=>{
  assert.match(scan,/languages:scanPrefs\.language\.split\('\+'\),refresh:refreshModels/);
  assert.match(scan,/dialog\.dataset\.ocrFailed='true'/);
  assert.match(scan,/Повторить распознавание/);
- assert.match(scan,/markupTool\.hidden=intoOpenNote/);
+ assert.match(scan,/menuMarkup\.hidden=!\(selected&&!intoOpenNote\)/);
  assert.match(paper,/\[data-step=photo\]:not\(\[data-saved-scan=true\]\) > #noteScanRecognize/);
 });
 
@@ -70,8 +70,8 @@ test('scanner delete action distinguishes fresh capture from a saved scan',()=>{
  assert.match(html,/stored\.filter\(note=>!ids\.has\(note\?\.id\)\|\|isHealthMeasurementNote\(note\)\)/);
 });
 test('photo correction and menu never leave competing panels open',()=>{
- assert.match(scan,/function closeScanTools\(\)\{hideCorners\(\);clearAngle\(\);mode='';panel\.hidden=true/);
- assert.match(scan,/function openTool\(next\)\{\s*if\(busy\|\|running\|\|scanPreparing\)return;\s*hideCorners\(\);clearAngle\(\);closeMenu\(\);clearPrepared\(\)/);
+ assert.match(scan,/function closeScanTools\(\)\{hideCorners\(\);clearAngle\(\);clearBrightness\(\);mode='';panel\.hidden=true/);
+ assert.match(scan,/function openTool\(next\)\{\s*if\(busy\|\|running&&!backgroundRunning\|\|scanPreparing\)return;\s*interruptBackground\(\);hideCorners\(\);clearAngle\(\);clearBrightness\(\);closeMenu\(\);clearPrepared\(\)/);
  assert.match(scan,/clearPrepared\(\);closeScanTools\(\);page\('root'\)/);
  assert.match(paper,/emerald-glass-thumb\.webp/);
 });

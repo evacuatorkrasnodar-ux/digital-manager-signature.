@@ -88,5 +88,36 @@
   }
   ctx.putImageData(img,0,0);return true;
  }
- return Object.freeze({measure,message,inspect,normalizeLight});
+ /* Document monochrome is a tone curve, not a single hard threshold.
+    Estimate the paper's local illumination and keep antialiased/thin ink
+    and the tonal detail of stamps, photographs and coloured headers. */
+ function monochromePixels(p,w,h){
+  const count=w*h;if(w<2||h<2||p.length<count*4)return p;
+  const gray=new Uint8Array(count),stride=w+1,integral=new Uint32Array(stride*(h+1));
+  for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){
+   const k=y*w+x,i=k*4,g=(77*p[i]+150*p[i+1]+29*p[i+2]+128)>>8;gray[k]=g;row+=g;integral[(y+1)*stride+x+1]=integral[y*stride+x+1]+row;
+  }}
+  const cols=10,rows=12,bg=new Float64Array(cols*rows);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+   const hist=new Uint32Array(256);let n=0;
+   for(let y=Math.floor(j*h/rows);y<Math.floor((j+1)*h/rows);y+=2)for(let x=Math.floor(i*w/cols);x<Math.floor((i+1)*w/cols);x+=2){hist[gray[y*w+x]]++;n++}
+   let sum=0;for(let v=0;v<256;v++){sum+=hist[v];if(sum>=n*.86){bg[j*cols+i]=Math.max(1,v);break}}
+  }
+  const radius=Math.max(9,Math.min(72,Math.round(Math.min(w,h)*.022)));
+  for(let y=0;y<h;y++){
+   const y0=Math.max(0,y-radius),y1=Math.min(h,y+radius+1),py=Math.max(0,Math.min(rows-1,y*rows/h-.5)),j=Math.floor(py),j1=Math.min(rows-1,j+1),fy=py-j;
+   for(let x=0;x<w;x++){
+    const x0=Math.max(0,x-radius),x1=Math.min(w,x+radius+1),px=Math.max(0,Math.min(cols-1,x*cols/w-.5)),i=Math.floor(px),i1=Math.min(cols-1,i+1),fx=px-i,k=y*w+x,pos=k*4;
+    const field=(bg[j*cols+i]*(1-fx)+bg[j*cols+i1]*fx)*(1-fy)+(bg[j1*cols+i]*(1-fx)+bg[j1*cols+i1]*fx)*fy;
+    const mean=(integral[y1*stride+x1]-integral[y0*stride+x1]-integral[y1*stride+x0]+integral[y0*stride+x0])/((x1-x0)*(y1-y0));
+    const paper=Math.max(75,Math.min(field,mean+24)),g=gray[k],v=g*Math.min(3.2,248/paper);
+    // Keep dark solid regions dark, but lift shadows across light paper.
+    const soft=Math.max(0,Math.min(255,250-2.0*Math.max(0,248-v)-.34*Math.max(0,mean-g)));
+    const value=field<65?g:soft;
+    p[pos]=p[pos+1]=p[pos+2]=value;p[pos+3]=255;
+   }
+  }
+  return p;
+ }
+ return Object.freeze({measure,message,inspect,normalizeLight,monochromePixels});
 });
