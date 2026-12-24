@@ -7515,7 +7515,7 @@ window.addEventListener('load',()=>{
 <script src="assets/seyveo-paper-ai-workbench.js?v=20261208-restore-shape-assist"></script>
 
 <script src="assets/seyveo-handwriting-page.js?v=20261124-note-routes"></script>
-<script src="assets/seyveo-smart-note-ink.js?v=20261224-fullsheet-ink-v1"></script>
+<script src="assets/seyveo-smart-note-ink.js?v=20261224-ink-tips-v1"></script>
 <script src="assets/seyveo-note-voice.js?v=20261224-voice-mini-porcelain-v1"></script>
 
 
@@ -13083,7 +13083,7 @@ html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open].sv-p
 @media(prefers-reduced-transparency:reduce){html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open]:not(.sv-paper-light-surface) #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu{--sv-menu-bg:#2b2b2d!important;--sv-menu-blur:none!important}html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open].sv-paper-light-surface #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu{--sv-menu-bg:#fafafc!important;--sv-menu-blur:none!important}}
 </style>
 <style id="svMarkupToolTooltip">
-html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip{
+html:root body dialog:is(#notePaperDialog#notePaperDialog,#noteReviewDialog#noteReviewDialog) > .sv-markup-tool-tooltip{
  position:fixed!important;z-index:2147483640!important;box-sizing:border-box!important;
  width:max-content!important;max-width:calc(100vw - 16px)!important;
  min-height:28px;padding:7px 12px!important;border-radius:999px!important;
@@ -13094,12 +13094,12 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip{
  pointer-events:none!important;opacity:0;visibility:hidden;
  transition:opacity .15s ease,visibility .15s!important;
 }
-html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip.is-visible{opacity:1;visibility:visible}
-html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip::after{
+html:root body dialog:is(#notePaperDialog#notePaperDialog,#noteReviewDialog#noteReviewDialog) > .sv-markup-tool-tooltip.is-visible{opacity:1;visibility:visible}
+html:root body dialog:is(#notePaperDialog#notePaperDialog,#noteReviewDialog#noteReviewDialog) > .sv-markup-tool-tooltip::after{
  content:"";position:absolute;left:var(--sv-tip-arrow,50%);top:100%;
  transform:translateX(-50%);border:4px solid transparent;border-top-color:#383a3d;
 }
-@media(prefers-reduced-motion:reduce){html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html:root body dialog:is(#notePaperDialog#notePaperDialog,#noteReviewDialog#noteReviewDialog) > .sv-markup-tool-tooltip{transition:none!important}}
 </style>
 <script id="svPaperBottomTrayV674Runtime">
 (()=>{

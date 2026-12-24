@@ -7,9 +7,9 @@ const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const ink=fs.readFileSync(path.join(root,'assets/seyveo-smart-note-ink.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'assets/seyveo-notebook-signature.css'),'utf8');
-test('ink starts below real navigation, not the hidden title',()=>{
- assert.match(ink,/const navBottom=Math\.max\(0,\.\.\.\['noteReviewBack','svNoteDone'\]/);
- assert.match(ink,/inkSafeArea\.style\.top=inkTop\+'px'/);
+test('ink reaches the safe top edge, not the hidden title',()=>{
+ assert.match(ink,/inkSafeArea\.style\.top='env\(safe-area-inset-top, 0px\)'/);
+ assert.match(ink,/paperSheet\.style\.top='env\(safe-area-inset-top, 0px\)'/);
  assert.match(css,/\.sv-smart-inking:not\(\[data-scan-document\]\) :is\(#svNoteTitle[^}]*display:none!important/);
  assert.match(ink,/isDrawing:\(\)=>mode!=='text'/);
 });
@@ -45,4 +45,15 @@ test('cancel keeps drawing open and confirmation persists title in existing edit
 });
 test('storage failure blocks naming without closing the editor',()=>{
  const f=fixture({success:false});f.els.svNoteDone.click();assert.equal(f.closed(),0);assert.equal(f.els.svNoteDrawingName.open,false);
+});
+
+test('smart ink reuses the actual original markup tooltip capsule',()=>{
+ assert.match(html,/dialog:is\(#notePaperDialog#notePaperDialog,#noteReviewDialog#noteReviewDialog\) > \.sv-markup-tool-tooltip/);
+ assert.match(ink,/inkTip\.className='sv-markup-tool-tooltip'/);
+ assert.match(ink,/dlg\.append\(inkTip\)/);
+ assert.match(ink,/tipHover=setTimeout\(\(\)=>showInkTip\(b\),320\)/);
+ assert.match(ink,/tipHold=setTimeout\(\(\)=>\{if\(!tipDown\)return;tipSuppress=/);
+ assert.match(ink,/event\.stopImmediatePropagation\(\);return\}/);
+ assert.match(ink,/brushRow\.addEventListener\('scroll',resetInkTip/);
+ assert.match(ink,/dlg\.addEventListener\('close',resetInkTip\)/);
 });

@@ -284,11 +284,83 @@
   colorMenuButton.setAttribute('aria-expanded',String(show));inkWidthBtn.setAttribute('aria-expanded',String(show));
   if(handwritingButton?.parentElement)force(handwritingButton.parentElement,{display:show?'block':'none'});
  };
+ // Reuse the original graphite markup tooltip material and behavior. Keep the
+ // capsule outside the clipped brush row so edge tools can show their names.
+ const toolNames={...INK_STYLES,eraser:'Ластик',oil:'Масляная кисть',line:'Линейка'};
+ const inkTip=document.createElement('div');inkTip.className='sv-markup-tool-tooltip';inkTip.setAttribute('aria-hidden','true');dlg.append(inkTip);
+ let tipHover=0,tipHold=0,tipHide=0,tipTarget=null,tipDown=null,tipSuppress=null;
+ const toolButton=target=>{
+  const button=target?.closest?.('button');
+  return button&&inkPicker.contains(button)&&button.getAttribute('aria-label')?button:null;
+ };
+ const tipName=button=>toolNames[button.dataset.svPenStyle]||button.getAttribute('aria-label')||'';
+ for(const button of inkPicker.querySelectorAll('button')){
+  if(button.dataset.svPenStyle)button.setAttribute('aria-label',tipName(button));
+  button.removeAttribute('title');
+ }
+ function hideInkTip(){
+  clearTimeout(tipHide);inkTip.classList.remove('is-visible');tipTarget=null;
+ }
+ function placeInkTip(){
+  if(!tipTarget||!dlg.open||inkPicker.hidden||tipTarget.hidden||!tipTarget.getClientRects().length){hideInkTip();return}
+  const bounds=dlg.getBoundingClientRect(),button=tipTarget.getBoundingClientRect();
+  const width=inkTip.offsetWidth,height=inkTip.offsetHeight;
+  const left=Math.max(bounds.left+8,Math.min(bounds.right-width-8,button.left+button.width/2-width/2));
+  inkTip.style.left=left+'px';inkTip.style.top=Math.max(bounds.top+8,button.top-height-9)+'px';
+  inkTip.style.setProperty('--sv-tip-arrow',Math.max(9,Math.min(width-9,button.left+button.width/2-left))+'px');
+ }
+ function showInkTip(button,ms=0){
+  if(!button||inkPicker.hidden||!dlg.open||button.hidden||!tipName(button))return;
+  clearTimeout(tipHide);tipTarget=button;inkTip.textContent=tipName(button);placeInkTip();
+  if(!tipTarget)return;inkTip.classList.add('is-visible');
+  if(ms)tipHide=setTimeout(hideInkTip,ms);
+ }
+ function cancelTipHold(){clearTimeout(tipHold);tipDown=null}
+ function resetInkTip(){clearTimeout(tipHover);cancelTipHold();hideInkTip();tipSuppress=null}
+ inkPicker.addEventListener('pointerover',event=>{
+  if(event.pointerType!=='mouse')return;
+  const b=toolButton(event.target);if(!b||b.contains(event.relatedTarget))return;
+  clearTimeout(tipHover);tipHover=setTimeout(()=>showInkTip(b),320);
+ });
+ inkPicker.addEventListener('pointerout',event=>{
+  if(event.pointerType!=='mouse')return;
+  const b=toolButton(event.target);if(!b||b.contains(event.relatedTarget))return;
+  clearTimeout(tipHover);if(tipTarget===b)hideInkTip();
+ });
+ inkPicker.addEventListener('pointerdown',event=>{
+  cancelTipHold();tipSuppress=null;
+  if(event.pointerType==='mouse')return;
+  const b=toolButton(event.target);if(!b)return;
+  tipDown={b,id:event.pointerId,x:event.clientX,y:event.clientY};
+  tipHold=setTimeout(()=>{if(!tipDown)return;tipSuppress={b,until:Date.now()+1500};showInkTip(b,1800)},480);
+ });
+ dlg.addEventListener('pointermove',event=>{
+  if(tipDown&&tipDown.id===event.pointerId&&Math.hypot(event.clientX-tipDown.x,event.clientY-tipDown.y)>9)cancelTipHold();
+ });
+ for(const type of ['pointerup','pointercancel'])dlg.addEventListener(type,event=>{
+  if(tipDown?.id===event.pointerId){
+   if(type==='pointerup'&&tipSuppress?.b===tipDown.b)tipSuppress.until=Date.now()+700;
+   cancelTipHold();
+  }
+ },true);
+ inkPicker.addEventListener('contextmenu',event=>{if(toolButton(event.target)&&(tipDown||tipSuppress))event.preventDefault()});
+ inkPicker.addEventListener('focusin',event=>{const b=toolButton(event.target);if(b?.matches(':focus-visible'))showInkTip(b)});
+ inkPicker.addEventListener('focusout',event=>{if(toolButton(event.target)===tipTarget)hideInkTip()});
+ dlg.addEventListener('click',event=>{
+  const b=toolButton(event.target);if(!b||inkPicker.hidden)return;
+  if(tipSuppress?.b===b&&Date.now()<tipSuppress.until){tipSuppress=null;event.preventDefault();event.stopImmediatePropagation();return}
+  requestAnimationFrame(()=>showInkTip(b,1100));
+ },true);
+ brushRow.addEventListener('scroll',resetInkTip,{passive:true});
+ inkPicker.addEventListener('scroll',resetInkTip,{passive:true});
+ window.addEventListener('resize',()=>{if(tipTarget)placeInkTip()},{passive:true});
+ dlg.addEventListener('pointerdown',event=>{if(!inkPicker.contains(event.target))resetInkTip()});
+ dlg.addEventListener('close',resetInkTip);
  const syncTray=()=>{
   const visible=dlg.open&&mode!=='text';
   inkPicker.hidden=!visible;styleSection.hidden=!visible;force(inkPicker,{display:visible?'flex':'none','flex-direction':'column',gap:'0'});
   if(originalDock){if(visible)force(originalDock,{display:'none'});else if(originalDockDisplay)originalDock.style.setProperty('display',originalDockDisplay,originalDockPriority);else originalDock.style.removeProperty('display');}
-  if(!visible)syncConfig(false);
+  if(!visible){syncConfig(false);resetInkTip();}
  };
  const syncTrayMenus=()=>{if(mode==='text')return;const bottom=Math.ceil(inkPicker.getBoundingClientRect().height+8)+'px';for(const menu of [paperPanel,voiceMenu]){force(menu,{bottom,'z-index':'105'});}};
 
@@ -533,7 +605,7 @@
   const isLegacyRule=mode!=='text'&&paperStyle==='lined'&&Number.isFinite(legacyRuleOrigin);
   const scale=g.width/W;
   const pitch=isLegacyRule?66*scale:24;
-  const phase=isLegacyRule?legacyRuleOrigin*scale-(parseFloat(paperSheet.style.top)||0):0;
+  const phase=isLegacyRule?legacyRuleOrigin*scale-(parseFloat(getComputedStyle(paperSheet).top)||0):0;
   paperSheet.style.setProperty('--sv-note-rule-pitch',pitch+'px');
   paperSheet.style.setProperty('--sv-note-paper-scroll',(phase-textScroll-inkScrollY*scale)+'px');
  }
@@ -563,19 +635,14 @@
   ink.style.left='0px';ink.style.top='0px';
   ink.style.width=g.width+'px';ink.style.height=g.height+'px';
   const field=getTarget().getBoundingClientRect();
-  // Ink begins immediately below the real navigation controls, independent
-  // of the title/text geometry. Version 2 stroke coordinates stay unchanged.
-  const navBottom=Math.max(0,...['noteReviewBack','svNoteDone'].map(id=>{
-   const button=document.getElementById(id);
-   return button?button.getBoundingClientRect().bottom-g.rect.top:0;
-  }));
-  const inkTop=Math.max(0,Math.ceil(navBottom+4));
+  // Ink extends to the device's safe top edge. The two isolated navigation
+  // controls remain above the hit surface; the clear space between them draws.
   if(mode==='text'){
    paperSheet.style.top=Math.max(0,Math.ceil(field.top-g.rect.top+30))+'px';
    inkSafeArea.style.top=Math.max(0,Math.ceil(field.top-g.rect.top+32))+'px';
   }else{
-   paperSheet.style.top=inkTop+'px';
-   inkSafeArea.style.top=inkTop+'px';
+   paperSheet.style.top='env(safe-area-inset-top, 0px)';
+   inkSafeArea.style.top='env(safe-area-inset-top, 0px)';
   }
   syncPaperOffset();
   paperSheet.hidden=paperStyle==='plain';
@@ -1039,6 +1106,6 @@
   if(!dlg.open||mode==='text'||!((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'))return;
   event.preventDefault();travelHistory(event.shiftKey);
  });
- window.SEYVEO_SMART_NOTE_INK=Object.freeze({version:15,isDrawing:()=>mode!=='text',open:()=>setMode('pen'),text:()=>setMode('text'),clearHandwriting,getStrokes:()=>strokes.length,getPaperStyle:()=>paperStyle});
+ window.SEYVEO_SMART_NOTE_INK=Object.freeze({version:16,isDrawing:()=>mode!=='text',open:()=>setMode('pen'),text:()=>setMode('text'),clearHandwriting,getStrokes:()=>strokes.length,getPaperStyle:()=>paperStyle});
  syncButtons();syncConfig(false);syncTray();
 })();
