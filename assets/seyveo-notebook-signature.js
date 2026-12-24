@@ -78,13 +78,8 @@
  new MutationObserver(queueFit).observe(reader,{attributes:true,attributeFilter:['open','data-note-id']});
  new MutationObserver(queueFit).observe(scroll,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
  reader.addEventListener('close',()=>{if(!sketch.hidden)sketch.hidden=true});
- tools.addEventListener('click',event=>{
-  const button=event.target.closest('[data-nb-reader-tool]');
-  if(!button||!reader.open)return;
-  // This is the existing noteEdit handoff, which retains the source record ID.
-  document.getElementById('noteReadEdit')?.click();
+ function runEditorTool(action){
   if(!dialog.open)return;
-  const action=button.dataset.nbReaderTool;
   if(action==='draw'){
    if(window.SEYVEO_SMART_NOTE_INK?.open)window.SEYVEO_SMART_NOTE_INK.open();
    else dialog.querySelector('[data-note-tool="draw"]')?.click();
@@ -93,11 +88,55 @@
    const voice=dialog.querySelector('[data-sv-smart-tool="voice"]')||dialog.querySelector('[data-note-tool="voice"]');
    voice?.click();
   }else{
-   // Aa enters the existing text editor; it does not automatically alter text.
    window.SEYVEO_SMART_NOTE_INK?.text?.();
    const rich=dialog.querySelector('#svNoteRichEditor:not([hidden])'),plain=dialog.querySelector('#noteReviewText');
    (rich||plain)?.focus({preventScroll:true});
   }
+ }
+ tools.addEventListener('click',event=>{
+  const button=event.target.closest('[data-nb-reader-tool]');
+  if(!button||!reader.open)return;
+  document.getElementById('noteReadEdit')?.click();
+  runEditorTool(button.dataset.nbReaderTool);
  });
+ // Notebook landing is a real, blank working sheet. The original catalogue
+ // is a separate view of the same records, never removed from the store.
+ const notebook=document.getElementById('notesDialog');
+ const sheet=document.getElementById('svNotebookSheet');
+ const archive=()=>notebook?.dataset.nbLanding==='archive';
+ function paintLanding(){
+  if(!notebook||!sheet)return;
+  sheet.hidden=archive();
+  window.SEYVEO_WORK_SHELL?.sync?.();
+ }
+ function showSheet(){
+  if(!notebook)return;
+  window.dispatchEvent(new Event('seyveo:notebook-sheet'));
+  if(!window.SEYVEO_NOTE_COLLECTIONS?.isHome?.())window.SEYVEO_NOTE_COLLECTIONS?.home?.();
+  notebook.dataset.nbLanding='sheet';paintLanding();
+ }
+ function showArchive(){
+  if(!notebook?.open)return;
+  notebook.dataset.nbLanding='archive';
+  if(!window.SEYVEO_NOTE_COLLECTIONS?.isHome?.())window.SEYVEO_NOTE_COLLECTIONS?.home?.();
+  paintLanding();
+ }
+ function toggleArchive(){if(archive())showSheet();else showArchive()}
+ function begin(action){
+  if(!notebook?.open||archive())return;
+  // Exact same native creation path as the former "Заметка" tile.
+  // Empty draft is not saved until the user writes or attaches something.
+  window.SEYVEO_NOTE_LAUNCH?.launch?.('noteModeText');
+  runEditorTool(action);
+ }
+ sheet?.addEventListener('click',event=>{
+  const button=event.target.closest('[data-nb-sheet-tool],#svNotebookSheetCanvas');
+  if(button)begin(button.dataset.nbSheetTool||'text');
+ });
+ window.SEYVEO_NOTEBOOK_SIGNATURE=Object.freeze({showSheet,showArchive,toggleArchive});
+ window.addEventListener('seyveo:route-changed',()=>{
+  if(!['#tasks','#calendar','#agenda'].includes(location.hash)&&!notebook?.open)showSheet();
+ });
+ paintLanding();
  queueFit();
 })();

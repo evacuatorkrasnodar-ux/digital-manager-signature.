@@ -9,10 +9,10 @@ const css = readFileSync(join(root, 'assets/seyveo-notebook-page.css'), 'utf8');
 const signature = readFileSync(join(root, 'assets/seyveo-notebook-signature.css'), 'utf8');
 const launcher = readFileSync(join(root, 'assets/seyveo-notebook-launch.js'), 'utf8');
 
-test('Notebook shows Smart Note, camera and art; legacy handwriting remains readable', () => {
+test('Notebook archive shows Smart Note, camera and art; legacy handwriting remains readable', () => {
   assert.match(shell, /shell\.append\(notebookChoices\)/);
   assert.match(shell, /notebookChoices\.hidden=true/);
-  assert.match(shell, /setHidden\(notebookChoices,!visible\|\|active!=='notes'\)/);
+  assert.match(shell, /setHidden\(notebookChoices,!visible\|\|active!=='notes'\|\|notesPage\?\.dataset\.nbLanding!=='archive'\)/);
   for (const id of ['noteModeText', 'noteModePaper', 'noteModeScan', 'noteModeDraw']) {
     assert.match(launcher, new RegExp(`${id}:\\{label:`));
   }

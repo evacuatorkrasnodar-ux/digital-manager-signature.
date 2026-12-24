@@ -6,8 +6,8 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Notebook signature has a scoped priority layer and real sketch asset',()=>{
  const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
  assert.match(html,/@layer svHeaderBlend,svRoutePaint,svNotebookSignature;/);
- assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-reader-v2/);
- assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-reader-v2"><\/script>\s*<\/body>/);
+ assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-clean-sheet-v1/);
+ assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-clean-sheet-v1"><\/script>\s*<\/body>/);
  assert.match(css,/#notesList\.is-empty::after/);
  assert.match(css,/\[data-nb-empty=true\]:not\(\.sv-note-keyboard-open\):not\(\.sv-smart-inking\)/);
  assert.ok(fs.statSync(path.join(__dirname,'../assets/seyveo-notebook-sketch.png')).size>1000);
@@ -52,4 +52,25 @@ test('Notebook launchers no longer duplicate Documents, and compact swipe preser
  assert.match(html,/controls\.append\(open,dots\)/);
  assert.match(html,/toggleActions\(false,false,dots\)/);
  assert.match(css,/width:calc\(100% \+ var\(--note-swipe-offset,0px\)\)!important;transform:none!important/);
+});
+
+test('The blank Notebook landing has only the four native tool entries; archive stays mounted',()=>{
+ const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css'),js=read('assets/seyveo-notebook-signature.js');
+ assert.match(html,/id="notesDialog"[^>]+data-nb-landing="sheet"/);
+ const sheet=html.slice(html.indexOf('<div id="svNotebookSheet"'),html.indexOf('<p id="notesCount"'));
+ assert.deepEqual([...sheet.matchAll(/data-nb-sheet-tool="([^"]+)"/g)].map(m=>m[1]),['text','attachment','draw','voice']);
+ assert.match(html,/id="notesList" class="sv-note-clean-list"/);
+ assert.match(html,/id="svNotebookCategories"/);
+ assert.match(css,/#notesDialog\[data-nb-landing=archive\] > #svNotebookSheet\{display:none!important\}/);
+ assert.match(css,/#svNotebookSheetTools\{[\s\S]*?position:fixed!important/);
+ assert.match(js,/SEYVEO_NOTE_LAUNCH\?\.launch\?\.\('noteModeText'\)/);
+ assert.match(js,/notebook\.dataset\.nbLanding='archive'/);
+ assert.match(js,/notebook\.dataset\.nbLanding='sheet'/);
+ assert.doesNotMatch(js,/localStorage|putNotes|deleteNote/);
+});
+test('Work header title opens the original archive; Back returns to the sheet',()=>{
+ const shell=read('assets/seyveo-work-shell.js');
+ assert.match(shell,/title\.addEventListener\('click',notebookTitleAction\)/);
+ assert.match(shell,/SEYVEO_NOTEBOOK_SIGNATURE\?\.toggleArchive\(\)/);
+ assert.match(shell,/notesPage\.dataset\.nbLanding==='archive'\)\{window\.SEYVEO_NOTEBOOK_SIGNATURE\?\.showSheet\(\)/);
 });

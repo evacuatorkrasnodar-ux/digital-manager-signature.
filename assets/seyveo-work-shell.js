@@ -86,6 +86,9 @@
  const workHeader=window.SEYVEO_WORK_HEADER?.create();
  if(!workHeader)throw new Error('SEYVEO Work header module is missing');
  const {host:heading,back,title,month,company,add}=workHeader;
+ const notebookTitleAction=()=>{if(notesPage?.open)window.SEYVEO_NOTEBOOK_SIGNATURE?.toggleArchive()};
+ title.addEventListener('click',notebookTitleAction);
+ title.addEventListener('keydown',event=>{if(notesPage?.open&&['Enter',' '].includes(event.key)){event.preventDefault();notebookTitleAction()}});
  function syncCompanyName(){
   if(!company)return;
   let name='';
@@ -248,7 +251,10 @@
    window.SEYVEO_TASK_INLINE.close();
    return;
   }
-  if(notesPage?.open){notesPage.close();return;}
+  if(notesPage?.open){
+   if(notesPage.dataset.nbLanding==='archive'){window.SEYVEO_NOTEBOOK_SIGNATURE?.showSheet();return;}
+   notesPage.close();return;
+  }
   if(tasks.classList.contains('sah-history-open')){
    document.querySelector('#seyveoActionHistoryPanel .sah-inline-head button')?.click();
    return;
@@ -822,7 +828,7 @@
   setHidden(shell,!visible);
   if(visible){if(shell.style.getPropertyValue('display'))shell.style.removeProperty('display');}
   else setStyle(shell,'display','none','important');
-  if(notebookChoices)setHidden(notebookChoices,!visible||active!=='notes');
+  if(notebookChoices)setHidden(notebookChoices,!visible||active!=='notes'||notesPage?.dataset.nbLanding!=='archive');
   const history=visible&&!walletDialog?.open&&!notesPage?.open&&!tasks.hidden&&tasks.classList.contains('sah-history-open');
   parkCalendarMenu(visible&&!history&&active==='calendar');
   if(active!=='business'||!managerPreview||history)closeBusinessCreate();
@@ -888,6 +894,14 @@
   setData(shell,'sharedWork',String(String(visible)));
   setData(shell,'history',String(String(history)));
   setData(heading,'notebook',String(active==='notes'));
+  if(active==='notes'){
+   setAttr(title,'role','button');setAttr(title,'tabindex','0');
+   setAttr(title,'aria-label',notesPage?.dataset.nbLanding==='archive'?'Блокнот — вернуться к чистому листу':'Блокнот — открыть сохранённые записи');
+   setAttr(title,'aria-expanded',String(notesPage?.dataset.nbLanding==='archive'));
+   title.title=notesPage?.dataset.nbLanding==='archive'?'Чистый лист':'Сохранённые записи';
+  }else if(title.getAttribute('role')==='button'){
+   for(const name of ['role','tabindex','aria-label','aria-expanded','title'])title.removeAttribute(name);
+  }
   setData(heading,'taskTools',String(String(active==='personal'&&!history)));
   // Cabinet is a top-level Work tab. Its existing Review and Plus controls
   // share one right capsule, matching the Tasks capsule's 44px button axis.

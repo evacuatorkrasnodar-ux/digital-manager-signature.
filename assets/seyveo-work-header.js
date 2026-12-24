@@ -349,6 +349,8 @@
 :host([data-business-tools="true"]){--work-top:14px;--work-left:max(12px,env(safe-area-inset-left,0px));--work-right:max(12px,env(safe-area-inset-right,0px));height:58px!important;min-height:58px!important}
 :host([data-business-tools="true"]) .bar{grid-template-rows:44px!important;align-items:center!important}
 :host([data-notebook="true"]) .bar{background:transparent!important}
+:host([data-notebook="true"]) .title[role=button]{cursor:pointer;touch-action:manipulation;pointer-events:auto!important}
+:host([data-notebook="true"]) .title[role=button]:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px}
 :host([data-notebook="true"]) .control,:host([data-notebook="true"]) .control:is(:hover,:active,:focus){
  border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;color:var(--nb-jade,#075c48)!important;
 }
