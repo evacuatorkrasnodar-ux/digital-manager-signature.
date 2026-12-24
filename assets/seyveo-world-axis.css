@@ -206,6 +206,12 @@
  :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) #sv-world-relief-24 .sv-world-lit-base{stop-color:#54b49c}
  :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) #sv-world-relief-24 .sv-world-lit-return{stop-color:#90cdbb}
 
+ /* Calendar-like optical weight for the Home dock; World and the
+    date row retain their approved stroke widths. */
+ html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{stroke-width:1.72px!important}
+ html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+  stroke-width:inherit!important;vector-effect:non-scaling-stroke!important;
+ }
  /* Dark and light Weather scenes use their own matching enamel without
     changing the ambient theme, and retain the same physical dock. */
  html:root.s30-home[data-s30-scene=day] body>.s30-nav{
@@ -223,10 +229,10 @@
   --sv-icon-rose-wash:var(--sv-world-light-wash);--sv-icon-gold-wash:var(--sv-world-light-wash);
  }
  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
-  vector-effect:non-scaling-stroke!important;stroke-width:1.42px!important;stroke:inherit!important;
+  vector-effect:non-scaling-stroke!important;stroke-width:1.60px!important;stroke:inherit!important;
  }
  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="64"] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
-  vector-effect:non-scaling-stroke!important;stroke-width:1.45px!important;stroke:inherit!important;
+  vector-effect:non-scaling-stroke!important;stroke-width:1.62px!important;stroke:inherit!important;
  }
  @media(forced-colors:none){
   html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"]{stroke:url("#sv-world-relief-24") currentColor!important}
@@ -236,7 +242,7 @@
   html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-icon="calendar"] [data-day]{fill:currentColor!important;stroke:none!important}
  }
  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite[aria-pressed=true] .sv-home-favorite-icon>svg[data-launcher-icon] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
-  vector-effect:non-scaling-stroke!important;stroke-width:1.45px!important;stroke:#fff!important;
+  vector-effect:non-scaling-stroke!important;stroke-width:1.62px!important;stroke:#fff!important;
  }
  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite[aria-pressed=true] .sv-home-favorite-icon>svg[data-launcher-icon="music"] [data-ink="accent"],
  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite[aria-pressed=true] .sv-home-favorite-icon>svg[data-launcher-icon] [data-ink="glint"]{fill:none!important}
