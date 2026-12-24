@@ -18,7 +18,7 @@ test('all six real podcast topic searches retain their labels and get accessible
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/background:var\(--sv-frost-menu\)/);
  assert.match(css,/data-theme=dark/);
- assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-appearance-v1/);
+ assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-library-shelves-v1/);
 });
 
 test('podcast search uses the jade field and a single frosted header',()=>{
@@ -44,7 +44,7 @@ test('subscription control preserves its target and accessible state during load
 
 test('podcasts scroll through one sticky frosted header using the playlist scrollport',()=>{
  const index=read('index.html'),shell=read('assets/seyveo-2030/podcasts-design.css'),css=read('assets/seyveo-2030/music-podcasts.css');
- assert.match(index,/podcasts-design\.css\?v=20261224-podcast-dock-rails-v1/);
+ assert.match(index,/podcasts-design\.css\?v=20261224-podcast-library-shelves-v1/);
  assert.match(shell,/display:block!important;[\s\S]*?overflow-x:hidden!important;overflow-y:auto!important/);
  assert.match(shell,/position:sticky!important;top:0!important/);
  assert.match(shell,/background:var\(--sv-frost-header\)!important/);
@@ -127,4 +127,17 @@ test('podcast appearance is a saved local preference with the existing three-dot
  assert.match(css,/html\[data-theme=dark\] #svPodcastViewport:not\(\[data-podcast-appearance=light\]\)/);
  assert.match(css,/sv-podcast-full-open\[data-sv-podcast-appearance=ocean\]/);
  assert.match(css,/background:var\(--pod-player-menu-face\)!important/);
+});
+
+test('podcasts share horizontal library shelves and full lists without losing episode actions',()=>{
+ const js=read('assets/seyveo-podcasts-v14.js'),css=read('assets/seyveo-2030/podcasts-design.css');
+ for(const mode of ['feeds','resume','news','recs'])assert.match(css,new RegExp('data-podcast-shelf-view='+mode));
+ assert.match(js,/paintEpisodeShelf\(resume,'resume'/);
+ assert.match(js,/paintEpisodeShelf\(news,'news'/);
+ assert.match(js,/paintEpisodeShelf\(recs,'recs'/);
+ assert.match(js,/for\(const x of items\)target.append\(episodeCard/);
+ assert.match(js,/shelfView=selected\?returnShelf:''/);
+ assert.match(css,/flex:0 0 clamp\(91px,26vw,152px\)!important/);
+ assert.match(css,/overflow-x:auto!important;overflow-y:hidden!important/);
+ assert.match(js,/shelfDrag.rail.classList.remove\('is-shelf-dragging'\)/);
 });
