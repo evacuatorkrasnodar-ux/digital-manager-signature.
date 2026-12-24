@@ -2,7 +2,7 @@
 <style id="sv-header-material-order">@layer svHomeChooser,svHeaderBlend,svRoutePaint,svNotebookSignature;</style>
 <style id="svRecognitionGlyphOptics">@layer svRecognitionIcon { html body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #0e4b3b40)!important} html[data-theme=dark] body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #001c2088)!important} }</style>
 <link rel="stylesheet" href="assets/seyveo-work-dock-axis.css?v=20261224-one-work-dock-v1">
-<link rel="stylesheet" href="assets/seyveo-world-axis.css?v=20261224-world-light-player-material-v14">
+<link rel="stylesheet" href="assets/seyveo-world-axis.css?v=20261224-night-weather-pearl-v15">
 <link rel="stylesheet" href="assets/seyveo-live-sayvi-docks.css?v=20261224-porcelain-depth-v9">
 <link rel="stylesheet" href="assets/seyveo-notebook-signature.css?v=20261224-mixed-note-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-favorite-star.css?v=20261224-signature-star-v1">
@@ -1820,6 +1820,10 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
   <linearGradient id="sv-signature-control-pearl" x1="0" x2="0" y1="0" y2="1">
    <stop offset="0" stop-color="#fffefa"/><stop offset=".29" stop-color="#f1ece4"/><stop offset="1" stop-color="#c3bdb3"/>
   </linearGradient>
+  <!-- Weather glyphs reuse the actual dark-player porcelain stops,
+       in non-degenerate user-space coordinates for thin straight strokes. -->
+  <linearGradient id="sv-weather-pearl-24" href="#sv-signature-control-pearl" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="3" y2="21"/>
+  <linearGradient id="sv-weather-pearl-64" href="#sv-signature-control-pearl" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="7" y2="57"/>
   <linearGradient id="sv-dock-glass-ink" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="21">
    <stop offset="0" class="sv-dock-glass-rim" stop-color="#297c6a"/>
    <stop offset=".29" class="sv-dock-glass-mid" stop-color="#116451"/>

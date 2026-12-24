@@ -314,3 +314,33 @@
  }
 
 }
+
+/* Night weather inherits the exact dark player's porcelain paint, not
+   the mint World palette. Only the app and dock glyphs change here;
+   the already-approved mini calendar, heading and light theme stay put. */
+@layer svRoutePaint{
+ html:root.s30-home[data-s30-scene=night] #homePage #svHomeFavorites,
+ html:root.s30-home[data-s30-scene=night] body>.s30-nav{
+  --sv-world-ink:#f1ece4;
+  --sv-world-light-wash:rgba(241,236,228,.06);
+ }
+ html:root.s30-home[data-s30-scene=night] body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon],
+ html:root.s30-home[data-s30-scene=night] body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{
+  color:#f1ece4!important;
+  stroke:currentColor!important;
+  shape-rendering:geometricPrecision!important;
+ }
+ @media(forced-colors:none){
+  html:root.s30-home[data-s30-scene=night] body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"],
+  html:root.s30-home[data-s30-scene=night] body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{
+   stroke:url("#sv-weather-pearl-24") #f1ece4!important;
+  }
+  html:root.s30-home[data-s30-scene=night] body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="64"]{
+   stroke:url("#sv-weather-pearl-64") #f1ece4!important;
+  }
+  html:root.s30-home[data-s30-scene=night] body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]),
+  html:root.s30-home[data-s30-scene=night] body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+   stroke:inherit!important;
+  }
+ }
+}

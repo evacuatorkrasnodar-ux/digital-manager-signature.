@@ -43,3 +43,13 @@ test('measured alpha bounds register each original image to the same optical squ
  near(.50195313,(66+448)/2/512);near(.47555556,(12+416)/2/450);
  near(.49322169,(63+1174)/2/1254);near(.49641148,(54+1191)/2/1254);
 });
+
+test('night weather launchers and dock use dark player porcelain without changing the day palette',()=>{
+ const world=read('assets/seyveo-world-axis.css');
+ assert.match(world,/\.s30-home\[data-s30-scene=night\][^\n]*#svHomeFavorites/);
+ assert.match(world,/stroke:url\("#sv-weather-pearl-24"\) #f1ece4!important/);
+ assert.match(world,/stroke:url\("#sv-weather-pearl-64"\) #f1ece4!important/);
+ assert.match(page,/id="sv-weather-pearl-24" href="#sv-signature-control-pearl" gradientUnits="userSpaceOnUse"/);
+ assert.match(page,/id="sv-weather-pearl-64" href="#sv-signature-control-pearl" gradientUnits="userSpaceOnUse"/);
+ assert.match(page,/seyveo-world-axis\.css\?v=20261224-night-weather-pearl-v15/);
+});
