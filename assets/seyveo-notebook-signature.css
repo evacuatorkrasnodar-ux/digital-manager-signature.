@@ -949,3 +949,37 @@
  }
  .sv-note-drawing-name-actions button[type=submit]{background:var(--nb-jade)!important;color:var(--nb-paper)!important}
 }
+
+/* Practice contours stay behind real vector ink and below all controls. */
+@layer svNotebookSignature {
+ #noteReviewDialog > #svNoteDrawingGuide{
+  position:absolute!important;z-index:5!important;pointer-events:none!important;
+  color:#547d70!important;opacity:.38!important;margin:0!important;padding:0!important;
+  background:none!important;border:0!important;box-shadow:none!important;
+ }
+ :root[data-theme=dark] #noteReviewDialog > #svNoteDrawingGuide{color:#a7d6c6!important;opacity:.42!important}
+ #svNoteDrawingGuide[hidden],#svNoteDrawingLessons[hidden],#svNoteDrawingLessons .sv-drawing-lesson-actions[hidden]{display:none!important}
+ #svNoteDrawingGuide>svg{display:block!important;width:100%!important;height:100%!important;overflow:visible!important}
+ #noteReviewDialog[open].sv-smart-inking #svSmartNotePaperPanel{
+  background:var(--nb-menu)!important;color:var(--nb-ink)!important;
+  border:1px solid var(--nb-edge)!important;width:min(350px,calc(100% - 24px))!important;max-width:none!important;
+  right:12px!important;left:auto!important;transform:none!important;box-sizing:border-box!important;
+ }
+ #svNoteDrawingLessons{display:grid!important;gap:8px!important;border-top:1px solid var(--nb-edge)!important;padding-top:10px!important}
+ #svNoteDrawingLessons>strong{font:650 15px/1.2 system-ui,sans-serif!important;color:var(--nb-ink)!important}
+ #svNoteDrawingLessons>small{font:400 11px/1.3 system-ui,sans-serif!important;color:var(--nb-muted)!important}
+ .sv-drawing-lesson-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+ .sv-drawing-lesson-grid>button{
+  display:grid!important;grid-template-rows:minmax(0,1fr) auto auto!important;place-items:center!important;
+  min-width:0!important;min-height:98px!important;padding:6px 3px!important;gap:3px!important;
+  background:var(--nb-card)!important;color:var(--nb-jade)!important;border:1px solid var(--nb-edge)!important;
+  border-radius:12px!important;box-shadow:none!important;text-align:center!important;
+ }
+ .sv-drawing-lesson-grid>button[aria-pressed=true]{border-color:var(--nb-jade)!important;background:color-mix(in srgb,var(--nb-jade) 9%,var(--nb-paper))!important}
+ .sv-drawing-lesson-grid>button>svg{display:block!important;width:min(100%,52px)!important;height:59px!important;color:var(--nb-jade)!important;pointer-events:none!important}
+ .sv-drawing-lesson-grid>button>svg g{stroke-width:11!important}
+ .sv-drawing-lesson-grid>button>span{font:600 10.5px/1.2 system-ui,sans-serif!important;color:var(--nb-ink)!important;white-space:normal!important}
+ .sv-drawing-lesson-grid>button>small{font:400 9px/1.2 system-ui,sans-serif!important;color:var(--nb-muted)!important}
+ .sv-drawing-lesson-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}
+ .sv-drawing-lesson-actions>button{min-height:40px!important;padding:6px!important;border-radius:10px!important;border:1px solid var(--nb-edge)!important;background:transparent!important;color:var(--nb-jade)!important;font:600 12px/1.2 system-ui,sans-serif!important}
+}
