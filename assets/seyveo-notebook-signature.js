@@ -19,6 +19,7 @@
   if(!bar)return;
   const primary=[
    bar.querySelector('[data-sv-smart-tool="text"]'),
+   bar.querySelector('[data-note-tool="checklist"]'),
    bar.querySelector('[data-note-tool="attachment"]'),
    bar.querySelector('[data-note-tool="draw"]'),
    bar.querySelector('[data-sv-smart-tool="voice"]')
@@ -35,6 +36,9 @@
   bar.scrollLeft=0;
  }
  configureRibbon();
+ // Keyboard opening never scrolls to the old secondary controls.
+ let keyboardOpen=false;
+ new MutationObserver(()=>{const next=dialog.classList.contains('sv-note-keyboard-open');if(next!==keyboardOpen){keyboardOpen=next;const bar=dialog.querySelector('.sv-note-tools-compact');if(bar)bar.scrollLeft=0;}}).observe(dialog,{attributes:true,attributeFilter:['class']});
  dialog.addEventListener('seyveo:smart-note-open',()=>queueMicrotask(()=>{configureRibbon();sync()}));
  dialog.addEventListener('close',sync);
  window.addEventListener('seyveo:notes-changed',sync);
@@ -83,7 +87,8 @@
   if(action==='draw'){
    if(window.SEYVEO_SMART_NOTE_INK?.open)window.SEYVEO_SMART_NOTE_INK.open();
    else dialog.querySelector('[data-note-tool="draw"]')?.click();
-  }else if(action==='attachment')dialog.querySelector('[data-note-tool="attachment"]')?.click();
+  }else if(action==='checklist')dialog.querySelector('[data-note-tool="checklist"]')?.click();
+  else if(action==='attachment')dialog.querySelector('[data-note-tool="attachment"]')?.click();
   else if(action==='voice'){
    const voice=dialog.querySelector('[data-sv-smart-tool="voice"]')||dialog.querySelector('[data-note-tool="voice"]');
    voice?.click();

@@ -29,6 +29,11 @@
  const MARKER_TONES=new Set(['lemon','mint','sky','rose']);
  const MARKER_KINDS=new Set(['highlight','underline']);
  let markerTone='lemon';
+ function decorateCheckMark(mark,done){
+  mark.dataset.svCheckMark='';mark.contentEditable='false';mark.setAttribute('role','checkbox');
+  mark.setAttribute('aria-checked',String(done));mark.setAttribute('aria-label',done?'Отметить невыполненным':'Отметить выполненным');mark.tabIndex=0;
+  mark.textContent=done?'☑':'☐';
+ }
  const allowed=new Set(['B','STRONG','EM','I','U','DIV','P','BR','H2','H3','UL','OL','LI']);
  function cleanup(node,into){
   if(node.nodeType===Node.TEXT_NODE){into.append(document.createTextNode((node.nodeValue||'').replace(/(?:✓\u20dd|✓○|✓◯)/g,'☑').replace(/^○(?= |$)/gm,'☐')));return;}
@@ -37,7 +42,9 @@
   if(['SCRIPT','STYLE','SVG','IFRAME','OBJECT','TEMPLATE'].includes(tag))return;
   const markerKind=tag==='SPAN' && MARKER_KINDS.has(node.getAttribute('data-sv-marker'))
    ?node.getAttribute('data-sv-marker'):null;
-  const safe=allowed.has(tag)?tag==='H2'?'H3':tag:markerKind?'SPAN':null;
+  const checkMark=tag==='SPAN'&&node.hasAttribute('data-sv-check-mark');
+  const checkItem=['DIV','P','LI'].includes(tag)&&/^[01]$/.test(node.getAttribute('data-sv-check-item')||'');
+  const safe=allowed.has(tag)?tag==='H2'?'H3':tag:(markerKind||checkMark)?'SPAN':null;
   const dest=safe?document.createElement(safe.toLowerCase()):into;
   if(tag==='DIV'&&node.hasAttribute('data-sv-note-layout')){
    const size=Number(node.getAttribute('data-sv-note-size')),align=node.getAttribute('data-sv-note-align');
@@ -46,6 +53,11 @@
    dest.setAttribute('data-sv-note-align',aligns.includes(align)?align:'left');
    const font=validFont(node.getAttribute('data-sv-note-font')),color=validColor(node.getAttribute('data-sv-note-color'));
    if(font!=='system')dest.dataset.svNoteFont=font;if(color)dest.dataset.svNoteColor=color;applyTextLook(dest,font,color);
+  }
+  if(checkItem)dest.dataset.svCheckItem=node.dataset.svCheckItem;
+  if(checkMark){
+   const done=node.textContent.trim()==='☑';
+   decorateCheckMark(dest,done);into.append(dest);return;
   }
   if(markerKind){
    const tone=node.getAttribute('data-sv-marker-tone');
@@ -128,11 +140,22 @@
   }
   paintLayout();
   locked=true;
+  // Upgrade older plain checklist lines without changing their text.
+  if(!clean&&/^[☐☑](?: |$)/m.test(textarea.value)){
+   const host=document.createElement('div');
+   for(const line of textarea.value.split('\n')){
+    const row=document.createElement('div'),legacy=/^[☐☑](?: |$)/.exec(line);
+    row.textContent=legacy?line.slice(legacy[0].length):line;
+    if(!row.textContent)row.append(document.createElement('br'));
+    if(legacy)checkRow(row,legacy[0][0]==='☑');host.append(row);
+   }
+   clean=host.innerHTML;
+  }
   active=Boolean(clean);
   savedRange=null;plainSelection=null;
   textarea.hidden=active;
   rich.hidden=!active;
-  if(active){rich.innerHTML=clean;textarea.value=plainValue();}
+  if(active){rich.innerHTML=clean;if(dialog.open)textarea.value=plainValue();}
   else rich.replaceChildren();
   locked=false;
  }
@@ -150,7 +173,7 @@
   const pieces=[];
   while(walker.nextNode()){
    const node=walker.currentNode;
-   if(!node.nodeValue||!range.intersectsNode(node))continue;
+   if(!node.nodeValue||node.parentElement?.closest('[data-sv-check-mark]')||!range.intersectsNode(node))continue;
    const start=range.startContainer===node?range.startOffset:0;
    const end=range.endContainer===node?range.endOffset:node.length;
    if(end>start)pieces.push({node,start,end});
@@ -249,7 +272,7 @@
  updateToneButtons();
  // Note-only inspector. The document/studio shared inspector is unchanged.
  // Each button is connected to the existing saved note layout or real rich-text selection.
- let inspector=null,tab='size',customOpen=false;
+ let inspector=null,tab=null,customOpen=false;
  const shape={
   left:'M4 5h16M4 10h10M4 15h16M4 20h10',
   center:'M4 5h16M7 10h10M4 15h16M7 20h10',
@@ -266,13 +289,13 @@
   markerMenu.classList.add('sv-ti-host','sv-note-format-v2');
   markerMenu.dataset.nbTextV2='true';
   const actions=makeNode('div','sv-nb-text-actions');actions.setAttribute('role','group');actions.setAttribute('aria-label','Стиль текста');
-  const head=makeNode('div','sv-nb-text-head');head.append(makeNode('strong','','Текст'));
+  const head=makeNode('div','sv-nb-text-head');
   const done=button('Закрыть оформление',glyph('m5 12 4.5 4.5L19 7'),resumeNoteTyping);done.className='sv-nb-text-done';head.append(done);
   const tabs=makeNode('div','sv-nb-text-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Настройки текста');
   const content=makeNode('div','sv-nb-text-content'),groups={},tabButtons={},styleButtons=new Map(),fontButtons=[],colorButtons=[],alignButtons=[];
   const setTab=key=>{tab=key;customOpen=false;custom.hidden=true;for(const [id,b] of Object.entries(tabButtons)){b.setAttribute('aria-expanded',String(id===key));groups[id].hidden=id!==key;}syncControls();if(key==='font'){const b=fontButtons.find(([,id])=>id===noteFont)?.[0];if(b){const r=b.getBoundingClientRect(),p=fontRow.getBoundingClientRect();if(r.left<p.left)fontRow.scrollLeft+=r.left-p.left;else if(r.right>p.right)fontRow.scrollLeft+=r.right-p.right;}}};
   for(const [key,label] of [['font','Шрифт'],['size','Размер'],['color','Цвет'],['align','Абзац']]){
-   const b=button(label,'',()=>setTab(key)),value=makeNode('span','sv-nb-text-value');b.append(value,makeNode('small','',label));b.dataset.nbTextTab=key;b.setAttribute('aria-expanded','false');tabButtons[key]=b;tabs.append(b);
+   const b=button(label,'',()=>setTab(tab===key?null:key)),value=makeNode('span','sv-nb-text-value');b.append(value,makeNode('small','',label));b.dataset.nbTextTab=key;b.setAttribute('aria-expanded','false');tabButtons[key]=b;tabs.append(b);
    const group=makeNode('section','sv-nb-text-section');group.dataset.nbTextSection=key;group.hidden=true;groups[key]=group;content.append(group);
   }
   for(const b of [...markerMenu.querySelectorAll(':scope > [data-note-format]')]){
@@ -298,7 +321,7 @@
   const field=makeNode('div','sv-nb-text-color-field');field.setAttribute('aria-label','Насыщенность и яркость');field.tabIndex=0;const dot=makeNode('i');field.append(dot);
   const hue=makeNode('input','sv-nb-text-hue');hue.type='range';hue.min='0';hue.max='359';hue.step='1';hue.setAttribute('aria-label','Цветовой тон');
   const hex=makeNode('input','sv-nb-text-hex');hex.type='text';hex.maxLength=7;hex.autocomplete='off';hex.spellcheck=false;hex.setAttribute('aria-label','HEX цвета');
-  const sample=makeNode('span','sv-nb-text-color-sample'),apply=button('Применить цвет','Готово',()=>{const v=validColor(hex.value);if(!v)return;noteColor=v.toLowerCase();setLayout(noteSize,noteAlign);customOpen=false;custom.hidden=true;syncControls();});
+  const sample=makeNode('span','sv-nb-text-color-sample'),apply=button('Применить цвет','Готово',()=>{const v=validColor(hex.value);if(!v)return;noteColor=v.toLowerCase();setLayout(noteSize,noteAlign);customOpen=false;custom.hidden=true;syncControls();restore();});
   const exactRow=makeNode('div','sv-nb-text-exact-row');exactRow.append(sample,hex,apply);custom.append(field,hue,exactRow);groups.color.append(custom);
   const clamp=n=>Math.max(0,Math.min(1,n));
   function hexToHSV(v){const [r,g,b]=[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)/255),max=Math.max(r,g,b),d=max-Math.min(r,g,b);return {h:!d?0:max===r?60*((g-b)/d+6)%360:max===g?60*((b-r)/d+2):60*((r-g)/d+4),s:max?d/max:0,v:max};}
@@ -330,16 +353,45 @@
    const element=caret?.nodeType===Node.ELEMENT_NODE?caret:caret?.parentElement;
    for(const [kind,b] of styleButtons){
     const cmd={'bold':'bold','italic':'italic','underline':'underline','bullet-list':'insertUnorderedList','numbered-list':'insertOrderedList'}[kind];
-    const tags={'bold':'b,strong','italic':'i,em','underline':'u','bullet-list':'ul','numbered-list':'ol','heading':'h2,h3'}[kind];
+    const tags={'checklist':'[data-sv-check-item]','bold':'b,strong','italic':'i,em','underline':'u','bullet-list':'ul','numbered-list':'ol','heading':'h2,h3'}[kind];
     if(!tags)continue;let pressed=false;
     try{pressed=!!(active&&(inRich&&cmd?document.queryCommandState(cmd):element?.closest(tags)&&rich.contains(element.closest(tags))));}catch{}
     b.setAttribute('aria-pressed',String(pressed));
    }
   }
-  markerMenu.replaceChildren(head,actions,tabs,content);inspector={sync:syncControls,custom};setTab(tab);syncControls();
+  const rail=makeNode('div','sv-nb-text-rail'),strip=makeNode('div','sv-nb-text-strip');
+  strip.setAttribute('role','toolbar');strip.setAttribute('aria-label','Прокручиваемое оформление текста');
+  strip.append(actions,tabs);rail.append(strip,head);
+  markerMenu.replaceChildren(rail,content);inspector={sync:syncControls,custom,strip,reset:()=>setTab(null)};setTab(tab);syncControls();
  }
  new MutationObserver(()=>{if(!markerMenu.hidden)mountInspector()}).observe(markerMenu,{attributes:true,attributeFilter:['hidden']});
  window.SEYVEO_NOTE_MARKER=Object.freeze({open:openPalette,close:closePalette});
+ // Keep the operating system keyboard and selection while pressing controls.
+ // Sliders implement the same pointer mapping without moving DOM focus.
+ markerMenu.addEventListener('pointerdown',event=>{
+  if(event.button>0)return;
+  const control=event.target.closest('button,input[type=range]');
+  if(!control||(!rich.contains(document.activeElement)&&document.activeElement!==textarea))return;
+  event.preventDefault();
+  if(control.type!=='range')return;
+  const step=Number(control.step)||1,min=Number(control.min)||0,max=Number(control.max)||100;
+  const update=e=>{const box=control.getBoundingClientRect(),fraction=Math.max(0,Math.min(1,(e.clientX-box.left)/box.width));control.value=String(min+Math.round(fraction*(max-min)/step)*step);control.dispatchEvent(new Event('input',{bubbles:true}));};
+  const move=e=>{if(e.pointerId===event.pointerId){e.preventDefault();update(e);}};
+  const end=e=>{if(e.pointerId!==event.pointerId)return;control.removeEventListener('pointermove',move);control.removeEventListener('pointerup',end);control.removeEventListener('pointercancel',end);control.dispatchEvent(new Event('change',{bubbles:true}));};
+  try{control.setPointerCapture(event.pointerId)}catch{}
+  control.addEventListener('pointermove',move);control.addEventListener('pointerup',end);control.addEventListener('pointercancel',end);update(event);
+ });
+ palette.addEventListener('pointerdown',event=>{if(event.target.closest('button'))event.preventDefault();});
+ function showInspector(){
+  if(!markerMenu)return false;
+  if(!markerMenu.hidden){resumeNoteTyping();return true;}
+  closePalette();
+  const editing=document.activeElement===textarea||rich.contains(document.activeElement);
+  if(editing&&!active){activate();restore();}
+  markerMenu.hidden=false;mountInspector();inspector?.reset();if(inspector?.strip)inspector.strip.scrollLeft=0;
+  dialog.querySelector('[data-note-tool="heading"]')?.setAttribute('aria-expanded','true');
+  return true;
+ }
  function applyFormat(kind){
   if(kind==='marker')return markSelection('highlight');
   if(kind==='marker-underline')return markSelection('underline');
@@ -360,27 +412,100 @@
   rich.focus({preventScroll:true});
   return true;
  }
- // Add/toggle the existing checklist marker at the beginning of the current
- // logical line without deleting a selected passage or stripping rich markup.
- function toggleCheckLine(){
-  if(!active){
-   const a=plainSelection?.start??textarea.selectionStart,b=plainSelection?.end??textarea.selectionEnd,begin=a>0?textarea.value.lastIndexOf('\n',a-1)+1:0,j=textarea.value.indexOf('\n',b),end=j<0?textarea.value.length:j;
-   const next=textarea.value.slice(begin,end).split('\n').map(line=>/^☐(?: |$)/.test(line)?line.replace(/^☐(?: |$)/,'☑ '):/^☑(?: |$)/.test(line)?line.replace(/^☑(?: |$)/,''):'☐ '+line).join('\n');
-   textarea.setRangeText(next,begin,end,'select');textarea.dispatchEvent(new Event('input',{bubbles:true}));textarea.focus({preventScroll:true});return true;
-  }
-  restore();const sel=window.getSelection();if(!sel?.rangeCount)return false;
-  const original=sel.getRangeAt(0).cloneRange(),node=original.startContainer,offset=original.startOffset;
-  let block=(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.closest('p,div,li,h3,h2');
-  if(!block||!rich.contains(block))block=rich;
-  const walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT);let first=walker.nextNode(),start=0;
-  if(block===rich&&node.nodeType===Node.TEXT_NODE){first=node;start=offset>0?node.nodeValue.lastIndexOf('\n',offset-1)+1:0;}
-  if(!first){const r=document.createRange();r.selectNodeContents(block);r.collapse(true);sel.removeAllRanges();sel.addRange(r);document.execCommand('insertText',false,'☐ ');}
-  else{
-   const prefix=first.nodeValue.slice(start),existing=/^[☐☑](?: |$)/.exec(prefix),replacement=existing?(prefix[0]==='☐'?'☑ ':''):'☐ ';
-   const r=document.createRange();r.setStart(first,start);r.setEnd(first,start+(existing?existing[0].length:0));sel.removeAllRanges();sel.addRange(r);document.execCommand('insertText',false,replacement);
-  }
-  remember();sync();return true;
+ // A checklist is an actual editable row, not an inserted decorative glyph.
+ // Store the familiar marks as text as well, so plain export/search stays useful.
+ function checkRow(block,done=false){
+  block.dataset.svCheckItem=done?'1':'0';
+  const mark=document.createElement('span');decorateCheckMark(mark,done);
+  block.prepend(mark,document.createTextNode(' '));
+  if(!block.textContent.slice(1).trim()&&!block.querySelector('br'))block.append(document.createElement('br'));
+  return mark;
  }
+ function rowBody(row){return row.textContent.replace(/^[☐☑]\s*/,'').trim();}
+ function setCaret(row,atEnd=true){
+  const r=document.createRange();r.selectNodeContents(row);r.collapse(!atEnd);
+  if(!atEnd&&row.firstElementChild?.hasAttribute('data-sv-check-mark')){const space=row.firstElementChild.nextSibling;if(space?.nodeType===Node.TEXT_NODE)r.setStart(space,Math.min(1,space.length));else r.setStartAfter(row.firstElementChild);r.collapse(true);}
+  rich.focus({preventScroll:true});const sel=getSelection();sel.removeAllRanges();sel.addRange(r);savedRange=r.cloneRange();
+ }
+ function removeCheck(row){
+  row.querySelector(':scope > [data-sv-check-mark]')?.remove();delete row.dataset.svCheckItem;
+  const first=row.firstChild;if(first?.nodeType===Node.TEXT_NODE)first.nodeValue=first.nodeValue.replace(/^ /,'');
+  if(!row.childNodes.length)row.append(document.createElement('br'));
+ }
+ function toggleCheckLine(){
+  // Plain text uses logical line offsets, including multi-line selections.
+  if(!active||!rich.children.length){
+   const value=active?rich.textContent:textarea.value;
+   let start=plainSelection?.start??textarea.selectionStart,end=plainSelection?.end??textarea.selectionEnd;
+   if(active){
+    remember();if(savedRange&&rich.contains(savedRange.startContainer)){
+     const prefix=document.createRange();prefix.selectNodeContents(rich);prefix.setEnd(savedRange.startContainer,savedRange.startOffset);start=prefix.toString().length;
+     prefix.setEnd(savedRange.endContainer,savedRange.endOffset);end=prefix.toString().length;
+    }
+   }
+   activate();const lines=value.split('\n'),first=value.slice(0,start).split('\n').length-1,last=value.slice(0,end).split('\n').length-1;
+   let target=null;rich.replaceChildren();
+   for(let i=0;i<lines.length;i++){
+    const row=document.createElement('div'),legacy=/^[☐☑](?: |$)/.exec(lines[i]);
+    row.textContent=legacy?lines[i].slice(legacy[0].length):lines[i];if(!row.textContent)row.append(document.createElement('br'));
+    if(legacy||i>=first&&i<=last)checkRow(row,legacy?.[0][0]==='☑');
+    rich.append(row);if(i===first)target=row;
+   }
+   if(target)setCaret(target);sync();return true;
+  }
+  restore();const sel=getSelection();if(!sel?.rangeCount)return false;
+  const selection=sel.getRangeAt(0).cloneRange();
+  const element=selection.startContainer.nodeType===Node.ELEMENT_NODE?selection.startContainer:selection.startContainer.parentElement;
+  let row=element?.closest('p,div,li,h3,h2');
+  if(!row||row===rich||!rich.contains(row)){
+   // Wrap only the root inline run containing the caret, never discard styled text.
+   let child=selection.startContainer;
+   while(child&&child.parentNode!==rich&&child!==rich)child=child.parentNode;
+   if(child===rich||!child){child=rich.childNodes[Math.min(selection.startOffset,rich.childNodes.length-1)];}
+   row=document.createElement('div');
+   if(child){let first=child;const block=n=>n?.nodeType===Node.ELEMENT_NODE&&/^(DIV|P|UL|OL|H2|H3|LI|BR)$/.test(n.tagName);
+    while(first.previousSibling&&!block(first.previousSibling))first=first.previousSibling;
+    if(block(first)){first.before(row);row.append(document.createElement('br'));}
+    else{first.before(row);for(let n=first;n&&!block(n);){const next=n.nextSibling;row.append(n);n=next;}}
+   }else{rich.append(row);row.append(document.createElement('br'));}
+  }
+  let rows=[row];
+  if(!selection.collapsed){
+   const selected=[...rich.querySelectorAll('div,p,li,h3,h2')].filter(n=>n!==rich&&!n.querySelector('div,p,li,h3,h2')&&selection.intersectsNode(n));
+   if(selected.length)rows=selected;
+  }
+  const remove=rows.every(n=>n.hasAttribute('data-sv-check-item'));
+  for(const item of rows){if(remove)removeCheck(item);else if(!item.hasAttribute('data-sv-check-item'))checkRow(item);}
+  setCaret(rows.at(-1));sync();return true;
+ }
+ function toggleDone(mark){
+  const row=mark.closest('[data-sv-check-item]');if(!row||!rich.contains(row))return false;
+  const done=row.dataset.svCheckItem!=='1';row.dataset.svCheckItem=done?'1':'0';decorateCheckMark(mark,done);sync();return true;
+ }
+ // Capture the primary tool before the legacy textarea-only handler.
+ dialog.addEventListener('click',event=>{
+  if(!event.target.closest('[data-note-tool="checklist"]'))return;
+  event.preventDefault();event.stopImmediatePropagation();
+  document.getElementById('svNoteFormatMenu').hidden=true;
+  toggleCheckLine();
+ },true);
+ rich.addEventListener('pointerdown',event=>{if(event.target.closest('[data-sv-check-mark]'))event.preventDefault();});
+ rich.addEventListener('click',event=>{const mark=event.target.closest('[data-sv-check-mark]');if(mark){event.preventDefault();toggleDone(mark);}});
+ function checklistEnter(event){
+  const sel=getSelection();if(!active||!sel?.rangeCount)return false;
+  const range=sel.getRangeAt(0),node=range.startContainer,element=node.nodeType===Node.ELEMENT_NODE?node:node.parentElement,row=element?.closest('[data-sv-check-item]');
+  if(!row||!rich.contains(row)||!row.contains(range.endContainer))return false;
+  event.preventDefault();
+  if(!rowBody(row)){removeCheck(row);setCaret(row);sync();return true;}
+  range.deleteContents();const tail=document.createRange();tail.selectNodeContents(row);tail.setStart(range.startContainer,range.startOffset);
+  const next=document.createElement('div');next.append(tail.extractContents());checkRow(next,false);row.after(next);setCaret(next,false);sync();return true;
+ }
+ rich.addEventListener('beforeinput',event=>{if(event.inputType==='insertParagraph')checklistEnter(event);});
+ rich.addEventListener('keydown',event=>{
+  const mark=event.target.closest('[data-sv-check-mark]');
+  if(mark&&[' ','Enter'].includes(event.key)){event.preventDefault();toggleDone(mark);return;}
+  if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing)checklistEnter(event);
+ });
  function paintLayout(){
   for(const field of [textarea,rich]){
    field.dataset.svNoteSize=String(noteSize);field.dataset.svNoteAlign=noteAlign;applyTextLook(field,noteFont,noteColor);
@@ -436,7 +561,7 @@
  dialog.addEventListener('close',()=>{savedRange=null});
  window.SEYVEO_NOTE_RICH=Object.freeze({
   load,format:applyFormat,getHTML,safeHTML,isActive:()=>active,setLayout,getLayout:()=>({size:noteSize,alignment:noteAlign}),sizes:Object.freeze(sizes.slice()),
-  sync,insertText,appendText,rememberSelection:remember,
+  sync,insertText,appendText,showInspector,rememberSelection:remember,
   markerTone:()=>markerTone,
   focus:()=>active&&rich.focus({preventScroll:true})
  });

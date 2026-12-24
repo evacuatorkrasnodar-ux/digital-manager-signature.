@@ -10,7 +10,9 @@
    const compatible=!p||(!p.photo&&!(p.texts||[]).length&&['blank','lines','grid'].includes(p.pattern)&&
     Array.isArray(p.strokes)&&p.strokes.every(s=>['pen','eraser'].includes(s.tool)&&!s.gradient&&!s.pressureSensitive&&Number(s.width)<=70&&Array.isArray(s.points)&&s.points.length<=1200));
    if(compatible&&api?.editSavedNote&&ink?.open){
-    api.editSavedNote(note.id);ink.open();return true;
+    api.editSavedNote(note.id);
+    if(!document.getElementById('noteReviewText')?.value.trim())ink.open();
+    return true;
    }
    if(p&&window.SEYVEO_PAPER?.open){window.SEYVEO_PAPER.open(note);return true;}
   }else if(api?.reviewText&&ink?.open){api.reviewText('');ink.open();return true;}

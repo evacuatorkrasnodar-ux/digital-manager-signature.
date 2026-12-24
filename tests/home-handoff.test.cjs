@@ -28,7 +28,7 @@ test('the flying image has a bounded lifetime and accepts a cached native frame 
  assert.match(source,/f.animation\?\.cancel\(\);f.wrapper.remove\(\);\s*clearFlightGate\(\)/);
  assert.doesNotMatch(source,/result.push\(homeFlight.target\)/);
  assert.match(source,/matchMedia\('\(prefers-reduced-motion: reduce\)'\).matches/);
- assert.match(page,/home-handoff\.css\?v=20261224-calendar-porcelain-dock-v1/);
+ assert.match(page,/home-handoff\.css\?v=20261224-mixed-note-v1/);
  assert.match(page,/id="svCalSayvi" aria-label="Говорить с Сэйви"/);
  assert.match(page,/id="svNotebookDockSayvi" type="button" aria-label="Говорить с Сэйви"/);
 });

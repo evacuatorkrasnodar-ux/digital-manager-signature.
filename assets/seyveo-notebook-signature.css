@@ -2,16 +2,16 @@
    The earlier named layer wins over obsolete white/graphite skins, not over route visibility. */
 @layer svNotebookSignature {
  :root {
-  --nb-paper:#f6f5f1;--nb-ink:#182e2b;--nb-muted:#5c716c;--nb-jade:#075c48;
-  --nb-edge:#d6e1dc;--nb-card:rgba(255,255,255,.55);--nb-row:#f6f5f1;
+  --nb-paper:var(--sv-paper,#f7f3ed);--nb-ink:#182e2b;--nb-muted:#5c716c;--nb-jade:#075c48;
+  --nb-edge:#d6e1dc;--nb-card:rgba(255,255,255,.55);--nb-row:var(--nb-paper);
   --nb-menu:rgba(241,248,244,.91);--nb-wave:#b2ccc2;
   --nb-heading-size:clamp(20px,5.8vw,27px);
   --nb-glyph-relief:drop-shadow(0 -.55px .2px #ffffffc9) drop-shadow(0 1px .55px #075e4942);
   --nb-title-relief:0 -1px 0 #ffffff8c,0 1px 1px #163c3430;
  }
  :root[data-theme=dark] {
-  --nb-paper:#102b30;--nb-ink:#f4f4eb;--nb-muted:#b1ccc8;--nb-jade:#a6e9d4;
-  --nb-edge:#31544f;--nb-card:rgba(218,244,234,.055);--nb-row:#102b30;
+  --nb-paper:var(--sv-paper,#062529);--nb-ink:#f4f4eb;--nb-muted:#b1ccc8;--nb-jade:#a6e9d4;
+  --nb-edge:#31544f;--nb-card:rgba(218,244,234,.055);--nb-row:var(--nb-paper);
   --nb-menu:var(--sv-ocean-menu-face,#173a36);--nb-wave:#547973;
   --nb-glyph-relief:drop-shadow(0 -.55px .2px #effff67a) drop-shadow(0 1px .6px #001c1bd0);
   --nb-title-relief:0 -1px 0 #eafff52c,0 1px 1px #001a1ac0;
@@ -272,7 +272,7 @@
   overflow-x:auto!important;scroll-snap-type:x mandatory!important;scrollbar-width:none!important;
  }
  dialog#noteReviewDialog[open]:not(.sv-smart-inking) .sv-note-tools-compact[data-nb-primary-ribbon=true]>:is(button,.sv-note-layout-choice):not([hidden]):not([aria-hidden=true]){
-  flex:0 0 25%!important;width:25%!important;min-width:25%!important;max-width:25%!important;
+  flex:0 0 20%!important;width:20%!important;min-width:20%!important;max-width:20%!important;
   height:44px!important;min-height:44px!important;max-height:44px!important;scroll-snap-align:start!important;
   margin:0!important;box-shadow:none!important;border:0!important;background:transparent!important;
  }
@@ -325,7 +325,7 @@
  }
  :root[data-theme=dark] #svNotebookSheetCanvas::before{filter:grayscale(1) invert(1);mix-blend-mode:screen;opacity:.67}
  #svNotebookSheetTools{
-  box-sizing:border-box!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  box-sizing:border-box!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
   position:fixed!important;z-index:25!important;bottom:var(--sv-clear-dock-depth,calc(68px + env(safe-area-inset-bottom,0px)))!important;left:50%!important;transform:translateX(-50%)!important;
   flex:0 0 auto!important;width:min(calc(100vw - 44px),602px)!important;min-width:0!important;
   align-items:center!important;margin:0!important;
@@ -787,7 +787,7 @@
     same Notebook navigation. The old centre/header capsule is not mounted
     there anymore: its original tool controls live in the lower toolbar. */
  dialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open]{
-  --nb-drawing-paper:#102b30;--nb-drawing-ink:#f4f4eb;--nb-drawing-jade:#a6e9d4;
+  --nb-drawing-paper:var(--nb-paper);--nb-drawing-ink:#f4f4eb;--nb-drawing-jade:#a6e9d4;
   --nb-drawing-edge:#31544f;--nb-drawing-menu:#173a36;
   --nb-drawing-relief:drop-shadow(0 -.55px .2px #effff67a) drop-shadow(0 1px .6px #001c1bd0);
   --nb-drawing-title:0 -1px 0 #eafff52c,0 1px 1px #001a1ac0;
@@ -795,7 +795,7 @@
   box-shadow:none!important;border:0!important;
  }
  dialog#notePaperDialog.sv-paper-studio.sv-markup-ready.sv-paper-light-surface[open]{
-  --nb-drawing-paper:#f6f5f1;--nb-drawing-ink:#182e2b;--nb-drawing-jade:#075c48;
+  --nb-drawing-paper:var(--nb-paper);--nb-drawing-ink:#182e2b;--nb-drawing-jade:#075c48;
   --nb-drawing-edge:#d6e1dc;--nb-drawing-menu:rgba(241,248,244,.91);
   --nb-drawing-relief:drop-shadow(0 -.55px .2px #ffffffc9) drop-shadow(0 1px .55px #075e4942);
   --nb-drawing-title:0 -1px 0 #ffffff8c,0 1px 1px #163c3430;
@@ -917,10 +917,10 @@
 
 /* Full-sheet ink mode. Text is preserved in the same editor and restored by Aa. */
 @layer svNotebookSignature {
- dialog#noteReviewDialog[open].sv-smart-inking:not([data-scan-document]) :is(#svNoteTitle,.sv-note-title-label,#svNoteCalendarLabel,.sv-note-label,#svNoteInputModeLabel){
+ dialog#noteReviewDialog[open].sv-smart-inking:not([data-scan-document],[data-nb-mixed=true]) :is(#svNoteTitle,.sv-note-title-label,#svNoteCalendarLabel,.sv-note-label,#svNoteInputModeLabel){
   display:none!important;
  }
- dialog#noteReviewDialog[open].sv-smart-inking:not([data-scan-document]) :is(#noteReviewText,#svNoteRichEditor,#svNoteAttachments){
+ dialog#noteReviewDialog[open].sv-smart-inking:not([data-scan-document],[data-nb-mixed=true]) :is(#noteReviewText,#svNoteRichEditor,#svNoteAttachments){
   visibility:hidden!important;pointer-events:none!important;
  }
  html body dialog#svNoteDrawingName[open]{
@@ -1785,4 +1785,72 @@
  #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-tabs>button{height:43px!important;min-height:43px!important}
  #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-align-row>button{height:34px!important;min-height:34px!important}
  #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-list-row>button{height:38px!important;min-height:38px!important}
+}
+
+/* Mixed notes retain the exact typed layout while the pen draws over it.
+   The transparent non-editing hit layer owns touches, not the text itself. */
+@layer svNotebookSignature {
+ #noteReviewDialog[open].sv-smart-inking[data-nb-mixed=true] :is(#noteReviewText,#svNoteRichEditor):not([hidden]){
+  visibility:visible!important;pointer-events:none!important;caret-color:transparent!important;
+ }
+ #noteReviewDialog[open].sv-smart-inking[data-nb-mixed=true] #svNoteTitle{pointer-events:none!important}
+ #noteReviewDialog[open] #svSmartNoteInkCanvas:not([hidden]){pointer-events:none!important}
+ #noteReviewDialog[open] #svNoteRichEditor [data-sv-check-item],#noteReadContent [data-sv-check-item]{
+  display:block;min-height:1.55em;list-style:none!important;text-indent:0;
+ }
+ #noteReviewDialog[open] #svNoteRichEditor [data-sv-check-mark],#noteReadContent [data-sv-check-mark]{
+  display:inline-block;min-width:1.38em;margin-right:.22em;text-align:center;cursor:pointer;
+  color:var(--nb-jade)!important;-webkit-text-fill-color:var(--nb-jade)!important;
+  font-weight:650;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+ }
+ #noteReviewDialog[open] #svNoteRichEditor [data-sv-check-item="1"]{color:var(--nb-muted)}
+ #noteReviewDialog[open] #svNoteRichEditor [data-sv-check-mark]:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+ #noteReviewDialog[open] #svNoteRichEditor [data-sv-check-item] > br:only-child{display:inline}
+}
+
+/* A single swipeable accessory, not a popup stacked above a second toolbar.
+   Aa replaces the primary ribbon; advanced controls unfold in this same rail. */
+@layer svNotebookSignature {
+ #noteReviewDialog[open]:has(>#svNoteFormatMenu[data-nb-text-v2]:not([hidden]),>#svNoteMarkerPalette:not([hidden])) .sv-note-bottom{
+  visibility:hidden!important;pointer-events:none!important;
+ }
+ #noteReviewDialog[open] .sv-note-tools-compact>[data-note-tool=heading][hidden]{display:none!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2]:not([hidden]){
+  bottom:max(5px,env(safe-area-inset-bottom,0px))!important;padding:4px 6px!important;
+  width:min(600px,calc(100% - 24px))!important;max-height:min(230px,calc(100% - 65px))!important;
+  gap:2px!important;border-radius:20px!important;touch-action:auto!important;
+ }
+ #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2]:not([hidden]){
+  bottom:4px!important;max-height:min(190px,calc(100% - 65px))!important;padding:4px 6px!important;
+ }
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-rail{
+  display:flex!important;width:100%!important;min-width:0!important;align-items:center!important;gap:2px!important;
+ }
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-strip{
+  display:flex!important;flex:1 1 0!important;min-width:0!important;align-items:center!important;overflow-x:auto!important;
+  overflow-y:hidden!important;scrollbar-width:none!important;touch-action:pan-x!important;overscroll-behavior-x:contain!important;
+ }
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-actions,
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-tabs{
+  display:flex!important;align-items:center!important;flex:0 0 auto!important;gap:2px!important;padding:0!important;border:0!important;
+ }
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-actions>button{
+  flex:0 0 42px!important;width:42px!important;height:43px!important;min-height:43px!important;max-height:43px!important;
+ }
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-tabs>button{
+  flex:none!important;width:66px!important;height:43px!important;min-height:43px!important;padding:3px!important;
+ }
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-head{
+  flex:0 0 40px!important;padding:0!important;border-left:1px solid var(--nb-edge)!important;justify-content:center!important;
+ }
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-done{width:38px!important;height:43px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-content:not(:has(.sv-nb-text-section:not([hidden]))){display:none!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-section:not([hidden]){padding-top:2px!important}
+ #noteReviewDialog[open]>#svNoteMarkerPalette:not([hidden]){
+  left:50%!important;transform:translateX(-50%)!important;bottom:max(5px,env(safe-area-inset-bottom,0px))!important;
+ }
+ #noteReviewDialog[open].sv-note-keyboard-open>#svNoteMarkerPalette:not([hidden]){bottom:4px!important}
+ #noteReviewDialog[open].sv-note-keyboard-open .sv-note-tools-compact[data-nb-primary-ribbon=true]{
+  scroll-snap-type:x proximity!important;touch-action:pan-x!important;
+ }
 }

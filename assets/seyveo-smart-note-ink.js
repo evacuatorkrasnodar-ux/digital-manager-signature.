@@ -77,7 +77,11 @@
  const applyLayout=()=>{window.SEYVEO_NOTE_RICH?.setLayout?.(Number(sizeChoice.select.value),alignChoice.select.value);paintNoteLayout();};
  sizeChoice.select.addEventListener('change',applyLayout);alignChoice.select.addEventListener('change',applyLayout);
  dlg.addEventListener('seyveo:note-layout',paintNoteLayout);dlg.addEventListener('seyveo:smart-note-open',paintNoteLayout);paintNoteLayout();
- const ribbon=[textBtn,draw,attach,check,sayviBtn,sizeChoice.wrap,alignChoice.wrap,formatButton,tableBtn,paperBtn,voiceBtn,undoQuick,copyQuick,clearQuick];
+ const ribbon=[textBtn,draw,attach,check,voiceBtn,sayviBtn,tableBtn,paperBtn,undoQuick,copyQuick,clearQuick];
+ // The old size/alignment selects and formatting launcher duplicated Aa.
+ // Keep the launcher only for compatible delegated commands, never as a visible button.
+ if(formatButton){formatButton.hidden=true;formatButton.setAttribute('aria-hidden','true');formatButton.tabIndex=-1;}
+ bar.addEventListener('pointerdown',event=>{if(event.target.closest('[data-sv-smart-tool="text"],[data-note-tool="checklist"],[data-sv-smart-tool="undo"],[data-sv-smart-tool="copy"]')&&(document.activeElement===textarea||rich?.contains(document.activeElement)))event.preventDefault();});
  for(const button of ribbon)if(button)bar.append(button);
  capsule.prioritize(bar,'notebook');
  bar.setAttribute('aria-label','Прокручиваемые инструменты заметки');
@@ -238,8 +242,8 @@
  ];
  const INK_WIDTHS=Array.from({length:70},(_,i)=>i+1);
  const INK_STYLES={pen:'Ручка',pencil:'Карандаш',marker:'Маркер',brush:'Кисть',line:'Линейка',calligraphy:'Каллиграфия',watercolor:'Акварель',oil:'Масло',spray:'Аэрограф'};
- const baseWidths={pen:5,pencil:3,marker:9,brush:12,line:5,calligraphy:9,watercolor:18,oil:15,spray:18};
- const baseOpacities={pen:1,pencil:.8,marker:.72,brush:1,line:1,calligraphy:.98,watercolor:.8,oil:1,spray:.8};
+ const baseWidths={pen:5,pencil:3,marker:22,brush:12,line:5,calligraphy:9,watercolor:18,oil:15,spray:18};
+ const baseOpacities={pen:1,pencil:.8,marker:.42,brush:1,line:1,calligraphy:.98,watercolor:.8,oil:1,spray:.8};
  let inkOpacities={...baseOpacities};
   function noteInstrument(kind,accent){
   if(kind==='line')return '<svg class="sv-studio-tool-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 112" aria-hidden="true"><defs><linearGradient id="svNoteRulerGraphite"><stop stop-color="#18534c"/><stop offset="1" stop-color="#79a69d"/></linearGradient></defs><rect x="4" y="13" width="34" height="108" rx="1" fill="url(#svNoteRulerGraphite)"/><path d="M6 17h12M6 24h5M6 31h5M6 38h5M6 45h10M6 52h5M6 59h5M6 66h5M6 73h12M6 80h5M6 87h5M6 94h5M6 101h10M6 108h5" fill="none" stroke="#e6f4ee" stroke-opacity=".85" stroke-width="1"/></svg>';
@@ -646,7 +650,10 @@
    if(alreadySelected){toggleInkPicker('width');return;}
    if(next==='eraser'){mode='eraser';syncButtons();return;}
    if(!INK_STYLE_NAMES.has(next))return;
-   inkWidths[inkStyle]=penWidth;inkStyle=next;penWidth=inkWidths[next]||5;mode='pen';
+   inkWidths[inkStyle]=penWidth;
+   if(next==='marker'&&penColor==='#171e29')penColor='#e3b83c';
+   else if(inkStyle==='marker'&&penColor==='#e3b83c')penColor='#171e29';
+   inkStyle=next;penWidth=inkWidths[next]||5;mode='pen';
   syncButtons();
   if(strokes.length)save();
  }));
@@ -773,11 +780,13 @@
   },800);
  };
  const getTarget=()=>rich&&!rich.hidden?rich:textarea;
+ const mixedNote=()=>Boolean(textarea.value.trim());
+ function syncMixed(){const mixed=mixedNote();dlg.dataset.nbMixed=String(mixed);ink.hidden=mode==='text'&&(!mixed||!strokes.length);return mixed;}
  const report=text=>{const el=document.getElementById('noteReviewStatus');if(el){el.textContent=text;el.hidden=!text}};
  const buttons=[textBtn,draw,eraserBtn];
  function syncButtons(){
   const heading=document.getElementById('noteReviewTitle');
-  if(heading)heading.textContent=dlg.hasAttribute('data-scan-document')?'Сканирование':mode==='text'?'Заметка':'Рисование';
+  if(heading)heading.textContent=dlg.hasAttribute('data-scan-document')?'Сканирование':mode==='text'?'Заметка':mixedNote()?'Разметка':'Рисование';
   if(modeLabel)modeLabel.textContent=mode==='text'?'Печатный текст':'Рукописный ввод';
   textBtn.setAttribute('aria-pressed',String(mode==='text'));
   draw.setAttribute('aria-pressed',String(mode!=='text'));
@@ -801,7 +810,7 @@
  }
  function syncPaperOffset(){
   const g=geometry();if(!g)return;
-  const textScroll=mode==='text'?(getTarget().scrollTop||0):0;
+  const textScroll=mode==='text'||mixedNote()?(getTarget().scrollTop||0):0;
   const isLegacyRule=mode!=='text'&&paperStyle==='lined'&&Number.isFinite(legacyRuleOrigin);
   const scale=g.width/W;
   const pitch=isLegacyRule?66*scale:24;
@@ -835,12 +844,20 @@
   ink.style.left='0px';ink.style.top='0px';
   ink.style.width=g.width+'px';ink.style.height=g.height+'px';
   const field=getTarget().getBoundingClientRect();
+  const mixed=syncMixed();
   // Ink extends to the device's safe top edge. The two isolated navigation
   // controls remain above the hit surface; the clear space between them draws.
-  if(mode==='text'){
+  if(mixed){
+   const top=Math.max(0,field.top-g.rect.top);
+   paperSheet.style.top=top+'px';
+   inkSafeArea.style.top=top+'px';
+   inkSafeArea.style.setProperty('bottom',Math.max(0,g.rect.bottom-field.bottom)+'px','important');
+  }else if(mode==='text'){
+   inkSafeArea.style.removeProperty('bottom');
    paperSheet.style.top=Math.max(0,Math.ceil(field.top-g.rect.top+30))+'px';
    inkSafeArea.style.top=Math.max(0,Math.ceil(field.top-g.rect.top+32))+'px';
   }else{
+   inkSafeArea.style.removeProperty('bottom');
    paperSheet.style.top='env(safe-area-inset-top, 0px)';
    inkSafeArea.style.top='env(safe-area-inset-top, 0px)';
   }
@@ -869,14 +886,21 @@
   if(!width||!height)return;
   const g=geometry();if(!g)return;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
-  const safe=inkSafeArea.getBoundingClientRect();
+  const mixed=mixedNote(),field=getTarget(),box=field.getBoundingClientRect();
+  const safe=mixed?box:inkSafeArea.getBoundingClientRect();
   ctx.save();ctx.beginPath();
   ctx.rect((safe.left-g.rect.left)*width/g.width,(safe.top-g.rect.top)*width/g.width,
    safe.width*width/g.width,safe.height*width/g.width);
   ctx.clip();
-  const scale=width/W;
-  ctx.setTransform(scale,0,0,scale,0,-inkScrollY*scale);
-  strokes.forEach(drawStroke);if(active)drawStroke(active);
+  const scale=width/W,pixelScale=width/g.width;
+  const drawAt=stroke=>{
+   // New mixed strokes are anchored to the text field; the original
+   // full-sheet points retain their old absolute coordinate system.
+   const offset=stroke.textAnchor?(box.top-g.rect.top-field.scrollTop)*pixelScale:-((mixed?field.scrollTop*W/g.width:inkScrollY)*scale);
+   ctx.setTransform(scale,0,0,scale,0,offset);
+   drawStroke(stroke);
+  };
+  strokes.forEach(drawAt);if(active)drawAt(active);
   ctx.restore();ctx.setTransform(1,0,0,1,0,0);
   syncInkHistory();renderGuide();
  }
@@ -884,11 +908,12 @@
   const g=geometry();if(!g)return [0,0,50];
   const k=W/g.width;
   return [Math.round(Math.max(0,Math.min(W,(event.clientX-g.rect.left)*k))*10)/10,
-   Math.round(Math.max(0,(event.clientY-g.rect.top)*k+inkScrollY)*10)/10,
+   Math.round(Math.max(0,mixedNote()?(event.clientY-getTarget().getBoundingClientRect().top+getTarget().scrollTop)*k:(event.clientY-g.rect.top)*k+inkScrollY)*10)/10,
    Math.round(Math.min(100,Math.max(1,(event.pressure||.5)*100)))];
  }
  function scrollInk(deltaPixels){
   const g=geometry();if(!g||mode==='text'||!Number.isFinite(deltaPixels))return;
+  if(mixedNote()){const field=getTarget();field.scrollTop+=deltaPixels;syncPaperOffset();render();return;}
   const viewportHeight=g.height*W/g.width;
   const desired=Math.max(0,inkScrollY+deltaPixels*W/g.width);
   // Add another half-screen of paper on demand, without a fixed page count.
@@ -907,6 +932,7 @@
    tool:s.tool,width:s.width,color:validColor(s.color)||'#171e29',
    ...(Number.isFinite(s.opacity)?{opacity:s.opacity}:{}),
    ...(s.pressureSensitive===true?{pressureSensitive:true}:{}),
+   ...(s.textAnchor===true?{textAnchor:true}:{}),
    points:s.points.map(p=>p.slice())}))};
   if(JSON.stringify(inlineInk).length>BYTE_LIMIT){report('Слишком много рукописного текста на этом листе.');return false}
   const next=list.map(n=>{
@@ -969,6 +995,7 @@
   dlg.classList.add('sv-ink-stroking');inkTools.setAttribute('aria-hidden','true');
   active={tool:mode==='eraser'?'eraser':inkStyle,
    width:mode==='eraser'?eraserWidth:penWidth,color:penColor,
+   ...(mixedNote()?{textAnchor:true}:{}),
    ...(mode!=='eraser'?{opacity:inkOpacities[inkStyle]??1,pressureSensitive:event.pointerType==='pen'}:{}),
    points:[point(event)]};
   try{inkSafeArea.setPointerCapture(event.pointerId)}catch{}
@@ -1019,7 +1046,7 @@
   if(next!=='text')window.SEYVEO_NOTE_TEXT_ACTIONS?.close?.();
   inkTools.hidden=true;
   closePaper();closeInkPicker();closeVoiceMenu();
-  ink.hidden=next==='text';inkSafeArea.hidden=next==='text';
+  syncMixed();inkSafeArea.hidden=next==='text';
   if(next!=='text'&&dlg.contains(document.activeElement))document.activeElement?.blur?.();
   syncButtons();syncTray();resize();
   if(next==='text'){for(const menu of [paperPanel,voiceMenu]){menu.style.removeProperty('bottom');menu.style.removeProperty('z-index');}for(const key of ['top','max-height','overflow-y'])paperPanel.style.removeProperty(key);}else syncTrayMenus();
@@ -1063,6 +1090,7 @@
     color:validColor(s.color)||'#171e29',
     ...(Number.isFinite(Number(s.opacity))?{opacity:Math.max(.1,Math.min(1,Number(s.opacity)))}:{}),
     ...(s.pressureSensitive===true?{pressureSensitive:true}:{}),
+    ...(s.textAnchor===true?{textAnchor:true}:{}),
     points:Array.isArray(s.points)?s.points.slice(0,POINT_LIMIT).map(p=>p.slice(0,3)):[]})):[];
   if(legacyPaperPending&&strokes.length){
    // Legacy paper coordinates start at the sheet edge; notebook ink starts
@@ -1074,11 +1102,12 @@
   }else if(strokes.length&&Number(note?.inlineInk?.version||1)<2)strokes=migrateLegacyInk(strokes);
   const lastPointY=strokes.reduce((max,stroke)=>Math.max(max,...stroke.points.map(point=>Number(point[1])||0)),0);
   inkPageHeight=Math.max(0,Number(note?.inlineInk?.pageHeight)||0,Number(legacyPaperPending?.height)||0,lastPointY+100,drawingGuide?drawingGuide.frame.y+drawingGuide.frame.height:0);
-  ink.hidden=true;inkSafeArea.hidden=true;inkTools.hidden=true;dlg.classList.remove('sv-smart-inking');syncButtons();syncTray();
+  syncMixed();inkSafeArea.hidden=true;inkTools.hidden=true;dlg.classList.remove('sv-smart-inking');syncButtons();syncTray();
   requestAnimationFrame(resize);
  }
  dlg.addEventListener('seyveo:smart-note-open',event=>load(event.detail?.id||null));
  dlg.addEventListener('close',()=>{resetInkToolsVisibility();closeSayvi();closePaper();closeInkPicker();closeVoiceMenu();mode='text';ink.hidden=true;inkSafeArea.hidden=true;inkTools.hidden=true;pointerId=null;active=null;touchPointers.clear();multiTouchPan=false;dlg.classList.remove('sv-smart-inking');syncTray();});
+ dlg.addEventListener('input',()=>{if(dlg.open){syncMixed();requestAnimationFrame(resize);}});
  dlg.addEventListener('scroll',()=>{
   syncPaperOffset();
   render();
@@ -1099,6 +1128,7 @@
   if(mode!=='text'){setMode('text',true);return}
   closePaper();closeInkPicker();closeVoiceMenu();
   window.SEYVEO_NOTE_TEXT_ACTIONS?.close?.();
+  if(window.SEYVEO_NOTE_RICH?.showInspector?.())return;
   if(formatButton){formatButton.click();return;}
   const editing=rich&&!rich.hidden?rich:textarea;
   editing?.focus({preventScroll:true});

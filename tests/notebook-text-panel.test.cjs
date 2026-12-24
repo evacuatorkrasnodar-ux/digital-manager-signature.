@@ -5,7 +5,7 @@ const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
 const js=read('assets/seyveo-note-richtext.js'),css=read('assets/seyveo-notebook-signature.css'),ink=read('assets/seyveo-smart-note-ink.js');
 test('Note has one clearly labeled format panel and all six real style buttons',()=>{
  assert.match(js,/markerMenu.dataset.nbTextV2='true'/);
- assert.match(js,/markerMenu.replaceChildren\(head,actions,tabs,content\)/);
+ assert.match(js,/markerMenu.replaceChildren\(rail,content\)/);
  assert.match(js,/\['font','Шрифт'\],\['size','Размер'\],\['color','Цвет'\],\['align','Абзац'\]/);
  assert.match(js,/for\(const b of \[\.\.\.markerMenu.querySelectorAll\(':scope > \[data-note-format\]'\)\]\)/);
  assert.match(js,/event.stopPropagation\(\);if\(kind==='marker'\|\|kind==='marker-underline'\)/);
@@ -28,11 +28,12 @@ test('Text color is in-app, applied including WebKit fill, and reset adapts to t
 test('Native ordered/unordered lists survive the safe HTML sanitizer and checklists preserve text',()=>{
  assert.match(js,/allowed=new Set\(\[[^\]]*'UL','OL','LI'/);
  assert.match(js,/doc.execCommand\(kind==='bullet-list'\?'insertUnorderedList':'insertOrderedList'/);
- assert.match(js,/textarea.setRangeText\(next,begin,end,'select'\)/);
+ assert.match(js,/row\.dataset\.svCheckItem=done\?'1':'0'/);
+ assert.match(js,/checklistEnter\(event\)/);
  assert.match(css,/#svNoteRichEditor ol,#noteReadDialog\[open\] #noteReadContent ol\{list-style-type:decimal/);
 });
 test('Text panel stays centered above keyboard and has no system-blue touch overlay',()=>{
  assert.match(css,/#svNoteFormatMenu\[data-nb-text-v2\]:not\(\[hidden\]\)\{[\s\S]*?width:min\(400px,calc\(100% - 24px\)\)/);
  assert.match(css,/-webkit-tap-highlight-color:transparent!important/);
- assert.match(css,/sv-note-keyboard-open[^{}]*#svNoteFormatMenu\[data-nb-text-v2\][^{}]*\{[^}]*max-height:min\(235px/);
+ assert.match(css,/sv-note-keyboard-open[^{}]*#svNoteFormatMenu\[data-nb-text-v2\][^{}]*\{[^}]*max-height:min\(190px/);
 });

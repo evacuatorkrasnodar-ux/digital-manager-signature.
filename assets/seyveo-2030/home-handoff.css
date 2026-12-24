@@ -73,3 +73,16 @@
   html:root[data-sv-home-reveal].s30-home[data-s30-scene=hello] body #homePage *{transition:none!important}
  }
 }
+
+/* The calendar, notebook and home dock use the same physical porcelain
+   sphere, never a flattened/cropped icon or a separate notebook treatment. */
+@layer svSurfaces {
+ html:root body :is(#svCalendarTools>#svCalSayvi,#svNotebookDockSayvi)>img{
+  display:block!important;width:40px!important;height:40px!important;max-width:none!important;max-height:none!important;
+  object-fit:contain!important;opacity:1!important;transform:none!important;border-radius:0!important;
+  filter:drop-shadow(0 1.4px 1.25px #152d2940)!important;
+ }
+ html:root[data-theme=dark] body :is(#svCalendarTools>#svCalSayvi,#svNotebookDockSayvi)>img{
+  filter:drop-shadow(0 1.4px 1.25px #0008)!important;
+ }
+}

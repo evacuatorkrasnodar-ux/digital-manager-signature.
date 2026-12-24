@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
 <style id="sv-header-material-order">@layer svHeaderBlend,svRoutePaint,svNotebookSignature;</style>
 <style id="svRecognitionGlyphOptics">@layer svRecognitionIcon { html body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #0e4b3b40)!important} html[data-theme=dark] body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #001c2088)!important} }</style>
-<link rel="stylesheet" href="assets/seyveo-notebook-signature.css?v=20261224-note-text-panel-v2">
+<link rel="stylesheet" href="assets/seyveo-notebook-signature.css?v=20261224-mixed-note-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-favorite-star.css?v=20261224-signature-star-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-podcasts.css?v=20261224-podcast-tool-axis-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-statistics.css?v=20261224-replay-gallery-v3">
@@ -91,7 +91,7 @@
 })();
 </script>
 <link rel="stylesheet" href="assets/seyveo-2030/surfaces.css?v=20261222-watch-palette-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/home-handoff.css?v=20261224-calendar-porcelain-dock-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/home-handoff.css?v=20261224-mixed-note-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-vinyl.css?v=20261223-playlist-centered-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-queue.css?v=20261224-seamless-headers-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-sleeves.css?v=20261223-sleeve-clean-v1">
@@ -4029,6 +4029,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
  <button id="svNotebookSheetCanvas" type="button" aria-label="Начать новую заметку" title="Начать новую заметку"></button>
  <nav id="svNotebookSheetTools" aria-label="Инструменты новой заметки">
   <button type="button" data-nb-sheet-tool="text" aria-label="Написать заметку"><span aria-hidden="true">Aa</span></button>
+  <button type="button" data-nb-sheet-tool="checklist" title="Контрольный список" aria-label="Список с галочками"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.6" cy="7" r="2.65"/><path d="m4.4 7 0.9.9 1.7-1.85M11.2 7h9.1"/><circle cx="5.6" cy="17" r="2.65"/><path d="M11.2 17h9.1"/></svg></button>
   <button type="button" data-nb-sheet-tool="attachment" aria-label="Добавить фото или файл"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.1 12.4 6.3-6.3a3.15 3.15 0 0 1 4.45 4.45l-8.9 8.9a5 5 0 0 1-7.05-7.05l9.1-9.1"/></svg></button>
   <button type="button" data-nb-sheet-tool="draw" aria-label="Рисовать или писать от руки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 17.8c2-1.4 4.1-5.7 6.3-5.7 2.1 0 .1 4.3 2 4.3 1.1 0 2.6-2.2 4.2-2.2 1.2 0 .3 2.2 2.9 1.7M16.5 6.1l2.8-2.8 1.8 1.8-2.8 2.8-3 1.1z"/></svg></button>
   <button type="button" data-nb-sheet-tool="voice" aria-label="Голос — диктовка или запись"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21m-3.5 0h7"/></svg></button>
@@ -5672,6 +5673,7 @@ function renderNotes(){
     if(!window.SEYVEO_NOTE_SCANNER?.openSaved?.(note)){openNotes();notesMessage('Не удалось открыть скан. Исходная запись сохранена.');}
    }else if(note.noteKind==='handwriting'||note.inlineInk?.strokes?.length)window.SEYVEO_HANDWRITING?.open(note);
    else if(note.paper)window.SEYVEO_PAPER?.open(note);
+   else if(/data-sv-check-item=/.test(note.richHtml||'')||/^[☐☑](?: |$)/m.test(note.text))openNoteReview(note.text,note.id);
    else openNoteRead(note);
   });
   const hint=window.SEYVEO_NOTE_SCHEDULE_HINT?.(note.text,notebookDateAnchor(note))||null;
@@ -6079,7 +6081,7 @@ function openNoteReview(value,id=null,options=null){
  $('noteReviewTitle').textContent=reviewScanID?'Сканирование':'Заметка';
  dlg.dataset.noteMode=id?'edit':String(value||'').length>150?'draft':'new';
  const noteValue=String(value||'').slice(0,8000);
- const titleMatch=reviewScanID?null:noteValue.match(/^([^\n]{1,120})\n\n([\s\S]*)$/);
+ const titleMatch=reviewScanID||/^[☐☑](?: |$)/.test(noteValue)?null:noteValue.match(/^([^\n]{1,120})\n\n([\s\S]*)$/);
  $('svNoteTitle').value=titleMatch?titleMatch[1]:'';
  $('noteReviewText').value=svNormalizeNoteMarks(titleMatch?titleMatch[2]:noteValue);
  $('noteReviewText').wrap='soft';
@@ -6124,7 +6126,7 @@ $('noteReviewBack').addEventListener('click',event=>{
 function finishNoteReview(){
  const ink=window.SEYVEO_SMART_NOTE_INK;
  const naming=$('svNoteDrawingName');
- if(!reviewScanID&&ink?.isDrawing?.()&&ink.getStrokes()>0){
+ if(!reviewScanID&&ink?.isDrawing?.()&&ink.getStrokes()>0&&$('noteReviewDialog').dataset.nbMixed!=='true'){
   if(naming.open)return;
   clearTimeout(noteAutosaveTimer);noteAutosaveTimer=0;
   if(!persistNoteReview())return;
@@ -7486,7 +7488,7 @@ window.addEventListener('load',()=>{
  if(action==='voice'){const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){status('Диктовка недоступна в этом браузере.');return}const rec=new Rec();rec.lang='ru-RU';rec.interimResults=false;btn.setAttribute('aria-pressed','true');rec.onresult=(ev)=>insert(ev.results[0][0].transcript+' ');rec.onerror=()=>status('Не удалось распознать речь.');rec.onend=()=>btn.setAttribute('aria-pressed','false');try{rec.start()}catch{status('Микрофон недоступен.')}}
  });
 })();
-</script><script src="assets/seyveo-note-richtext.js?v=20261224-note-text-panel-v2"></script><script src="assets/seyveo-note-attachments.js?v=20261224-scan-batch-v1"></script><script src="assets/seyveo-note-menu-dismiss.js?v=6"></script><script src="assets/seyveo-chat-jump.js?v=4"></script><script src="assets/sayvi-session-files.js?v=1"></script><script src="assets/seyveo-sayvi-paper-bridge.js?v=3"></script>
+</script><script src="assets/seyveo-note-richtext.js?v=20261224-mixed-note-v1"></script><script src="assets/seyveo-note-attachments.js?v=20261224-scan-batch-v1"></script><script src="assets/seyveo-note-menu-dismiss.js?v=6"></script><script src="assets/seyveo-chat-jump.js?v=4"></script><script src="assets/sayvi-session-files.js?v=1"></script><script src="assets/seyveo-sayvi-paper-bridge.js?v=3"></script>
 
 <script src="assets/seyveo-dock-active-glass.js?v=334-static-inset"></script>
 
@@ -7537,8 +7539,8 @@ window.addEventListener('load',()=>{
 <script src="assets/seyveo-paper-ai-requests.js?v=20261208-restore-shape-assist"></script>
 <script src="assets/seyveo-paper-ai-workbench.js?v=20261208-restore-shape-assist"></script>
 
-<script src="assets/seyveo-handwriting-page.js?v=20261124-note-routes"></script>
-<script src="assets/seyveo-drawing-guides.js?v=20261224-practice-v1"></script><script src="assets/seyveo-smart-note-ink.js?v=20261224-note-text-sizes-v1"></script>
+<script src="assets/seyveo-handwriting-page.js?v=20261224-mixed-note-v1"></script>
+<script src="assets/seyveo-drawing-guides.js?v=20261224-practice-v1"></script><script src="assets/seyveo-smart-note-ink.js?v=20261224-mixed-note-v1"></script>
 <script src="assets/seyveo-note-voice.js?v=20261224-voice-mini-porcelain-v1"></script>
 
 
@@ -13627,5 +13629,5 @@ html[data-theme="dark"] #personalTaskDialog .sv-task-repeat-suggestion button{co
 </style>
 <link rel="stylesheet" href="assets/seyveo-search-jade.css?v=20261220-search-top-v1">
 <script defer src="assets/seyveo-back-axis.js?v=20261223-headers-v1"></script>
-<script defer src="assets/seyveo-notebook-signature.js?v=20261224-notebook-two-views-v1"></script>
+<script defer src="assets/seyveo-notebook-signature.js?v=20261224-mixed-note-v1"></script>
 </body></html>
