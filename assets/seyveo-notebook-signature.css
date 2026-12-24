@@ -1577,3 +1577,29 @@
   justify-content:flex-start!important;min-height:32px!important;margin:0 0 6px!important;
  }
 }
+
+/* Photo inspection consumes gestures only on the scan, not its tool dock. */
+@layer svNotebookSignature{
+ #noteScanDialog[open][data-step=photo] .sv-scan-document-stage{
+  touch-action:none!important;overscroll-behavior:contain!important;user-select:none!important;-webkit-user-select:none!important;
+ }
+ #noteScanDialog[open][data-step=photo] > .sv-scan-document-stage[data-sv-scan-view-active=true],
+ #noteScanDialog[open][data-step=photo]:not([data-saved-scan=true]):not([data-scan-reading-text]) > .sv-scan-document-stage[data-sv-scan-view-active=true]{
+  overflow:hidden!important;clip-path:inset(0 round 2px)!important;isolation:isolate!important;cursor:grab!important;
+ }
+ #noteScanDialog[open] .sv-scan-document-stage #noteScanPreview{user-select:none!important;-webkit-user-drag:none!important;touch-action:none!important}
+ #noteScanDialog[open] .sv-scan-view-controls[hidden],#noteScanDialog[open] .sv-scan-view-controls button[hidden]{display:none!important}
+ #noteScanDialog[open] .sv-scan-view-controls:not([hidden]){
+  position:absolute!important;z-index:8!important;inset:8px 8px auto auto!important;display:flex!important;align-items:center!important;gap:2px!important;
+  border:1px solid var(--nb-edge)!important;border-radius:20px!important;padding:2px!important;
+  background:var(--nb-menu)!important;box-shadow:0 2px 9px #183e3020!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  touch-action:manipulation!important;
+ }
+ #noteScanDialog[open] .sv-scan-view-controls button{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;
+  min-width:44px!important;height:40px!important;min-height:40px!important;border-radius:16px!important;margin:0!important;padding:3px 7px!important;
+  color:var(--nb-jade)!important;background:transparent!important;box-shadow:none!important;border:0!important;font:600 12px/1 system-ui,sans-serif!important;
+ }
+ #noteScanDialog[open] .sv-scan-view-controls button svg{width:20px!important;height:20px!important;flex:0 0 20px!important;stroke:currentColor!important;stroke-width:1.55!important;fill:none!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+ #noteScanDialog[open] .sv-scan-view-controls button:last-child{background:color-mix(in srgb,var(--nb-jade) 10%,transparent)!important}
+}

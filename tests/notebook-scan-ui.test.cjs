@@ -71,8 +71,8 @@ test('scanner delete action distinguishes fresh capture from a saved scan',()=>{
  assert.match(html,/stored\.filter\(note=>!ids\.has\(note\?\.id\)\|\|isHealthMeasurementNote\(note\)\)/);
 });
 test('photo correction and menu never leave competing panels open',()=>{
- assert.match(scan,/function closeScanTools\(\)\{hideCorners\(\);clearAngle\(\);clearBrightness\(\);mode='';panel\.hidden=true/);
- assert.match(scan,/function openTool\(next\)\{\s*if\(busy\|\|running&&!backgroundRunning\|\|scanPreparing\)return;\s*interruptBackground\(\);hideCorners\(\);clearAngle\(\);clearBrightness\(\);closeMenu\(\);clearPrepared\(\)/);
+ assert.match(scan,/function closeScanTools\(\)\{hideCorners\(\);[^\n]*clearAngle\(\);clearBrightness\(\);mode='';panel\.hidden=true/);
+ assert.match(scan,/function openTool\(next\)\{\s*if\(busy\|\|running&&!backgroundRunning\|\|scanPreparing\)return;\s*interruptBackground\(\);hideCorners\(\);[^\n]*clearAngle\(\);clearBrightness\(\);closeMenu\(\);clearPrepared\(\)/);
  assert.match(scan,/clearPrepared\(\);closeScanTools\(\);page\('root'\)/);
  assert.match(paper,/emerald-glass-thumb\.webp/);
 });

@@ -19,6 +19,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  const rail=document.createElement('div'),panel=document.createElement('div');rail.className='sv-scan-tool-rail';panel.className='sv-scan-tool-panel';panel.hidden=true;tools.append(panel,rail);button.before(tools);
  const rasterModes=new WeakMap(),stoppedOcrWorkers=new WeakSet();
  function stopOcrWorker(worker){if(!worker||stoppedOcrWorkers.has(worker))return Promise.resolve();stoppedOcrWorkers.add(worker);try{return Promise.resolve(worker.terminate()).catch(()=>{})}catch{return Promise.resolve();}}
+ let scanView=null;
  let viewMode='auto',mode='',busy=false,history=[],angleDraft=0,brightnessDraft=false,filterBase=null,filterOutput=null,activeOcrRun=0,activeOcrWorker=null;
  const pageFormats={a4:{label:'A4',mm:[210,297]},a5:{label:'A5',mm:[148,210]},original:{label:'Исходный'},square:{label:'1:1',ratio:1},fourThree:{label:'4:3',ratio:4/3},threeFour:{label:'3:4',ratio:3/4},wide:{label:'16:9',ratio:16/9},tall:{label:'9:16',ratio:9/16}};
  let pageFormat='a4';
@@ -51,10 +52,11 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
   for(const [key,node] of Object.entries(tabs))node.setAttribute('aria-pressed',String(key===mode));
   for(const node of panel.querySelectorAll('[data-scan-view]'))node.setAttribute('aria-pressed',String(node.dataset.scanView===viewMode));
  }
- function setRaster(file,remember=true){
+ function setRaster(file,remember=true,preserveView=false){
   if(!file)return;
   if(file===selected){if(rasterModes.has(file))viewMode=rasterModes.get(file);syncActions();return;}
   if(rasterModes.has(file))viewMode=rasterModes.get(file);else rasterModes.set(file,viewMode);
+  if(!preserveView||scanView?.pending())scanView?.reset({silent:true});
   clearAngle();clearBrightness();filterBase=filterOutput=null;
   if(remember&&selected){history.push(selected);if(history.length>6)history.shift();}
   shareCache=null;clearPrepared();selected=file;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;text.value='';backgroundReady=false;clearTextLayout();
@@ -70,13 +72,14 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  documentStage?.append(cornerOverlay);
  const angleGrid=document.createElement('div');angleGrid.id='svScanAngleGrid';angleGrid.hidden=true;angleGrid.setAttribute('aria-hidden','true');documentStage?.append(angleGrid);
  function clearAngle(){
-  angleDraft=0;preview.style.removeProperty('transform');preview.style.removeProperty('transform-origin');angleGrid.hidden=true;
+  const wasAngle=angleDraft!==0||!angleGrid.hidden;
+  angleDraft=0;if(wasAngle){preview.style.removeProperty('transform');preview.style.removeProperty('transform-origin');}angleGrid.hidden=true;
   const slider=panel.querySelector('#svScanAngle');if(slider){slider.value='0';slider.style.setProperty('--sv-scan-progress','50%');slider.setAttribute('aria-valuetext','0°');}
   const out=panel.querySelector('#svScanAngleValue');if(out)out.textContent='0°';
   const apply=panel.querySelector('#svScanApplyAngle');if(apply)apply.disabled=true;
  }
  function previewAngle(value){
-  angleDraft=Math.max(-20,Math.min(20,Number(value)||0));
+  scanView?.reset({silent:true});angleDraft=Math.max(-20,Math.min(20,Number(value)||0));
   const boxW=preview.offsetWidth,boxH=preview.offsetHeight,rad=angleDraft*Math.PI/180;
   if(boxW&&boxH&&angleDraft){
    const w=Math.abs(boxW*Math.cos(rad))+Math.abs(boxH*Math.sin(rad)),h=Math.abs(boxH*Math.cos(rad))+Math.abs(boxW*Math.sin(rad));
@@ -109,7 +112,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  });
  function showCorners(){
   if(!selected||running||busy||scanPreparing||!documentStage)return;
-  clearAngle();
+  scanView?.reset({silent:true});clearAngle();
   try{quad=window.SEYVEO_SCAN_AUTO?.estimate?.(preview)||null;}catch{quad=null}
   quad=quad||[{x:.02,y:.02},{x:.98,y:.02},{x:.98,y:.98},{x:.02,y:.98}];
   cornerOverlay.hidden=false;mode='crop';panel.replaceChildren();panel.dataset.mode='corners';panel.hidden=false;
@@ -129,11 +132,17 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
    scanCorrected=result.file;viewMode='auto';setRaster(result.file);hideCorners();closeScanTools();message('Документ выровнен.');
   }finally{if(token===session){busy=false;syncActions();}}
  }
+ scanView=window.SEYVEO_SCAN_VIEW?.create({stage:documentStage,image:preview,
+  enabled:()=>!!(selected&&dialog.open&&dialog.dataset.step==='photo'&&!dialog.hasAttribute('data-scan-reading-text')&&!quad&&!angleDraft&&!busy&&!scanPreparing&&!exportBusy&&(!running||backgroundRunning)),
+  canCommit:()=>!savedScan&&!editingScanText,
+  onDraft:()=>syncActions(),
+  onApply:degrees=>{interruptBackground();clearAngle();clearBrightness();void raster({angle:degrees});}
+ });
  window.addEventListener('resize',paintCorners);preview.addEventListener('load',paintCorners);if(window.ResizeObserver&&documentStage)new ResizeObserver(paintCorners).observe(documentStage);
- function closeScanTools(){hideCorners();clearAngle();clearBrightness();mode='';panel.hidden=true;panel.replaceChildren();delete panel.dataset.mode;syncActions();}
+ function closeScanTools(){hideCorners();if(scanView?.pending())scanView.reset({silent:true});clearAngle();clearBrightness();mode='';panel.hidden=true;panel.replaceChildren();delete panel.dataset.mode;syncActions();}
  function openTool(next){
   if(busy||running&&!backgroundRunning||scanPreparing)return;
-  interruptBackground();hideCorners();clearAngle();clearBrightness();closeMenu();clearPrepared();
+  interruptBackground();hideCorners();if(next==='crop'||scanView?.pending())scanView?.reset({silent:true});clearAngle();clearBrightness();closeMenu();clearPrepared();
   mode=mode===next?'':next;panel.replaceChildren();panel.hidden=!mode;panel.dataset.mode=mode;
   if(mode==='filter'){
    choose('Авто',()=>{viewMode='auto';if(scanCorrected){setRaster(scanCorrected);message('Автоматическая обработка документа.');}else void autoStraighten({improve:true});},'<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M7 12l3 3 7-7"/>');
@@ -244,7 +253,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
    if(token!==session||!dialog.open||selected!==source)return;
    if(!blob)throw Error('JPEG encoding');
-   setRaster(new File([blob],'scan-edited.jpg',{type:'image/jpeg'}));if(filtering){filterBase=base;filterOutput=selected;}message(options.angle?'Наклон страницы исправлен.':options.adjust==='exposure'?'Яркость изменена.':'Правка применена.');return true;
+   setRaster(new File([blob],'scan-edited.jpg',{type:'image/jpeg'}),true,filtering||!!options.adjust);if(filtering){filterBase=base;filterOutput=selected;}message(options.angle?'Наклон страницы исправлен.':options.adjust==='exposure'?'Яркость изменена.':'Правка применена.');return true;
   }catch{if(token===session)message('Не удалось применить правку. Снимок не изменён.');}
   finally{if(token===session){busy=false;syncActions();}}
  }
@@ -377,7 +386,7 @@ const formattedRead=document.createElement('div');formattedRead.id='svScanFormat
 function readableText(){return typeof savedScan?.scanText==='string'?savedScan.scanText:knownScanText;}
 function showDocument(useText){
  const value=readableText(),visible=!!useText&&typeof value==='string';
- dialog.toggleAttribute('data-scan-reading-text',visible);
+ if(visible)scanView?.reset({silent:true});dialog.toggleAttribute('data-scan-reading-text',visible);
  if(visible)text.value=value;
  const html=visible&&savedScan?.scanRichHtml?window.SEYVEO_NOTE_RICH?.safeHTML?.(savedScan.scanRichHtml)||'':'';
  formattedRead.hidden=!html;formattedRead.innerHTML=html;
@@ -480,7 +489,7 @@ function nativeShareFile(file){
  return true;
 }
 function shareDocument(useNative=true){
- if(!selected||running||exportBusy||nativeSharing||angleDraft||brightnessDraft)return;
+ if(!selected||running||exportBusy||nativeSharing||angleDraft||brightnessDraft||scanView?.pending())return;
  closeMenu(true);clearPrepared();
  const snapshot=shareSnapshot();
  let entry=sameShare(shareCache?.snapshot,snapshot)?shareCache:null;
@@ -700,7 +709,7 @@ function syncMenu(){
  const available=['pick','photo','edit'].includes(dialog.dataset.step);
  more.hidden=!available||!selected||editingScanText;if(more.hidden)closeMenu();
  const inEdit=dialog.dataset.step==='edit';
- const blocked=!selected||running||exportBusy||scanPreparing||!!angleDraft||brightnessDraft;
+ const blocked=!selected||running||exportBusy||scanPreparing||!!angleDraft||brightnessDraft||!!scanView?.pending();
  textDone.hidden=!editingScanText;textDone.disabled=running||exportBusy;
  text.readOnly=running||exportBusy||dialog.hasAttribute('data-scan-reading-text');
 
@@ -751,7 +760,7 @@ dialog.addEventListener('keydown',event=>{
 
 function setStep(step){
  // Three actual work stages, not transparent overlays or duplicate controls.
- dialog.dataset.step=step;
+ if(step!=='photo')scanView?.reset({silent:true});dialog.dataset.step=step;
  delete dialog.dataset.scanError;delete dialog.dataset.ocrFailed;delete dialog.dataset.ocrLow;
  const guidance=dialog.querySelector(':scope > p:first-of-type');
  if(guidance)guidance.textContent=step==='photo'
@@ -768,10 +777,10 @@ function offerManual(){
 function syncActions(){
  const showSave=!!(selected&&dialog.dataset.step==='photo'&&!editingScanText);
  saveRow.hidden=!showSave;
- savePdfButton.hidden=!showSave||intoOpenNote;savePdfButton.disabled=pdfSavedSource===selected||running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft;savePdfButton.textContent=pdfSavedSource===selected?'PDF сохранён':'PDF · '+pageFormats[pageFormat].label;
+ savePdfButton.hidden=!showSave||intoOpenNote;savePdfButton.disabled=pdfSavedSource===selected||running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft||!!scanView?.pending();savePdfButton.textContent=pdfSavedSource===selected?'PDF сохранён':'PDF · '+pageFormats[pageFormat].label;
  saveImageButton.hidden=!showSave||!!savedScan;saveImageButton.textContent=intoOpenNote?'Прикрепить скан':'В Блокнот';
- saveImageButton.disabled=running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft;
- button.disabled=!selected||running||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft;
+ saveImageButton.disabled=running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft||!!scanView?.pending();
+ button.disabled=!selected||running||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft||!!scanView?.pending();
  button.querySelector('span').textContent=backgroundRunning?'Распознаём текст…':backgroundReady?'Проверить текст':(dialog.dataset.ocrFailed==='true'||dialog.dataset.ocrLow==='true')?'Повторить распознавание':'Распознать текст';
  originalToggle.hidden=!(scanSource&&scanCorrected&&!savedScan&&!running&&!scanPreparing&&dialog.dataset.step==='photo'&&!editingScanText);
  if(toPaperButton)toPaperButton.disabled=!selected||running;
@@ -869,7 +878,7 @@ async function deleteCurrentScan(){
  finally{exportBusy=false;if(dialog.open)syncActions();}
 }
 function reset(){
- interruptBackground();clearBrightness();autoCapture=true;
+ scanView?.reset({silent:true});interruptBackground();clearBrightness();autoCapture=true;
  shareCache=null;clearPrepared();outputIntent='';backgroundReady=false;clearTextLayout();editingScanText=false;pendingScanEdit=false;delete dialog.dataset.editScanText;savedScan=null;knownScanText=null;editStartText='';showDocument(false);delete dialog.dataset.savedScan;$('noteScanTitle').textContent='Сканирование';
  viewMode='auto';pageFormat='a4';selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;pdfSavedSource=null;filterBase=filterOutput=null;busy=false;history=[];mode='';panel.hidden=true;hideCorners();originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
  if(consentBox)consentBox.hidden=true;
@@ -963,7 +972,7 @@ async function select(file,{auto=true,liveCorners=null}={}){
   dialog.dataset.scanError='true';
   message('Выберите обычную фотографию до 15 МБ.');return;
  }
- clearPrepared();showDocument(false);outputIntent='';session++;viewMode='auto';pageFormat='a4';busy=false;history=[];mode='';panel.hidden=true;hideCorners();scanSource=file;scanCorrected=null;scanPreparing=false;selected=file;rasterModes.set(file,'original');viewMode='original';filterBase=filterOutput=null;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;
+ scanView?.reset({silent:true});clearPrepared();showDocument(false);outputIntent='';session++;viewMode='auto';pageFormat='a4';busy=false;history=[];mode='';panel.hidden=true;hideCorners();scanSource=file;scanCorrected=null;scanPreparing=false;selected=file;rasterModes.set(file,'original');viewMode='original';filterBase=filterOutput=null;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;
  if(consentBox)consentBox.hidden=true;
  text.value='';backgroundReady=false;clearTextLayout();setStep('photo');
  preview.hidden=false;button.disabled=running;syncActions();
@@ -987,7 +996,7 @@ async function select(file,{auto=true,liveCorners=null}={}){
 }
 originalToggle.addEventListener('click',()=>{
  if(!scanSource||!scanCorrected||running||scanPreparing||savedScan)return;
- clearAngle();filterBase=filterOutput=null;selected=selected===scanSource?scanCorrected:scanSource;viewMode=selected===scanSource?'original':'auto';clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';text.value='';backgroundReady=false;clearTextLayout();syncActions();message(selected===scanSource?'Исходная фотография.':'Документ выровнен.');
+ scanView?.reset({silent:true});clearAngle();filterBase=filterOutput=null;selected=selected===scanSource?scanCorrected:scanSource;viewMode=selected===scanSource?'original':'auto';clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';text.value='';backgroundReady=false;clearTextLayout();syncActions();message(selected===scanSource?'Исходная фотография.':'Документ выровнен.');
 });
 function loadEngine(){
  if(window.Tesseract?.createWorker)return Promise.resolve(window.Tesseract);
@@ -1085,7 +1094,7 @@ async function recognize({background=false}={}){
   else if(!background&&dialog.open&&token===session&&!editingScanText&&!outputIntent)void warmSharePDF();
  }
 }
-function cancel(){if(dialog.dataset.step==='camera'){restoreCameraStep();return;}if(quad||angleDraft||brightnessDraft){closeScanTools();return;}if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running){session++;pendingScanEdit=false;autoReadExisting=false;message('Распознавание отменено.');offerManual();return;}if(editingScanText){if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}dialog.close()}
+function cancel(){if(dialog.dataset.step==='camera'){restoreCameraStep();return;}if(scanView?.pending()){scanView.reset();return;}if(quad||angleDraft||brightnessDraft){closeScanTools();return;}if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running){session++;pendingScanEdit=false;autoReadExisting=false;message('Распознавание отменено.');offerManual();return;}if(editingScanText){if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}dialog.close()}
 function toNote(){
  const value=text.value.replace(/^\n+|\n+$/g,'');
  if(!value.trim()){message('Сначала распознайте текст или введите его вручную.');return}
@@ -1177,7 +1186,7 @@ manualButton?.addEventListener('click',()=>{
  setStep('edit');syncActions();message('Введите текст вручную.');text.focus();
 });
 button.addEventListener('click',()=>{
- if(running||scanPreparing||busy||!selected)return;
+ if(running||scanPreparing||busy||!selected||scanView?.pending())return;
  if(backgroundReady){backgroundReady=false;if(intoOpenNote){setStep('edit');syncActions();message('Проверьте текст перед добавлением.');}else{activateTextEditor();message('Проверьте текст перед сохранением.');}return;}
  if(!consented){
   consentBox.hidden=false;
