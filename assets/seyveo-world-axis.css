@@ -8,10 +8,10 @@
   --sv-world-ink:var(--nb-jade,#075c48);
   --sv-world-icon-wash:rgba(33,109,104,.09);
   --sv-world-light-wash:rgba(33,109,104,.045);
-  --sv-world-icon-relief:drop-shadow(0 .45px .25px #0e4e3d36) drop-shadow(0 -.25px .18px #ffffff80);
+  --sv-world-icon-relief:drop-shadow(-.45px -.4px .18px #ffffffbd) drop-shadow(.6px .8px .34px #06453255);
  }
  :root[data-theme=dark]{--sv-world-icon-wash:rgba(166,233,212,.12)}
- :root[data-theme=dark]{--sv-world-light-wash:rgba(166,233,212,.06);--sv-world-icon-relief:drop-shadow(0 .45px .25px #0005) drop-shadow(0 -.25px .18px #c7f7e52b)}
+ :root[data-theme=dark]{--sv-world-light-wash:rgba(166,233,212,.06);--sv-world-icon-relief:drop-shadow(-.4px -.4px .2px #e1fff94d) drop-shadow(.6px .8px .34px #0009)}
  html:root.s30-world body #lifePage:not([hidden]){
   --s30-composition-drop:clamp(0px,calc(var(--room30)*.12 - var(--size30) - 18px),30px);
   grid-template-rows:var(--sv-page-nav-row,60px) minmax(0,1fr) max(64px,calc(var(--sv-world-dock-depth) - var(--floor30,0px)))!important;
@@ -89,7 +89,7 @@
   max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;transform:none!important;
   color:var(--sv-world-ink)!important;fill:none!important;stroke:currentColor!important;stroke-width:2.6!important;
   stroke-linecap:round!important;stroke-linejoin:round!important;shape-rendering:geometricPrecision!important;
-  filter:var(--nb-glyph-relief)!important;
+  filter:var(--sv-world-icon-relief)!important;
  }
  /* Just the four selected Home designs need lighter lines and relief. */
  html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg:is([data-app-icon="smart-home"],[data-app-icon="contacts"],[data-app-icon="notebook"],[data-app-icon="music"]){
@@ -110,15 +110,15 @@
     Shade nested 24/32-unit paths in their own coordinate space. */
  @media(forced-colors:none){
   html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg[data-app-icon]{
-   stroke:url("#sv-world-app-ink") currentColor!important;
+   stroke:url("#sv-world-relief-64") currentColor!important;
   }
   html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg.s30-glyph{
-   stroke:url("#sv-dock-glass-ink") currentColor!important;stroke-width:1.65!important;
+   stroke:url("#sv-world-relief-24") currentColor!important;stroke-width:1.65!important;
   }
   html:root.s30-world body #calendarSpaces .calendar-space-button svg :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke:inherit!important}
   html:root.s30-world body #calendarSpaces .calendar-space-button svg[data-app-icon]:not([data-app-icon="tasks"],[data-app-icon="watch"],[data-app-icon="business"],[data-app-icon="family"]) :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke-width:inherit!important}
   html:root.s30-world body #calendarSpaces .calendar-space-button svg:is([data-app-icon="tasks"],[data-app-icon="business"],[data-app-icon="watch"])>g{stroke:url("#sv-dock-glass-ink") currentColor!important;stroke-width:1.02!important}
-  html:root.s30-world body #calendarSpaces .calendar-space-button svg[data-app-icon="family"]>g{stroke:url("#sv-world-compact-ink") currentColor!important}
+  html:root.s30-world body #calendarSpaces .calendar-space-button svg[data-app-icon="family"]>g{stroke:url("#sv-world-relief-32") currentColor!important}
   html:root.s30-world body #calendarSpaces svg[data-app-icon="music"] [data-ink="accent"]{fill:none!important}
   html:root.s30-world body #calendarSpaces svg[data-app-icon="calendar"] [data-app-calendar-day]{fill:url("#sv-world-app-ink") currentColor!important}
   html:root.s30-world body #calendarSpaces svg [data-ink="glint"]{display:none!important}
@@ -182,5 +182,44 @@
   }
   html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-nav-note[data-playing]>svg{width:21px!important;height:21px!important;filter:none!important}
  }
+
+ /* Raised enamel for World navigation only: no resize, extra backing or
+    change to the playback shortcut's white active note. */
+ html:root.s30-world.s30-world body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{
+  color:var(--sv-world-ink)!important;
+  filter:var(--sv-world-icon-relief)!important;
+ }
+ @media(forced-colors:none){
+  html:root.s30-world.s30-world body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{
+   stroke:url("#sv-world-relief-24") var(--sv-world-ink)!important;
+  }
+  html:root.s30-world.s30-world body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+   stroke:inherit!important;
+  }
+ }
+ :root[data-theme=dark] #sv-world-relief-24 .sv-world-lit-edge{stop-color:#c3f4e3}
+ :root[data-theme=dark] #sv-world-relief-24 .sv-world-lit-face{stop-color:#9bdac6}
+ :root[data-theme=dark] #sv-world-relief-24 .sv-world-lit-base{stop-color:#54b49c}
+ :root[data-theme=dark] #sv-world-relief-24 .sv-world-lit-return{stop-color:#90cdbb}
  html[data-sv-route-pending] body>.s30-nav button{pointer-events:none!important}
+}
+
+/* The shared header's silver paint is declared in the first-priority
+   header layer. Replace only the paint of the World Back glyph here. */
+@layer svHeaderBlend {
+ html:root.s30-world body #lifePage#lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > #lifeBack#lifeBack.life-back{
+  color:var(--sv-world-ink)!important;
+ }
+ html:root.s30-world body #lifePage#lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > #lifeBack#lifeBack.life-back>svg{
+  color:var(--sv-world-ink)!important;fill:none!important;stroke:currentColor!important;
+  filter:var(--sv-world-icon-relief)!important;
+ }
+ html:root.s30-world body #lifePage#lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > #lifeBack#lifeBack.life-back>svg path{
+  color:var(--sv-world-ink)!important;fill:none!important;stroke:inherit!important;
+ }
+ @media(forced-colors:none){
+  html:root.s30-world body #lifePage#lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > #lifeBack#lifeBack.life-back>svg{
+   stroke:url("#sv-world-relief-24") var(--sv-world-ink)!important;
+  }
+ }
 }

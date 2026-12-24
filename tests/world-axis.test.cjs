@@ -60,6 +60,15 @@ test('world header and home/world dock retain common geometry',()=>{
 test('only the four selected World glyphs have the lighter relief',()=>{
  assert.match(css,/>svg:is\(\[data-app-icon="smart-home"\],\[data-app-icon="contacts"\],\[data-app-icon="notebook"\],\[data-app-icon="music"\]\)\{\s*stroke-width:1\.45px!important;\s*filter:var\(--sv-world-icon-relief\)!important/);
  assert.match(css,/vector-effect:non-scaling-stroke!important;stroke-width:1\.45px!important/);
- assert.match(css,/>svg\.s30-glyph\{\s*stroke:url\("#sv-dock-glass-ink"\) currentColor!important;stroke-width:1\.65!important/);
+ assert.match(css,/>svg\.s30-glyph\{\s*stroke:url\("#sv-world-relief-24"\) currentColor!important;stroke-width:1\.65!important/);
+ assert.match(css,/svg\[data-app-icon="music"\] \[data-ink="accent"\]\{fill:none!important\}/);
+});
+
+test('World enamel paint includes the original glyphs, four selected icons, back and static dock only',()=>{
+ assert.match(css,/stroke:url\("#sv-world-relief-64"\)/);
+ assert.match(css,/stroke:url\("#sv-world-relief-24"\)/);
+ assert.match(css,/\.s30-world\.s30-world body>\.s30-nav :is\(\.s30-nav-grid,\.s30-nav-settings,\.s30-nav-search\)>svg/);
+ assert.match(css,/@layer svHeaderBlend \{\s*html:root\.s30-world body #lifePage#lifePage/);
+ assert.match(css,/vector-effect:non-scaling-stroke!important;stroke-width:1\.45px!important/);
  assert.match(css,/svg\[data-app-icon="music"\] \[data-ink="accent"\]\{fill:none!important\}/);
 });
