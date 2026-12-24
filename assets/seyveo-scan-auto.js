@@ -172,13 +172,75 @@ function validCorners(q){
  const area=q.reduce((v,p,i)=>v+p.x*q[(i+1)%4].y-q[(i+1)%4].x*p.y,0)/2;
  return area>.055&&q.every((p,i)=>cross(p,q[(i+1)%4],q[(i+2)%4])>.008&&dist(p,q[(i+1)%4])>.08);
 }
-function estimate(source){
+function estimate(source,maxSize=360){
  const W=source.videoWidth||source.naturalWidth||source.width,H=source.videoHeight||source.naturalHeight||source.height;
  if(!W||!H)return null;
- const factor=Math.min(1,360/Math.max(W,H)),w=Math.max(2,Math.round(W*factor)),h=Math.max(2,Math.round(H*factor));
+ const factor=Math.min(1,maxSize/Math.max(W,H)),w=Math.max(2,Math.round(W*factor)),h=Math.max(2,Math.round(H*factor));
  const small=canvas(w,h),c=small.getContext('2d',{willReadFrequently:true});c.drawImage(source,0,0,w,h);
  const q=detect(c.getImageData(0,0,w,h).data,w,h);
  if(!q)return null;const normalized=q.map(p=>({x:p.x/(w-1),y:p.y/(h-1)}));if(q.edgeFit)Object.defineProperty(normalized,'edgeFit',{value:true});return normalized;
+}
+/* Refit each corner on the captured still, not just the low-resolution
+   viewfinder. Look for a consistent light-paper transition along each edge;
+   reject a fit which runs into printed matter or moves the quadrilateral far. */
+function refineCorners(data,w,h,normalized){
+ if(!validCorners(normalized))return null;
+ const q=normalized.map(p=>({x:p.x*(w-1),y:p.y*(h-1)})),unit=Math.min(w,h);
+ const gray=new Float32Array(w*h);for(let i=0;i<gray.length;i++)gray[i]=lum(data[i*4],data[i*4+1],data[i*4+2]);
+ const at=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&x<w&&y>=0&&y<h?gray[y*w+x]:NaN};
+ const radius=Math.max(5,Math.round(unit*.035)),d=Math.max(2,Math.round(unit*.006)),tol=Math.max(2,unit*.008);
+ const lines=[];
+ for(let i=0;i<4;i++){
+  const p=q[i],next=q[(i+1)%4],len=dist(p,next),ux=(next.x-p.x)/len,uy=(next.y-p.y)/len,nx=-uy,ny=ux,samples=[];
+  for(let k=2;k<=38;k++){
+   const t=k/40,x=p.x+(next.x-p.x)*t,y=p.y+(next.y-p.y)*t,candidates=[];
+   for(let v=-radius;v<=radius;v++){
+    let near=0,far=0,valid=true;
+    for(let j=1;j<=d;j++){
+     const a=at(x+nx*(v+j),y+ny*(v+j)),b=at(x+nx*(v-j),y+ny*(v-j));
+     const c=at(x+nx*(v+j+d*2),y+ny*(v+j+d*2)),e=at(x+nx*(v-j-d*2),y+ny*(v-j-d*2));
+     if(![a,b,c,e].every(Number.isFinite)){valid=false;break}
+     near+=a-b;far+=c-e;
+    }
+    const gain=near/d,broad=far/d;
+    if(valid&&gain>12&&broad>9)candidates.push({v,score:Math.min(gain,broad*1.6)});
+   }
+   candidates.sort((a,b)=>b.score-a.score);const best=[];
+   for(const v of candidates){if(best.every(a=>Math.abs(a.v-v.v)>d))best.push(v);if(best.length===4)break;}
+   samples.push({t,best});
+  }
+  let winner=null;
+  for(let shift=-radius;shift<=radius;shift+=1)for(let slope=-radius;slope<=radius;slope+=Math.max(1,Math.round(radius/8))){
+   const hits=[];
+   for(const {t,best} of samples){const target=shift+slope*(t-.5),hit=best.filter(v=>Math.abs(v.v-target)<=tol).sort((a,b)=>Math.abs(a.v-target)-Math.abs(b.v-target))[0];if(hit)hits.push({t,...hit});}
+   if(hits.length<samples.length*.68)continue;
+   const score=hits.length*3+hits.reduce((s,v)=>s+Math.min(v.score,70)/70,0)-Math.abs(shift)*.38-Math.abs(slope)*.12;
+   if(!winner||score>winner.score)winner={hits,score};
+  }
+  // An individual uncertain edge stays at its original estimate.
+  let start=0,end=0;
+  if(winner){
+   const pts=winner.hits,mt=pts.reduce((s,v)=>s+v.t,0)/pts.length,mv=pts.reduce((s,v)=>s+v.v,0)/pts.length;
+   const denom=pts.reduce((s,v)=>s+(v.t-mt)**2,0),m=denom?pts.reduce((s,v)=>s+(v.t-mt)*(v.v-mv),0)/denom:0;
+   // A tiny outward safety margin preserves marks printed right at the edge.
+   start=mv-m*mt-.5;end=mv+m*(1-mt)-.5;
+   if(Math.max(Math.abs(start),Math.abs(end))>radius*1.25)start=end=0;
+  }
+  lines.push([{x:p.x+nx*start,y:p.y+ny*start},{x:next.x+nx*end,y:next.y+ny*end}]);
+ }
+ function meet(a,b){const [p,q]=a,[r,s]=b,dx=q.x-p.x,dy=q.y-p.y,ex=s.x-r.x,ey=s.y-r.y,den=dx*ey-dy*ex;if(Math.abs(den)<1e-8)return null;const t=((r.x-p.x)*ey-(r.y-p.y)*ex)/den;return {x:(p.x+t*dx)/(w-1),y:(p.y+t*dy)/(h-1)};}
+ const result=lines.map((l,i)=>meet(lines[(i+3)%4],l));
+ if(!validCorners(result)||result.some((p,i)=>dist(p,normalized[i])>.068))return normalized;
+ if(normalized.edgeFit)Object.defineProperty(result,'edgeFit',{value:true});
+ return result;
+}
+function stillCorners(source,captured){
+ const fresh=estimate(source,480);
+ // The shutter can lag the viewfinder; prefer a fresh independent detection
+ // when the page moved. Refit the chosen estimate on the actual higher-res image.
+ const initial=fresh||captured;if(!validCorners(initial))return null;
+ const W=source.width,H=source.height,k=Math.min(1,760/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k),c=canvas(w,h),cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(source,0,0,w,h);
+ return refineCorners(cx.getImageData(0,0,w,h).data,w,h,initial)||initial;
 }
 function mapping(q){
  const [a,b,c,d]=q,dx1=b.x-c.x,dx2=d.x-c.x,dx3=a.x-b.x+c.x-d.x,dy1=b.y-c.y,dy2=d.y-c.y,dy3=a.y-b.y+c.y-d.y;
@@ -265,7 +327,7 @@ async function process(file,options={}){
   const scale=Math.min(1,3000/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(6_000_000/(img.naturalWidth*img.naturalHeight))),c=canvas(Math.max(1,Math.round(img.naturalWidth*scale)),Math.max(1,Math.round(img.naturalHeight*scale)));
   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
   const captured=validCorners(options.liveCorners)?options.liveCorners:null;
-  const cropped=correct(c,options.corners||captured||null);let result=cropped,geometry=null,trimmed=false;
+  const finalCorners=options.corners||stillCorners(c,captured);const cropped=finalCorners?correct(c,finalCorners):null;let result=cropped,geometry=null,trimmed=false;
   if(cropped?.svEdgeFit&&!options.corners){const clean=trimDarkMargins(cropped);result=clean.canvas;trimmed=clean.trimmed;}
   // Manual corners are deliberate: do not introduce an additional rotation.
   if(!options.corners&&root.SEYVEO_SCAN_RECTIFY){
@@ -301,5 +363,5 @@ function capture(onAttach){
  dialog.addEventListener('close',()=>{epoch++;if(url)URL.revokeObjectURL(url);dialog.remove();},{once:true});
  dialog.showModal();
 }
-root.SEYVEO_SCAN_AUTO=Object.freeze({detect,detectEdges,mapping,validCorners,estimate,correct,darkMargins,trimDarkMargins,process,capture});
+root.SEYVEO_SCAN_AUTO=Object.freeze({detect,detectEdges,mapping,validCorners,estimate,refineCorners,stillCorners,correct,darkMargins,trimDarkMargins,process,capture});
 })(typeof window==='object'?window:globalThis);

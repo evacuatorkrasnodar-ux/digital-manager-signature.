@@ -45,9 +45,18 @@ function pdfFromJpegs(pages){
  obj(2,'<< /Type /Pages /Kids [ '+refs+' ] /Count '+pages.length+' >>');
  for(let i=0;i<pages.length;i++){
   const p=pages[i],pg=3+i*3,stream=pg+1,img=pg+2;
-  const w=595;
-  const h=Math.max(1,Math.round(595*p.height/p.width));
-  const text='q\n'+w+' 0 0 '+h+' 0 0 cm\n/Im0 Do\nQ\n';
+  let w=595,h=Math.max(1,Math.round(595*p.height/p.width));
+  // Scanner PDF paper sizes in actual points, fitting the image without
+  // cutting text/marks or stretching a non-A4 original.
+  if(Array.isArray(p.paper)&&p.paper.length===2&&p.paper.every(v=>Number.isFinite(v)&&v>=50&&v<=600)){
+   const [a,b]=p.paper.map(v=>v*72/25.4);[w,h]=p.width>p.height?[Math.max(a,b),Math.min(a,b)]:[Math.min(a,b),Math.max(a,b)];
+  }else if(Number.isFinite(p.paperRatio)&&p.paperRatio>=.25&&p.paperRatio<=4){h=w/p.paperRatio;}
+  else if(Array.isArray(p.pagePoints)&&p.pagePoints.length===2&&p.pagePoints.every(v=>Number.isFinite(v)&&v>=1&&v<=4000)){[w,h]=p.pagePoints;}
+  const fixed=!!(p.paper||p.paperRatio||p.pagePoints);
+  const scale=Math.min(w/p.width,h/p.height),iw=p.width*scale,ih=p.height*scale;
+  const f=v=>Number(v.toFixed(3));
+  w=f(w);h=f(h);
+  const text=fixed?'q\n'+f(iw)+' 0 0 '+f(ih)+' '+f((w-iw)/2)+' '+f((h-ih)/2)+' cm\n/Im0 Do\nQ\n':'q\n'+w+' 0 0 '+h+' 0 0 cm\n/Im0 Do\nQ\n';
   obj(pg,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im0 '+img+' 0 R >> >> /Contents '+stream+' 0 R >>');
   obj(stream,['<< /Length '+enc.encode(text).length+' >>\nstream\n',text,'endstream']);
   obj(img,[
@@ -202,20 +211,25 @@ async function readScanPdf(file){
  const pages=[];
  for(let i=0;i<count;i++){
   const pg=3+i*3,stream=pg+1,img=pg+2;
-  take(pg+' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 ');
-  const h=match(/^(\d{1,9})\] /)[1];
+  take(pg+' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ');
+  const box=match(/^(\d{1,9}(?:\.\d{1,3})?) (\d{1,9}(?:\.\d{1,3})?)\] /);
+  const w=Number(box[1]),h=Number(box[2]);
+  if(w<1||h<1||w>4000||h>4000)throw Error('Неизвестный размер страницы.');
   take('/Resources << /XObject << /Im0 '+img+' 0 R >> >> /Contents '+stream+' 0 R >>\nendobj\n');
   take(stream+' 0 obj\n<< /Length ');
   const length=Number(match(/^(\d{1,5}) >>\nstream\n/)[1]);
-  const content='q\n595 0 0 '+h+' 0 0 cm\n/Im0 Do\nQ\n';
-  if(length!==content.length)throw Error('Неизвестное содержимое страницы.');
-  take(content+'endstream\nendobj\n');
+  const content=match(/^q\n(\d{1,9}(?:\.\d{1,3})?) 0 0 (\d{1,9}(?:\.\d{1,3})?) (\d{1,9}(?:\.\d{1,3})?) (\d{1,9}(?:\.\d{1,3})?) cm\n\/Im0 Do\nQ\n/);
+  if(length!==content[0].length)throw Error('Неизвестное содержимое страницы.');
+  const [iw,ih,dx,dy]=content.slice(1).map(Number);
+  take('endstream\nendobj\n');
   take(img+' 0 obj\n<< /Type /XObject /Subtype /Image /Width ');
   const dims=match(/^(\d{1,4}) \/Height (\d{1,4}) \/ColorSpace \/DeviceRGB \/BitsPerComponent 8 \/Filter \/DCTDecode \/Length (\d{1,8}) >>\nstream\n/);
   const width=Number(dims[1]),height=Number(dims[2]),size=Number(dims[3]);
   if(width<1||height<1||width>6000||height>6000||size<4||cursor+size>raw.length||raw[cursor]!==255||raw[cursor+1]!==216||raw[cursor+size-2]!==255||raw[cursor+size-1]!==217)throw Error('Повреждённая страница скана.');
-  if(![Math.max(1,Math.round(595*height/width)),Math.max(160,Math.round(595*height/width))].includes(Number(h)))throw Error('Неизвестный размер страницы.');
-  pages.push({width,height,jpegBytes:raw.slice(cursor,cursor+size)});cursor+=size;
+  const legacy=w===595&&iw===595&&ih===h&&dx===0&&dy===0&&[Math.max(1,Math.round(595*height/width)),Math.max(160,Math.round(595*height/width))].includes(h);
+  const k=Math.min(w/width,h/height),near=(a,b)=>Math.abs(a-b)<.003;
+  if(!legacy&&(!near(iw,width*k)||!near(ih,height*k)||!near(dx,(w-iw)/2)||!near(dy,(h-ih)/2)))throw Error('Неизвестный размер страницы.');
+  pages.push({width,height,jpegBytes:raw.slice(cursor,cursor+size),...(!legacy?{pagePoints:[w,h]}:{})});cursor+=size;
   take('\nendstream\nendobj\n');
  }
  const trailer=str.slice(cursor);
