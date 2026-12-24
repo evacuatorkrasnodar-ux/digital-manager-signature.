@@ -59,3 +59,19 @@ test('scanner settings stay available before and after selecting a photo',()=>{
  assert.match(scan,/markupTool\.hidden=intoOpenNote/);
  assert.match(paper,/\[data-step=photo\]:not\(\[data-saved-scan=true\]\) > #noteScanRecognize/);
 });
+
+test('scanner delete action distinguishes fresh capture from a saved scan',()=>{
+ assert.match(scan,/menuDelete=menuButton\('Удалить скан'/);
+ assert.match(scan,/if\(!existing\)\{\s*if\(!window\.confirm\('Удалить текущий скан/);
+ assert.match(scan,/session\+\+;reset\(\);return;/);
+ assert.match(scan,/await api\.deleteScan\(existing\.id\)/);
+ assert.match(html,/deleteScan:id=>deleteNotebookNotes\(\[id\],\{scan:true\}\)/);
+ assert.match(html,/if\(scan&&\(notes\.length!==1\|\|!notes\[0\]\.paper\?\.photo/);
+ assert.match(html,/stored\.filter\(note=>!ids\.has\(note\?\.id\)\|\|isHealthMeasurementNote\(note\)\)/);
+});
+test('photo correction and menu never leave competing panels open',()=>{
+ assert.match(scan,/function closeScanTools\(\)\{mode='';panel\.hidden=true/);
+ assert.match(scan,/function openTool\(next\)\{\s*if\(busy\|\|running\|\|scanPreparing\)return;\s*closeMenu\(\);clearPrepared\(\)/);
+ assert.match(scan,/clearPrepared\(\);closeScanTools\(\);page\('root'\)/);
+ assert.match(paper,/emerald-glass-thumb\.webp/);
+});

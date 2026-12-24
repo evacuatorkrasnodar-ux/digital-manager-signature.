@@ -44,8 +44,10 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
   originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';syncActions();
  }
  function choose(label,fn){return action(panel,label,fn);}
+ function closeScanTools(){mode='';panel.hidden=true;panel.replaceChildren();syncTools();}
  function openTool(next){
   if(busy||running||scanPreparing)return;
+  closeMenu();clearPrepared();
   mode=mode===next?'':next;panel.replaceChildren();panel.hidden=!mode;
   if(mode==='filter'){
    choose('Исходное',()=>{setRaster(scanSource);message('Исходная фотография.');});
@@ -59,8 +61,9 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
    }
    const range=document.createElement('input');range.type='range';range.min='-100';range.max='100';range.value='0';range.setAttribute('aria-label','Значение настройки');
    const number=document.createElement('output');number.textContent='0';
-   range.addEventListener('input',()=>{number.textContent=range.value;});
-   select.addEventListener('change',()=>{range.value='0';number.textContent='0';});
+   const updateRange=()=>{const v=Number(range.value);number.textContent=v>0?'+'+v:String(v);range.style.setProperty('--sv-scan-progress',((v+100)/2)+'%');range.setAttribute('aria-valuetext',number.textContent);};
+   range.addEventListener('input',updateRange);
+   select.addEventListener('change',()=>{range.value='0';updateRange();});updateRange();
    field.append(select,number,range);panel.append(field);
    choose('Применить',()=>{if(Number(range.value))void raster({adjust:select.value,value:Number(range.value)});});
   }else if(mode==='crop'){
@@ -167,13 +170,16 @@ menuMarkup.addEventListener('click',()=>{closeMenu();toPaper()});
 const menuShare=menuButton('Поделиться',shareIcon);
 const menuPrint=menuButton('Печать','<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v4a2 2 0 0 1-2 2h-2M7 14h10v7H7zM17 11h1"/>');
 
+const menuDelete=menuButton('Удалить скан','<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>');
+menuDelete.dataset.scanDanger='true';
+menuDelete.addEventListener('click',()=>void deleteCurrentScan());
 const menuBack=menuButton('Назад',arrowIcon);
 const outWord=menuButton('Word (.docx)',docIcon);
 const outPdf=menuButton('PDF',docIcon);
 const outJpeg=menuButton('Фото (JPEG)',imageIcon);
 const outTxt=menuButton('Текст (TXT)',docIcon);
 const outTextPDF=menuButton('PDF',docIcon);
-const groups={root:[menuSettings,menuRetry,menuEdit,menuMarkup,menuShare,menuPrint],settings:[menuBack,settingsPanel],share:[menuBack,outTextPDF,outPdf,outWord,outJpeg,outTxt]};
+const groups={root:[menuSettings,menuRetry,menuEdit,menuMarkup,menuShare,menuPrint,menuDelete],settings:[menuBack,settingsPanel],share:[menuBack,outTextPDF,outPdf,outWord,outJpeg,outTxt]};
 for(const node of new Set([...groups.root,...groups.settings,...groups.share]))menu.append(node);
 const prepared=document.createElement('div');prepared.id='svScanPrepared';prepared.className='sv-menu-surface';prepared.hidden=true;
 const preparedName=document.createElement('strong');const preparedAction=document.createElement('button');preparedAction.type='button';
@@ -501,7 +507,7 @@ function syncMenu(){
 
  for(const node of new Set(Object.values(groups).flat())){node.hidden=!groups[menuPage].includes(node);node.disabled=blocked&&node!==menuBack&&node!==menuSettings;}
  if(menuPage==='root'){
-  menuShare.hidden=menuPrint.hidden=!selected;
+  menuShare.hidden=menuPrint.hidden=menuDelete.hidden=!selected;menuDelete.disabled=blocked||scanPreparing||busy;
   menuRetry.hidden=!(selected&&savedScan&&!text.value.trim()&&!editingScanText);
   menuEdit.hidden=!(savedScan&&typeof readableText()==='string');
   menuMarkup.hidden=!savedScan;
@@ -525,7 +531,7 @@ function syncMenu(){
 more.addEventListener('click',()=>{
  if(consentBox&&!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;more.focus({preventScroll:true});return;}
  if(!menu.hidden){closeMenu(true);return;}
- clearPrepared();page('root');if(more.hidden)return;
+ clearPrepared();closeScanTools();page('root');if(more.hidden)return;
  menu.hidden=false;more.setAttribute('aria-expanded','true');
  (menu.querySelector('button:not([hidden]):not(:disabled)')||more).focus({preventScroll:true});
 });
@@ -620,6 +626,27 @@ function textInOriginalLines(data){
 window.SEYVEO_SCANNER_FORMAT=Object.freeze({cleanPhoneHeader,textInOriginalLines});
 function message(s){status.textContent=s||''}
 function clearURL(){if(localURL){URL.revokeObjectURL(localURL);localURL=''}if(markPreviewURL){URL.revokeObjectURL(markPreviewURL);markPreviewURL=''}}
+// Delete only the selected scan. A fresh capture has no notebook record;
+// discarding its local draft must never delete the original from the gallery.
+async function deleteCurrentScan(){
+ if(!selected||running||scanPreparing||busy||exportBusy)return;
+ const existing=savedScan,token=session;
+ closeMenu();clearPrepared();closeScanTools();
+ if(!existing){
+  if(!window.confirm('Удалить текущий скан?\n\nИсходное фото в галерее останется.'))return;
+  session++;reset();return;
+ }
+ const api=window.SEYVEO_NOTES_API;
+ if(!api?.deleteScan){message('Удаление скана недоступно.');return;}
+ exportBusy=true;syncActions();
+ try{
+  const result=await api.deleteScan(existing.id);
+  if(!dialog.open||token!==session)return;
+  if(result?.ok){dialog.close();return;}
+  if(result?.reason!=='cancelled')message('Не удалось удалить скан. Документ остался в Блокноте.');
+ }catch{if(dialog.open&&token===session)message('Не удалось удалить скан. Документ остался в Блокноте.');}
+ finally{exportBusy=false;if(dialog.open)syncActions();}
+}
 function reset(){
  shareCache=null;clearPrepared();outputIntent='';editingScanText=false;pendingScanEdit=false;delete dialog.dataset.editScanText;savedScan=null;knownScanText=null;editStartText='';showDocument(false);delete dialog.dataset.savedScan;$('noteScanTitle').textContent='Сканирование';
  selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;busy=false;history=[];mode='';panel.hidden=true;originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;

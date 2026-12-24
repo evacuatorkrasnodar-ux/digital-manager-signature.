@@ -1105,3 +1105,63 @@
   flex:1 1 0!important;min-width:0!important;min-height:48px!important;
  }
 }
+
+/* Scanner polish: one camera/gallery capsule, one active edit panel,
+   and the real signature glass thumb used by the music player. */
+@layer svNotebookSignature {
+ #noteScanDialog[open][data-step=photo] > .paper-scan-inputs{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:2px!important;padding:3px!important;margin:0 auto 8px!important;width:min(440px,100%)!important;
+  box-sizing:border-box!important;border:1px solid var(--nb-edge)!important;border-radius:999px!important;
+  background:var(--nb-card)!important;box-shadow:none!important;
+ }
+ #noteScanDialog[open][data-step=photo] > .paper-scan-inputs label{
+  position:relative!important;min-height:44px!important;height:44px!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+ }
+ #noteScanDialog[open][data-step=photo] > .paper-scan-inputs label+label::before{
+  content:"";position:absolute;left:-1px;top:12px;bottom:12px;width:1px;background:var(--nb-edge)!important;
+ }
+ #noteScanDialog[open] #svScanTools .sv-scan-tool-panel{
+  border-radius:20px!important;padding:10px 12px!important;gap:8px!important;background:var(--nb-card)!important;
+ }
+ #noteScanDialog[open] #svScanTools .sv-scan-adjust-field{
+  grid-template-columns:minmax(0,1fr) 40px!important;gap:8px!important;padding:4px 0!important;
+ }
+ #noteScanDialog[open] #svScanTools .sv-scan-adjust-field output{
+  font-variant-numeric:tabular-nums!important;text-align:right!important;color:var(--nb-jade)!important;font-weight:600!important;
+ }
+ #noteScanDialog[open] #svScanTools .sv-scan-adjust-field select{
+  color:var(--nb-ink)!important;font-weight:600!important;padding:0 6px!important;
+ }
+ #noteScanDialog[open] #svScanTools .sv-scan-adjust-field input[type=range]{
+  appearance:none!important;-webkit-appearance:none!important;height:32px!important;width:100%!important;
+  margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+ }
+ #noteScanDialog[open] #svScanTools .sv-scan-adjust-field input[type=range]::-webkit-slider-runnable-track{
+  height:3px!important;border-radius:999px!important;border:0!important;
+  background:linear-gradient(to right,#216d68 var(--sv-scan-progress,50%),var(--nb-wave) var(--sv-scan-progress,50%))!important;
+ }
+ #noteScanDialog[open] #svScanTools .sv-scan-adjust-field input[type=range]::-webkit-slider-thumb{
+  appearance:none!important;-webkit-appearance:none!important;width:20px!important;height:20px!important;margin-top:-8.5px!important;
+  border:0!important;border-radius:50%!important;background:url("seyveo-2030/emerald-glass-thumb.webp") center/cover no-repeat!important;
+  box-shadow:0 1px 3px #153d3436!important;
+ }
+ #noteScanDialog[open] #svScanTools .sv-scan-adjust-field input[type=range]::-moz-range-track{
+  height:3px!important;border-radius:999px!important;background:var(--nb-wave)!important;
+ }
+ #noteScanDialog[open] #svScanTools .sv-scan-adjust-field input[type=range]::-moz-range-progress{
+  height:3px!important;background:#216d68!important;border-radius:999px!important;
+ }
+ #noteScanDialog[open] #svScanTools .sv-scan-adjust-field input[type=range]::-moz-range-thumb{
+  width:20px!important;height:20px!important;border:0!important;border-radius:50%!important;background:url("seyveo-2030/emerald-glass-thumb.webp") center/cover no-repeat!important;
+ }
+ #noteScanDialog[open] #svScanMenu > button[data-scan-danger]{
+  color:#b63845!important;border-top:1px solid var(--nb-edge)!important;border-radius:0 0 12px 12px!important;
+ }
+ #noteScanDialog[open] #svScanMenu > button[data-scan-danger] :is(span,svg,svg path){
+  color:#b63845!important;stroke:currentColor!important;
+ }
+ :root[data-theme=dark] #noteScanDialog[open] #svScanMenu > button[data-scan-danger],
+ :root[data-theme=dark] #noteScanDialog[open] #svScanMenu > button[data-scan-danger] :is(span,svg,svg path){color:#ffa3a7!important}
+}
