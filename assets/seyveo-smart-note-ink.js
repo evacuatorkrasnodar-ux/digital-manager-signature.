@@ -670,6 +670,8 @@
  const report=text=>{const el=document.getElementById('noteReviewStatus');if(el){el.textContent=text;el.hidden=!text}};
  const buttons=[textBtn,draw,eraserBtn];
  function syncButtons(){
+  const heading=document.getElementById('noteReviewTitle');
+  if(heading)heading.textContent=dlg.hasAttribute('data-scan-document')?'Сканирование':mode==='text'?'Заметка':'Рисование';
   if(modeLabel)modeLabel.textContent=mode==='text'?'Печатный текст':'Рукописный ввод';
   textBtn.setAttribute('aria-pressed',String(mode==='text'));
   draw.setAttribute('aria-pressed',String(mode!=='text'));

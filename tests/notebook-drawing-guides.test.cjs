@@ -52,3 +52,14 @@ test('shared menu material leaves the paper panel opacity to the single live ani
  const shared=fs.readFileSync(path.join(root,'assets/seyveo-unified-menu-material.css'),'utf8');
  assert.equal((shared.match(/:not\(#svSmartNotePaperPanel\)\{opacity:1!important;\}/g)||[]).length,2);
 });
+
+test('native mode heading is visible but never intercepts the full-sheet ink',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const css=fs.readFileSync(path.join(root,'assets/seyveo-notebook-signature.css'),'utf8');
+ assert.match(html,/<h2 id="noteReviewTitle">Заметка<\/h2>/);
+ assert.doesNotMatch(html,/<h2 id="noteReviewTitle" class="sv-note-visually-hidden"/);
+ assert.match(ink,/heading\.textContent=dlg\.hasAttribute\('data-scan-document'\)\?'Сканирование':mode==='text'\?'Заметка':'Рисование'/);
+ assert.match(css,/> #noteReviewTitle\{[^}]*pointer-events:none!important/);
+ assert.match(css,/\.sv-note-tools-compact\[data-nb-primary-ribbon=true\]\{\s*position:relative!important;inset:auto!important/);
+ assert.match(html,/placeholder="Что нужно запомнить\?"/);
+});
