@@ -133,18 +133,32 @@ function mountAll(){
 // The existing dock buttons remain the only controls. Mount a small 2D
 // presentation canvas only on an actually visible Sayvi slot, fed by the
 // single shared 3D engine. The original porcelain stays as a fallback.
-const LIVE_DOCK_SELECTORS=['#svVinylNav [data-vkey=sayvi]','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#seyveoBrowser .browser-sayvi-avatar'];
+const LIVE_DOCK_SELECTORS=['#svVinylNav [data-vkey=sayvi]','.vin-studio-dock .vin-studio-sayvi','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini'];
+// The browser landing-page sphere is content, not a navigation icon.
+const BROWSER_HERO_SELECTOR='#seyveoBrowser .browser-sayvi-avatar';
 function mountVisibleDockTargets(){
- for(const button of document.querySelectorAll(LIVE_DOCK_SELECTORS.join(','))){
+ for(const button of document.querySelectorAll([...LIVE_DOCK_SELECTORS,BROWSER_HERO_SELECTOR].join(','))){
   const rect=visibleRect(button);if(!rect)continue;
   const existing=button.querySelector(':scope > canvas[data-seyveo-signature]');
   if(existing&&existing.dataset.seyveoSignature!=='dock-live')continue;
-  const image=button.querySelector('img,.sv-sayvi-symbol'),b=image?.getBoundingClientRect();
-  const measured=b&&b.width>=2&&b.height>=2?Math.min(b.width,b.height):Math.min(rect.width,rect.height);
-  const side=Math.max(2,Math.min(measured,rect.width,rect.height));
-  if(!existing)button.dataset.svLiveDock='1';
-  const value=side.toFixed(2)+'px';
-  if(button.style.getPropertyValue('--sv-live-dock-side')!==value)button.style.setProperty('--sv-live-dock-side',value);
+  button.dataset.svLiveDock='1';
+  if(button.matches(BROWSER_HERO_SELECTOR)){
+   const image=button.querySelector('.sv-sayvi-symbol'),b=image?.getBoundingClientRect();
+   const measured=b&&b.width>=2&&b.height>=2?Math.min(b.width,b.height):Math.min(rect.width,rect.height);
+   const side=Math.max(2,Math.min(measured,rect.width,rect.height));
+   const value=side.toFixed(2)+'px';
+   if(button.style.getPropertyValue('--sv-live-dock-side')!==value)button.style.setProperty('--sv-live-dock-side',value);
+  }else{
+   // Every navigation face uses the same CSS optical envelope, not the
+   // route-specific button or image bounds (54px in the Music dock).
+   if(!button.querySelector(':scope > .sv-mini-dock-porcelain')){
+    const fallback=button.ownerDocument.createElement('span');
+    fallback.className='sv-mini-dock-porcelain';fallback.setAttribute('aria-hidden','true');
+    button.append(fallback);
+   }
+   button.dataset.svMiniDock='1';
+   if(button.style.getPropertyValue('--sv-live-dock-side'))button.style.removeProperty('--sv-live-dock-side');
+  }
   if(!existing)mount(button,'dock-live');
  }
 }

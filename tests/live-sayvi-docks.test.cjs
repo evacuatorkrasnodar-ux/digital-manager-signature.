@@ -24,16 +24,16 @@ test('idle poses start promptly on the existing engine and still respect reduced
  assert.match(engine,/moving,breath:careMode\?0:amount,wingMorph:amount,scale:group\.scale\.x,centerY:group\.position\.y,yaw:angle,pitch/);
  assert.match(bridge,/packet.state==='idle'&&!desktop&&!carePresentation\?20/);
 });
-test('existing visible docks have one shared canvas, with measured dimensions and a loading fallback',()=>{
+test('existing visible docks have one shared canvas, with a canonical optical envelope and a loading fallback',()=>{
  const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css'),html=read('index.html');
- for(const selector of ['#svVinylNav [data-vkey=sayvi]','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#seyveoBrowser .browser-sayvi-avatar'])assert.ok(js.includes(selector),selector);
+ for(const selector of ['#svVinylNav [data-vkey=sayvi]','.vin-studio-dock .vin-studio-sayvi','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#seyveoBrowser .browser-sayvi-avatar'])assert.ok(js.includes(selector),selector);
  assert.match(js,/if\(!existing\)mount\(button,'dock-live'\)/);
  assert.match(js,/mountVisibleDockTargets\(\);/);
  assert.match(js,/reconcileLiveDocks\(targets\);/);
  assert.match(js,/data-sv-live-dock-ready/);
- assert.match(css,/width:var\(--sv-live-dock-side,40px\)!important;height:var\(--sv-live-dock-side,40px\)!important/);
+ assert.match(css,/width:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important;height:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important/);
  assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
- assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261224-porcelain-depth-v9/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261224-dock-optical-size-v10/);
  assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
 });
 
@@ -43,5 +43,18 @@ test('live dock faces use one soft two-stage shadow and preserve dimensions',()=
  assert.match(css,/--sv-mini-sayvi-live:contrast\([^\n]*\) saturate\([^\n]*\) var\(--sv-mini-sayvi-shadow\)/);
  assert.match(css,/canvas\[data-seyveo-signature="dock-live"\][\s\S]*?filter:var\(--sv-mini-sayvi-live\)!important/);
  assert.match(css,/#assistantButton>canvas\[data-seyveo-signature="dock"\][\s\S]*?filter:var\(--sv-mini-sayvi-live\)!important/);
- assert.match(css,/width:min\(40px,100%\)!important;height:min\(40px,100%\)!important/);
+ assert.match(css,/width:var\(--sv-dock-face-side\)!important;height:var\(--sv-dock-face-side\)!important/);
+});
+
+test('all small navigation faces share one 40px square with one fallback, independent of tap target',()=>{
+ const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css');
+ const vinyl=read('assets/seyveo-2030/music-vinyl.css'),studio=read('assets/seyveo-2030/music-studio.css');
+ assert.match(css,/--sv-dock-face-side:40px;/);
+ assert.match(css,/\[data-sv-mini-dock\]\{\s*--sv-live-dock-side:var\(--sv-dock-face-side\);\s*background-image:none!important/);
+ assert.match(js,/button\.dataset\.svMiniDock='1';[\s\S]*?removeProperty\('--sv-live-dock-side'\)/);
+ assert.match(js,/const BROWSER_HERO_SELECTOR='#seyveoBrowser \.browser-sayvi-avatar'/);
+ assert.match(js,/if\(button.matches\(BROWSER_HERO_SELECTOR\)\)\{[\s\S]*?measured[\s\S]*?\}else\{/);
+ assert.match(css,/\[data-sv-mini-dock\]\[data-sv-live-dock-ready\]>span\.sv-mini-dock-porcelain/);
+ assert.match(vinyl,/#svVinylNav \[data-vkey=sayvi\]:not\(\[data-sv-mini-dock\]\)\{[\s\S]*?center\/40px 40px no-repeat/);
+ assert.match(studio,/\.vin-studio-sayvi:not\(\[data-sv-mini-dock\]\)\{[\s\S]*?center\/40px 40px no-repeat/);
 });

@@ -6,6 +6,7 @@
     shadow as the approved porcelain dock, not a flat bare WebGL frame.
     Only the miniature's painted pixels are treated; no button or hero changes. */
  :root{
+  --sv-dock-face-side:40px;
   --sv-mini-sayvi-shadow:drop-shadow(0 1.5px 1.1px #443b2952) drop-shadow(0 4px 3.2px #5043313d);
   --sv-mini-sayvi-live:contrast(1.055) saturate(1.12) var(--sv-mini-sayvi-shadow);
  }
@@ -21,7 +22,8 @@
  html:root body [data-sv-live-dock]>canvas[data-seyveo-signature="dock-live"]{
   display:block!important;position:absolute!important;inset:auto!important;
   left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
-  width:var(--sv-live-dock-side,40px)!important;height:var(--sv-live-dock-side,40px)!important;
+  width:var(--sv-live-dock-side,var(--sv-dock-face-side))!important;height:var(--sv-live-dock-side,var(--sv-dock-face-side))!important;
+  min-width:0!important;min-height:0!important;box-sizing:border-box!important;
   max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
   object-fit:contain!important;pointer-events:none!important;visibility:visible!important;
   opacity:0!important;filter:var(--sv-mini-sayvi-live)!important;image-rendering:auto!important;z-index:2!important;
@@ -33,10 +35,45 @@
   visibility:hidden!important;opacity:0!important;pointer-events:none!important;
  }
  html:root body [data-sv-live-dock][data-sv-live-dock-ready]{background-image:none!important}
- /* The normal assistant button's existing 40px porcelain and native
-    canvas share the same 0.905 optical diameter; no button resize. */
+ /* One canonical face for every navigation button, including the
+    background-only Music / Studio controls. A different tap target
+    must never enlarge the painted sphere. The browser hero is excluded. */
+ html:root body [data-sv-mini-dock]{
+  --sv-live-dock-side:var(--sv-dock-face-side);
+  background-image:none!important;
+ }
+ html:root body [data-sv-mini-dock]:is([data-vkey=sayvi],.vin-studio-sayvi){
+  filter:none!important;
+ }
+ html:root body [data-sv-mini-dock]>:is(img,.sv-sayvi-symbol){
+  visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+ }
+ html:root body :is([data-sv-mini-dock]>span.sv-mini-dock-porcelain,#assistantButton>img.sv-r162-dock-porcelain){
+  display:block!important;position:absolute!important;inset:auto!important;
+  left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  width:var(--sv-dock-face-side)!important;height:var(--sv-dock-face-side)!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  box-sizing:border-box!important;margin:0!important;padding:0!important;border:0!important;
+  object-fit:contain!important;pointer-events:none!important;
+  opacity:1!important;visibility:visible!important;
+  filter:var(--sv-mini-sayvi-shadow)!important;z-index:1!important;
+ }
+ html:root body [data-sv-mini-dock]>span.sv-mini-dock-porcelain{
+  background:transparent url("seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6") center/contain no-repeat!important;
+ }
+ html:root body :is([data-sv-mini-dock][data-sv-live-dock-ready]>span.sv-mini-dock-porcelain,
+  #assistantButton:has(>canvas[data-seyveo-signature="dock"][data-signature-painted]):not([data-r162-porcelain-rest])>img.sv-r162-dock-porcelain){
+  visibility:hidden!important;opacity:0!important;
+ }
+ /* The original shared assistant button has the same envelope as the
+    other dock canvases, irrespective of footer or dialog width. */
  html:root body #assistantButton>canvas[data-seyveo-signature="dock"]{
-  width:min(40px,100%)!important;height:min(40px,100%)!important;
+  width:var(--sv-dock-face-side)!important;height:var(--sv-dock-face-side)!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  box-sizing:border-box!important;
   filter:var(--sv-mini-sayvi-live)!important;
+ }
+ html:root body #assistantButton>canvas[data-seyveo-signature="dock"]:not([data-signature-painted]){
+  opacity:0!important;
  }
 }
