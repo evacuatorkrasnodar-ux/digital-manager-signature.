@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="300" viewBox="0 0 560 300" fill="none">
+ <title>SEYVEO · бумажный самолёт</title>
+ <defs>
+  <linearGradient id="top" x1="140" y1="96" x2="451" y2="36" gradientUnits="userSpaceOnUse"><stop stop-color="#ddd4c6"/><stop offset=".23" stop-color="#faf5eb"/><stop offset=".64" stop-color="#fffdf8"/><stop offset="1" stop-color="#e0cdb0"/></linearGradient>
+  <linearGradient id="left" x1="140" y1="110" x2="473" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#ad987f"/><stop offset=".2" stop-color="#f6eee1"/><stop offset=".56" stop-color="#e5d7c6"/><stop offset="1" stop-color="#fffdf9"/></linearGradient>
+  <linearGradient id="crease" x1="204" y1="138" x2="449" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#9c8265"/><stop offset=".25" stop-color="#d8c5a5"/><stop offset=".65" stop-color="#c1a982"/><stop offset="1" stop-color="#f9edda"/></linearGradient>
+  <linearGradient id="right" x1="228" y1="130" x2="382" y2="154" gradientUnits="userSpaceOnUse"><stop stop-color="#b6a48e"/><stop offset=".18" stop-color="#e9ddce"/><stop offset=".52" stop-color="#fffdf9"/><stop offset=".88" stop-color="#f6eee4"/><stop offset="1" stop-color="#d9c7af"/></linearGradient>
+  <linearGradient id="under" x1="166" y1="241" x2="247" y2="147" gradientUnits="userSpaceOnUse"><stop stop-color="#88f0c5"/><stop offset=".18" stop-color="#239f72"/><stop offset=".5" stop-color="#075c44"/><stop offset=".8" stop-color="#003a2d"/><stop offset="1" stop-color="#145c4d"/></linearGradient>
+  <linearGradient id="greenFold" x1="182" y1="231" x2="236" y2="152" gradientUnits="userSpaceOnUse"><stop stop-color="#d3ffed"/><stop offset=".38" stop-color="#48d6a0"/><stop offset="1" stop-color="#064735"/></linearGradient>
+  <linearGradient id="gold" x1="34" y1="252" x2="503" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#c79850" stop-opacity="0"/><stop offset=".3" stop-color="#d1ac63"/><stop offset=".51" stop-color="#fff4cc"/><stop offset=".75" stop-color="#b08440"/><stop offset="1" stop-color="#ffebae"/></linearGradient>
+  <radialGradient id="floor"><stop stop-color="#25453b" stop-opacity=".33"/><stop offset=".48" stop-color="#355f4b" stop-opacity=".18"/><stop offset="1" stop-color="#496959" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glow"><stop stop-color="#81efd0" stop-opacity=".71"/><stop offset=".43" stop-color="#a1ead2" stop-opacity=".32"/><stop offset="1" stop-color="#c3f5e7" stop-opacity="0"/></radialGradient>
+  <radialGradient id="warm"><stop stop-color="#ffeac1" stop-opacity=".7"/><stop offset="1" stop-color="#ffeac1" stop-opacity="0"/></radialGradient>
+  <filter id="soft" x="-35%" y="-70%" width="170%" height="240%"><feGaussianBlur stdDeviation="9"/></filter>
+ </defs>
+ <ellipse cx="273" cy="251" rx="220" ry="31" fill="url(#floor)" transform="rotate(-4 273 251)"/>
+ <ellipse cx="185" cy="250" rx="140" ry="18" fill="url(#glow)" transform="rotate(-10 185 250)"/>
+ <ellipse cx="313" cy="254" rx="99" ry="13" fill="url(#warm)"/>
+ <path d="M22 236C104 155 262 105 424 109c128 3 138 56 48 109-94 55-242 69-362 64" stroke="url(#gold)" stroke-width="1.25" stroke-linecap="round"/>
+ <path d="M112 103L505 23L211 140Z" fill="url(#top)" stroke="#fffdf8" stroke-opacity=".85" stroke-width="1.2" stroke-linejoin="round"/>
+ <path d="M112 103L211 140L505 23L193 152Z" fill="url(#left)" stroke="#af9475" stroke-opacity=".55" stroke-width=".8" stroke-linejoin="round"/>
+ <path d="M193 152L165 244L228 153L505 23L211 140Z" fill="url(#crease)" stroke="#d7c5a8" stroke-width=".7" stroke-linejoin="round"/>
+ <path d="M165 244L226 151L277 187Z" fill="url(#under)" stroke="#9be3be" stroke-opacity=".5" stroke-width="1" stroke-linejoin="round"/>
+ <path d="M165 244L226 151L210 204Z" fill="url(#greenFold)" opacity=".92"/>
+ <path d="M226 151L505 23L304 211Z" fill="url(#right)" stroke="#fff9ed" stroke-opacity=".85" stroke-width="1.1" stroke-linejoin="round"/>
+ <path d="M226 151L304 211L505 23" stroke="#c6ad8c" stroke-opacity=".65" stroke-width=".75" stroke-linejoin="round"/>
+ <path d="M114 103L505 23M211 140L505 23M165 244L226 151" stroke="#fffdf4" stroke-opacity=".7" stroke-width=".8" stroke-linecap="round"/>
+ <path d="M122 282C268 279 442 234 500 182" stroke="url(#gold)" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

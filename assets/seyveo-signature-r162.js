@@ -133,7 +133,7 @@ function mountAll(){
 // The existing dock buttons remain the only controls. Mount a small 2D
 // presentation canvas only on an actually visible Sayvi slot, fed by the
 // single shared 3D engine. The original porcelain stays as a fallback.
-const LIVE_DOCK_SELECTORS=['#svVinylNav [data-vkey=sayvi]','.vin-studio-dock .vin-studio-sayvi','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini'];
+const LIVE_DOCK_SELECTORS=['#svVinylNav [data-vkey=sayvi]','.vin-studio-dock .vin-studio-sayvi','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#svMailSignatureDock [data-mail-dock=sayvi]'];
 // The browser landing-page sphere is content, not a navigation icon.
 const BROWSER_HERO_SELECTOR='#seyveoBrowser .browser-sayvi-avatar';
 function mountVisibleDockTargets(){

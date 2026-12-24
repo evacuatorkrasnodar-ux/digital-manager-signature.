@@ -613,6 +613,43 @@ function mailView(){
  const extraNav=create('div','sv-mail-extra-folders');
  const info=create('div','sv-mail-info');info.setAttribute('role','status');info.setAttribute('aria-live','polite');
  const content=create('div','sv-mail-list');
+ const hero=create('div','sv-mail-signature-hero');hero.setAttribute('aria-hidden','true');
+ const plane=create('img','sv-mail-signature-plane');plane.src='assets/seyveo-2030/mail-origami.svg?v=20261224-mail-signature-v1';plane.alt='';plane.decoding='async';hero.append(plane);
+ const folderPanel=create('section','sv-mail-signature-folders');folderPanel.id='svMailSignatureFolders';folderPanel.hidden=true;folderPanel.setAttribute('aria-label','Папки и учётные записи почты');
+ const inboxBar=create('div','sv-mail-signature-inbox-head');
+ const inboxHeading=create('button','sv-mail-signature-folder-title');inboxHeading.type='button';inboxHeading.setAttribute('aria-controls',folderPanel.id);inboxHeading.setAttribute('aria-expanded','false');
+ const inboxName=create('span','sv-mail-signature-folder-name','Входящие');
+ const inboxCount=create('small','sv-mail-signature-unread');inboxCount.hidden=true;
+ const foldArrow=mailIcon('back');foldArrow.classList.add('sv-mail-signature-fold-arrow');
+ inboxHeading.append(inboxName,inboxCount,foldArrow);
+ const localSearch=create('button','sv-mail-signature-icon');localSearch.type='button';localSearch.setAttribute('aria-label','Поиск по письмам');localSearch.append(mailIcon('search'));
+ inboxBar.append(inboxHeading,localSearch);
+ const signatureDock=create('nav','sv-mail-signature-dock');signatureDock.id='svMailSignatureDock';signatureDock.setAttribute('aria-label','Панель почты');signatureDock.hidden=true;
+ const folderDock=create('button','sv-mail-signature-icon');folderDock.type='button';folderDock.setAttribute('aria-label','Папки почты');folderDock.setAttribute('aria-controls',folderPanel.id);folderDock.setAttribute('aria-expanded','false');
+ const foldersGlyph=mailIcon('inbox');foldersGlyph.innerHTML='<rect x="3" y="3" width="7" height="7" rx="1.25"/><rect x="14" y="3" width="7" height="7" rx="1.25"/><rect x="3" y="14" width="7" height="7" rx="1.25"/><rect x="14" y="14" width="7" height="7" rx="1.25"/>';folderDock.append(foldersGlyph);
+ const reviewBadge=create('small','sv-mail-signature-review-badge');reviewBadge.hidden=true;reviewBadge.setAttribute('aria-hidden','true');folderDock.append(reviewBadge);
+ const sayviDock=create('button','sv-mail-signature-icon sv-mail-signature-sayvi');sayviDock.type='button';sayviDock.dataset.mailDock='sayvi';sayviDock.setAttribute('aria-label','Говорить с Сэйви');
+ const sayviImg=create('img','');sayviImg.src='assets/seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6';sayviImg.alt='';sayviDock.append(sayviImg);
+ const globalSearch=create('button','sv-mail-signature-icon');globalSearch.type='button';globalSearch.setAttribute('aria-label','Умный поиск');globalSearch.append(mailIcon('search'));
+ signatureDock.append(folderDock,sayviDock,globalSearch);
+ let folderPanelOpen=false;
+ function setFolderPanel(open){
+  folderPanelOpen=!!open;folderPanel.hidden=!folderPanelOpen;
+  inboxHeading.setAttribute('aria-expanded',String(folderPanelOpen));folderDock.setAttribute('aria-expanded',String(folderPanelOpen));
+  section.classList.toggle('sv-mail-folders-open',folderPanelOpen);
+  if(folderPanelOpen){hero.hidden=true;body.scrollTop=0;}
+  else hero.hidden=mailFolder!=='overview'||mailSearchOpen||mailEditorOpen||!!mailCurrent||smartContacts?.isOpen()===true;
+ }
+ const toggleFolders=()=>setFolderPanel(!folderPanelOpen);
+ inboxHeading.addEventListener('click',toggleFolders);folderDock.addEventListener('click',toggleFolders);
+ localSearch.addEventListener('click',()=>{
+  setFolderPanel(false);mailSearchOpen=!mailSearchOpen;
+  if(!mailSearchOpen){mailSearch='';searchInput.value='';}
+  paint();if(mailSearchOpen)searchInput.focus();
+ });
+ sayviDock.addEventListener('click',()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.());
+ globalSearch.addEventListener('click',()=>$('navManage')?.click());
+
  const undoNotice=create('div','sv-mail-undo-notice');undoNotice.hidden=true;
  const undoText=create('span','sv-mail-undo-text');undoText.setAttribute('role','status');
  const undoButton=create('button','sv-mail-undo-button','Отменить');undoButton.type='button';
@@ -646,7 +683,7 @@ function mailView(){
  guardTrigger.setAttribute('aria-expanded','false');
  guardTrigger.setAttribute('aria-controls','svMailProtectionMenu');
  // Compose and Protection: identical touch targets, no redundant header magnifier.
- topButtons.replaceChildren(compose,guardTrigger);
+ topButtons.replaceChildren(compose);
  const guardPanel=create('section','sv-mail-gate-panel');guardPanel.hidden=true;
  guardPanel.id='svMailProtectionMenu';
  guardPanel.setAttribute('aria-label','Настройки почты');
@@ -658,7 +695,7 @@ function mailView(){
  guardTrigger.addEventListener('click',event=>{
   event.stopPropagation();
   guardAccount=mailScope==='all'?guardAccount:mailScope;
-  guardOpen=!guardOpen;guardView='main';renderGate();
+  guardOpen=!guardOpen;guardView='main';setFolderPanel(false);renderGate();
  });
  // Close like native iOS popovers, without covering the Inbox with a modal.
  document.addEventListener('pointerdown',event=>{
@@ -666,7 +703,8 @@ function mailView(){
   closeGate();
  },{signal:mailGuardListenerAbort.signal});
  document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&guardOpen){event.preventDefault();backGate();if(!guardOpen)guardTrigger.focus()}
+  if(event.key==='Escape'&&guardOpen){event.preventDefault();backGate();if(!guardOpen)folderDock.focus()}
+  else if(event.key==='Escape'&&folderPanelOpen){event.preventDefault();setFolderPanel(false);inboxHeading.focus();}
  },{signal:mailGuardListenerAbort.signal});
  function renderGate(){
   const account=guardAccount;
@@ -849,6 +887,10 @@ function mailView(){
   const review=extraNav.querySelector('[data-mail-review]');
   const pending=folderCount('review');
   if(review){review.hidden=!pending&&mailFolder!=='review';const n=review.querySelector('small');if(n)n.textContent=pending?String(pending):'';}
+  const unread=folderCount(mailFolder==='overview'?'inbox':mailFolder);
+  inboxCount.textContent=unread?String(unread):'';inboxCount.hidden=!unread;
+  const waiting=folderCount('review');reviewBadge.textContent=waiting?String(waiting):'';reviewBadge.hidden=!waiting;
+  folderDock.setAttribute('aria-description',waiting?'На проверке: '+waiting:'');
   paintList();
  }
  top.append(guardPanel);
@@ -874,17 +916,23 @@ function mailView(){
  guardBackdrop.type='button';guardBackdrop.hidden=true;
  guardBackdrop.setAttribute('aria-label','Закрыть меню защиты');
  guardBackdrop.addEventListener('click',closeGate);
- section.append(guardBackdrop,top,searchLabel,scopeNav,connect,contactsInvite,nav,extraNav,info,content,undoNotice);
+ const settingsLabel=create('span','','Настройки почты');guardTrigger.append(settingsLabel);
+ folderPanel.append(scopeNav,contactsInvite,nav,extraNav,guardTrigger);
+ section.append(guardBackdrop,top,searchLabel,hero,connect,inboxBar,folderPanel,info,content,undoNotice);
  body.append(section);
+ // Fixed dock is a body portal, never a descendant of the animated scroll page.
+ document.body.append(signatureDock);
+ mailGuardListenerAbort.signal.addEventListener('abort',()=>signatureDock.remove(),{once:true});
+ window.addEventListener('hashchange',()=>{if(location.hash!=='#sayvi-mail')signatureDock.remove();},{signal:mailGuardListenerAbort.signal});
  // One stationary header + account capsule. Keep the original DOM and
  // controls in non-overview modes (including Smart Contacts).
  const pinnedMailHead=create('div','sv-mail-pinned-head');
  function pinMailHead(pin){
   if(pin&&!pinnedMailHead.isConnected){
    section.insertBefore(pinnedMailHead,top);
-   pinnedMailHead.append(top,searchLabel,scopeNav);
+   pinnedMailHead.append(top,searchLabel);
   }else if(!pin&&pinnedMailHead.isConnected){
-   pinnedMailHead.before(top,searchLabel,scopeNav);
+   pinnedMailHead.before(top,searchLabel);
    pinnedMailHead.remove();
   }
  }
@@ -938,6 +986,7 @@ function mailView(){
   }
  }
  function selectFolder(folder){
+  setFolderPanel(false);
   if(folder!==mailFolder)rememberMailFolder();
   mailDraftSelecting=false;selectedDraftIds.clear();
   mailBulkSelecting=false;selectedMailIds.clear();
@@ -946,6 +995,7 @@ function mailView(){
  }
  function selectScope(account){
   if(!['all','personal','business'].includes(account)||account===mailScope)return;
+  setFolderPanel(false);
   guardOpen=false;
   mailDraftSelecting=false;selectedDraftIds.clear();
   mailBulkSelecting=false;selectedMailIds.clear();
@@ -2057,6 +2107,7 @@ function mailView(){
   content.append(create('p','sv-mail-empty','Отправленные письма появятся после подключения почтового сервиса. Учебные примеры ничего не отправляют.'));
  }
  function returnToPreviousMailList(){
+  if(folderPanelOpen){setFolderPanel(false);return true;}
   if(mailCurrent){mailCurrent=null;paint();return true;}
   const previous=mailFolderHistory.pop();
   if(!previous&&mailFolder==='overview')return false;
@@ -2082,7 +2133,7 @@ function mailView(){
   introCopy.hidden=!contactsActive&&(mailEditorOpen||!!mailCurrent);
   top.hidden=!contactsActive&&(mailEditorOpen||!!mailCurrent);
   const folderTitle=tabs.find(([key])=>key===mailFolder)?.[1]||'Почта';
-  const headerTitle=contactsActive?'Умные контакты':folderTitle;
+  const headerTitle=contactsActive?'Умные контакты':'Почта';
   introCopy.querySelector('.sv-mail-introduction-title').textContent=headerTitle;
   title.textContent=headerTitle;
   if(contactsActive){back.setAttribute('aria-label','Назад к почте');guardOpen=false;}
@@ -2146,6 +2197,18 @@ function mailView(){
    mailFolder==='spam'?'Спам · учебные письма':'';
   if(mailNotice&&!mailCurrent&&!mailEditorOpen)info.textContent=mailNotice;
   info.hidden=!!mailCurrent||!info.textContent;
+  const overviewMode=!contactsActive&&!mailEditorOpen&&!mailCurrent;
+  if(!overviewMode)setFolderPanel(false);
+  hero.hidden=!overviewMode||mailFolder!=='overview'||mailSearchOpen||folderPanelOpen;
+  inboxBar.hidden=!overviewMode;
+  signatureDock.hidden=!overviewMode;
+  folderPanel.hidden=!overviewMode||!folderPanelOpen;
+  inboxName.textContent=mailFolder==='overview'?'Входящие':folderTitle;
+  const unread=folderCount(mailFolder==='overview'?'inbox':mailFolder);
+  inboxCount.textContent=unread?String(unread):'';inboxCount.hidden=!unread;
+  const waiting=folderCount('review');reviewBadge.textContent=waiting?String(waiting):'';reviewBadge.hidden=!waiting;
+  folderDock.setAttribute('aria-description',waiting?'На проверке: '+waiting:'');
+  localSearch.setAttribute('aria-expanded',String(mailSearchOpen));
   paintList();
   if(changedScrollKey)body.scrollTop=scrollPositions.get(nextScrollKey)||0;
   syncScrollHeader();
