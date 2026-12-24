@@ -36,7 +36,7 @@
    };
    const timer=setTimeout(()=>finishError('OCR startup timeout'),65000);
    Promise.resolve().then(()=>lib.createWorker(langs,1,{
-    workerPath:new URL('seyveo-ocr-worker.min.js',assets).href,
+    workerPath:new URL('seyveo-ocr-worker.min.js',assets).href,workerBlobURL:false,
     corePath:new URL('seyveo-ocr-core-lstm.wasm.js',assets).href,
     langPath,gzip:false,logger,...(refresh?{cacheMethod:'refresh'}:{}),
     errorHandler:finishError

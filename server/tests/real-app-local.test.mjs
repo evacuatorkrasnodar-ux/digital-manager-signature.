@@ -217,6 +217,17 @@ test('Actual app with private Ollama is served on loopback and refuses foreign r
   assert.equal(head.body,'');
   assert.equal(Number(head.headers['content-length']),Buffer.byteLength(svg.body));
   assert.equal(head.headers['content-type'],svg.headers['content-type']);
+  // OCR resources are binary files outside the ordinary public extension set.
+  for(const [name,mime] of [['rus.traineddata','application/octet-stream'],['eng.traineddata','application/octet-stream'],['seyveo-ocr-core-lstm.wasm','application/wasm']]){
+   const model=await request('/assets/'+name,{method:'HEAD'});
+   assert.equal(model.status,200);assert.equal(model.headers['content-type'],mime);
+   assert.ok(Number(model.headers['content-length'])>1000);
+  }
+  const worker=await request('/assets/seyveo-ocr-worker.min.js',{method:'HEAD'});
+  assert.equal(worker.status,200);
+  assert.match(worker.headers['content-security-policy'],/script-src 'self' 'wasm-unsafe-eval'/);
+  assert.doesNotMatch(worker.headers['content-security-policy'],/'unsafe-eval'/);
+  assert.equal((await request('/assets/arbitrary.traineddata')).status,404);
   assert.equal((await request('/assets/../server/brain.mjs')).status,404);
   assert.equal((await request('/assets/%2e%2e/server/brain.mjs')).status,404);
   const probe=await mkdtemp(new URL('../../assets/asset-boundary-',import.meta.url));

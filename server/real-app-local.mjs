@@ -2,6 +2,7 @@
    It switches ONE demo-answer branch in delivered HTML; never changes
    production index.html, plasma, layouts, local data or public app.
  */
+import {serveOcrAsset} from './ocr-static-assets.mjs';
 import {createServer, get as radioHttpGet} from 'node:http';
 import {createHash,randomUUID} from 'node:crypto';
 import {Transform} from 'node:stream';
@@ -89,7 +90,7 @@ function recoverDocumentRequest(question){
 
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 // Fingerprint the actual files served by the shared PC/iPhone app.
-const CORE_BUILD_FILES=Object.freeze(['index.html','sayvi-chat-new.html','assets/seyveo-command-engine.js','assets/wake-mode.js','assets/seyveo-private-voice.js','server/real-app-local.mjs','server/voice-cache.mjs','server/voice-worker.mjs','server/live-organizer-sync.mjs','assets/seyveo-live-organizer-sync.js','server/shared-home.mjs','assets/seyveo-home-favorites.js','server/seyveo-connect.mjs','assets/seyveo-music-connect.js','server/seyveo-voice-school/voice_worker.py','server/seyveo-voice-school/voice-cache-phrases.json']);
+const CORE_BUILD_FILES=Object.freeze(['index.html','sayvi-chat-new.html','assets/seyveo-command-engine.js','assets/wake-mode.js','assets/seyveo-private-voice.js','server/real-app-local.mjs','server/ocr-static-assets.mjs','server/voice-cache.mjs','server/voice-worker.mjs','server/live-organizer-sync.mjs','assets/seyveo-live-organizer-sync.js','server/shared-home.mjs','assets/seyveo-home-favorites.js','server/seyveo-connect.mjs','assets/seyveo-music-connect.js','server/seyveo-voice-school/voice_worker.py','server/seyveo-voice-school/voice-cache-phrases.json']);
 function coreBuildFingerprint(root){
  const hash=createHash('sha256');let complete=true;
  for(const file of CORE_BUILD_FILES){
@@ -1706,6 +1707,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    send(res,200,{online,model:'qwen3:4b-instruct',cloud:false,core:{build:coreBuild.id,instance:instanceId,filesComplete:coreBuild.complete&&current.complete,restartRequired:current.id!==coreBuild.id},voice:{approvedReference:await fixedVoiceCache.approved(),worker:voiceRunner.voiceIdentity()||'not-started',policy:'approved-only'}});return;
   }
   if(req.method==='GET'||req.method==='HEAD'){
+   if(await serveOcrAsset(req,res,{root:ROOT,headers:HEADERS,path}))return;
    const file=localFile(path);
    if(file){
     try{
