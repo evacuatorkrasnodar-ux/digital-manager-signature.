@@ -10,19 +10,48 @@
   if(!previous||!current||!stableCorners(previous,current,.12))return current;
   return current.map((p,i)=>({x:previous[i].x*.24+p.x*.76,y:previous[i].y*.24+p.y*.76}));
  }
+ // Size the actual viewfinder, not a letterboxed portrait container.
+ // The SVG and video use this same box; no unseen part of the frame is cropped.
+ function fitFrame(width,height,maxWidth,maxHeight){
+  if(!(width>0&&height>0&&maxWidth>0&&maxHeight>0))return null;
+  const scale=Math.min(maxWidth/width,maxHeight/height);
+  return {width:width*scale,height:height*scale};
+ }
  const available=()=>!!(root.isSecureContext&&navigator.mediaDevices?.getUserMedia);
  function create({dialog,onCapture,onNative,onGallery,getAuto,setAuto}){
   const stage=document.createElement('section');stage.id='svLiveScanCamera';stage.hidden=true;stage.setAttribute('aria-label','Живая камера сканера');
-  stage.innerHTML=`<div class="sv-live-scan-view"><video autoplay muted playsinline aria-label="Предпросмотр камеры"></video><svg class="sv-live-scan-outline" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="10" y="10" width="80" height="80" rx="3"/><polygon hidden/><path class="sv-live-scan-corners" hidden/></svg><p class="sv-live-scan-status" role="status" aria-live="polite">Открываем камеру…</p></div><div class="sv-live-scan-controls"><button type="button" data-sv-live-auto aria-pressed="true" aria-label="Автосъёмка">Авто</button><button type="button" data-sv-live-shutter aria-label="Снять документ" disabled><span aria-hidden="true"></span></button><button type="button" data-sv-live-torch aria-label="Фонарик" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v4l-4 5v8h-4v-8L6 7zM6 7h12M12 14v2"/></svg></button><button type="button" data-sv-live-gallery aria-label="Из галереи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.1" r="1.5"/><path d="m4.5 17 5.1-5.1 3.2 3.2 4.3-5.3 2.4 3"/></svg></button></div><div class="sv-live-scan-fallback" hidden><button type="button" data-sv-live-retry>Повторить подключение</button><button type="button" data-sv-live-native>Камера телефона</button></div>`;
+  stage.innerHTML=`<div class="sv-live-scan-view"><video autoplay muted playsinline aria-label="Предпросмотр камеры"></video><svg class="sv-live-scan-outline" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="10" y="10" width="80" height="80" rx="3"/><polygon hidden/><path class="sv-live-scan-corners" hidden/></svg><p class="sv-live-scan-status" role="status" aria-live="polite">Открываем камеру…</p></div><div class="sv-live-scan-controls"><button type="button" data-sv-live-auto aria-pressed="true" aria-label="Автосъёмка">Авто</button><button type="button" data-sv-live-shutter aria-label="Снять документ" disabled><span aria-hidden="true"></span></button><button type="button" data-sv-live-torch aria-label="Фонарик" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v4l-4 5v8h-4v-8L6 7zM6 7h12M12 14v2"/></svg></button><button type="button" data-sv-live-gallery aria-label="Из галереи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.1" r="1.5"/><path d="m4.5 17 5.1-5.1 3.2 3.2 4.3-5.3 2.4 3"/></svg><span>Галерея</span></button></div><div class="sv-live-scan-fallback" hidden><button type="button" data-sv-live-retry>Повторить подключение</button><button type="button" data-sv-live-native>Камера телефона</button></div>`;
   dialog.append(stage);
   const video=stage.querySelector('video'),svg=stage.querySelector('svg.sv-live-scan-outline'),outline=svg.querySelector('polygon'),markers=svg.querySelector('.sv-live-scan-corners'),frame=svg.querySelector('rect'),status=stage.querySelector('[role=status]'),auto=stage.querySelector('[data-sv-live-auto]'),shutter=stage.querySelector('[data-sv-live-shutter]'),torch=stage.querySelector('[data-sv-live-torch]'),fallback=stage.querySelector('.sv-live-scan-fallback');
   // The torch belongs in the shared header, not a second row under the
   // symmetric shutter dock. Status sits outside the image so it never
   // covers a document corner. Both original controls retain their handlers.
+  const view=stage.querySelector('.sv-live-scan-view');
+  let previewArea=null,fitPending=0;
   if(dialog.id==='noteScanDialog'){
    torch.id='svScanTorch';dialog.insertBefore(torch,stage);
-   stage.insertBefore(status,stage.querySelector('.sv-live-scan-controls'));
+   previewArea=document.createElement('div');previewArea.className='sv-live-scan-preview-area';
+   stage.insertBefore(previewArea,view);previewArea.append(view,status);
   }
+  function fitPreview(){
+   if(!previewArea||stage.hidden)return;
+   const box=previewArea.getBoundingClientRect();
+   const hint=status.getBoundingClientRect();
+   const portrait=root.matchMedia?.('(orientation: portrait)')?.matches===true;
+   const fit=fitFrame(video.videoWidth||(portrait?3:4),video.videoHeight||(portrait?4:3),box.width,Math.max(1,box.height-hint.height-12));
+   if(!fit)return;
+   view.style.setProperty('--sv-camera-frame-w',fit.width.toFixed(2)+'px');
+   view.style.setProperty('--sv-camera-frame-h',fit.height.toFixed(2)+'px');
+  }
+  function scheduleFit(){
+   if(!previewArea||fitPending)return;
+   fitPending=requestAnimationFrame(()=>{fitPending=0;fitPreview()});
+  }
+  if(previewArea&&root.ResizeObserver){
+   const observer=new ResizeObserver(scheduleFit);observer.observe(previewArea);observer.observe(status);
+  }
+  video.addEventListener('loadedmetadata',scheduleFit);video.addEventListener('resize',scheduleFit);root.addEventListener('resize',scheduleFit);
+
   const sample=document.createElement('canvas'),ctx=sample.getContext('2d',{willReadFrequently:true});
   const qualityFrame=document.createElement('canvas'),qualityCtx=qualityFrame.getContext('2d',{willReadFrequently:true});
   let stream=null,epoch=0,timer=0,capturing=false,last=null,stable=0,stableSince=0,torchOn=false,active=false,shown=null,observed=null,observedAt=0,lastVideoTime=-1;
@@ -39,7 +68,7 @@
   function failed(reason){
    stop(false);fallback.hidden=false;say(reason);stage.dataset.cameraState='unavailable';
   }
-  function updateAuto(){auto.setAttribute('aria-pressed',String(getAuto()!==false));resetStability()}
+  function updateAuto(){const enabled=getAuto()!==false;auto.setAttribute('aria-pressed',String(enabled));auto.textContent=enabled?'Авто':'Вручную';resetStability()}
   auto.addEventListener('click',()=>{setAuto(getAuto()===false);updateAuto()});
   async function take(){
    if(capturing||!active||!stream||!video.videoWidth||!video.videoHeight)return;
@@ -68,7 +97,13 @@
    try{
     ctx.drawImage(video,0,0,w,h);
     svg.setAttribute('viewBox','0 0 '+w+' '+h);
-    frame.setAttribute('x',w*.1);frame.setAttribute('y',h*.1);frame.setAttribute('width',w*.8);frame.setAttribute('height',h*.8);
+    // The waiting guide is a paper outline, not the sensor's aspect ratio.
+    // In particular a horizontal Android stream on an upright phone must
+    // show an upright A4 guide. Actual detected bounds remain unrestricted.
+    const upright=root.matchMedia?.('(orientation: portrait)')?.matches===true;
+    const guide=fitFrame(upright?210:297,upright?297:210,w*.86,h*.86);
+    frame.setAttribute('x',(w-guide.width)/2);frame.setAttribute('y',(h-guide.height)/2);
+    frame.setAttribute('width',guide.width);frame.setAttribute('height',guide.height);
     const corners=root.SEYVEO_SCAN_AUTO?.detect?.(ctx.getImageData(0,0,w,h).data,w,h);
     const now=performance.now();
     if(!corners){
@@ -77,7 +112,7 @@
      // visibly dimmed and never used for automatic capture.
      if(shown&&now-observedAt<240){stage.dataset.tracking='hold';say('Удерживайте весь лист в кадре');return;}
      shown=null;outline.setAttribute('hidden','');markers.setAttribute('hidden','');frame.removeAttribute('hidden');stage.removeAttribute('data-detected');stage.removeAttribute('data-quality');stage.removeAttribute('data-tracking');
-     say('Наведите рамку на весь документ');return;
+     say('Поместите весь лист в кадр');return;
     }
     const normalized=corners.map(p=>({x:p.x/(w-1),y:p.y/(h-1)}));
     if(corners.edgeFit)normalized.edgeFit=true;
@@ -111,17 +146,17 @@
    if(token===epoch&&active&&stream)timer=setTimeout(()=>schedule(token),Math.max(45,125-(performance.now()-start)));
   }
   async function start(){
-   stop(false);active=true;stage.hidden=false;fallback.hidden=true;stage.dataset.cameraState='loading';updateAuto();say('Открываем камеру…');
+   stop(false);active=true;stage.hidden=false;fallback.hidden=true;stage.dataset.cameraState='loading';updateAuto();say('Открываем камеру…');scheduleFit();
    const token=epoch;
    if(!available()){failed('Живая рамка недоступна без защищённого подключения. Можно снять обычное фото или выбрать из галереи.');return}
    try{
     const portrait=root.matchMedia?.('(orientation: portrait)')?.matches===true;
-    const candidate=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:portrait?1920:2560},height:{ideal:portrait?2560:1920}},audio:false});
+    const candidate=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:portrait?1920:2560},height:{ideal:portrait?2560:1920},aspectRatio:{ideal:portrait ? .75 : 4/3}},audio:false});
     if(token!==epoch||!active||!dialog.open){release(candidate);return}
     stream=candidate;video.srcObject=stream;await video.play();
     if(token!==epoch||!active)return;
     const track=stream.getVideoTracks()[0],caps=track?.getCapabilities?.()||{};torch.hidden=!caps.torch;
-    stage.dataset.cameraState='live';say('Держите весь документ в кадре');
+    stage.dataset.cameraState='live';say('Держите весь документ в кадре');scheduleFit();
     schedule(token);
     // Overlay detection starts as soon as the video is playing. Autofocus
     // is a best-effort camera constraint, never a blocker for the viewfinder.
@@ -144,5 +179,5 @@
   dialog.addEventListener('close',()=>stop());
   return Object.freeze({start,stop,stage,updateAuto});
  }
- root.SEYVEO_SCAN_CAMERA=Object.freeze({available,stableCorners,smoothCorners,create});
+ root.SEYVEO_SCAN_CAMERA=Object.freeze({available,stableCorners,smoothCorners,fitFrame,create});
 })(window);

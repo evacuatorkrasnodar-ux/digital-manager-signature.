@@ -1346,48 +1346,72 @@
   fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;
   stroke-linecap:round!important;stroke-linejoin:round!important;filter:var(--nb-glyph-relief)!important;
  }
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera:not([hidden]){gap:7px!important;padding-top:3px!important;}
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-live-scan-view{
-  background:#10282a!important;border-radius:22px!important;
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera:not([hidden]){
+  gap:4px!important;padding-top:4px!important;
  }
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera video{object-fit:contain!important;background:#10282a!important}
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera > .sv-live-scan-status{
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-live-scan-preview-area{
+  display:flex!important;flex:1 1 0!important;min-height:0!important;min-width:0!important;width:100%!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:12px!important;
+  background:transparent!important;
+ }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-live-scan-view{
+  flex:0 0 auto!important;min-height:0!important;min-width:0!important;
+  width:var(--sv-camera-frame-w,100%)!important;height:var(--sv-camera-frame-h,180px)!important;
+  max-width:100%!important;border-radius:18px!important;
+  background:var(--nb-row)!important;box-shadow:0 1px 5px #163a3015!important;
+ }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera video{object-fit:contain!important;background:transparent!important}
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera[data-camera-state=unavailable] .sv-live-scan-view{display:none!important}
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera[data-camera-state=loading] .sv-live-scan-outline{opacity:.42!important}
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-live-scan-preview-area > .sv-live-scan-status{
   position:relative!important;inset:auto!important;transform:none!important;
   display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
-  width:100%!important;max-width:none!important;min-height:25px!important;flex:0 0 auto!important;
-  margin:0!important;padding:3px 4px!important;border:0!important;border-radius:0!important;
+  width:100%!important;max-width:none!important;min-height:36px!important;flex:0 0 auto!important;
+  margin:0!important;padding:4px 8px!important;border:0!important;border-radius:0!important;
   background:transparent!important;box-shadow:none!important;color:var(--nb-muted)!important;
-  font:500 12px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+  font:500 13px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
   text-align:center!important;pointer-events:none!important;
  }
- #svLiveScanCamera[data-detected=true][data-tracking=live] > .sv-live-scan-status::before{
+ #svLiveScanCamera[data-detected=true][data-tracking=live] .sv-live-scan-status::before{
   content:"";flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:#358c72;
   box-shadow:inset 0 1px 1px #ffffff90,0 1px 1px #075e493c;
  }
- #svLiveScanCamera:is([data-quality=dark],[data-quality=blur]) > .sv-live-scan-status::before{background:#d4a348!important}
+ #svLiveScanCamera:is([data-quality=dark],[data-quality=blur]) .sv-live-scan-status::before{background:#d4a348!important}
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-live-scan-controls{
   grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;
-  min-height:80px!important;flex:0 0 80px!important;align-items:center!important;
+  min-height:84px!important;flex:0 0 84px!important;align-items:center!important;
+  border-top:1px solid var(--nb-edge)!important;padding:6px 0 0!important;box-sizing:border-box!important;
  }
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-auto]{
-  width:60px!important;height:42px!important;min-width:60px!important;max-width:60px!important;
-  min-height:42px!important;border-radius:999px!important;color:var(--nb-jade)!important;
+  width:80px!important;height:44px!important;min-width:0!important;max-width:100%!important;
+  min-height:44px!important;border:1px solid var(--nb-edge)!important;border-radius:999px!important;color:var(--nb-jade)!important;
   font:600 13px/1 system-ui,sans-serif!important;
  }
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-auto][aria-pressed=true]{
-  background:color-mix(in srgb,var(--nb-jade) 11%,transparent)!important;
+  background:color-mix(in srgb,var(--nb-jade) 10%,var(--nb-paper))!important;border-color:color-mix(in srgb,var(--nb-jade) 25%,var(--nb-edge))!important;
+ }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-gallery]{
+  display:flex!important;flex-direction:column!important;justify-content:center!important;gap:4px!important;width:80px!important;height:58px!important;
+  min-width:44px!important;min-height:44px!important;max-width:100%!important;border-radius:14px!important;
  }
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-gallery] > svg{
-  width:26px!important;height:26px!important;filter:var(--nb-glyph-relief)!important;
+  width:25px!important;height:25px!important;filter:var(--nb-glyph-relief)!important;
+ }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-gallery] > span{
+  font:500 11px/1.15 system-ui,sans-serif!important;color:var(--nb-jade)!important;
  }
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]{
-  width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;
-  background:transparent!important;border:1.7px solid var(--nb-jade)!important;box-shadow:none!important;
+  width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;
+  padding:4px!important;box-sizing:border-box!important;background:transparent!important;
+  border:1.5px solid var(--nb-jade)!important;box-shadow:none!important;
  }
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter] > span{
-  display:block!important;width:60px!important;height:60px!important;border-radius:50%!important;
-  background:linear-gradient(155deg,#fff 15%,#ecf5f0 70%,#dceae3)!important;
-  box-shadow:inset 0 1px 1px #ffffffdc,0 1px 2px #0e463b20!important;
+  display:block!important;width:100%!important;height:100%!important;border-radius:50%!important;
+  background:#fdfdfb!important;border:1px solid color-mix(in srgb,var(--nb-jade) 18%,#fff)!important;
+  box-sizing:border-box!important;box-shadow:0 1px 3px #183e3020!important;
+ }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]:active > span{
+  background:#dce9e3!important;transform:scale(.94);transition:transform .12s ease;
  }
 }
 

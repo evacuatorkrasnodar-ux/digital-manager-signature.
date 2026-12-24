@@ -42,7 +42,20 @@ test('Actual camera entry is an explicit button and native capture is only a fal
 test('The torch uses the shared header and status no longer overlays the document',()=>{
  const css=fs.readFileSync(path.join(__dirname,'../assets/seyveo-notebook-signature.css'),'utf8');
  assert.match(source,/torch\.id='svScanTorch';dialog\.insertBefore\(torch,stage\)/);
- assert.match(source,/stage\.insertBefore\(status,stage\.querySelector\('\.sv-live-scan-controls'\)\)/);
+ assert.match(source,/previewArea\.append\(view,status\)/);
  assert.match(css,/#noteScanDialog\[open\]\[data-step=camera\] > #svScanTorch:not\(\[hidden\]\)\{[\s\S]*?top:var\(--sv-note-header-top\)/);
- assert.match(css,/#svLiveScanCamera > \.sv-live-scan-status\{[\s\S]*?position:relative!important/);
+ assert.match(css,/#svLiveScanCamera \.sv-live-scan-preview-area > \.sv-live-scan-status\{[\s\S]*?position:relative!important/);
+});
+
+test('Actual video and overlay occupy the same uncropped aspect ratio in portrait and landscape',()=>{
+ const fit=window.SEYVEO_SCAN_CAMERA.fitFrame;
+ for(const [w,h,W,H] of [[1440,1080,360,600],[1080,1440,360,600],[1080,1920,360,500],[1920,1080,720,280]]){
+  const box=fit(w,h,W,H);assert.ok(Math.abs(box.width/box.height-w/h)<.00001);
+  assert.ok(box.width<=W+.01&&box.height<=H+.01);
+  assert.ok(Math.abs(box.width-W)<.01||Math.abs(box.height-H)<.01);
+ }
+ assert.equal(fit(0,0,320,500),null);
+ assert.match(source,/video\.addEventListener\('resize',scheduleFit\)/);
+ assert.match(source,/fitFrame\(upright\?210:297,upright\?297:210,w\*\.86,h\*\.86\)/);
+ assert.match(source,/aspectRatio:\{ideal:portrait \? \.75 : 4\/3\}/);
 });
