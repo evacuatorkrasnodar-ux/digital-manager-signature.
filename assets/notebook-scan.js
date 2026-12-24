@@ -28,10 +28,11 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
   adjust:action(rail,'Настройка',()=>openTool('adjust'),'<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/>'),
   crop:action(rail,'Обрезка',()=>openTool('crop'),'<path d="M6 3v15h15M3 6h15v15"/>')
  };
- action(rail,'Текст',()=>{openTool('');button.click();},'<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 9h8M8 12h8M8 15h5"/>');
- action(rail,'Разметка',()=>{openTool('');toPaper();},'<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>');
+
+ const markupTool=action(rail,'Разметка',()=>{openTool('');toPaper();},'<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>');
  function syncTools(){
-  tools.hidden=!(selected&&!savedScan&&!intoOpenNote&&!editingScanText&&dialog.dataset.step==='photo'&&!dialog.hasAttribute('data-scan-reading-text'));
+  tools.hidden=!(selected&&!savedScan&&!editingScanText&&dialog.dataset.step==='photo'&&!dialog.hasAttribute('data-scan-reading-text'));
+   markupTool.hidden=intoOpenNote;
   if(tools.hidden){mode='';panel.hidden=true;}
   for(const node of tools.querySelectorAll('button,input,select'))node.disabled=running||scanPreparing||busy||exportBusy;
   for(const [key,node] of Object.entries(tabs))node.setAttribute('aria-pressed',String(key===mode));
@@ -114,18 +115,27 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
 try{consented=localStorage.getItem(OCR_PERMISSION)==='yes';}catch{}
 let savedScan=null,menuPage='root',exportBusy=false,outputIntent='',preparedFile=null,preparedURL='';
 const consentBox=$('noteScanConsent'),keepLines=$('noteScanKeepLines');
+ const SCAN_PREFS='seyveo-scanner-preferences-v1';
+ const scanDefaults={language:'rus+eng',autoAlign:true,keepLines:true};
+ let scanPrefs={...scanDefaults};
+ try{
+  const saved=JSON.parse(localStorage.getItem(SCAN_PREFS)||'null');
+  if(saved)scanPrefs={language:['rus+eng','rus','eng'].includes(saved.language)?saved.language:scanDefaults.language,autoAlign:saved.autoAlign!==false,keepLines:saved.keepLines!==false};
+ }catch{}
+ if(keepLines)keepLines.checked=scanPrefs.keepLines;
+ function persistScanPrefs(){try{localStorage.setItem(SCAN_PREFS,JSON.stringify(scanPrefs));}catch{}}
 const toPaperButton=$('noteScanToPaper'),toTextButton=$('noteScanToText'),
  manualButton=$('noteScanManual');
 // Saved scan actions reuse the original OCR and annotation handlers.
 const more=document.createElement('button');
 more.id='svScanMore';more.type='button';more.hidden=true;
 more.className='sv-header-material-circle';
-more.setAttribute('aria-label','Действия с документом');
+more.setAttribute('aria-label','Настройки и действия сканера');
 more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','svScanMenu');
 more.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 const menu=document.createElement('div');
 menu.id='svScanMenu';menu.className='sv-menu-surface';menu.hidden=true;
-menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия с документом');
+menu.setAttribute('role','group');menu.setAttribute('aria-label','Настройки и действия сканера');
 function menuButton(label,path){
  const item=document.createElement('button');item.type='button';
  item.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg><span>'+label+'</span>';
@@ -137,6 +147,23 @@ const arrowIcon='<path d="m14 6-6 6 6 6"/>';
 const shareIcon='<path d="M12 15V3m-4 4 4-4 4 4M7 9H4v12h16V9h-3"/>';
 
 
+const settingsIcon='<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/>';
+const menuSettings=menuButton('Настройки сканера',settingsIcon);
+const menuRetry=menuButton('Распознать текст','<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 9h8M8 12h8M8 15h5"/>');
+const menuEdit=menuButton('Редактировать текст',docIcon);
+const menuMarkup=menuButton('Разметка','<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>');
+const settingsPanel=document.createElement('section');settingsPanel.id='svScanSettings';settingsPanel.hidden=true;
+settingsPanel.innerHTML=`<label class="sv-scan-setting-language"><span>Язык распознавания</span><select id="svScanLanguage" aria-label="Язык распознавания"><option value="rus+eng">Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select></label><label class="sv-scan-setting-toggle"><input id="svScanAutoAlign" type="checkbox"><span>Автовыравнивание<small>Определять границы нового снимка</small></span></label>`;
+const languageChoice=settingsPanel.querySelector('#svScanLanguage'),autoChoice=settingsPanel.querySelector('#svScanAutoAlign');
+languageChoice.value=scanPrefs.language;autoChoice.checked=scanPrefs.autoAlign;
+const lineSetting=keepLines?.closest('label');
+if(lineSetting){lineSetting.classList.remove('paper-scan-line-mode');lineSetting.classList.add('sv-scan-setting-toggle');settingsPanel.append(lineSetting);}
+languageChoice.addEventListener('change',()=>{scanPrefs.language=languageChoice.value;persistScanPrefs()});
+autoChoice.addEventListener('change',()=>{scanPrefs.autoAlign=autoChoice.checked;persistScanPrefs()});
+menuSettings.addEventListener('click',()=>page('settings'));
+menuRetry.addEventListener('click',()=>{closeMenu();button.click()});
+menuEdit.addEventListener('click',()=>{closeMenu();openSharedEditor(null)});
+menuMarkup.addEventListener('click',()=>{closeMenu();toPaper()});
 const menuShare=menuButton('Поделиться',shareIcon);
 const menuPrint=menuButton('Печать','<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v4a2 2 0 0 1-2 2h-2M7 14h10v7H7zM17 11h1"/>');
 
@@ -146,8 +173,8 @@ const outPdf=menuButton('PDF',docIcon);
 const outJpeg=menuButton('Фото (JPEG)',imageIcon);
 const outTxt=menuButton('Текст (TXT)',docIcon);
 const outTextPDF=menuButton('PDF',docIcon);
-const groups={root:[menuShare,menuPrint],share:[menuBack,outTextPDF,outPdf,outWord,outJpeg,outTxt]};
-for(const node of [...groups.root,...groups.share])menu.append(node);
+const groups={root:[menuSettings,menuRetry,menuEdit,menuMarkup,menuShare,menuPrint],settings:[menuBack,settingsPanel],share:[menuBack,outTextPDF,outPdf,outWord,outJpeg,outTxt]};
+for(const node of new Set([...groups.root,...groups.settings,...groups.share]))menu.append(node);
 const prepared=document.createElement('div');prepared.id='svScanPrepared';prepared.className='sv-menu-surface';prepared.hidden=true;
 const preparedName=document.createElement('strong');const preparedAction=document.createElement('button');preparedAction.type='button';
 const preparedCancel=document.createElement('button');preparedCancel.type='button';preparedCancel.setAttribute('aria-label','Закрыть');preparedCancel.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>';
@@ -465,14 +492,22 @@ function closeMenu(focus=false){
  if(focus&&!more.hidden)more.focus({preventScroll:true});
 }
 function syncMenu(){
- const available=!!selected&&['photo','edit'].includes(dialog.dataset.step);
+ const available=['pick','photo','edit'].includes(dialog.dataset.step);
  more.hidden=!available||editingScanText;if(more.hidden)closeMenu();
  const inEdit=dialog.dataset.step==='edit';
  const blocked=!selected||running||exportBusy;
  textDone.hidden=!editingScanText;textDone.disabled=running||exportBusy;
  text.readOnly=running||exportBusy||dialog.hasAttribute('data-scan-reading-text');
 
- for(const node of new Set(Object.values(groups).flat())){node.hidden=!groups[menuPage].includes(node);node.disabled=blocked&&node!==menuBack;}
+ for(const node of new Set(Object.values(groups).flat())){node.hidden=!groups[menuPage].includes(node);node.disabled=blocked&&node!==menuBack&&node!==menuSettings;}
+ if(menuPage==='root'){
+  menuShare.hidden=menuPrint.hidden=!selected;
+  menuRetry.hidden=!(selected&&savedScan&&!text.value.trim()&&!editingScanText);
+  menuEdit.hidden=!(savedScan&&typeof readableText()==='string');
+  menuMarkup.hidden=!savedScan;
+  menuRetry.querySelector('span').textContent=dialog.dataset.ocrFailed==='true'?'Повторить распознавание':'Распознать текст';
+ }
+ for(const field of settingsPanel.querySelectorAll('input,select'))field.disabled=running||scanPreparing||busy||exportBusy;
 
 
  menu.dataset.page=menuPage;
@@ -492,8 +527,6 @@ more.addEventListener('click',()=>{
  if(!menu.hidden){closeMenu(true);return;}
  clearPrepared();page('root');if(more.hidden)return;
  menu.hidden=false;more.setAttribute('aria-expanded','true');
- // The user has not yet tapped Share; prepare a fresh file now.
- void warmSharePDF();
  (menu.querySelector('button:not([hidden]):not(:disabled)')||more).focus({preventScroll:true});
 });
 dialog.addEventListener('click',event=>{
@@ -514,7 +547,7 @@ dialog.addEventListener('keydown',event=>{
 function setStep(step){
  // Three actual work stages, not transparent overlays or duplicate controls.
  dialog.dataset.step=step;
- delete dialog.dataset.scanError;
+ delete dialog.dataset.scanError;delete dialog.dataset.ocrFailed;
  const guidance=dialog.querySelector(':scope > p:first-of-type');
  if(guidance)guidance.textContent=step==='photo'
   ?'Проверьте снимок, затем распознайте текст.'
@@ -528,6 +561,7 @@ function offerManual(){
 }
 // Show only usable actions. OCR result remains editable, including manual text.
 function syncActions(){
+ button.querySelector('span').textContent=dialog.dataset.ocrFailed==='true'?'Повторить распознавание':'Распознать текст';
  originalToggle.hidden=!(scanSource&&scanCorrected&&!savedScan&&!running&&!scanPreparing&&dialog.dataset.step==='photo'&&!editingScanText);
  if(toPaperButton)toPaperButton.disabled=!selected||running;
  if(toTextButton)toTextButton.disabled=!text.value.trim()||running;
@@ -642,14 +676,15 @@ async function select(file,{auto=true}={}){
  text.value='';setStep('photo');
  preview.hidden=false;button.disabled=running;syncActions();
  message('');
- if(auto){
+ pendingScanEdit=!intoOpenNote;
+ if(auto&&scanPrefs.autoAlign){
   const token=session;scanPreparing=true;button.disabled=true;syncActions();message('Проверяем границы документа…');
-  const result=await window.SEYVEO_SCAN_AUTO?.process(file);
+  let result=null;try{result=await window.SEYVEO_SCAN_AUTO?.process(file)}catch{}
   if(token!==session||!dialog.open)return;
   scanPreparing=false;
   if(result?.corrected){scanCorrected=result.file;selected=result.file;clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent='Оригинал';}
   button.disabled=running;syncActions();message(result?.corrected?'Документ выровнен. Проверьте снимок.':'');
-  pendingScanEdit=!intoOpenNote;if(intoOpenNote&&!result?.corrected)button.click();
+  // Let the person inspect or adjust the new source before OCR.
  }
 }
 originalToggle.addEventListener('click',()=>{
@@ -661,7 +696,7 @@ function loadEngine(){
  if(loading)return loading;
  loading=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  const timer=window.setTimeout(()=>reject(new Error('Долгая загрузка распознавания. Проверьте интернет.')),25000);
+  const timer=window.setTimeout(()=>{script.remove();reject(new Error('Долгая загрузка движка распознавания. Попробуйте ещё раз.'))},25000);
   // Load the runtime from our own origin, including in Safari PWA mode.
   script.src='assets/seyveo-ocr-tesseract.min.js';
   script.async=true;script.crossOrigin='anonymous';
@@ -673,20 +708,21 @@ function loadEngine(){
 }
 async function recognize(){
  if(running||scanPreparing||busy||!selected)return;
- const file=selected,token=++session,retainLines=keepLines?.checked!==false;
- running=true;button.disabled=true;
+ const file=selected,token=++session,retainLines=keepLines?.checked!==false,refreshModels=dialog.dataset.ocrFailed==='true';
+ delete dialog.dataset.ocrFailed;running=true;button.disabled=true;
  if(manualButton)manualButton.hidden=true;
  syncActions();
  let worker=null,sendToNotebook=false;
  try{
-  message('Подключаю распознавание… Это может занять время на iPhone.');
+  message('Загружаем движок распознавания…');
   const lib=await loadEngine();
   if(token!==session)return;
   worker=await window.SEYVEO_OCR_WORKER.create(lib,info=>{
    if(token!==session||!dialog.open)return;
    if(info.status==='recognizing text'&&Number.isFinite(info.progress))
     message('Распознавание: '+Math.round(info.progress*100)+'%');
-  });
+    else if(info.status==='loading language traineddata')message('Загружаем языковые модели…');
+   },{languages:scanPrefs.language.split('+'),refresh:refreshModels});
   if(token!==session)return;
   if(typeof worker.setParameters==='function'){
    await worker.setParameters({
@@ -703,7 +739,7 @@ async function recognize(){
   const found=clean.value;
   if(!found){
    autoReadExisting=false;
-   message('Текст не найден. Можно выбрать другое фото или ввести текст вручную.');
+   dialog.dataset.ocrFailed='true';message('Текст не найден. Попробуйте другой фильтр, язык или повторите распознавание.');
    offerManual();
    return;
   }
@@ -728,7 +764,7 @@ async function recognize(){
  }catch(error){
   if(token===session&&dialog.open){
    autoReadExisting=false;
-   message((error?.message||'Не удалось распознать текст.')+' Можно ввести текст вручную.');
+   dialog.dataset.ocrFailed='true';message((error?.message||'Не удалось распознать текст.')+' Снимок остаётся в редакторе. Можно повторить попытку или ввести текст вручную.');
    offerManual();
   }
  }finally{
@@ -789,7 +825,7 @@ for(const id of ['noteScanCamera','noteScanGallery']){
 }
 // Soft wrapping only changes how long lines LOOK on a narrow iPhone screen.
 // Actual newlines and the user's "preserve lines" OCR choice stay untouched.
-keepLines?.addEventListener('change',()=>{text.wrap='soft';syncMenu();});
+keepLines?.addEventListener('change',()=>{scanPrefs.keepLines=keepLines.checked;persistScanPrefs();text.wrap='soft';syncMenu();});
 // Use the actual Notebook editor, including its existing keyboard accessory.
 function openSharedEditor(event,options={}){
  if(!selected||running||exportBusy||!consentBox.hidden||intoOpenNote)return;

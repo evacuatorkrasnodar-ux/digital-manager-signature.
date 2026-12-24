@@ -600,8 +600,9 @@ html:root body #noteScanDialog #svScanTextDone svg{width:21px!important;height:2
 html:root body #noteScanDialog #svScanTextDone:disabled{opacity:.45!important;}
 
 
-/* Reader stays clean. Edit, markup and export belong to the top-right menu. */
-html:root body dialog#noteScanDialog.paper-scan-dialog[open][data-step="photo"] > :is(.paper-scan-line-mode,#noteScanRecognize,.paper-scan-actions,p:first-of-type){
+/* Fresh scans keep a single real recognize action and image-edit rail.
+   Saved scans retain their compact reader; no duplicate footer actions. */
+html:root body dialog#noteScanDialog.paper-scan-dialog[open][data-step="photo"] > .paper-scan-actions{
  display:none!important;
 }
 html:root body dialog#noteScanDialog.paper-scan-dialog[open][data-edit-scan-text="true"] > .paper-scan-caption{

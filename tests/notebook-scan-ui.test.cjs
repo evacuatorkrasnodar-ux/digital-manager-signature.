@@ -26,7 +26,7 @@ test('OCR result remains editable, native actions and line wrapping are preserve
  assert.match(css,/#noteScanText\{[\s\S]*?resize:none!important/);
  assert.match(paper,/:is\(#noteScanToText,#noteScanRecognize,#noteScanConsentYes\):not\(:disabled\)/);
  assert.match(scan,/text\.value='';text\.wrap='soft'/);
- assert.match(scan,/keepLines\?\.addEventListener\('change',\(\)=>\{text\.wrap='soft';syncMenu\(\);\}\)/);
+ assert.match(scan,/keepLines\?\.addEventListener\('change',\(\)=>\{scanPrefs\.keepLines=keepLines\.checked;persistScanPrefs\(\);text\.wrap='soft';syncMenu\(\);\}\)/);
  assert.match(scan,/const raw=retainLines\?textInOriginalLines\(result\?\.data\)/);
  assert.match(scan,/window\.SEYVEO_NOTES_API\?\.reviewText\(value\.slice\(0,8000\),\{preserveLines:/);
  assert.match(scan,/window\.SEYVEO_PAPER\.importPhoto\(file\)/);
@@ -47,4 +47,15 @@ test('OCR still requires explicit first-use consent and dark paper has matching 
  assert.match(scan,/consentBox\.hidden=true;\s*recognize\(\)/);
  assert.match(paper,/:root\[data-theme=dark\] dialog#noteScanDialog\[open\]/);
  assert.match(paper,/#svScanMenu,#svScanPrepared,#noteScanConsent\):not\(\[hidden\]\)\{[\s\S]*?background:var\(--nb-menu\)!important/);
+});
+
+test('scanner settings stay available before and after selecting a photo',()=>{
+ assert.match(scan,/const available=\['pick','photo','edit'\]\.includes\(dialog\.dataset\.step\)/);
+ assert.match(scan,/settings:\[menuBack,settingsPanel\]/);
+ assert.match(scan,/if\(auto&&scanPrefs\.autoAlign\)/);
+ assert.match(scan,/languages:scanPrefs\.language\.split\('\+'\),refresh:refreshModels/);
+ assert.match(scan,/dialog\.dataset\.ocrFailed='true'/);
+ assert.match(scan,/Повторить распознавание/);
+ assert.match(scan,/markupTool\.hidden=intoOpenNote/);
+ assert.match(paper,/\[data-step=photo\]:not\(\[data-saved-scan=true\]\) > #noteScanRecognize/);
 });
