@@ -96,43 +96,36 @@ sleepQuick.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 function updateQuick(){speedText.textContent=String(speedSelect.value||'1').replace('.',',')+'×';sleepQuick.classList.toggle('is-active',Number(sleepSelect.value)>0)}
 speedSelect.addEventListener('change',updateQuick);sleepSelect.addEventListener('change',updateQuick);
 const sleepPop=document.createElement('div');sleepPop.className='sv-podcast-sleep-pop';sleepPop.hidden=true;player.append(sleepPop);
-function showSleep(value){sleepPop.hidden=!value;sleepQuick.setAttribute('aria-expanded',String(value));if(!value)return;showSpeed(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');sleepPop.replaceChildren(el('strong','','Таймер сна'));for(const option of Array.from(sleepSelect.options)){const b=button(option.textContent,()=>{sleepSelect.value=option.value;sleepSelect.dispatchEvent(new Event('change'));showSleep(false);sleepQuick.focus({preventScroll:true})});if(option.value===sleepSelect.value){const tick=el('span');tick.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';b.append(tick)}sleepPop.append(b)}placePlayerMenu(sleepPop,sleepQuick)}
+function showSleep(value){sleepPop.hidden=!value;sleepQuick.setAttribute('aria-expanded',String(value));if(!value)return;showSpeed(false);sleepPop.replaceChildren(el('strong','','Таймер сна'));for(const option of Array.from(sleepSelect.options)){const b=button(option.textContent,()=>{sleepSelect.value=option.value;sleepSelect.dispatchEvent(new Event('change'));showSleep(false);sleepQuick.focus({preventScroll:true})});if(option.value===sleepSelect.value){const tick=el('span');tick.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';b.append(tick)}sleepPop.append(b)}placePlayerMenu(sleepPop,sleepQuick)}
 sleepQuick.addEventListener('click',()=>showSleep(sleepPop.hidden));
 const skipIcon=(seconds,back)=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g '+(back?'':'transform="translate(32 0) scale(-1 1)"')+'><path d="M9 7a11.5 11.5 0 1 1-4.2 5.8"/><path d="M12 2 4.5 8.3l9 1.8Z" fill="currentColor" stroke="none"/></g><text x="16" y="21" font-family="system-ui,sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="currentColor" stroke="none">'+seconds+'</text></svg>';
 get('svPodcastRewind').innerHTML=skipIcon(15,true);get('svPodcastForward').innerHTML=skipIcon(30,false);get('svPodcastMiniForward').innerHTML=skipIcon(30,false);
 const speedPop=document.createElement('div');speedPop.className='sv-podcast-speed-pop';speedPop.hidden=true;
 const speedRange=document.createElement('input');speedRange.type='range';speedRange.min='0.75';speedRange.max='2';speedRange.step='0.05';speedRange.value='1';speedRange.setAttribute('aria-label','Скорость речи');
-const moreButton=document.createElement('button');moreButton.id='svPodcastMore';moreButton.type='button';moreButton.setAttribute('aria-label','Дополнительные действия');moreButton.setAttribute('aria-expanded','false');moreButton.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="19" cy="12" r="1.45"/></svg>';player.querySelector('.sv-podcast-now-identity').append(moreButton);
-const morePop=document.createElement('div');morePop.className='sv-podcast-more-pop';morePop.hidden=true;player.append(morePop);
-function showMore(value){morePop.hidden=!value;moreButton.setAttribute('aria-expanded',String(value));if(!value)return;showSpeed(false);showSleep(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');morePop.setAttribute('aria-label','Дополнительные действия');morePop.replaceChildren();const active=!!(current&&state.favorites[current.id]);const favorite=button(active?'Убрать из избранного':'В избранное',()=>{favButton.click();showMore(false)});const listButton=button('Все выпуски',()=>{showMore(false);queueButton.click()});listButton.addEventListener('click',e=>e.stopPropagation());const shareButton=button('Поделиться выпуском',sharePodcast);const menuIcon=(b,markup)=>{const label=document.createElement('span');label.textContent=b.textContent;b.replaceChildren();b.insertAdjacentHTML('afterbegin',markup);b.append(label)};menuIcon(shareButton,shareIcon);menuIcon(favorite,heartIcon);favorite.querySelector('svg').setAttribute('fill',active?'currentColor':'none');menuIcon(listButton,queueButton.innerHTML);const appearanceButton=button('Оформление',e=>{e.stopPropagation();showPodcastAppearance()});menuIcon(appearanceButton,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg>');morePop.append(shareButton,favorite,listButton,appearanceButton);placePlayerMenu(morePop,moreButton)}
 const podcastAppearances=[['light','Светлый'],['ocean','Ocean'],['auto','Как в SEYVEO']];
 function podcastAppearance(){return podcastAppearances.some(([id])=>id===state.appearance)?state.appearance:'auto'}
 function applyPodcastAppearance(full){
  const value=podcastAppearance();
  if(overlay.dataset.podcastAppearance!==value)overlay.dataset.podcastAppearance=value;
+ syncAppearanceButton();
  // A separate playback preference, never a write to the app theme.
  // Only the active fullscreen dock inherits the player's appearance.
  if(full){if(root.dataset.svPodcastAppearance!==value)root.dataset.svPodcastAppearance=value}
  else delete root.dataset.svPodcastAppearance;
 }
-function showPodcastAppearance(){
- morePop.setAttribute('aria-label','Оформление');morePop.replaceChildren();
- const back=button('',e=>{e.stopPropagation();showMore(true)});
- back.className='sv-podcast-appearance-back';back.setAttribute('aria-label','Назад к действиям');
- back.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8"/></svg><span>Оформление</span>';
- morePop.append(back);
- for(const [id,label] of podcastAppearances){
-  const b=button('',e=>{e.stopPropagation();state.appearance=id;persist();applyPodcastAppearance(!overlay.hidden);showMore(false);moreButton.focus({preventScroll:true})});
-  b.className='sv-podcast-appearance-choice';b.dataset.podAppearanceChoice=id;
-  const active=podcastAppearance()===id;b.setAttribute('aria-pressed',String(active));b.setAttribute('aria-label',label);
-  const swatch=el('span','sv-podcast-appearance-swatch');swatch.setAttribute('aria-hidden','true');
-  const check=el('span','sv-podcast-appearance-check');check.setAttribute('aria-hidden','true');
-  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>';
-  b.append(swatch,el('span','',label),check);morePop.append(b);
- }
- placePlayerMenu(morePop,moreButton);
+const appearanceButton=document.createElement('button');appearanceButton.id='svPodcastAppearance';appearanceButton.type='button';
+appearanceButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg>';
+function syncAppearanceButton(){
+ const i=podcastAppearances.findIndex(([id])=>id===podcastAppearance()),choice=podcastAppearances[i],next=podcastAppearances[(i+1)%podcastAppearances.length];
+ appearanceButton.dataset.podcastTheme=choice[0];appearanceButton.title='Оформление: '+choice[1]+' · далее: '+next[1];appearanceButton.setAttribute('aria-label',appearanceButton.title);
 }
-moreButton.addEventListener('click',()=>showMore(morePop.hidden));
+let appearanceNoticeTimer=0;
+appearanceButton.addEventListener('click',()=>{
+ closePopups();const i=podcastAppearances.findIndex(([id])=>id===podcastAppearance()),next=podcastAppearances[(i+1)%podcastAppearances.length];
+ state.appearance=next[0];persist();applyPodcastAppearance(!overlay.hidden);
+ clearTimeout(appearanceNoticeTimer);notice.dataset.themeToast='';notice.textContent='Оформление: '+next[1];notice.hidden=false;
+ appearanceNoticeTimer=setTimeout(()=>{if(notice.hasAttribute('data-theme-toast')){delete notice.dataset.themeToast;notice.hidden=true;notice.textContent=''}},1600);
+});
 const speedNote=document.createElement('small');speedNote.textContent='Скорость воспроизведения';const speedRead=document.createElement('strong');speedRead.textContent='1×';
 const speedHead=document.createElement('div');speedHead.className='sv-podcast-speed-head';
 const speedReset=document.createElement('button');speedReset.type='button';speedReset.className='sv-podcast-reset';speedReset.textContent='Обычная скорость';speedReset.setAttribute('aria-label','Вернуть обычную скорость');speedReset.addEventListener('click',()=>{speedRange.value='1';speedRange.dispatchEvent(new Event('input'))});
@@ -145,13 +138,14 @@ const speedScale=document.createElement('div');speedScale.className='sv-podcast-
 const slow=document.createElement('span');slow.innerHTML='<svg viewBox="0 0 32 24" fill="currentColor" aria-hidden="true"><path d="M4.6 14.5C4.8 8.8 8.8 4.8 14.2 4.8c5.6 0 10 4 10.1 9.7H4.6Z"/><path d="M2.2 15.8h22.4c.9-2.4 2-4.1 4-4.1 1.7 0 2.8 1.2 2.8 2.7 0 1.8-1.6 2.8-3.5 2.8h-4l-2 2.7h-3.8l1-2.7H9.4l-2.3 2.7H3.5l1-2.7H2.2l-1.9-2.5z"/><path d="m8.2 7.3 3.8 7.2m6.6-8.6-3.5 8.6" stroke="#1b1b1d" stroke-width="1.25" fill="none" stroke-linecap="round"/></svg>';
 const fast=document.createElement('span');fast.innerHTML='<svg viewBox="0 0 32 24" fill="currentColor" aria-hidden="true"><path d="M3.3 13.9c-1.6-.7-2.7-2-2-3.3.8-1.4 2.6-1.1 3.8.1C7.2 7.5 10 6.1 13.5 6.8c2.4.5 4.7 2.1 6.4 4.1l1.5-2.2-6.1-4.1c-2.1-1.4-1.3-3.2 1-2.6 3.4.8 6.2 3.1 8.3 5.7l-4.3-5.3c-1.4-1.9.4-3 2-1.6 2.8 2.4 4.2 5.2 5 7.6 2.2.7 3.7 2.1 3.7 4 0 2.2-1.9 3.5-4.6 3.2l-3.7-.5-2 2.3 4.4 2.1c1.7.8 1.3 2.1-.6 2.1h-5.9l-4-3.3-3 1.3H6.7c-1.7 0-2-1.5-.5-2.3l3.3-1.4c-2.3-.4-4.6-1-6.2-2Z"/><path d="M7.3 11.6c2.2-2 4.9-2 7.1-.2 1.4 1.2 1.5 2.8.6 4" fill="none" stroke="#1b1b1d" stroke-width="1.25" stroke-linecap="round"/><circle cx="27.3" cy="11.1" r=".75" fill="#1b1b1d"/></svg>';
 speedScale.append(slow,speedRange,fast);speedRange.addEventListener('dblclick',()=>{speedRange.value='1';speedRange.dispatchEvent(new Event('input'))});speedRange.addEventListener('keydown',e=>{if(e.key==='Home'&&e.altKey){e.preventDefault();speedRange.value='1';speedRange.dispatchEvent(new Event('input'))}});speedPop.append(speedHead,speedScale,speedNote);player.append(speedPop);
-function showSpeed(value){speedPop.hidden=!value;speedQuick.setAttribute('aria-expanded',String(value));if(value){showSleep(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');speedRange.value=String(audio.playbackRate||1);applyPitch();paintSpeed();placePlayerMenu(speedPop,speedQuick)}}
+function showSpeed(value){speedPop.hidden=!value;speedQuick.setAttribute('aria-expanded',String(value));if(value){showSleep(false);speedRange.value=String(audio.playbackRate||1);applyPitch();paintSpeed();placePlayerMenu(speedPop,speedQuick)}}
 function paintSpeed(){speedRead.textContent=String(Number(speedRange.value)).replace('.',',')+'×';speedNote.textContent='Скорость · '+speedRead.textContent;speedRange.setAttribute('aria-valuetext',speedRead.textContent);speedRange.style.setProperty('--sv-value',((Number(speedRange.value)-.75)/1.25*100)+'%')}
 speedQuick.addEventListener('click',()=>showSpeed(speedPop.hidden));speedRange.addEventListener('input',()=>{const v=String(Number(speedRange.value));if(!Array.from(speedSelect.options).some(o=>o.value===v))speedSelect.add(new Option(v.replace('.',',')+'×',v));speedSelect.value=v;speedSelect.dispatchEvent(new Event('change'));paintSpeed()});
 const volumeRow=document.createElement('div');volumeRow.className='sv-podcast-volume';volumeRow.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/></svg><input type="range" min="0" max="1" step="0.01" value="1" aria-label="Громкость"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 9h4l5-4v14l-5-4H2z"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>';
 const volume=volumeRow.querySelector('input');let volumeSupported=false;try{const old=audio.volume;audio.volume=old===.5?.6:.5;volumeSupported=audio.volume!==old;audio.volume=old}catch{}volumeRow.hidden=!volumeSupported;player.insertBefore(volumeRow,speedPop);function paintVolume(){volume.value=String(audio.volume);volume.style.setProperty('--sv-value',audio.volume*100+'%')}volume.addEventListener('input',()=>{audio.volume=Number(volume.value);paintVolume()});audio.addEventListener('volumechange',paintVolume);paintVolume();
 const bottom=document.createElement('div');bottom.className='sv-podcast-bottom-tools';
-const favButton=document.createElement('button'),queueButton=document.createElement('button');favButton.type=queueButton.type='button';favButton.setAttribute('aria-label','В избранное');favButton.setAttribute('aria-pressed','false');queueButton.setAttribute('aria-label','Выпуски подкаста');queueButton.setAttribute('aria-expanded','false');
+const favButton=document.createElement('button'),queueButton=document.createElement('button');favButton.type=queueButton.type='button';favButton.id='svPodcastFavorite';queueButton.id='svPodcastQueueToggle';favButton.setAttribute('aria-label','В избранное');favButton.setAttribute('aria-pressed','false');queueButton.setAttribute('aria-label','Выпуски подкаста');queueButton.setAttribute('aria-expanded','false');queueButton.setAttribute('aria-controls','svPodcastInlineQueue');
+player.querySelector('.sv-podcast-now-identity').append(favButton);
 const heartIcon='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z"/></svg>';
 queueButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h8M4 20h8m4-6 4.5 3-4.5 3z"/></svg>';
 const transcriptButton=document.createElement('button');transcriptButton.type='button';transcriptButton.setAttribute('aria-label','Текст выпуска');transcriptButton.setAttribute('aria-expanded','false');transcriptButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-6 4v-4H5a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z"/><path d="M8.2 8h2.8v3l-2 2m5.2-5H17v3l-2 2" stroke-linecap="round"/></svg>';bottom.append(transcriptButton);
@@ -169,26 +163,73 @@ const shareIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const supportsOutput=a=>!!outputKind(a);
 async function chooseOutput(a,notify){try{const kind=outputKind(a);if(kind==='airplay'){a.webkitShowPlaybackTargetPicker();return}if(kind==='speaker'){const device=await navigator.mediaDevices.selectAudioOutput();await a.setSinkId(device.deviceId);return}if(kind==='cast'){await a.remote.prompt();return}}catch(e){if(e.name==='AbortError'||e.name==='NotAllowedError')return}notify('Нет доступного подключения. Проверь аудиовыход или Bluetooth в настройках устройства.')}
 async function shareOrCopy(data,notify){if(typeof navigator.share==='function'){try{if(!navigator.canShare||navigator.canShare(data)){await navigator.share(data);return}}catch(e){if(e.name==='AbortError')return}}const copy=[data.text,data.url].filter(Boolean).join('\n');try{await navigator.clipboard.writeText(copy);notify(data.url?'Ссылка скопирована.':'Название скопировано.')}catch{window.prompt('Скопируй для отправки:',copy)}}
-function sharePodcast(){if(!current)return;const feed=state.feeds.find(f=>f.id===current.feed),ep=feed?.items.find(e=>e.id===current.id)||current;const url=https(ep.link)||https(ep.src)||https(feed?.id);const data={title:ep.title,text:[ep.title,feed?.title,'SEYVEO'].filter(Boolean).join(' · ')};if(url)data.url=url;showMore(false);return shareOrCopy(data,say)}
+function sharePodcast(){if(!current)return;const feed=state.feeds.find(f=>f.id===current.feed),ep=feed?.items.find(e=>e.id===current.id)||current;const url=https(ep.link)||https(ep.src)||https(feed?.id);const data={title:ep.title,text:[ep.title,feed?.title,'SEYVEO'].filter(Boolean).join(' · ')};if(url)data.url=url;closePopups();return shareOrCopy(data,say)}
 const canOutput=supportsOutput(audio);
-if(canOutput){const output=document.createElement('button');output.type='button';output.setAttribute('aria-label','Выбрать устройство воспроизведения');output.innerHTML=outputIcon(audio);output.title=outputLabel(audio);output.addEventListener('click',()=>{closePopups();void chooseOutput(audio,say)});bottom.append(output)}else bottom.append(favButton);
+if(canOutput){const output=document.createElement('button');output.type='button';output.setAttribute('aria-label','Выбрать устройство воспроизведения');output.innerHTML=outputIcon(audio);output.title=outputLabel(audio);output.addEventListener('click',()=>{closePopups();void chooseOutput(audio,say)});bottom.append(output)}
 const mainAudio=get('sayviMusicAudio'),mainMenu=get('svNowMenu'),musicShare=get('svSmartShare');
 function addMainMenuRow(id,label,glyph,action){if(!mainMenu||get(id))return;const b=document.createElement('button');b.type='button';b.id=id;b.className='sv-now-menu-row';b.innerHTML=glyph;const span=document.createElement('span');span.textContent=label;b.append(span);b.addEventListener('click',action);if(musicShare)musicShare.before(b);else mainMenu.append(b);return b}
 function notifyMain(message){const existing=get('svMusicOutputNotice');if(existing)existing.remove();const note=document.createElement('div');note.id='svMusicOutputNotice';note.setAttribute('role','status');note.textContent=message;document.body.append(note);setTimeout(()=>note.remove(),3500)}
 if(supportsOutput(mainAudio))addMainMenuRow('svSharedAudioOutput',outputLabel(mainAudio),outputIcon(mainAudio),()=>void chooseOutput(mainAudio,notifyMain));
 const radioShare=addMainMenuRow('svSharedRadioShare','Поделиться радиостанцией',shareIcon,()=>{const info=window.SEYVEO_MUSIC?.state?.();if(info?.source!=='radio')return;const item=window.SEYVEO_RADIO?.recent?.().find(x=>x.id===info.stationId);const name=item?.title||get('sayviMusicTrack')?.textContent?.trim()||'Радио';void shareOrCopy({title:name,text:name+' · SEYVEO Radio'},notifyMain)});if(radioShare){radioShare.hidden=true;const sync=()=>{radioShare.hidden=window.SEYVEO_MUSIC?.state?.()?.source!=='radio'};get('svNowMore')?.addEventListener('click',sync);document.addEventListener('seyveo:music-state',sync);sync()}
-bottom.append(queueButton);player.insertBefore(bottom,speedPop);
-const queuePop=document.createElement('div');queuePop.className='sv-podcast-queue-pop';queuePop.hidden=true;player.append(queuePop);
-function updateFavorite(){const active=!!(current&&state.favorites[current.id]);favButton.setAttribute('aria-pressed',String(active));favButton.setAttribute('aria-label',active?'Убрать из избранного':'В избранное');favButton.innerHTML=heartIcon;favButton.querySelector('svg').setAttribute('fill',active?'currentColor':'none')}
+const shareButton=document.createElement('button');shareButton.type='button';shareButton.id='svPodcastShare';shareButton.setAttribute('aria-label','Поделиться выпуском');shareButton.title='Поделиться выпуском';shareButton.innerHTML=shareIcon;shareButton.addEventListener('click',sharePodcast);
+bottom.append(queueButton,shareButton,appearanceButton);player.insertBefore(bottom,speedPop);
+// The episode list occupies the very same flex/grid slot as the artwork.
+// It has its own native scrollport; transport and dock never move into it.
+const fullCover=get('svPodcastFullCover');
+const inlineQueue=document.createElement('section');inlineQueue.id='svPodcastInlineQueue';inlineQueue.hidden=true;inlineQueue.setAttribute('aria-label','Выпуски подкаста');
+const queueHead=document.createElement('div');queueHead.className='sv-podcast-inline-heading';
+const queueTitle=document.createElement('strong');queueTitle.textContent='Выпуски';const queueCount=document.createElement('small');queueHead.append(queueTitle,queueCount);
+const queueList=document.createElement('div');queueList.className='sv-podcast-inline-list';queueList.setAttribute('role','group');queueList.setAttribute('aria-label','Выпуски подкаста');inlineQueue.append(queueHead,queueList);fullCover.after(inlineQueue);
+let queueOpen=false,queueRows=new Map();
+const queuePlayIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12z" fill="currentColor"/></svg>';
+const queuePauseIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
+function updateFavorite(){const active=!!(current&&state.favorites[current.id]);favButton.setAttribute('aria-pressed',String(active));favButton.setAttribute('aria-label',active?'Убрать из избранного':'В избранное');favButton.title=active?'Убрать из избранного':'В избранное';favButton.innerHTML=heartIcon;favButton.querySelector('svg').setAttribute('fill',active?'currentColor':'none')}
 favButton.addEventListener('click',()=>{if(!current)return;if(state.favorites[current.id])delete state.favorites[current.id];else state.favorites[current.id]=true;persist();updateFavorite();renderEpisodes();renderHighlights()});
-queueButton.addEventListener('click',()=>{const open=queuePop.hidden;showSpeed(false);showSleep(false);queuePop.hidden=!open;queueButton.setAttribute('aria-expanded',String(open));if(!open)return;queuePop.replaceChildren(el('strong','','Выпуски подкаста'));const feed=state.feeds.find(f=>f.id===current?.feed);if(!feed)return;for(const ep of feed.items){const b=button(ep.title,()=>{queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');play(feed,ep)});b.setAttribute('aria-current',String(ep.id===current?.id));queuePop.append(b)}placePlayerMenu(queuePop,queueButton,true)});
-function closePopups(){hideTranscript();showMore(false);showSpeed(false);showSleep(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false')}
-player.addEventListener('click',e=>{if(!transcriptPop.contains(e.target)&&!transcriptButton.contains(e.target))hideTranscript();if(!morePop.contains(e.target)&&!moreButton.contains(e.target))showMore(false);if(!sleepPop.contains(e.target)&&!sleepQuick.contains(e.target))showSleep(false);if(!speedPop.contains(e.target)&&!speedQuick.contains(e.target))showSpeed(false);if(!queuePop.contains(e.target)&&!queueButton.contains(e.target)){queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false')}});
+function syncInlineQueue(){
+ if(!queueOpen)return;
+ for(const [id,row] of queueRows){const active=id===current?.id,playing=active&&!audio.paused;const currentValue=String(active),mode=playing?'pause':'play';if(row.getAttribute('aria-current')!==currentValue)row.setAttribute('aria-current',currentValue);const glyph=row.querySelector('.sv-podcast-inline-play');if(glyph.dataset.mode!==mode){glyph.dataset.mode=mode;glyph.innerHTML=playing?queuePauseIcon:queuePlayIcon}const label=(playing?'Приостановить':'Слушать')+' '+row.dataset.episodeTitle;if(row.getAttribute('aria-label')!==label)row.setAttribute('aria-label',label)}
+}
+function inlineEpisodeArt(feed,ep){
+ // The feed may contain 150 episodes. Load only thumbnails near the visible list.
+ const tile=artwork({title:feed.title});tile.classList.add('sv-podcast-inline-art');
+ const url=https(ep.artwork)||https(feed.directoryArtwork)||https(feed.artwork);if(!url)return tile;
+ const img=el('img','sv-podcast-inline-lazy');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+ img.addEventListener('load',()=>{img.classList.add('is-ready');tile.replaceChildren(img)},{once:true});img.addEventListener('error',()=>img.remove(),{once:true});tile.append(img);img.src=url;return tile;
+}
+function renderInlineQueue(scrollCurrent=false){
+ if(!queueOpen)return;
+ const feed=state.feeds.find(f=>f.id===current?.feed);
+ const oldTop=queueList.scrollTop;queueRows.clear();queueList.replaceChildren();
+ const items=feed?.items.filter(ep=>!state.hiddenEpisodes[ep.id]||ep.id===current?.id)||[];queueCount.textContent=String(items.length);
+ if(!items.length){queueList.append(el('p','sv-podcast-muted','Нет выпусков.'));return}
+ for(const ep of items){
+  const row=button('',()=>{if(current?.id===ep.id&&podcastOwnsAudio){get('svPodcastToggle').click();return}play(feed,ep)});
+  row.className='sv-podcast-inline-row';row.dataset.episodeTitle=ep.title;const itemArt=inlineEpisodeArt(feed,ep);
+  const copy=el('span','sv-podcast-inline-copy');copy.append(el('strong','',ep.title));const pos=state.progress[ep.id],date=Date.parse(ep.date);
+  const meta=[Number.isFinite(date)?new Date(date).toLocaleDateString('ru-RU'):'',pos?.finished?'Прослушано':pos?.position>0?'Продолжить · '+duration(pos.position):''].filter(Boolean).join(' · ');
+  if(meta)copy.append(el('small','',meta));const glyph=el('span','sv-podcast-inline-play');glyph.setAttribute('aria-hidden','true');
+  row.append(itemArt,copy,glyph);queueRows.set(ep.id,row);queueList.append(row);
+ }
+ syncInlineQueue();queueList.scrollTop=oldTop;
+ if(scrollCurrent){const currentRow=queueRows.get(current?.id);if(currentRow){const listRect=queueList.getBoundingClientRect(),rowRect=currentRow.getBoundingClientRect();queueList.scrollTop+=rowRect.top-listRect.top}}
+}
+function setInlineQueue(open){
+ const next=!!(open&&current&&podcastOwnsAudio);if(queueOpen===next)return;
+ queueOpen=next;inlineQueue.hidden=!next;fullCover.hidden=next;
+ queueButton.setAttribute('aria-expanded',String(next));queueButton.setAttribute('aria-pressed',String(next));queueButton.setAttribute('aria-label',next?'Вернуть обложку':'Выпуски подкаста');queueButton.title=next?'Вернуть обложку':'Выпуски подкаста';
+ if(next){closePopups();renderInlineQueue(true)}else{queueList.replaceChildren();queueRows.clear()}
+}
+queueButton.setAttribute('aria-pressed','false');queueButton.title='Выпуски подкаста';
+queueButton.addEventListener('click',()=>setInlineQueue(!queueOpen));
+function closePopups(){hideTranscript();showSpeed(false);showSleep(false)}
+player.addEventListener('click',e=>{if(!transcriptPop.contains(e.target)&&!transcriptButton.contains(e.target))hideTranscript();if(!sleepPop.contains(e.target)&&!sleepQuick.contains(e.target))showSleep(false);if(!speedPop.contains(e.target)&&!speedQuick.contains(e.target))showSpeed(false)});
+audio.addEventListener('play',syncInlineQueue);audio.addEventListener('pause',syncInlineQueue);audio.addEventListener('ended',syncInlineQueue);
+
 
 
 let state={feeds:[],progress:{},favorites:{},last:null,speed:1,preservePitch:true,appearance:'auto',resumeHidden:{},hiddenEpisodes:{}},selected=null,current=null,loadToken=0,lastSave=0,sleepTimer=null,fullOpen=false,podcastOwnsAudio=false;
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&Array.isArray(saved.feeds)){state={...state,...saved};state.progress=state.progress||{};state.favorites=state.favorites||{};state.resumeHidden=state.resumeHidden||{};state.hiddenEpisodes=state.hiddenEpisodes||{}}}catch{}
-const say=t=>{status.textContent=t||'';status.hidden=!t;notice.textContent=t||'';notice.hidden=!t};
+const say=t=>{delete notice.dataset.themeToast;status.textContent=t||'';status.hidden=!t;notice.textContent=t||'';notice.hidden=!t};
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch{say('Не удалось сохранить изменения на устройстве.');return false}};
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!=null)n.textContent=t;return n};
 const button=(t,fn)=>{const b=el('button','sv-podcast-button',t);b.type='button';b.addEventListener('click',fn);return b};
@@ -240,7 +281,7 @@ function savePosition(force=false){if(!current||suppressProgress===current.id||a
 function play(feed,ep){
 closeCatalogueContext();closePopups();delete state.resumeHidden[ep.id];if(suppressProgress===ep.id)suppressProgress=null;persist();
 if(current?.id===ep.id&&podcastOwnsAudio){openFull();if(audio.paused)audio.play().catch(()=>say('Не удалось начать воспроизведение.'));return}
-savePosition(true);audio.pause();current=null;const pos=state.progress[ep.id];current={...ep,feed:feed.id};player.hidden=false;get('svPodcastPlaying').textContent=ep.title;get('svPodcastPlaying').title=ep.title;get('svPodcastPlayingFeed').textContent=feed.title;paintCurrentCover(feed,ep);updateFavorite();get('svPodcastMiniTitle').textContent=ep.title;get('svPodcastMiniAuthor').textContent=feed.title;podcastOwnsAudio=true;openFull();updateTransport();
+savePosition(true);audio.pause();current=null;const pos=state.progress[ep.id];current={...ep,feed:feed.id};player.hidden=false;get('svPodcastPlaying').textContent=ep.title;get('svPodcastPlaying').title=ep.title;get('svPodcastPlayingFeed').textContent=feed.title;paintCurrentCover(feed,ep);updateFavorite();get('svPodcastMiniTitle').textContent=ep.title;get('svPodcastMiniAuthor').textContent=feed.title;podcastOwnsAudio=true;openFull();updateTransport();if(queueOpen){if(queueRows.has(ep.id))syncInlineQueue();else renderInlineQueue(false)}
 const main=document.getElementById('sayviMusicAudio');main?.pause();
 audio.src=ep.src;audio.playbackRate=state.speed||1;applyPitch();if(!Array.from(speedSelect.options).some(o=>Number(o.value)===audio.playbackRate))speedSelect.add(new Option(String(audio.playbackRate)+'×',String(audio.playbackRate)));get('svPodcastSpeed').value=String(audio.playbackRate);updateQuick();
 const expected=ep.src;
@@ -278,12 +319,12 @@ function syncPodcastView(){
  root.classList.toggle('sv-podcast-full-open',full);
  panel.classList.toggle('sv-podcast-full-open',full);
  applyPodcastAppearance(full);
- overlay.hidden=!full;player.hidden=!full;
+ const wasFull=!overlay.hidden;overlay.hidden=!full;player.hidden=!full;if(!full)setInlineQueue(false);
  // The fullscreen body-level player and the native dock are both
  // interactive, but the catalogue sitting behind them is not.
  if(full&&podcastPageInert===null){podcastPageInert=!!page.inert;page.inert=true}
  else if(!full&&podcastPageInert!==null){page.inert=podcastPageInert;podcastPageInert=null}
- if(full)get('svPodcastCollapse').focus({preventScroll:true});
+ if(full&&!wasFull)get('svPodcastCollapse').focus({preventScroll:true});
  // The floating strip is retired. Audio ownership is independent of route,
  // and a paused episode keeps its dock shortcut until music takes over.
  mini.hidden=true;mini.inert=true;root.classList.remove('sv-podcast-mini-active');
@@ -312,7 +353,7 @@ else{collapseHandle.addEventListener('touchstart',e=>{const t=e.touches[0];if(t)
 get('svPodcastMiniOpen').addEventListener('click',openFull);
 miniToggle.addEventListener('click',()=>{if(current){if(audio.paused||audio.ended)audio.play().catch(()=>say('Не удалось начать воспроизведение.'));else audio.pause()}});
 get('svPodcastMiniForward').addEventListener('click',()=>jump(30));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fullOpen){e.preventDefault();if(!transcriptPop.hidden||!morePop.hidden||!speedPop.hidden||!sleepPop.hidden||!queuePop.hidden)closePopups();else closeFull()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fullOpen){e.preventDefault();if(!transcriptPop.hidden||!speedPop.hidden||!sleepPop.hidden)closePopups();else if(queueOpen)setInlineQueue(false);else closeFull()}});
 
 function updateTransport(){
  const d=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0,t=Number.isFinite(audio.currentTime)?audio.currentTime:0;
@@ -603,7 +644,7 @@ async function refreshSubscriptions(){
     feed.items=[...data.items,...[...merged.values()].filter(e=>!data.items.some(x=>x.id===e.id))].slice(0,150);
     feed.title=data.title;feed.author=data.author||feed.author||'';feed.artwork=data.artwork||feed.artwork||'';feed.updated=Date.now();persist();
     if(current?.feed===feed.id)paintCurrentCover(feed,feed.items.find(ep=>ep.id===current.id)||current);
-    if(!panel.hidden){renderHighlights();renderEpisodes()}
+    if(!panel.hidden){renderHighlights();renderEpisodes();if(queueOpen&&current?.feed===feed.id)renderInlineQueue(false)}
    }catch{}finally{clearTimeout(timeout)}
   }
  }finally{refreshing=false}
