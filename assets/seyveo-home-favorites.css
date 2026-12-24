@@ -225,3 +225,8 @@ html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-til
 }
 html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg :is(path,circle,rect,ellipse,line,polyline,polygon):not([stroke="none"]){stroke:#fff!important}
 html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg :is(path,circle,rect,ellipse,polygon)[fill]:not([fill="none"]):not([fill="transparent"]){fill:transparent!important}
+
+/* Hide visual captions, retaining the original rail metrics and button aria-labels. */
+@layer svRoutePaint{
+ html:root body #homePage #svHomeFavorites[data-show-labels="false"] .sv-home-favorite-label{visibility:hidden!important;pointer-events:none!important}
+}

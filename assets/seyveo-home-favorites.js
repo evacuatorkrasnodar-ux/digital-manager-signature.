@@ -77,6 +77,7 @@ function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));ret
 let preference=stored(STORAGE);
 if(!preference||!Array.isArray(preference.items))preference={items:defaultIds.slice(),custom:false,showSmart:true};
 if(typeof preference.showSmart!=='boolean')preference.showSmart=true;
+if(typeof preference.showLabels!=='boolean')preference.showLabels=true;
 if(typeof preference.autoSelect!=='boolean')preference.autoSelect=false;
 if(!preference.custom&&preference.items.join(',')==='music,documents,notebook,wallet,calendar')preference.items=defaultIds.slice();
 // Only users who never customized the original three shortcuts receive the new defaults.
@@ -297,6 +298,7 @@ function syncHomeModeButtons(){
  }
 }
 function renderItems(){
+ rail.dataset.showLabels=String(preference.showLabels!==false);
  const oldHeight=rail.hidden?0:rail.getBoundingClientRect().height;
  list.replaceChildren();businessList.replaceChildren();
  const selectedIds=[...visiblePersonal(),...visibleBusiness()];
@@ -339,9 +341,14 @@ function openCustomize(){
  const done=document.createElement('button');done.type='button';done.className='sv-confirm-circle';done.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';done.setAttribute('aria-label','Готово');done.title='Готово';
  head.append(title,done);
  const help=document.createElement('p');help.className='sv-home-favorites-editor-help';help.setAttribute('role','status');
+ const options=document.createElement('div');options.className='sv-home-favorites-options';
+ const labelsButton=document.createElement('button');labelsButton.type='button';labelsButton.className='sv-home-labels-switch';
+ labelsButton.setAttribute('role','switch');labelsButton.setAttribute('aria-label','Подписи значков на главной');
+ labelsButton.innerHTML='<span>Подписи значков</span><span class="sv-home-labels-track" aria-hidden="true"></span>';
+ options.append(help,labelsButton);
  const grid=document.createElement('div');grid.className='sv-home-favorites-editor-grid';
  grid.setAttribute('role','group');grid.setAttribute('aria-label','Приложения на главной');
- let selection=preference.items.slice(),businessSelection=preference.businessItems.slice(),smart=preference.showSmart,auto=preference.autoSelect,businessAuto=preference.businessAutoSelect,activeTab='personal';
+ let selection=preference.items.slice(),businessSelection=preference.businessItems.slice(),smart=preference.showSmart,showLabels=preference.showLabels!==false,auto=preference.autoSelect,businessAuto=preference.businessAutoSelect,activeTab='personal';
  const tabbar=document.createElement('div');tabbar.className='sv-home-favorites-tabs';tabbar.setAttribute('role','tablist');tabbar.setAttribute('aria-label','Разделы главной');
  const personalTab=document.createElement('button'),cabinetTab=document.createElement('button');
  for(const [button,name,mode] of [[personalTab,'Личное','personal'],[cabinetTab,'Кабинет','business']]){
@@ -354,7 +361,15 @@ function openCustomize(){
   const dock=document.getElementById('navPicture')?.getBoundingClientRect();
   // Always reserve two rows in the editor, even before a second row exists.
   // Selection changes cannot resize the curtain; only viewport resizing can.
-  const safeRowTop=(dock?.top||window.innerHeight-70)-32-RESERVED_HEIGHT;
+  const reservedTop=(dock?.top||window.innerHeight-70)-32-RESERVED_HEIGHT;
+  // The actual 2030 rail can be taller than the legacy row estimate.
+  // Reserve its real two-row envelope once so the curtain never cuts the
+  // first shortcut row on normal phone and desktop viewports.
+  const railBox=rail.getBoundingClientRect();
+  const actualTop=!rail.hidden&&railBox.height>0
+   ?railBox.top-(rail.dataset.twoRows==='true'?0:Math.max(ROW_HEIGHT,railBox.height)+ROW_GAP)
+   :Infinity;
+  const safeRowTop=Math.min(reservedTop,actualTop);
   const bottom=Math.max(78,Math.min(window.innerHeight-180,
    Math.round(window.innerHeight-safeRowTop+20)));
   curtainBottom=bottom;
@@ -362,10 +377,12 @@ function openCustomize(){
  };
  activeCurtainPosition=positionCurtain;
  const preview=()=>{
-  preference={...preference,items:selection.slice(),businessItems:businessSelection.slice(),showSmart:smart,autoSelect:auto,businessAutoSelect:businessAuto,custom:true};
+  preference={...preference,items:selection.slice(),businessItems:businessSelection.slice(),showSmart:smart,showLabels,autoSelect:auto,businessAutoSelect:businessAuto,custom:true};
   renderItems();updateCount();show();
  };
+ labelsButton.addEventListener('click',()=>{showLabels=!showLabels;labelsButton.setAttribute('aria-checked',String(showLabels));preview();});
  const redraw=()=>{
+  labelsButton.setAttribute('aria-checked',String(showLabels));
   const enabled=businessEnabled();
   tabbar.hidden=!enabled;
   if(!enabled)activeTab='personal';
@@ -445,7 +462,7 @@ function openCustomize(){
  head.insertBefore(autoButton,title);
  const pinned=document.createElement('div');pinned.className='sv-home-favorites-pinned';pinned.tabIndex=-1;
  const views=document.createElement('div');views.className='sv-home-favorites-views';
- redraw();pinned.append(head,tabbar,help);views.append(grid);shell.append(pinned,views);dialog.append(shell);document.body.append(dialog);
+ redraw();pinned.append(head,tabbar,options);views.append(grid);shell.append(pinned,views);dialog.append(shell);document.body.append(dialog);
  const syncHeaderGlass=()=>pinned.classList.toggle('is-scrolled',views.scrollTop>0);
  views.addEventListener('scroll',syncHeaderGlass,{passive:true});
  let closed=false;
@@ -472,7 +489,7 @@ function openCustomize(){
   }else finish();
  }
  const onDockNavigation=e=>{
-  if(e.target.closest?.('#navControl,#navTasks,#navPicture,#navManage'))close(true,true);
+  if(e.target.closest?.('#navControl,#navTasks,#navPicture,#navManage,.s30-nav button'))close(true,true);
  };
  const onRouteChange=()=>close(true,true);
  done.addEventListener('click',()=>close(true,true));
@@ -657,7 +674,7 @@ updateCount();show();
 /* Shared shortcuts: first seed only after a deliberate edit/Done. */
 let sharedBusy=false,sharedTimer=null,sharedConflict=null;
 function sharedValue(){
- return {items:preference.items.slice(),businessItems:preference.businessItems.slice(),showSmart:preference.showSmart,custom:true,autoSelect:false,businessAutoSelect:false};
+ return {items:preference.items.slice(),businessItems:preference.businessItems.slice(),showSmart:preference.showSmart,showLabels:preference.showLabels!==false,custom:true,autoSelect:false,businessAutoSelect:false};
 }
 function sharedEditable(){
  return !editing&&!document.getElementById('svHomeFavoritesEditor')&&!document.hidden;
@@ -701,7 +718,7 @@ function queueSharedHome(){
 }
 function applySharedHome(record){
  if(!record||typeof record.revision!=='string'||!Array.isArray(record.preference?.items)||!Array.isArray(record.preference?.businessItems)||typeof record.preference.showSmart!=='boolean')return false;
- const next={...record.preference,items:record.preference.items.slice(),businessItems:record.preference.businessItems.slice(),custom:true,autoSelect:false,businessAutoSelect:false};
+ const next={items:record.preference.items.slice(),businessItems:record.preference.businessItems.slice(),showSmart:record.preference.showSmart,showLabels:typeof record.preference.showLabels==='boolean'?record.preference.showLabels:preference.showLabels!==false,custom:true,autoSelect:false,businessAutoSelect:false};
  // Preserve the original per-browser arrangement before the first merge.
  if(!stored(sharedBackupKey)&&!save(sharedBackupKey,preference))return false;
  if(!save(STORAGE,next))return false;

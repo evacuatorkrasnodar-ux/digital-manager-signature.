@@ -5,12 +5,12 @@ import {randomUUID} from 'node:crypto';
 const personal=new Set('music documents notebook wallet calendar health browser mail contacts care family smart-home management tasks note-create note-scan note-draw wallet-card wallet-finances wallet-currency wallet-goals wallet-receipts wallet-payments wallet-family wallet-debts wallet-calculator wallet-analytics'.split(' '));
 const business=new Set('business-pulse business-chats business-mail business-documents business-company business-people'.split(' '));
 export function normalizeHome(value){
- if(!value||typeof value!=='object'||typeof value.showSmart!=='boolean')throw Error('Неверные настройки главной.');
+ if(!value||typeof value!=='object'||typeof value.showSmart!=='boolean'||(value.showLabels!==undefined&&typeof value.showLabels!=='boolean'))throw Error('Неверные настройки главной.');
  function ids(list,allowed,limit){
   if(!Array.isArray(list)||list.length>limit||list.some(id=>typeof id!=='string'||!allowed.has(id))||new Set(list).size!==list.length)throw Error('Неверный список значков.');
   return list.slice();
  }
- return {items:ids(value.items,personal,8-(value.showSmart?1:0)),businessItems:ids(value.businessItems,business,4),showSmart:value.showSmart,custom:true,autoSelect:false,businessAutoSelect:false};
+ return {items:ids(value.items,personal,8-(value.showSmart?1:0)),businessItems:ids(value.businessItems,business,4),showSmart:value.showSmart,showLabels:value.showLabels!==false,custom:true,autoSelect:false,businessAutoSelect:false};
 }
 export function createSharedHomeStore(path){
  function read(){
@@ -22,7 +22,8 @@ export function createSharedHomeStore(path){
  function handle(input){
   if(input.action==='home-read')return {home:read()};
   if(input.action!=='home-save')throw Error('Неизвестная операция.');
-  const current=read(),preference=normalizeHome(input.preference);
+  const current=read(),incoming=input.preference;
+  const preference=normalizeHome(current&&incoming&&incoming.showLabels===undefined?{...incoming,showLabels:current.preference.showLabels}:incoming);
   if(current&&JSON.stringify(current.preference)===JSON.stringify(preference))return {home:current};
   if(input.revision!==(current?.revision??null))return {home:current,conflict:true};
   const next={version:1,revision:randomUUID(),preference};

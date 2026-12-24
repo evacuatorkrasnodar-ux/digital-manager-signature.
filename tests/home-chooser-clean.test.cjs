@@ -17,7 +17,7 @@ test('one Home chooser stylesheet owns the complete curtain and native scrollpor
 
 test('same lightweight launchers, pinned counter and scrolling focus preserve selection',()=>{
  const js=read('assets/seyveo-home-favorites.js'),css=read('assets/seyveo-home-chooser.css');
- assert.match(js,/pinned.append\(head,tabbar,help\);views.append\(grid\)/);
+ assert.match(js,/pinned.append\(head,tabbar,options\);views.append\(grid\)/);
  assert.match(js,/views.scrollTop=scrollTop/);
  assert.match(js,/dialog.show\(\);pinned.focus\(\{preventScroll:true\}\)/);
  assert.match(js,/\['Блокнот',noteTools\]/);

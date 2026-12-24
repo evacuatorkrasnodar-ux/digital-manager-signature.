@@ -138,7 +138,7 @@
  /* Same exact physical dock as the Work shell. Home, day/night weather
     and World keep the same node, not a second or rescaled artwork.
     Full-screen Music retains its own player transport. */
- html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])):not(.sv-global-search-open,.seyveo-conversation) body:not(:has(dialog[open]))>.s30-nav{
+ html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])):not(.sv-global-search-open,.seyveo-conversation) body:not(:has(dialog[open]:not(#svHomeFavoritesEditor)))>.s30-nav{
   box-sizing:border-box!important;position:fixed!important;inset:auto!important;left:50%!important;bottom:var(--sv-world-dock-bottom)!important;
   width:min(808px,calc(100% - max(var(--sv-world-gutter),env(safe-area-inset-left,0px)) - max(var(--sv-world-gutter),env(safe-area-inset-right,0px))))!important;
   height:44px!important;min-height:44px!important;max-height:44px!important;max-width:none!important;
@@ -204,25 +204,30 @@
 
  /* Home and World paint the same launchers. Leave positions and touch
     areas to the existing Home rail, and leave Cards/extra tools alone. */
- html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon]{
+ html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon]{
   color:var(--sv-world-ink)!important;
   filter:var(--sv-world-icon-relief)!important;
   --sv-icon-blue-wash:var(--sv-world-light-wash);--sv-icon-green-wash:var(--sv-world-light-wash);
   --sv-icon-rose-wash:var(--sv-world-light-wash);--sv-icon-gold-wash:var(--sv-world-light-wash);
  }
- html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+ html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
   vector-effect:non-scaling-stroke!important;stroke-width:1.42px!important;stroke:inherit!important;
  }
- html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="64"] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+ html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="64"] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
   vector-effect:non-scaling-stroke!important;stroke-width:1.45px!important;stroke:inherit!important;
  }
  @media(forced-colors:none){
-  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"]{stroke:url("#sv-world-relief-24") currentColor!important}
-  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="64"]{stroke:url("#sv-world-relief-64") currentColor!important}
-  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-icon="music"] [data-ink="accent"]{fill:none!important}
-  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon] [data-ink="glint"]{display:none!important}
-  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-icon="calendar"] [data-day]{fill:currentColor!important;stroke:none!important}
+  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"]{stroke:url("#sv-world-relief-24") currentColor!important}
+  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="64"]{stroke:url("#sv-world-relief-64") currentColor!important}
+  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-icon="music"] [data-ink="accent"]{fill:none!important}
+  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon] [data-ink="glint"]{display:none!important}
+  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-icon="calendar"] [data-day]{fill:currentColor!important;stroke:none!important}
  }
+ html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite[aria-pressed=true] .sv-home-favorite-icon>svg[data-launcher-icon] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+  vector-effect:non-scaling-stroke!important;stroke-width:1.45px!important;stroke:#fff!important;
+ }
+ html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite[aria-pressed=true] .sv-home-favorite-icon>svg[data-launcher-icon="music"] [data-ink="accent"],
+ html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite[aria-pressed=true] .sv-home-favorite-icon>svg[data-launcher-icon] [data-ink="glint"]{fill:none!important}
  html:root.s30-home[data-s30-scene=day] #homePage #svHomeFavorites{
   --sv-world-ink:#075c48;--sv-world-light-wash:rgba(33,109,104,.045);
   --sv-world-icon-relief:drop-shadow(-.45px -.4px .18px #ffffffbd) drop-shadow(.6px .8px .34px #06453255);

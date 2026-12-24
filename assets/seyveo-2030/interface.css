@@ -497,7 +497,7 @@ html.s30[data-theme=light] #svGlobalSearch .sv-search-results-heading{color:var(
 }
 }
 @layer city2030 {
-html.s30 body.seyveo-browser-open .s30-nav,html.s30 body:has(dialog[open]) .s30-nav{display:none!important}
+html.s30 body.seyveo-browser-open .s30-nav,html.s30 body:has(dialog[open]:not(#svHomeFavoritesEditor)) .s30-nav{display:none!important}
 html.s30[data-theme=light] #seyveoBrowser:not(.is-site-view),html.s30[data-theme=light] #seyveoBrowserManagerPanel{
  background:var(--wash30)!important;color:var(--text30)!important;font-family:var(--font30)!important;
 }

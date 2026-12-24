@@ -42,7 +42,7 @@ test('Home and My World use one approved launcher factory, separate from Cards a
 test('Home rail preserves existing layout and shares optical outline and enamel styling',()=>{
  const css=read('assets/seyveo-world-axis.css'),homeCSS=read('assets/seyveo-home-favorites.css');
  assert.match(homeCSS,/\.sv-home-favorite-icon svg\{\s*width:36px;height:36px/);
- assert.match(css,/#svHomeFavorites \.sv-home-favorite-icon>svg\[data-launcher-icon\]\[data-launcher-art="24"\].*\{\s*vector-effect:non-scaling-stroke!important;stroke-width:1\.42px!important/);
- assert.match(css,/#svHomeFavorites \.sv-home-favorite-icon>svg\[data-launcher-icon\]\[data-launcher-art="64"\].*\{\s*vector-effect:non-scaling-stroke!important;stroke-width:1\.45px!important/);
+ assert.match(css,/#svHomeFavorites#svHomeFavorites \.sv-home-favorite:not\(\[aria-pressed=true\]\) \.sv-home-favorite-icon>svg\[data-launcher-icon\]\[data-launcher-art="24"\].*\{\s*vector-effect:non-scaling-stroke!important;stroke-width:1\.42px!important/);
+ assert.match(css,/#svHomeFavorites#svHomeFavorites \.sv-home-favorite:not\(\[aria-pressed=true\]\) \.sv-home-favorite-icon>svg\[data-launcher-icon\]\[data-launcher-art="64"\].*\{\s*vector-effect:non-scaling-stroke!important;stroke-width:1\.45px!important/);
  assert.match(css,/#svHomeFavorites[^\n]*\[data-launcher-icon="music"\] \[data-ink="accent"\]\{fill:none!important\}/);
 });
