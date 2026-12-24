@@ -1303,3 +1303,11 @@
  #svLiveScanCamera[data-quality=dark] .sv-live-scan-outline polygon,
  #svLiveScanCamera[data-quality=blur] .sv-live-scan-outline polygon{stroke:#d9b36b!important;fill:#d9b36b1c!important}
 }
+
+@layer svNotebookSignature{
+ #svScanSaveRow[hidden],#svScanSaveRow>button[hidden]{display:none!important}
+ #noteScanDialog[open] #svScanSaveRow:not([hidden]){display:flex!important;gap:8px!important;width:100%!important;flex:0 0 auto!important;margin:0 0 4px!important}
+ #noteScanDialog[open] #svScanSaveRow>button:not([hidden]){display:grid!important;place-items:center!important;flex:1 1 0!important;min-width:0!important;width:auto!important;min-height:44px!important;margin:0!important;padding:8px 10px!important;border:1px solid var(--nb-edge)!important;border-radius:999px!important;background:var(--nb-card)!important;color:var(--nb-jade)!important;font:600 14px/1.2 system-ui,sans-serif!important;box-shadow:none!important}
+ #noteScanDialog[open] #svScanSaveRow>button:disabled{opacity:.55!important}
+ #svScanSettings .sv-scan-build{display:block;color:var(--nb-muted);font:500 11px/1.35 system-ui,sans-serif;margin:0 0 8px}
+}

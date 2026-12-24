@@ -49,6 +49,84 @@ function detectAt(data,w,h,threshold=153,chroma=48,edgeContrast=22){
  }
  return corners;
 }
+// A book can include a coloured header or the adjacent facing page. The
+// connected white-paper mask then misses the actual sheet. Fit four real
+// light-to-dark edge transitions independently, with an explicit confidence
+// gate. No "crop to the centre" guess is accepted.
+function detectEdges(data,w,h){
+ if(w<80||h<80)return null;
+ const gray=new Float32Array(w*h);for(let i=0;i<gray.length;i++){const p=i*4;gray[i]=lum(data[p],data[p+1],data[p+2]);}
+ const d=Math.max(2,Math.round(Math.min(w,h)*.012)),at=(x,y)=>gray[y*w+x];
+ function side(vertical,near){
+  const along=vertical?h:w,across=vertical?w:h;
+  const start=Math.max(d+2,Math.round(across*(near ? .018 : .65))),end=Math.min(across-d-3,Math.round(across*(near ? .35 : .982)));
+  const samples=[];
+  for(let t=Math.round(along*.16);t<=along*.84;t+=Math.max(3,Math.round(along/56))){
+   const values=[];
+   for(let p=start;p<=end;p++){
+    let left=0,right=0;
+    for(let i=1;i<=d;i++)for(let j=-1;j<=1;j++){
+     left+=vertical?at(p-i,t+j):at(t+j,p-i);
+     right+=vertical?at(p+i,t+j):at(t+j,p+i);
+    }
+    left/=d*3;right/=d*3;
+    const gain=near?right-left:left-right;
+    if(gain<12)continue;
+    let farLeft=0,farRight=0;
+    for(let i=d+1;i<=d*3;i++)for(let j=-1;j<=1;j++){
+     const a=Math.max(0,p-i),b=Math.min(across-1,p+i);
+     farLeft+=vertical?at(a,t+j):at(t+j,a);
+     farRight+=vertical?at(b,t+j):at(t+j,b);
+    }
+    farLeft/=d*6;farRight/=d*6;
+    const broad=near?farRight-farLeft:farLeft-farRight;
+    // A printed rule or row of letters gives a strong narrow edge, but
+    // returns to the same paper brightness a few pixels farther away.
+    if(broad>=9)values.push({p,gain:Math.min(gain,broad*1.65),outer:near?farLeft:farRight});
+   }
+   values.sort((a,b)=>b.gain-a.gain);
+   const candidates=[];
+   for(const v of values){if(candidates.every(c=>Math.abs(c.p-v.p)>d*1.6))candidates.push(v);if(candidates.length>=5)break;}
+   samples.push({t,candidates});
+  }
+  if(samples.length<10)return null;
+  let best=null;
+  const tol=Math.max(3,Math.min(w,h)*.015),mid=along/2;
+  for(let slope=-.29;slope<=.291;slope+=.018)for(let pos=start;pos<=end;pos+=2){
+   let count=0,strength=0,dark=0;
+   for(const {t,candidates} of samples){
+    const predicted=pos+slope*(t-mid);
+    let match=null,gap=tol+1;for(const v of candidates){const delta=Math.abs(v.p-predicted);if(delta<=tol&&delta<gap){match=v;gap=delta}}
+    if(match){count++;strength+=Math.min(50,match.gain)/50;dark+=(255-match.outer)/255;}
+   }
+   if(count<samples.length*.61)continue;
+   const margin=near?1-pos/across:pos/across;
+   const score=100*count/samples.length+14*strength/count+12*dark/count+19*margin;
+   if(!best||score>best.score)best={slope,pos,mid,count,score};
+  }
+  if(!best)return null;
+  // Robust least squares over the inliers, avoiding the tolerance-biased
+  // Hough position. Pad slightly outward to preserve text near the edge.
+  const points=[];
+  for(const {t,candidates} of samples){
+   const pred=best.pos+best.slope*(t-best.mid),hit=candidates.filter(v=>Math.abs(v.p-pred)<=tol).sort((a,b)=>Math.abs(a.p-pred)-Math.abs(b.p-pred))[0];
+   if(hit)points.push([t,hit.p]);
+  }
+  const mt=points.reduce((a,p)=>a+p[0],0)/points.length,mp=points.reduce((a,p)=>a+p[1],0)/points.length;
+  const denom=points.reduce((v,p)=>v+(p[0]-mt)**2,0);
+  const a=denom?points.reduce((v,p)=>v+(p[0]-mt)*(p[1]-mp),0)/denom:best.slope;
+  const b=mp-a*mt+(near?-d*.85:d*.85);
+  return {a,b,support:points.length/samples.length};
+ }
+ const l=side(true,true),r=side(true,false),t=side(false,true),b=side(false,false);
+ if(!l||!r||!t||!b)return null;
+ const meet=(v,u)=>{const x=(v.a*u.b+v.b)/(1-v.a*u.a);return {x,y:u.a*x+u.b}};
+ const q=[meet(l,t),meet(r,t),meet(r,b),meet(l,b)];
+ const area=q.reduce((v,p,i)=>v+p.x*q[(i+1)%4].y-q[(i+1)%4].x*p.y,0)/2;
+ if(area<w*h*.36||area>w*h*.95||q.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.y<0||p.x>w-1||p.y>h-1))return null;
+ if(!validCorners(q.map(p=>({x:p.x/(w-1),y:p.y/(h-1)}))))return null;
+ return q;
+}
 // Try the original strict detector first; lower the brightness threshold
 // only if the image has real contrast, keeping the same quadrilateral checks.
 function detect(data,w,h){
@@ -63,7 +141,7 @@ function detect(data,w,h){
   const found=detectAt(data,w,h,threshold,65,Math.max(14,Math.min(22,(light-dark)*.35)));
   if(found)return found;
  }
- return null;
+ return detectEdges(data,w,h);
 }
 function validCorners(q){
  if(!Array.isArray(q)||q.length!==4||q.some(p=>!Number.isFinite(p?.x)||!Number.isFinite(p?.y)||p.x<0||p.x>1||p.y<0||p.y>1))return false;
@@ -152,5 +230,5 @@ function capture(onAttach){
  dialog.addEventListener('close',()=>{epoch++;if(url)URL.revokeObjectURL(url);dialog.remove();},{once:true});
  dialog.showModal();
 }
-root.SEYVEO_SCAN_AUTO=Object.freeze({detect,mapping,validCorners,estimate,correct,process,capture});
+root.SEYVEO_SCAN_AUTO=Object.freeze({detect,detectEdges,mapping,validCorners,estimate,correct,process,capture});
 })(typeof window==='object'?window:globalThis);

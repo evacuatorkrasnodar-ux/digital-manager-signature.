@@ -1220,7 +1220,7 @@ async function print(note){
 }
 /* Camera and gallery: image stays local, compressed and stored with this page.
    No photo is uploaded. Only one picture per page to respect iPhone storage. */
-async function compressPhoto(file){
+async function compressPhoto(file,{maxSide=1050,maxBytes=MAX_PHOTO}={}){
  if(!file||!file.type.startsWith('image/')||file.type==='image/svg+xml'||file.size>15*1024*1024)
   throw new Error('Выберите фотографию размером до 15 МБ.');
  const url=URL.createObjectURL(file);
@@ -1232,15 +1232,15 @@ async function compressPhoto(file){
   });
   const temp=document.createElement('canvas');
   const ctx=temp.getContext('2d');if(!ctx)throw new Error('Браузер не может обработать фото.');
-  for(const maxSide of [1050,850,700,560]){
-   const factor=Math.min(1,maxSide/Math.max(bitmap.naturalWidth,bitmap.naturalHeight));
+  for(const side of [maxSide,Math.round(maxSide*.81),Math.round(maxSide*.67),Math.round(maxSide*.53)]){
+   const factor=Math.min(1,side/Math.max(bitmap.naturalWidth,bitmap.naturalHeight));
    temp.width=Math.max(1,Math.round(bitmap.naturalWidth*factor));
    temp.height=Math.max(1,Math.round(bitmap.naturalHeight*factor));
    ctx.fillStyle='#fff';ctx.fillRect(0,0,temp.width,temp.height);
    ctx.drawImage(bitmap,0,0,temp.width,temp.height);
    for(const quality of [.78,.62,.48]){
     const encoded=temp.toDataURL('image/jpeg',quality);
-    if(encoded.length<MAX_PHOTO)return encoded;
+    if(encoded.length<Math.min(MAX_PHOTO,maxBytes))return encoded;
    }
   }
   throw new Error('Фотография слишком большая для локального Блокнота.');

@@ -11,7 +11,7 @@ const preview=$('noteScanPreview'),status=$('noteScanStatus'),text=$('noteScanTe
  button=$('noteScanRecognize');
 let selected=null,localURL='',running=false,session=0,loading=null,consented=false,intoOpenNote=false;
 let leavingForDocs=false,editingScanText=false,pendingScanEdit=false,autoReadExisting=false,markPreviewURL='';
-let scanSource=null,scanCorrected=null,scanPreparing=false,backgroundRunning=false,backgroundReady=false;
+let scanSource=null,scanCorrected=null,scanPreparing=false,backgroundRunning=false,backgroundReady=false,pdfSavedSource=null;
 const originalToggle=document.createElement('button');originalToggle.type='button';originalToggle.className='sv-note-scan-original';originalToggle.hidden=true;originalToggle.textContent='Оригинал';button.before(originalToggle);
 
  // One dock for new scans; use the existing OCR and Paper engines.
@@ -182,7 +182,9 @@ const consentBox=$('noteScanConsent'),keepLines=$('noteScanKeepLines');
  function persistScanPrefs(){try{localStorage.setItem(SCAN_PREFS,JSON.stringify(scanPrefs));}catch{}}
 const toPaperButton=$('noteScanToPaper'),toTextButton=$('noteScanToText'),
  manualButton=$('noteScanManual');
- const saveImageButton=document.createElement('button');saveImageButton.id='svScanSaveImage';saveImageButton.type='button';saveImageButton.hidden=true;saveImageButton.textContent='Сохранить скан без текста';manualButton.before(saveImageButton);saveImageButton.addEventListener('click',()=>void saveScanImage());
+ const saveRow=document.createElement('div');saveRow.id='svScanSaveRow';saveRow.hidden=true;manualButton.before(saveRow);
+ const saveImageButton=document.createElement('button');saveImageButton.id='svScanSaveImage';saveImageButton.type='button';saveImageButton.hidden=true;saveImageButton.textContent='В Блокнот';saveRow.append(saveImageButton);saveImageButton.addEventListener('click',()=>void saveScanImage());
+ const savePdfButton=document.createElement('button');savePdfButton.id='svScanSavePDF';savePdfButton.type='button';savePdfButton.hidden=true;savePdfButton.textContent='Сохранить PDF';saveRow.append(savePdfButton);savePdfButton.addEventListener('click',()=>void saveDocumentPDF());
 // Saved scan actions reuse the original OCR and annotation handlers.
 const more=document.createElement('button');
 more.id='svScanMore';more.type='button';more.hidden=true;
@@ -212,7 +214,7 @@ const menuSaveImage=menuButton('Сохранить скан',docIcon);
 const menuSource=menuButton('К снимку',imageIcon);menuSource.addEventListener('click',()=>{closeMenu();const low=dialog.dataset.ocrLow==='true';setStep('photo');showDocument(false);if(low)dialog.dataset.ocrLow='true';syncActions();message('Проверьте границы и качество снимка.');});
 const menuMarkup=menuButton('Разметка','<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>');
 const settingsPanel=document.createElement('section');settingsPanel.id='svScanSettings';settingsPanel.hidden=true;
-settingsPanel.innerHTML=`<label class="sv-scan-setting-language"><span>Язык распознавания</span><select id="svScanLanguage" aria-label="Язык распознавания"><option value="rus+eng">Авто · Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select></label><label class="sv-scan-setting-toggle"><input id="svScanAutoAlign" type="checkbox"><span>Автовыравнивание<small>Определять границы нового снимка</small></span></label><label class="sv-scan-setting-toggle"><input id="svScanAutoCapture" type="checkbox"><span>Автосъёмка<small>Снимать после проверки резкости и освещения</small></span></label><label class="sv-scan-setting-toggle"><input id="svScanAutoRecognize" type="checkbox"><span>Автораспознавание<small>Подготовить текст, не закрывая снимок</small></span></label>`;
+settingsPanel.innerHTML=`<small class="sv-scan-build">Сканер · 24.12 / обновление 2</small><label class="sv-scan-setting-language"><span>Язык распознавания</span><select id="svScanLanguage" aria-label="Язык распознавания"><option value="rus+eng">Авто · Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select></label><label class="sv-scan-setting-toggle"><input id="svScanAutoAlign" type="checkbox"><span>Автовыравнивание<small>Определять границы нового снимка</small></span></label><label class="sv-scan-setting-toggle"><input id="svScanAutoCapture" type="checkbox"><span>Автосъёмка<small>Снимать после проверки резкости и освещения</small></span></label><label class="sv-scan-setting-toggle"><input id="svScanAutoRecognize" type="checkbox"><span>Автораспознавание<small>Подготовить текст, не закрывая снимок</small></span></label>`;
 const languageChoice=settingsPanel.querySelector('#svScanLanguage'),autoChoice=settingsPanel.querySelector('#svScanAutoAlign'),captureChoice=settingsPanel.querySelector('#svScanAutoCapture'),recognizeChoice=settingsPanel.querySelector('#svScanAutoRecognize');
 languageChoice.value=scanPrefs.language;autoChoice.checked=scanPrefs.autoAlign;captureChoice.checked=scanPrefs.autoCapture;recognizeChoice.checked=scanPrefs.autoRecognize;
 const lineSetting=keepLines?.closest('label');
@@ -448,6 +450,24 @@ function handoffToDocs(payload){
  leavingForDocs=true;dialog.close();return true;
 }
 preparedArchive.addEventListener('click',()=>{if(preparedFile)handoffToDocs({kind:'archive',file:preparedFile});});
+async function saveDocumentPDF(){
+ if(!selected||scanPreparing||busy||exportBusy||pdfSavedSource===selected||running&&!backgroundRunning)return;
+ const files=window.SEYVEO_DOCUMENT_FILES,exporter=window.SEYVEO_DOCS_EXPORT;
+ if(!files?.save||!exporter?.pdfFromJpegs){message('Документы недоступны. Снимок остаётся здесь.');return;}
+ const token=session,source=selected,scan=savedScan;
+ exportBusy=true;syncActions();message('Создаём документ PDF…');
+ try{
+  const canvas=await sourceCanvas(!!scan),jpeg=await canvasJpeg(canvas);
+  if(!dialog.open||session!==token||source!==selected)return;
+  const blob=exporter.pdfFromJpegs([{width:canvas.width,height:canvas.height,jpegBytes:new Uint8Array(await jpeg.arrayBuffer())}]);
+  const date=new Date(),dateName=date.toLocaleDateString('ru-RU').replaceAll('.','-'),clock=date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}).replace(':','-');
+  const file=new File([blob],'Скан '+dateName+' '+clock+'.pdf',{type:'application/pdf'});
+  const id=await files.save('personal',file,'scan',{text:!backgroundRunning&&dialog.dataset.ocrLow!=='true'?text.value.trim():''});
+  if(!id)throw Error('Документ не сохранился.');
+  if(dialog.open&&source===selected){pdfSavedSource=source;message('PDF сохранён в разделе «Документы».');}
+ }catch(error){if(dialog.open&&source===selected)message(error?.message||'Не удалось создать PDF. Снимок сохраняется в редакторе.');}
+ finally{exportBusy=false;syncActions();}
+}
 async function saveScanImage(){
  if(!selected||savedScan||running&&!backgroundRunning||scanPreparing||busy||exportBusy)return;
  if(backgroundRunning){session++;backgroundReady=false;}
@@ -488,8 +508,21 @@ async function saveScanText(openEditor=false,{imageOnly=false}={}){
    list=api.getNotes();
    updated=[{id,title:'Скан документа',text:'Скан документа',noteKind:'art',scanDocument:true,...(imageOnly?{scanImageOnly:true}:{scanText:value}),paper:paper.normalize({photo,background:'light',pattern:'blank',strokes:[],texts:[]}),createdAt:Date.now()},...list];
   }
-  if(!api.putNotes(updated)){if(storedSourceId)await window.SEYVEO_NOTE_ATTACHMENTS?.deleteScanSource?.(storedSourceId).catch(()=>{});throw Error('Не удалось сохранить текст. Документ остаётся открытым.');}
-  savedScan=updated.find(n=>n.id===id);backgroundReady=false;if(imageOnly)text.value='';dialog.dataset.savedScan='true';
+  let record={...updated.find(n=>n.id===id),scanDocument:true};
+  const write=()=>api.putScanNote?api.putScanNote(record):{ok:api.putNotes(updated),reason:'storage'};
+  let result=write();
+  // A phone can hit the fixed localStorage quota even with free disk space.
+  // If the full source is in IndexedDB, shrink only its preview and retry.
+  if(!result.ok&&storedSourceId&&(result.reason==='quota'||result.reason==='storage')){
+   for(const maxSide of [420,220,110]){
+    let photo;try{photo=await window.SEYVEO_PAPER.compressPhoto(selected,{maxSide,maxBytes:maxSide===420?38000:maxSide===220?14000:5000});}catch{continue;}
+    if(!dialog.open||session!==token)break;
+    record={...record,paper:window.SEYVEO_PAPER.normalize({...record.paper,photo})};
+    updated=updated.map(n=>n.id===id?record:n);result=write();if(result.ok)break;
+   }
+  }
+  if(!result.ok){if(storedSourceId)await window.SEYVEO_NOTE_ATTACHMENTS?.deleteScanSource?.(storedSourceId).catch(()=>{});throw Error(result.reason==='limit'?'В Блокноте уже 100 записей. Сохраните PDF в Документы.':'Не удалось сохранить запись. Снимок открыт; можно сохранить PDF в Документы.');}
+  savedScan=record;backgroundReady=false;if(imageOnly)text.value='';dialog.dataset.savedScan='true';
   $('noteScanTitle').textContent=savedScan.title||'Скан документа';
   text.blur();editingScanText=false;delete dialog.dataset.editScanText;outputIntent='';setStep('photo');showDocument(!imageOnly);message(sourceWarning?'Сохранена компактная копия. Полное качество недоступно в хранилище устройства.':imageOnly?'Скан сохранён.':'');
   if(openEditor){exportBusy=false;openSharedEditor(null,{focus:false});}
@@ -662,7 +695,11 @@ function offerManual(){
 }
 // Show only usable actions. OCR result remains editable, including manual text.
 function syncActions(){
- saveImageButton.hidden=!(selected&&!savedScan&&dialog.dataset.step==='photo');saveImageButton.disabled=running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad;
+ const showSave=!!(selected&&dialog.dataset.step==='photo'&&!editingScanText);
+ saveRow.hidden=!showSave;
+ savePdfButton.hidden=!showSave||intoOpenNote;savePdfButton.disabled=pdfSavedSource===selected||running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad;savePdfButton.textContent=pdfSavedSource===selected?'PDF сохранён':'Сохранить PDF';
+ saveImageButton.hidden=!showSave||!!savedScan;saveImageButton.textContent=intoOpenNote?'Прикрепить скан':'В Блокнот';
+ saveImageButton.disabled=running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad;
  button.disabled=!selected||running||scanPreparing||busy||exportBusy||!!quad;
  button.querySelector('span').textContent=backgroundRunning?'Распознаём текст…':backgroundReady?'Проверить текст':(dialog.dataset.ocrFailed==='true'||dialog.dataset.ocrLow==='true')?'Повторить распознавание':'Распознать текст';
  originalToggle.hidden=!(scanSource&&scanCorrected&&!savedScan&&!running&&!scanPreparing&&dialog.dataset.step==='photo'&&!editingScanText);
@@ -747,7 +784,7 @@ async function deleteCurrentScan(){
 }
 function reset(){
  shareCache=null;clearPrepared();outputIntent='';backgroundReady=false;editingScanText=false;pendingScanEdit=false;delete dialog.dataset.editScanText;savedScan=null;knownScanText=null;editStartText='';showDocument(false);delete dialog.dataset.savedScan;$('noteScanTitle').textContent='Сканирование';
- selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;busy=false;history=[];mode='';panel.hidden=true;hideCorners();originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
+ selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;pdfSavedSource=null;busy=false;history=[];mode='';panel.hidden=true;hideCorners();originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
  if(consentBox)consentBox.hidden=true;
  text.value='';text.wrap='soft';button.disabled=true;
  setStep('pick');syncActions();message('');
@@ -854,7 +891,7 @@ async function select(file,{auto=true}={}){
   if(token!==session||!dialog.open)return;
   scanPreparing=false;
   if(result?.corrected){scanCorrected=result.file;selected=result.file;clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent='Оригинал';}
-  button.disabled=running;syncActions();message(result?.bend?'Изгиб строк исправлен. Проверьте снимок.':result?.light?'Документ выровнен, тени ослаблены.':result?.corrected?'Документ выровнен. Проверьте снимок.':'');
+  button.disabled=running;syncActions();message(result?.bend?'Изгиб строк исправлен. Проверьте снимок.':result?.light?'Документ выровнен, тени ослаблены.':result?.corrected?'Документ выровнен. Проверьте снимок.':'Границы не найдены. Укажите четыре угла в «Обрезке».');
   if(window.SEYVEO_SCAN_QUALITY){
    const image=selected,quality=await window.SEYVEO_SCAN_QUALITY.inspect(image);
    if(token!==session||!dialog.open||image!==selected)return;
@@ -922,7 +959,7 @@ async function recognize({background=false}={}){
   }
   text.value=found.slice(0,8000);
   if(background){
-   backgroundReady=true;
+   backgroundReady=true;if(pdfSavedSource===selected){message('PDF сохранён в Документах. Текст готов к проверке.');return;}
    if(quality?.low||quality?.needsRetry&&quality.confidence<70){dialog.dataset.ocrLow='true';message('Текст подготовлен, но есть сомнительные места. Проверьте его или сохраните только снимок.');}
    else message('Текст готов. Можно проверить его или сохранить только снимок.');
    return;
