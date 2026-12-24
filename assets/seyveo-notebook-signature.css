@@ -1465,3 +1465,25 @@
   background-size:20% 20%;box-shadow:inset 0 0 0 1px #ffffff66;
  }
 }
+
+/* OCR layout selector lives in the existing result heading, not a second
+   settings panel. Saved text keeps actual spaces and line/paragraph breaks. */
+@layer svNotebookSignature{
+ #svScanLayoutRow[hidden],#svScanResultLayout[hidden]{display:none!important}
+ #noteScanDialog[open][data-step=edit] #svScanLayoutRow:not([hidden]){
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;
+  width:100%!important;min-height:44px!important;flex:0 0 auto!important;margin:0 0 4px!important;
+ }
+ #noteScanDialog[open][data-step=edit] #svScanLayoutRow .paper-scan-caption{
+  display:block!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;
+  color:var(--nb-ink)!important;font:650 15px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+ }
+ #noteScanDialog[open] #svScanResultLayout:not([hidden]){
+  display:block!important;flex:0 0 auto!important;width:auto!important;max-width:45%!important;min-height:40px!important;
+  box-sizing:border-box!important;margin:0!important;padding:5px 9px!important;border:1px solid var(--nb-edge)!important;
+  border-radius:12px!important;color:var(--nb-jade)!important;background:var(--nb-card)!important;
+  font:570 14px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+ }
+ #noteScanDialog[open] #svScanResultLayout:disabled{opacity:.52!important}
+ #noteScanDialog[open] #noteScanText{white-space:pre-wrap!important;overflow-wrap:break-word!important;tab-size:4!important;}
+}
