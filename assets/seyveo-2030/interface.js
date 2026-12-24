@@ -48,14 +48,10 @@
   const button=world.querySelector('[data-calendar-space="'+key+'"]');
   if(!button)continue;
   button.style.setProperty('--s30-order',i);
-  const iconKey=key==='notes'?'notebook':key,lib=window.SEYVEO_APP_ICONS;
-  const old=Array.from(button.querySelectorAll(':scope > svg'));
-  const icon=old.find(node=>node.dataset.appIcon===iconKey)||(lib?.has(iconKey)?lib.svg(iconKey):null);
-  if(icon){
-   for(const node of old)if(node!==icon)node.remove();
-   if(!icon.isConnected)button.prepend(icon);
-   icon.classList.add('s30-world-glyph');
-  }else{for(const node of old)node.remove();button.insertAdjacentHTML('afterbegin',svg(key));}
+  // Preserve the approved My World symbols, not the separate Home/Card art.
+  // Remove existing registry/legacy SVGs before inserting exactly one glyph.
+  for(const node of button.querySelectorAll(':scope > svg'))node.remove();
+  button.insertAdjacentHTML('afterbegin',svg(key));
   const label=button.querySelector('span');
   if(label&&key==='smart-home')label.textContent='Дом';
   if(label&&key==='tasks')label.textContent='Дела';
