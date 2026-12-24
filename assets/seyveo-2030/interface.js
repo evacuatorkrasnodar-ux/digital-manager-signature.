@@ -61,6 +61,7 @@
  const compactWeather=make(stage,'button','s30-quick-weather','<span class="s30-sky"></span><span></span><strong></strong>');
  const back=make(stage,'button','s30-weather-back',window.SEYVEO_NAV_GLYPHS?.svg('weatherBack')||'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4 7.5 12l8 8"/></svg>');
  back.setAttribute('aria-label','Закрыть погоду');
+ const arrow=back.querySelector('svg');if(arrow){arrow.setAttribute('fill','none');arrow.setAttribute('stroke','currentColor');}
  back.onclick=()=>closeWeather();
  const message=make(stage,'div','s30-headline');
  const playerMenu=make(stage,'div','s30-player-menu');
@@ -221,6 +222,7 @@
   const sunset=make(page,'div','s30-player-sunset','<i></i><i></i>');
   sunset.setAttribute('aria-hidden','true');
  }
+ const nightWash=make(home,'span','s30-weather-night-wash');nightWash.setAttribute('aria-hidden','true');
  const reliefLight=make(home,'span','s30-relief-light');
  reliefLight.setAttribute('aria-hidden','true');
  const reduceReliefMotion=matchMedia('(prefers-reduced-motion: reduce)');

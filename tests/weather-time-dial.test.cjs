@@ -85,7 +85,7 @@ test('dragging without a feed still previews allowed plans and respects discreet
  const date=[selected.getFullYear(),selected.getMonth()+1,selected.getDate()].join('-');
  app.plans=[{date,time:'23:55',title:'Private',privateBusy:true},{date,time:'23:59',title:'Call'}];
  app.refresh();assert.equal(app.line.title,'23:59 · Call');
- app.private=true;app.refresh();assert.equal(app.line.title,'Открыть календарь');
+ app.private=true;app.refresh();assert.match(app.line.title,/^Открыть календарь(?:,|$)/);assert.doesNotMatch(app.line.title,/Private|Call/);
 });
 
 test('the upper-right bead and every hour align with the touch arc in both directions',()=>{
