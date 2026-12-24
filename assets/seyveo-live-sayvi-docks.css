@@ -2,14 +2,29 @@
    Signature engine. Image and canvas have identical optical margins.
    Prevent the stationary fallback from covering a successfully painted frame. */
 @layer svRoutePaint{
+ /* A small photographic object needs the same close contact and soft cast
+    shadow as the approved porcelain dock, not a flat bare WebGL frame.
+    Only the miniature's painted pixels are treated; no button or hero changes. */
+ :root{
+  --sv-mini-sayvi-shadow:drop-shadow(0 1.5px 1.1px #443b2952) drop-shadow(0 4px 3.2px #5043313d);
+  --sv-mini-sayvi-live:contrast(1.055) saturate(1.12) var(--sv-mini-sayvi-shadow);
+ }
+ :root[data-theme=dark],html.s30-home[data-s30-scene=night]{
+  --sv-mini-sayvi-shadow:drop-shadow(0 1.5px 1.1px #0009) drop-shadow(0 4px 3.2px #0006);
+  --sv-mini-sayvi-live:contrast(1.035) saturate(1.06) var(--sv-mini-sayvi-shadow);
+ }
  html:root body [data-sv-live-dock]{position:relative}
+ html:root body :is([data-sv-live-dock],#assistantButton#assistantButton){overflow:visible!important}
+ html:root body :is([data-sv-live-dock],#assistantButton#assistantButton)>:is(img,.sv-sayvi-symbol,.sv-r162-dock-porcelain){
+  filter:var(--sv-mini-sayvi-shadow)!important;
+ }
  html:root body [data-sv-live-dock]>canvas[data-seyveo-signature="dock-live"]{
   display:block!important;position:absolute!important;inset:auto!important;
   left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
   width:var(--sv-live-dock-side,40px)!important;height:var(--sv-live-dock-side,40px)!important;
   max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
   object-fit:contain!important;pointer-events:none!important;visibility:visible!important;
-  opacity:0!important;filter:none!important;image-rendering:auto!important;z-index:2!important;
+  opacity:0!important;filter:var(--sv-mini-sayvi-live)!important;image-rendering:auto!important;z-index:2!important;
  }
  html:root body [data-sv-live-dock][data-sv-live-dock-ready]>canvas[data-seyveo-signature="dock-live"][data-signature-painted]{
   opacity:1!important;transition:none!important;
@@ -22,5 +37,6 @@
     canvas share the same 0.905 optical diameter; no button resize. */
  html:root body #assistantButton>canvas[data-seyveo-signature="dock"]{
   width:min(40px,100%)!important;height:min(40px,100%)!important;
+  filter:var(--sv-mini-sayvi-live)!important;
  }
 }

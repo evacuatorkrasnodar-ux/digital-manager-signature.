@@ -33,6 +33,15 @@ test('existing visible docks have one shared canvas, with measured dimensions an
  assert.match(js,/data-sv-live-dock-ready/);
  assert.match(css,/width:var\(--sv-live-dock-side,40px\)!important;height:var\(--sv-live-dock-side,40px\)!important/);
  assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
- assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261224-shared-live-docks-v7/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261224-porcelain-depth-v9/);
  assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
+});
+
+test('live dock faces use one soft two-stage shadow and preserve dimensions',()=>{
+ const css=read('assets/seyveo-live-sayvi-docks.css');
+ assert.match(css,/--sv-mini-sayvi-shadow:drop-shadow\([^\n]*\) drop-shadow\(/);
+ assert.match(css,/--sv-mini-sayvi-live:contrast\([^\n]*\) saturate\([^\n]*\) var\(--sv-mini-sayvi-shadow\)/);
+ assert.match(css,/canvas\[data-seyveo-signature="dock-live"\][\s\S]*?filter:var\(--sv-mini-sayvi-live\)!important/);
+ assert.match(css,/#assistantButton>canvas\[data-seyveo-signature="dock"\][\s\S]*?filter:var\(--sv-mini-sayvi-live\)!important/);
+ assert.match(css,/width:min\(40px,100%\)!important;height:min\(40px,100%\)!important/);
 });
