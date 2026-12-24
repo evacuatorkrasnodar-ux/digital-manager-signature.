@@ -816,7 +816,7 @@
 /* Signature queue: the live collection occupies the artwork slot on Home.
    The player never navigates, recreates transport, or paints another screen. */
 @layer svMusicVinyl {
- #orbCluster[data-home-queue]>.sv-music-collection:not([hidden]){
+ #orbCluster[data-home-queue]>.sv-music-collection[data-vqi=inline]:not([hidden]){
   --vqi-ink:var(--s30-player-ink,#fffcf6);--vqi-muted:var(--s30-player-muted,#c6e2de);
   --vqi-jade:var(--s30-player-accent,#91f2d4);--vqi-key:rgba(235,251,246,.13);
   --vqi-active:rgba(140,242,204,.24);--vqi-rule:rgba(204,236,227,.17);
@@ -831,7 +831,7 @@
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate;z-index:7!important;pointer-events:auto!important;
   color:var(--vqi-ink)!important;font-family:var(--font30,system-ui)!important;text-align:left!important;
  }
- html.s30-home[data-s30-player-theme=light] #orbCluster[data-home-queue]>.sv-music-collection:not([hidden]){
+ html.s30-home[data-s30-player-theme=light] #orbCluster[data-home-queue]>.sv-music-collection[data-vqi=inline]:not([hidden]){
   --vqi-ink:var(--s30-player-ink,#0b2523);--vqi-muted:var(--s30-player-muted,#506563);
   --vqi-jade:var(--s30-player-accent,#075e49);--vqi-key:rgba(27,106,82,.08);
   --vqi-rule:rgba(48,98,87,.16);--vqi-active:#076c53;
@@ -925,22 +925,15 @@
  #orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline]>.sv-collection-list{flex:0 1 auto!important;min-height:0!important;overflow-y:auto!important}
  #orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline]>.sv-queue-footer{margin:0!important}
  @media(max-height:650px){#orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline] .sv-queue-current-row .sv-collection-art{flex-basis:46px!important;width:46px!important;height:46px!important}}
- #orbCluster[data-home-queue]>#sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel{
-  --vin-fg:var(--vqi-ink);--vin-soft:var(--vqi-muted);--vin-jade:var(--vqi-jade);--vin-hair:var(--vqi-rule);
-  flex:1 1 0!important;min-height:0!important;gap:5px!important;
- }
- #orbCluster[data-home-queue]>#sayviMusicCollection[data-vq=picker] .sv-queue-picker-results{padding-bottom:3px!important}
- #orbCluster[data-home-queue]>#sayviMusicCollection[data-vq=picker] .sv-queue-picker-head{flex:0 0 38px!important}
- #orbCluster[data-home-queue]>#sayviMusicCollection[data-vq=picker] .sv-queue-picker-field{min-height:36px!important}
- html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster[data-home-queue]>.sv-music-collection:not([hidden]){top:0!important}
- @media(orientation:portrait){html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster[data-home-queue]>.sv-music-collection:not([hidden]){top:calc(var(--room30)*-.10)!important}}
+ html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster[data-home-queue]>.sv-music-collection[data-vqi=inline]:not([hidden]){top:0!important}
+ @media(orientation:portrait){html.s30-home[data-s30-scene=song]:not([data-s30-ocean]) #orbCluster[data-home-queue]>.sv-music-collection[data-vqi=inline]:not([hidden]){top:calc(var(--room30)*-.10)!important}}
  @media(orientation:landscape) and (min-width:700px){
-  html.s30-home[data-s30-ocean] #orbCluster[data-home-queue]>.sv-music-collection:not([hidden]){
+  html.s30-home[data-s30-ocean] #orbCluster[data-home-queue]>.sv-music-collection[data-vqi=inline]:not([hidden]){
    inset:0 50% 0 0!important;width:min(46%,440px)!important;
   }
  }
  @media(max-height:650px) and (orientation:portrait){
-  #orbCluster[data-home-queue]>.sv-music-collection:not([hidden]){inset:42px 0 0!important}
+  #orbCluster[data-home-queue]>.sv-music-collection[data-vqi=inline]:not([hidden]){inset:42px 0 0!important}
   #orbCluster[data-home-queue]>#sayviMusicCollection[data-vqi=inline] .sv-queue-mode:not([hidden]){height:30px!important;min-height:30px!important;max-height:30px!important}
  }
 }
@@ -1584,6 +1577,43 @@
  }
 }
 
+/* Home's Signature player has transformed ancestors. Only the ordinary
+   queue is embedded there. A picker is moved to the body before paint and
+   shares the same native collection engine, search and safe-area dock. */
+@layer svMusicVinyl {
+ html.sv-home-queue-picker body>#sayviMusicCollection[data-vq=picker]:not([hidden]){
+  --vin-bottom:calc(68px + env(safe-area-inset-bottom,0px));
+  position:fixed!important;inset:0!important;transform:none!important;translate:none!important;
+  width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+  z-index:2000!important;pointer-events:auto!important;visibility:visible!important;
+  background:var(--vq-page,var(--sv-mint,#eaf5f2))!important;
+  overflow:hidden!important;margin:0!important;
+ }
+ html.sv-home-queue-picker:not(.sv-global-search-open,.seyveo-conversation) body>.s30-nav{
+  z-index:2001!important;background:transparent!important;box-shadow:none!important;border:0!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html.sv-home-queue-picker:not(.sv-global-search-open,.seyveo-conversation) body>.s30-nav button:not([hidden]){pointer-events:auto!important}
+ /* The behind-the-picker player must not intercept taps or appear in
+    the viewport during a render. Its transport state is not changed. */
+ html.sv-home-queue-picker body>#homePage{pointer-events:none!important}
+ html.sv-home-queue-picker body>#homeHeader{pointer-events:none!important}
+ html.sv-home-queue-picker body>#sayviMusicCollection[data-vq=picker]>.sv-queue-picker-panel{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;
+  display:flex!important;flex-direction:column!important;overflow:visible!important;
+ }
+ html.sv-home-queue-picker body>#sayviMusicCollection[data-vq=picker] .sv-queue-picker-results{
+  flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;
+  padding-bottom:calc(var(--vin-bottom) + 10px)!important;
+  scroll-padding-bottom:calc(var(--vin-bottom) + 10px)!important;
+ }
+ /* The non-embedded native player also leaves no live controls visible
+    behind a full-screen collection. */
+ #sayviMusicPage:has(>#sayviMusicCollection[data-vq=picker]:not([hidden]))>:not(#sayviMusicCollection){
+  visibility:hidden!important;pointer-events:none!important;
+ }
+}
+
 /* Same frosted material as the scrolling Tvoe napravlenie header.
  * Use the shared COLOR token, never the gradient-valued page background.
  * The queue picker scrolls underneath it; the playlist picker retains its
@@ -1643,3 +1673,4 @@
   }
  }
 }
+

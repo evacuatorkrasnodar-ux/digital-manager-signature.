@@ -13,7 +13,7 @@ function section(src,a,b){
 class Node {
  constructor(tag='div'){
   this.tag=tag;this.children=[];this.handlers={};this.attrs={};this.dataset={};this.value='';
-  this.className='';this.classList={add:(...args)=>{this.className+=' '+args.join(' ')},remove:cls=>{this.className=this.className.replace(cls,'')},contains:cls=>this.className.split(/\s+/).includes(cls),toggle(){}};
+  this.className='';this.classList={add:(...args)=>{this.className+=' '+args.join(' ')},remove:cls=>{this.className=this.className.replace(cls,'')},contains:cls=>this.className.split(/\s+/).includes(cls),toggle(cls,force){const has=this.contains(cls),on=force===undefined?!has:!!force;if(on&&!has)this.add(cls);if(!on&&has)this.remove(cls);return on}};
   this.style={setProperty:(name,value)=>{this.style[name]=value}};
  }
  setAttribute(k,v){this.attrs[k]=String(v)}
@@ -47,7 +47,7 @@ class Node {
 }
 function fixture(){
  const document=new Node(),panel=new Node(),audio=new Node(),page=new Node(),nativeMix=new Node(),callbacks=[],calls=[];nativeMix.hidden=true;
- document.createElement=t=>new Node(t);document.body=new Node();
+ document.createElement=t=>new Node(t);document.body=new Node();document.documentElement=new Node('html');
  document.getElementById=id=>({sayviMusicCollection:panel,sayviMusicAudio:audio,sayviMusicPage:page,svNowMixing:nativeMix})[id];
  const tracks=['A','B','C'].map((title,i)=>({title,artist:'Artist '+i}));
  const clock={duration:200,position:50,playing:false};
@@ -213,7 +213,7 @@ test('Adaptive Mix reuses the linked-loop glyph while add-by-link uses a globe p
  assert.match(mix.innerHTML,/transform="rotate\(-8 12 12\)"/);
  assert.equal(mix.getAttribute('aria-label'),'Adaptive Mix');
  assert.match(index,/<button type="button" id="svPodcastAddLink"><svg[^>]*><circle cx="10\.4" cy="10\.4" r="7\.5"\/>/);
- assert.match(index,/music-queue\.js\?v=20261224-signature-star-v1/);
+ assert.match(index,/music-queue\.js\?v=20261224-home-picker-fullscreen-v1/);
  assert.match(read('assets/seyveo-2030/music-queue.css'),/\.sv-queue-mix>svg,/);
 });
 
@@ -445,7 +445,7 @@ test('picker capsule casts a rounded shadow without an intermediate clipping rec
 test('heading relief and raised picker marks are shared without changing their geometry',()=>{
  const css=read('assets/seyveo-2030/music-queue.css');
  assert.match(css,/--vq-title-relief:0 -\.55px \.25px #ffffffe0/);
- assert.match(css,/\.sv-queue-picker-head h3,\s*#sayviMusicPage\.sv-pl-picker-open>\.sv-music-head \.sv-music-inner-title\{\s*text-shadow:var\(--vq-title-relief\)!important/);
+ assert.match(css,/sv-queue-picker-head h3,[\s\S]*?\.sv-music-inner-title,\.sv-pl-header-done\)\{\s*text-shadow:none!important/);
  assert.match(css,/background:var\(--picker-ring\)!important;box-shadow:var\(--picker-ring-shadow\)!important/);
 });
 
@@ -499,4 +499,31 @@ test('playlist menus send the native queue destination without starting playback
  actions[0].run();actions[1].run();assert.deepEqual(calls,[[['a','c','b'],'next'],[['a','c','b'],'last']]);
  assert.equal(ctx.playlistQueueActions(['a'])[0].disabled,true);state.source='radio';assert.equal(ctx.playlistQueueActions(['b'])[0].disabled,true);
  assert.match(dock,/openPlaylistCardMenu\(more,selected,library,false\)/);
+});
+
+test('Signature add-music is portalled out of the artwork host, returns to queue on Back/Done and cleans up on close',()=>{
+ const f=fixture(),host=new Node(),home=new Node(),api=f.env.window.SEYVEO_QUEUE_EMBED,body=f.env.document.body,root=f.env.document.documentElement;
+ const extra={title:'New song',artist:'New artist'};
+ home.inert=false;home.append(host);body.append(home);host.closest=q=>q==='#homePage'?home:null;
+ f.env.page.append(f.panel);
+ f.env.localTracks=[...f.env.tracks,extra];f.env.trackDescriptions=new Map();f.env.safeName=x=>x.title;
+ f.env.queueCollection=(ids,dest)=>{f.calls.push([dest,...ids]);f.env.tracks.push(...f.env.localTracks.filter(x=>ids.includes(x.title)));f.env.collectionRender();return true};
+ vm.runInNewContext(section(engine,'renderQueuePicker','collectionRender'),f.env);
+ f.env.window.SEYVEO_MUSIC.openQueue=()=>{f.env.queueOpen=true;f.env.collectionRender();return true};
+ f.env.window.SEYVEO_MUSIC.closePanels=()=>{f.env.queueOpen=false;f.panel.hidden=true;f.panel.replaceChildren()};
+ assert.ok(api.toggle(host));f.refresh();assert.equal(f.panel.parent,host);assert.equal(f.panel.dataset.vqi,'inline');
+ const open=()=>{f.find('.sv-queue-footer-action').click();f.refresh();assert.equal(f.panel.parent,body);assert.equal(f.panel.dataset.vq,'picker');assert.equal(f.panel.dataset.vqi,undefined);assert.equal(home.inert,true);assert.equal(root.classList.contains('sv-home-queue-picker'),true)};
+ const restored=()=>{assert.equal(f.panel.parent,host);assert.equal(f.panel.dataset.vqi,'inline');assert.equal(home.inert,false);assert.equal(root.classList.contains('sv-home-queue-picker'),false)};
+ open();f.find('.sv-queue-picker-action').click();f.refresh();restored();assert.deepEqual(f.calls,[]);
+ open();f.find('.sv-queue-picker-panel').querySelectorAll('.sv-queue-picker-row').at(-1).click();f.find('.sv-queue-picker-panel').querySelectorAll('.sv-queue-picker-action').at(-1).click();f.refresh();restored();
+ assert.deepEqual(f.calls,[['last','New song']]);assert.equal(f.env.index,0);assert.equal(f.clock.position,50);
+ open();assert.ok(api.close());f.refresh();assert.equal(f.panel.parent,f.env.page);assert.equal(f.panel.hidden,true);assert.equal(home.inert,false);assert.equal(root.classList.contains('sv-home-queue-picker'),false);
+});
+test('embedded picker cannot be clipped by the artwork host or expose another transport underneath',()=>{
+ const css=read('assets/seyveo-2030/music-queue.css');
+ assert.match(queue,/placeHomePicker\(!!\(home&&picker\)\)/);
+ assert.match(queue,/document\.body\.append\(panel\)/);
+ assert.match(css,/body>#sayviMusicCollection\[data-vq=picker\]:not\(\[hidden\]\)\{[\s\S]*?position:fixed!important;inset:0!important/);
+ assert.match(css,/body>\.s30-nav\{\s*z-index:2001!important/);
+ assert.doesNotMatch(css,/#orbCluster\[data-home-queue\]>#sayviMusicCollection\[data-vq=picker\]/);
 });

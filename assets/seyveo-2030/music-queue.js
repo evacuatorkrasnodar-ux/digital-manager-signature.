@@ -266,9 +266,26 @@
  // The Signature player lives on Home, not on the old Music detail page.
  // Move the real collection element, with its native event handlers, into
  // the artwork slot only while the player queue is expanded.
- let homeHost=null,homeNext=null;
+ let homeHost=null,homeNext=null,homePicker=false,homeInert=null;
+ // Only the queue itself belongs in the artwork slot. The picker is a
+ // separate fullscreen destination. A transformed/clipped artwork host
+ // otherwise redefines position:fixed and exposes the old transport below.
+ function placeHomePicker(active){
+  if(active===homePicker)return;
+  homePicker=active;
+  document.documentElement.classList.toggle('sv-home-queue-picker',active);
+  if(active){
+   const home=homeHost?.closest?.('#homePage');
+   if(home){homeInert={node:home,was:home.inert};home.inert=true}
+   document.body.append(panel);
+  }else{
+   if(homeInert){homeInert.node.inert=homeInert.was;homeInert=null}
+   if(homeHost&&panel.parentNode!==homeHost)homeHost.append(panel);
+  }
+ }
  function restoreHome(){
   if(!homeHost)return;
+  placeHomePicker(false);
   const host=homeHost;homeHost=null;host.removeAttribute('data-home-queue');
   host.querySelector('[data-mw="queue"]')?.setAttribute('aria-pressed','false');
   page.insertBefore(panel,homeNext?.parentNode===page?homeNext:null);
@@ -293,6 +310,7 @@
   const home=!!homeHost;
   const favorites=!panel.hidden&&panel.dataset.collectionMode==='favorites';
   const picker=!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-picker-panel');
+  placeHomePicker(!!(home&&picker));
   const row=picker||(favorites?find('.sv-collection-list'):!panel.hidden&&panel.dataset.collectionMode==='tracks'&&find('.sv-queue-current-row'));
   const inline=!!(row&&!picker&&!favorites&&(home||(page?.dataset.musicView==='player'&&page.classList.contains('sv-queue-inline'))));
   if(row&&row===current&&inline===(panel.dataset.vqi==='inline'))return;
@@ -311,6 +329,7 @@
    if(cancel){
     cancel.innerHTML=glyph('M15.5 4 L7.5 12 L15.5 20');
     cancel.title='Назад в очередь';cancel.setAttribute('aria-label','Назад в очередь');
+    if(homePicker)cancel.focus({preventScroll:true});
    }
    mountPickerArtwork(picker);
    return;
