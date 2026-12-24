@@ -150,7 +150,7 @@ card.addEventListener('click',e=>{
  if(smartShowsCards())window.dispatchEvent(new Event('seyveo:open-card-review'));
  else launch(fallbackId);
 });
-function icon(id){const lib=window.SEYVEO_APP_ICONS;return lib.svg(lib.has(id)?id:'generic').outerHTML;}
+function icon(id){const lib=window.SEYVEO_APP_ICONS;return (lib.launcherSvg?.(id)||lib.svg(lib.has(id)?id:'generic')).outerHTML;}
 function launch(id){
  const item=byId[id];if(!item||(id.startsWith('business-')&&!businessEnabled()))return;
  // Only the Home shortcut opens the inline Care circle. World settings keep their original route.

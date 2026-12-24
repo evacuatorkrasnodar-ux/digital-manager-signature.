@@ -56,7 +56,48 @@ function svg(id){
 function calendarDockGlyph(){
  return '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/><text x="12" y="18" data-app-calendar-day="" fill="currentColor" stroke="none" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5" font-weight="650" font-variant-numeric="tabular-nums">'+new Date().getDate()+'</text>';
 }
-root.SEYVEO_APP_ICONS=Object.freeze({version:7,glyphs:all,has,sourceFor,svg,calendarDockGlyph});
+
+// Approved launchers: Home favourites and My World share these exact symbols.
+// Cards, business tools, navigation and media controls keep their own art.
+const launcherOriginal=Object.freeze({
+ "tasks": "<path d=\"m1.7 6.8 2.4 2.4L8 4.7m3.3 2.2h10.8M1.7 16l2.4 2.4L8 14m3.3 2.2h10.8\"/>",
+ "calendar": "<rect x=\"3\" y=\"4.6\" width=\"18\" height=\"16.5\" rx=\"3\"/><path d=\"M7.4 2.4v4m9.2-4v4M3 9h18\"/><text x=\"12\" y=\"18.7\" stroke=\"none\" fill=\"currentColor\" font-weight=\"620\" font-size=\"10\" text-anchor=\"middle\" data-day=\"\"></text>",
+ "browser": "<circle cx=\"12\" cy=\"12\" r=\"9.8\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4.5\" ry=\"9.8\"/><path d=\"M3.3 7.5Q12 10 20.7 7.5M3.3 16.5Q12 14 20.7 16.5\"/>",
+ "mail": "<rect x=\"1.8\" y=\"4.5\" width=\"20.4\" height=\"15\" rx=\"2.5\"/><path d=\"m2.8 6.1 8 6.1q1.2 1 2.4 0l8-6.1\"/>",
+ "health": "<path d=\"M12 21.3C5.7 16.5 1 12.6 1 7.9 1 1.7 8.9.9 12 6c3.1-5.1 11-4.3 11 1.9 0 4.7-4.7 8.6-11 13.4Z\"/><path d=\"M5.2 12.2H9l1.5-4 2.3 8.1 1.7-4.1h4.2\"/>",
+ "care": "<path transform=\"rotate(0 12 12)\" d=\"M12 12Q5.5 5.2 12 1.3Q18.5 5.2 12 12Z\"/><path transform=\"rotate(60 12 12)\" d=\"M12 12Q5.5 5.2 12 1.3Q18.5 5.2 12 12Z\"/><path transform=\"rotate(120 12 12)\" d=\"M12 12Q5.5 5.2 12 1.3Q18.5 5.2 12 12Z\"/><path transform=\"rotate(180 12 12)\" d=\"M12 12Q5.5 5.2 12 1.3Q18.5 5.2 12 12Z\"/><path transform=\"rotate(240 12 12)\" d=\"M12 12Q5.5 5.2 12 1.3Q18.5 5.2 12 12Z\"/><path transform=\"rotate(300 12 12)\" d=\"M12 12Q5.5 5.2 12 1.3Q18.5 5.2 12 12Z\"/>",
+ "watch": "<path d=\"m7.6 5.3 1-4h6.8l1 4M7.6 18.7l1 4h6.8l1-4m-7-8.2L12 13l3.6-3.1M21 11v2\"/><circle cx=\"12\" cy=\"12\" r=\"8\"/>",
+ "family": "<circle cx=\"7.5\" cy=\"8\" r=\"3.1\"/><circle cx=\"17.3\" cy=\"8.6\" r=\"2.7\"/><path d=\"M1 19c0-7.4 13-7.4 13 0m-1.8-4.4c3-2.7 10.8-1.7 10.8 4.4\"/>",
+ "business": "<rect x=\"1.5\" y=\"6\" width=\"21\" height=\"15\" rx=\"2.5\"/><path d=\"M8 6V4q0-2 2-2h4q2 0 2 2v2M2 11q0 2 2 2h16q2 0 2-2m-11.5 2v1.6h3V13\"/>",
+ "wallet": "<rect x=\"1.6\" y=\"4\" width=\"20.8\" height=\"16\" rx=\"3\"/><circle cx=\"17.5\" cy=\"12\" r=\"1.7\"/>",
+ "documents": "<path d=\"M1.6 18.5V5.8a2 2 0 0 1 2-2H9l2.3 3.4h9a2 2 0 0 1 2 2v9.3a2 2 0 0 1-2 2H3.6a2 2 0 0 1-2-2Z\"/>"
+});
+const launcherSelected=Object.freeze({notebook:'notebook',music:'music','smart-home':'smart-home',contacts:'contacts'});
+function launcherSvg(id){
+ const key=id==='notes'?'notebook':id;
+ const selected=Object.prototype.hasOwnProperty.call(launcherSelected,key);
+ const original=Object.prototype.hasOwnProperty.call(launcherOriginal,key);
+ if(!selected&&!original)return null;
+ let node;
+ if(selected){
+  node=svg(launcherSelected[key]);
+  if(key==='music')for(const note of node.querySelectorAll('[data-ink="accent"]'))note.setAttribute('fill','none');
+ }else{
+  node=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  node.setAttribute('viewBox','0 0 24 24');
+  node.setAttribute('fill','none');node.setAttribute('stroke','currentColor');
+  node.setAttribute('stroke-width','1.4');node.setAttribute('stroke-linecap','round');node.setAttribute('stroke-linejoin','round');
+  node.setAttribute('aria-hidden','true');node.setAttribute('focusable','false');node.setAttribute('class','s30-glyph');
+  node.innerHTML=launcherOriginal[key];
+  if(key==='calendar'){
+   const day=node.querySelector('[data-day]');
+   if(day){day.setAttribute('data-app-calendar-day','');day.textContent=String(new Date().getDate());}
+  }
+ }
+ node.dataset.launcherIcon=key;node.dataset.launcherArt=selected?'64':'24';
+ return node;
+}
+root.SEYVEO_APP_ICONS=Object.freeze({version:8,glyphs:all,has,sourceFor,svg,calendarDockGlyph,launcherSvg});
 // Only known application launchers; never replace arbitrary action or dock SVGs.
 function syncLaunchers(){
  const business={pulse:'business-pulse',chats:'business-chats',mail:'business-mail',documents:'business-documents',company:'business-company',people:'business-people'};

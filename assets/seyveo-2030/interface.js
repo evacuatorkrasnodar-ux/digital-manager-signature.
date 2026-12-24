@@ -51,7 +51,7 @@
   // Keep the eleven original World symbols. Only these four adopt Home art.
   const sourceKey=({'smart-home':'smart-home',contacts:'contacts',notes:'notebook',music:'music'})[key];
   const lib=window.SEYVEO_APP_ICONS;
-  const icon=sourceKey&&lib?.has(sourceKey)?lib.svg(sourceKey):null;
+  const icon=lib?.launcherSvg?.(key)||(sourceKey&&lib?.has(sourceKey)?lib.svg(sourceKey):null);
   for(const node of button.querySelectorAll(':scope > svg'))node.remove();
   if(icon){
    icon.classList.add('s30-world-glyph');

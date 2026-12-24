@@ -197,10 +197,40 @@
    stroke:inherit!important;
   }
  }
- :root[data-theme=dark] #sv-world-relief-24 .sv-world-lit-edge{stop-color:#c3f4e3}
- :root[data-theme=dark] #sv-world-relief-24 .sv-world-lit-face{stop-color:#9bdac6}
- :root[data-theme=dark] #sv-world-relief-24 .sv-world-lit-base{stop-color:#54b49c}
- :root[data-theme=dark] #sv-world-relief-24 .sv-world-lit-return{stop-color:#90cdbb}
+ :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) #sv-world-relief-24 .sv-world-lit-edge{stop-color:#c3f4e3}
+ :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) #sv-world-relief-24 .sv-world-lit-face{stop-color:#9bdac6}
+ :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) #sv-world-relief-24 .sv-world-lit-base{stop-color:#54b49c}
+ :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) #sv-world-relief-24 .sv-world-lit-return{stop-color:#90cdbb}
+
+ /* Home and World paint the same launchers. Leave positions and touch
+    areas to the existing Home rail, and leave Cards/extra tools alone. */
+ html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon]{
+  color:var(--sv-world-ink)!important;
+  filter:var(--sv-world-icon-relief)!important;
+  --sv-icon-blue-wash:var(--sv-world-light-wash);--sv-icon-green-wash:var(--sv-world-light-wash);
+  --sv-icon-rose-wash:var(--sv-world-light-wash);--sv-icon-gold-wash:var(--sv-world-light-wash);
+ }
+ html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+  vector-effect:non-scaling-stroke!important;stroke-width:1.42px!important;stroke:inherit!important;
+ }
+ html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="64"] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+  vector-effect:non-scaling-stroke!important;stroke-width:1.45px!important;stroke:inherit!important;
+ }
+ @media(forced-colors:none){
+  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"]{stroke:url("#sv-world-relief-24") currentColor!important}
+  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="64"]{stroke:url("#sv-world-relief-64") currentColor!important}
+  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-icon="music"] [data-ink="accent"]{fill:none!important}
+  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon] [data-ink="glint"]{display:none!important}
+  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body #homePage #svHomeFavorites .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-icon="calendar"] [data-day]{fill:currentColor!important;stroke:none!important}
+ }
+ html:root.s30-home[data-s30-scene=day] #homePage #svHomeFavorites{
+  --sv-world-ink:#075c48;--sv-world-light-wash:rgba(33,109,104,.045);
+  --sv-world-icon-relief:drop-shadow(-.45px -.4px .18px #ffffffbd) drop-shadow(.6px .8px .34px #06453255);
+ }
+ html:root.s30-home[data-s30-scene=night] #homePage #svHomeFavorites{
+  --sv-world-ink:#a6e9d4;--sv-world-light-wash:rgba(166,233,212,.06);
+  --sv-world-icon-relief:drop-shadow(-.4px -.4px .2px #e1fff94d) drop-shadow(.6px .8px .34px #0009);
+ }
  html[data-sv-route-pending] body>.s30-nav button{pointer-events:none!important}
 }
 

@@ -1,30 +1,48 @@
-const {test} = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const path = require('node:path');
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 
-const root = path.join(__dirname, '..');
-const script = fs.readFileSync(path.join(root, 'assets/seyveo-home-favorites.js'), 'utf8');
-const css = fs.readFileSync(path.join(root, 'assets/seyveo-home-favorites.css'), 'utf8');
-const iconsBlock = script.match(/const favoriteGlyphs=(\{[\s\S]*?\});\nconst apps=/);
-assert.ok(iconsBlock, 'The Home icon collection exists');
-const icons = vm.runInNewContext('(' + iconsBlock[1] + ')');
-
-test('every Home and Business shortcut uses one 64-unit Notebook-style icon grid', () => {
-  assert.equal(Object.keys(icons).length, 21);
-  assert.match(script, /function icon\(id\).*?viewBox="0 0 64 64"/);
-  assert.match(css, /\.sv-home-favorite-icon svg\{\s*width:36px;height:36px/);
-  for (const [name, markup] of Object.entries(icons)) {
-    assert.match(markup, /<(?:path|rect|circle|ellipse)/, name);
-    assert.doesNotMatch(markup, /<svg\b/, name + ' must not nest SVG');
+function loadIcons(){
+ const days=[];const document={querySelectorAll:s=>s==='[data-app-calendar-day]'?days:[],addEventListener(){},
+  createElementNS(){
+   const attrs={},accent={attrs:{},setAttribute(k,v){this.attrs[k]=v}},day={attrs:{},textContent:'',setAttribute(k,v){this.attrs[k]=v}};
+   return {attrs,dataset:{},innerHTML:'',setAttribute(k,v){attrs[k]=v},
+    querySelector(s){return s==='[data-day]'&&this.innerHTML.includes('data-day')?day:s==='[data-app-calendar-day]'&&this.innerHTML.includes('data-app-calendar-day')?day:null},
+    querySelectorAll(s){return s==='[data-ink="accent"]'&&this.innerHTML.includes('data-ink="accent"')?[accent]:[]},
+    get day(){return day},get accent(){return accent}};
   }
+ };
+ const window={};vm.runInNewContext(read('assets/seyveo-app-icons.js'),{window,document});return window.SEYVEO_APP_ICONS;
+}
+test('Home and My World use one approved launcher factory, separate from Cards and tools',()=>{
+ const script=read('assets/seyveo-home-favorites.js'),world=read('assets/seyveo-2030/interface.js'),lib=loadIcons();
+ const keys=['tasks','calendar','notes','music','browser','mail','health','care','watch','family','smart-home','contacts','business','wallet','documents'];
+ const selected=new Set(['notes','music','smart-home','contacts']);
+ const source=world.slice(world.indexOf('const calendarOutline'),world.indexOf('function make',world.indexOf('const calendarOutline')));
+ const approved=vm.runInNewContext(source+'\n;glyph',{window:{}});
+ for(const key of keys){
+  const node=lib.launcherSvg(key),home=lib.launcherSvg(key==='notes'?'notebook':key);
+  assert.equal(node.innerHTML,home.innerHTML,key);
+  assert.equal(node.attrs.viewBox,selected.has(key)?'0 0 64 64':'0 0 24 24',key);
+  if(!selected.has(key))assert.equal(node.innerHTML,approved[key],key+' original');
+  assert.match(node.innerHTML,/<(?:path|rect|circle|ellipse)/);
+  assert.doesNotMatch(node.innerHTML,/<svg\b/);
+ }
+ assert.equal(lib.launcherSvg('music').accent.attrs.fill,'none');
+ assert.equal(lib.launcherSvg('calendar').day.attrs['data-app-calendar-day'],'');
+ assert.ok(lib.launcherSvg('calendar').day.textContent);
+ assert.equal(lib.launcherSvg('cards'),null);assert.equal(lib.launcherSvg('note-scan'),null);
+ assert.match(lib.glyphs.music,/data-ink="accent"[^>]+fill="var\(/);
+ assert.match(script,/lib\.launcherSvg\?\.\(id\)\|\|lib\.svg/);
+ assert.match(world,/lib\?\.launcherSvg\?\.\(key\)/);
 });
-
-test('Notebook-inspired selective gray accents stay on vector icon details', () => {
-  assert.match(icons.notebook, /fill="#c9ced3"/);
-  assert.match(icons.music, /fill="#dce1e5"/);
-  assert.match(icons.management, /fill="#e7eaed"/);
-  assert.match(icons.browser, /fill="#cbd2d8"/);
-  assert.match(css, /stroke-width:2\.1/);
+test('Home rail preserves existing layout and shares optical outline and enamel styling',()=>{
+ const css=read('assets/seyveo-world-axis.css'),homeCSS=read('assets/seyveo-home-favorites.css');
+ assert.match(homeCSS,/\.sv-home-favorite-icon svg\{\s*width:36px;height:36px/);
+ assert.match(css,/#svHomeFavorites \.sv-home-favorite-icon>svg\[data-launcher-icon\]\[data-launcher-art="24"\].*\{\s*vector-effect:non-scaling-stroke!important;stroke-width:1\.42px!important/);
+ assert.match(css,/#svHomeFavorites \.sv-home-favorite-icon>svg\[data-launcher-icon\]\[data-launcher-art="64"\].*\{\s*vector-effect:non-scaling-stroke!important;stroke-width:1\.45px!important/);
+ assert.match(css,/#svHomeFavorites[^\n]*\[data-launcher-icon="music"\] \[data-ink="accent"\]\{fill:none!important\}/);
 });
