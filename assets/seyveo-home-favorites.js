@@ -338,7 +338,7 @@ function openCustomize(){
  const title=document.createElement('strong');title.textContent='Настроить главную';
  const done=document.createElement('button');done.type='button';done.className='sv-confirm-circle';done.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';done.setAttribute('aria-label','Готово');done.title='Готово';
  head.append(title,done);
- const help=document.createElement('p');help.className='sv-home-favorites-editor-help';
+ const help=document.createElement('p');help.className='sv-home-favorites-editor-help';help.setAttribute('role','status');
  const grid=document.createElement('div');grid.className='sv-home-favorites-editor-grid';
  grid.setAttribute('role','group');grid.setAttribute('aria-label','Приложения на главной');
  let selection=preference.items.slice(),businessSelection=preference.businessItems.slice(),smart=preference.showSmart,auto=preference.autoSelect,businessAuto=preference.businessAutoSelect,activeTab='personal';
@@ -383,22 +383,23 @@ function openCustomize(){
   autoButton.setAttribute('aria-pressed',String(autoActive));
   autoButton.title=privateHome?'Подобрать кнопки по использованию на этом устройстве':autoActive?'Автовыбор включён':'Автовыбор: Сэйви подбирает частые кнопки';
   grid.dataset.section=activeTab;
-  grid.replaceChildren(help);
+  const scrollTop=views.scrollTop,focusId=document.activeElement?.dataset.shortcutId;
+  grid.replaceChildren();
   const groups=cabinet?[[null,businessApps]]:[
-   ['Приложения',[{id:'smart',name:'Умная кнопка'},...primaryApps.filter(app=>app.id!=='documents'),taskApp]],
-   ['Блокнот',[...noteTools,...primaryApps.filter(app=>app.id==='documents')]],
+   ['Приложения',[{id:'smart',name:'Умная кнопка'},...['tasks','calendar','notebook','music','browser','mail','health','care','family','smart-home','contacts','wallet','documents','management'].map(id=>byId[id]).filter(Boolean)]],
+   ['Блокнот',noteTools],
    ['Кошелёк',walletTools.filter(a=>!a.planned)],
    ['Кошелёк · в разработке',walletTools.filter(a=>a.planned)]
   ];
   for(const [heading,options] of groups){
    if(heading){const label=document.createElement('h3');label.className='sv-home-favorites-group-label';label.textContent=heading;grid.append(label);}
    for(const app of options){
-   const b=document.createElement('button');b.type='button';
+   const b=document.createElement('button');b.type='button';b.dataset.shortcutId=app.id;
    const chosen=app.id==='smart'?smart:picked.includes(app.id);
    b.setAttribute('aria-pressed',String(chosen));
    b.innerHTML=app.id==='smart'?icon('cards'):icon(app.id);
    const t=document.createElement('span');
-   t.textContent=app.id==='business-people'?'Сотрудники':app.name;
+   t.textContent=app.id==='business-people'?'Сотрудники':app.id==='tasks'?'Дела':app.name;
    b.setAttribute('aria-label',app.name+(app.planned?' — в разработке':''));b.title=app.name+(app.planned?' · в разработке':'');
    const mark=document.createElement('small');mark.textContent=chosen?'✓':'';
    b.append(t,mark);
@@ -419,6 +420,8 @@ function openCustomize(){
    grid.append(b);
    }
   }
+  if(focusId){const next=[...grid.querySelectorAll('button[data-shortcut-id]')].find(button=>button.dataset.shortcutId===focusId);next?.focus({preventScroll:true});}
+  views.scrollTop=scrollTop;
  };
  const autoButton=document.createElement('button');
  autoButton.type='button';autoButton.className='sv-home-favorites-auto';
@@ -440,21 +443,14 @@ function openCustomize(){
   redraw();preview();
  });
  head.insertBefore(autoButton,title);
- const pinned=document.createElement('div');pinned.className='sv-home-favorites-pinned';
+ const pinned=document.createElement('div');pinned.className='sv-home-favorites-pinned';pinned.tabIndex=-1;
  const views=document.createElement('div');views.className='sv-home-favorites-views';
- redraw();pinned.append(head,tabbar);views.append(grid);shell.append(pinned,views);dialog.append(shell);document.body.append(dialog);
- const measureHeader=()=>{
-  const top=parseFloat(getComputedStyle(shell).paddingTop)||0;
-  shell.style.setProperty('--sv-home-avatar-top-inset',top+'px');
-  shell.style.setProperty('--sv-home-avatar-head-height',(pinned.offsetHeight+top)+'px');
- };
+ redraw();pinned.append(head,tabbar,help);views.append(grid);shell.append(pinned,views);dialog.append(shell);document.body.append(dialog);
  const syncHeaderGlass=()=>pinned.classList.toggle('is-scrolled',views.scrollTop>0);
  views.addEventListener('scroll',syncHeaderGlass,{passive:true});
- const headerObserver=typeof ResizeObserver==='function'?new ResizeObserver(measureHeader):null;
  let closed=false;
  function close(saveChanges,animate=false){
   if(closed)return;closed=true;
-  headerObserver?.disconnect();
   views.removeEventListener('scroll',syncHeaderGlass);
   window.removeEventListener('resize',onCurtainResize);
   document.removeEventListener('click',onDockNavigation,true);
@@ -482,10 +478,9 @@ function openCustomize(){
  done.addEventListener('click',()=>close(true,true));
  dialog.addEventListener('cancel',e=>{e.preventDefault();close(false,true)});
  positionCurtain(); // establish final geometry before the opening animation
- dialog.show();
- measureHeader();headerObserver?.observe(pinned);
+ dialog.show();pinned.focus({preventScroll:true});
  homeShortcutTopLocked=false;
- const onCurtainResize=()=>{positionCurtain(true);measureHeader();homeShortcutTopLocked=false;show();};
+ const onCurtainResize=()=>{positionCurtain(true);homeShortcutTopLocked=false;show();};
  window.addEventListener('resize',onCurtainResize);
  document.addEventListener('click',onDockNavigation,true);
  window.addEventListener('seyveo:route-changed',onRouteChange);

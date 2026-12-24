@@ -1,0 +1,196 @@
+/* SEYVEO Home chooser — one owner of the curtain, header, tabs and catalog.
+   The real Home rail, its live preview, and all navigation remain independent. */
+@layer svHomeChooser {
+ dialog#svHomeFavoritesEditor{
+  --chooser-paper:rgba(246,249,246,.95);--chooser-top:rgba(235,246,241,.96);
+  --chooser-ink:#182e2b;--chooser-muted:#5c716c;--chooser-jade:#075c48;
+  --chooser-edge:#cbded5;--chooser-tile:rgba(255,255,255,.55);
+  --chooser-selected:rgba(33,109,104,.09);--chooser-selected-edge:#91bdb0;
+  --chooser-track:rgba(225,237,232,.88);--chooser-active:#216d68;--chooser-active-ink:#fff;
+  --chooser-wash:rgba(33,109,104,.045);
+  --chooser-relief:drop-shadow(-.45px -.4px .18px #ffffffbd) drop-shadow(.6px .8px .34px #06453255);
+  --sv-segment-selected:var(--chooser-active);--sv-segment-selected-shadow:0 1px 2px #164c4030;
+  --sv-confirm-face:transparent;--sv-confirm-edge:transparent;--sv-confirm-ink:var(--chooser-jade);
+  --sv-confirm-pressed:transparent;--sv-confirm-pressed-edge:transparent;
+  position:fixed!important;inset:0 0 var(--sv-home-editor-bottom,210px) 0!important;
+  box-sizing:border-box!important;width:min(100%,840px)!important;max-width:840px!important;
+  min-height:0!important;height:auto!important;max-height:none!important;
+  margin:0 auto!important;padding:0!important;overflow:hidden!important;
+  border:0!important;border-radius:0 0 28px 28px!important;outline:0!important;
+  color:var(--chooser-ink)!important;
+  background:linear-gradient(180deg,var(--chooser-top),var(--chooser-paper) 118px)!important;
+  box-shadow:0 8px 22px -8px #183e3340!important;
+  -webkit-backdrop-filter:blur(16px) saturate(112%)!important;backdrop-filter:blur(16px) saturate(112%)!important;
+  z-index:1700!important;isolation:isolate!important;
+  animation:sv-home-editor-curtain .3s cubic-bezier(.22,.78,.26,1) both!important;
+ }
+ :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) dialog#svHomeFavoritesEditor{
+  --chooser-paper:rgba(15,41,46,.97);--chooser-top:rgba(15,51,54,.96);
+  --chooser-ink:#f4f4eb;--chooser-muted:#b1ccc8;--chooser-jade:#a6e9d4;
+  --chooser-edge:#284e4c;--chooser-tile:rgba(229,247,239,.045);
+  --chooser-selected:rgba(126,207,181,.13);--chooser-selected-edge:#416f66;
+  --chooser-track:#193b3c;--chooser-active:#276e66;--chooser-active-ink:#f6fff9;
+  --chooser-wash:rgba(166,233,212,.06);
+  --chooser-relief:drop-shadow(-.4px -.4px .2px #e1fff94d) drop-shadow(.6px .8px .34px #0009);
+ }
+ dialog#svHomeFavoritesEditor[open]{display:flex!important;flex-direction:column!important}
+ dialog#svHomeFavoritesEditor:not([open]){display:none!important}
+ dialog#svHomeFavoritesEditor::before,dialog#svHomeFavoritesEditor::after{content:none!important;display:none!important}
+ dialog#svHomeFavoritesEditor::backdrop{background:transparent!important;backdrop-filter:none!important}
+ dialog#svHomeFavoritesEditor.is-leaving{animation:sv-home-editor-retract .3s cubic-bezier(.42,0,.7,.25) both!important;pointer-events:none!important}
+ dialog#svHomeFavoritesEditor>.sv-home-favorites-editor-shell{
+  position:relative!important;z-index:1!important;box-sizing:border-box!important;
+  display:flex!important;flex-direction:column!important;flex:1 1 0!important;
+  width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+  padding:max(8px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))!important;
+  margin:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-pinned{
+  position:relative!important;z-index:3!important;display:flex!important;flex-direction:column!important;flex:0 0 auto!important;gap:7px!important;
+  margin:0!important;padding:0 0 7px!important;background:transparent!important;border:0!important;box-shadow:none!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-pinned::before,dialog#svHomeFavoritesEditor .sv-home-favorites-pinned::after{content:none!important;display:none!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-pinned:focus{outline:none!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-pinned.is-scrolled{box-shadow:0 1px 0 var(--chooser-edge)!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-head{
+  display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;
+  gap:4px!important;min-height:44px!important;margin:0!important;padding:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-head strong{
+  display:block!important;min-width:0!important;text-align:center!important;white-space:nowrap!important;
+  font:650 clamp(16px,4.7vw,21px)/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+  letter-spacing:-.025em!important;color:var(--chooser-ink)!important;margin:0!important;padding:0!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-head button{
+  display:grid!important;place-items:center!important;box-sizing:border-box!important;
+  width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;min-height:44px!important;max-height:44px!important;
+  margin:0!important;padding:0!important;background:transparent!important;background-image:none!important;
+  border:0!important;box-shadow:none!important;border-radius:12px!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;transform:none!important;
+  color:var(--chooser-jade)!important;touch-action:manipulation!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-head button::before,dialog#svHomeFavoritesEditor .sv-home-favorites-editor-head button::after{content:none!important;display:none!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-head button>svg{
+  width:24px!important;height:24px!important;color:var(--chooser-jade)!important;stroke:currentColor!important;fill:none!important;
+  stroke-width:1.55!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:var(--chooser-relief)!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-head button>svg path{stroke:inherit!important;stroke-width:inherit!important;fill:none!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-auto[aria-pressed=true]{background:var(--chooser-selected)!important;border-radius:12px!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-tabs[hidden]{display:none!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-tabs:not([hidden]){
+  position:relative!important;isolation:isolate!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:28px!important;box-sizing:border-box!important;flex:none!important;gap:0!important;
+  width:100%!important;height:34px!important;min-height:34px!important;max-height:34px!important;
+  padding:2px!important;margin:0!important;border:1px solid var(--chooser-edge)!important;border-radius:999px!important;
+  background:var(--chooser-track)!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-tabs>button{
+  display:grid!important;place-items:center!important;position:relative!important;z-index:1!important;
+  min-width:0!important;height:28px!important;min-height:28px!important;max-height:28px!important;
+  margin:0!important;padding:0 8px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;
+  background:transparent!important;color:var(--chooser-muted)!important;
+  font:550 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-tabs>button::before,dialog#svHomeFavoritesEditor .sv-home-favorites-tabs>button::after{content:none!important;display:none!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-tabs>button[aria-selected=true]{font-weight:650!important;color:var(--chooser-active-ink)!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-tabs:not([data-sv-motion-ready])>button[aria-selected=true]{background:var(--chooser-active)!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-tabs[data-sv-motion-ready]>button{background:transparent!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-help{
+  flex:0 0 auto!important;min-height:0!important;margin:0 2px!important;padding:0!important;
+  font:450 12px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+  color:var(--chooser-muted)!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-views{
+  position:relative!important;flex:1 1 0!important;min-height:0!important;min-width:0!important;
+  box-sizing:border-box!important;margin:0!important;padding:0 0 2px!important;
+  overflow:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important;
+  -webkit-overflow-scrolling:touch!important;scroll-padding:4px!important;
+  -webkit-mask-image:none!important;mask-image:none!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-views::-webkit-scrollbar{display:none!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-template-rows:none!important;grid-auto-rows:auto!important;align-content:start!important;
+  gap:7px!important;margin:0!important;padding:0 1px 8px!important;overflow:visible!important;
+  height:auto!important;min-height:0!important;max-height:none!important;background:transparent!important;
+  box-shadow:none!important;border:0!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-group-label{
+  grid-column:1/-1!important;margin:8px 2px 0!important;padding:0!important;
+  font:650 13px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+  letter-spacing:-.012em!important;color:var(--chooser-ink)!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-group-label:first-child{margin-top:0!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button{
+  position:relative!important;display:flex!important;flex-direction:column!important;
+  box-sizing:border-box!important;justify-content:center!important;align-items:center!important;
+  min-width:0!important;width:100%!important;height:auto!important;min-height:clamp(62px,8.5dvh,76px)!important;
+  gap:5px!important;padding:6px 3px!important;margin:0!important;
+  border:1px solid var(--chooser-edge)!important;border-radius:14px!important;
+  background:var(--chooser-tile)!important;background-image:none!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important;
+  color:var(--chooser-ink)!important;touch-action:manipulation!important;
+  --sv-icon-blue-wash:var(--chooser-wash);--sv-icon-green-wash:var(--chooser-wash);
+  --sv-icon-rose-wash:var(--chooser-wash);--sv-icon-gold-wash:var(--chooser-wash);
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button[aria-pressed=true]{
+  background:var(--chooser-selected)!important;border-color:var(--chooser-selected-edge)!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg{
+  flex:none!important;display:block!important;box-sizing:border-box!important;width:34px!important;height:34px!important;
+  margin:0!important;color:var(--chooser-jade)!important;stroke:currentColor!important;fill:none!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;shape-rendering:geometricPrecision!important;
+  filter:var(--chooser-relief)!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+  stroke:inherit!important;stroke-width:1.42px!important;vector-effect:non-scaling-stroke!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg[data-launcher-art="64"] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+  stroke-width:1.45px!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>span{
+  display:block!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;color:var(--chooser-ink)!important;text-align:center!important;
+  font:500 12px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>small{
+  display:grid!important;position:absolute!important;place-items:center!important;
+  right:6px!important;top:3px!important;width:17px!important;height:17px!important;padding:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  color:var(--chooser-jade)!important;font:650 12px/1 system-ui,sans-serif!important;pointer-events:none!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>small:empty{display:none!important}
+ dialog#svHomeFavoritesEditor button:focus-visible{outline:2px solid var(--chooser-jade)!important;outline-offset:1px!important}
+ @media(forced-colors:none){
+  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-head button>svg{stroke:url("#sv-world-relief-24") currentColor!important}
+  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg[viewBox="0 0 24 24"]{stroke:url("#sv-world-relief-24") currentColor!important}
+  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg[viewBox="0 0 64 64"]{stroke:url("#sv-world-relief-64") currentColor!important}
+  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg>[data-ink="glint"]{display:none!important}
+  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg[data-launcher-icon="music"] [data-ink="accent"]{fill:none!important}
+  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg [data-day],dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg [data-app-calendar-day]{fill:currentColor!important;stroke:none!important}
+ }
+ @media(max-height:640px){
+  dialog#svHomeFavoritesEditor{bottom:min(var(--sv-home-editor-bottom,210px),180px)!important}
+ }
+ @media(max-height:500px){
+  dialog#svHomeFavoritesEditor{bottom:max(66px,calc(env(safe-area-inset-bottom,0px) + 60px))!important}
+ }
+ @media(max-width:350px),(max-height:660px){
+  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid{gap:5px!important}
+  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button{min-height:60px!important;gap:3px!important;padding:5px 2px!important}
+  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg{width:29px!important;height:29px!important}
+  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>span{font-size:11px!important}
+ }
+ @media(prefers-reduced-motion:reduce){dialog#svHomeFavoritesEditor,dialog#svHomeFavoritesEditor.is-leaving{animation:none!important}}
+ @media(prefers-reduced-transparency:reduce){
+  dialog#svHomeFavoritesEditor{--chooser-paper:#f6f9f6;--chooser-top:#edf6f1;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) dialog#svHomeFavoritesEditor{--chooser-paper:#102b30;--chooser-top:#133b3c}
+ }
+ @keyframes sv-home-editor-curtain{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes sv-home-editor-retract{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-16px)}}
+}
