@@ -258,10 +258,10 @@ const consentBox=$('noteScanConsent'),keepLines=$('noteScanKeepLines');
  let scanPrefs={...scanDefaults};
  try{
   const saved=JSON.parse(localStorage.getItem(SCAN_PREFS)||'null');
-  if(saved)scanPrefs={language:['rus+eng','rus','eng'].includes(saved.language)?saved.language:scanDefaults.language,autoAlign:saved.autoAlign!==false,autoCapture:saved.autoCapture!==false,autoRecognize:saved.autoRecognize!==false,keepLines:true,layout:['auto','lines','paragraphs'].includes(saved.layout)?saved.layout:saved.keepLines===false?'paragraphs':'auto'};
+  if(saved)scanPrefs={language:['rus+eng','rus','eng'].includes(saved.language)?saved.language:scanDefaults.language,autoAlign:saved.autoAlign!==false,autoCapture:saved.autoCapture!==false,autoRecognize:saved.autoRecognize!==false,keepLines:true,layout:'auto'};
  }catch{}
  if(keepLines)keepLines.checked=true;
- function persistScanPrefs(){try{localStorage.setItem(SCAN_PREFS,JSON.stringify(scanPrefs));}catch{}}
+ function persistScanPrefs(){try{localStorage.setItem(SCAN_PREFS,JSON.stringify({...scanPrefs,layout:'auto'}));}catch{}}
 const toPaperButton=$('noteScanToPaper'),toTextButton=$('noteScanToText'),
  manualButton=$('noteScanManual');
  const saveRow=document.createElement('div');saveRow.id='svScanSaveRow';saveRow.hidden=true;manualButton.before(saveRow);
@@ -301,10 +301,8 @@ const languageChoice=settingsPanel.querySelector('#svScanLanguage'),autoChoice=s
 languageChoice.value=scanPrefs.language;autoChoice.checked=scanPrefs.autoAlign;captureChoice.checked=scanPrefs.autoCapture;recognizeChoice.checked=scanPrefs.autoRecognize;layoutChoice.value=scanPrefs.layout;
 const lineSetting=keepLines?.closest('label');
 if(lineSetting)lineSetting.remove();
-const resultLayout=document.createElement('select');resultLayout.id='svScanResultLayout';resultLayout.setAttribute('aria-label','Оформление распознанного текста');resultLayout.hidden=true;
-resultLayout.innerHTML='<option value="auto">Авто</option><option value="lines">Стихи / строки</option><option value="paragraphs">Абзацы</option>';resultLayout.value=scanPrefs.layout;
-const caption=dialog.querySelector('.paper-scan-caption');const layoutRow=document.createElement('div');layoutRow.id='svScanLayoutRow';layoutRow.hidden=true;if(caption){caption.before(layoutRow);layoutRow.append(caption,resultLayout);}
-layoutChoice.addEventListener('change',()=>changeTextLayout(layoutChoice.value));resultLayout.addEventListener('change',()=>changeTextLayout(resultLayout.value));
+const caption=dialog.querySelector('.paper-scan-caption');const layoutRow=document.createElement('div');layoutRow.id='svScanLayoutRow';layoutRow.hidden=true;if(caption){caption.before(layoutRow);layoutRow.append(caption);}
+layoutChoice.addEventListener('change',()=>changeTextLayout(layoutChoice.value));
 languageChoice.addEventListener('change',()=>{scanPrefs.language=languageChoice.value;persistScanPrefs()});
 autoChoice.addEventListener('change',()=>{scanPrefs.autoAlign=autoChoice.checked;persistScanPrefs()});
  captureChoice.addEventListener('change',()=>{scanPrefs.autoCapture=captureChoice.checked;persistScanPrefs()});recognizeChoice.addEventListener('change',()=>{scanPrefs.autoRecognize=recognizeChoice.checked;persistScanPrefs()});
@@ -859,18 +857,16 @@ function syncTextLayout(){
  const shown=dialog.dataset.step==='edit';
  // The caption belongs to its own row even for saved/read-only documents;
  // only offer a layout selector while the original OCR evidence is present.
- layoutRow.hidden=!shown;resultLayout.hidden=!(shown&&layoutSnapshot&&layoutSource===selected&&!savedScan);
- resultLayout.disabled=running||exportBusy||text.value!==layoutText;
- resultLayout.value=scanPrefs.layout;
+ layoutRow.hidden=!shown;
  if(caption)caption.textContent=layoutKind==='verse'?'Стихотворение':layoutKind==='table'?'Распознанная таблица':'Распознанный текст';
 }
 function changeTextLayout(next){
  if(!['auto','lines','paragraphs'].includes(next))return;
  if(layoutSnapshot&&layoutSource===selected&&!savedScan&&text.value!==layoutText){
-  layoutChoice.value=scanPrefs.layout;resultLayout.value=scanPrefs.layout;
+  layoutChoice.value=scanPrefs.layout;
   message('Ручные правки сохранены. Для нового оформления распознайте снимок заново.');return;
  }
- scanPrefs.layout=next;persistScanPrefs();layoutChoice.value=next;resultLayout.value=next;
+ scanPrefs.layout=next;persistScanPrefs();layoutChoice.value=next;
  if(layoutSnapshot&&layoutSource===selected&&!savedScan){
   const shaped=formattedLayout(layoutSnapshot,next);if(shaped.value){layoutText=shaped.value;layoutKind=shaped.kind;text.value=shaped.value;shareCache=null;message('Оформление обновлено. Текст не изменён.');}
  }
@@ -901,7 +897,7 @@ async function deleteCurrentScan(){
  finally{exportBusy=false;if(dialog.open)syncActions();}
 }
 function reset(){
- interruptBackground();clearBrightness();
+ interruptBackground();clearBrightness();scanPrefs.layout='auto';layoutChoice.value='auto';
  shareCache=null;clearPrepared();outputIntent='';backgroundReady=false;clearTextLayout();editingScanText=false;pendingScanEdit=false;delete dialog.dataset.editScanText;savedScan=null;knownScanText=null;editStartText='';showDocument(false);delete dialog.dataset.savedScan;$('noteScanTitle').textContent='Сканирование';
  viewMode='auto';pageFormat='a4';selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;pdfSavedSource=null;filterBase=filterOutput=null;busy=false;history=[];mode='';panel.hidden=true;hideCorners();originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
  if(consentBox)consentBox.hidden=true;

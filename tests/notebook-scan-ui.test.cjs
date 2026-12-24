@@ -26,7 +26,8 @@ test('OCR result remains editable, native actions and line wrapping are preserve
  assert.match(css,/#noteScanText\{[\s\S]*?resize:none!important/);
  assert.match(paper,/:is\(#noteScanToText,#noteScanRecognize,#noteScanConsentYes\):not\(:disabled\)/);
  assert.match(scan,/text\.value='';text\.wrap='soft'/);
- assert.match(scan,/resultLayout\.addEventListener\('change',\(\)=>changeTextLayout/);
+ assert.match(scan,/layoutChoice\.addEventListener\('change',\(\)=>changeTextLayout/);
+ assert.doesNotMatch(scan,/svScanResultLayout/);
  assert.match(scan,/formatter\?\.capture\?\.\(actual,window\.SEYVEO_OCR_QUALITY\?\.tableText/);
  assert.match(scan,/window\.SEYVEO_NOTES_API\?\.reviewText\(value\.slice\(0,8000\),\{preserveLines:/);
  assert.match(scan,/window\.SEYVEO_PAPER\.importPhoto\(file\)/);

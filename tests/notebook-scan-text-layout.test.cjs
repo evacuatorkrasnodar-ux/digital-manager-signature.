@@ -28,5 +28,6 @@ test('Scanner reformats only unedited OCR output and preserves meaningful line b
  assert.match(scan,/formatter\?\.capture\?\.\(actual,window\.SEYVEO_OCR_QUALITY\?\.tableText/);
  assert.match(scan,/text\.value!==layoutText/);
  assert.match(scan,/preserveLines:true,scanOrigin:true/);
- assert.match(scan,/resultLayout\.id='svScanResultLayout'/);
+ assert.doesNotMatch(scan,/svScanResultLayout/);
+ assert.match(scan,/scanPrefs.layout='auto';layoutChoice.value='auto'/);
 });
