@@ -11,7 +11,7 @@ const script=read('assets/seyveo-smart-note-ink.js');
 const sayviMark=read('assets/seyveo-circular-interlace-mono.svg');
 
 test('single Smart Note has scrollable keyboard toolbar with partial next action visible',()=>{
- assert.match(html,/seyveo-smart-note-ink\.js\?v=20261224-jade-drawing-v1/);
+ assert.match(html,/seyveo-smart-note-ink\.js\?v=20261224-drawing-controls-v2/);
  assert.match(css,/\.sv-note-tools-compact\{[\s\S]*?display:flex!important;grid-template-columns:none!important;/);
  assert.match(css,/overflow-x:auto!important;overflow-y:hidden!important/);
  assert.match(css,/scrollbar-width:none/);
@@ -136,7 +136,7 @@ test('vertical handwriting capsule has six tools and safe eraser hold',()=>{
  assert.match(script,/INK_COLORS=\[/);
  assert.match(script,/data-note-markup-custom/);
  assert.match(script,/penColor=next/);
- assert.match(script,/width:mode==='eraser'\?35:penWidth,color:penColor/);
+ assert.match(script,/width:mode==='eraser'\?eraserWidth:penWidth,color:penColor/);
  assert.match(script,/strokeStyle=ctx\.fillStyle=validColor\(s\.color\)/);
  assert.match(script,/color:validColor\(s\.color\)/);
  assert.match(script,/function clearHandwriting\(\)/);

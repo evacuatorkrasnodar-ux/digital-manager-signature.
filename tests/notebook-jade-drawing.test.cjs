@@ -7,7 +7,8 @@ test('Jade and pearl tray has readable light/dark settings and distinct active t
  assert.match(js,/--sv-draw-surface:rgba\(242,248,244/);
  assert.match(js,/data-theme=dark[\s\S]*?--sv-draw-surface:rgba\(16,39,48/);
  assert.match(js,/\.sv-note-markup-range > span\{color:var\(--sv-draw-text\)/);
- assert.match(js,/background:selected\?'linear-gradient\(180deg,var\(--sv-draw-tool-select\)/);
+ assert.match(js,/force\(button,\{background:'transparent','background-image':'none','border':'0','box-shadow':'none'/);
+ assert.match(js,/transform:selected\?'translateY\(0\)':'translateY\(10px\)'/);
  assert.match(js,/\['#216d68','Изумруд SEYVEO'\]/);
 });
 test('Precise ink HSV round-trips real colors and displays hue control',()=>{
@@ -31,4 +32,28 @@ test('Drawing heading fades with active stroke then returns on the same timer as
  assert.match(js,/dlg\.classList\.add\('sv-ink-stroking'\)/);
  assert.match(js,/dlg\.classList\.remove\('sv-ink-stroking'\)[\s\S]*?\},800\)/);
  assert.match(read('assets/seyveo-notebook-context-actions.css'),/#noteReviewBack,#svNoteTitle,#noteReviewTitle\)/);
+});
+
+test('Repeated tap opens thickness settings and eraser width is independent of ink width',()=>{
+ assert.match(js,/if\(alreadySelected\)\{toggleInkPicker\('width'\);return;\}/);
+ assert.match(js,/widthRange.value=String\(mode==='eraser'\?eraserWidth:penWidth\)/);
+ assert.match(js,/width:mode==='eraser'\?eraserWidth:penWidth/);
+ assert.match(js,/inkEraserWidth:eraserWidth/);
+ assert.match(js,/eraserWidth=INK_WIDTHS.includes\(Number\(note\?\.inkEraserWidth\)\)/);
+ assert.match(js,/opacityRange.closest\('label'\).hidden=mode==='eraser'/);
+});
+test('Actual markup tooltip is emerald and dock glyphs use subtle relief',()=>{
+ const html=read('index.html');
+ const at=html.indexOf('html:root body dialog:is(#notePaperDialog#notePaperDialog,#noteReviewDialog#noteReviewDialog) > .sv-markup-tool-tooltip{');
+ assert.ok(at>=0);
+ assert.match(html.slice(at,at+1700),/linear-gradient\(160deg,#2c8a77,#095545\)/);
+ assert.match(html.slice(at,at+1700),/border-top-color:#095545/);
+ assert.match(js,/\.sv-note-markup-head button svg\{filter:drop-shadow/);
+});
+
+test('Finger tap after an ink stroke is handled once without swallowing mouse actions or long holds',()=>{
+ assert.match(js,/if\(type==='pointerup'&&!held&&stationary&&b.dataset.svPenStyle&&!b.disabled\)/);
+ assert.match(js,/toolTapGuard=\{b,until:Date.now\(\)\+500\};b.click\(\)/);
+ assert.match(js,/event.isTrusted&&toolTapGuard\?\.b===b/);
+ assert.match(js,/Math.hypot\(event.clientX-tipDown.x,event.clientY-tipDown.y\)>9\)cancelTipHold\(\)/);
 });
