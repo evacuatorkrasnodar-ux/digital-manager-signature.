@@ -2,52 +2,49 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
-
 const root=join(__dirname,'..');
-const html=readFileSync(join(root,'index.html'),'utf8');
-const css=readFileSync(join(root,'assets/notebook-scan.css'),'utf8');
-const scan=readFileSync(join(root,'assets/notebook-scan.js'),'utf8');
+const read=p=>readFileSync(join(root,p),'utf8');
+const html=read('index.html'),css=read('assets/notebook-scan.css'),paper=read('assets/seyveo-notebook-signature.css'),scan=read('assets/notebook-scan.js');
 
-test('photo OCR remains a full-screen, plain-white Apple workspace',()=>{
+test('Photo OCR is a full-screen Notebook paper with its common navigation',()=>{
  assert.match(css,/dialog#noteScanDialog\.paper-scan-dialog\[open\]\{[\s\S]*?display:flex!important;flex-direction:column!important/);
- assert.match(css,/background-color:#fff!important;\s*background-image:none!important/);
- assert.match(css,/calc\(24px \+ env\(safe-area-inset-bottom,0px\)\)/);
- assert.match(css,/#noteScanTitle\{[\s\S]*?justify-content:center!important/);
- assert.match(css,/#noteScanBack\{[\s\S]*?background:#fff!important/);
+ assert.match(paper,/dialog#noteScanDialog\[open\]\{[\s\S]*?background:var\(--nb-paper\)!important/);
+ assert.match(paper,/--sv-note-header-top:calc\(var\(--sv-page-nav-top-gap,8px\) \+ env\(safe-area-inset-top,0px\)\)/);
+ assert.match(paper,/#noteScanTitle\{[\s\S]*?text-shadow:var\(--nb-title-relief\)/);
+ assert.match(paper,/#noteScanBack svg\{[\s\S]*?width:var\(--sv-header-back-icon,26px\)/);
 });
 
-test('camera and gallery are still native file inputs inside icon actions',()=>{
- assert.match(html,/<label for="noteScanCamera"><svg[\s\S]*?<input id="noteScanCamera" type="file" accept="image\/\*" capture="environment">/);
- assert.match(html,/<label for="noteScanGallery"><svg[\s\S]*?<input id="noteScanGallery" type="file" accept="image\/\*">/);
- assert.match(css,/\.paper-scan-inputs label\{[\s\S]*?background:#f5f5f7!important/);
+test('Camera and gallery keep the actual accessible native file inputs',()=>{
+ assert.match(html,/<label for="noteScanCamera"><svg[\s\S]*?<input[^>]*id="noteScanCamera" type="file" accept="image\/\*" capture="environment">/);
+ assert.match(html,/<label for="noteScanGallery"><svg[\s\S]*?<input[^>]*id="noteScanGallery" type="file" accept="image\/\*">/);
  assert.match(scan,/for\(const id of \['noteScanCamera','noteScanGallery'\]\)/);
+ assert.match(paper,/\.paper-scan-inputs label,#svScanTools button,[\s\S]*?color:var\(--nb-jade\)!important/);
 });
 
-test('OCR and editable result form remain functional without extra borders or resize handles',()=>{
- assert.match(css,/#noteScanRecognize:disabled\{\s*background:#f1f1f3!important/);
+test('OCR result remains editable, native actions and line wrapping are preserved',()=>{
  assert.match(css,/#noteScanText\{[\s\S]*?flex:1 1 auto!important/);
  assert.match(css,/#noteScanText\{[\s\S]*?resize:none!important/);
- assert.match(css,/#noteScanText\{[\s\S]*?border-bottom:0!important/);
- assert.match(css,/\.paper-scan-actions\{[\s\S]*?margin:0!important/);
+ assert.match(paper,/:is\(#noteScanToText,#noteScanRecognize,#noteScanConsentYes\):not\(:disabled\)/);
  assert.match(scan,/text\.value='';text\.wrap='soft'/);
- assert.match(scan,/keepLines\?\.addEventListener\('change',\(\)=>\{text\.wrap='soft'\}\)/);
+ assert.match(scan,/keepLines\?\.addEventListener\('change',\(\)=>\{text\.wrap='soft';syncMenu\(\);\}\)/);
  assert.match(scan,/const raw=retainLines\?textInOriginalLines\(result\?\.data\)/);
  assert.match(scan,/window\.SEYVEO_NOTES_API\?\.reviewText\(value\.slice\(0,8000\),\{preserveLines:/);
- assert.match(scan,/window\.SEYVEO_PAPER\?\.importPhoto\(file\)/);
+ assert.match(scan,/window\.SEYVEO_PAPER\.importPhoto\(file\)/);
 });
 
-test('notebook camera sends OCR text into the same open note after review',()=>{
- assert.match(html,/assets\/notebook-scan\.js\?v=8/);
+test('Notebook camera transfers reviewed OCR text into the same open note',()=>{
+ assert.match(html,/assets\/notebook-scan\.js\?v=/);
  assert.match(scan,/function scanIntoNote\(\)\{/);
  assert.match(scan,/\$\('noteScanCamera'\)/);
  assert.match(scan,/const appendToEditor=intoOpenNote&&\$\('noteReviewDialog'\)\?\.open/);
  assert.match(scan,/if\(rich\?\.isActive\?\.\(\)\)rich\.appendText/);
  assert.match(scan,/field\.dispatchEvent\(new Event\('input'/);
- assert.match(scan,/Object\.freeze\(\{open,scanIntoNote\}\)/);
+ assert.match(scan,/Object\.freeze\(\{open,openSaved,scanIntoNote,/);
 });
 
-test('OCR online engine still requires explicit consent and supports black theme',()=>{
+test('OCR still requires explicit first-use consent and dark paper has matching colors',()=>{
  assert.match(scan,/if\(!consented\)\{[\s\S]*?consentBox\.hidden=false/);
- assert.match(css,/\.paper-scan-consent\{[\s\S]*?background:#f5f5f7/);
- assert.match(css,/html\[data-theme="dark"\] body dialog#noteScanDialog/);
+ assert.match(scan,/consentBox\.hidden=true;\s*recognize\(\)/);
+ assert.match(paper,/:root\[data-theme=dark\] dialog#noteScanDialog\[open\]/);
+ assert.match(paper,/#svScanMenu,#svScanPrepared,#noteScanConsent\):not\(\[hidden\]\)\{[\s\S]*?background:var\(--nb-menu\)!important/);
 });

@@ -6,7 +6,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Notebook signature has a scoped priority layer and real sketch asset',()=>{
  const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
  assert.match(html,/@layer svHeaderBlend,svRoutePaint,svNotebookSignature;/);
- assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-nav-relief-v1/);
+ assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-scanner-paper-v1/);
  assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-two-views-v1"><\/script>\s*<\/body>/);
  assert.match(css,/#notesList\.is-empty::after/);
  assert.match(css,/\[data-nb-empty=true\]:not\(\.sv-note-keyboard-open\):not\(\.sv-smart-inking\)/);
@@ -128,4 +128,15 @@ test('Notebook, native navigation and music share the full-sized back glyph and 
  assert.match(css,/:is\(#svNotebookCatalogBack,#noteReadBack,#noteReviewBack\) > svg\{[\s\S]*?filter:var\(--nb-glyph-relief\)/);
  assert.match(css,/--nb-title-relief:/);
  assert.match(css,/--nb-paper:#f6f5f1/);
+});
+
+test('Scanner uses the same paper, heading axis, and actual native controls across scan states',()=>{
+ const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
+ assert.match(html,/<button id="noteScanBack"[^>]*><svg[^>]*><path d="M15\.5 4 7\.5 12l8 8"/);
+ assert.match(css,/dialog#noteScanDialog\[open\]\{[\s\S]*?background:var\(--nb-paper\)!important/);
+ assert.match(css,/#noteScanTitle\{[\s\S]*?font:650 var\(--nb-heading-size\)\/44px/);
+ assert.match(css,/#noteScanBack svg\{[\s\S]*?width:var\(--sv-header-back-icon,26px\)/);
+ assert.match(css,/\(#noteScanToText,#noteScanRecognize,#noteScanConsentYes\):not\(:disabled\)/);
+ assert.match(css,/\(#svScanMenu,#svScanPrepared,#noteScanConsent\):not\(\[hidden\]\)/);
+ assert.match(html,/id="noteScanCamera" type="file" accept="image\/\*" capture="environment"/);
 });
