@@ -109,10 +109,27 @@ html:root body :is(
  border:var(--sv-menu-border)!important;
  border-radius:var(--sv-menu-radius)!important;
  box-shadow:var(--sv-menu-shadow)!important;
- opacity:1!important;
  -webkit-backdrop-filter:var(--sv-menu-blur,none)!important;
  backdrop-filter:var(--sv-menu-blur,none)!important;
 }
+html:root body :is(
+ #svcpAttachMenu.svcp-attach-menu,
+ #svcpReactionPicker.svcp-reaction-picker,
+ #svcpWorkHistoryMenu.svcp-work-history-menu,
+ #svNewTaskCameraMenu.sv-new-task-camera-menu,
+ #svNewTaskCalendarPopover.sv-new-task-calendar-popover,
+ #svSmartInkPicker.sv-smart-ink-picker,
+ #svSmartVoiceMenu.sv-smart-voice-menu,
+ #svSmartNotePaperPanel.sv-smart-paper-panel,
+ #svNoteTopMenu.sv-note-top-menu,
+ #svNoteAttachmentMenu.sv-note-attachment-menu,
+ #svNoteFormatMenu.sv-note-format-menu,
+ #svNoteMarkerPalette.sv-note-marker-palette,
+ #notePaperSettingsMenu.sv-newdock-settings-panel,
+ #notePaperPatternMenu.paper-pattern-menu,
+ #notePaperColorMenu.paper-color-menu,
+ #svPaperBrushPicker.sv-paper-brush-picker
+ ):not(#svSmartNotePaperPanel){opacity:1!important;}
 /* Smart Notebook · one material and one optical scale for existing popovers.
    Keep each menu's positioning, interaction and content grid independent. */
 html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open]{
@@ -132,8 +149,8 @@ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] :is
  border:var(--sv-menu-border)!important;border-radius:18px!important;
  box-shadow:var(--sv-menu-shadow)!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
- opacity:1!important;
 }
+html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] :is(#svSmartInkPicker,#svSmartNotePaperPanel,#svSmartVoiceMenu,#svNoteAttachmentMenu,#svNoteFormatMenu,#svNoteMarkerPalette,#svSmartNoteSayviPanel,#svNoteTopMenu):not([hidden]):not(#svSmartNotePaperPanel){opacity:1!important;}
 html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] :is(#svSmartInkPicker,#svSmartNotePaperPanel,#svSmartVoiceMenu,#svNoteAttachmentMenu,#svNoteFormatMenu,#svNoteMarkerPalette,#svSmartNoteSayviPanel,#svNoteTopMenu)[hidden]{display:none!important;}
 html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] :is(#svSmartInkPicker,#svSmartNotePaperPanel,#svSmartVoiceMenu,#svNoteAttachmentMenu,#svNoteFormatMenu,#svNoteMarkerPalette,#svSmartNoteSayviPanel,#svNoteTopMenu) :is(strong,label,summary){color:var(--sv-menu-text)!important;}
 html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] :is(#svSmartInkPicker,#svSmartNotePaperPanel,#svSmartVoiceMenu,#svNoteMarkerPalette) > strong,

@@ -37,3 +37,18 @@ test('paper selection uses Notebook jade rather than the old blue menu accent',(
  assert.match(css,/\.sv-smart-paper-options > button\[aria-pressed="true"\][^{}]*\{\s*color:var\(--nb-jade\)!important/);
  assert.match(css,/\.sv-smart-paper-options > button\[aria-pressed="true"\] \.sv-smart-paper-swatch\{\s*border-color:var\(--nb-jade\)!important;\s*box-shadow:0 0 0 1px var\(--nb-jade\)!important/);
 });
+
+test('paper menu has bounded motion, reduced-motion fallback and a swipe handle',()=>{
+ const css=fs.readFileSync(path.join(root,'assets/seyveo-notebook-signature.css'),'utf8');
+ assert.match(ink,/paperPanel\.animate\(opening\?\[low,high\]:\[high,low\]/);
+ assert.match(ink,/prefers-reduced-motion: reduce/);
+ assert.match(ink,/if\(paperMotion!==motion\)return/);
+ assert.match(ink,/paperGrip\.setPointerCapture\(event\.pointerId\)/);
+ assert.match(ink,/if\(dy>=28&&dy>Math\.abs\(dx\)\)/);
+ assert.match(css,/#svSmartNotePaperPanel \[data-sv-paper-close\]\{\s*color:var\(--nb-jade\)!important;touch-action:none!important/);
+});
+
+test('shared menu material leaves the paper panel opacity to the single live animation',()=>{
+ const shared=fs.readFileSync(path.join(root,'assets/seyveo-unified-menu-material.css'),'utf8');
+ assert.equal((shared.match(/:not\(#svSmartNotePaperPanel\)\{opacity:1!important;\}/g)||[]).length,2);
+});

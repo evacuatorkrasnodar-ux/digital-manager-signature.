@@ -195,7 +195,7 @@
   drawingGuide=next;
   // No blank record is created by browsing the exercises.
   if((strokes.length||noteId)&&!save()){drawingGuide=previous;}
-  syncGuideControls();renderGuide();closePaper();
+  syncGuideControls();renderGuide();closePaper(true);
  }
  guideSection.addEventListener('click',event=>{
   const lesson=event.target.closest('[data-sv-drawing-lesson]');
@@ -467,12 +467,49 @@
    button.setAttribute('aria-pressed',String(button.dataset.svPaperChoice===paperStyle));
   });
  };
- const closePaper=()=>{
-  paperPanel.hidden=true;
+ // Animate only this one panel; switching mode or opening another menu still
+ // dismisses it synchronously so there is no stale overlay.
+ let paperMotion=null,paperClosing=false;
+ const cancelPaperMotion=()=>{const pending=paperMotion;paperMotion=null;pending?.cancel();};
+ function settlePaper(opening){
+  paperPanel.hidden=!opening;paperClosing=false;delete paperPanel.dataset.closing;
+ }
+ function animatePaper(opening){
+  cancelPaperMotion();
+  if(!paperPanel.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){settlePaper(opening);return}
+  const low={opacity:0,translate:'0 12px'},high={opacity:1,translate:'0 0px'};
+  try{
+   const motion=paperPanel.animate(opening?[low,high]:[high,low],{duration:opening?190:155,easing:'cubic-bezier(.22,.74,.28,1)',fill:'both'});
+   paperMotion=motion;
+   motion.finished.then(()=>{
+    if(paperMotion!==motion)return;
+    paperMotion=null;settlePaper(opening);motion.cancel();
+   }).catch(()=>{});
+  }catch{settlePaper(opening)}
+ }
+ const closePaper=(smooth=false)=>{
   paperTrigger.setAttribute('aria-expanded','false');
   inkPaperBtn.setAttribute('aria-expanded','false');
+  if(smooth&&!paperPanel.hidden&&dlg.open){
+   if(paperClosing)return;
+   paperClosing=true;paperPanel.dataset.closing='true';animatePaper(false);
+  }else{cancelPaperMotion();settlePaper(false);}
  };
- paperPanel.querySelector('[data-sv-paper-close]').addEventListener('click',closePaper);
+ const paperGrip=paperPanel.querySelector('[data-sv-paper-close]');
+ paperGrip.addEventListener('click',()=>closePaper(true));
+ let paperDrag=null;
+ paperGrip.addEventListener('pointerdown',event=>{
+  if(event.button!==0||paperClosing)return;
+  paperDrag={id:event.pointerId,x:event.clientX,y:event.clientY};
+  try{paperGrip.setPointerCapture(event.pointerId)}catch{}
+ });
+ paperGrip.addEventListener('pointerup',event=>{
+  if(paperDrag?.id!==event.pointerId)return;
+  const dx=event.clientX-paperDrag.x,dy=event.clientY-paperDrag.y;paperDrag=null;
+  if(dy>=28&&dy>Math.abs(dx)){event.preventDefault();closePaper(true);}
+ });
+ paperGrip.addEventListener('pointercancel',()=>{paperDrag=null});
+ paperGrip.addEventListener('lostpointercapture',()=>{paperDrag=null});
  const closeVoiceMenu=()=>{
   voiceMenu.hidden=true;
   voiceBtn.setAttribute('aria-expanded','false');
@@ -486,10 +523,12 @@
  const togglePaper=()=>{
   if(!sayviPanel.hidden)closeSayvi();
   closeVoiceMenu();closeInkPicker();
-  const opening=paperPanel.hidden;
-  paperPanel.hidden=!opening;syncTrayMenus();
-  paperTrigger.setAttribute('aria-expanded',String(opening));
-  inkPaperBtn.setAttribute('aria-expanded',String(opening));
+  const opening=paperPanel.hidden||paperClosing;
+  if(!opening){closePaper(true);return}
+  cancelPaperMotion();settlePaper(true);syncTrayMenus();
+  paperTrigger.setAttribute('aria-expanded','true');
+  inkPaperBtn.setAttribute('aria-expanded','true');
+  animatePaper(true);
  };
  const toggleInkPicker=kind=>{closePaper();closeVoiceMenu();if(!sayviPanel.hidden)closeSayvi();syncConfig(configSection.hidden);syncInkPicker();syncTrayMenus();};
  inkWidthBtn.addEventListener('click',()=>toggleInkPicker('width'));
@@ -521,7 +560,7 @@
  nativeColorPicker.addEventListener('change',event=>selectInkColor(event.target.value,true));
  function selectPaper(next){
   if(!PAPER_STYLES.has(next))return;
-  if(next===paperStyle){closePaper();return}
+  if(next===paperStyle){closePaper(true);return}
   const editor=window.SEYVEO_NOTES_EDITOR,api=window.SEYVEO_NOTES_API;
   const id=editor?.ensureRecord?.();
   if(!id||!api){report('Не удалось сохранить стиль бумаги.');return}
@@ -530,7 +569,7 @@
   if(!api.putNotes(list.map(note=>note.id===id?{...note,notePaperStyle:next,updatedAt:Date.now()}:note))){
    report('Не удалось сохранить стиль бумаги.');return;
   }
-  noteId=id;paperStyle=next;syncPaper();resize();closePaper();report('Стиль бумаги сохранён.');
+  noteId=id;paperStyle=next;syncPaper();resize();closePaper(true);('Стиль бумаги сохранён.');
   window.setTimeout(()=>{
    const status=document.getElementById('noteReviewStatus');
    if(dlg.open&&status?.textContent==='Стиль бумаги сохранён.')report('');
@@ -578,7 +617,7 @@
  },true);
  document.addEventListener('pointerdown',event=>{
   if(!dlg.open||paperPanel.hidden||paperPanel.contains(event.target)||paperTrigger?.contains(event.target)||inkTools.contains(event.target)||inkPaperBtn.contains(event.target))return;
-  closePaper();
+  closePaper(true);
  },true);
  document.addEventListener('pointerdown',event=>{
   if(!dlg.open||configSection.hidden||inkPicker.contains(event.target)||inkTools.contains(event.target)||draw.contains(event.target)||event.target.closest?.('#svSmartNoteInkSafeArea'))return;

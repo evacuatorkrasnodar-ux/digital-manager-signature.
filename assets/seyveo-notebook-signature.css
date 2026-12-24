@@ -995,3 +995,26 @@
   box-shadow:0 0 0 1px var(--nb-jade)!important;
  }
 }
+
+/* Paper menu: a calm mint material and actionable, subtle jade grabber. */
+@layer svNotebookSignature {
+ #noteReviewDialog[open] #svSmartNotePaperPanel:not([hidden]){
+  /* One live Web Animation, no legacy shared-menu entrance underneath. */
+  animation:none!important;transition:none!important;
+  background:var(--nb-menu)!important;
+  backdrop-filter:blur(16px) saturate(115%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(115%)!important;
+ }
+ #noteReviewDialog[open] #svSmartNotePaperPanel[data-closing=true]{pointer-events:none!important}
+ #noteReviewDialog[open] #svSmartNotePaperPanel [data-sv-paper-close]{
+  color:var(--nb-jade)!important;touch-action:none!important;
+ }
+ #noteReviewDialog[open] #svSmartNotePaperPanel [data-sv-paper-close]::before{
+  opacity:.45!important;background:currentColor!important;
+ }
+ @media(prefers-reduced-transparency:reduce){
+  #noteReviewDialog[open] #svSmartNotePaperPanel:not([hidden]){
+   background:var(--nb-paper)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+ }
+}
