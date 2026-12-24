@@ -39,3 +39,9 @@ test('Notebook inherits the calendar paper and the exact shared porcelain dock o
  assert.match(dock,/:is\(#svCalendarTools>#svCalSayvi,#svNotebookDockSayvi\)>img\{[\s\S]*?width:40px!important;height:40px!important/);
  const images=[...index.matchAll(/id="(?:svCalSayvi|svNotebookDockSayvi)"[^>]*><img src="([^"]+)"/g)].map(m=>m[1]);assert.equal(images.length,2);assert.equal(images[0],images[1]);
 });
+
+test('The typing ribbon has no legacy Sayvi face; the landing voice dock stays intact',()=>{
+ assert.doesNotMatch(ink,/const ribbon=.*sayviBtn/);
+ assert.doesNotMatch(ink,/bar\.(?:append|prepend|insertBefore)\(sayviBtn/);
+ assert.match(index,/id="svNotebookDockSayvi"/);
+});

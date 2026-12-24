@@ -36,7 +36,6 @@
  bar.insertBefore(textBtn,check);
  bar.insertBefore(draw,check);
  bar.insertBefore(attach,check);
- bar.insertBefore(sayviBtn,check);
  bar.insertBefore(paperBtn,check);
  bar.insertBefore(voiceBtn,check);
  // Eraser belongs to the separate handwriting rail; never insert it into the text capsule.
@@ -77,7 +76,9 @@
  const applyLayout=()=>{window.SEYVEO_NOTE_RICH?.setLayout?.(Number(sizeChoice.select.value),alignChoice.select.value);paintNoteLayout();};
  sizeChoice.select.addEventListener('change',applyLayout);alignChoice.select.addEventListener('change',applyLayout);
  dlg.addEventListener('seyveo:note-layout',paintNoteLayout);dlg.addEventListener('seyveo:smart-note-open',paintNoteLayout);paintNoteLayout();
- const ribbon=[textBtn,draw,attach,check,voiceBtn,sayviBtn,tableBtn,paperBtn,undoQuick,copyQuick,clearQuick];
+ const ribbon=[textBtn,draw,attach,check,voiceBtn,tableBtn,paperBtn,undoQuick,copyQuick,clearQuick];
+ // The old Sayvi face no longer belongs to the typing accessory; the
+ // Notebook landing retains its native voice dock and porcelain sphere.
  // The old size/alignment selects and formatting launcher duplicated Aa.
  // Keep the launcher only for compatible delegated commands, never as a visible button.
  if(formatButton){formatButton.hidden=true;formatButton.setAttribute('aria-hidden','true');formatButton.tabIndex=-1;}
