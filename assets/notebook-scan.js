@@ -76,10 +76,61 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  const pageTools=document.createElement('div');pageTools.className='sv-scan-page-tools';
  const addPageButton=action(pageTools,'Добавить страницу',()=>beginLiveCamera('append'),'<path d="M12 5v14M5 12h14"/>');
  addPageButton.className='sv-scan-page-add';addPageButton.title='Добавить страницу';addPageButton.querySelector('span').textContent='Лист';
- const leftPage=action(pageTools,'Переместить страницу влево',()=>movePage(activePage,activePage-1),'<path d="m14 6-6 6 6 6"/>');leftPage.title='Переместить страницу влево';leftPage.querySelector('span').hidden=true;
- const rightPage=action(pageTools,'Переместить страницу вправо',()=>movePage(activePage,activePage+1),'<path d="m10 6 6 6-6 6"/>');rightPage.title='Переместить страницу вправо';rightPage.querySelector('span').hidden=true;
  pageStrip.append(pageList,pageTools);button.before(pageStrip);
- let pageRenderKey='';
+ let pageRenderKey='',stripTouch=null,stripTapGuard=0;
+ // A short drag scrolls the filmstrip; holding a thumbnail lifts it for reordering.
+ // Keep touch and native desktop dragging separate, so a scroll never changes PDF order.
+ function clearStripTouch(){
+  const g=stripTouch;if(!g)return null;stripTouch=null;clearTimeout(g.timer);
+  g.thumb?.classList.remove('sv-scan-page-lifted');g.target?.classList.remove('sv-scan-page-drop');
+  try{pageList.releasePointerCapture(g.pointer)}catch{}
+  return g;
+ }
+ function stripTarget(x){
+  const listRect=pageList.getBoundingClientRect();
+  if(x<listRect.left-8||x>listRect.right+8)return null;
+  let best=null,dist=Infinity;
+  for(const node of pageList.children){const r=node.getBoundingClientRect();if(r.right<=listRect.left||r.left>=listRect.right)continue;
+   const d=Math.abs(x-(r.left+r.right)/2);if(d<dist){dist=d;best=node;}}
+  return best;
+ }
+ let stripScrollFrame=0;
+ function trackStripDrag(g){
+  if(stripTouch!==g||!g.lifted)return;
+  const r=pageList.getBoundingClientRect(),x=g.x;
+  if(x<r.left+22)pageList.scrollLeft-=5;else if(x>r.right-22)pageList.scrollLeft+=5;
+  const next=stripTarget(x);if(g.target!==next){g.target?.classList.remove('sv-scan-page-drop');g.target=next;if(next!==g.thumb)next?.classList.add('sv-scan-page-drop');}
+  stripScrollFrame=requestAnimationFrame(()=>trackStripDrag(g));
+ }
+ pageList.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'||stripTouch||pageBlocked())return;
+  const thumb=e.target.closest('.sv-scan-page-thumb');if(!thumb)return;
+  e.preventDefault();stripTapGuard=0;
+  const g=stripTouch={pointer:e.pointerId,thumb,from:Array.from(pageList.children).indexOf(thumb),x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,scroll:pageList.scrollLeft,lifted:false,moved:false,target:null,timer:0};
+  try{pageList.setPointerCapture(e.pointerId)}catch{}
+  if(scanPages.length>1)g.timer=setTimeout(()=>{
+   if(stripTouch!==g||g.moved||pageBlocked())return;
+   g.lifted=true;g.thumb.classList.add('sv-scan-page-lifted');trackStripDrag(g);
+  },350);
+ });
+ pageList.addEventListener('pointermove',e=>{
+  const g=stripTouch;if(!g||g.pointer!==e.pointerId)return;e.preventDefault();g.x=e.clientX;g.y=e.clientY;
+  if(Math.hypot(g.x-g.startX,g.y-g.startY)>8){g.moved=true;clearTimeout(g.timer);}
+  if(!g.lifted&&g.moved)pageList.scrollLeft=g.scroll-(g.x-g.startX);
+ });
+ function endStripTouch(e,cancelled=false){
+  if(!stripTouch||stripTouch.pointer!==e.pointerId)return;
+  const g=clearStripTouch();cancelAnimationFrame(stripScrollFrame);stripTapGuard=performance.now()+400;
+  if(!cancelled&&!pageBlocked()){
+   if(g.lifted&&g.moved){const r=pageList.getBoundingClientRect(),target=stripTarget(e.clientX);if(target&&e.clientY>=r.top-30&&e.clientY<=r.bottom+30)movePage(g.from,Array.from(pageList.children).indexOf(target));}
+   else if(!g.moved&&!g.lifted)switchPage(g.from);
+  }
+  refreshPageStrip();
+ }
+ pageList.addEventListener('pointerup',e=>endStripTouch(e));
+ pageList.addEventListener('pointercancel',e=>endStripTouch(e,true));
+ pageList.addEventListener('lostpointercapture',e=>endStripTouch(e,true));
+ pageList.addEventListener('click',e=>{if(performance.now()<stripTapGuard&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();}},true);
  function snapshotPage(){
   if(activePage<0||!selected||savedScan||!scanPages[activePage])return;
   const p=scanPages[activePage];
@@ -92,17 +143,18 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
   const show=!!(selected&&!savedScan&&dialog.dataset.step==='photo'&&!editingScanText&&scanPages.length);
   pageStrip.hidden=!show;if(!show)return;
   snapshotPage();
+  if(stripTouch)return;
   const blocked=pageBlocked();
   addPageButton.hidden=false;addPageButton.disabled=blocked||scanPages.length>=MAX_SCAN_PAGES;
-  leftPage.hidden=rightPage.hidden=scanPages.length<2;leftPage.disabled=blocked||activePage<=0;rightPage.disabled=blocked||activePage>=scanPages.length-1;
   const key=scanPages.map(p=>p.id+':'+(p.thumb||'')).join('|')+';'+activePage+';'+blocked;
   if(key===pageRenderKey)return;
   pageRenderKey=key;const previousScroll=pageList.scrollLeft;pageList.replaceChildren();
   scanPages.forEach((p,i)=>{
    const b=document.createElement('button');b.type='button';b.className='sv-scan-page-thumb';b.disabled=blocked;b.draggable=!blocked;
-   b.setAttribute('aria-label','Страница '+(i+1)+' из '+scanPages.length);b.setAttribute('aria-pressed',String(i===activePage));b.title='Страница '+(i+1);
+   b.setAttribute('aria-label','Страница '+(i+1)+' из '+scanPages.length);b.setAttribute('aria-pressed',String(i===activePage));b.title='Страница '+(i+1)+' · удерживайте для перестановки';
    const img=document.createElement('img');img.alt='';img.draggable=false;if(p.thumb)img.src=p.thumb;else img.hidden=true;
    const num=document.createElement('span');num.textContent=String(i+1);b.append(img,num);b.onclick=()=>switchPage(i);
+   b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const to=i+(e.key==='ArrowLeft'?-1:1);if(!scanPages[to]||pageBlocked())return;if(e.altKey)movePage(i,to);else switchPage(to);pageList.children[to]?.focus({preventScroll:true});});
    b.addEventListener('dragstart',e=>{dragPage=i;e.dataTransfer?.setData('text/plain',String(i));if(e.dataTransfer)e.dataTransfer.effectAllowed='move'});
    b.addEventListener('dragover',e=>{if(dragPage>=0){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move'}});
    b.addEventListener('drop',e=>{e.preventDefault();if(dragPage>=0)movePage(dragPage,i);dragPage=-1});
@@ -136,7 +188,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  }
  function movePage(from,to){
   if(pageBlocked()||from===to||!scanPages[from]||!scanPages[to])return;
-  snapshotPage();const current=scanPages[activePage],p=scanPages.splice(from,1)[0];scanPages.splice(to,0,p);activePage=scanPages.indexOf(current);dirtyBatch();syncActions();message('Порядок страниц изменён.');
+  snapshotPage();const current=scanPages[activePage],p=scanPages.splice(from,1)[0];scanPages.splice(to,0,p);activePage=scanPages.indexOf(current);dirtyBatch();syncActions();message('');
  }
  function batchPageSnapshot(){
   snapshotPage();
@@ -222,6 +274,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  scanView=window.SEYVEO_SCAN_VIEW?.create({stage:documentStage,image:preview,
   enabled:()=>!!(selected&&dialog.open&&dialog.dataset.step==='photo'&&!dialog.hasAttribute('data-scan-reading-text')&&!quad&&!angleDraft&&!busy&&!scanPreparing&&!exportBusy&&(!running||backgroundRunning)),
   canCommit:()=>!savedScan&&!editingScanText,
+  onSwipe:direction=>{if(batchMode()&&!pageBlocked())switchPage(activePage+direction);},
   onDraft:()=>syncActions(),
   onApply:degrees=>{interruptBackground();clearAngle();clearBrightness();void raster({angle:degrees});}
  });
@@ -981,7 +1034,7 @@ async function deleteCurrentScan(){
  finally{exportBusy=false;if(dialog.open)syncActions();}
 }
 function reset(){
- scanView?.reset({silent:true});interruptBackground();clearBrightness();autoCapture=true;scanPages=[];activePage=-1;batchRevision=0;batchSavedRevision=-1;cameraIntent=fileIntent='replace';dragPage=-1;batchEditFlags=null;pageRenderKey='';pageList.replaceChildren();pageStrip.hidden=true;
+ scanView?.reset({silent:true});interruptBackground();clearBrightness();autoCapture=true;clearStripTouch();cancelAnimationFrame(stripScrollFrame);scanPages=[];activePage=-1;batchRevision=0;batchSavedRevision=-1;cameraIntent=fileIntent='replace';dragPage=-1;batchEditFlags=null;pageRenderKey='';pageList.replaceChildren();pageStrip.hidden=true;
  shareCache=null;clearPrepared();outputIntent='';backgroundReady=false;clearTextLayout();editingScanText=false;pendingScanEdit=false;delete dialog.dataset.editScanText;savedScan=null;knownScanText=null;editStartText='';showDocument(false);delete dialog.dataset.savedScan;$('noteScanTitle').textContent='Сканирование';
  viewMode='auto';pageFormat='a4';selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;pdfSavedSource=null;filterBase=filterOutput=null;busy=false;history=[];mode='';panel.hidden=true;hideCorners();originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
  if(consentBox)consentBox.hidden=true;
@@ -1166,7 +1219,7 @@ async function recognize({background=false}={}){
   if(background){
    backgroundReady=true;if(pdfSavedSource===selected){message('PDF сохранён в Документах. Текст готов к проверке.');return;}
    if(quality?.low||quality?.needsRetry&&quality.confidence<70){dialog.dataset.ocrLow='true';message('Текст подготовлен, но есть сомнительные места. Проверьте его или сохраните только снимок.');}
-   else message('Текст готов. Можно проверить его или сохранить только снимок.');
+   else message('');
    return;
   }
   if(batchMode()){const uncertain=quality?.low||(quality?.needsRetry&&quality.confidence<70);activateTextEditor();if(uncertain){dialog.dataset.ocrLow='true';if(batchEditFlags)batchEditFlags.low=true;}message(uncertain?'Есть сомнительные места. Проверьте текст страницы.':'Проверьте текст этой страницы.');return;}

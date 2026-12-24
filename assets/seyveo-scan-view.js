@@ -26,13 +26,13 @@
  }
  function bounded(s,viewport,image){const caps=limits(s,viewport,image);return {...s,x:clamp(s.x,-caps.x,caps.x),y:clamp(s.y,-caps.y,caps.y)};}
  const pair=(a,b)=>({distance:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),angle:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}});
- function create({stage,image,enabled=()=>true,canCommit=()=>true,onDraft=()=>{},onApply=()=>{}}){
+ function create({stage,image,enabled=()=>true,canCommit=()=>true,onDraft=()=>{},onApply=()=>{},onSwipe=()=>{}}){
   let state=fresh(),points=new Map(),gesture=null,lastTap=null,lastTouch=-Infinity,draft=false,frame=0,multi=false;
   const controls=document.createElement('div');controls.className='sv-scan-view-controls';controls.hidden=true;
   const resetButton=document.createElement('button');resetButton.type='button';resetButton.setAttribute('aria-label','Показать весь лист');resetButton.title='Показать весь лист';resetButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><path d="M8 12h8"/></svg>';
   const applyButton=document.createElement('button');applyButton.type='button';applyButton.setAttribute('aria-label','Применить поворот');applyButton.title='Применить поворот';applyButton.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
   controls.append(resetButton,applyButton);stage.append(controls);image.draggable=false;
-  stage.setAttribute('aria-label','Просмотр скана. Два пальца для приближения и поворота.');
+  stage.setAttribute('aria-label','Просмотр скана. Свайп для листания, два пальца для приближения и поворота.');
   function local(e){const r=stage.getBoundingClientRect();return {x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2};}
   function dimensions(){
    const w=stage.clientWidth,h=stage.clientHeight,iw=image.naturalWidth,ih=image.naturalHeight,boxW=image.offsetWidth,boxH=image.offsetHeight;
@@ -91,8 +91,13 @@
   }
   function up(e,cancelled=false){
    if(!points.has(e.pointerId))return;
-   const g=gesture,where=points.get(e.pointerId);points.delete(e.pointerId);
+   const g=gesture,where=local(e);points.delete(e.pointerId);
    if(cancelled){gesture=null;points.clear();multi=false;lastTap=null;return;}
+   // Swipe at fit size only. Zoomed pages still pan and a two-finger gesture never turns a page.
+   if(e.pointerType==='touch'&&!multi&&g?.kind==='pan'&&!active()&&!points.size){
+    const dx=where.x-g.initial.x,dy=where.y-g.initial.y;
+    if(Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)*1.5){lastTap=null;gesture=null;onSwipe(dx<0?1:-1);return;}
+   }
    if(e.pointerType==='touch'&&!multi&&g?.kind==='pan'&&!g.moved&&points.size===0){
     const time=performance.now();
     if(lastTap&&time-lastTap.time<320&&Math.hypot(where.x-lastTap.x,where.y-lastTap.y)<32){if(active())reset();else zoomAt(2.4,where);}

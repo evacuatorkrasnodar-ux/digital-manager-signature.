@@ -1615,7 +1615,7 @@
  }
  #noteScanDialog[open] .sv-scan-page-list{
   display:flex!important;flex:1 1 0!important;min-width:0!important;gap:5px!important;align-items:center!important;
-  position:relative!important;overflow-x:auto!important;scrollbar-width:none!important;touch-action:pan-x!important;padding:2px 3px!important;
+  position:relative!important;overflow-x:auto!important;scrollbar-width:none!important;touch-action:none!important;user-select:none!important;padding:2px 3px!important;
  }
  #noteScanDialog[open] .sv-scan-page-list::-webkit-scrollbar{display:none!important}
  #noteScanDialog[open] .sv-scan-page-thumb{
@@ -1624,6 +1624,9 @@
   border:1px solid var(--nb-edge)!important;border-radius:6px!important;background:var(--nb-card)!important;box-shadow:none!important;
  }
  #noteScanDialog[open] .sv-scan-page-thumb[aria-pressed=true]{border:1.6px solid var(--nb-jade)!important;background:color-mix(in srgb,var(--nb-jade) 8%,var(--nb-paper))!important}
+ #noteScanDialog[open] .sv-scan-page-thumb.sv-scan-page-lifted{opacity:.55!important;transform:scale(.92)!important;border-color:var(--nb-jade)!important}
+ #noteScanDialog[open] .sv-scan-page-thumb.sv-scan-page-drop{outline:2px solid var(--nb-jade)!important;outline-offset:-2px!important}
+ #noteScanDialog[open] .sv-scan-page-thumb{transition:transform .14s ease,opacity .14s ease!important;touch-action:none!important}
  #noteScanDialog[open] .sv-scan-page-thumb > img{width:100%!important;height:100%!important;object-fit:contain!important;border:0!important;margin:0!important;pointer-events:none!important}
  #noteScanDialog[open] .sv-scan-page-thumb > span{
   position:absolute!important;bottom:2px!important;right:2px!important;display:grid!important;place-items:center!important;min-width:15px!important;height:15px!important;padding:0 2px!important;
@@ -1654,5 +1657,41 @@
  #noteScanDialog[open][data-step=photo][data-scan-batch] #svScanSaveRow > button:not([hidden]):not(:disabled){
   background:var(--nb-scan-primary)!important;color:var(--nb-scan-primary-ink)!important;border:0!important;
   box-shadow:var(--nb-scan-primary-shadow)!important;
+ }
+}
+
+/* Camera controls: tactile pearl surfaces and a thin dimensional jade engraving. */
+@layer svNotebookSignature{
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-auto]{
+  background:linear-gradient(150deg,color-mix(in srgb,var(--nb-paper) 92%,white),var(--nb-card))!important;
+  box-shadow:inset 0 1px 0 #ffffff66,0 2px 5px #143c3020!important;
+  text-shadow:0 .5px 0 #ffffff68!important;transition:box-shadow .16s ease,background .16s ease,transform .12s ease!important;
+ }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-auto][aria-pressed=true]{
+  background:linear-gradient(150deg,color-mix(in srgb,var(--nb-jade) 8%,var(--nb-paper)),color-mix(in srgb,var(--nb-jade) 19%,var(--nb-paper)))!important;
+  border-color:color-mix(in srgb,var(--nb-jade) 28%,var(--nb-edge))!important;
+  box-shadow:inset 0 1px 1px #ffffff90,inset 0 -1px 1px #15504216,0 3px 7px #18463822!important;
+ }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-auto]:active{
+  transform:scale(.97)!important;box-shadow:inset 0 1px 3px #183e3030!important;
+ }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter] > span{
+  background:radial-gradient(circle at 34% 24%,#fff 0%,#fcfdfb 48%,#e0ebe5 100%)!important;
+  box-shadow:inset 0 1px 1px #ffffff,inset 0 -1px 2px #1c70521c,0 2px 4px #183e3026!important;
+ }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-scan-shutter-camera{
+  width:33px!important;height:33px!important;
+  filter:drop-shadow(0 -.65px .15px #ffffff) drop-shadow(0 .8px .35px #0e493b58)!important;
+ }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-scan-shutter-camera :is(path,circle){
+  stroke-width:1.35!important;stroke:url(#svScanJadeRelief)!important;
+ }
+ :root[data-theme=dark] #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-auto]{
+  background:linear-gradient(150deg,color-mix(in srgb,var(--nb-card) 94%,white),var(--nb-card))!important;text-shadow:none!important;
+  box-shadow:inset 0 1px 0 #ffffff16,0 2px 6px #00000036!important;
+ }
+ :root[data-theme=dark] #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-auto][aria-pressed=true]{
+  background:linear-gradient(150deg,color-mix(in srgb,var(--nb-jade) 19%,var(--nb-paper)),color-mix(in srgb,var(--nb-jade) 9%,var(--nb-card)))!important;
+  box-shadow:inset 0 1px 0 #ffffff2a,0 3px 7px #00000047!important;
  }
 }
