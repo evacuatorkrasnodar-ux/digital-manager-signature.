@@ -101,7 +101,7 @@
   html:root.s30-world body #calendarSpaces .calendar-space-button svg[data-app-icon]:not([data-app-icon="tasks"],[data-app-icon="watch"],[data-app-icon="business"],[data-app-icon="family"]) :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke-width:inherit!important}
   html:root.s30-world body #calendarSpaces .calendar-space-button svg:is([data-app-icon="tasks"],[data-app-icon="business"],[data-app-icon="watch"])>g{stroke:url("#sv-dock-glass-ink") currentColor!important;stroke-width:1.02!important}
   html:root.s30-world body #calendarSpaces .calendar-space-button svg[data-app-icon="family"]>g{stroke:url("#sv-world-compact-ink") currentColor!important}
-  html:root.s30-world body #calendarSpaces svg[data-app-icon="music"] [data-ink="accent"],
+  html:root.s30-world body #calendarSpaces svg[data-app-icon="music"] [data-ink="accent"]{fill:none!important}
   html:root.s30-world body #calendarSpaces svg[data-app-icon="calendar"] [data-app-calendar-day]{fill:url("#sv-world-app-ink") currentColor!important}
   html:root.s30-world body #calendarSpaces svg [data-ink="glint"]{display:none!important}
  }

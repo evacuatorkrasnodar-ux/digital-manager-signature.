@@ -7,28 +7,41 @@ const root=path.resolve(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const js=read('assets/seyveo-2030/interface.js');
 const css=read('assets/seyveo-world-axis.css');
-test('My World preserves the original 15 glyphs, not Home/Card artwork',()=>{
+test('My World keeps eleven original glyphs and uses four selected Home designs',()=>{
+ const expected={'smart-home':'smart-home',contacts:'contacts',notes:'notebook',music:'music'};
+ const libCtx={window:{}};vm.runInNewContext(read('assets/seyveo-app-icons.js'),libCtx);
+ const original=libCtx.window.SEYVEO_APP_ICONS;
+ const library={has:original.has,svg(key){
+  const accents=[];
+  const markup=original.glyphs[key];
+  if(markup.includes('data-ink="accent"'))accents.push({fill:'original',setAttribute(k,v){if(k==='fill')this.fill=v}});
+  return {key,markup,accents,classList:{add(){}},querySelectorAll(){return accents}};
+ }};
  const keys=['tasks','calendar','notes','music','browser','mail','health','care','watch','family','smart-home','contacts','business','wallet','documents'];
  const buttons=new Map(keys.map(key=>{
   const label={textContent:key};
-  const item={icons:[],label,style:{setProperty(){}},querySelector(){return label},querySelectorAll(){return item.icons.slice()},insertAdjacentHTML(position,markup){assert.equal(position,'afterbegin');item.icons.push(markup)}};
+  const item={icons:[],label,style:{setProperty(){}},querySelector(){return label},querySelectorAll(){return item.icons.slice()},insertAdjacentHTML(position,markup){assert.equal(position,'afterbegin');item.icons.push(markup)},prepend(icon){item.icons.unshift(icon)}};
   item.icons=[{remove(){item.icons.splice(item.icons.indexOf(this),1)}},{remove(){item.icons.splice(item.icons.indexOf(this),1)}}];
   return [key,item];
  }));
  const world={querySelector(selector){return buttons.get(selector.match(/"([^"]+)"/)[1])}};
  const defs=js.slice(js.indexOf('const calendarOutline'),js.indexOf('function make',js.indexOf('const calendarOutline')));
  const init=js.slice(js.indexOf('const worldOrder='),js.indexOf('// The original page title'));
- vm.runInNewContext(defs+init,{window:{},world});
+ vm.runInNewContext(defs+init,{window:{SEYVEO_APP_ICONS:library},world});
  for(const key of keys){
   const button=buttons.get(key);
   assert.equal(button.icons.length,1,key);
-  assert.match(button.icons[0],/class="s30-glyph".*viewBox="0 0 24 24"/);
+  if(expected[key])assert.equal(button.icons[0].key,expected[key]);
+  else assert.match(button.icons[0],/class="s30-glyph".*viewBox="0 0 24 24"/);
  }
  assert.equal((buttons.get('care').icons[0].match(/transform="rotate\(/g)||[]).length,6);
  assert.match(buttons.get('documents').icons[0],/M1\.6 18\.5V5\.8/);
- assert.match(buttons.get('contacts').icons[0],/circle cx="12" cy="7" r="4\.4"/);
- assert.match(buttons.get('smart-home').icons[0],/m3 11 9-8\.5 9 8\.5/);
- assert.match(buttons.get('music').icons[0],/ellipse cx="5\.6"/);
+ assert.match(buttons.get('contacts').icons[0].markup,/rect x="11" y="6"/);
+ assert.match(buttons.get('smart-home').icons[0].markup,/M20 36c7-7 17-7 24 0/);
+ assert.match(buttons.get('notes').icons[0].markup,/M17 42c5-8/);
+ assert.equal(buttons.get('music').icons[0].accents.length,1);
+ assert.equal(buttons.get('music').icons[0].accents[0].fill,'none');
+ assert.match(css,/svg\[data-app-icon="music"\] \[data-ink="accent"\]\{fill:none!important\}/);
  assert.match(buttons.get('calendar').icons[0],/data-day=""/);
  assert.equal(buttons.get('smart-home').label.textContent,'Дом');
  assert.doesNotMatch(js,/const worldBrand=make/);
