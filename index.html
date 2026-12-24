@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
 <style id="sv-header-material-order">@layer svHeaderBlend,svRoutePaint,svNotebookSignature;</style>
 <style id="svRecognitionGlyphOptics">@layer svRecognitionIcon { html body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #0e4b3b40)!important} html[data-theme=dark] body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #001c2088)!important} }</style>
-<link rel="stylesheet" href="assets/seyveo-notebook-signature.css?v=20261224-scanner-paper-v1">
+<link rel="stylesheet" href="assets/seyveo-notebook-signature.css?v=20261224-voice-mini-porcelain-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-favorite-star.css?v=20261224-signature-star-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-podcasts.css?v=20261224-podcast-tool-axis-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-statistics.css?v=20261224-replay-gallery-v3">
@@ -1284,7 +1284,7 @@ html.sv-wake-mic-ready #wakeVoiceStatus .wake-voice-dot{background:#216D68;opaci
 <link rel="stylesheet" href="assets/seyveo-living-handwriting.css?v=2">
 <link rel="stylesheet" href="assets/seyveo-paper-ai-workbench.css?v=neutral-translucent-v677">
 <link rel="stylesheet" href="assets/seyveo-handwriting-page.css?v=2">
-<link rel="stylesheet" href="assets/seyveo-note-voice.css?v=6">
+<link rel="stylesheet" href="assets/seyveo-note-voice.css?v=20261224-voice-mini-porcelain-v1">
 <link rel="stylesheet" href="assets/seyveo-notebook-editor-v3.css?v=20261126-pearl-confirm-v154">
 <link rel="stylesheet" href="assets/seyveo-universal-dock-inset.css?v=6">
 <link rel="stylesheet" href="assets/seyveo-notebook-context-actions.css?v=20261124-note-header-rules">
@@ -7471,7 +7471,7 @@ window.addEventListener('load',()=>{
  if(action==='voice'){const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){status('Диктовка недоступна в этом браузере.');return}const rec=new Rec();rec.lang='ru-RU';rec.interimResults=false;btn.setAttribute('aria-pressed','true');rec.onresult=(ev)=>insert(ev.results[0][0].transcript+' ');rec.onerror=()=>status('Не удалось распознать речь.');rec.onend=()=>btn.setAttribute('aria-pressed','false');try{rec.start()}catch{status('Микрофон недоступен.')}}
  });
 })();
-</script><script src="assets/seyveo-note-richtext.js?v=20261211-round-check-v1"></script><script src="assets/seyveo-note-attachments.js?v=20261224-notebook-reader-v2"></script><script src="assets/seyveo-note-menu-dismiss.js?v=6"></script><script src="assets/seyveo-chat-jump.js?v=4"></script><script src="assets/sayvi-session-files.js?v=1"></script><script src="assets/seyveo-sayvi-paper-bridge.js?v=3"></script>
+</script><script src="assets/seyveo-note-richtext.js?v=20261211-round-check-v1"></script><script src="assets/seyveo-note-attachments.js?v=20261224-voice-mini-porcelain-v1"></script><script src="assets/seyveo-note-menu-dismiss.js?v=6"></script><script src="assets/seyveo-chat-jump.js?v=4"></script><script src="assets/sayvi-session-files.js?v=1"></script><script src="assets/seyveo-sayvi-paper-bridge.js?v=3"></script>
 
 <script src="assets/seyveo-dock-active-glass.js?v=334-static-inset"></script>
 
@@ -7524,7 +7524,7 @@ window.addEventListener('load',()=>{
 
 <script src="assets/seyveo-handwriting-page.js?v=20261124-note-routes"></script>
 <script src="assets/seyveo-smart-note-ink.js?v=20261208-all-tools-v14"></script>
-<script src="assets/seyveo-note-voice.js?v=20261213-note-voice-safety-v1"></script>
+<script src="assets/seyveo-note-voice.js?v=20261224-voice-mini-porcelain-v1"></script>
 
 
 

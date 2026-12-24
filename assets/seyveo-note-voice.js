@@ -13,11 +13,17 @@
  const capture=document.createElement('section');
  capture.id='svNoteVoiceCapture';capture.className='sv-note-voice-capture';capture.hidden=true;
  capture.setAttribute('aria-label','Запись голоса');
- capture.innerHTML=`<div class="sv-note-voice-main"><span class="sv-note-voice-icon">${micSvg}</span><div class="sv-note-voice-meta"><strong data-voice-state>Запись…</strong><small data-voice-hint>Голос сохранится внутри заметки</small></div><time data-voice-timer>0:00</time></div>
-  <div class="sv-note-voice-wave" aria-hidden="true"></div>
+ const pauseSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12M16 6v12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>';
+ const playSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5 19 12 8 18.5Z" fill="currentColor" stroke="none"/></svg>';
+ capture.dataset.voiceStage='pending';
+ capture.innerHTML=`<div class="sv-note-voice-main"><button class="sv-note-voice-icon" type="button" data-voice-pause disabled aria-label="Микрофон">${micSvg}</button><div class="sv-note-voice-center"><strong data-voice-state role="status">Запись…</strong><div class="sv-note-voice-wave" aria-hidden="true"></div></div><time data-voice-timer>0:00</time></div>
+  <small class="sv-note-voice-hint" data-voice-hint>Голос сохранится внутри заметки</small>
   <label class="sv-note-voice-recognize"><input type="checkbox" data-voice-recognize><span>Подготовить текст во время записи <small>Если браузер поддерживает распознавание речи. Оно может использовать интернет.</small></span></label>
-  <div class="sv-note-voice-actions"><button type="button" data-voice-pause>Пауза</button><button type="button" data-voice-cancel>Отменить</button><button type="button" data-voice-stop>Сохранить запись</button></div>`;
+  <div class="sv-note-voice-actions"><button type="button" data-voice-cancel>Отменить</button><button type="button" data-voice-stop>Сохранить запись</button></div>`;
  form.insertBefore(capture,attachmentList);
+ // The native attachment list stays in the document; keep the recording
+ // controls at the end of the form above the existing tools, not over them.
+ attachmentList.after(capture);
  const $=selector=>capture.querySelector(selector);
  const timer=$('[data-voice-timer]'),hint=$('[data-voice-hint]'),state=$('[data-voice-state]');
  const pauseBtn=$('[data-voice-pause]'),stopBtn=$('[data-voice-stop]'),cancelBtn=$('[data-voice-cancel]');
@@ -25,9 +31,57 @@
  let current=null,serial=0,pending=false,pendingDownload=null,transcriptAbort=null;
  const undoTimers=new Map(),undoHandlers=new Map();
  const wave=$('.sv-note-voice-wave');
- [9,15,21,12,28,18,10,24,15,31,20,12,26,17,11,23,14,29,18,12,21,15,26,9].forEach((height,i)=>{
-  const bar=document.createElement('i');bar.style.height=height+'px';bar.style.animationDelay=(i%8)*-0.13+'s';wave.append(bar);
- });
+ const BAR_COUNT=49;
+ const levels=Array(BAR_COUNT).fill(0);
+ for(let i=0;i<BAR_COUNT;i++){const bar=document.createElement('i');bar.style.height='2px';wave.append(bar);}
+ function paintWave(){
+  levels.forEach((v,i)=>{wave.children[i].style.height=(2+24*v)+'px';});
+ }
+ function resetWave(){
+  levels.fill(0);paintWave();capture.dataset.voiceSignal='neutral';
+ }
+ function stopMeter(record){
+  clearInterval(record.meterInterval);record.meterInterval=null;
+  try{record.meterSource?.disconnect();}catch{}
+  try{record.meterAnalyser?.disconnect();}catch{}
+  try{record.meterContext?.close()?.catch(()=>{});}catch{}
+  record.meterContext=record.meterAnalyser=record.meterSource=null;
+ }
+ function startMeter(record){
+  resetWave();
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!C)return;
+  try{
+   const ctx=new C();record.meterContext=ctx;
+   const source=ctx.createMediaStreamSource(record.stream),analyser=ctx.createAnalyser();
+   record.meterSource=source;record.meterAnalyser=analyser;
+   analyser.fftSize=1024;source.connect(analyser); // analysis only; never connect the mic to speakers
+   const samples=new Float32Array(analyser.fftSize),bytes=new Uint8Array(analyser.fftSize);
+   try{ctx.resume()?.catch(()=>{});}catch{}
+   record.meterInterval=setInterval(()=>{
+    if(current!==record||record.stopping||record.recorder.state!=='recording')return;
+    if(ctx.state!=='running'){if(capture.dataset.voiceSignal==='live')resetWave();return;}
+    let sum=0;
+    if(typeof analyser.getFloatTimeDomainData==='function'){
+     analyser.getFloatTimeDomainData(samples);
+     for(const v of samples)sum+=v*v;
+    }else{
+     analyser.getByteTimeDomainData(bytes);
+     for(const b of bytes){const v=(b-128)/128;sum+=v*v;}
+    }
+    const rms=Math.sqrt(sum/samples.length);
+    levels.shift();levels.push(Math.min(1,Math.sqrt(Math.max(0,rms))*1.65));
+    capture.dataset.voiceSignal='live';paintWave();
+   },80);
+  }catch{stopMeter(record);resetWave();}
+ }
+ function setStage(value){capture.dataset.voiceStage=value;}
+ function pauseFace(icon,label){if(pauseBtn.getAttribute('aria-label')===label)return;pauseBtn.innerHTML=icon;pauseBtn.setAttribute('aria-label',label);pauseBtn.title=label;}
+ function fail(message,detail){
+  setStage('error');resetWave();state.textContent=message;hint.textContent=detail;
+  pauseFace(micSvg,'Микрофон');pauseBtn.disabled=true;stopBtn.disabled=true;
+  recognize.disabled=true;cancelBtn.textContent='Закрыть';
+ }
  function stamp(ms){const sec=Math.floor(Math.max(0,ms)/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
  function duration(record){return record.elapsed+(record.activeSince?Date.now()-record.activeSince:0);}
  function render(record){
@@ -35,12 +89,14 @@
   timer.textContent=stamp(duration(record));
   const paused=record.recorder?.state==='paused';
   capture.classList.toggle('sv-note-voice-paused',paused);
-  state.textContent=paused?'Пауза':record.stopping?'Сохраняем запись…':'Идёт запись';
-  pauseBtn.textContent=paused?'Продолжить':'Пауза';
+  const next=record.stopping?'Сохраняем запись…':paused?'Пауза':'Идёт запись';
+  if(state.textContent!==next)state.textContent=next;
+  setStage(record.stopping?'saving':paused?'paused':'recording');
+  pauseFace(paused?playSvg:pauseSvg,paused?'Продолжить':'Пауза');
   if(duration(record)>=MAX_DURATION&&!record.stopping)void finish(true);
  }
  function release(record){
-  clearInterval(record.interval);
+  clearInterval(record.interval);stopMeter(record);
   record.stream?.getTracks().forEach(track=>track.stop());
   record.interval=null;
  }
@@ -87,26 +143,26 @@
  async function start(){
   if(!dialog.open||current||pending||transcriptAbort)return;
   if(pendingDownload){capture.hidden=false;return;}
+  const oldStatus=document.getElementById('noteReviewStatus');
+  if(oldStatus?.textContent.trim()==='Не удалось распознать речь.'){oldStatus.hidden=true;oldStatus.textContent='';}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
-   capture.hidden=false;state.textContent='Микрофон недоступен';
-   hint.textContent='Нужен современный браузер и защищённая страница (HTTPS или localhost).';
-   pauseBtn.disabled=true;stopBtn.disabled=true;recognize.disabled=true;
-   cancelBtn.textContent='Закрыть';return;
+   capture.hidden=false;fail('Микрофон недоступен','Нужен современный браузер и защищённая страница (HTTPS или localhost).');return;
   }
   ++serial;pending=true;
   const id=serial;
-  capture.hidden=false;capture.classList.remove('sv-note-voice-paused');
+  capture.hidden=false;capture.classList.remove('sv-note-voice-paused');setStage('pending');resetWave();pauseFace(micSvg,'Микрофон');
   state.textContent='Подключаем микрофон…';hint.textContent='Запись останется только в этой заметке';
   timer.textContent='0:00';stopBtn.disabled=true;stopBtn.textContent='Сохранить запись';pauseBtn.disabled=true;
   cancelBtn.textContent='Отменить';recognize.disabled=true;recognize.checked=false;
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
-  catch{
+  catch(error){
    if(id!==serial)return;
    pending=false;
-   state.textContent='Нет доступа к микрофону';
-   hint.textContent='Разреши микрофон в настройках браузера и попробуй снова.';
-   cancelBtn.textContent='Закрыть';return;
+   if(error?.name==='NotFoundError'||error?.name==='DevicesNotFoundError')fail('Микрофон не найден','Подключи микрофон или сделай запись с телефона.');
+   else if(error?.name==='NotReadableError')fail('Микрофон занят или недоступен','Проверь подключение и закрой другие приложения записи.');
+   else fail('Нет доступа к микрофону','Разреши микрофон в настройках браузера и попробуй снова.');
+   return;
   }
   if(id!==serial||!dialog.open){stream.getTracks().forEach(track=>track.stop());return;}
   pending=false;
@@ -138,17 +194,16 @@
      hint.textContent=error?.message||'Проверь свободное место на устройстве.';
      pendingDownload={url:URL.createObjectURL(blob),name:'Голосовая запись.'+(blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm')};
      stopBtn.disabled=false;stopBtn.textContent='Скачать аудио';
-     pauseBtn.disabled=true;cancelBtn.textContent='Закрыть';current=null;
+     pauseBtn.disabled=true;cancelBtn.textContent='Закрыть';current=null;setStage('download');
     }
    };
-   recorder.start(250);
+   recorder.start(250);startMeter(record);
    record.interval=setInterval(()=>render(record),200);
    pauseBtn.disabled=false;stopBtn.disabled=false;recognize.disabled=false;
    render(record);
   }catch{
    if(current?.stream===stream){release(current);current=null;}else stream.getTracks().forEach(track=>track.stop());
-   state.textContent='Не удалось начать запись';hint.textContent='Формат аудио не поддерживается. Попробуй другой браузер.';
-   cancelBtn.textContent='Закрыть';
+   fail('Не удалось начать запись','Формат аудио не поддерживается. Попробуй другой браузер.');
   }
  }
  async function finish(save){
@@ -347,7 +402,7 @@
   if(pendingDownload){URL.revokeObjectURL(pendingDownload.url);pendingDownload=null;}
   if(current){const record=current;record.canceled=true;stopRecognition(record);
    try{if(record.recorder.state!=='inactive')record.recorder.stop();}catch{}release(record);current=null;}
-  capture.hidden=true;
+  capture.hidden=true;resetWave();
  });
  window.SEYVEO_NOTE_VOICE=Object.freeze({start,transcribe});
 })();

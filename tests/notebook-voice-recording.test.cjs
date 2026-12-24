@@ -22,11 +22,11 @@ test('one contextual microphone offers separate voice recording and dictation',(
  assert.doesNotMatch(html,/data-note-attachment="(?:record|voice|photo)"/);
  assert.match(html,/SEYVEO_NOTE_SCANNER\?\.scanIntoNote\?\.\(\)/);
  assert.match(html,/SEYVEO_NOTE_ATTACHMENTS\?\.choose\('file'\)/);
- assert.match(html,/seyveo-smart-note-ink\.js\?v=19/);
- assert.match(html,/seyveo-note-richtext\.js\?v=3/);
- assert.match(html,/seyveo-note-attachments\.js\?v=9/);
- assert.match(html,/seyveo-note-voice\.js\?v=3/);
- assert.match(html,/seyveo-note-voice\.css\?v=6/);
+ assert.match(html,/seyveo-smart-note-ink\.js\?v=20261208-all-tools-v14/);
+ assert.match(html,/seyveo-note-richtext\.js\?v=20261211-round-check-v1/);
+ assert.match(html,/seyveo-note-attachments\.js\?v=20261224-voice-mini-porcelain-v1/);
+ assert.match(html,/seyveo-note-voice\.js\?v=20261224-voice-mini-porcelain-v1/);
+ assert.match(html,/seyveo-note-voice\.css\?v=20261224-voice-mini-porcelain-v1/);
  assert.match(voice,/form\.insertBefore\(capture,attachmentList\)/);
  assert.doesNotMatch(voice,/location\.href|location\.assign|openChat/);
 });
@@ -119,12 +119,9 @@ test('numeric and default audio names display a recording date without renaming 
 });
 
 test('audio card has centered symmetric waveform, quiet vector play and plain remove cross',()=>{
- const wave=attachments.match(/\[([\d,\s]+)\]\.forEach\(\(height,index\)=>\{/);
- assert.ok(wave,'sound bars must be present');
- const heights=wave[1].split(',').map(Number);
- assert.deepEqual(heights,heights.slice().reverse(),'waveform should mirror around its center');
- assert.equal(heights.length,49,'long and delicate waveform uses 49 strokes');
- assert.ok(Math.max(...heights)<=20,'strokes stay thin and quiet');
+ assert.match(attachments,/Array\.from\(\{length:49\},\(\)=>9\)/);
+ assert.match(attachments,/decodeAudioData\(await item\.blob\.arrayBuffer\(\)\)/);
+ assert.match(attachments,/waveform\.dataset\.waveform='local'/);
  assert.match(attachments,/play\.innerHTML=playing\?pauseIcon:playIcon/);
  assert.match(attachments,/remove\.className='sv-note-file-remove'\+\(isAudio\?' sv-note-audio-remove'/);
  assert.match(css,/grid-template-columns:minmax\(0,1fr\) 26px!important/);
@@ -135,20 +132,34 @@ test('Apple-style audio layout keeps title and close above one aligned playback 
  assert.match(attachments,/title\.className='sv-note-audio-title'/);
  assert.match(attachments,/controls\.className='sv-note-audio-controls'/);
  assert.match(attachments,/controls\.append\(play,waveform,time\);card\.append\(title,controls\)/);
- assert.match(attachments,/controls\.append\(toText\)/);
- assert.match(attachments,/playIcon=[^\n]+fill="none" stroke="currentColor"/);
+ assert.match(attachments,/card\.append\(toText\)/);
+ assert.match(attachments,/playIcon=[^\n]+fill="currentColor" stroke="none"/);
  assert.match(css,/\.sv-note-audio-title\{[\s\S]*?grid-row:1!important/);
  assert.match(css,/\.sv-note-audio-controls\{[\s\S]*?grid-row:2!important;[\s\S]*?align-items:center!important/);
  assert.match(css,/\.sv-note-audio-remove\{[\s\S]*?grid-row:1!important/);
 });
 
-test('waveform animates only while audio plays and tracks seek position',()=>{
- assert.match(css,/\.sv-note-audio-playing \.sv-note-audio-wave i\{[\s\S]*?animation:sv-note-audio-live/);
- assert.match(css,/@keyframes sv-note-audio-live/);
+test('decoded waveform stays truthful and tracks seek position',()=>{
+ assert.doesNotMatch(css,/@keyframes sv-note-audio-live|@keyframes sv-voice-wave/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(attachments,/waveform\.setAttribute\('role','slider'\)/);
  assert.match(attachments,/waveform\.addEventListener\('click'/);
  assert.match(attachments,/waveform\.addEventListener\('keydown'/);
  assert.match(attachments,/waveform\.children\[i\]\.classList\.toggle\('sv-note-audio-heard',i<heard\)/);
  assert.match(attachments,/card\.classList\.toggle\('sv-note-audio-playing',playing\)/);
+});
+
+test('voice capsule shares the original music material and is physically above the note tools',()=>{
+ const paper=read('assets/seyveo-notebook-signature.css');
+ assert.match(paper,/border-image:url\("seyveo-2030\/mini-porcelain-reference-clean\.svg"\)/);
+ assert.match(paper,/form:has\(#svNoteVoiceCapture:not\(\[hidden\]\)\)\{[\s\S]*?padding-bottom:calc\(68px/i);
+ assert.match(voice,/attachmentList\.after\(capture\)/);
+ assert.match(voice,/const BAR_COUNT=49/);
+ assert.match(voice,/createMediaStreamSource\(record\.stream\)/);
+ assert.match(voice,/getFloatTimeDomainData\(samples\)/);
+ assert.match(voice,/source\.connect\(analyser\)/);
+ assert.doesNotMatch(voice,/\.connect\(.*destination/);
+ assert.match(voice,/stopMeter\(record\)/);
+ assert.match(voice,/levels\.fill\(0\)/);
+ assert.match(paper,/data-voice-stage=error[\s\S]*?display:none!important/);
 });

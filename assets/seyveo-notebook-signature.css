@@ -429,8 +429,11 @@
   width:var(--sv-header-back-icon,26px)!important;height:var(--sv-header-back-icon,26px)!important;
   min-width:var(--sv-header-back-icon,26px)!important;min-height:var(--sv-header-back-icon,26px)!important;
   max-width:var(--sv-header-back-icon,26px)!important;max-height:var(--sv-header-back-icon,26px)!important;
-  fill:none!important;stroke:currentColor!important;stroke-width:var(--sv-header-back-weight,1.65)!important;
+  fill:none!important;color:var(--nb-jade)!important;stroke:currentColor!important;stroke-width:var(--sv-header-back-weight,1.65)!important;
   filter:var(--nb-glyph-relief)!important;
+ }
+ :is(#svNotebookCatalogBack,#noteReadBack,#noteReviewBack) > svg path{
+  fill:none!important;color:var(--nb-jade)!important;stroke:currentColor!important;
  }
  :is(#svNotebookCatalogBack,#svNotebookListMore,#noteReadBack,#noteReadEdit,#noteReviewBack):not([hidden]){
   box-sizing:border-box!important;display:grid!important;place-items:center!important;
@@ -599,5 +602,147 @@
   dialog#noteScanDialog[open] > :is(#svScanMenu,#svScanPrepared,#noteScanConsent):not([hidden]){
    background:var(--nb-paper)!important;backdrop-filter:none!important;
   }
+ }
+
+ /* The recording and saved voice playback use the actual Music mini-player
+    porcelain skin, not another imitation or a second media engine. */
+ dialog#noteReviewDialog[open] #noteReviewForm:has(#svNoteVoiceCapture:not([hidden])){
+  padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important;
+  min-height:0!important;
+ }
+ dialog#noteReviewDialog[open][data-nb-empty=true] #noteReviewForm:has(#svNoteVoiceCapture:not([hidden]))::before{
+  top:34%!important;width:min(68%,250px)!important;
+ }
+ dialog#noteReviewDialog[open] #noteReviewForm:has(#svNoteVoiceCapture:not([hidden])) > :is(#noteReviewText,#svNoteRichEditor):not([hidden]){
+  flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;
+  padding-bottom:4px!important;scroll-padding-bottom:4px!important;overflow-y:auto!important;
+ }
+ dialog#noteReviewDialog[open] #noteReviewForm:has(#svNoteVoiceCapture:not([hidden])) > #svNoteAttachments:not([hidden]){
+  flex:0 1 auto!important;min-height:0!important;max-height:min(20dvh,150px)!important;
+  overflow-y:auto!important;
+ }
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture:not([hidden]){
+  box-sizing:border-box!important;flex:0 0 auto!important;display:flex!important;flex-direction:column!important;
+  align-self:center!important;gap:4px!important;width:min(calc(100% - 32px),602px)!important;
+  margin:8px auto 5px!important;padding:0!important;min-height:0!important;
+  background:transparent!important;box-shadow:none!important;border:0!important;
+  color:var(--nb-ink)!important;
+ }
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture[hidden]{display:none!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(.sv-note-voice-main,.sv-note-audio-controls){
+  position:relative!important;isolation:isolate;box-sizing:border-box!important;
+  display:flex!important;min-width:0!important;min-height:56px!important;height:auto!important;
+  align-items:center!important;gap:clamp(7px,2.4vw,14px)!important;
+  padding:7px 12px 7px 9px!important;margin:0!important;
+  background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;
+  border-radius:25px / 24px!important;
+ }
+ :root:not([data-theme=dark]) :is(#noteReviewDialog,#noteReadDialog)[open] :is(.sv-note-voice-main,.sv-note-audio-controls)::before{
+  content:""!important;display:block!important;position:absolute;inset:-8px -14px -15px -7px;z-index:-1;pointer-events:none;
+  box-sizing:border-box;border:solid transparent;border-width:34px 39px 41px 32px;
+  border-image:url("seyveo-2030/mini-porcelain-reference-clean.svg") 82 94 100 77 fill / 34px 39px 41px 32px stretch;
+ }
+ :root[data-theme=dark] :is(#noteReviewDialog,#noteReadDialog)[open] :is(.sv-note-voice-main,.sv-note-audio-controls){
+  background:linear-gradient(164deg,#213c46,#112932 57%,#1d3641)!important;
+  border-color:#a6c8c42b!important;box-shadow:inset 0 1px 1px #e1fff52e,0 6px 12px #0005!important;
+ }
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(.sv-note-voice-icon,.sv-note-audio-play){
+  appearance:none!important;display:grid!important;place-items:center!important;
+  box-sizing:border-box!important;flex:0 0 38px!important;width:38px!important;height:38px!important;
+  min-width:38px!important;min-height:38px!important;max-width:38px!important;max-height:38px!important;
+  border:0!important;border-radius:50%!important;padding:0!important;margin:0!important;
+  color:#fff!important;background:linear-gradient(165deg,#38b994,#00825f 36%,#005339 75%,#07926b)!important;
+  box-shadow:inset .5px 1px 1px #c7fff9b0,0 2px 4px #18342a22!important;
+ }
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(.sv-note-voice-icon,.sv-note-audio-play) svg{
+  width:20px!important;height:20px!important;filter:drop-shadow(0 .6px .4px #004a3566)!important;
+ }
+ dialog#noteReviewDialog[open] .sv-note-voice-center{
+  display:flex;flex-direction:column;justify-content:center;flex:1 1 0;min-width:0;gap:1px;
+ }
+ dialog#noteReviewDialog[open] [data-voice-state]{
+  color:var(--nb-ink)!important;font:580 11px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ dialog#noteReviewDialog[open] [data-voice-timer],
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-audio-controls>small{
+  flex:0 0 auto!important;min-width:4ch!important;text-align:right!important;
+  color:var(--nb-jade)!important;font:550 12px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+  font-variant-numeric:tabular-nums!important;white-space:nowrap!important;
+  text-shadow:var(--nb-title-relief)!important;
+ }
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(.sv-note-voice-wave,.sv-note-audio-wave){
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  overflow:hidden!important;min-width:0!important;height:26px!important;gap:1px!important;
+  color:var(--nb-jade)!important;filter:var(--nb-glyph-relief)!important;
+ }
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(.sv-note-voice-wave,.sv-note-audio-wave) i{
+  flex:0 1 1.65px!important;min-width:.75px!important;max-width:1.65px!important;
+  border-radius:999px!important;background:currentColor!important;opacity:.5!important;
+  animation:none!important;transform:none!important;transition:none!important;
+ }
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture[data-voice-signal=live] .sv-note-voice-wave i{opacity:.9!important}
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture[data-voice-stage=paused] .sv-note-voice-wave i{opacity:.48!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-audio-wave i.sv-note-audio-heard{opacity:1!important}
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture .sv-note-voice-hint{
+  margin:7px 6px 2px!important;color:var(--nb-muted)!important;
+  font:400 11px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture .sv-note-voice-recognize{
+  display:flex!important;align-items:flex-start!important;gap:8px!important;margin:0 6px!important;padding:3px 0!important;
+  color:var(--nb-ink)!important;font:500 12px/1.25 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+ }
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture .sv-note-voice-recognize input{accent-color:var(--nb-jade)!important;width:16px!important;height:16px!important}
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture .sv-note-voice-recognize small{color:var(--nb-muted)!important;font-size:10px!important}
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture .sv-note-voice-actions{
+  display:flex!important;gap:8px!important;margin:0 4px!important;
+ }
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture .sv-note-voice-actions > button{
+  display:grid!important;place-items:center!important;flex:1 1 0!important;
+  min-width:0!important;min-height:44px!important;height:44px!important;
+  padding:0 8px!important;color:var(--nb-jade)!important;background:transparent!important;
+  border:0!important;box-shadow:none!important;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+ }
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture [data-voice-stop]:not(:disabled){
+  background:linear-gradient(155deg,#277f70,#12654f 58%,#075344)!important;
+  color:#fff!important;border-radius:15px!important;box-shadow:inset 0 1px 0 #e7fff663,0 2px 6px #075e4924!important;
+ }
+ /* Permission failure has no fictitious signal, timer, transcription option
+    or disabled Save control. One compact explanation and Close. */
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture:is([data-voice-stage=error],[data-voice-stage=download]) :is(.sv-note-voice-wave,[data-voice-timer],.sv-note-voice-recognize),
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture:is([data-voice-stage=error],[data-voice-stage=pending]) [data-voice-stop]{
+  display:none!important;
+ }
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture[data-voice-stage=pending] .sv-note-voice-recognize{display:none!important}
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture:is([data-voice-stage=error],[data-voice-stage=download]) [data-voice-state]{font-size:13px!important}
+ dialog#noteReviewDialog[open] #svNoteVoiceCapture[data-voice-stage=error] .sv-note-voice-icon{
+  opacity:.72!important;cursor:default!important;
+ }
+ /* Playback uses the same shell in edit and reading modes. Preserve the
+    title, removal action and existing transcription control outside it. */
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-file.sv-note-audio{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  padding:3px 6px 12px!important;min-height:0!important;grid-template-rows:auto auto!important;gap:5px!important;
+ }
+ dialog#noteReviewDialog[open] .sv-note-file.sv-note-audio:has(.sv-note-audio-text){grid-template-columns:minmax(0,1fr) max-content 28px!important}
+ dialog#noteReviewDialog[open] .sv-note-file.sv-note-audio .sv-note-audio-text{
+  grid-column:2!important;grid-row:1!important;justify-self:end!important;
+  color:var(--nb-jade)!important;background:transparent!important;box-shadow:none!important;
+  height:32px!important;min-height:32px!important;width:auto!important;min-width:0!important;
+  padding:0 6px!important;font-size:11px!important;
+ }
+ dialog#noteReviewDialog[open] .sv-note-file.sv-note-audio:has(.sv-note-audio-text) .sv-note-audio-remove{grid-column:3!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-audio-controls{grid-column:1/-1!important;min-height:56px!important;height:56px!important}
+ dialog#noteReadDialog[open] .sv-note-audio:only-child{
+  padding:2px 6px 12px!important;grid-template-rows:56px!important;min-height:70px!important;
+ }
+ :is(#noteReviewDialog,#noteReadDialog)[open] .sv-note-audio-controls .sv-note-audio-wave{flex:1 1 0!important}
+ @media(max-width:350px){
+  dialog#noteReviewDialog[open] #svNoteVoiceCapture:not([hidden]){width:calc(100% - 24px)!important}
+  :is(#noteReviewDialog,#noteReadDialog)[open] :is(.sv-note-voice-wave,.sv-note-audio-wave) i:nth-child(even){display:none!important}
+ }
+ @media(max-height:460px){
+  dialog#noteReviewDialog[open] #svNoteVoiceCapture:not([hidden]){max-height:40dvh!important;overflow-y:auto!important}
  }
 }

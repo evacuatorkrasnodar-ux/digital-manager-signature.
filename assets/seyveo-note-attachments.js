@@ -246,8 +246,8 @@
   const url=URL.createObjectURL(item.blob);urls.push(url);
   const audio=new Audio(url);audio.preload='metadata';
   const play=document.createElement('button');play.type='button';play.className='sv-note-audio-play';
-  const playIcon='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6.5 18 12l-9 5.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
-  const pauseIcon='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 7v10M15 7v10" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+  const playIcon='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5 19 12 8 18.5Z" fill="currentColor" stroke="none"/></svg>';
+  const pauseIcon='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 6v12M16 6v12" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg>';
   play.setAttribute('aria-label','Воспроизвести запись');play.innerHTML=playIcon;
   const title=document.createElement('strong');title.className='sv-note-audio-title';
   title.textContent=audioDisplayName(item);
@@ -332,7 +332,7 @@
    card.classList.toggle('sv-note-audio-playing',playing);
    if(playing)playingAudio.add(audio);else playingAudio.delete(audio);
    const total=Number.isFinite(audio.duration)?audio.duration*1000:item.durationMs||0;
-   time.textContent=canRemove?durationLabel(audio.currentTime*1000)+' / '+durationLabel(total):durationLabel(audio.currentTime>0?audio.currentTime*1000:total);
+   time.textContent=durationLabel(audio.currentTime>0?audio.currentTime*1000:total);
    time.title=durationLabel(audio.currentTime*1000)+' / '+durationLabel(total);
    const percent=total>0?Math.max(0,Math.min(1,audio.currentTime*1000/total)):0;
    const heard=Math.round(percent*waveform.children.length);
@@ -350,7 +350,7 @@
    toText.title=inserted?'Распознанный текст уже в заметке':'Превратить голосовую запись в текст';
    toText.setAttribute('aria-label',inserted?'Распознанный текст уже в заметке':'Распознать речь в текст: '+item.name);
    toText.addEventListener('click',()=>window.SEYVEO_NOTE_VOICE?.transcribe(item,toText));
-   controls.append(toText);
+   card.append(toText);
   }
   appendRemove(card,item,canRemove);
   return card;
