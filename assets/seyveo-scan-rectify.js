@@ -38,6 +38,33 @@
   const gain=base?best/base:0;
   return {angle:Math.abs(angle)>=.35&&gain>1.16?angle:0,gain};
  }
+ /* Estimate residual inclination independently in three overlapping text
+    regions. A page may be geometrically rectangular yet have sloping or
+    fanned text lines near the binding. Do not straighten from one heading. */
+ function residualFit(ink,w,h){
+  const bands=[[.10,.44],[.32,.68],[.56,.90]].map(([a,b])=>{
+   const y0=Math.floor(a*h),y1=Math.ceil(b*h);
+   return estimateRotation(ink.subarray(y0*w,y1*w),w,y1-y0);
+  });
+  const strong=bands.map(b=>Math.abs(b.angle)>=.45&&b.gain>=1.18);
+  const good=bands.filter((b,i)=>strong[i]);
+  if(good.length<2)return null;
+  const angles=bands.map(b=>b.angle);
+  if(good.every(b=>Math.abs(b.angle)<=7)&&Math.max(...good.map(b=>b.angle))-Math.min(...good.map(b=>b.angle))<=1.1){
+   const angle=good.reduce((s,b)=>s+b.angle,0)/good.length;
+   // A clearly level third region contradicts a large uniform rotation.
+   if(good.length===2&&Math.abs(angle)>2.1)return null;
+   if(Math.abs(angle)>=.55)return {kind:'rotate',angle};
+  }
+  // Opposite inclinations or a gradual fan are characteristic of residual
+  // perspective. Demand independently measured outer bands and a plausible
+  // midpoint; reject arbitrary curved/rotated artwork.
+  if(!strong[0]||!strong[2]||Math.max(Math.abs(angles[0]),Math.abs(angles[2]))>6||
+     Math.abs(angles[2]-angles[0])<1.4||Math.abs(angles[2]-angles[0])>9)return null;
+  const mid=(angles[0]+angles[2])/2;
+  if(strong[1]?Math.abs(angles[1]-mid)>1.4:Math.abs(mid)>1.1)return null;
+  return {kind:'fan',angles:[angles[0],strong[1]?angles[1]:mid,angles[2]],centers:[.27,.50,.73]};
+ }
  // Cross-correlate nearby vertical strips after global deskew. The
  // sequential shift limit prevents snapping onto a neighbouring text line.
  function estimateBend(ink,w,h){
@@ -107,11 +134,28 @@
   }
   ctx.putImageData(out,0,0);return c;
  }
- function straighten(source,{bend=true,rotatePage=true}={}){
-  let s=sample(source),rotation=estimateRotation(s.ink,s.w,s.h),result=source,curve=null;
-  if(rotatePage&&rotation.angle){result=rotate(result,rotation.angle);s=sample(result);}
-  if(bend){curve=estimateBend(s.ink,s.w,s.h);if(curve)result=dewarp(result,curve)}
-  return {canvas:result,angle:rotatePage?rotation.angle:0,bend:!!curve};
+ function flattenFan(source,fit){
+  const w=source.width,h=source.height,a=fit.centers,slopes=fit.angles.map(v=>Math.tan(v*Math.PI/180));
+  const pad=Math.ceil(Math.max(...slopes.map(Math.abs))*w*.5)+2;
+  if(pad>h*.095)return source;
+  const oh=h+pad*2,c=canvas(w,oh),ctx=c.getContext('2d'),src=source.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,out=ctx.createImageData(w,oh),p=out.data;
+  for(let y=0;y<oh;y++){
+   const v=(y-pad)/Math.max(1,h-1),segment=v<a[1]?0:1,t=Math.max(0,Math.min(1,(v-a[segment])/(a[segment+1]-a[segment]))),m=slopes[segment]*(1-t)+slopes[segment+1]*t;
+   for(let x=0;x<w;x++){
+    const sy=y-pad+m*(x-(w-1)/2),k=(y*w+x)*4;
+    if(sy<0||sy>h-1){p[k]=p[k+1]=p[k+2]=p[k+3]=255;continue;}
+    const j=Math.floor(sy),f=sy-j,v=(j*w+x)*4,n=(Math.min(h-1,j+1)*w+x)*4;
+    for(let z=0;z<3;z++)p[k+z]=src[v+z]*(1-f)+src[n+z]*f;p[k+3]=255;
+   }
+  }
+  ctx.putImageData(out,0,0);return c;
  }
- return Object.freeze({inkMask,estimateRotation,estimateBend,straighten});
+ function straighten(source,{bend=true,rotatePage=true,residual=false}={}){
+  let s=sample(source),rotation=estimateRotation(s.ink,s.w,s.h),result=source,curve=null,refined=false,angle=0;
+  if(rotatePage&&rotation.angle){angle=rotation.angle;result=rotate(result,angle);s=sample(result);}
+  else if(residual){const fit=residualFit(s.ink,s.w,s.h);if(fit?.kind==='rotate'){angle=fit.angle;result=rotate(result,angle);refined=true;s=sample(result);}else if(fit?.kind==='fan'){const next=flattenFan(result,fit);if(next!==result){result=next;refined=true;s=sample(result);}}}
+  if(bend){curve=estimateBend(s.ink,s.w,s.h);if(curve)result=dewarp(result,curve)}
+  return {canvas:result,angle,bend:!!curve,refined};
+ }
+ return Object.freeze({inkMask,estimateRotation,estimateBend,residualFit,straighten});
 });

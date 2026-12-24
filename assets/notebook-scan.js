@@ -177,7 +177,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
     if(improve){busy=false;await raster({filter:'color'});return;}
     message('Надёжные границы не найдены. Задайте наклон или четыре угла.');return;
    }
-   scanCorrected=result.file;setRaster(result.file);message(result.trimmed?'Страница выровнена, лишние поля убраны.':'Страница выровнена.');
+   scanCorrected=result.file;setRaster(result.file);message(!result.boundsFound?'Наклон исправлен, но границы листа не найдены. Проверьте четыре угла.':result.refined?'Наклон строк исправлен. Проверьте снимок.':result.trimmed?'Страница выровнена, лишние поля убраны.':'Страница выровнена.');
   }catch{if(token===session)message('Не удалось выровнять. Снимок не изменён.');}
   finally{if(token===session){busy=false;syncActions();}}
  }
@@ -987,7 +987,7 @@ async function select(file,{auto=true,liveCorners=null}={}){
   if(token!==session||!dialog.open)return;
   scanPreparing=false;
   if(result?.corrected){scanCorrected=result.file;selected=result.file;clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent='Оригинал';}
-  button.disabled=running;syncActions();message(result?.trimmed?'Документ выровнен, лишнее обрезано.':result?.bend?'Изгиб строк исправлен. Проверьте снимок.':result?.light?'Документ выровнен, тени ослаблены.':result?.corrected?'Документ выровнен. Проверьте снимок.':'Границы не найдены. Укажите четыре угла в «Выравнивании».');
+  button.disabled=running;syncActions();message(result?.corrected&&!result.boundsFound?'Наклон исправлен, но границы листа не найдены. Проверьте четыре угла.':result?.refined?'Наклон строк исправлен. Проверьте снимок.':result?.trimmed?'Документ выровнен, лишнее обрезано.':result?.bend?'Изгиб строк исправлен. Проверьте снимок.':result?.light?'Документ выровнен, тени ослаблены.':result?.corrected?'Документ выровнен. Проверьте снимок.':'Границы не найдены. Укажите четыре угла в «Выравнивании».');
   if(window.SEYVEO_SCAN_QUALITY){
    const image=selected,quality=await window.SEYVEO_SCAN_QUALITY.inspect(image);
    if(token!==session||!dialog.open||image!==selected)return;

@@ -70,6 +70,32 @@
   }
   function updateAuto(){const enabled=getAuto()!==false;auto.setAttribute('aria-pressed',String(enabled));auto.textContent=enabled?'Авто':'Вручную';resetStability()}
   auto.addEventListener('click',()=>{setAuto(getAuto()===false);updateAuto()});
+  // A real still photo can contain much more detail than the live stream.
+  // Never reuse live-frame coordinates for a still exposure: its field of
+  // view, EXIF orientation and aspect ratio may differ.
+  async function highResolutionStill(track,fallbackCanvas,hasLiveBounds,current){
+   if(typeof root.ImageCapture!=='function'||!track||track.readyState!=='live')return null;
+   let timeout=0,bitmap=null;
+   try{
+    const camera=new root.ImageCapture(track);
+    const photo=await Promise.race([camera.takePhoto(),new Promise(resolve=>{timeout=setTimeout(()=>resolve(null),1800)})]);
+    clearTimeout(timeout);
+    if(!current()||!photo?.size||photo.size>15*1024*1024||!/^image\/(jpeg|png|webp)$/i.test(photo.type))return null;
+    bitmap=await createImageBitmap(photo,{imageOrientation:'from-image'});
+    if(!current()||bitmap.width*bitmap.height<fallbackCanvas.width*fallbackCanvas.height*1.15)return null;
+    const boundaries=root.SEYVEO_SCAN_AUTO?.estimate?.(bitmap,480)||null;
+    if(hasLiveBounds&&!boundaries)return null;
+    // Do not exchange a sharp video frame for a blurred/dark still.
+    if(root.SEYVEO_SCAN_QUALITY){
+     const f=Math.min(1,640/Math.max(bitmap.width,bitmap.height)),c=document.createElement('canvas');
+     c.width=Math.round(bitmap.width*f);c.height=Math.round(bitmap.height*f);
+     const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(bitmap,0,0,c.width,c.height);
+     const q=root.SEYVEO_SCAN_QUALITY.measure(cx.getImageData(0,0,c.width,c.height).data,c.width,c.height,boundaries);
+     if(!q.ok&&q.reason!=='unknown')return null;
+    }
+    return {photo,boundaries};
+   }catch{return null;}finally{clearTimeout(timeout);bitmap?.close?.();}
+  }
   async function take(){
    if(capturing||!active||!stream||!video.videoWidth||!video.videoHeight)return;
    capturing=true;shutter.disabled=true;const token=epoch,bounds=observed&&stable>=2&&performance.now()-observedAt<220?observed.map(p=>({...p})):null;if(bounds&&observed?.edgeFit)bounds.edgeFit=true;say('Снимаем документ…');
@@ -80,6 +106,13 @@
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
     if(token!==epoch||!active||!dialog.open)return;
     if(!blob){capturing=false;shutter.disabled=false;resetStability();say('Не удалось снять. Попробуйте ещё раз.');return}
+    const current=()=>token===epoch&&active&&dialog.open;
+    const still=await highResolutionStill(stream?.getVideoTracks()[0],canvas,!!bounds,current);
+    if(!current())return;
+    if(still){const ext=still.photo.type==='image/png'?'png':still.photo.type==='image/webp'?'webp':'jpg';
+     const file=new File([still.photo],'scan-'+Date.now()+'.'+ext,{type:still.photo.type});
+     stop();onCapture(file,still.boundaries);return;
+    }
     const file=new File([blob],'scan-'+Date.now()+'.jpg',{type:'image/jpeg'});
     stop();onCapture(file,bounds);
    }catch{
@@ -112,7 +145,7 @@
      // visibly dimmed and never used for automatic capture.
      if(shown&&now-observedAt<240){stage.dataset.tracking='hold';say('Удерживайте весь лист в кадре');return;}
      shown=null;outline.setAttribute('hidden','');markers.setAttribute('hidden','');frame.removeAttribute('hidden');stage.removeAttribute('data-detected');stage.removeAttribute('data-quality');stage.removeAttribute('data-tracking');
-     say('Поместите весь лист в кадр');return;
+     say('Отодвиньте телефон: все четыре угла должны быть в кадре');return;
     }
     const normalized=corners.map(p=>({x:p.x/(w-1),y:p.y/(h-1)}));
     if(corners.edgeFit)normalized.edgeFit=true;

@@ -331,13 +331,13 @@ async function process(file,options={}){
   if(cropped?.svEdgeFit&&!options.corners){const clean=trimDarkMargins(cropped);result=clean.canvas;trimmed=clean.trimmed;}
   // Manual corners are deliberate: do not introduce an additional rotation.
   if(!options.corners&&root.SEYVEO_SCAN_RECTIFY){
-   geometry=root.SEYVEO_SCAN_RECTIFY.straighten(result||c,{rotatePage:!cropped});
-   if(geometry.angle||geometry.bend)result=geometry.canvas;
+   geometry=root.SEYVEO_SCAN_RECTIFY.straighten(result||c,{rotatePage:!cropped,residual:!!cropped});
+   if(geometry.angle||geometry.bend||geometry.refined)result=geometry.canvas;
   }
   if(!result)return {file,corrected:false};
   const light=(!options.corners&&cropped)?!!root.SEYVEO_SCAN_QUALITY?.normalizeLight?.(result):false;
   const blob=await new Promise(resolve=>result.toBlob(resolve,'image/jpeg',.96));
-  return blob?{file:new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}),corrected:true,angle:geometry?.angle||0,bend:!!geometry?.bend,light,trimmed}:{file,corrected:false};
+  return blob?{file:new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}),corrected:true,boundsFound:!!cropped,angle:geometry?.angle||0,bend:!!geometry?.bend,refined:!!geometry?.refined,light,trimmed}:{file,corrected:false};
  }catch{return {file,corrected:false};}finally{URL.revokeObjectURL(url);}
 }
 function capture(onAttach){
