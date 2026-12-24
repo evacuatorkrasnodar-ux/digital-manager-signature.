@@ -26,7 +26,7 @@ test('OCR result remains editable, native actions and line wrapping are preserve
  assert.match(css,/#noteScanText\{[\s\S]*?resize:none!important/);
  assert.match(paper,/:is\(#noteScanToText,#noteScanRecognize,#noteScanConsentYes\):not\(:disabled\)/);
  assert.match(scan,/text\.value='';text\.wrap='soft'/);
- assert.match(scan,/layoutChoice\.addEventListener\('change',\(\)=>changeTextLayout/);
+ assert.match(scan,/layout\?\.\(snapshot,'auto'\)/);
  assert.doesNotMatch(scan,/svScanResultLayout/);
  assert.match(scan,/formatter\?\.capture\?\.\(actual,window\.SEYVEO_OCR_QUALITY\?\.tableText/);
  assert.match(scan,/window\.SEYVEO_NOTES_API\?\.reviewText\(value\.slice\(0,8000\),\{preserveLines:/);
@@ -50,11 +50,11 @@ test('OCR still requires explicit first-use consent and dark paper has matching 
  assert.match(paper,/#svScanMenu,#svScanPrepared,#noteScanConsent\):not\(\[hidden\]\)\{[\s\S]*?background:var\(--nb-menu\)!important/);
 });
 
-test('scanner settings stay available before and after selecting a photo',()=>{
+test('scanner actions remain available without technical settings',()=>{
  assert.match(scan,/const available=\['pick','photo','edit'\]\.includes\(dialog\.dataset\.step\)/);
- assert.match(scan,/settings:\[menuBack,settingsPanel\]/);
- assert.match(scan,/if\(auto&&scanPrefs\.autoAlign\)/);
- assert.match(scan,/languages:scanPrefs\.language\.split\('\+'\),refresh:refreshModels/);
+ assert.doesNotMatch(scan,/svScanSettings|menuSettings|Настройки сканера/);
+ assert.match(scan,/if\(auto\)\{\s*const token=session;scanPreparing=true/);
+ assert.match(scan,/languages:OCR_LANGUAGES\.slice\(\),refresh:refreshModels/);
  assert.match(scan,/dialog\.dataset\.ocrFailed='true'/);
  assert.match(scan,/Повторить распознавание/);
  assert.match(scan,/menuMarkup\.hidden=!\(selected&&!intoOpenNote\)/);
@@ -80,8 +80,8 @@ test('photo correction and menu never leave competing panels open',()=>{
 test('camera capture and gallery import are distinct with automatic bilingual OCR',()=>{
  assert.match(html,/<span>Сканировать<\/span><\/button><input aria-label="Сканировать новый документ камерой"/);
  assert.match(html,/<span>Из галереи<\/span><input aria-label="Выбрать готовое фото из галереи"/);
- assert.match(scan,/Авто · Русский \+ English/);
- assert.match(scan,/autoCapture:true/);
+ assert.match(scan,/OCR_LANGUAGES=Object.freeze\(\['rus','eng'\]\)/);
+ assert.match(scan,/let autoCapture=true/);
  assert.match(scan,/const liveCamera=window\.SEYVEO_SCAN_CAMERA\?\.create/);
  assert.match(scan,/onCapture:\(file,corners\)=>\{restoreCameraStep\(\);void select\(file,\{liveCorners:corners\}\);\}/);
  assert.match(scan,/onNative:\(\)=>\{restoreCameraStep\(\);\$\('noteScanCamera'\)\.click\(\)\}/);

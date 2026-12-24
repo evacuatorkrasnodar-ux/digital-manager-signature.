@@ -23,11 +23,11 @@ test('Lists and tables do not collapse into prose; unsupported geometry stays un
  const t='Название\tЦена\nСтол\t10\nСтул\t20';assert.equal(f.layout(capture([],t)).text,t);assert.equal(f.layout(capture([],t),'paragraphs').kind,'table');
  assert.equal(f.layout(f.capture({text:'Первый\n\nВторой'}),'paragraphs').text,'Первый\n\nВторой');
 });
-test('Scanner reformats only unedited OCR output and preserves meaningful line breaks in Notebook',()=>{
+test('Scanner formats automatically and preserves meaningful line breaks in Notebook',()=>{
  const scan=fs.readFileSync(path.resolve(__dirname,'../assets/notebook-scan.js'),'utf8');
  assert.match(scan,/formatter\?\.capture\?\.\(actual,window\.SEYVEO_OCR_QUALITY\?\.tableText/);
- assert.match(scan,/text\.value!==layoutText/);
+ assert.doesNotMatch(scan,/changeTextLayout\(/);
  assert.match(scan,/preserveLines:true,scanOrigin:true/);
  assert.doesNotMatch(scan,/svScanResultLayout/);
- assert.match(scan,/scanPrefs.layout='auto';layoutChoice.value='auto'/);
+ assert.match(scan,/layout\?\.\(snapshot,'auto'\)/);
 });

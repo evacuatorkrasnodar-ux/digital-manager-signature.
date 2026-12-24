@@ -1060,39 +1060,8 @@
  #noteScanDialog[open] #svScanMenu > button svg :is(path,circle,rect,line,polyline){
   color:var(--nb-jade)!important;stroke:currentColor!important;filter:none!important;
  }
- #noteScanDialog[open] #svScanSettings[hidden]{display:none!important}
- #noteScanDialog[open] #svScanSettings{display:grid!important;gap:12px!important;padding:8px 12px 12px!important;color:var(--nb-ink)!important}
- #noteScanDialog[open] #svScanSettings .sv-scan-setting-language{
-  display:grid!important;gap:7px!important;font:600 13px/1.3 system-ui,sans-serif!important;color:var(--nb-ink)!important;
- }
- #noteScanDialog[open] #svScanSettings select{
-  width:100%!important;min-width:0!important;min-height:44px!important;padding:8px!important;
-  border-radius:12px!important;border:1px solid var(--nb-edge)!important;background:var(--nb-paper)!important;
-  color:var(--nb-jade)!important;font:500 14px/1.2 system-ui,sans-serif!important;
- }
- #noteScanDialog[open] #svScanSettings .sv-scan-setting-toggle{
-  display:grid!important;grid-template-columns:minmax(0,1fr) 40px!important;gap:9px!important;align-items:center!important;
-  min-height:44px!important;margin:0!important;color:var(--nb-ink)!important;font:500 13px/1.25 system-ui,sans-serif!important;
- }
- #noteScanDialog[open] #svScanSettings .sv-scan-setting-toggle input{
-  appearance:none!important;-webkit-appearance:none!important;grid-column:2!important;grid-row:1!important;
-  width:40px!important;height:24px!important;margin:0!important;position:relative!important;cursor:pointer!important;
-  border:1px solid var(--nb-edge)!important;border-radius:20px!important;background:color-mix(in srgb,var(--nb-muted) 24%,var(--nb-paper))!important;
-  box-shadow:inset 0 1px 3px #173a3618!important;transition:background .16s ease!important;
- }
- #noteScanDialog[open] #svScanSettings .sv-scan-setting-toggle > span{grid-row:1!important;grid-column:1!important}
- #noteScanDialog[open] #svScanSettings .sv-scan-setting-toggle input::after{
-  content:""!important;display:block!important;position:absolute!important;left:2px!important;top:2px!important;
-  width:18px!important;height:18px!important;border-radius:50%!important;
-  background:linear-gradient(145deg,#fff,#e1e9e4)!important;box-shadow:0 1px 3px #18372a40!important;
-  transform:translateX(0)!important;transition:transform .16s ease!important;
- }
- #noteScanDialog[open] #svScanSettings .sv-scan-setting-toggle input:checked{background:#216d68!important;border-color:#216d68!important}
- #noteScanDialog[open] #svScanSettings .sv-scan-setting-toggle input:checked::after{transform:translateX(16px)!important}
  @media(prefers-reduced-motion:reduce){
-  #noteScanDialog[open] #svScanSettings .sv-scan-setting-toggle input,#noteScanDialog[open] #svScanSettings .sv-scan-setting-toggle input::after{transition:none!important}
  }
- #noteScanDialog[open] #svScanSettings small{display:block!important;color:var(--nb-muted)!important;font:400 10.5px/1.25 system-ui,sans-serif!important;margin-top:3px!important;}
  #noteScanDialog[open][data-step=photo]:not([data-saved-scan=true]) > #noteScanRecognize{
   display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
   min-height:48px!important;width:100%!important;margin:10px 0!important;box-sizing:border-box!important;
@@ -1225,7 +1194,6 @@
   background:var(--nb-card)!important;color:var(--nb-jade)!important;font:500 13px/1.25 system-ui,sans-serif!important;padding:8px!important;
  }
  #svLiveScanCamera[data-camera-state=unavailable] .sv-live-scan-outline{opacity:.38!important}
- #noteScanDialog[open] #svScanSettings select{font-size:13px!important}
 }
 
 /* Document alignment: actual draggable corners and the native image-only save. */
@@ -1309,7 +1277,6 @@
  #noteScanDialog[open] #svScanSaveRow:not([hidden]){display:flex!important;gap:8px!important;width:100%!important;flex:0 0 auto!important;margin:0 0 4px!important}
  #noteScanDialog[open] #svScanSaveRow>button:not([hidden]){display:grid!important;place-items:center!important;flex:1 1 0!important;min-width:0!important;width:auto!important;min-height:44px!important;margin:0!important;padding:8px 10px!important;border:1px solid var(--nb-edge)!important;border-radius:999px!important;background:var(--nb-card)!important;color:var(--nb-jade)!important;font:600 14px/1.2 system-ui,sans-serif!important;box-shadow:none!important}
  #noteScanDialog[open] #svScanSaveRow>button:disabled{opacity:.55!important}
- #svScanSettings .sv-scan-build{display:block;color:var(--nb-muted);font:500 11px/1.35 system-ui,sans-serif;margin:0 0 8px}
 }
 
 @layer svNotebookSignature {
@@ -1593,27 +1560,18 @@
  #noteScanDialog[open][data-step=photo]:not([data-saved-scan=true]) > #noteScanManual:not([hidden]){order:7!important;min-height:34px!important;margin:0!important;padding:0 4px!important}
 }
 
-/* The one familiar camera control, with the same restrained jade relief
-   as Notebook's other glyphs. The white face stays readable in both themes. */
+/* Thin laser-engraved camera on pearl ceramic, no filled emblem. */
 @layer svNotebookSignature{
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter] > span{
   display:grid!important;place-items:center!important;
  }
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-scan-shutter-camera{
-  width:31px!important;height:31px!important;display:block!important;overflow:visible!important;
-  stroke:none!important;fill:none!important;filter:drop-shadow(0 -.5px .25px #ffffffd0) drop-shadow(0 1px .65px #0e493b58)!important;
+  width:29px!important;height:29px!important;display:block!important;overflow:visible!important;
+  fill:none!important;stroke:#10634f!important;stroke-width:1.15!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+  filter:drop-shadow(0 -.45px .1px #ffffffc0) drop-shadow(0 .55px .2px #0e493b32)!important;
  }
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-scan-shutter-body{
-  fill:url(#svScanCameraJade)!important;stroke:#0c6151!important;stroke-width:.7!important;stroke-linejoin:round!important;
- }
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-scan-shutter-rim{
-  fill:#eefaf4!important;stroke:#0d5244!important;stroke-width:.85!important;
- }
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-scan-shutter-lens{
-  fill:url(#svScanCameraLens)!important;stroke:#124f42!important;stroke-width:.65!important;
- }
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-scan-shutter-glint{
-  fill:none!important;stroke:#e0fff3!important;stroke-width:1!important;stroke-linecap:round!important;
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-scan-shutter-camera :is(path,circle){
+  fill:none!important;stroke:currentColor!important;stroke-width:1.15!important;color:#10634f!important;
  }
  #noteScanDialog[open][data-step=edit] #svScanLayoutRow:not([hidden]){
   justify-content:flex-start!important;min-height:32px!important;margin:0 0 6px!important;
