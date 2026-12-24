@@ -83,3 +83,12 @@ test('calendar-quality launchers stay pure SVG, without offscreen bevel or blurr
  assert.match(css,/vector-effect:non-scaling-stroke!important;stroke-width:1\.45px!important/);
  assert.match(css,/svg\[data-app-icon="music"\] \[data-ink="accent"\]\{fill:none!important\}/);
 });
+
+test('light My World shares the exact approved light Home/player paint and optical weights',()=>{
+ const css=read('assets/seyveo-world-axis.css');
+ assert.equal((css.match(/--sv-home-player-relief:/g)||[]).length,1);
+ assert.match(css,/html:root\[data-theme=light\]\.s30-world body #calendarSpaces[^\n]*>svg:is\(\.s30-glyph,\.s30-world-glyph,\.sv-app-source-icon\)/);
+ assert.match(css,/html:root\[data-theme=light\]\.s30-world body #calendarSpaces[^\n]*>svg\.s30-glyph :is\([^\n]*stroke-width:1\.60px!important/);
+ assert.match(css,/html:root\[data-theme=light\]\.s30-world body #calendarSpaces[^\n]*>svg\[data-app-icon\] :is\([^\n]*stroke-width:1\.62px!important/);
+ assert.match(css,/html:root\[data-theme=light\]\.s30-world[^\n]*#lifeBack#lifeBack\.life-back>svg\{[^}]*--sv-home-player-relief/);
+});

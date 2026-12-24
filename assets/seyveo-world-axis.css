@@ -9,6 +9,7 @@
   --sv-world-icon-wash:rgba(33,109,104,.09);
   --sv-world-light-wash:rgba(33,109,104,.045);
   --sv-world-icon-relief:none;
+  --sv-home-player-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
  }
  :root[data-theme=dark]{--sv-world-icon-wash:rgba(166,233,212,.12)}
  :root[data-theme=dark]{--sv-world-light-wash:rgba(166,233,212,.06)}
@@ -260,12 +261,28 @@
   html:root:is([data-theme=light]:not(.s30-home[data-s30-scene=night]),.s30-home[data-s30-scene=day]) body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon],
   html:root:is([data-theme=light]:not(.s30-home[data-s30-scene=night]),.s30-home[data-s30-scene=day]).s30-home:is([data-s30-scene=hello],[data-s30-scene=day]) body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{
    color:#075e49!important;
-   --sv-home-player-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
    filter:var(--sv-home-player-relief)!important;-webkit-filter:var(--sv-home-player-relief)!important;
   }
   html:root:is([data-theme=light]:not(.s30-home[data-s30-scene=night]),.s30-home[data-s30-scene=day]) body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="24"],
   html:root:is([data-theme=light]:not(.s30-home[data-s30-scene=night]),.s30-home[data-s30-scene=day]).s30-home:is([data-s30-scene=hello],[data-s30-scene=day]) body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{stroke:url("#sv-dock-glass-ink") #075e49!important}
   html:root:is([data-theme=light]:not(.s30-home[data-s30-scene=night]),.s30-home[data-s30-scene=day]) body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon][data-launcher-art="64"]{stroke:url("#sv-world-app-ink") #075e49!important}
+ }
+
+ /* Match the owner's approved light Home material in My World.
+    World shapes, labels, touch areas and the dark theme do not change. */
+ @media(forced-colors:none){
+  html:root[data-theme=light].s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg:is(.s30-glyph,.s30-world-glyph,.sv-app-source-icon),
+  html:root[data-theme=light].s30-world.s30-world body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{
+   color:#075e49!important;
+   filter:var(--sv-home-player-relief)!important;-webkit-filter:var(--sv-home-player-relief)!important;
+  }
+  html:root[data-theme=light].s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg.s30-glyph,
+  html:root[data-theme=light].s30-world.s30-world body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{stroke:url("#sv-dock-glass-ink") #075e49!important}
+  html:root[data-theme=light].s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg[data-app-icon]{stroke:url("#sv-world-app-ink") #075e49!important}
+  html:root[data-theme=light].s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg.s30-glyph :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke:inherit!important;stroke-width:1.60px!important;vector-effect:non-scaling-stroke!important}
+  html:root[data-theme=light].s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg[data-app-icon] :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke:inherit!important;stroke-width:1.62px!important;vector-effect:non-scaling-stroke!important}
+  html:root[data-theme=light].s30-world.s30-world body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{stroke-width:1.72px!important}
+  html:root[data-theme=light].s30-world.s30-world body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke:inherit!important;stroke-width:inherit!important;vector-effect:non-scaling-stroke!important}
  }
  html[data-sv-route-pending] body>.s30-nav button{pointer-events:none!important}
 }
@@ -288,4 +305,12 @@
    stroke:url("#sv-world-relief-24") var(--sv-world-ink)!important;
   }
  }
+ @media(forced-colors:none){
+  html:root[data-theme=light].s30-world body #lifePage#lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > #lifeBack#lifeBack.life-back>svg{
+   color:#075e49!important;stroke:url("#sv-dock-glass-ink") #075e49!important;
+   filter:var(--sv-home-player-relief)!important;-webkit-filter:var(--sv-home-player-relief)!important;
+  }
+  html:root[data-theme=light].s30-world body #lifePage#lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > #lifeBack#lifeBack.life-back>svg path{stroke:inherit!important;stroke-width:1.72px!important;vector-effect:non-scaling-stroke!important;fill:none!important}
+ }
+
 }
