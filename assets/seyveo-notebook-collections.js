@@ -11,15 +11,15 @@
  ['folders','Папки','currentColor','M3 6h7l2 2h9v12H3z']
  ];
  const kind=n=>n.scanDocument||n.scanOrigin||n.sampleKind==='scan-photo'||n.sampleKind==='scan-text'?'scan':n.noteKind==='handwriting'||n.inlineInk?.strokes?.length?'hand':n.noteKind==='art'?'art':n.paper?'hand':'text';
- let active='home',state={folders:[],membership:[]},rerender=()=>{},lastNotes=[];
+ let active='all',state={folders:[],membership:[]},rerender=()=>{},lastNotes=[];
  try{const raw=JSON.parse(root.localStorage.getItem(key)||'null');if(raw&&Array.isArray(raw.folders)&&Array.isArray(raw.membership))state={folders:raw.folders.filter(f=>typeof f.id==='string'&&typeof f.name==='string'),membership:raw.membership.filter(m=>typeof m.note==='string'&&typeof m.folder==='string')}}catch{}
  const folderOf=id=>state.membership.find(m=>m.note===id)?.folder;
- const visible=notes=>active==='home'?notes.slice(0,3):active==='all'?notes:active.startsWith('folder:')?notes.filter(n=>folderOf(n.id)===active.slice(7)):notes.filter(n=>kind(n)===active);
- const title=()=>active==='home'?'Недавние записи':active==='all'?'Все записи':active.startsWith('folder:')?(state.folders.find(f=>f.id===active.slice(7))?.name||'Папка'):(defs.find(d=>d[0]===active)?.[1]||'Записи');
+ const visible=notes=>active==='all'?notes:active.startsWith('folder:')?notes.filter(n=>folderOf(n.id)===active.slice(7)):notes.filter(n=>kind(n)===active);
+ const title=()=>active==='all'?'Все записи':active.startsWith('folder:')?(state.folders.find(f=>f.id===active.slice(7))?.name||'Папка'):(defs.find(d=>d[0]===active)?.[1]||'Записи');
  function save(next){try{root.localStorage.setItem(key,JSON.stringify(next));state=next;return true}catch{return false}}
  function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
  function icon(path,color){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.style.color=color;const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);return svg}
- function choose(value){active=value;rerender();const list=document.getElementById('notesList');if(list)list.scrollTop=0}
+ function choose(value){active=value==='home'?'all':value;rerender();const list=document.getElementById('notesList');if(list)list.scrollTop=0}
  function picker(noteId=null,focusCreate=false){
   const ids=new Set(Array.isArray(noteId)?noteId:noteId==null?[]:[noteId]);
   const moving=ids.size>0;
@@ -50,7 +50,7 @@
     if(!moving){const rename=el('button','sv-nb-folder-rename','Изменить');rename.type='button';rename.setAttribute('aria-label','Переименовать папку '+f.name);rename.onclick=()=>{editing=f.id;input.value=f.name;input.placeholder='Новое название папки';add.textContent='Сохранить';cancelRename.hidden=false;status.textContent='';input.focus();input.select()};row.append(rename);const remove=el('button','sv-nb-folder-remove','×');remove.type='button';remove.setAttribute('aria-label','Удалить папку '+f.name);
      remove.onclick=()=>{if(!root.confirm('Удалить папку «'+f.name+'»? Записи останутся в блокноте.'))return;
       if(!save({folders:state.folders.filter(x=>x.id!==f.id),membership:state.membership.filter(m=>m.folder!==f.id)})){status.textContent='Не удалось удалить папку.';return}
-      if(active==='folder:'+f.id)active='home';if(editing===f.id)resetForm();rerender();draw()};row.append(remove)}
+      if(active==='folder:'+f.id)active='all';if(editing===f.id)resetForm();rerender();draw()};row.append(remove)}
     list.append(row);
    }
    if(!state.folders.length&&!moving)list.append(el('p','sv-nb-folder-empty','Создай первую папку для своих записей.'));
@@ -63,22 +63,14 @@
   };
   draw();document.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal();if(focusCreate)input.focus();
  }
+ // The notebook no longer mounts the historical category dashboard.
+ // Keep the original collections and folder membership API for the archive.
  function render(notes,callback,selecting){
-  lastNotes=notes;rerender=callback;const host=document.getElementById('svNotebookCategories');if(!host)return;
-  const home=active==='home';host.dataset.nbView=home?'home':'detail';
-  host.hidden=selecting||!home;host.replaceChildren();if(selecting||!home)return;
-  for(const [id,name,color,path] of defs){
-   const b=el('button','sv-nb-category');b.type='button';
-   b.setAttribute('aria-label',name);
-   const count=id==='all'?notes.length:id==='folders'?state.folders.length:notes.filter(n=>kind(n)===id).length;
-   const mark=icon(path,color);b.append(mark,el('span','sv-nb-category-name',name),el('small','sv-nb-category-count',String(count)));
-   b.onclick=()=>id==='folders'?picker():choose(id);host.append(b);
-  }
-  const folders=el('section','sv-nb-home-folders');const head=el('div','sv-nb-home-folder-head');head.append(el('strong','','Мои папки'));
-  const addFolder=el('button','sv-nb-folder-add');addFolder.type='button';addFolder.setAttribute('aria-label','Создать папку');addFolder.append(icon('M3 6h7l2 2h9v12H3zM12 11v6M9 14h6','currentColor'));addFolder.onclick=()=>picker(null,true);head.append(addFolder);folders.append(head);
-  for(const f of state.folders.slice(0,2)){const row=el('button','sv-nb-home-folder-row');row.type='button';row.append(icon(defs[5][3],defs[5][2]),el('span','',f.name),el('small','',String(notes.filter(n=>folderOf(n.id)===f.id).length)),icon('m9 6 6 6-6 6','currentColor'));row.onclick=()=>choose('folder:'+f.id);folders.append(row)}
-  if(state.folders.length>2){const more=el('button','sv-nb-home-folder-link','Все папки ('+state.folders.length+')');more.type='button';more.onclick=()=>picker();folders.append(more)}
-  host.append(folders);
+  lastNotes=notes;rerender=callback;
+  const host=document.getElementById('svNotebookCategories');if(!host)return;
+  host.dataset.nbView=document.getElementById('notesDialog')?.dataset.nbLanding==='archive'?'detail':'sheet';
+  host.hidden=true;
+  if(host.childElementCount)host.replaceChildren();
  }
- root.SEYVEO_NOTE_COLLECTIONS=Object.freeze({kind,visible,title,render,isAll:()=>active==='all',isHome:()=>active==='home',home:()=>choose('home'),all:()=>choose('all'),move:note=>picker(note.id),moveMany:ids=>{if(Array.isArray(ids)&&ids.length)picker([...new Set(ids)])}});
+ root.SEYVEO_NOTE_COLLECTIONS=Object.freeze({kind,visible,title,render,isAll:()=>active==='all',isHome:()=>active==='home',home:()=>choose('all'),all:()=>choose('all'),openFolders:()=>picker(),move:note=>picker(note.id),moveMany:ids=>{if(Array.isArray(ids)&&ids.length)picker([...new Set(ids)])}});
 })(window);

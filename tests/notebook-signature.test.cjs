@@ -6,8 +6,8 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Notebook signature has a scoped priority layer and real sketch asset',()=>{
  const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
  assert.match(html,/@layer svHeaderBlend,svRoutePaint,svNotebookSignature;/);
- assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-context-dock-v1/);
- assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-context-dock-v1"><\/script>\s*<\/body>/);
+ assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-two-views-v1/);
+ assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-two-views-v1"><\/script>\s*<\/body>/);
  assert.match(css,/#notesList\.is-empty::after/);
  assert.match(css,/\[data-nb-empty=true\]:not\(\.sv-note-keyboard-open\):not\(\.sv-smart-inking\)/);
  assert.ok(fs.statSync(path.join(__dirname,'../assets/seyveo-notebook-sketch.png')).size>1000);
@@ -92,7 +92,7 @@ test('Pencil illustration uses an alpha-isolation filter over the unchanged pape
 test('Smart Notebook dock opens all saved records and hides only unrelated agenda actions',()=>{
  const html=read('index.html'),js=read('assets/seyveo-notebook-signature.js'),css=read('assets/seyveo-notebook-signature.css'),collections=read('assets/seyveo-notebook-collections.js');
  assert.match(html,/id="svNotebookDockList"[^>]+aria-label="Список записей Блокнота"/);
- assert.match(js,/dockList\?\.addEventListener\('click',[\s\S]*?showArchive\(true\)/);
+ assert.match(js,/dockList\?\.addEventListener\('click',[\s\S]*?showArchive\(\)/);
  assert.match(collections,/all:\(\)=>choose\('all'\)/);
  assert.match(css,/#notesDialog\[open\]:not\(\[hidden\]\)\) > :is\(#svAgendaCards,#svAgendaCalendars\)\{\s*display:none!important/);
  assert.match(css,/#svNotebookDockList:not\(\[hidden\]\)\{[\s\S]*?display:grid!important/);
@@ -104,4 +104,17 @@ test('Work header swaps the normal plus for a simple new-note pencil only in Not
  assert.match(shell,/setHidden\(add,active==='employee'\|\|active==='wallet'\)/);
  assert.match(head,/\.action \.sv-work-notebook-pencil\{width:24px/);
  assert.match(js,/function newNote\(action='text'\)/);
+});
+
+test('The retired category dashboard cannot reappear from title, dock, Back or a saved-note return',()=>{
+ const html=read('index.html'),js=read('assets/seyveo-notebook-signature.js'),css=read('assets/seyveo-notebook-signature.css'),collections=read('assets/seyveo-notebook-collections.js'),shell=read('assets/seyveo-work-shell.js');
+ assert.match(collections,/let active='all'/);
+ assert.doesNotMatch(collections,/notes\.slice\(0,3\)|el\('button','sv-nb-category'\)/);
+ assert.match(collections,/home:\(\)=>choose\('all'\)/);
+ assert.match(js,/function showArchive\(\)\{[\s\S]*?notebook\.dataset\.nbLanding='archive';\s*window\.SEYVEO_NOTE_COLLECTIONS\?\.all\?\.\(\)/);
+ assert.match(html,/if\(\$\('notesDialog'\)\.dataset\.nbLanding!=='archive'\)return;/);
+ assert.match(shell,/if\(notebookChoices\)setHidden\(notebookChoices,true\)/);
+ assert.match(css,/#svWorkShell\[data-active=notes\] > #svNotebookCreateTiles,\s*#svWorkShell\[data-active=notes\] #notesDialog > #svNotebookCategories/);
+ assert.match(html,/svNotebookScanInArchive'\)\.addEventListener/);
+ assert.match(html,/svNotebookFoldersInArchive'\)\.addEventListener/);
 });

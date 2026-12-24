@@ -378,4 +378,21 @@
   width:44px!important;height:44px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
   color:var(--nb-jade)!important;pointer-events:auto!important;
  }
+
+ /* Retire the obsolete dashboard in BOTH states. Native hidden launchers are
+    still callable for scanner, drawing and note creation from the list menu. */
+ #svWorkShell[data-active=notes] > #svNotebookCreateTiles,
+ #svWorkShell[data-active=notes] #notesDialog > #svNotebookCategories,
+ #svWorkShell[data-active=notes] #notesDialog > #svNotebookExampleLaunch{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ #svWorkShell[data-active=notes] #notesDialog[data-nb-landing=archive] > #svNotebookSheet{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ #svWorkShell[data-active=notes] #notesDialog[data-nb-landing=archive] #svNotebookListTools:not([hidden]){
+  background:transparent!important;box-shadow:none!important;border:0!important;
+ }
+ body > #svNotebookListMenu:not([hidden]),#svNotebookListTools #svNotebookListMenu:not([hidden]){
+  max-height:calc(100dvh - 120px)!important;overflow-y:auto!important;
+ }
 }

@@ -828,7 +828,7 @@
   setHidden(shell,!visible);
   if(visible){if(shell.style.getPropertyValue('display'))shell.style.removeProperty('display');}
   else setStyle(shell,'display','none','important');
-  if(notebookChoices)setHidden(notebookChoices,!visible||active!=='notes'||notesPage?.dataset.nbLanding!=='archive');
+  if(notebookChoices)setHidden(notebookChoices,true); // launchers remain native delegates, never a visible old dashboard
   const history=visible&&!walletDialog?.open&&!notesPage?.open&&!tasks.hidden&&tasks.classList.contains('sah-history-open');
   parkCalendarMenu(visible&&!history&&active==='calendar');
   if(active!=='business'||!managerPreview||history)closeBusinessCreate();

@@ -108,6 +108,7 @@
  function paintLanding(){
   if(!notebook||!sheet)return;
   sheet.hidden=archive();
+  const categories=document.getElementById('svNotebookCategories');if(categories){categories.dataset.nbView=archive()?'detail':'sheet';categories.hidden=true;}
   if(dockList){
    dockList.hidden=!notebook.open;
    dockList.setAttribute('aria-expanded',String(archive()));
@@ -118,15 +119,17 @@
  }
  function showSheet(){
   if(!notebook)return;
-  window.dispatchEvent(new Event('seyveo:notebook-sheet'));
-  if(!window.SEYVEO_NOTE_COLLECTIONS?.isHome?.())window.SEYVEO_NOTE_COLLECTIONS?.home?.();
+  // Commit the sheet first; the old list is ineligible to paint during reset.
   notebook.dataset.nbLanding='sheet';paintLanding();
+  window.dispatchEvent(new Event('seyveo:notebook-sheet'));
+  if(!window.SEYVEO_NOTE_COLLECTIONS?.isAll?.())window.SEYVEO_NOTE_COLLECTIONS?.all?.();
  }
- function showArchive(all=false){
+ function showArchive(){
   if(!notebook?.open)return;
+  // There is exactly one list entry point. The title, dock and all returns
+  // open all notes; category tiles are never created or painted.
   notebook.dataset.nbLanding='archive';
-  if(all)window.SEYVEO_NOTE_COLLECTIONS?.all?.();
-  else if(!window.SEYVEO_NOTE_COLLECTIONS?.isHome?.())window.SEYVEO_NOTE_COLLECTIONS?.home?.();
+  window.SEYVEO_NOTE_COLLECTIONS?.all?.();
   paintLanding();
  }
  function toggleArchive(){if(archive())showSheet();else showArchive()}
@@ -139,7 +142,7 @@
   runEditorTool(action);
  }
  function begin(action){if(!archive())newNote(action)}
- dockList?.addEventListener('click',()=>{if(!notebook?.open)return;if(archive())showSheet();else showArchive(true)});
+ dockList?.addEventListener('click',()=>{if(!notebook?.open)return;if(archive())showSheet();else showArchive()});
  new MutationObserver(paintLanding).observe(notebook,{attributes:true,attributeFilter:['open','hidden']});
  sheet?.addEventListener('click',event=>{
   const button=event.target.closest('[data-nb-sheet-tool],#svNotebookSheetCanvas');
