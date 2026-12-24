@@ -80,5 +80,5 @@
   if(state.folders.length>2){const more=el('button','sv-nb-home-folder-link','Все папки ('+state.folders.length+')');more.type='button';more.onclick=()=>picker();folders.append(more)}
   host.append(folders);
  }
- root.SEYVEO_NOTE_COLLECTIONS=Object.freeze({kind,visible,title,render,isAll:()=>active==='all',isHome:()=>active==='home',home:()=>choose('home'),move:note=>picker(note.id),moveMany:ids=>{if(Array.isArray(ids)&&ids.length)picker([...new Set(ids)])}});
+ root.SEYVEO_NOTE_COLLECTIONS=Object.freeze({kind,visible,title,render,isAll:()=>active==='all',isHome:()=>active==='home',home:()=>choose('home'),all:()=>choose('all'),move:note=>picker(note.id),moveMany:ids=>{if(Array.isArray(ids)&&ids.length)picker([...new Set(ids)])}});
 })(window);

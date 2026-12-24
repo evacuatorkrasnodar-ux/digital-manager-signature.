@@ -348,4 +348,34 @@
   filter:url(#sv-notebook-pencil-dark)!important;mix-blend-mode:normal!important;opacity:.82!important;
  }
  @media(max-height:380px){#svNotebookSheetCanvas::before{width:min(55%,220px)!important}}
+
+ /* Contextual Notebook navigation. Reuse the native assistant and search;
+    replace the unrelated agenda controls only while Notebook owns the route. */
+ #svNotebookDockList{display:none!important}
+ html:not(.sv-global-search-open,.seyveo-conversation) body:has(#svWorkShell:not([hidden])[data-active=notes] #notesDialog[open]:not([hidden])):not(:has(dialog[open])) > #svNotebookDockList:not([hidden]){
+  display:grid!important;place-items:center!important;position:fixed!important;z-index:1001!important;
+  left:max(16px,env(safe-area-inset-left,0px))!important;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px))!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:12px!important;
+  box-shadow:none!important;color:var(--nb-jade)!important;pointer-events:auto!important;cursor:pointer!important;
+ }
+ #svNotebookDockList svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 .55px .4px #12634d28)}
+ #svNotebookDockList:focus-visible{outline:2px solid currentColor!important;outline-offset:2px!important}
+ html body:has(#svWorkShell:not([hidden])[data-active=notes] #notesDialog[open]:not([hidden])) > :is(#svAgendaCards,#svAgendaCalendars){
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ html body:has(#svWorkShell:not([hidden])[data-active=notes] #notesDialog[open]:not([hidden])) #svAgendaFlatDock [data-agenda-dock-action]:is([data-agenda-dock-action=cards],[data-agenda-dock-action=calendars]){
+  display:none!important;
+ }
+ html:not(.sv-global-search-open,.seyveo-conversation) body:has(#svWorkShell:not([hidden])[data-active=notes] #notesDialog[open]:not([hidden])):not(:has(dialog[open])) > #svNotebookDockSayvi{
+  position:fixed!important;z-index:1001!important;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px))!important;left:50%!important;transform:translateX(-50%)!important;
+  display:grid!important;place-items:center!important;width:44px!important;height:44px!important;padding:0!important;
+  background:none!important;border:0!important;box-shadow:none!important;pointer-events:auto!important;
+ }
+ html:not(.sv-global-search-open,.seyveo-conversation) body:has(#svWorkShell:not([hidden])[data-active=notes] #notesDialog[open]:not([hidden])):not(:has(dialog[open])) > #svAgendaSearch{
+  display:grid!important;place-items:center!important;position:fixed!important;z-index:1001!important;
+  right:max(16px,env(safe-area-inset-right,0px))!important;bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px))!important;
+  width:44px!important;height:44px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+  color:var(--nb-jade)!important;pointer-events:auto!important;
+ }
 }

@@ -354,7 +354,7 @@
 :host([data-notebook="true"]) .control,:host([data-notebook="true"]) .control:is(:hover,:active,:focus){
  border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;color:var(--nb-jade,#075c48)!important;
 }
-:host([data-notebook="true"]) .back svg{width:24px;height:24px;stroke-width:1.55}
+:host([data-notebook="true"]) .back svg,:host([data-notebook="true"]) .action .sv-work-notebook-pencil{width:24px;height:24px;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 :host([data-business-tools="true"]) :is(.back,.company,.sv-history-dual){align-self:center!important;margin-block:0!important;transform:none!important}
 `;
  const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';

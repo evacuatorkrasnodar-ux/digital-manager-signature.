@@ -104,9 +104,16 @@
  const notebook=document.getElementById('notesDialog');
  const sheet=document.getElementById('svNotebookSheet');
  const archive=()=>notebook?.dataset.nbLanding==='archive';
+ const dockList=document.getElementById('svNotebookDockList');
  function paintLanding(){
   if(!notebook||!sheet)return;
   sheet.hidden=archive();
+  if(dockList){
+   dockList.hidden=!notebook.open;
+   dockList.setAttribute('aria-expanded',String(archive()));
+   dockList.setAttribute('aria-label',archive()?'Вернуться к Блокноту':'Список записей Блокнота');
+   dockList.title=archive()?'Чистый лист':'Список записей';
+  }
   window.SEYVEO_WORK_SHELL?.sync?.();
  }
  function showSheet(){
@@ -115,25 +122,30 @@
   if(!window.SEYVEO_NOTE_COLLECTIONS?.isHome?.())window.SEYVEO_NOTE_COLLECTIONS?.home?.();
   notebook.dataset.nbLanding='sheet';paintLanding();
  }
- function showArchive(){
+ function showArchive(all=false){
   if(!notebook?.open)return;
   notebook.dataset.nbLanding='archive';
-  if(!window.SEYVEO_NOTE_COLLECTIONS?.isHome?.())window.SEYVEO_NOTE_COLLECTIONS?.home?.();
+  if(all)window.SEYVEO_NOTE_COLLECTIONS?.all?.();
+  else if(!window.SEYVEO_NOTE_COLLECTIONS?.isHome?.())window.SEYVEO_NOTE_COLLECTIONS?.home?.();
   paintLanding();
  }
  function toggleArchive(){if(archive())showSheet();else showArchive()}
- function begin(action){
-  if(!notebook?.open||archive())return;
+ function newNote(action='text'){
+  if(!notebook?.open)return;
+  if(archive())showSheet();
   // Exact same native creation path as the former "Заметка" tile.
   // Empty draft is not saved until the user writes or attaches something.
   window.SEYVEO_NOTE_LAUNCH?.launch?.('noteModeText');
   runEditorTool(action);
  }
+ function begin(action){if(!archive())newNote(action)}
+ dockList?.addEventListener('click',()=>{if(!notebook?.open)return;if(archive())showSheet();else showArchive(true)});
+ new MutationObserver(paintLanding).observe(notebook,{attributes:true,attributeFilter:['open','hidden']});
  sheet?.addEventListener('click',event=>{
   const button=event.target.closest('[data-nb-sheet-tool],#svNotebookSheetCanvas');
   if(button)begin(button.dataset.nbSheetTool||'text');
  });
- window.SEYVEO_NOTEBOOK_SIGNATURE=Object.freeze({showSheet,showArchive,toggleArchive});
+ window.SEYVEO_NOTEBOOK_SIGNATURE=Object.freeze({showSheet,showArchive,toggleArchive,newNote});
  window.addEventListener('seyveo:route-changed',()=>{
   if(!['#tasks','#calendar','#agenda'].includes(location.hash)&&!notebook?.open)showSheet();
  });

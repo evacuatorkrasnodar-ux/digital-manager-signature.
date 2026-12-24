@@ -27,8 +27,8 @@ test('Notebook archive shows Smart Note, camera and art; legacy handwriting rema
   assert.match(css, /flex:0 0 44px!important/);
 });
 
-test('Notebook replaces the plus without changing its shared header geometry', () => {
-  assert.match(shell, /setHidden\(add,active==='employee'\|\|active==='notes'/);
+test('Notebook uses a contextual new-note pencil without changing shared header geometry', () => {
+  assert.match(shell, /setHidden\(add,active==='employee'\|\|active==='wallet'\)/);
   assert.match(css, /top:6px!important/);
   assert.match(css, /left:50%!important/);
   assert.match(css, /transform:translateX\(-50%\)!important/);

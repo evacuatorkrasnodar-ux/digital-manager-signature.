@@ -6,8 +6,8 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Notebook signature has a scoped priority layer and real sketch asset',()=>{
  const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
  assert.match(html,/@layer svHeaderBlend,svRoutePaint,svNotebookSignature;/);
- assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-dock-ink-v1/);
- assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-clean-sheet-v1"><\/script>\s*<\/body>/);
+ assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-context-dock-v1/);
+ assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-context-dock-v1"><\/script>\s*<\/body>/);
  assert.match(css,/#notesList\.is-empty::after/);
  assert.match(css,/\[data-nb-empty=true\]:not\(\.sv-note-keyboard-open\):not\(\.sv-smart-inking\)/);
  assert.ok(fs.statSync(path.join(__dirname,'../assets/seyveo-notebook-sketch.png')).size>1000);
@@ -87,4 +87,21 @@ test('Pencil illustration uses an alpha-isolation filter over the unchanged pape
  assert.match(html,/<feComposite in2="SourceAlpha" operator="in"\/>/);
  assert.match(css,/#svNotebookSheetCanvas::before,[\s\S]*?filter:url\(#sv-notebook-pencil-light\)!important;mix-blend-mode:normal!important/);
  assert.match(css,/--nb-paper:#f6f5f1/);
+});
+
+test('Smart Notebook dock opens all saved records and hides only unrelated agenda actions',()=>{
+ const html=read('index.html'),js=read('assets/seyveo-notebook-signature.js'),css=read('assets/seyveo-notebook-signature.css'),collections=read('assets/seyveo-notebook-collections.js');
+ assert.match(html,/id="svNotebookDockList"[^>]+aria-label="Список записей Блокнота"/);
+ assert.match(js,/dockList\?\.addEventListener\('click',[\s\S]*?showArchive\(true\)/);
+ assert.match(collections,/all:\(\)=>choose\('all'\)/);
+ assert.match(css,/#notesDialog\[open\]:not\(\[hidden\]\)\) > :is\(#svAgendaCards,#svAgendaCalendars\)\{\s*display:none!important/);
+ assert.match(css,/#svNotebookDockList:not\(\[hidden\]\)\{[\s\S]*?display:grid!important/);
+});
+test('Work header swaps the normal plus for a simple new-note pencil only in Notebook',()=>{
+ const shell=read('assets/seyveo-work-shell.js'),head=read('assets/seyveo-work-header.js'),js=read('assets/seyveo-notebook-signature.js');
+ assert.match(shell,/active==='notes'\?'notebook-pencil':'add'/);
+ assert.match(shell,/else if\(section==='notes'\)window\.SEYVEO_NOTEBOOK_SIGNATURE\?\.newNote\(\)/);
+ assert.match(shell,/setHidden\(add,active==='employee'\|\|active==='wallet'\)/);
+ assert.match(head,/\.action \.sv-work-notebook-pencil\{width:24px/);
+ assert.match(js,/function newNote\(action='text'\)/);
 });

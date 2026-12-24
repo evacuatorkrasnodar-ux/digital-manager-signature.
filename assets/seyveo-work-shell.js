@@ -281,7 +281,7 @@
    calendarAdd?.click();
    add.setAttribute('aria-expanded',String(calendarAdd?.getAttribute('aria-expanded')==='true'));
   }else if(section==='personal')personalAdd?.click();
-  // Notebook's three visible creation actions replace its redundant +.
+  else if(section==='notes')window.SEYVEO_NOTEBOOK_SIGNATURE?.newNote();
   else if(section==='business'){
    if(!window.SEYVEO_PREVIEW?.isManager?.())return;
    businessCreate.hidden=!businessCreate.hidden;
@@ -974,14 +974,14 @@
   // including History. Do not write inline visual overrides here.
   // The employee home has contextual controls inside its own dashboard.
   // Do not show an empty + action in the shared header.
-  setHidden(add,active==='employee'||active==='notes'||active==='wallet');
-  const nextIcon=history?'history-menu':'add';
+  setHidden(add,active==='employee'||active==='wallet');
+  const nextIcon=history?'history-menu':active==='notes'?'notebook-pencil':'add';
   if(add.dataset.svHeaderIcon!==nextIcon){
-   add.innerHTML=history?'<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></g></svg>':plusIcon;
+   add.innerHTML=history?'<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></g></svg>':active==='notes'?'<svg class="sv-work-notebook-pencil" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 20 4.8-1.1L20 7.7a2.1 2.1 0 0 0 0-3l-.7-.7a2.1 2.1 0 0 0-3 0L5.1 15.2 4 20ZM14.9 5.4l3.7 3.7"/></svg>':plusIcon;
    add.dataset.svHeaderIcon=nextIcon;
   }
   setAttr(add,'aria-label',history?'Меню истории':active==='notes'?'Создать заметку':active==='personal'?'Добавить дело':active==='calendar'?'Открыть меню календаря':'Действия кабинета');
-  add.title=history?'Действия с историей':'';
+  add.title=history?'Действия с историей':active==='notes'?'Новая заметка':'';
   setAttr(add,'aria-haspopup',String(history||(active==='calendar'||active==='business')));
   setAttr(add,'aria-controls',history?'sahHistoryPopup':active==='calendar'?'calendarCreateMenu':active==='business'?'svWorkCreateChoices':'');
   setAttr(add,'aria-expanded',history?String(document.getElementById('sahHistoryPopup')?.hidden===false):active==='calendar'?String(calendarAdd?.getAttribute('aria-expanded')==='true'):active==='business'?String(!businessCreate.hidden):'false');
