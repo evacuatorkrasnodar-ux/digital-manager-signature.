@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
 <style id="svRecognitionGlyphOptics">@layer svRecognitionIcon { html body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #0e4b3b40)!important} html[data-theme=dark] body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #001c2088)!important} }</style>
 <link rel="stylesheet" href="assets/seyveo-2030/music-favorite-star.css?v=20261224-signature-star-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/music-podcasts.css?v=20261224-podcast-appearance-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/music-podcasts.css?v=20261224-ocean-menu-glass-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-statistics.css?v=20261224-replay-gallery-v3">
 <style id="sv-route-paint-guard">
 /* One route paints at a time. This layer precedes the legacy surface
@@ -80,8 +80,8 @@
 <link rel="stylesheet" href="assets/seyveo-2030/music-sound-quick.css?v=20261222-pearl-switch-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-switches.css?v=20261222-pearl-switch-v1">
 <script src="assets/seyveo-2030/music-gallery.js?v=20261222-gallery-v1"></script>
-<link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261222-signature-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261223-vinyl-visible-grooves-v1">
+<link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261224-ocean-menu-glass-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261224-ocean-menu-glass-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-headers.css?v=20261223-sleeve-clean-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/radio-design.css?v=20261223-radio-favorites-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/podcasts-design.css?v=20261224-podcast-library-shelves-v1">
@@ -1739,22 +1739,22 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
 </style><style id="svPlaylistUnifiedGlassMenus">
 @layer svMusicVinyl {
  html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu#svNowMenu:not([hidden]){
-  --sv-frost-menu:#173a36;--sv-frost-line:#41665e;--sv-frost-filter:none;
+  --sv-frost-menu:var(--sv-ocean-menu-face);--sv-frost-line:var(--sv-ocean-menu-line);--sv-frost-filter:var(--sv-ocean-menu-filter);
   background:var(--sv-frost-menu)!important;border:1px solid var(--sv-frost-line)!important;border-radius:24px!important;
   -webkit-backdrop-filter:var(--sv-frost-filter)!important;backdrop-filter:var(--sv-frost-filter)!important;
-  box-shadow:0 10px 28px #001c1b85,inset 0 1px 0 #a9ddd62a!important;
+  box-shadow:var(--sv-ocean-menu-shadow)!important;
  }
  html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-player-appearance="light"] #svNowMenu#svNowMenu:not([hidden]){
-  --sv-frost-menu:#edf5f2;--sv-frost-line:#bfd2cd;
+  --sv-frost-menu:#edf5f2;--sv-frost-line:#bfd2cd;--sv-frost-filter:none;
   box-shadow:0 10px 28px rgba(13,54,43,.12),0 2px 6px rgba(13,54,43,.05),inset 0 1px 0 rgba(255,255,255,.55)!important;
  }
  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   @media(prefers-reduced-transparency:no-preference){
-   html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu#svNowMenu:not([hidden]){--sv-frost-menu:rgba(23,58,54,.82);--sv-frost-filter:blur(16px) saturate(108%)}
-   html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-player-appearance="light"] #svNowMenu#svNowMenu:not([hidden]){--sv-frost-menu:rgba(237,245,242,.77)}
+   html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-player-appearance="light"] #svNowMenu#svNowMenu:not([hidden]){--sv-frost-menu:rgba(237,245,242,.77);--sv-frost-filter:blur(16px) saturate(108%)}
   }
  }
  html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu#svNowMenu>.sv-now-library-delete{background:var(--sv-frost-menu)!important}
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage:not([data-player-appearance=light]) #svNowMenu#svNowMenu :is(#svNowAdaptiveSound,#svSmartSleep,#sayviMusicStopAndHide,#svNowSongActions,.sv-now-library-delete){border-color:var(--sv-ocean-menu-divider)!important}
  @media(forced-colors:active){html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu#svNowMenu:not([hidden]){--sv-frost-menu:Canvas;--sv-frost-line:CanvasText;--sv-frost-filter:none;box-shadow:none!important}}
 }
 </style>

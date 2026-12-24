@@ -7,6 +7,13 @@
  --sv-frost-menu:#edf5f2;
  --sv-frost-line:#bfd2cd;
  --sv-frost-filter:none;
+ /* Ocean's menu is a local player material, independent of OS/theme. */
+ --sv-ocean-menu-face:#173a36;
+ --sv-ocean-menu-line:#41665e;
+ --sv-ocean-menu-divider:#456963;
+ --sv-ocean-menu-shadow:0 12px 30px #00191968;
+ --sv-ocean-menu-filter:none;
+ --sv-ocean-menu-radius:24px;
 }
 :root[data-theme="dark"]{
  --sv-frost-header:#142f2d;
@@ -22,6 +29,8 @@
    --sv-frost-dock:rgba(230,241,237,var(--sv-frost-dock-alpha));
    --sv-frost-menu:rgba(237,245,242,.77);
    --sv-frost-filter:blur(16px) saturate(108%);
+   --sv-ocean-menu-face:rgba(23,58,54,.82);
+   --sv-ocean-menu-filter:blur(16px) saturate(108%);
   }
   :root[data-theme="dark"]{
    --sv-frost-header:rgba(20,47,45,.76);
@@ -35,6 +44,7 @@
  :root,:root[data-theme="dark"]{
   --sv-frost-header:Canvas;--sv-frost-dock:Canvas;--sv-frost-menu:Canvas;
   --sv-frost-line:CanvasText;--sv-frost-filter:none;
+  --sv-ocean-menu-face:Canvas;--sv-ocean-menu-line:CanvasText;--sv-ocean-menu-divider:CanvasText;--sv-ocean-menu-shadow:none;--sv-ocean-menu-filter:none;
  }
 }
 @layer sv-mint-frost {

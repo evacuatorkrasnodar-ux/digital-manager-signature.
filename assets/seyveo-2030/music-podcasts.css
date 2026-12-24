@@ -246,8 +246,9 @@
   --pod-player-cover-shadow:0 12px 30px #00171c70,0 2px 6px #000b1b50;
   --pod-player-cover-face:linear-gradient(155deg,#28534d,#183d36);
   --pod-player-knob:radial-gradient(circle at 32% 26%,#fff 0%,#edf6f1 32%,#bad6ce 78%,#e0f2ec);
-  --pod-player-menu-shadow:0 12px 30px #00191968;
-  --pod-player-menu-face:#173a36;--pod-player-menu-line:#41665e;
+  --pod-player-menu-shadow:var(--sv-ocean-menu-shadow);
+  --pod-player-menu-face:var(--sv-ocean-menu-face);--pod-player-menu-line:var(--sv-ocean-menu-line);
+  --pod-player-menu-filter:var(--sv-ocean-menu-filter);
  }
  html body #svPodcastViewport:not([hidden]){
   display:block!important;position:fixed!important;inset:0!important;z-index:2147483000!important;
@@ -393,9 +394,9 @@
   position:absolute!important;z-index:20!important;top:var(--sv-pod-menu-top,12px)!important;left:var(--sv-pod-menu-left,12px)!important;
   right:auto!important;bottom:auto!important;max-width:calc(100% - 24px)!important;max-height:min(65dvh,390px)!important;margin:0!important;
   box-sizing:border-box!important;overflow:auto!important;overscroll-behavior:contain;
-  border:1px solid var(--pod-player-menu-line)!important;border-radius:24px!important;padding:7px 12px!important;
+  border:1px solid var(--pod-player-menu-line)!important;border-radius:var(--sv-ocean-menu-radius,24px)!important;padding:7px 12px!important;
   background:var(--pod-player-menu-face)!important;color:var(--pod-player-ink)!important;
-  -webkit-backdrop-filter:var(--sv-frost-filter)!important;backdrop-filter:var(--sv-frost-filter)!important;
+  -webkit-backdrop-filter:var(--pod-player-menu-filter,var(--sv-frost-filter))!important;backdrop-filter:var(--pod-player-menu-filter,var(--sv-frost-filter))!important;
   box-shadow:var(--pod-player-menu-shadow)!important;
  }
  #svPodcastViewport :is(.sv-podcast-speed-pop,.sv-podcast-sleep-pop,.sv-podcast-more-pop){width:min(260px,calc(100% - 24px))}
@@ -491,7 +492,7 @@
   @media(prefers-reduced-transparency:no-preference){
    #svPodcastViewport{--pod-player-menu-face:rgba(237,245,242,.77)}
    #svPodcastViewport[data-podcast-appearance=ocean],
-   html[data-theme=dark] #svPodcastViewport:not([data-podcast-appearance=light]){--pod-player-menu-face:rgba(23,58,54,.82)}
+   html[data-theme=dark] #svPodcastViewport:not([data-podcast-appearance=light]){--pod-player-menu-face:var(--sv-ocean-menu-face)}
   }
  }
  html body #svPodcastViewport .sv-podcast-more-pop .sv-podcast-appearance-back{

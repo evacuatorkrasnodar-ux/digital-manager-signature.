@@ -186,8 +186,8 @@ test('Signature title replaces idle status only in music; night Weather supplies
  assert.match(css,/\.s30-player-signature\{display:none!important\}/);
  for(const token of ['#fffefa','#f1ece4','#c3bdb3','rgba(255,249,238,.56)','rgba(10,18,17,.57)','url("#sv-dock-glass-ink") currentColor','url("#sv-ocean-active-jade") #8ef0cd'])assert.ok(frost.includes(token));
  assert.match(frost,/\[data-s30-scene="night"\],\[data-s30-scene="song"\]:is\(\[data-s30-ocean\],\[data-s30-player-theme="dark"\]\)/);
- assert.match(page,/interface\.js\?v=20261223-merged-song-menu-v1/);
- assert.match(page,/seyveo-mint-frost\.css\?v=20261222-signature-v1/);
+ assert.match(page,/interface\.js\?v=20261223-live-calendar-icon-v1/);
+ assert.match(page,/seyveo-mint-frost\.css\?v=20261224-ocean-menu-glass-v1/);
 });
 test('golden arc maps real SVG coordinates to track position and keeps endpoints stable through the gap',()=>{
  const env={};
@@ -363,4 +363,17 @@ test('Profile Lab uses the existing advanced button and keeps the technical repo
  assert.equal(moved.children[0],native);assert.equal(moved.children.length,2);assert.equal(inserted,report);assert.match(native.innerHTML,/>Profile Lab</);assert.match(native.innerHTML,/Профессиональная настройка звука/);
  native.onclick();report.onclick();assert.equal(opened,1);assert.equal(reportOpened,1);
  assert.equal(report.textContent,'Технический отчёт');
+});
+
+test('Ocean menus share the exact podcast frost independently of the selected app theme',()=>{
+ const frost=read('assets/seyveo-mint-frost.css'),pod=read('assets/seyveo-2030/music-podcasts.css'),css=read('assets/seyveo-2030/interface.css');
+ assert.match(frost,/--sv-ocean-menu-face:rgba\(23,58,54,\.82\)/);
+ assert.match(frost,/--sv-ocean-menu-filter:blur\(16px\) saturate\(108%\)/);
+ assert.match(frost,/--sv-ocean-menu-shadow:0 12px 30px #00191968/);
+ assert.match(frost,/--sv-ocean-menu-face:Canvas/);
+ assert.match(pod,/--pod-player-menu-face:var\(--sv-ocean-menu-face\)/);
+ assert.match(pod,/--pod-player-menu-shadow:var\(--sv-ocean-menu-shadow\)/);
+ assert.match(page,/--sv-frost-menu:var\(--sv-ocean-menu-face\);--sv-frost-line:var\(--sv-ocean-menu-line\);--sv-frost-filter:var\(--sv-ocean-menu-filter\)/);
+ assert.match(css,/s30-song-actions\{[\s\S]*?background:var\(--sv-ocean-menu-face\)!important/);
+ assert.match(css,/box-shadow:var\(--sv-ocean-menu-shadow\)!important/);
 });
