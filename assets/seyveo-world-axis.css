@@ -8,10 +8,10 @@
   --sv-world-ink:var(--nb-jade,#075c48);
   --sv-world-icon-wash:rgba(33,109,104,.09);
   --sv-world-light-wash:rgba(33,109,104,.045);
-  --sv-world-icon-relief:url("#sv-launcher-bevel") drop-shadow(.75px 1.05px .43px #06453252);
+  --sv-world-icon-relief:none;
  }
  :root[data-theme=dark]{--sv-world-icon-wash:rgba(166,233,212,.12)}
- :root[data-theme=dark]{--sv-world-light-wash:rgba(166,233,212,.06);--sv-world-icon-relief:url("#sv-launcher-bevel") drop-shadow(.75px 1.05px .43px #0009)}
+ :root[data-theme=dark]{--sv-world-light-wash:rgba(166,233,212,.06)}
  html:root.s30-world body #lifePage:not([hidden]){
   --s30-composition-drop:clamp(0px,calc(var(--room30)*.12 - var(--size30) - 18px),30px);
   grid-template-rows:var(--sv-page-nav-row,60px) minmax(0,1fr) max(64px,calc(var(--sv-world-dock-depth) - var(--floor30,0px)))!important;
@@ -88,13 +88,13 @@
   height:clamp(30px,min(12vw,calc(var(--room30)*.052)),53px)!important;
   max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;transform:none!important;
   color:var(--sv-world-ink)!important;fill:none!important;stroke:currentColor!important;stroke-width:2.6!important;
-  stroke-linecap:round!important;stroke-linejoin:round!important;shape-rendering:geometricPrecision!important;
-  filter:var(--sv-world-icon-relief)!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+  filter:var(--sv-world-icon-relief)!important;-webkit-filter:none!important;shape-rendering:geometricPrecision!important;image-rendering:auto!important;
  }
  /* Just the four selected Home designs need lighter lines and relief. */
  html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg:is([data-app-icon="smart-home"],[data-app-icon="contacts"],[data-app-icon="notebook"],[data-app-icon="music"]){
   stroke-width:1.45px!important;
-  filter:var(--sv-world-icon-relief)!important;
+  filter:var(--sv-world-icon-relief)!important;-webkit-filter:none!important;shape-rendering:geometricPrecision!important;image-rendering:auto!important;
   --sv-icon-blue-wash:var(--sv-world-light-wash);
   --sv-icon-green-wash:var(--sv-world-light-wash);
   --sv-icon-rose-wash:var(--sv-world-light-wash);
@@ -183,12 +183,13 @@
   html:root:is(.s30-world,.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night])) body>.s30-nav .s30-nav-note[data-playing]>svg{width:21px!important;height:21px!important;filter:none!important}
  }
 
- /* Raised enamel for Home and World navigation: no resize, extra backing or
+ /* Sharp vector enamel for Home and World navigation: no raster filter,
+    resize, extra backing or
     change to the playback shortcut's white active note. */
  html:root.s30-world.s30-world body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg,
  html:root.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg{
   color:var(--sv-world-ink)!important;
-  filter:var(--sv-world-icon-relief)!important;
+  filter:var(--sv-world-icon-relief)!important;-webkit-filter:none!important;shape-rendering:geometricPrecision!important;image-rendering:auto!important;
  }
  @media(forced-colors:none){
   html:root.s30-world.s30-world body>.s30-nav :is(.s30-nav-grid,.s30-nav-settings,.s30-nav-search)>svg,
@@ -208,18 +209,16 @@
  /* Dark and light Weather scenes use their own matching enamel without
     changing the ambient theme, and retain the same physical dock. */
  html:root.s30-home[data-s30-scene=day] body>.s30-nav{
-  --sv-world-ink:#075c48;--sv-world-icon-relief:url("#sv-launcher-bevel") drop-shadow(.75px 1.05px .43px #06453252);
+  --sv-world-ink:#075c48;
  }
  html:root.s30-home[data-s30-scene=night] body>.s30-nav{
-  --sv-world-ink:#a6e9d4;--sv-world-icon-relief:url("#sv-launcher-bevel") drop-shadow(.75px 1.05px .43px #0009);
+  --sv-world-ink:#a6e9d4;
  }
- :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) #sv-launcher-bevel .sv-launcher-specular{flood-color:#ecfff9;flood-opacity:.56}
- :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) #sv-launcher-bevel .sv-launcher-shade{flood-color:#163d34;flood-opacity:.46}
  /* Home and World paint the same launchers. Leave positions and touch
     areas to the existing Home rail, and leave Cards/extra tools alone. */
  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite:not([aria-pressed=true]) .sv-home-favorite-icon>svg[data-launcher-icon]{
   color:var(--sv-world-ink)!important;
-  filter:var(--sv-world-icon-relief)!important;
+  filter:var(--sv-world-icon-relief)!important;-webkit-filter:none!important;shape-rendering:geometricPrecision!important;image-rendering:auto!important;
   --sv-icon-blue-wash:var(--sv-world-light-wash);--sv-icon-green-wash:var(--sv-world-light-wash);
   --sv-icon-rose-wash:var(--sv-world-light-wash);--sv-icon-gold-wash:var(--sv-world-light-wash);
  }
@@ -243,11 +242,9 @@
  html:root body #homePage #svHomeFavorites#svHomeFavorites .sv-home-favorite[aria-pressed=true] .sv-home-favorite-icon>svg[data-launcher-icon] [data-ink="glint"]{fill:none!important}
  html:root.s30-home[data-s30-scene=day] #homePage #svHomeFavorites{
   --sv-world-ink:#075c48;--sv-world-light-wash:rgba(33,109,104,.045);
-  --sv-world-icon-relief:url("#sv-launcher-bevel") drop-shadow(.75px 1.05px .43px #06453252);
  }
  html:root.s30-home[data-s30-scene=night] #homePage #svHomeFavorites{
   --sv-world-ink:#a6e9d4;--sv-world-light-wash:rgba(166,233,212,.06);
-  --sv-world-icon-relief:url("#sv-launcher-bevel") drop-shadow(.75px 1.05px .43px #0009);
  }
  html[data-sv-route-pending] body>.s30-nav button{pointer-events:none!important}
 }
@@ -260,7 +257,7 @@
  }
  html:root.s30-world body #lifePage#lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > #lifeBack#lifeBack.life-back>svg{
   color:var(--sv-world-ink)!important;fill:none!important;stroke:currentColor!important;
-  filter:var(--sv-world-icon-relief)!important;
+  filter:var(--sv-world-icon-relief)!important;-webkit-filter:none!important;shape-rendering:geometricPrecision!important;image-rendering:auto!important;
  }
  html:root.s30-world body #lifePage#lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > #lifeBack#lifeBack.life-back>svg path{
   color:var(--sv-world-ink)!important;fill:none!important;stroke:inherit!important;

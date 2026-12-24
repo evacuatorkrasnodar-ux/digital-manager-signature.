@@ -73,12 +73,13 @@ test('World enamel paint includes the original glyphs, four selected icons, back
  assert.match(css,/svg\[data-app-icon="music"\] \[data-ink="accent"\]\{fill:none!important\}/);
 });
 
-test('raised launcher material adds internal light and shade without expanding the stroke',()=>{
+test('calendar-quality launchers stay pure SVG, without offscreen bevel or blurred edges',()=>{
  const html=read('index.html');
- assert.match(html,/<filter id="sv-launcher-bevel"[^>]+primitiveUnits="objectBoundingBox"/);
- assert.match(html,/feComposite in="SourceAlpha" in2="downRight" operator="out" result="upperEdge"/);
- assert.match(html,/feComposite in="SourceAlpha" in2="upLeft" operator="out" result="lowerEdge"/);
- assert.match(css,/--sv-world-icon-relief:url\("#sv-launcher-bevel"\) drop-shadow/);
- assert.match(css,/\.s30-home:is\(\[data-s30-scene=hello\],\[data-s30-scene=day\],\[data-s30-scene=night\]\) body>\.s30-nav :is\(\.s30-nav-grid,\.s30-nav-settings,\.s30-nav-search\)>svg/);
+ assert.doesNotMatch(html,/id="sv-launcher-bevel"/);
+ assert.doesNotMatch(css,/sv-launcher-bevel/);
+ assert.match(css,/--sv-world-icon-relief:none/);
+ assert.match(css,/filter:var\(--sv-world-icon-relief\)!important;-webkit-filter:none!important;shape-rendering:geometricPrecision!important/);
+ assert.match(html,/class="sv-world-lit-edge" stop-color="#297c6a"/);
  assert.match(css,/vector-effect:non-scaling-stroke!important;stroke-width:1\.45px!important/);
+ assert.match(css,/svg\[data-app-icon="music"\] \[data-ink="accent"\]\{fill:none!important\}/);
 });
