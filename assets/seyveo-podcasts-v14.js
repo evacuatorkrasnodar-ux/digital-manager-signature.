@@ -6,7 +6,7 @@ const panel=document.getElementById('svMusicPodcasts');if(!panel)return;
 const get=id=>document.getElementById(id),audio=get('svPodcastAudio'),form=get('svPodcastForm'),input=get('svPodcastUrl'),list=get('svPodcastFeeds'),episodes=get('svPodcastEpisodes'),status=get('svPodcastStatus'),player=get('svPodcastPlayer'),file=get('svPodcastXml');
 const KEY='seyveo-podcasts-v1';
 // Dedicated viewport layer; independent of the music page's grid and dock.
-const overlay=document.createElement('section');overlay.id='svPodcastViewport';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Плеер подкаста');
+const overlay=document.createElement('section');overlay.id='svPodcastViewport';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','false');overlay.setAttribute('aria-label','Плеер подкаста');
 const notice=document.createElement('p');notice.id='svPodcastViewportNotice';notice.hidden=true;notice.setAttribute('role','status');
 const polish=document.createElement('style');polish.id='svPodcastPlayerPolishV35';polish.textContent=`
 /* The fullscreen player is styled once in music-podcasts.css. */
@@ -245,11 +245,16 @@ function openFromDock(){
  location.hash='#sayvi-music';arrive();return true;
 }
 window.SEYVEO_PODCAST_DOCK=Object.freeze({active:podcastActive,playing:podcastPlaying,open:openFromDock,glyph:podcastGlyph});
+let podcastPageInert=null;
 function syncPodcastView(){
  const full=!!(fullOpen&&current&&podcastOwnsAudio&&page.dataset.musicView==='podcasts'&&!panel.hidden);
  root.classList.toggle('sv-podcast-full-open',full);
  panel.classList.toggle('sv-podcast-full-open',full);
  overlay.hidden=!full;player.hidden=!full;
+ // The fullscreen body-level player and the native dock are both
+ // interactive, but the catalogue sitting behind them is not.
+ if(full&&podcastPageInert===null){podcastPageInert=!!page.inert;page.inert=true}
+ else if(!full&&podcastPageInert!==null){page.inert=podcastPageInert;podcastPageInert=null}
  if(full)get('svPodcastCollapse').focus({preventScroll:true});
  // The floating strip is retired. Audio ownership is independent of route,
  // and a paused episode keeps its dock shortcut until music takes over.
@@ -261,7 +266,15 @@ function openFull(){
  if(page.dataset.musicView!=='podcasts')window.SEYVEO_MUSIC_DOCK?.show?.('podcasts');
  openSearch(false);resetTools();fullOpen=true;syncPodcastView();panel.scrollTop=0;page.scrollTop=0;renderHighlights();
 }
-function closeFull(){closePopups();fullOpen=false;syncPodcastView();renderHighlights();panel.scrollTop=0;page.scrollTop=0;document.querySelector('#svVinylNav [data-vkey=podcast-player]:not([hidden])')?.focus({preventScroll:true})}
+function closeFull({restoreFocus=true}={}){closePopups();fullOpen=false;syncPodcastView();renderHighlights();panel.scrollTop=0;page.scrollTop=0;if(restoreFocus)document.querySelector('#svVinylNav [data-vkey=podcast-player]:not([hidden])')?.focus({preventScroll:true})}
+// Use the actual Music navigation. Collapse only the player view before
+// its existing handler opens a section, voice or search. Never pause or
+// recreate the audio element.
+document.addEventListener('click',e=>{
+ if(!fullOpen||overlay.hidden)return;
+ const key=e.target?.closest?.('#svVinylNav [data-vkey]');
+ if(key&&['sections','sayvi','search'].includes(key.dataset.vkey))closeFull({restoreFocus:false});
+},true);
 const collapseHandle=get('svPodcastCollapse');let collapseGesture=null,ignoreCollapseClick=0;
 collapseHandle.addEventListener('click',()=>{if(Date.now()>ignoreCollapseClick)closeFull()});
 function finishCollapseGesture(x,y){if(!collapseGesture)return;const dx=x-collapseGesture.x,dy=y-collapseGesture.y;collapseGesture=null;if(dy>48&&dy>Math.abs(dx)*1.3){ignoreCollapseClick=Date.now()+450;closeFull()}}
@@ -275,7 +288,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fullOpen){e.prevent
 
 function updateTransport(){
  const d=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0,t=Number.isFinite(audio.currentTime)?audio.currentTime:0;
- seek.disabled=!d;seek.max=String(d||1);seek.value=String(Math.min(t,d||1));const progress=(d?100*Math.min(t,d)/d:0)+'%';seek.style.setProperty('--sv-podcast-progress',progress);seek.setAttribute('aria-valuetext',d?duration(Math.min(t,d))+' из '+duration(d):'');get('svPodcastElapsed').textContent=duration(t);get('svPodcastRemaining').textContent='−'+duration(Math.max(0,d-t));
+ seek.disabled=!d;seek.max=String(d||1);seek.value=String(Math.min(t,d||1));const progress=(d?100*Math.min(t,d)/d:0)+'%';seek.style.setProperty('--sv-podcast-progress',progress);seek.style.setProperty('--sv-value',progress);seek.setAttribute('aria-valuetext',d?duration(Math.min(t,d))+' из '+duration(d):'');get('svPodcastElapsed').textContent=duration(t);get('svPodcastRemaining').textContent='−'+duration(Math.max(0,d-t));
  syncPodcastDock();const playing=!audio.paused&&!audio.ended;if(toggle.dataset.playing===String(playing))return;toggle.dataset.playing=String(playing);toggle.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');toggle.innerHTML=playing?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="2.7" width="5.6" height="18.6" rx="1.25"/><rect x="13.4" y="2.7" width="5.6" height="18.6" rx="1.25"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.7a1 1 0 0 1 1.5-.85l12 7.3a1 1 0 0 1 0 1.7L9 20.15a1 1 0 0 1-1.5-.85z"/></svg>';miniToggle.innerHTML=toggle.innerHTML;miniToggle.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');
 }
 function jump(delta){if(Number.isFinite(audio.duration)&&audio.duration>0){audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+delta));updateTransport()}}

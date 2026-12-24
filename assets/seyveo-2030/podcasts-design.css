@@ -52,7 +52,6 @@
  }
  html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden]))>#svVinylNav::before,
  html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=podcasts]:not([hidden]))>#svVinylNav::after{content:none!important;display:none!important}
- html.sv-vinyl.sv-podcast-full-open body>#svVinylNav{display:none!important}
  /* Clear episode rows, retaining real publisher art and the swipe tray. */
  #sayviMusicPage #svMusicPodcasts :is(.sv-podcast-episode-card,.sv-podcast-episode,.sv-podcast-feed,.sv-podcast-result,.sv-pod-gesture-body,.sv-podcast-row-copy,.sv-podcast-episode-title,.sv-podcast-tile){
   background:transparent!important;box-shadow:none!important;

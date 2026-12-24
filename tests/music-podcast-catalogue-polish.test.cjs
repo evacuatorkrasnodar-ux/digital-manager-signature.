@@ -18,12 +18,12 @@ test('all six real podcast topic searches retain their labels and get accessible
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/background:var\(--sv-frost-menu\)/);
  assert.match(css,/data-theme=dark/);
- assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-jade-rails-v1/);
+ assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-dock-rails-v1/);
 });
 
 test('podcast search uses the jade field and a single frosted header',()=>{
  const index=read('index.html'),css=read('assets/seyveo-2030/music-podcasts.css');
- assert.match(index,/music-podcasts\.css\?v=20261224-podcast-jade-rails-v1/);
+ assert.match(index,/music-podcasts\.css\?v=20261224-podcast-dock-rails-v1/);
  assert.match(css,/#svPodcastSearchBar:not\(\[hidden\]\)\{[\s\S]*?background:transparent!important;[\s\S]*?backdrop-filter:none!important/);
  assert.match(css,/--sv-pod-field:linear-gradient/);
  assert.match(css,/button\.sv-podcast-follow\{[\s\S]*?width:44px!important;height:44px!important/);
@@ -44,7 +44,7 @@ test('subscription control preserves its target and accessible state during load
 
 test('podcasts scroll through one sticky frosted header using the playlist scrollport',()=>{
  const index=read('index.html'),shell=read('assets/seyveo-2030/podcasts-design.css'),css=read('assets/seyveo-2030/music-podcasts.css');
- assert.match(index,/podcasts-design\.css\?v=20261224-podcast-unified-head-v1/);
+ assert.match(index,/podcasts-design\.css\?v=20261224-podcast-dock-rails-v1/);
  assert.match(shell,/display:block!important;[\s\S]*?overflow-x:hidden!important;overflow-y:auto!important/);
  assert.match(shell,/position:sticky!important;top:0!important/);
  assert.match(shell,/background:var\(--sv-frost-header\)!important/);
@@ -72,7 +72,7 @@ test('subscription bulk header has the same one-row selection axis as playlists'
 test('fullscreen podcast uses Signature shell with complete original artwork and actual controls',()=>{
  const js=read('assets/seyveo-podcasts-v14.js'),css=read('assets/seyveo-2030/music-podcasts.css');
  assert.match(js,/fullHead.append\(fullBack,fullTitle\);player.prepend\(fullHead\)/);
- assert.match(css,/--pod-player-page:linear-gradient/);
+ assert.match(css,/--pod-player-page:#eaf5f2/);
  assert.match(css,/sv-podcast-art img:not\(\.sv-podcast-art-ambient\)\{[\s\S]*?object-fit:contain!important;[\s\S]*?mask-image:none!important/);
  assert.match(css,/\.sv-podcast-art-ambient\{display:none!important\}/);
  assert.match(css,/grid-template-columns:repeat\(5,minmax\(44px,1fr\)\)/);
@@ -88,8 +88,28 @@ test('podcast progress and volume use the same glass knob and native continuous 
  const js=read('assets/seyveo-podcasts-v14.js'),css=read('assets/seyveo-2030/music-podcasts.css');
  assert.doesNotMatch(js,/sv-podcast-wave-seek|seekWave/);
  assert.doesNotMatch(css,/sv-podcast-wave-marks|--pod-time-tick-mask/);
- assert.match(css,/:is\(#svPodcastSeek,\.sv-podcast-volume input\)::-webkit-slider-thumb\{[^}]*width:17px;height:17px;[^}]*margin-top:-7px;background:var\(--pod-player-knob\)/);
- assert.match(css,/:is\(#svPodcastSeek,\.sv-podcast-volume input\)::-moz-range-thumb\{[^}]*width:17px;height:17px/);
+ assert.match(css,/:is\(#svPodcastSeek,\.sv-podcast-volume input\)::-webkit-slider-thumb\{[^}]*width:17px!important;height:17px!important;[\s\S]*?margin-top:-7px!important;\s*background:var\(--pod-player-knob\)!important/);
+ assert.match(css,/:is\(#svPodcastSeek,\.sv-podcast-volume input\)::-moz-range-thumb\{\s*width:17px!important;height:17px!important/);
  assert.match(js,/seek.style.setProperty\('--sv-podcast-progress',progress\)/);
  assert.match(js,/seek.addEventListener\('input',\(\)=>\{if\(Number.isFinite\(audio.duration\)\)\{audio.currentTime=Number\(seek.value\)/);
+});
+
+test('legacy inline seek CSS cannot override the common jade rail',()=>{
+ const index=read('index.html'),js=read('assets/seyveo-podcasts-v14.js'),css=read('assets/seyveo-2030/music-podcasts.css');
+ assert.doesNotMatch(index,/^#svPodcastSeek::-/m);
+ assert.match(js,/seek.style.setProperty\('--sv-value',progress\)/);
+ assert.match(css,/:is\(#svPodcastSeek,\.sv-podcast-volume input\)::-webkit-slider-runnable-track\{[\s\S]*?background:linear-gradient\(to right,var\(--pod-player-control\) var\(--sv-pod-rail-progress\),var\(--pod-player-quiet\) var\(--sv-pod-rail-progress\)\)!important/);
+ assert.equal((css.match(/::-webkit-slider-thumb\{/g)||[]).length,2);
+});
+
+test('fullscreen podcast reuses the actual Music dock, the exact Signature surface and no duplicate player button',()=>{
+ const js=read('assets/seyveo-podcasts-v14.js'),css=read('assets/seyveo-2030/music-podcasts.css'),design=read('assets/seyveo-2030/podcasts-design.css');
+ assert.doesNotMatch(design,/sv-podcast-full-open body>#svVinylNav\{display:none/);
+ assert.match(css,/sv-podcast-full-open[^\n]*body>#svVinylNav\{[\s\S]*?z-index:2147483001!important/);
+ assert.match(css,/padding:[^\n]*calc\(12px \+ var\(--pod-player-dock\)\)/);
+ assert.match(css,/\[data-vkey=podcast-player\],\[data-active-music-player\]/);
+ assert.match(js,/if\(key&&\['sections','sayvi','search'\]\.includes\(key.dataset.vkey\)\)closeFull\(\{restoreFocus:false\}\)/);
+ assert.match(js,/page.inert=true/);
+ assert.match(js,/page.inert=podcastPageInert/);
+ assert.doesNotMatch(js,/createElement\('nav'\)/);
 });
