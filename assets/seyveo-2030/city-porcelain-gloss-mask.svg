@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="450" viewBox="41 -10 430 450" preserveAspectRatio="none">
+ <defs>
+  <filter id="feather" x="-14%" y="-14%" width="128%" height="128%" color-interpolation-filters="sRGB">
+   <feGaussianBlur stdDeviation="5.2"/>
+  </filter>
+ </defs>
+ <!-- Specular shading only in the common interior of the two porcelain
+      wings. Exclude both images' rim, glass, city and gold return. -->
+ <g fill="#fff" filter="url(#feather)">
+  <path d="M207 63 C219 44 251 25 287 22 C355 18 419 98 436 179
+           C414 151 351 135 306 119 C258 103 220 96 209 77 Q205 70 207 63Z"/>
+  <path d="M85 203 C86 246 128 279 185 300 C234 319 281 335 281 367
+           C279 391 253 403 222 405 C134 398 69 297 85 203Z"/>
+ </g>
+</svg>

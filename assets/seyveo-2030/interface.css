@@ -1080,20 +1080,39 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   grid-area:3/1!important;z-index:4;pointer-events:none;
  }
  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #stage .s30-top button{pointer-events:auto!important}
- /* Use the actual original daylight city artwork, not a lightened
-    night shell. Measured visible bounds of the two supplied renders are
-    registered to Home's same optical diameter and center. */
+ /* One stationary square envelope for the city sphere in both themes.
+    Register the 50% alpha bounds of the original renders, not their
+    differently padded image rectangles. Day: [66,12..448,416]/512x450;
+    night: [63,54..1174,1191]/1254x1254. Only the lighting crossfades.
+    The separate golden orbit and floor shadow remain stationary. */
+ .s30-weather-shell{
+  position:absolute;left:50%;top:50%;
+  width:var(--s30-weather-optic);height:var(--s30-weather-optic);
+  transform:translate(-50%,-50%);transform-origin:50% 50%;
+  pointer-events:none;overflow:visible;
+ }
+ @media(prefers-reduced-motion:no-preference){
+  html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-weather-shell{
+   animation:s30-weather-look 32s ease-in-out infinite;
+  }
+ }
+ @keyframes s30-weather-look{
+  0%,8%,40%,52%,84%,100%{transform:translate(-50%,-50%) perspective(1400px) rotateY(0deg) rotateZ(0deg)}
+  24%{transform:translate(-50%,-50%) perspective(1400px) rotateY(-8deg) rotateZ(-.8deg)}
+  68%{transform:translate(-50%,-50%) perspective(1400px) rotateY(8deg) rotateZ(.8deg)}
+ }
+ /* Account for the original transparent padding in each art source. */
  .s30-art .s30-night{
   inset:auto;left:50%;top:50%;
-  width:calc(var(--s30-weather-optic)*1.1287);height:calc(var(--s30-weather-optic)*1.1029);
-  transform:translate(-49.32%,-49.64%);
+  width:112.871287%;height:110.290237%;
+  transform:translate(-49.322169%,-49.641148%);
   background:url("city-night-winter.webp?v=1") center/100% 100% no-repeat;
   -webkit-mask:none;mask:none;
  }
  .s30-art .s30-day{
   inset:auto;left:50%;top:50%;
-  width:calc(var(--s30-weather-optic)*1.3403);height:calc(var(--s30-weather-optic)*1.10294);
-  transform:translate(-50.2%,-47.6%);
+  width:134.031414%;height:111.386139%;
+  transform:translate(-50.195313%,-47.555556%);
   z-index:1;background-image:url("city.webp");
   background-position:0 31.23%;background-size:300% 227.5556%;
   -webkit-mask:url("city-sphere-day-mask.svg") center/100% 100% no-repeat;
@@ -1107,19 +1126,27 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   -webkit-mask:url("city-porcelain-mask.svg") center/100% 100% no-repeat;
   mask:url("city-porcelain-mask.svg") center/100% 100% no-repeat;
  }
- /* The same registered daylight pixels are neutralized only on the two
-    white faces; this avoids the colder gold/blue night-shell highlights. */
+ /* The polished lighting from the original render is registered to the
+    same optical square, neutralized to white pearl, and feathered strictly
+    inside the existing day porcelain. Never borrow the night city or rim. */
  .s30-art .s30-day::before{
-  background:url("city.webp") 3.707% 29.49%/357.2093% 227.5556% no-repeat;
-  filter:saturate(.12) brightness(1.055) contrast(1.025);opacity:.88;
+  background:url("city-night-winter.webp?v=1") calc(var(--s30-weather-optic)*.0087395) calc(var(--s30-weather-optic)*.0069596)/calc(var(--s30-weather-optic)*1.12871287) calc(var(--s30-weather-optic)*1.10290237) no-repeat;
+  -webkit-mask:url("city-porcelain-gloss-mask.svg") center/100% 100% no-repeat;
+  mask:url("city-porcelain-gloss-mask.svg") center/100% 100% no-repeat;
+  filter:saturate(0) brightness(1.24) contrast(1.02);opacity:.78;
  }
  .s30-art .s30-day::after{
-  /* Real Home porcelain reflection, softly screened onto the day faces.
-     The underlying city, glass ribbon and silhouette are untouched. */
+  /* A bright, narrow studio reflection sits over a gently shaded pearl
+     surface. A normal optical blend adds contrast instead of screening
+     already-white pixels to a flat matte sheet. The original city stays intact. */
   background:
-   radial-gradient(ellipse 22% 10% at 67% 13%,#fffE,#fff5 52%,transparent 86%),
-   url("sayvi-porcelain.webp?v=balanced-light-v6") center/116% 106% no-repeat;
-  mix-blend-mode:screen;filter:grayscale(1) contrast(1.32);opacity:.35;
+   radial-gradient(ellipse 20% 5.5% at 63% 14%,#fff 0%,#fffffff2 24%,#ffffff9c 47%,#ffffff34 70%,transparent 100%),
+   radial-gradient(ellipse 27% 13% at 66% 19%,#ffffff94,transparent 90%),
+   radial-gradient(ellipse 32% 14% at 53% 28%,#4c657150,transparent 100%),
+   radial-gradient(ellipse 26% 14% at 31% 83%,#fff8,transparent 100%),
+   radial-gradient(ellipse 42% 23% at 19% 93%,#53676b5c,transparent 100%),
+   radial-gradient(ellipse 30% 11% at 41% 7%,#85949c44,transparent 100%);
+  mix-blend-mode:normal;opacity:.48;
  }
  @media(prefers-reduced-motion:reduce){
   .s30-art :is(.s30-day,.s30-night){transition:none}

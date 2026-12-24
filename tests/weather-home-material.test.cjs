@@ -8,18 +8,22 @@ test('weather back is an open stroked chevron in both palettes, not a filled tri
  assert.match(css,/\.s30-weather-back>svg path\{[\s\S]*?fill:none!important;stroke:currentColor!important/);
  assert.match(css,/\.s30-weather-back>svg\{width:26px!important;height:26px!important/);
 });
-test('day and night use independent original renders, with the Home porcelain reflection only on day',()=>{
+test('day and night use independent original renders, with a neutral white gloss only on day',()=>{
  assert.match(css,/\.s30-art \.s30-day\{[\s\S]*?background-image:url\("city.webp"\)/);
  assert.match(css,/\.s30-art \.s30-day\{[\s\S]*?city-sphere-day-mask.svg/);
  assert.match(css,/\.s30-art \.s30-night\{[\s\S]*?city-night-winter.webp/);
  assert.doesNotMatch(css,/data-s30-scene=day[^{}]*\.s30-night::after/);
- assert.match(css,/\.s30-art \.s30-day::after\{[\s\S]*?sayvi-porcelain.webp\?v=balanced-light-v6/);
+ assert.match(css,/\.s30-art \.s30-day::after\{[\s\S]*?mix-blend-mode:normal;opacity:\.48/);
  assert.match(css,/\.s30-art \.s30-day::before,\.s30-art \.s30-day::after\{[\s\S]*?city-porcelain-mask.svg/);
+ assert.match(css,/\.s30-art \.s30-day::before\{[\s\S]*?city-porcelain-gloss-mask.svg[\s\S]*?filter:saturate\(0\) brightness\(1\.24\)/);
 });
 test('one Home optical diameter and stationary content grid apply to both weather scenes',()=>{
  assert.match(css,/--s30-weather-optic:calc\(var\(--s30-hero-side\)\*\.905\)/);
- assert.match(css,/width:calc\(var\(--s30-weather-optic\)\*1\.1287\);height:calc\(var\(--s30-weather-optic\)\*1\.1029\)/);
- assert.match(css,/width:calc\(var\(--s30-weather-optic\)\*1\.3403\);height:calc\(var\(--s30-weather-optic\)\*1\.10294\)/);
+ assert.match(css,/width:112\.871287%;height:110\.290237%/);
+ assert.match(css,/width:134\.031414%;height:111\.386139%/);
+ assert.match(js,/<span class="s30-weather-shell"><i class="s30-day"><\/i><i class="s30-night"><\/i><\/span>/);
+ assert.match(css,/\.s30-weather-shell\{[\s\S]*?width:var\(--s30-weather-optic\);height:var\(--s30-weather-optic\)/);
+ assert.match(css,/prefers-reduced-motion:no-preference\)[\s\S]*?animation:s30-weather-look 32s/);
  assert.equal(css.match(/grid-template-rows:calc\(8\.5% \+ var\(--s30-composition-drop\)\) 7\.5% 5\.5% 35% 9% 22\.5% calc\(12% - var\(--s30-composition-drop\)\)\!important/g).length,2);
  assert.match(css,/\[data-s30-scene=day\],\[data-s30-scene=night\]\) #homePage #stage #orbCluster\{grid-area:2\/1\/6\/2!important/);
  assert.doesNotMatch(css,/\.s30-art\{\s*transform:translate\(-50%,-50%\) scale\(1\.11,1\.05\)/);
@@ -29,5 +33,13 @@ test('day and night share the same stationary Home relief and backing instead of
  assert.match(css,/background:var\(--sv-midnight,#062529\);opacity:0;transition:opacity .4s ease/);
  assert.match(css,/\[data-s30-scene=night\],\[data-s30-scene=hello\]\[data-theme=dark\]\) #homePage>\.s30-weather-night-wash\{opacity:1\}/);
  assert.match(css,/\[data-s30-scene=hello\],\[data-s30-scene=day\],\[data-s30-scene=night\]\) #homePage::before\{transition:opacity .4s ease/);
- assert.match(page,/interface\.css\?v=20261224-weather-one-material-v1/);
+ assert.match(page,/interface\.css\?v=20261224-weather-shell-optical-v2/);
+});
+
+test('measured alpha bounds register each original image to the same optical square',()=>{
+ const near=(a,b)=>assert.ok(Math.abs(a-b)<.00001,`${a} vs ${b}`);
+ near(1.34031414*382/512,1);near(1.11386139*404/450,1);
+ near(1.12871287*1111/1254,1);near(1.10290237*1137/1254,1);
+ near(.50195313,(66+448)/2/512);near(.47555556,(12+416)/2/450);
+ near(.49322169,(63+1174)/2/1254);near(.49641148,(54+1191)/2/1254);
 });
