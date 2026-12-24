@@ -1259,3 +1259,42 @@
  #noteScanDialog[open][data-ocr-low=true] #noteScanStatus{color:#a16626!important}
  :root[data-theme=dark] #noteScanDialog[open][data-ocr-low=true] #noteScanStatus{color:#ffcb84!important}
 }
+
+/* Document markup: content fits the actual unobstructed stage, not a fixed
+   70% screen fraction. No assistant skin or duplicate colour toolbar. */
+@layer svNotebookSignature {
+ dialog#notePaperDialog.sv-markup-ready.sv-paper-scan-page[open] > #notePaperStage{
+  margin-bottom:var(--sv-scan-tray-reserve,0px)!important;
+ }
+ #svPaperSignatureTools #svScanMarkupPalette{display:none!important}
+ dialog#notePaperDialog.sv-paper-scan-page[open] #svPaperSignatureTools #notePaperSayvi{display:none!important}
+ dialog#notePaperDialog.sv-paper-scan-page[open] #svPaperSignatureTools #svScanMarkupPalette{
+  display:grid!important;grid-column:2!important;grid-row:1!important;place-items:center!important;justify-self:center!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  max-width:44px!important;max-height:44px!important;margin:0!important;padding:0!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;transform:none!important;
+ }
+ #svScanMarkupPalette .sv-scan-palette-ring{
+  display:grid!important;place-items:center!important;width:26px;height:26px;border-radius:50%;
+  background:conic-gradient(from 5deg,#ffe15d,#f28a45,#e66185,#ad69df,#4d91ef,#56d4c6,#91dc66,#ffe15d)!important;
+  box-shadow:0 1px 2px #001c1b33;
+ }
+ #svScanMarkupPalette .sv-scan-palette-ring > i{
+  width:76%;height:76%;border-radius:50%;background:var(--ink,#216d68)!important;
+  border:1px solid var(--nb-drawing-paper);box-sizing:border-box;
+ }
+}
+
+@layer svNotebookSignature {
+ dialog#notePaperDialog.sv-markup-ready.sv-paper-scan-page[open] > #svPaperSignatureTools{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;
+ }
+ dialog#notePaperDialog.sv-paper-scan-page[open] #svPaperSignatureTools > #svPaperNewDock{display:contents!important}
+ dialog#notePaperDialog.sv-paper-scan-page[open] #svPaperSignatureTools #notePaperUndo{grid-column:1!important}
+ dialog#notePaperDialog.sv-paper-scan-page[open] #svPaperSignatureTools #notePaperRedo{grid-column:5!important}
+ dialog#notePaperDialog.sv-paper-scan-page[open] #svPaperSignatureTools [data-paper-tool=pen]{grid-column:2!important}
+ dialog#notePaperDialog.sv-paper-scan-page[open] #svPaperSignatureTools #svScanMarkupPalette{grid-column:3!important}
+ dialog#notePaperDialog.sv-paper-scan-page[open] #svPaperSignatureTools #notePaperSettings{grid-column:4!important}
+ /* The direct colour button remains in the footer while the tray opens. */
+ dialog#notePaperDialog.sv-paper-scan-page[open] #svPaperBrushPicker .sv-markup-trailing{display:none!important}
+}

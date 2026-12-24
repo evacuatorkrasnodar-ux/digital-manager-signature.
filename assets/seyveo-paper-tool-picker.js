@@ -141,7 +141,7 @@
  dialog.addEventListener('sv-paper-tool-change',()=>{sync();requestAnimationFrame(sync)});
  document.addEventListener('pointerdown',event=>{
   if(!dialog.open||picker.hidden)return;
-  if(picker.contains(event.target)||pen.contains(event.target))return;
+  if(picker.contains(event.target)||pen.contains(event.target)||event.target.closest?.('#svScanMarkupPalette'))return;
   // Bottom markup tray remains usable while drawing on the sheet.
   if(dialog.classList.contains('sv-markup-tray-open')&&event.target.closest?.('#notePaperStage'))return;
   close();
@@ -153,7 +153,7 @@
  },true);
  document.addEventListener('touchstart',event=>{
   if(!dialog.open||picker.hidden)return;
-  if(picker.contains(event.target)||pen.contains(event.target))return;
+  if(picker.contains(event.target)||pen.contains(event.target)||event.target.closest?.('#svScanMarkupPalette'))return;
   // Bottom markup tray remains usable while drawing on the sheet.
   if(dialog.classList.contains('sv-markup-tray-open')&&event.target.closest?.('#notePaperStage'))return;
   close();

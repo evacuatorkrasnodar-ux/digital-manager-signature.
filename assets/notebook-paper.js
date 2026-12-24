@@ -512,12 +512,12 @@ function previewList(target,obj){
  if(isScan()){
   const b=scanBounds(),pageH=data.height||H;
   const box=b||{x:0,y:0,width:W,height:pageH};
-  const scale=Math.min(Math.max(1,rect.width-36)/box.width,Math.max(1,Math.min(rect.height-68,window.innerHeight*.70))/box.height);
+  const scale=Math.min(Math.max(1,rect.width-36)/box.width,Math.max(1,rect.height-18)/box.height);
   width=Math.max(1,Math.round(W*scale));height=Math.max(1,Math.round(pageH*scale));
   sheet.style.setProperty('--sv-scan-width',width+'px');
   sheet.style.setProperty('--sv-scan-height',height+'px');
   sheet.style.setProperty('--sv-scan-left',((rect.width-box.width*scale)/2-box.x*scale)+'px');
-  sheet.style.setProperty('--sv-scan-top',(6-box.y*scale)+'px');
+  sheet.style.setProperty('--sv-scan-top',((rect.height-box.height*scale)/2-box.y*scale)+'px');
   canvas.style.clipPath=b?'inset('+Math.max(0,b.y/pageH*100)+'% '+Math.max(0,(W-b.x-b.width)/W*100)+'% '+Math.max(0,(pageH-b.y-b.height)/pageH*100)+'% '+Math.max(0,b.x/W*100)+'%)':'inset(100%)';
  }else{
   const logicalHeight=Math.max(H,Math.min(MAX_PAGE_HEIGHT,Math.round(W*height/width)));
