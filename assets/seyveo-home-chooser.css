@@ -4,8 +4,8 @@
  dialog#svHomeFavoritesEditor{
   --chooser-paper:rgba(246,249,246,.95);--chooser-top:rgba(235,246,241,.96);
   --chooser-ink:#182e2b;--chooser-muted:#5c716c;--chooser-jade:#075c48;
-  --chooser-edge:#cbded5;--chooser-tile:rgba(255,255,255,.55);
-  --chooser-selected:rgba(33,109,104,.09);--chooser-selected-edge:#91bdb0;
+  --chooser-edge:#cbded5;
+  --chooser-selected:rgba(33,109,104,.09);
   --chooser-track:rgba(225,237,232,.88);--chooser-active:#216d68;--chooser-active-ink:#fff;
   --chooser-wash:rgba(33,109,104,.045);
   --chooser-relief:drop-shadow(-.45px -.4px .18px #ffffffbd) drop-shadow(.6px .8px .34px #06453255);
@@ -27,8 +27,8 @@
  :root:is([data-theme=dark],.s30-home[data-s30-scene=night]):not(.s30-home[data-s30-scene=day]) dialog#svHomeFavoritesEditor{
   --chooser-paper:rgba(15,41,46,.97);--chooser-top:rgba(15,51,54,.96);
   --chooser-ink:#f4f4eb;--chooser-muted:#b1ccc8;--chooser-jade:#a6e9d4;
-  --chooser-edge:#284e4c;--chooser-tile:rgba(229,247,239,.045);
-  --chooser-selected:rgba(126,207,181,.13);--chooser-selected-edge:#416f66;
+  --chooser-edge:#284e4c;
+  --chooser-selected:rgba(126,207,181,.13);
   --chooser-track:#193b3c;--chooser-active:#276e66;--chooser-active-ink:#f6fff9;
   --chooser-wash:rgba(166,233,212,.06);
   --chooser-relief:drop-shadow(-.4px -.4px .2px #e1fff94d) drop-shadow(.6px .8px .34px #0009);
@@ -154,15 +154,12 @@
   box-sizing:border-box!important;justify-content:center!important;align-items:center!important;
   min-width:0!important;width:100%!important;height:auto!important;min-height:clamp(58px,7.1dvh,68px)!important;
   gap:4px!important;padding:5px 2px!important;margin:0!important;
-  border:1px solid var(--chooser-edge)!important;border-radius:14px!important;
-  background:var(--chooser-tile)!important;background-image:none!important;box-shadow:none!important;
+  border:0!important;border-radius:10px!important;
+  background:transparent!important;background-image:none!important;box-shadow:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important;
   color:var(--chooser-ink)!important;touch-action:manipulation!important;
   --sv-icon-blue-wash:var(--chooser-wash);--sv-icon-green-wash:var(--chooser-wash);
   --sv-icon-rose-wash:var(--chooser-wash);--sv-icon-gold-wash:var(--chooser-wash);
- }
- dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button[aria-pressed=true]{
-  background:var(--chooser-selected)!important;border-color:var(--chooser-selected-edge)!important;
  }
  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>svg{
   flex:none!important;display:block!important;box-sizing:border-box!important;width:30px!important;height:30px!important;
@@ -184,11 +181,17 @@
  }
  dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>small{
   display:grid!important;position:absolute!important;place-items:center!important;
-  right:4px!important;top:3px!important;width:14px!important;height:14px!important;padding:0!important;
+  left:calc(50% + 17px)!important;right:auto!important;top:3px!important;width:14px!important;height:14px!important;padding:0!important;
   background:transparent!important;border:0!important;box-shadow:none!important;
-  color:var(--chooser-jade)!important;font:650 11px/1 system-ui,sans-serif!important;pointer-events:none!important;
+  color:var(--chooser-muted)!important;pointer-events:none!important;
  }
- dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>small:empty{display:none!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>small>svg{
+  width:14px!important;height:14px!important;display:block!important;fill:none!important;
+  stroke:currentColor!important;stroke-width:1.55!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+ }
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button>small>svg path{stroke:inherit!important;stroke-width:inherit!important;fill:none!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button[aria-pressed=true]>small{color:var(--chooser-jade)!important}
+ dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid>button[aria-disabled=true]>small{opacity:.36!important}
  dialog#svHomeFavoritesEditor button:focus-visible{outline:2px solid var(--chooser-jade)!important;outline-offset:1px!important}
  @media(forced-colors:none){
   dialog#svHomeFavoritesEditor .sv-home-favorites-editor-head button>svg{stroke:url("#sv-world-relief-24") currentColor!important}

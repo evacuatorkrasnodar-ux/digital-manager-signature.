@@ -413,14 +413,19 @@ function openCustomize(){
    for(const app of options){
    const b=document.createElement('button');b.type='button';b.dataset.shortcutId=app.id;
    const chosen=app.id==='smart'?smart:picked.includes(app.id);
+   const available=chosen||(cabinet?businessSelection.length<businessLimit:selection.length+(smart?1:0)<personalLimit);
    b.setAttribute('aria-pressed',String(chosen));
+   b.setAttribute('aria-disabled',String(!available));
    b.innerHTML=app.id==='smart'?icon('cards'):icon(app.id);
    const t=document.createElement('span');
    t.textContent=app.id==='business-people'?'Сотрудники':app.id==='tasks'?'Дела':app.name;
    b.setAttribute('aria-label',app.name+(app.planned?' — в разработке':''));b.title=app.name+(app.planned?' · в разработке':'');
-   const mark=document.createElement('small');mark.textContent=chosen?'✓':'';
+   if(!available)b.title=app.name+' · Освободите место';
+   const mark=document.createElement('small');mark.setAttribute('aria-hidden','true');mark.dataset.selectionMark=chosen?'check':'plus';
+   mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(chosen?'m5 12 4.5 4.5L19 7':'M6 12h12m-6-6v12')+'"/></svg>';
    b.append(t,mark);
    b.addEventListener('click',()=>{
+    if(!available)return;
     if(cabinet){
      businessAuto=false;
      if(chosen)businessSelection=businessSelection.filter(x=>x!==app.id);

@@ -34,3 +34,13 @@ test('Home chooser has four compact columns, full-width group titles and readabl
  assert.match(css,/font:500 11\.5px\/1\.16/);
  assert.match(css,/white-space:normal!important;overflow-wrap:anywhere!important/);
 });
+
+test('choice grid is borderless with a plus or check, and full capacity is explicit',()=>{
+ const js=read('assets/seyveo-home-favorites.js'),css=read('assets/seyveo-home-chooser.css');
+ assert.match(css,/\.sv-home-favorites-editor-grid>button\{[^}]*border:0!important;[^}]*background:transparent!important/);
+ assert.doesNotMatch(css,/\.sv-home-favorites-editor-grid>button\[aria-pressed=true\]\{[^}]*background:/);
+ assert.match(js,/mark.dataset.selectionMark=chosen\?'check':'plus'/);
+ assert.match(js,/b.setAttribute\('aria-disabled',String\(!available\)\)/);
+ assert.match(js,/if\(!available\)return/);
+ assert.match(css,/\[aria-disabled=true\]>small\{opacity:\.36!important/);
+});
