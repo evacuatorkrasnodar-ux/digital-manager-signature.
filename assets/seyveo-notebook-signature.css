@@ -983,3 +983,15 @@
  .sv-drawing-lesson-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}
  .sv-drawing-lesson-actions>button{min-height:40px!important;padding:6px!important;border-radius:10px!important;border:1px solid var(--nb-edge)!important;background:transparent!important;color:var(--nb-jade)!important;font:600 12px/1.2 system-ui,sans-serif!important}
 }
+
+/* Paper swatches share the same emerald selection as the drawing lessons. */
+@layer svNotebookSignature {
+ #noteReviewDialog[open] #svSmartNotePaperPanel .sv-smart-paper-options > button[aria-pressed="true"],
+ #noteReviewDialog[open] #svSmartNotePaperPanel .sv-smart-paper-options > button[aria-pressed="true"] > span:not(.sv-smart-paper-swatch){
+  color:var(--nb-jade)!important;background:transparent!important;
+ }
+ #noteReviewDialog[open] #svSmartNotePaperPanel .sv-smart-paper-options > button[aria-pressed="true"] .sv-smart-paper-swatch{
+  border-color:var(--nb-jade)!important;
+  box-shadow:0 0 0 1px var(--nb-jade)!important;
+ }
+}

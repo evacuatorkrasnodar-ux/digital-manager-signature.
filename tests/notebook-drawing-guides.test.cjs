@@ -31,3 +31,9 @@ test('separate guide plane never becomes a stroke or creates an empty note',()=>
  assert.match(ink,/drawingGuide=guides\?\.normalize\(note\?\.inkGuide\)\|\|null/);
  assert.match(ink,/strokes\.forEach\(drawStroke\);if\(active\)drawStroke\(active\)/);
 });
+
+test('paper selection uses Notebook jade rather than the old blue menu accent',()=>{
+ const css=fs.readFileSync(path.join(root,'assets/seyveo-notebook-signature.css'),'utf8');
+ assert.match(css,/\.sv-smart-paper-options > button\[aria-pressed="true"\][^{}]*\{\s*color:var\(--nb-jade\)!important/);
+ assert.match(css,/\.sv-smart-paper-options > button\[aria-pressed="true"\] \.sv-smart-paper-swatch\{\s*border-color:var\(--nb-jade\)!important;\s*box-shadow:0 0 0 1px var\(--nb-jade\)!important/);
+});
