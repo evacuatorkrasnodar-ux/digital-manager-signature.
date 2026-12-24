@@ -6,7 +6,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Notebook signature has a scoped priority layer and real sketch asset',()=>{
  const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
  assert.match(html,/@layer svHeaderBlend,svRoutePaint,svNotebookSignature;/);
- assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-two-views-v1/);
+ assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-nav-relief-v1/);
  assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-two-views-v1"><\/script>\s*<\/body>/);
  assert.match(css,/#notesList\.is-empty::after/);
  assert.match(css,/\[data-nb-empty=true\]:not\(\.sv-note-keyboard-open\):not\(\.sv-smart-inking\)/);
@@ -117,4 +117,15 @@ test('The retired category dashboard cannot reappear from title, dock, Back or a
  assert.match(css,/#svWorkShell\[data-active=notes\] > #svNotebookCreateTiles,\s*#svWorkShell\[data-active=notes\] #notesDialog > #svNotebookCategories/);
  assert.match(html,/svNotebookScanInArchive'\)\.addEventListener/);
  assert.match(html,/svNotebookFoldersInArchive'\)\.addEventListener/);
+});
+
+test('Notebook, native navigation and music share the full-sized back glyph and one 44px row',()=>{
+ const glyph=read('assets/seyveo-nav-glyphs.js'),header=read('assets/seyveo-work-header.js'),css=read('assets/seyveo-notebook-signature.css'),system=read('assets/seyveo-header-system.css'),music=read('assets/seyveo-2030/music-headers.css');
+ assert.match(glyph,/back:Object\.freeze\(\{d:'M15\.5 4 7\.5 12l8 8',size:26,stroke:1\.65\}\)/);
+ assert.match(system,/--sv-page-nav-top-gap:8px;[\s\S]*?--sv-header-back-icon:26px/);
+ assert.match(music,/--sv-mh-top:calc\(var\(--sv-page-nav-top-gap,8px\)/);
+ assert.match(header,/\[data-notebook="true"\]\) \.bar\{grid-template-columns:44px minmax\(0,1fr\) 44px/);
+ assert.match(css,/:is\(#svNotebookCatalogBack,#noteReadBack,#noteReviewBack\) > svg\{[\s\S]*?filter:var\(--nb-glyph-relief\)/);
+ assert.match(css,/--nb-title-relief:/);
+ assert.match(css,/--nb-paper:#f6f5f1/);
 });

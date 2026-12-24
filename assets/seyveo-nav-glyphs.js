@@ -5,10 +5,10 @@
 (()=>{'use strict';
  if(window.SEYVEO_NAV_GLYPHS)return;
  const spec=Object.freeze({
-  back:Object.freeze({d:'M14.5 5.5 8 12l6.5 6.5',size:22,stroke:1.55}),
+  back:Object.freeze({d:'M15.5 4 7.5 12l8 8',size:26,stroke:1.65}),
   plus:Object.freeze({d:'M12 5.5v13M5.5 12h13',size:24,stroke:1.4}),
   // The Weather pair shares a 16-unit footprint inside a 24px icon.
-  weatherBack:Object.freeze({d:'M15.5 4 7.5 12l8 8',size:24,stroke:1.7}),
+  weatherBack:Object.freeze({d:'M15.5 4 7.5 12l8 8',size:26,stroke:1.65}),
   weatherPlus:Object.freeze({d:'M12 4v16M4 12h16',size:24,stroke:1.7}),
   search:Object.freeze({d:'M15.7 15.7 L21 21',size:25,stroke:1.65}),
   cloud:Object.freeze({d:'M6 17.8h12a4 4 0 1 0-.2-8A6 6 0 0 0 6.2 9a4.4 4.4 0 0 0-.2 8.8Z',size:20,stroke:1.4}),
@@ -20,7 +20,7 @@
  const compact=s=>(s||'').replace(/\s+/g,' ').trim();
  const backPaths=new Set([
   'm14.5 5-7 7 7 7','m14 5-7 7 7 7','m15 5-7 7 7 7',
-  'M14.5 5.5 8 12l6.5 6.5','m14.5 5.5-7 6.5 7 6.5',
+  'M14.5 5.5 8 12l6.5 6.5','M15.5 4 7.5 12l8 8','m14.5 5.5-7 6.5 7 6.5',
   'm14.5 5.5-6.5 6.5 6.5 6.5','M15.5 5 L7.4 12 L15.5 19',
   'm13.75 6.75-5.25 5.25 5.25 5.25M8.5 12H19'
  ]);

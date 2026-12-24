@@ -2,16 +2,16 @@
    artwork, menus, playback and scroll positions keep their own contracts. */
 @layer svSurfaces {
  html.sv-vinyl{
-  --sv-mh-side:12px;
+  --sv-mh-side:var(--sv-page-nav-side,12px);
   --sv-mh-left:max(var(--sv-mh-side),env(safe-area-inset-left,0px));
   --sv-mh-right:max(var(--sv-mh-side),env(safe-area-inset-right,0px));
-  --sv-mh-top:calc(8px + env(safe-area-inset-top,0px));
-  --sv-mh-row:60px;
+  --sv-mh-top:calc(var(--sv-page-nav-top-gap,8px) + env(safe-area-inset-top,0px));
+  --sv-mh-row:var(--sv-page-nav-row,60px);
   --sv-mh-action:44px;
   --sv-mh-viewport-left:max(var(--sv-mh-left),calc((100vw - 1080px)/2 + 12px));
   --sv-mh-viewport-right:max(var(--sv-mh-right),calc((100vw - 1080px)/2 + 12px));
   --sv-mh-face:linear-gradient(180deg,#297c6a,#116451 29%,#004333);
-  --sv-mh-back:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 4 7.5 12l8 8' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --sv-mh-back:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 4 7.5 12l8 8' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --sv-mh-title:clamp(20px,5.8vw,27px);
  }
  html.sv-vinyl[data-theme=dark]{--sv-mh-face:linear-gradient(180deg,#c1fae5,#8cddc3 29%,#50ad95)}
@@ -85,9 +85,9 @@
  #sayviMusicPage.sv-vinyl-ready:not([data-music-view=home],[data-music-view=player])>header.sv-music-head>:is(.sv-music-inner-back,.sv-pl-header-cancel)::before,
  #sayviMusicPage.sv-vinyl-ready:not([data-music-view=home],[data-music-view=player])>header.sv-music-head>:is(.sv-music-inner-back,.sv-pl-header-cancel)::after{content:none!important;display:none!important}
  #sayviMusicPage.sv-vinyl-ready:not([data-music-view=home],[data-music-view=player])>header.sv-music-head>:is(.sv-music-inner-back,.sv-pl-header-cancel)>.sv-music-back-mask{
-  width:26px!important;height:26px!important;background:var(--sv-mh-face)!important;
-  -webkit-mask:var(--sv-mh-back) center/26px 26px no-repeat!important;
-  mask:var(--sv-mh-back) center/26px 26px no-repeat!important;
+  width:var(--sv-header-back-icon,26px)!important;height:var(--sv-header-back-icon,26px)!important;background:var(--sv-mh-face)!important;
+  -webkit-mask:var(--sv-mh-back) center/var(--sv-header-back-icon,26px) var(--sv-header-back-icon,26px) no-repeat!important;
+  mask:var(--sv-mh-back) center/var(--sv-header-back-icon,26px) var(--sv-header-back-icon,26px) no-repeat!important;
   filter:drop-shadow(0 -.65px .15px var(--sv-dock-glyph-reflection,#ffffffa6)) drop-shadow(0 1.2px .65px var(--sv-dock-glyph-shadow,#075e493d))!important;
  }
  #sayviMusicPage.sv-vinyl-ready:not([data-music-view=home],[data-music-view=player])>header.sv-music-head>:is(#svVinylLibraryAdd,#svMusicHistoryMore,#svRadioFavoritesOpen,#svRadioSearchOpen,#svRadioArchiveOpenCatalog,#svPodcastSearchOpen,.sv-pl-header-done,.sv-bulk-trash,.sv-bulk-play){

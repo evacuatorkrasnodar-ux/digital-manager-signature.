@@ -72,7 +72,7 @@
  transform:none;transition:none;filter:drop-shadow(0 -.35px .25px rgba(255,255,255,.55)) drop-shadow(0 .65px .45px rgba(34,48,53,.23));
 }
 .back{grid-column:1;grid-row:1;justify-self:start}
-.back svg{width:22px;height:22px;stroke-width:1.55}
+.back svg{width:var(--sv-header-back-icon,26px);height:var(--sv-header-back-icon,26px);stroke-width:var(--sv-header-back-weight,1.65)}
 .action{grid-column:4;grid-row:1;justify-self:end}
 .action svg{width:28px;height:28px;stroke-width:var(--sv-steel-line,1.65)}
 .sv-review-cards-control{
@@ -354,10 +354,21 @@
 :host([data-notebook="true"]) .control,:host([data-notebook="true"]) .control:is(:hover,:active,:focus){
  border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;color:var(--nb-jade,#075c48)!important;
 }
-:host([data-notebook="true"]) .back svg,:host([data-notebook="true"]) .action .sv-work-notebook-pencil{width:24px;height:24px;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+:host([data-notebook="true"]){
+ --work-top:var(--sv-page-nav-top-gap,8px);
+ --work-left:max(var(--sv-page-nav-side,12px),env(safe-area-inset-left,0px));
+ --work-right:max(var(--sv-page-nav-side,12px),env(safe-area-inset-right,0px));
+ height:var(--sv-page-nav-row,60px)!important;min-height:var(--sv-page-nav-row,60px)!important;
+}
+:host([data-notebook="true"]) .bar{grid-template-columns:44px minmax(0,1fr) 44px;column-gap:4px}
+:host([data-notebook="true"]) .back{grid-column:1}
+:host([data-notebook="true"]) .title{grid-column:2;font-weight:650;font-size:var(--nb-heading-size,clamp(20px,5.8vw,27px));letter-spacing:-.03em;text-shadow:var(--nb-title-relief)}
+:host([data-notebook="true"]) .action{grid-column:3}
+:host([data-notebook="true"]) .back svg{width:var(--sv-header-back-icon,26px);height:var(--sv-header-back-icon,26px);stroke-width:var(--sv-header-back-weight,1.65);filter:var(--nb-glyph-relief)}
+:host([data-notebook="true"]) .action .sv-work-notebook-pencil{width:24px;height:24px;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;filter:var(--nb-glyph-relief)}
 :host([data-business-tools="true"]) :is(.back,.company,.sv-history-dual){align-self:center!important;margin-block:0!important;transform:none!important}
 `;
- const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
+ const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 4 7.5 12l8 8"/></svg>';
  const PLUS=window.SEYVEO_NAV_GLYPHS?.svg('plus')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>';
  const SEARCH=window.SEYVEO_NAV_GLYPHS?.svg('search')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.7 15.7 L21 21"/></svg>';
  function agendaControl(kind,fallback){

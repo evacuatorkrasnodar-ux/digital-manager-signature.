@@ -47,8 +47,11 @@
  --sv-header-title-weight:590;
  --sv-header-title-leading:1.2;
  --sv-header-title-tracking:-.02em;
- --sv-header-back-icon:22px;
- --sv-header-back-weight:1.45;
+ --sv-page-nav-top-gap:8px;
+ --sv-page-nav-side:12px;
+ --sv-page-nav-row:60px;
+ --sv-header-back-icon:26px;
+ --sv-header-back-weight:1.65;
  --sv-header-action-icon:20px;
  --sv-header-action-weight:1.85;
  --sv-header-surface:#fff;
