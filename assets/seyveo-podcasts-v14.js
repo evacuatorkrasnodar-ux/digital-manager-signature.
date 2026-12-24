@@ -104,7 +104,34 @@ const speedPop=document.createElement('div');speedPop.className='sv-podcast-spee
 const speedRange=document.createElement('input');speedRange.type='range';speedRange.min='0.75';speedRange.max='2';speedRange.step='0.05';speedRange.value='1';speedRange.setAttribute('aria-label','Скорость речи');
 const moreButton=document.createElement('button');moreButton.id='svPodcastMore';moreButton.type='button';moreButton.setAttribute('aria-label','Дополнительные действия');moreButton.setAttribute('aria-expanded','false');moreButton.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="19" cy="12" r="1.45"/></svg>';player.querySelector('.sv-podcast-now-identity').append(moreButton);
 const morePop=document.createElement('div');morePop.className='sv-podcast-more-pop';morePop.hidden=true;player.append(morePop);
-function showMore(value){morePop.hidden=!value;moreButton.setAttribute('aria-expanded',String(value));if(!value)return;showSpeed(false);showSleep(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');morePop.replaceChildren();const active=!!(current&&state.favorites[current.id]);const favorite=button(active?'Убрать из избранного':'В избранное',()=>{favButton.click();showMore(false)});const listButton=button('Все выпуски',()=>{showMore(false);queueButton.click()});listButton.addEventListener('click',e=>e.stopPropagation());const shareButton=button('Поделиться выпуском',sharePodcast);const menuIcon=(b,markup)=>{const label=document.createElement('span');label.textContent=b.textContent;b.replaceChildren();b.insertAdjacentHTML('afterbegin',markup);b.append(label)};menuIcon(shareButton,shareIcon);menuIcon(favorite,heartIcon);favorite.querySelector('svg').setAttribute('fill',active?'currentColor':'none');menuIcon(listButton,queueButton.innerHTML);morePop.append(shareButton,favorite,listButton);placePlayerMenu(morePop,moreButton)}
+function showMore(value){morePop.hidden=!value;moreButton.setAttribute('aria-expanded',String(value));if(!value)return;showSpeed(false);showSleep(false);queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false');morePop.setAttribute('aria-label','Дополнительные действия');morePop.replaceChildren();const active=!!(current&&state.favorites[current.id]);const favorite=button(active?'Убрать из избранного':'В избранное',()=>{favButton.click();showMore(false)});const listButton=button('Все выпуски',()=>{showMore(false);queueButton.click()});listButton.addEventListener('click',e=>e.stopPropagation());const shareButton=button('Поделиться выпуском',sharePodcast);const menuIcon=(b,markup)=>{const label=document.createElement('span');label.textContent=b.textContent;b.replaceChildren();b.insertAdjacentHTML('afterbegin',markup);b.append(label)};menuIcon(shareButton,shareIcon);menuIcon(favorite,heartIcon);favorite.querySelector('svg').setAttribute('fill',active?'currentColor':'none');menuIcon(listButton,queueButton.innerHTML);const appearanceButton=button('Оформление',e=>{e.stopPropagation();showPodcastAppearance()});menuIcon(appearanceButton,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg>');morePop.append(shareButton,favorite,listButton,appearanceButton);placePlayerMenu(morePop,moreButton)}
+const podcastAppearances=[['light','Светлый'],['ocean','Ocean'],['auto','Как в SEYVEO']];
+function podcastAppearance(){return podcastAppearances.some(([id])=>id===state.appearance)?state.appearance:'auto'}
+function applyPodcastAppearance(full){
+ const value=podcastAppearance();
+ if(overlay.dataset.podcastAppearance!==value)overlay.dataset.podcastAppearance=value;
+ // A separate playback preference, never a write to the app theme.
+ // Only the active fullscreen dock inherits the player's appearance.
+ if(full){if(root.dataset.svPodcastAppearance!==value)root.dataset.svPodcastAppearance=value}
+ else delete root.dataset.svPodcastAppearance;
+}
+function showPodcastAppearance(){
+ morePop.setAttribute('aria-label','Оформление');morePop.replaceChildren();
+ const back=button('',e=>{e.stopPropagation();showMore(true)});
+ back.className='sv-podcast-appearance-back';back.setAttribute('aria-label','Назад к действиям');
+ back.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8"/></svg><span>Оформление</span>';
+ morePop.append(back);
+ for(const [id,label] of podcastAppearances){
+  const b=button('',e=>{e.stopPropagation();state.appearance=id;persist();applyPodcastAppearance(!overlay.hidden);showMore(false);moreButton.focus({preventScroll:true})});
+  b.className='sv-podcast-appearance-choice';b.dataset.podAppearanceChoice=id;
+  const active=podcastAppearance()===id;b.setAttribute('aria-pressed',String(active));b.setAttribute('aria-label',label);
+  const swatch=el('span','sv-podcast-appearance-swatch');swatch.setAttribute('aria-hidden','true');
+  const check=el('span','sv-podcast-appearance-check');check.setAttribute('aria-hidden','true');
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>';
+  b.append(swatch,el('span','',label),check);morePop.append(b);
+ }
+ placePlayerMenu(morePop,moreButton);
+}
 moreButton.addEventListener('click',()=>showMore(morePop.hidden));
 const speedNote=document.createElement('small');speedNote.textContent='Скорость воспроизведения';const speedRead=document.createElement('strong');speedRead.textContent='1×';
 const speedHead=document.createElement('div');speedHead.className='sv-podcast-speed-head';
@@ -159,7 +186,7 @@ function closePopups(){hideTranscript();showMore(false);showSpeed(false);showSle
 player.addEventListener('click',e=>{if(!transcriptPop.contains(e.target)&&!transcriptButton.contains(e.target))hideTranscript();if(!morePop.contains(e.target)&&!moreButton.contains(e.target))showMore(false);if(!sleepPop.contains(e.target)&&!sleepQuick.contains(e.target))showSleep(false);if(!speedPop.contains(e.target)&&!speedQuick.contains(e.target))showSpeed(false);if(!queuePop.contains(e.target)&&!queueButton.contains(e.target)){queuePop.hidden=true;queueButton.setAttribute('aria-expanded','false')}});
 
 
-let state={feeds:[],progress:{},favorites:{},last:null,speed:1,preservePitch:true,resumeHidden:{},hiddenEpisodes:{}},selected=null,current=null,loadToken=0,lastSave=0,sleepTimer=null,fullOpen=false,podcastOwnsAudio=false;
+let state={feeds:[],progress:{},favorites:{},last:null,speed:1,preservePitch:true,appearance:'auto',resumeHidden:{},hiddenEpisodes:{}},selected=null,current=null,loadToken=0,lastSave=0,sleepTimer=null,fullOpen=false,podcastOwnsAudio=false;
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&Array.isArray(saved.feeds)){state={...state,...saved};state.progress=state.progress||{};state.favorites=state.favorites||{};state.resumeHidden=state.resumeHidden||{};state.hiddenEpisodes=state.hiddenEpisodes||{}}}catch{}
 const say=t=>{status.textContent=t||'';status.hidden=!t;notice.textContent=t||'';notice.hidden=!t};
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch{say('Не удалось сохранить изменения на устройстве.');return false}};
@@ -250,6 +277,7 @@ function syncPodcastView(){
  const full=!!(fullOpen&&current&&podcastOwnsAudio&&page.dataset.musicView==='podcasts'&&!panel.hidden);
  root.classList.toggle('sv-podcast-full-open',full);
  panel.classList.toggle('sv-podcast-full-open',full);
+ applyPodcastAppearance(full);
  overlay.hidden=!full;player.hidden=!full;
  // The fullscreen body-level player and the native dock are both
  // interactive, but the catalogue sitting behind them is not.
