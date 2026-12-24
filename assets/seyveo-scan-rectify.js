@@ -36,7 +36,7 @@
   const coarse=angle;
   for(let a=coarse-.4;a<=coarse+.401;a+=.1){const s=score(a);if(s>best){best=s;angle=a}}
   const gain=base?best/base:0;
-  return {angle:Math.abs(angle)>=.35&&gain>1.16?angle:0,gain};
+  return {angle:Math.abs(angle)>=.35&&gain>1.16?angle:0,gain,candidate:angle};
  }
  /* Estimate residual inclination independently in three overlapping text
     regions. A page may be geometrically rectangular yet have sloping or
@@ -46,6 +46,13 @@
    const y0=Math.floor(a*h),y1=Math.ceil(b*h);
    return estimateRotation(ink.subarray(y0*w,y1*w),w,y1-y0);
   });
+  // A real user scan had a consistent -0.5° residual tilt in all three
+  // regions, yet each gain was under 1.16. Accept only weak *unanimous*
+  // evidence for such small corrections, never an isolated line or logo.
+  const whole=estimateRotation(ink,w,h),small=bands.map(b=>b.candidate||0),mean=small.reduce((s,v)=>s+v,0)/3;
+  if(Math.abs(mean)>=.35&&Math.abs(mean)<=1.4&&whole.gain>=1.07&&Math.abs((whole.candidate||0)-mean)<.36&&
+     bands.every((b,i)=>b.gain>=1.075&&Math.sign(small[i])===Math.sign(mean)&&Math.abs(small[i])>=.30)&&
+     Math.max(...small)-Math.min(...small)<=.45)return {kind:'rotate',angle:mean};
   const strong=bands.map(b=>Math.abs(b.angle)>=.45&&b.gain>=1.18);
   const good=bands.filter((b,i)=>strong[i]);
   if(good.length<2)return null;

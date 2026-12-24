@@ -91,6 +91,41 @@
  /* Document monochrome is a tone curve, not a single hard threshold.
     Estimate the paper's local illumination and keep antialiased/thin ink
     and the tonal detail of stamps, photographs and coloured headers. */
+ /* Finishing a confirmed document should also improve uniformly dim
+    paper, rather than only severe uneven lighting. Keep original colour
+    and avoid a hard threshold or artificial reconstruction of characters. */
+ function finishDocument(canvas){
+  if(!canvas||canvas.width<40||canvas.height<40)return false;
+  normalizeLight(canvas,{force:true});
+  const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d',{willReadFrequently:true}),img=ctx.getImageData(0,0,w,h),p=img.data;
+  const neutral=[0,0,0];let samples=0,total=0;
+  // Estimate the cast of the light neutral paper, not the red header, seal
+  // or coloured illustration. Corrections are capped and chroma-protected.
+  for(let y=Math.floor(h*.12);y<h*.95;y+=Math.max(1,Math.floor(h/160)))for(let x=Math.floor(w*.06);x<w*.94;x+=Math.max(1,Math.floor(w/130))){
+   const k=(y*w+x)*4,r=p[k],g=p[k+1],b=p[k+2],l=(77*r+150*g+29*b)/256,ch=Math.max(r,g,b)-Math.min(r,g,b);total++;
+   if(l<200||ch>38)continue;neutral[0]+=r-l;neutral[1]+=g-l;neutral[2]+=b-l;samples++;
+  }
+  const cast=neutral.map(v=>samples>total*.25?Math.max(-15,Math.min(15,v/samples)):0);
+  const gray=new Uint8Array(w*h),stride=w+1,integral=new Uint32Array(stride*(h+1));
+  for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){const i=y*w+x,k=i*4,v=(77*p[k]+150*p[k+1]+29*p[k+2]+128)>>8;gray[i]=v;row+=v;integral[(y+1)*stride+x+1]=integral[y*stride+x+1]+row;}}
+  const radius=Math.max(9,Math.min(48,Math.round(Math.min(w,h)*.019)));
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=y*w+x,k=i*4,l=gray[i],ch=Math.max(p[k],p[k+1],p[k+2])-Math.min(p[k],p[k+1],p[k+2]);
+   const protect=clamp(1-(ch-18)/42,0,1),paper=protect*clamp((l-115)/105,0,1);
+   // Gentle edge sharpening preserves real ink and is deliberately capped.
+   const avg=(gray[y*w+Math.max(0,x-1)]+gray[y*w+Math.min(w-1,x+1)]+gray[Math.max(0,y-1)*w+x]+gray[Math.min(h-1,y+1)*w+x])/4;
+   const sharp=clamp((l-avg)*.32,-10,8)*protect;
+   const lift=paper*8;
+   const x0=Math.max(0,x-radius),x1=Math.min(w,x+radius+1),y0=Math.max(0,y-radius),y1=Math.min(h,y+radius+1);
+   const nearby=(integral[y1*stride+x1]-integral[y0*stride+x1]-integral[y1*stride+x0]+integral[y0*stride+x0])/((x1-x0)*(y1-y0));
+   // Darken only ink-like local differences, not uniformly shaded paper.
+   // Preserve the continuous tone of thin or defocused letters.
+   const inkBoost=protect*clamp((nearby-l-5)*.62,0,36);
+   for(let z=0;z<3;z++)p[k+z]=clamp(p[k+z]-cast[z]*paper+lift+sharp-inkBoost,0,255);
+  }
+  ctx.putImageData(img,0,0);return true;
+ }
  function monochromePixels(p,w,h){
   const count=w*h;if(w<2||h<2||p.length<count*4)return p;
   const gray=new Uint8Array(count),stride=w+1,integral=new Uint32Array(stride*(h+1));
@@ -119,5 +154,5 @@
   }
   return p;
  }
- return Object.freeze({measure,message,inspect,normalizeLight,monochromePixels});
+ return Object.freeze({measure,message,inspect,normalizeLight,finishDocument,monochromePixels});
 });

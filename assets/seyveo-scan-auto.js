@@ -310,10 +310,38 @@ function darkMargins(rgba,w,h){
  }
  return {left:fit(true,true),right:fit(true,false),top:fit(false,true),bottom:fit(false,false)};
 }
+ // A perspective fit can leave a narrow, slanted sliver of exterior even
+ // when it is not dark along the entire edge. Only trim a few pixels when
+ // neutral-dark edge coverage falls sharply into a brighter interior.
+ function thinRim(rgba,w,h){
+  if(w<80||h<80)return {left:0,right:0,top:0,bottom:0};
+  const limit=Math.max(2,Math.min(6,Math.round(Math.min(w,h)*.009)));
+  function side(vertical,near){
+   const along=vertical?h:w,across=vertical?w:h;
+   const samples=[];
+   for(let d=0;d<=limit+2;d++){
+    let dark=0,sum=0,n=0,firstDark=0,lastDark=0,firstN=0,lastN=0;
+    for(let t=Math.round(along*.03);t<along*.97;t+=Math.max(1,Math.floor(along/250))){
+     const k=(vertical?t*w+(near?d:w-1-d):(near?d:h-1-d)*w+t)*4,r=rgba[k],g=rgba[k+1],b=rgba[k+2],l=lum(r,g,b);n++;sum+=l;
+     const neutralDark=l<80&&Math.max(r,g,b)-Math.min(r,g,b)<46;if(neutralDark)dark++;
+     if(t<along/3){firstN++;if(neutralDark)firstDark++;}else if(t>along*2/3){lastN++;if(neutralDark)lastDark++;}
+    }
+    samples.push({dark:dark/n,mean:sum/n,first:firstDark/Math.max(1,firstN),last:lastDark/Math.max(1,lastN)});
+   }
+   const edge=samples[0],twoCorners=edge.dark>=.10&&edge.first>=.06&&edge.last>=.06;
+   if(edge.dark<.15&&!twoCorners)return 0;
+   for(let d=1;d<=limit;d++){
+    const s=samples[d],next=samples[d+1];
+    if(s.dark<=.035&&next.dark<=.035&&edge.dark-s.dark>=(twoCorners ? .095 : .13)&&((s.mean+next.mean)/2-edge.mean)>=(twoCorners?24:14))return d;
+   }
+   return 0;
+  }
+  return {left:side(true,true),right:side(true,false),top:side(false,true),bottom:side(false,false)};
+ }
 function trimDarkMargins(source){
- const scale=Math.min(1,520/Math.max(source.width,source.height)),w=Math.max(2,Math.round(source.width*scale)),h=Math.max(2,Math.round(source.height*scale));
+ const scale=Math.min(1,720/Math.max(source.width,source.height)),w=Math.max(2,Math.round(source.width*scale)),h=Math.max(2,Math.round(source.height*scale));
  const small=canvas(w,h),ctx=small.getContext('2d',{willReadFrequently:true});ctx.drawImage(source,0,0,w,h);
- const edges=darkMargins(ctx.getImageData(0,0,w,h).data,w,h);
+ const rgba=ctx.getImageData(0,0,w,h).data,edges=darkMargins(rgba,w,h),rim=thinRim(rgba,w,h);for(const k of Object.keys(edges))edges[k]=Math.max(edges[k],rim[k]);
  const l=Math.round(edges.left*source.width/w),r=Math.round(edges.right*source.width/w),t=Math.round(edges.top*source.height/h),b=Math.round(edges.bottom*source.height/h);
  if(l+r+t+b===0)return {canvas:source,trimmed:false};
  const ow=source.width-l-r,oh=source.height-t-b;if(ow<2||oh<2)return {canvas:source,trimmed:false};
@@ -335,7 +363,7 @@ async function process(file,options={}){
    if(geometry.angle||geometry.bend||geometry.refined)result=geometry.canvas;
   }
   if(!result)return {file,corrected:false};
-  const light=(!options.corners&&cropped)?!!root.SEYVEO_SCAN_QUALITY?.normalizeLight?.(result):false;
+  const light=(!options.corners&&cropped)?!!(root.SEYVEO_SCAN_QUALITY?.finishDocument?.(result)||root.SEYVEO_SCAN_QUALITY?.normalizeLight?.(result,{force:true})):false;
   const blob=await new Promise(resolve=>result.toBlob(resolve,'image/jpeg',.96));
   return blob?{file:new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}),corrected:true,boundsFound:!!cropped,angle:geometry?.angle||0,bend:!!geometry?.bend,refined:!!geometry?.refined,light,trimmed}:{file,corrected:false};
  }catch{return {file,corrected:false};}finally{URL.revokeObjectURL(url);}
@@ -363,5 +391,5 @@ function capture(onAttach){
  dialog.addEventListener('close',()=>{epoch++;if(url)URL.revokeObjectURL(url);dialog.remove();},{once:true});
  dialog.showModal();
 }
-root.SEYVEO_SCAN_AUTO=Object.freeze({detect,detectEdges,mapping,validCorners,estimate,refineCorners,stillCorners,correct,darkMargins,trimDarkMargins,process,capture});
+root.SEYVEO_SCAN_AUTO=Object.freeze({detect,detectEdges,mapping,validCorners,estimate,refineCorners,stillCorners,correct,darkMargins,thinRim,trimDarkMargins,process,capture});
 })(typeof window==='object'?window:globalThis);
