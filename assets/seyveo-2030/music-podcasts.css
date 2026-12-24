@@ -356,20 +356,18 @@
   padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;accent-color:var(--pod-player-control);
  }
  html body #svPodcastViewport #svPodcastSeek::-webkit-slider-runnable-track{height:3px;border-radius:99px;background:linear-gradient(to right,var(--pod-player-control) var(--sv-podcast-progress,0%),var(--pod-player-quiet) var(--sv-podcast-progress,0%))}
- html body #svPodcastViewport #svPodcastSeek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border:0;border-radius:50%;margin-top:-4.5px;background:var(--pod-player-knob);box-shadow:0 1px 3px #164c3838;opacity:1}
+ html body #svPodcastViewport :is(#svPodcastSeek,.sv-podcast-volume input)::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border:0;border-radius:50%;margin-top:-7px;background:var(--pod-player-knob);box-shadow:0 1px 3px #164c3838;opacity:1}
  html body #svPodcastViewport #svPodcastSeek::-moz-range-track{height:3px;border-radius:99px;background:var(--pod-player-quiet)}
  html body #svPodcastViewport #svPodcastSeek::-moz-range-progress{height:3px;background:var(--pod-player-control)}
- html body #svPodcastViewport #svPodcastSeek::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--pod-player-knob)}
+ html body #svPodcastViewport :is(#svPodcastSeek,.sv-podcast-volume input)::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:var(--pod-player-knob)}
  html body #svPodcastViewport .sv-podcast-volume{
   display:flex!important;align-items:center!important;gap:12px!important;color:var(--pod-player-jade)!important;
  }
  html body #svPodcastViewport .sv-podcast-volume svg{width:18px!important;height:18px!important;flex:0 0 18px!important;filter:var(--pod-player-relief)!important}
  html body #svPodcastViewport .sv-podcast-volume input{flex:1}
  html body #svPodcastViewport .sv-podcast-volume input::-webkit-slider-runnable-track{height:3px;border-radius:99px;background:linear-gradient(to right,var(--pod-player-control) var(--sv-value,50%),var(--pod-player-quiet) var(--sv-value,50%))}
- html body #svPodcastViewport .sv-podcast-volume input::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;margin-top:-7px;background:var(--pod-player-knob);box-shadow:0 1px 3px #164c3838;opacity:1}
  html body #svPodcastViewport .sv-podcast-volume input::-moz-range-track{height:3px;border-radius:99px;background:var(--pod-player-quiet)}
  html body #svPodcastViewport .sv-podcast-volume input::-moz-range-progress{height:3px;background:var(--pod-player-control)}
- html body #svPodcastViewport .sv-podcast-volume input::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:var(--pod-player-knob)}
  html body #svPodcastViewport .sv-podcast-bottom-tools{display:flex!important;align-items:center!important;justify-content:space-around!important;gap:12px!important}
  html body #svPodcastViewport #svPodcastViewportNotice:not([hidden]){flex:0 0 auto;color:var(--pod-player-soft)!important;text-align:center;font-size:12px;margin:0!important}
  /* The same translucent menu as all music screens, with real remaining
@@ -445,46 +443,3 @@
  }
 }
 
-/* Signature-style time ruler for long episodes. Repeated, regular major
-   and minor marks represent time only, never a fake audio envelope.
-   Native range input, position, keyboard seek and duration stay intact. */
-@layer svPodcastCatalogue {
- html body #svPodcastViewport .sv-podcast-wave-seek{
-  position:relative!important;display:grid!important;align-items:center!important;width:100%!important;
-  min-width:0!important;height:28px!important;margin:0!important;padding:0!important;
-  --sv-podcast-progress:0%;
- }
- html body #svPodcastViewport .sv-podcast-wave-marks{
-  position:absolute!important;inset:50% 6px auto;transform:translateY(-50%);height:18px!important;
-  pointer-events:none!important;background:linear-gradient(to right,var(--pod-player-control) var(--sv-podcast-progress),var(--pod-player-quiet) var(--sv-podcast-progress))!important;
-  /* Four short ticks between taller time marks, with the same thin,
-     rounded ends as the Signature music player's wave. */
-  --pod-time-tick-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='18' viewBox='0 0 24 18'%3E%3Crect x='1.1' y='1' width='2' height='16' rx='1' fill='black'/%3E%3Crect x='5.9' y='5' width='2' height='8' rx='1' fill='black'/%3E%3Crect x='10.7' y='5' width='2' height='8' rx='1' fill='black'/%3E%3Crect x='15.5' y='4' width='2' height='10' rx='1' fill='black'/%3E%3Crect x='20.3' y='5' width='2' height='8' rx='1' fill='black'/%3E%3C/svg%3E");
-  -webkit-mask:var(--pod-time-tick-mask) left center/24px 18px repeat-x;
-  mask:var(--pod-time-tick-mask) left center/24px 18px repeat-x;
- }
- html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek{
-  grid-area:1/1!important;position:relative!important;z-index:1!important;min-height:28px!important;height:28px!important;
-  cursor:pointer!important;
- }
- html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek:disabled{cursor:default!important}
- html body #svPodcastViewport .sv-podcast-wave-seek:has(#svPodcastSeek:disabled) .sv-podcast-wave-marks{opacity:.55!important}
- html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek::-webkit-slider-runnable-track{height:3px;background:transparent!important}
- html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek::-moz-range-track,
- html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek::-moz-range-progress{height:3px;background:transparent!important}
- html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek::-webkit-slider-thumb{opacity:0;transition:opacity .1s}
- html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek::-moz-range-thumb{opacity:0;transition:opacity .1s}
- html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek:is(:active,:focus-visible)::-webkit-slider-thumb{opacity:1}
- html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek:is(:active,:focus-visible)::-moz-range-thumb{opacity:1}
- @supports not ((mask-image:url("x")) or (-webkit-mask-image:url("x"))){
-  html body #svPodcastViewport .sv-podcast-wave-marks{height:3px!important;border-radius:99px}
- }
- @media(prefers-reduced-motion:reduce){
-  html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek::-webkit-slider-thumb,
-  html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek::-moz-range-thumb{transition:none}
- }
- @media(forced-colors:active){
-  html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek::-webkit-slider-thumb,
-  html body #svPodcastViewport .sv-podcast-wave-seek #svPodcastSeek::-moz-range-thumb{opacity:1}
- }
-}

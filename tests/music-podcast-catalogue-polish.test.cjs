@@ -18,12 +18,12 @@ test('all six real podcast topic searches retain their labels and get accessible
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/background:var\(--sv-frost-menu\)/);
  assert.match(css,/data-theme=dark/);
- assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-time-wave-v1/);
+ assert.match(index,/seyveo-podcasts-v14\.js\?v=20261224-podcast-jade-rails-v1/);
 });
 
 test('podcast search uses the jade field and a single frosted header',()=>{
  const index=read('index.html'),css=read('assets/seyveo-2030/music-podcasts.css');
- assert.match(index,/music-podcasts\.css\?v=20261224-podcast-time-wave-v1/);
+ assert.match(index,/music-podcasts\.css\?v=20261224-podcast-jade-rails-v1/);
  assert.match(css,/#svPodcastSearchBar:not\(\[hidden\]\)\{[\s\S]*?background:transparent!important;[\s\S]*?backdrop-filter:none!important/);
  assert.match(css,/--sv-pod-field:linear-gradient/);
  assert.match(css,/button\.sv-podcast-follow\{[\s\S]*?width:44px!important;height:44px!important/);
@@ -84,12 +84,12 @@ test('fullscreen podcast uses Signature shell with complete original artwork and
  assert.match(js,/placePlayerMenu\(transcriptPop,transcriptButton,true\)/);
 });
 
-test('podcast time-wave uses the actual native seek fraction and no additional audio request',()=>{
+test('podcast progress and volume use the same glass knob and native continuous tracks',()=>{
  const js=read('assets/seyveo-podcasts-v14.js'),css=read('assets/seyveo-2030/music-podcasts.css');
- assert.match(js,/seekWave.append\(seekMarks,seek\)/);
- assert.match(js,/seekWave.style.setProperty\('--sv-podcast-progress',progress\)/);
+ assert.doesNotMatch(js,/sv-podcast-wave-seek|seekWave/);
+ assert.doesNotMatch(css,/sv-podcast-wave-marks|--pod-time-tick-mask/);
+ assert.match(css,/:is\(#svPodcastSeek,\.sv-podcast-volume input\)::-webkit-slider-thumb\{[^}]*width:17px;height:17px;[^}]*margin-top:-7px;background:var\(--pod-player-knob\)/);
+ assert.match(css,/:is\(#svPodcastSeek,\.sv-podcast-volume input\)::-moz-range-thumb\{[^}]*width:17px;height:17px/);
+ assert.match(js,/seek.style.setProperty\('--sv-podcast-progress',progress\)/);
  assert.match(js,/seek.addEventListener\('input',\(\)=>\{if\(Number.isFinite\(audio.duration\)\)\{audio.currentTime=Number\(seek.value\)/);
- assert.match(css,/--pod-time-tick-mask:url/);
- assert.match(css,/mask:var\(--pod-time-tick-mask\) left center\/24px 18px repeat-x/);
- assert.match(css,/\.sv-podcast-wave-marks\{[\s\S]*?pointer-events:none!important/);
 });
