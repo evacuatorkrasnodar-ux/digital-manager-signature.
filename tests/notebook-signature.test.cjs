@@ -6,8 +6,8 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Notebook signature has a scoped priority layer and real sketch asset',()=>{
  const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
  assert.match(html,/@layer svHeaderBlend,svRoutePaint,svNotebookSignature;/);
- assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-signature-v1/);
- assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-signature-v1"><\/script>\s*<\/body>/);
+ assert.match(html,/seyveo-notebook-signature\.css\?v=20261224-notebook-reader-v2/);
+ assert.match(html,/<script defer src="assets\/seyveo-notebook-signature\.js\?v=20261224-notebook-reader-v2"><\/script>\s*<\/body>/);
  assert.match(css,/#notesList\.is-empty::after/);
  assert.match(css,/\[data-nb-empty=true\]:not\(\.sv-note-keyboard-open\):not\(\.sv-smart-inking\)/);
  assert.ok(fs.statSync(path.join(__dirname,'../assets/seyveo-notebook-sketch.png')).size>1000);
@@ -33,4 +33,23 @@ test('Local audio waveform uses recorded samples when practical and neutral tick
  assert.match(a,/getChannelData\(0\)/);
  assert.match(a,/waveform\.dataset\.waveform='local'/);
  assert.match(a,/audio\.currentTime=Math\.max/);
+});
+
+test('Reader keeps the paper color, removes the redundant heading and uses four existing editor actions',()=>{
+ const html=read('index.html'),css=read('assets/seyveo-notebook-signature.css'),js=read('assets/seyveo-notebook-signature.js');
+ assert.match(css,/--nb-paper:#f6f5f1/);assert.match(css,/--nb-paper:#102b30/);
+ const reader=html.slice(html.indexOf('<dialog id="noteReadDialog"'),html.indexOf('<dialog id="notePaperDialog"'));
+ assert.deepEqual([...reader.matchAll(/data-nb-reader-tool="([^"]+)"/g)].map(m=>m[1]),['text','attachment','draw','voice']);
+ assert.match(css,/#noteReadTitle\{\s*position:absolute!important;width:1px!important/);
+ assert.match(js,/document\.getElementById\('noteReadEdit'\)\?\.click\(\)/);
+ assert.match(js,/bar\.prepend\(\.\.\.primary\)/);
+ assert.match(js,/contentBottom/);
+});
+test('Notebook launchers no longer duplicate Documents, and compact swipe preserves the visible title',()=>{
+ const launch=read('assets/seyveo-notebook-launch.js'),html=read('index.html'),css=read('assets/seyveo-notebook-signature.css');
+ assert.match(launch,/getElementById\('noteModeDocuments'\)\?\.remove\(\)/);
+ assert.doesNotMatch(launch,/noteModeDocuments:\{label:/);
+ assert.match(html,/controls\.append\(open,dots\)/);
+ assert.match(html,/toggleActions\(false,false,dots\)/);
+ assert.match(css,/width:calc\(100% \+ var\(--note-swipe-offset,0px\)\)!important;transform:none!important/);
 });

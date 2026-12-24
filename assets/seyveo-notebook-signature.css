@@ -116,7 +116,7 @@
  dialog#noteReviewDialog[open] :is(.sv-note-tools-compact[data-sv-unified-tools=true]>button,#svNoteHomeNew){color:var(--nb-jade)!important;background:transparent!important;box-shadow:none!important}
  dialog#noteReviewDialog[open] .sv-note-home-new-dock{background:transparent!important;box-shadow:none!important;border:0!important}
  dialog#noteReviewDialog[open] :is(#svNoteAttachmentMenu,#svNoteFormatMenu):not([hidden]),
- body > #svNotebookListMenu:not([hidden]),body > .sv-nb4-context-menu:not([hidden]),dialog#svNbFolderSheet[open]{
+ body > #svNotebookListMenu:not([hidden]),body > .sv-nb4-actions:not([hidden]),dialog#svNbFolderSheet[open]{
   background:var(--nb-menu)!important;border-color:var(--nb-edge)!important;
   backdrop-filter:blur(16px) saturate(108%)!important;
   color:var(--nb-ink)!important;box-shadow:0 12px 30px #173a3630!important;
@@ -153,4 +153,139 @@
  @media(max-width:360px){#svWorkShell[data-active=notes] #svNotebookCategories:not([hidden]){margin-inline:9px!important;gap:6px!important}}
  @media(max-height:500px){dialog#noteReviewDialog[open] #noteReviewForm::before{display:none!important}}
  @media(prefers-reduced-transparency:reduce){dialog#noteReviewDialog[open] :is(#svNoteAttachmentMenu,#svNoteFormatMenu):not([hidden]),body>#svNotebookListMenu:not([hidden]),dialog#svNbFolderSheet[open]{background:var(--nb-paper)!important;backdrop-filter:none!important}}
+
+ /* Saved-note composition from the approved reference; the paper colors above stay unchanged. */
+ dialog#noteReadDialog[open] .sv-note-reader-header{
+  grid-template-rows:44px!important;row-gap:0!important;
+  padding:calc(2px + env(safe-area-inset-top,0px)) 14px 0!important;
+ }
+ dialog#noteReadDialog[open] #noteReadTitle{
+  position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;
+  clip-path:inset(50%)!important;overflow:hidden!important;white-space:nowrap!important;
+ }
+ dialog#noteReadDialog[open] .sv-note-reader-header>:is(#noteReadBack,#noteReadTitle,#noteReadEdit){grid-row:1!important}
+ dialog#noteReadDialog[open] #noteReadBack{grid-column:1!important}
+ dialog#noteReadDialog[open] #noteReadTitle{grid-column:2!important}
+ dialog#noteReadDialog[open] #noteReadEdit{grid-column:3!important}
+ dialog#noteReadDialog[open] #noteReadScroll{position:relative!important;padding:10px 24px 12px!important}
+ dialog#noteReadDialog[open] .note-read-head{gap:4px!important;margin-bottom:8px!important}
+ dialog#noteReadDialog[open] #noteReadName:not([hidden]){font-size:clamp(20px,5.4vw,27px)!important;letter-spacing:-.02em!important;font-weight:620!important}
+ dialog#noteReadDialog[open] #svNoteReaderTools{
+  box-sizing:border-box;flex:0 0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  width:min(calc(100% - 44px),602px);margin:0 auto;
+  padding:2px 0 max(6px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--nb-edge);
+  align-items:center;background:transparent;
+ }
+ dialog#noteReadDialog[open] #svNoteReaderTools button{
+  display:grid;place-items:center;min-height:44px;min-width:44px;appearance:none;
+  padding:0;margin:0;border:0;border-radius:12px;background:transparent;box-shadow:none;
+  color:var(--nb-jade);font:500 19px/1 system-ui;cursor:pointer;touch-action:manipulation;
+ }
+ 
+ dialog#noteReadDialog[open] #svNoteReaderTools svg{
+  width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;
+ }
+ dialog#noteReadDialog[open] #svNoteReaderTools button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+ dialog#noteReadDialog[open] #svNoteReaderSketch[hidden]{display:none!important}
+ dialog#noteReadDialog[open] #svNoteReaderSketch:not([hidden]){
+  position:absolute;display:block!important;pointer-events:none;left:50%;bottom:6px;transform:translateX(-50%);
+  width:var(--nb-sketch-width,280px);aspect-ratio:292/164;
+  background:url("seyveo-notebook-sketch.png") 50% 66.225% / 100% auto no-repeat!important;
+  mix-blend-mode:multiply;opacity:.94;mask-image:radial-gradient(ellipse 66% 57%,#000 60%,transparent 100%);
+ }
+ :root[data-theme=dark] dialog#noteReadDialog[open] #svNoteReaderSketch:not([hidden]){filter:grayscale(1) invert(1);mix-blend-mode:screen;opacity:.67}
+ /* A single voice attachment in reading mode has the original thin wave and
+    a direct Play control instead of a separate raised card and filename row. */
+ dialog#noteReadDialog[open] .sv-note-audio:only-child{
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:44px!important;
+  min-height:48px!important;padding:0 0 6px!important;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  border-bottom:1px solid var(--nb-edge)!important;
+ }
+ dialog#noteReadDialog[open] .sv-note-audio:only-child .sv-note-audio-title{
+  position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;
+ }
+ dialog#noteReadDialog[open] .sv-note-audio:only-child .sv-note-audio-controls{grid-row:1!important;height:44px!important;gap:10px!important}
+ dialog#noteReadDialog[open] .sv-note-audio-wave i{background:var(--nb-jade)!important;opacity:.47!important}
+ dialog#noteReadDialog[open] .sv-note-audio-wave i.sv-note-audio-heard{opacity:1!important}
+ dialog#noteReadDialog[open] .sv-note-audio-controls>small{color:var(--nb-muted)!important}
+ /* Compact native swipe controls. The note shrinks from the RIGHT, so its
+    title and date stay readable instead of sliding out of the viewport. */
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-slide.is-open:not(.is-dragging){--note-swipe-offset:-104px!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-front{
+  width:calc(100% + var(--note-swipe-offset,0px))!important;transform:none!important;
+  grid-template-columns:minmax(0,1fr) 44px!important;
+  transition:width 180ms ease-out!important;
+ }
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-slide.is-dragging .sv-nb4-front{transition:none!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-slide:is(.is-open,.is-dragging) .sv-nb4-front{grid-template-columns:minmax(0,1fr)!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-slide:is(.is-open,.is-dragging) .sv-nb4-dots{display:none!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-slide > :is(.sv-nb4-more,.sv-nb4-remove){
+  width:48px!important;min-width:48px!important;max-width:48px!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;
+  top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;
+  padding:0!important;border:0!important;border-radius:12px!important;background:transparent!important;
+  box-shadow:none!important;display:grid!important;place-items:center!important;
+ }
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-slide > .sv-nb4-more{right:52px!important;color:var(--nb-jade)!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-slide > .sv-nb4-remove{right:4px!important;color:#d23840!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-slide > :is(.sv-nb4-more,.sv-nb4-remove)>span{display:none!important}
+ #svWorkShell[data-active=notes] #notesList .sv-nb4-dots{
+  display:grid!important;place-items:center!important;width:44px!important;height:44px!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;margin:0!important;color:var(--nb-jade)!important
+ }
+ #svWorkShell[data-active=notes] #notesDialog.sv-nb-selecting #notesList .sv-nb4-front{grid-template-columns:minmax(0,1fr)!important}
+ body > .sv-nb4-actions:not([hidden]) > button{color:var(--nb-ink)!important;background:transparent!important;border-color:var(--nb-edge)!important}
+ body > .sv-nb4-actions:not([hidden]) > button.sv-nb4-danger{color:#d23840!important}
+ @media(max-width:350px){dialog#noteReadDialog[open] #noteReadScroll{padding-inline:18px!important}}
+ @media(prefers-reduced-motion:reduce){#svWorkShell[data-active=notes] #notesList .sv-nb4-front{transition:none!important}}
+
+ /* Latest direction: no separate heading on a note, only unframed navigation
+    and the editable title on the paper. Keep four first-line editing actions. */
+ #svWorkShell[data-active=notes] > #svNotebookCreateTiles:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ dialog#noteReviewDialog[open]:not([data-scan-document]){
+  padding-top:calc(46px + env(safe-area-inset-top,0px))!important;
+  --sv-note-header-top:max(2px,env(safe-area-inset-top,0px))!important;
+ }
+ dialog#noteReviewDialog[open]:not([data-scan-document]) #svNoteTitle{
+  position:relative!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important;
+  flex:0 0 42px!important;min-height:42px!important;height:42px!important;max-height:42px!important;
+  width:calc(100% - 44px)!important;max-width:602px!important;
+  margin:0 auto 2px!important;padding:0!important;text-align:left!important;
+  font:620 clamp(20px,5.4vw,27px)/1.2 system-ui,sans-serif!important;
+ }
+ dialog#noteReviewDialog[open]:not(.sv-smart-inking) .sv-note-tool-row.sv-note-home-dock-row{
+  width:min(calc(100% - 44px),602px)!important;min-width:0!important;max-width:602px!important;
+  margin-inline:auto!important;gap:0!important;border-top:1px solid var(--nb-edge)!important;
+  padding:0!important;display:flex!important;justify-content:center!important;overflow:visible!important;
+ }
+ dialog#noteReviewDialog[open]:not(.sv-smart-inking) .sv-note-tools-compact[data-nb-primary-ribbon=true]{
+  box-sizing:border-box!important;flex:0 0 100%!important;width:100%!important;max-width:100%!important;
+  padding:0!important;gap:0!important;scroll-padding-inline:0!important;
+  display:flex!important;justify-content:flex-start!important;align-items:center!important;
+  overflow-x:auto!important;scroll-snap-type:x mandatory!important;scrollbar-width:none!important;
+ }
+ dialog#noteReviewDialog[open]:not(.sv-smart-inking) .sv-note-tools-compact[data-nb-primary-ribbon=true]>:is(button,.sv-note-layout-choice):not([hidden]):not([aria-hidden=true]){
+  flex:0 0 25%!important;width:25%!important;min-width:25%!important;max-width:25%!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;scroll-snap-align:start!important;
+  margin:0!important;box-shadow:none!important;border:0!important;background:transparent!important;
+ }
+ dialog#noteReviewDialog[open]:not(.sv-smart-inking) .sv-note-tools-compact[data-nb-primary-ribbon=true]>button[data-nb-primary]{
+  color:var(--nb-jade)!important;order:-1!important;
+ }
+ dialog#noteReviewDialog[open]:not(.sv-smart-inking) .sv-note-tools-compact[data-nb-primary-ribbon=true]>button[data-nb-primary] svg{
+  stroke:currentColor!important;stroke-width:1.55!important;width:24px!important;height:24px!important;
+ }
+ dialog#noteReviewDialog[open] .sv-note-home-new-dock[data-nb-moved=true]{display:none!important}
+ dialog#noteReviewDialog[open] .sv-note-tools-compact[data-nb-primary-ribbon=true] #svNoteHomeNew svg{
+  width:24px!important;height:24px!important;stroke:currentColor!important;fill:none!important;
+ }
+
+ #svWorkShell[data-active=notes]:has(#svNotebookCategories[data-nb-view=home]) #svNotebookListTools{
+  background:transparent!important;box-shadow:none!important;border:0!important;
+ }
+ #svWorkShell[data-active=notes]:has(#svNotebookCategories[data-nb-view=home]) #svNotebookListTools::before,
+ #svWorkShell[data-active=notes]:has(#svNotebookCategories[data-nb-view=home]) #svNotebookListTools::after{
+  content:none!important;display:none!important;
+ }
 }

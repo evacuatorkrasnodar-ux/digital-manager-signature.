@@ -332,7 +332,8 @@
    card.classList.toggle('sv-note-audio-playing',playing);
    if(playing)playingAudio.add(audio);else playingAudio.delete(audio);
    const total=Number.isFinite(audio.duration)?audio.duration*1000:item.durationMs||0;
-   time.textContent=durationLabel(audio.currentTime*1000)+' / '+durationLabel(total);
+   time.textContent=canRemove?durationLabel(audio.currentTime*1000)+' / '+durationLabel(total):durationLabel(audio.currentTime>0?audio.currentTime*1000:total);
+   time.title=durationLabel(audio.currentTime*1000)+' / '+durationLabel(total);
    const percent=total>0?Math.max(0,Math.min(1,audio.currentTime*1000/total)):0;
    const heard=Math.round(percent*waveform.children.length);
    for(let i=0;i<waveform.children.length;i++)waveform.children[i].classList.toggle('sv-note-audio-heard',i<heard);
