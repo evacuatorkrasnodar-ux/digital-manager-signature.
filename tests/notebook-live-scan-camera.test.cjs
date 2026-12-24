@@ -33,7 +33,7 @@ test('Actual camera entry is an explicit button and native capture is only a fal
  const html=read('index.html'),scan=read('assets/notebook-scan.js'),auto=read('assets/seyveo-scan-auto.js'),launch=read('assets/seyveo-notebook-launch.js');
  assert.match(html,/<button id="svScanLiveLaunch" type="button"/);
  assert.match(scan,/\$\('svScanLiveLaunch'\)\?\.addEventListener\('click'/);
- assert.match(scan,/onCapture:\(file,corners\)=>\{restoreCameraStep\(\);void select\(file,\{liveCorners:corners\}\);\}/);
+ assert.match(scan,/onCapture:\(file,corners\)=>\{const intent=cameraIntent;restoreCameraStep\(\);void select\(file,\{liveCorners:corners,append:intent==='append'\}\);\}/);
  assert.match(auto,/validCorners\(options\.liveCorners\)/);
  assert.match(launch,/scanner\.openCamera\(\)/);
  assert.doesNotMatch(scan,/if\(!liveCamera\|\|!window\.SEYVEO_SCAN_CAMERA\.available\(\)\)\{camera\?\.click/);

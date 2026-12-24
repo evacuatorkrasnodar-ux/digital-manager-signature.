@@ -21,7 +21,7 @@ test('Uniform image cannot invent new boundaries',()=>{
 test('Default format is A4 and format selection no longer crops the source',()=>{
  const js=fs.readFileSync(path.resolve(__dirname,'../assets/notebook-scan.js'),'utf8');
  assert.match(js,/let pageFormat='a4'/);assert.match(js,/aspect.value=pageFormat/);assert.match(js,/paper:f\?\.mm/);
- assert.match(js,/const input=scanSource\|\|source/);assert.match(js,/pageFormat=aspect.value;shareCache=null/);
+ assert.match(js,/const input=scanSource\|\|source/);assert.match(js,/pageFormat=aspect.value;dirtyBatch\(\)/);
 });
 
 test('A4/A5 PDF pages preserve source proportions and remain editable',async()=>{

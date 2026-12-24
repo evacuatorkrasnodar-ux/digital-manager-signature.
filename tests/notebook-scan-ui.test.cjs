@@ -16,7 +16,7 @@ test('Photo OCR is a full-screen Notebook paper with its common navigation',()=>
 
 test('Camera and gallery keep the actual accessible native file inputs',()=>{
  assert.match(html,/<button id="svScanLiveLaunch" type="button"[\s\S]*?<input[^>]*id="noteScanCamera" type="file" accept="image\/\*" capture="environment" hidden>/);
- assert.match(html,/<label for="noteScanGallery"><svg[\s\S]*?<input[^>]*id="noteScanGallery" type="file" accept="image\/\*">/);
+ assert.match(html,/<label for="noteScanGallery"><svg[\s\S]*?<input[^>]*id="noteScanGallery" type="file" accept="image\/\*" multiple>/);
  assert.match(scan,/for\(const id of \['noteScanCamera','noteScanGallery'\]\)/);
  assert.match(paper,/\.paper-scan-inputs :is\(label,#svScanLiveLaunch\),#svScanTools button,[\s\S]*?color:var\(--nb-jade\)!important/);
 });
@@ -57,13 +57,14 @@ test('scanner actions remain available without technical settings',()=>{
  assert.match(scan,/languages:OCR_LANGUAGES\.slice\(\),refresh:refreshModels/);
  assert.match(scan,/dialog\.dataset\.ocrFailed='true'/);
  assert.match(scan,/Повторить распознавание/);
- assert.match(scan,/menuMarkup\.hidden=!\(selected&&!intoOpenNote\)/);
+ assert.match(scan,/menuMarkup\.hidden=!\(selected&&!intoOpenNote\)\|\|batchMode\(\)/);
  assert.match(paper,/\[data-step=photo\]:not\(\[data-saved-scan=true\]\) > #noteScanRecognize/);
 });
 
 test('scanner delete action distinguishes fresh capture from a saved scan',()=>{
  assert.match(scan,/menuDelete=menuButton\('Удалить скан'/);
- assert.match(scan,/if\(!existing\)\{\s*if\(!window\.confirm\('Удалить текущий скан/);
+ assert.match(scan,/if\(!existing\)\{\s*if\(batchMode\(\)\).*Удалить страницу/);
+ assert.match(scan,/if\(!window\.confirm\('Удалить текущий скан/);
  assert.match(scan,/session\+\+;reset\(\);return;/);
  assert.match(scan,/await api\.deleteScan\(existing\.id\)/);
  assert.match(html,/deleteScan:id=>deleteNotebookNotes\(\[id\],\{scan:true\}\)/);
@@ -83,8 +84,8 @@ test('camera capture and gallery import are distinct with automatic bilingual OC
  assert.match(scan,/OCR_LANGUAGES=Object.freeze\(\['rus','eng'\]\)/);
  assert.match(scan,/let autoCapture=true/);
  assert.match(scan,/const liveCamera=window\.SEYVEO_SCAN_CAMERA\?\.create/);
- assert.match(scan,/onCapture:\(file,corners\)=>\{restoreCameraStep\(\);void select\(file,\{liveCorners:corners\}\);\}/);
- assert.match(scan,/onNative:\(\)=>\{restoreCameraStep\(\);\$\('noteScanCamera'\)\.click\(\)\}/);
+ assert.match(scan,/onCapture:\(file,corners\)=>\{const intent=cameraIntent;restoreCameraStep\(\);void select\(file,\{liveCorners:corners,append:intent==='append'\}\);\}/);
+ assert.match(scan,/onNative:\(\)=>\{const intent=cameraIntent;restoreCameraStep\(\);fileIntent=intent;\$\('noteScanCamera'\)\.click\(\)\}/);
 });
 
 test('image-only saving and four-corner correction are independent of OCR',()=>{

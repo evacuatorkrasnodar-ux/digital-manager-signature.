@@ -1603,3 +1603,56 @@
  #noteScanDialog[open] .sv-scan-view-controls button svg{width:20px!important;height:20px!important;flex:0 0 20px!important;stroke:currentColor!important;stroke-width:1.55!important;fill:none!important;stroke-linecap:round!important;stroke-linejoin:round!important}
  #noteScanDialog[open] .sv-scan-view-controls button:last-child{background:color-mix(in srgb,var(--nb-jade) 10%,transparent)!important}
 }
+
+/* One compact filmstrip for the document draft. Page count replaces
+   duplicate screens; the rest of the scanner stays unchanged. */
+@layer svNotebookSignature{
+ #svScanPages[hidden],#svScanPages [hidden]{display:none!important}
+ #noteScanDialog[open][data-step=photo] > #svScanPages:not([hidden]){
+  display:flex!important;align-items:center!important;gap:4px!important;flex:0 0 52px!important;min-height:52px!important;order:3!important;
+  width:100%!important;margin:0!important;padding:2px!important;box-sizing:border-box!important;border-top:1px solid var(--nb-edge)!important;
+  background:transparent!important;
+ }
+ #noteScanDialog[open] .sv-scan-page-list{
+  display:flex!important;flex:1 1 0!important;min-width:0!important;gap:5px!important;align-items:center!important;
+  position:relative!important;overflow-x:auto!important;scrollbar-width:none!important;touch-action:pan-x!important;padding:2px 3px!important;
+ }
+ #noteScanDialog[open] .sv-scan-page-list::-webkit-scrollbar{display:none!important}
+ #noteScanDialog[open] .sv-scan-page-thumb{
+  position:relative!important;flex:0 0 39px!important;width:39px!important;height:46px!important;min-height:46px!important;min-width:39px!important;
+  display:grid!important;place-items:center!important;overflow:hidden!important;padding:2px!important;margin:0!important;
+  border:1px solid var(--nb-edge)!important;border-radius:6px!important;background:var(--nb-card)!important;box-shadow:none!important;
+ }
+ #noteScanDialog[open] .sv-scan-page-thumb[aria-pressed=true]{border:1.6px solid var(--nb-jade)!important;background:color-mix(in srgb,var(--nb-jade) 8%,var(--nb-paper))!important}
+ #noteScanDialog[open] .sv-scan-page-thumb > img{width:100%!important;height:100%!important;object-fit:contain!important;border:0!important;margin:0!important;pointer-events:none!important}
+ #noteScanDialog[open] .sv-scan-page-thumb > span{
+  position:absolute!important;bottom:2px!important;right:2px!important;display:grid!important;place-items:center!important;min-width:15px!important;height:15px!important;padding:0 2px!important;
+  border-radius:5px!important;background:var(--nb-menu)!important;color:var(--nb-jade)!important;font:650 10px/1 system-ui,sans-serif!important;pointer-events:none!important;
+ }
+ #noteScanDialog[open] .sv-scan-page-tools{display:flex!important;align-items:center!important;gap:1px!important;flex:0 0 auto!important}
+ #noteScanDialog[open] .sv-scan-page-tools > button:not([hidden]){
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;
+  width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:2px!important;margin:0!important;
+  border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:var(--nb-jade)!important;
+ }
+ #noteScanDialog[open] .sv-scan-page-tools > button:disabled{opacity:.42!important}
+ #noteScanDialog[open] .sv-scan-page-tools > button svg{width:20px!important;height:20px!important;stroke:currentColor!important;stroke-width:1.55!important;fill:none!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:var(--nb-glyph-relief)!important}
+ #noteScanDialog[open] .sv-scan-page-tools > .sv-scan-page-add{width:48px!important;min-width:48px!important;background:color-mix(in srgb,var(--nb-jade) 7%,transparent)!important;}
+ #noteScanDialog[open] .sv-scan-page-tools > .sv-scan-page-add span{font:550 10px/1 system-ui,sans-serif!important}
+ #noteScanDialog[open][data-step=photo]:not([data-saved-scan=true]) > #noteScanStatus{order:4!important}
+ #noteScanDialog[open][data-step=photo]:not([data-saved-scan=true]) > #svScanTools{order:5!important}
+ #noteScanDialog[open][data-step=photo]:not([data-saved-scan=true]) > #noteScanRecognize{order:6!important}
+ #noteScanDialog[open][data-step=photo]:not([data-saved-scan=true]) > #svScanSaveRow{order:7!important}
+ #noteScanDialog[open][data-step=photo]:not([data-saved-scan=true]) > #noteScanManual{order:8!important}
+ @media(max-height:650px){#noteScanDialog[open][data-step=photo]:not([data-saved-scan=true]):not([data-scan-reading-text]) > .sv-scan-document-stage{min-height:60px!important}}
+}
+
+@layer svNotebookSignature{
+ #noteScanDialog[open][data-step=photo][data-scan-batch] > #noteScanRecognize:not(:disabled){
+  background:var(--nb-card)!important;color:var(--nb-jade)!important;border:1px solid var(--nb-edge)!important;box-shadow:none!important;
+ }
+ #noteScanDialog[open][data-step=photo][data-scan-batch] #svScanSaveRow > button:not([hidden]):not(:disabled){
+  background:var(--nb-scan-primary)!important;color:var(--nb-scan-primary-ink)!important;border:0!important;
+  box-shadow:var(--nb-scan-primary-shadow)!important;
+ }
+}
