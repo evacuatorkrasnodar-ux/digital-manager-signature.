@@ -116,21 +116,21 @@
    return worker.recognize(input,{},pdf?{pdf:true,blocks:retainLines}:retainLines?{blocks:true}:undefined);
   }
   const first=await pass(file,3);
-  if(!first||!current())return {result:first,quality:assess(first?.data),passes:1};
+  if(!first||!current())return {result:first,original:first,quality:assess(first?.data),passes:1};
   const evaluation=assess(first.data);
   let lighting=null;try{lighting=typeof window!=='undefined'?await window.SEYVEO_SCAN_QUALITY?.inspect?.(file):null}catch{}
   const table=tableText(first.data);
-  if(!evaluation.needsRetry&&!lighting?.uneven&&!table)return {result:first,quality:evaluation,passes:1};
+  if(!evaluation.needsRetry&&!lighting?.uneven&&!table)return {result:first,original:first,quality:evaluation,passes:1};
   report(table?'Уточняем строки и столбцы таблицы…':'Улучшаем контраст и повторяем распознавание…');
   const prepared=table&&!lighting?.uneven?file:await prepare(file);
-  if(!prepared||!current())return {result:first,quality:evaluation,passes:1};
+  if(!prepared||!current())return {result:first,original:first,quality:evaluation,passes:1};
   try{
    // A second segmentation choice helps dense text and low-contrast print.
    const second=await pass(prepared,table?6:evaluation.letters<16?11:6);
    let result=better(first,second);
    if(table&&second){const next=tableText(second.data),a=assess(first.data),b=assess(second.data);if(next&&b.letters>=a.letters&&b.confidence>=a.confidence-12&&next.split('\t').filter(Boolean).length>table.split('\t').filter(Boolean).length)result=second;}
-   return {result,quality:assess(result?.data),passes:2};
-  }catch{return {result:first,quality:evaluation,passes:1}}
+   return {result,original:first,quality:assess(result?.data),passes:2};
+  }catch{return {result:first,original:first,quality:evaluation,passes:1}}
  }
  return Object.freeze({assess,better,preparePixels,prepare,recognize,tableText});
 });

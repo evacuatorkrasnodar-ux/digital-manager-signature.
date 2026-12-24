@@ -1183,27 +1183,52 @@ async function recognize({background=false}={}){
  syncActions();
  let worker=null,sendToNotebook=false;
  try{
-  message('Загружаем движок распознавания…');
-  const lib=await loadEngine();
-  if(token!==session)return;
-  worker=await window.SEYVEO_OCR_WORKER.create(lib,info=>{
-   if(token!==session||!dialog.open)return;
-   if(info.status==='recognizing text'&&Number.isFinite(info.progress))
-    message('Распознавание: '+Math.round(info.progress*100)+'%');
+  const qualityApi=window.SEYVEO_OCR_QUALITY,htr=window.SEYVEO_HTR;
+  let result,quality=null,primaryError=null,originalResult=null;
+  try{
+   message('Загружаем движок распознавания…');
+   const lib=await loadEngine();
+   if(token!==session)return;
+   worker=await window.SEYVEO_OCR_WORKER.create(lib,info=>{
+    if(token!==session||!dialog.open)return;
+    if(info.status==='recognizing text'&&Number.isFinite(info.progress))
+     message('Распознавание: '+Math.round(info.progress*100)+'%');
     else if(info.status==='loading language traineddata')message('Загружаем языковые модели…');
    },{languages:OCR_LANGUAGES.slice(),refresh:refreshModels});
-  if(token!==session)return;
-  activeOcrWorker=worker;
-  const qualityApi=window.SEYVEO_OCR_QUALITY;
-  let result,quality=null;
-  if(qualityApi){
-   const output=await qualityApi.recognize(worker,file,{retainLines,current:()=>token===session&&dialog.open,report:message});
-   result=output.result;quality=output.quality;
-  }else{
-   await worker.setParameters?.({tessedit_pageseg_mode:'3',preserve_interword_spaces:'0'});
-   result=await worker.recognize(file,{},retainLines?{blocks:true}:undefined);
+   if(token!==session)return;
+   activeOcrWorker=worker;
+   if(qualityApi){
+    const output=await qualityApi.recognize(worker,file,{retainLines,current:()=>token===session&&dialog.open,report:message});
+    result=output.result;quality=output.quality;originalResult=output.original||((output.passes||0)===1?result:null);
+   }else{
+    await worker.setParameters?.({tessedit_pageseg_mode:'3',preserve_interword_spaces:'0'});
+    result=await worker.recognize(file,{},retainLines?{blocks:true}:undefined);
+   }
+  }catch(error){primaryError=error;}
+  if(token!==session||!dialog.open)return;
+  // Strong print stays fast. For uncertain or missing text, run a separate
+  // literal Cyrillic handwriting model, using only on-device pixels.
+  const uncovered=!!(htr&&originalResult&&!htr.shouldTry(result,quality)&&await htr.hasUncoveredInk?.(file,originalResult));
+  if(token!==session||!dialog.open)return;
+  if(htr&&qualityApi?.assess&&(htr.shouldTry(result,quality)||uncovered)){
+   await stopOcrWorker(worker);worker=null;
+   if(token!==session||!dialog.open)return;
+   try{
+    message('Проверяем рукописный текст…');
+    worker=htr.create();activeOcrWorker=worker;
+    const alternate=await worker.recognize(file,{report:value=>{if(token===session&&dialog.open)message(value);}});
+    if(token!==session||!dialog.open)return;
+    result=htr.candidate(result,alternate,qualityApi.assess,{uncovered});
+    quality=qualityApi.assess(result?.data);
+    if(result?.source==='handwriting'&&quality.confidence<83)quality={...quality,low:true};
+   }catch(error){
+    if(token!==session||!dialog.open)return;
+    if(!result?.data?.text?.trim()&&primaryError)throw primaryError;
+    if(!result?.data?.text?.trim()&&!result)throw error;
+   }
   }
   if(token!==session||!dialog.open)return;
+  if(!result&&primaryError)throw primaryError;
   const actual=result?.data,formatter=window.SEYVEO_SCAN_TEXT_LAYOUT;
   const snapshot=formatter?.capture?.(actual,window.SEYVEO_OCR_QUALITY?.tableText?.(actual));
   const clean=snapshot?formattedLayout(snapshot):cleanPhoneHeader(textInOriginalLines(actual));
@@ -1226,6 +1251,10 @@ async function recognize({background=false}={}){
   if(quality?.low||(quality?.needsRetry&&quality.confidence<70)){
    autoReadExisting=false;pendingScanEdit=false;setStep('edit');dialog.dataset.ocrLow='true';syncActions();
    message('Сэйви не уверена в распознавании. Переснимите документ при ровном освещении или повторите попытку. Проверьте текст перед сохранением.');return;
+  }
+  if(result?.source==='handwriting'){
+   autoReadExisting=false;if(outputIntent||intoOpenNote&&!pendingScanEdit){setStep('edit');syncActions();}else activateTextEditor();
+   message('Проверьте рукописный текст перед сохранением.');return;
   }
   if(autoReadExisting&&savedScan?.id){
    autoReadExisting=false;
@@ -1257,7 +1286,7 @@ async function recognize({background=false}={}){
   else if(!background&&dialog.open&&token===session&&!editingScanText&&!outputIntent)void warmSharePDF();
  }
 }
-function cancel(){if(dialog.dataset.step==='camera'){restoreCameraStep();return;}if(scanView?.pending()){scanView.reset();return;}if(quad||angleDraft||brightnessDraft){closeScanTools();return;}if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running&&backgroundRunning&&batchMode())interruptBackground();if(running){session++;pendingScanEdit=false;autoReadExisting=false;message('Распознавание отменено.');offerManual();return;}if(editingScanText){if(finishPageText(false))return;if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}if(batchMode()&&!pdfIsSaved()&&!window.confirm('Закрыть несохранённый документ из '+scanPages.length+' страниц?'))return;dialog.close()}
+function cancel(){if(dialog.dataset.step==='camera'){restoreCameraStep();return;}if(scanView?.pending()){scanView.reset();return;}if(quad||angleDraft||brightnessDraft){closeScanTools();return;}if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running&&backgroundRunning&&batchMode())interruptBackground();if(running){session++;pendingScanEdit=false;autoReadExisting=false;const worker=activeOcrWorker;activeOcrWorker=null;activeOcrRun=0;running=false;backgroundRunning=false;void stopOcrWorker(worker);button.disabled=!selected;message('Распознавание отменено.');offerManual();syncActions();return;}if(editingScanText){if(finishPageText(false))return;if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}if(batchMode()&&!pdfIsSaved()&&!window.confirm('Закрыть несохранённый документ из '+scanPages.length+' страниц?'))return;dialog.close()}
 function toNote(){
  if(batchMode()){finishPageText(true);return;}
  const value=text.value.replace(/^\n+|\n+$/g,'');
