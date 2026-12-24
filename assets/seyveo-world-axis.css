@@ -6,10 +6,12 @@
   --sv-world-dock-bottom:var(--sv-work-dock-bottom,max(16px,calc(env(safe-area-inset-bottom,0px) + 8px)));
   --sv-world-dock-depth:var(--sv-work-dock-depth,72px);
   --sv-world-ink:var(--nb-jade,#075c48);
-  --sv-world-icon-wash:rgba(33,109,104,.045);
+  --sv-world-icon-wash:rgba(33,109,104,.09);
+  --sv-world-light-wash:rgba(33,109,104,.045);
   --sv-world-icon-relief:drop-shadow(0 .45px .25px #0e4e3d36) drop-shadow(0 -.25px .18px #ffffff80);
  }
- :root[data-theme=dark]{--sv-world-icon-wash:rgba(166,233,212,.06);--sv-world-icon-relief:drop-shadow(0 .45px .25px #0005) drop-shadow(0 -.25px .18px #c7f7e52b)}
+ :root[data-theme=dark]{--sv-world-icon-wash:rgba(166,233,212,.12)}
+ :root[data-theme=dark]{--sv-world-light-wash:rgba(166,233,212,.06);--sv-world-icon-relief:drop-shadow(0 .45px .25px #0005) drop-shadow(0 -.25px .18px #c7f7e52b)}
  html:root.s30-world body #lifePage:not([hidden]){
   --s30-composition-drop:clamp(0px,calc(var(--room30)*.12 - var(--size30) - 18px),30px);
   grid-template-rows:var(--sv-page-nav-row,60px) minmax(0,1fr) max(64px,calc(var(--sv-world-dock-depth) - var(--floor30,0px)))!important;
@@ -85,25 +87,27 @@
   width:clamp(30px,min(12vw,calc(var(--room30)*.052)),53px)!important;
   height:clamp(30px,min(12vw,calc(var(--room30)*.052)),53px)!important;
   max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;transform:none!important;
-  color:var(--sv-world-ink)!important;fill:none!important;stroke:currentColor!important;stroke-width:2.25!important;
+  color:var(--sv-world-ink)!important;fill:none!important;stroke:currentColor!important;stroke-width:2.6!important;
   stroke-linecap:round!important;stroke-linejoin:round!important;shape-rendering:geometricPrecision!important;
+  filter:var(--nb-glyph-relief)!important;
+ }
+ /* Just the four selected Home designs need lighter lines and relief. */
+ html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg:is([data-app-icon="smart-home"],[data-app-icon="contacts"],[data-app-icon="notebook"],[data-app-icon="music"]){
+  stroke-width:2.25!important;
   filter:var(--sv-world-icon-relief)!important;
+  --sv-icon-blue-wash:var(--sv-world-light-wash);
+  --sv-icon-green-wash:var(--sv-world-light-wash);
+  --sv-icon-rose-wash:var(--sv-world-light-wash);
+  --sv-icon-gold-wash:var(--sv-world-light-wash);
  }
- /* Equal optical weight for the 24-unit original and 64-unit selected glyphs.
-    Explicitly lighten paths too: legacy rules assign their own stroke widths. */
- html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg.s30-glyph{
-  stroke-width:1!important;
- }
- html:root.s30-world body #calendarSpaces .calendar-space-button>svg.s30-glyph :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
-  stroke-width:inherit!important;
- }
- /* Preserve the original artwork and the restrained jade gradient. */
+ /* All the canonical app glyphs use their original 64-unit artwork.
+    Shade nested 24/32-unit paths in their own coordinate space. */
  @media(forced-colors:none){
   html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg[data-app-icon]{
    stroke:url("#sv-world-app-ink") currentColor!important;
   }
   html:root.s30-world body #calendarSpaces .calendar-space-button:not([hidden])>svg.s30-glyph{
-   stroke:url("#sv-dock-glass-ink") currentColor!important;
+   stroke:url("#sv-dock-glass-ink") currentColor!important;stroke-width:1.65!important;
   }
   html:root.s30-world body #calendarSpaces .calendar-space-button svg :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke:inherit!important}
   html:root.s30-world body #calendarSpaces .calendar-space-button svg[data-app-icon]:not([data-app-icon="tasks"],[data-app-icon="watch"],[data-app-icon="business"],[data-app-icon="family"]) :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke-width:inherit!important}

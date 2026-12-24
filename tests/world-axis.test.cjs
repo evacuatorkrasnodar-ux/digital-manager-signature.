@@ -57,10 +57,8 @@ test('world header and home/world dock retain common geometry',()=>{
  assert.match(css,/\.s30-nav-settings\{left:44px!important/);
 });
 
-test('world icons have fine balanced contours without affecting the dock',()=>{
- assert.match(css,/stroke-width:2\.25!important/);
- assert.match(css,/>svg\.s30-glyph\{\s*stroke-width:1!important/);
- assert.match(css,/>svg\.s30-glyph :is\(path,rect,circle,ellipse,line,polyline,polygon\):not\(\[stroke="none"\]\)\{\s*stroke-width:inherit!important/);
- assert.match(css,/filter:var\(--sv-world-icon-relief\)!important/);
+test('only the four selected World glyphs have the lighter relief',()=>{
+ assert.match(css,/>svg:is\(\[data-app-icon="smart-home"\],\[data-app-icon="contacts"\],\[data-app-icon="notebook"\],\[data-app-icon="music"\]\)\{\s*stroke-width:2\.25!important;\s*filter:var\(--sv-world-icon-relief\)!important/);
+ assert.match(css,/>svg\.s30-glyph\{\s*stroke:url\("#sv-dock-glass-ink"\) currentColor!important;stroke-width:1\.65!important/);
  assert.match(css,/svg\[data-app-icon="music"\] \[data-ink="accent"\]\{fill:none!important\}/);
 });
