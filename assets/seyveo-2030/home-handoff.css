@@ -8,6 +8,19 @@
   display:block!important;pointer-events:none!important;z-index:3!important;
  }
  html:root body #assistantButton:has(>canvas[data-signature-painted])>.sv-r162-dock-porcelain{display:none!important}
+ /* The shared dock at rest uses the same studio porcelain as Calendar.
+    Keep the painted canvas behind the image for voice, music and handoffs. */
+ html:root body #assistantButton#assistantButton[data-r162-porcelain-rest]>.sv-r162-dock-porcelain{
+  display:block!important;width:min(40px,100%)!important;height:min(40px,100%)!important;
+  opacity:var(--sv-r162-dock-reveal,1)!important;z-index:4!important;
+ }
+ html:root body #assistantButton#assistantButton[data-r162-porcelain-rest]>canvas[data-seyveo-signature]{clip-path:inset(100%)!important}
+ /* Home weather/compact dock: match Calendar's exact 40px studio render,
+    not a percentage of the touch target. Preserve all navigation geometry. */
+ html:root.s30-home:not([data-s30-scene=song]) body>.s30-nav>.s30-mini>img{
+  display:block!important;width:40px!important;height:40px!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;filter:none!important;opacity:1!important;
+ }
  html:root.s30-home[data-s30-scene=hello] #homePage #orb>canvas[data-seyveo-signature=home]:not([data-signature-painted]){opacity:0!important;transition:none!important}
  html:root.s30-home[data-s30-scene=hello] #homePage #orbCluster:has(#orb>canvas[data-signature-painted]) .s30-art .s30-hello{
   opacity:0!important;visibility:hidden!important;transition:none!important;

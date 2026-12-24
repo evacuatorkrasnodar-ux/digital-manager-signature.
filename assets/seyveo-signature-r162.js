@@ -200,6 +200,11 @@ function syncDockPresentation(button,mini,normal,active){
   dockPresentation=null;
  }
  if(button.dataset.r162DockState!==mode)button.dataset.r162DockState=mode;
+ const restingImage=button.querySelector('.sv-r162-dock-porcelain');
+ const animated=voiceUntil>performance.now()&&!!voicePhase||lastState==='music'||pulseUntil>performance.now();
+ // The real Calendar porcelain is the resting dock face; animate only for
+ // presence/music, and do not expose an empty frame during initial loading.
+ button.toggleAttribute('data-r162-porcelain-rest',mode==='dock'&&!animated&&!!restingImage?.complete&&restingImage.naturalWidth>0);
  if(mode==='native')return;
  // Route controllers can change the same inline properties after the first
  // handoff. Reconcile them on every pass without repeatedly saving overrides.
