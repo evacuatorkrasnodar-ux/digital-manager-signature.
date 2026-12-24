@@ -320,9 +320,6 @@ html:root body #sayviMusicPage #svMusicPodcasts .sv-pod-trash{display:grid!impor
 #svMusicPodcasts .sv-pod-trash svg{width:21px;height:21px}
 #svMusicPodcasts .sv-pod-gesture>.sv-pod-trash{position:absolute;right:4px;top:50%;margin-top:-22px;z-index:0}
 #svMusicPodcasts .sv-pod-gesture:not(.is-swiped)>.sv-pod-trash{visibility:hidden;pointer-events:none}
-#svMusicPodcasts .sv-pod-select-bar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:6px;min-height:48px;margin:6px 0;padding:0 6px;border-radius:20px;background:var(--sv-white-pearl-menu-face,var(--card,#fff));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--soft-line,#ddd)}
-#svMusicPodcasts .sv-pod-select-bar button{min-height:44px;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--text);padding:0 5px!important;font:inherit;font-size:12px}
-#svMusicPodcasts .sv-pod-select-bar strong{flex:1;text-align:center;font-size:12px;font-weight:550;white-space:nowrap}
 #svMusicPodcasts .sv-pod-select-row{display:flex;align-items:center;gap:9px;min-height:56px;border-bottom:1px solid var(--soft-line);padding:6px 0;box-sizing:border-box}
 #svMusicPodcasts .sv-pod-select-row input{width:20px;height:20px;flex:0 0 20px;accent-color:#007aff}
 #svMusicPodcasts .sv-pod-select-row .sv-podcast-art{width:42px;height:42px;flex:0 0 42px;border-radius:8px;overflow:hidden}
@@ -594,7 +591,30 @@ function clearPodcastHistory(ids){const keys=new Set(ids);if(!keys.size||!confir
 function bulkItems(){return bulkScope==='feeds'?state.feeds.map(feed=>({id:feed.id,feed})):state.feeds.flatMap(feed=>feed.items.filter(ep=>state.progress[ep.id]).map(ep=>({id:ep.id,feed,ep}))).sort((a,b)=>(state.progress[b.id]?.updated||0)-(state.progress[a.id]?.updated||0))}
 function beginPodcastBulk(scope,id){closeCatalogueContext();closeOptions();selected=null;bulkScope=scope;bulkKeys=new Set(id?[id]:[]);manageOpen=scope==='feeds';render();panel.scrollTop=0;page.scrollTop=0}
 function endPodcastBulk(){bulkScope='';bulkKeys.clear();manageOpen=false;render();panel.scrollTop=0;page.scrollTop=0}
-function renderBulk(target){const items=bulkItems(),bar=el('div','sv-pod-select-bar');const all=button(bulkKeys.size===items.length&&items.length?'Снять все':'Выбрать все',()=>{bulkKeys=bulkKeys.size===items.length?new Set():new Set(items.map(x=>x.id));render()});const count=el('strong','','Выбрано: '+bulkKeys.size);const trash=button('',()=>{const ok=bulkScope==='feeds'?removeFeeds([...bulkKeys]):clearPodcastHistory([...bulkKeys]);if(ok)endPodcastBulk()});trash.className='sv-pod-trash';trash.innerHTML=trashGlyph;trash.disabled=!bulkKeys.size;trash.setAttribute('aria-label',bulkScope==='feeds'?'Удалить выбранные подписки':'Очистить выбранную историю');const done=button('Готово',endPodcastBulk);bar.append(all,count,trash,done);page.querySelector(':scope > .sv-music-head').append(bar);if(!items.length)target.append(el('p','sv-podcast-muted','Нет записей.'));for(const x of items){const row=el('label','sv-pod-select-row'),check=el('input');check.type='checkbox';check.checked=bulkKeys.has(x.id);check.addEventListener('change',()=>{if(check.checked)bulkKeys.add(x.id);else bulkKeys.delete(x.id);count.textContent='Выбрано: '+bulkKeys.size;trash.disabled=!bulkKeys.size;all.textContent=bulkKeys.size===items.length?'Снять все':'Выбрать все'});row.append(check,artwork(x.feed),copyOf(x.ep?.title||x.feed.title,x.ep?x.feed.title:x.feed.author));target.append(row)}}
+function renderBulk(target){
+ const items=bulkItems(),bar=el('div','sv-pod-select-bar'),rows=[];
+ const done=button('',endPodcastBulk);done.className='sv-pod-select-done';
+ done.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';
+ done.setAttribute('aria-label','Закончить выбор');
+ const center=button('',()=>{if(!items.length)return;bulkKeys=bulkKeys.size===items.length?new Set():new Set(items.map(x=>x.id));sync()});
+ center.className='sv-pod-select-center';const count=el('span'),all=el('small');center.append(count,all);
+ const trash=button('',()=>{const ok=bulkScope==='feeds'?removeFeeds([...bulkKeys]):clearPodcastHistory([...bulkKeys]);if(ok)endPodcastBulk()});
+ trash.className='sv-pod-trash';trash.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9 6.5V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.7M6.5 6.5l.8 12.2a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.8-12.2M10.2 9.8v7.1m3.6-7.1v7.1"/></svg>';
+ trash.setAttribute('aria-label',bulkScope==='feeds'?'Удалить выбранные подписки':'Очистить выбранную историю');
+ bar.append(done,center,trash);page.querySelector(':scope > .sv-music-head').append(bar);
+ if(!items.length)target.append(el('p','sv-podcast-muted','Нет записей.'));
+ for(const x of items){
+  const row=el('label','sv-pod-select-row'),check=el('input');check.type='checkbox';
+  check.addEventListener('change',()=>{if(check.checked)bulkKeys.add(x.id);else bulkKeys.delete(x.id);sync()});
+  rows.push([x.id,check]);row.append(check,artwork(x.feed),copyOf(x.ep?.title||x.feed.title,x.ep?x.feed.title:x.feed.author));target.append(row)
+ }
+ function sync(){
+  count.textContent='Выбрано: '+bulkKeys.size;all.textContent=items.length&&bulkKeys.size===items.length?'Снять все':'Выбрать все';
+  center.setAttribute('aria-label',count.textContent+'. '+all.textContent);center.disabled=!items.length;trash.disabled=!bulkKeys.size;
+  for(const [id,check] of rows)check.checked=bulkKeys.has(id);
+ }
+ sync();
+}
 function attachCatalogueGesture(row,rows,remove){let start=null,timer=0,skipUntil=0,swiping=false;if(remove){row.classList.add('sv-pod-gesture');const body=el('div','sv-pod-gesture-body');body.append(...Array.from(row.childNodes));const trash=button('',()=>{closeCatalogueContext();remove()});trash.className='sv-pod-trash';trash.innerHTML=trashGlyph;trash.setAttribute('aria-label','Убрать выпуск');row.append(body,trash)}
  const stop=()=>{clearTimeout(timer);timer=0};
  const hold=()=>{skipUntil=Date.now()+700;start=null;openCatalogueContext(row,rows())};
