@@ -22,14 +22,14 @@
  const textApi=()=>window.SEYVEO_EDITOR_CAPSULE;
  const validFont=id=>Object.prototype.hasOwnProperty.call(textApi()?.textFonts||{},id)?id:'system';
  const validColor=value=>/^#[0-9a-f]{6}$/i.test(value||'')?value:'';
- function applyTextLook(node,font,color){const stack=font==='system'?'':(textApi()?.textFont(font)[1]||'');if(stack)node.style.setProperty('font-family','"SEYVEO Note Marks", '+stack,'important');else node.style.removeProperty('font-family');node.style.color=color;}
- const sizes=[10,11,12,14,16,18],aligns=['left','center','right','both'];
+ function applyTextLook(node,font,color){const stack=font==='system'?'':(textApi()?.textFont(font)[1]||'');if(stack)node.style.setProperty('font-family','"SEYVEO Note Marks", '+stack,'important');else node.style.removeProperty('font-family');if(color){node.style.setProperty('color',color,'important');node.style.setProperty('-webkit-text-fill-color',color,'important');}else{node.style.removeProperty('color');node.style.removeProperty('-webkit-text-fill-color');}}
+ const sizes=[10,11,12,14,16,18,20,22,24,28,32],aligns=['left','center','right','both'];
  // Only a closed set of tones can be persisted. Do not trust arbitrary
  // inline CSS when loading a note, pasted HTML or a shared document.
  const MARKER_TONES=new Set(['lemon','mint','sky','rose']);
  const MARKER_KINDS=new Set(['highlight','underline']);
  let markerTone='lemon';
- const allowed=new Set(['B','STRONG','EM','I','U','DIV','P','BR','H2','H3']);
+ const allowed=new Set(['B','STRONG','EM','I','U','DIV','P','BR','H2','H3','UL','OL','LI']);
  function cleanup(node,into){
   if(node.nodeType===Node.TEXT_NODE){into.append(document.createTextNode((node.nodeValue||'').replace(/(?:✓\u20dd|✓○|✓◯)/g,'☑').replace(/^○(?= |$)/gm,'☐')));return;}
   if(node.nodeType!==Node.ELEMENT_NODE)return;
@@ -247,47 +247,104 @@
  dialog.addEventListener('close',closePalette);
  dialog.addEventListener('seyveo:smart-note-open',closePalette);
  updateToneButtons();
- const noteInspectorStyle=document.createElement('style');noteInspectorStyle.id='svNotebookInspectorFit';noteInspectorStyle.textContent="\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host:not([hidden]){display:flex!important;flex-direction:column!important;gap:4px!important;box-sizing:border-box!important;width:min(240px,calc(100% - 24px))!important;max-width:calc(100% - 24px)!important;max-height:min(480px,calc(100% - 90px))!important;height:auto!important;bottom:75px!important;padding:6px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;border-radius:var(--sv-menu-radius,27px)!important;background:var(--sv-menu-bg)!important;color:var(--sv-menu-text)!important;border:var(--sv-menu-border)!important;box-shadow:var(--sv-menu-shadow)!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector{display:grid!important;grid-auto-rows:max-content!important;flex:0 0 auto!important;gap:4px!important;min-height:0!important;overflow:visible!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-group{gap:3px!important;padding:5px!important;min-height:0!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-preview{min-height:28px!important;max-height:34px!important;padding:3px 6px!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-swatches{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:1px!important;justify-items:center!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-swatches button{display:grid!important;place-items:center!important;width:100%!important;max-width:23px!important;min-width:0!important;height:24px!important;min-height:24px!important;max-height:24px!important;padding:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-swatches button[aria-pressed=\"true\"]{border:1px solid var(--sv-menu-text)!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-dot{display:block!important;width:15px!important;height:15px!important;min-width:15px!important;max-width:15px!important;flex:none!important;border-radius:50%!important;background:var(--swatch)!important;box-shadow:inset 0 0 0 .7px var(--sv-menu-item-border)!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-align button{height:30px!important;min-height:30px!important;padding:2px!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-fonts{display:grid!important;grid-auto-rows:30px!important;align-content:start!important;height:124px!important;min-height:124px!important;max-height:124px!important;overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y!important;overscroll-behavior:contain!important;scrollbar-width:thin!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-fonts button{height:30px!important;min-height:30px!important;max-height:30px!important;padding:3px 6px!important;font-size:13px!important;line-height:1.15!important;justify-content:space-between!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-fonts button .sv-ti-font-name{font-family:inherit!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-fonts button[aria-pressed=\"true\"],html:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-align button[aria-pressed=\"true\"]{background:var(--sv-menu-item-selected)!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector .sv-ti-fonts button[aria-pressed=\"true\"] .sv-ti-font-name{font-weight:550!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-note-inspector-top,html:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-note-inspector-actions{display:grid!important;align-items:center!important;gap:2px!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-note-inspector-top{grid-template-columns:repeat(3,minmax(0,1fr))!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-note-inspector-actions{grid-template-columns:repeat(6,minmax(0,1fr))!important;border-bottom:1px solid var(--sv-menu-rule)!important;padding:0 0 4px!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-note-inspector-actions[hidden],html:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-text-inspector[hidden]{display:none!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host :is(.sv-note-inspector-top,.sv-note-inspector-actions)>button{display:grid!important;place-items:center!important;width:100%!important;min-width:0!important;max-width:none!important;height:32px!important;min-height:32px!important;max-height:32px!important;margin:0!important;padding:0!important;border:0!important;border-radius:9px!important;background:transparent!important;box-shadow:none!important;color:var(--sv-menu-text)!important;font:500 14px/1 system-ui!important;transform:none!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-note-inspector-top>button[aria-expanded=\"true\"]{background:var(--sv-menu-item-selected)!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host :is(.sv-note-inspector-top,.sv-note-inspector-actions)>button>svg{display:block!important;width:17px!important;height:17px!important;min-width:0!important;min-height:0!important;max-width:17px!important;max-height:17px!important;stroke:currentColor!important;fill:none!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-note-inspector-actions>button>span{display:none!important}\nhtml:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-note-inspector-actions>button::before,html:root body dialog#noteReviewDialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > #svNoteFormatMenu#svNoteFormatMenu.sv-note-format-menu.sv-ti-host .sv-note-inspector-actions>button::after{content:none!important;display:none!important}\n";document.head.append(noteInspectorStyle);
- // The existing Aa menu owns the inspector; no second formatting popover.
+ // Note-only inspector. The document/studio shared inspector is unchanged.
+ // Each button is connected to the existing saved note layout or real rich-text selection.
+ let inspector=null,tab='size',customOpen=false;
+ const shape={
+  left:'M4 5h16M4 10h10M4 15h16M4 20h10',
+  center:'M4 5h16M7 10h10M4 15h16M7 20h10',
+  right:'M4 5h16M10 10h10M4 15h16M10 20h10',
+  both:'M4 5h16M4 10h16M4 15h16M4 20h16'
+ };
+ const glyph=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
  function resumeNoteTyping(){markerMenu.hidden=true;dialog.querySelector('[data-note-tool="heading"]')?.setAttribute('aria-expanded','false');if(active)restore();else textarea.focus({preventScroll:true});}
+ function makeNode(tag,cls='',text=''){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;}
+ function button(label,html,fn){const b=makeNode('button');b.type='button';b.setAttribute('aria-label',label);b.title=label;b.innerHTML=html;if(fn)b.addEventListener('click',fn);return b;}
  function mountInspector(){
-  if(!markerMenu||!textApi()?.textInspector)return;
-  markerMenu.classList.add('sv-ti-host');
-  let top=markerMenu.querySelector('.sv-note-inspector-top'),actions=markerMenu.querySelector('.sv-note-inspector-actions');
-  if(!top){
-   const make=(label,content)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);b.title=label;b.innerHTML=content;return b};
-   const glyph=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
-   top=document.createElement('div');top.className='sv-note-inspector-top';
-   actions=document.createElement('div');actions.className='sv-note-inspector-actions';
-   const format=make('Оформление текста','Aa'),styles=make('Стили текста',glyph('M5 5h14M5 10h10M5 15h14M5 20h8')),done=make('Готово',glyph('m5 12 4.5 4.5L19 7'));
-   format.dataset.noteInspectorTab='format';styles.dataset.noteInspectorTab='styles';
-   for(const button of [...markerMenu.querySelectorAll(':scope > [data-note-format]')]){
-    const label=button.querySelector('span')?.textContent||button.dataset.noteFormat;
-    button.setAttribute('aria-label',label);button.title=label;actions.append(button);
-   }
-   function choose(stylesOpen){
-    actions.hidden=!stylesOpen;
-    const panel=markerMenu.querySelector('.sv-text-inspector');if(panel)panel.hidden=stylesOpen;
-    format.setAttribute('aria-expanded',String(!stylesOpen));styles.setAttribute('aria-expanded',String(stylesOpen));
-    markerMenu.scrollTop=0;
-   }
-   format.addEventListener('click',()=>choose(false));styles.addEventListener('click',()=>choose(true));done.addEventListener('click',resumeNoteTyping);
-   top.append(format,styles,done);markerMenu.prepend(top,actions);
+  if(!markerMenu||!textApi()?.textFonts)return;
+  if(inspector){customOpen=false;inspector.custom.hidden=true;inspector.sync();return;}
+  markerMenu.classList.add('sv-ti-host','sv-note-format-v2');
+  markerMenu.dataset.nbTextV2='true';
+  const actions=makeNode('div','sv-nb-text-actions');actions.setAttribute('role','group');actions.setAttribute('aria-label','Стиль текста');
+  const head=makeNode('div','sv-nb-text-head');head.append(makeNode('strong','','Текст'));
+  const done=button('Закрыть оформление',glyph('m5 12 4.5 4.5L19 7'),resumeNoteTyping);done.className='sv-nb-text-done';head.append(done);
+  const tabs=makeNode('div','sv-nb-text-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Настройки текста');
+  const content=makeNode('div','sv-nb-text-content'),groups={},tabButtons={},styleButtons=new Map(),fontButtons=[],colorButtons=[],alignButtons=[];
+  const setTab=key=>{tab=key;customOpen=false;custom.hidden=true;for(const [id,b] of Object.entries(tabButtons)){b.setAttribute('aria-expanded',String(id===key));groups[id].hidden=id!==key;}syncControls();if(key==='font'){const b=fontButtons.find(([,id])=>id===noteFont)?.[0];if(b){const r=b.getBoundingClientRect(),p=fontRow.getBoundingClientRect();if(r.left<p.left)fontRow.scrollLeft+=r.left-p.left;else if(r.right>p.right)fontRow.scrollLeft+=r.right-p.right;}}};
+  for(const [key,label] of [['font','Шрифт'],['size','Размер'],['color','Цвет'],['align','Абзац']]){
+   const b=button(label,'',()=>setTab(key)),value=makeNode('span','sv-nb-text-value');b.append(value,makeNode('small','',label));b.dataset.nbTextTab=key;b.setAttribute('aria-expanded','false');tabButtons[key]=b;tabs.append(b);
+   const group=makeNode('section','sv-nb-text-section');group.dataset.nbTextSection=key;group.hidden=true;groups[key]=group;content.append(group);
   }
-  markerMenu.querySelector('.sv-text-inspector')?.remove();
-  const panel=textApi().textInspector({value:{size:noteSize,alignment:noteAlign,font:noteFont,color:noteColor},sizes,header:false,onFontSelected:resumeNoteTyping,onChange(value){noteFont=validFont(value.font);noteColor=validColor(value.color);setLayout(value.size,value.alignment);}});
-  for(const button of panel.querySelectorAll('.sv-ti-fonts button')){const family=button.style.fontFamily;if(family)button.style.setProperty('font-family',family,'important');}
-  markerMenu.append(panel);actions.hidden=true;
-  top.querySelector('[data-note-inspector-tab="format"]').setAttribute('aria-expanded','true');
-  top.querySelector('[data-note-inspector-tab="styles"]').setAttribute('aria-expanded','false');
-  markerMenu.scrollTop=0;
+  for(const b of [...markerMenu.querySelectorAll(':scope > [data-note-format]')]){
+   const kind=b.dataset.noteFormat,label=b.querySelector('span')?.textContent||kind;
+   b.setAttribute('aria-label',label);b.title=label;if(kind==='heading'){const svg=b.querySelector('svg');if(svg)svg.outerHTML=glyph('M4 5v14M12 5v14M4 12h8M17 8l2-2v13M16 19h6');}styleButtons.set(kind,b);actions.append(b);
+   b.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(kind==='marker'||kind==='marker-underline'){openPalette(kind);return;}applyFormat(kind);syncControls();});
+  }
+  // Existing typeface choices have fallbacks on Android, iOS and desktop.
+  const fontRow=makeNode('div','sv-nb-font-row');fontRow.setAttribute('aria-label','Выбор шрифта');
+  for(const [id,[label,family]] of Object.entries(textApi().textFonts)){
+   const b=button(label,'',()=>{noteFont=validFont(id);setLayout(noteSize,noteAlign);syncControls();});b.textContent=label;b.style.setProperty('font-family',family,'important');fontButtons.push([b,id]);fontRow.append(b);
+  }groups.font.append(fontRow);
+  const sizeRow=makeNode('div','sv-nb-size-row'),minus=button('Уменьшить размер','−',()=>changeSize(-1)),plus=button('Увеличить размер','+',()=>changeSize(1));
+  const range=makeNode('input','sv-nb-size-range');range.type='range';range.min='0';range.max=String(sizes.length-1);range.step='1';range.setAttribute('aria-label','Размер текста в пунктах');range.addEventListener('input',()=>{setLayout(sizes[Number(range.value)],noteAlign);syncControls();});
+  function changeSize(by){const i=Math.max(0,Math.min(sizes.length-1,sizes.indexOf(noteSize)+by));setLayout(sizes[i],noteAlign);syncControls();}
+  sizeRow.append(minus,range,plus);groups.size.append(sizeRow);
+  const colorRow=makeNode('div','sv-nb-text-swatches');colorRow.setAttribute('aria-label','Цвет текста');
+  for(const [value,name] of [['','Авто'],['#172027','Графит'],['#216d68','Изумруд'],['#2e6fb4','Синий'],['#8759cc','Фиолетовый'],['#c74442','Красный'],['#b6872b','Золотой'],['#ffffff','Белый']]){
+   const b=button(name,'',()=>{noteColor=value;setLayout(noteSize,noteAlign);syncControls();});const dot=makeNode('i','sv-nb-text-dot');dot.style.setProperty('--swatch',value||'var(--nb-ink)');if(!value)dot.classList.add('sv-nb-auto-dot');b.append(dot);b.dataset.textColor=value;colorButtons.push([b,value]);colorRow.append(b);
+  }
+  const exact=button('Точный цвет','<i class="sv-nb-text-rainbow"></i>',()=>{customOpen=!customOpen;custom.hidden=!customOpen;if(customOpen){draft=hexToHSV(noteColor||'#172027');paintDraft();}});colorRow.append(exact);groups.color.append(colorRow);
+  const custom=makeNode('div','sv-nb-text-exact');custom.hidden=true;
+  const field=makeNode('div','sv-nb-text-color-field');field.setAttribute('aria-label','Насыщенность и яркость');field.tabIndex=0;const dot=makeNode('i');field.append(dot);
+  const hue=makeNode('input','sv-nb-text-hue');hue.type='range';hue.min='0';hue.max='359';hue.step='1';hue.setAttribute('aria-label','Цветовой тон');
+  const hex=makeNode('input','sv-nb-text-hex');hex.type='text';hex.maxLength=7;hex.autocomplete='off';hex.spellcheck=false;hex.setAttribute('aria-label','HEX цвета');
+  const sample=makeNode('span','sv-nb-text-color-sample'),apply=button('Применить цвет','Готово',()=>{const v=validColor(hex.value);if(!v)return;noteColor=v.toLowerCase();setLayout(noteSize,noteAlign);customOpen=false;custom.hidden=true;syncControls();});
+  const exactRow=makeNode('div','sv-nb-text-exact-row');exactRow.append(sample,hex,apply);custom.append(field,hue,exactRow);groups.color.append(custom);
+  const clamp=n=>Math.max(0,Math.min(1,n));
+  function hexToHSV(v){const [r,g,b]=[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)/255),max=Math.max(r,g,b),d=max-Math.min(r,g,b);return {h:!d?0:max===r?60*((g-b)/d+6)%360:max===g?60*((b-r)/d+2):60*((r-g)/d+4),s:max?d/max:0,v:max};}
+  function hsvToHex({h,s,v}){const c=v*s,x=c*(1-Math.abs(h/60%2-1)),m=v-c;return '#'+[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][Math.floor(h/60)%6].map(n=>Math.round((n+m)*255).toString(16).padStart(2,'0')).join('');}
+  let draft=hexToHSV('#172027'),drawingPointer=null;
+  function paintDraft(update=true){const value=hsvToHex(draft);field.style.setProperty('--sv-color-hue','hsl('+draft.h+' 100% 50%)');dot.style.left=(draft.s*100)+'%';dot.style.top=((1-draft.v)*100)+'%';dot.style.background=value;sample.style.background=value;hue.value=String(Math.round(draft.h)%360);if(update)hex.value=value.toUpperCase();apply.disabled=!validColor(hex.value);}
+  function point(e){let r=field.getBoundingClientRect();draft.s=clamp((e.clientX-r.left)/r.width);draft.v=1-clamp((e.clientY-r.top)/r.height);paintDraft();}
+  field.addEventListener('pointerdown',e=>{if(e.button>0||drawingPointer!==null)return;e.preventDefault();drawingPointer=e.pointerId;try{field.setPointerCapture(e.pointerId)}catch{}point(e);});
+  field.addEventListener('pointermove',e=>{if(e.pointerId===drawingPointer){e.preventDefault();point(e);}});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])field.addEventListener(ev,e=>{if(e.pointerId===drawingPointer)drawingPointer=null;});
+  field.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const step=e.shiftKey ? .1 : .025;draft.s=clamp(draft.s+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0));draft.v=clamp(draft.v+(e.key==='ArrowUp'?step:e.key==='ArrowDown'?-step:0));paintDraft();});
+  hue.addEventListener('input',()=>{draft.h=Number(hue.value);paintDraft();});
+  hex.addEventListener('input',()=>{const v=validColor(hex.value);if(v){draft=hexToHSV(v);paintDraft(false);}else apply.disabled=true;});
+  hex.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply.click();}});
+  const alignRow=makeNode('div','sv-nb-align-row'),listRow=makeNode('div','sv-nb-list-row');
+  for(const [id,label] of [['left','По левому краю'],['center','По центру'],['right','По правому краю'],['both','По ширине']]){
+   const b=button(label,glyph(shape[id]),()=>{setLayout(noteSize,id);syncControls();});alignButtons.push([b,id]);alignRow.append(b);
+  }
+  for(const [kind,label,art] of [['bullet-list','Маркированный список','M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1'],['numbered-list','Нумерованный список','M10 6h10M10 12h10M10 18h10M4 4l1-1v6M3 9h4M3 13q0-2 2-2t2 2q0 1-4 4h4'],['checklist','Список с галочками','M4 6l1.5 1.5L8 4M11 6h9M4 12h3v3H4zM11 13h9M4 18h3v3H4zM11 19h9']]){
+   const b=button(label,glyph(art),()=>{applyFormat(kind);syncControls();});b.append(makeNode('small','',kind==='bullet-list'?'Список':kind==='numbered-list'?'Нумерация':'Чек-лист'));styleButtons.set(kind,b);listRow.append(b);
+  }groups.align.append(alignRow,listRow);
+  function syncControls(){
+   for(const [id,b] of Object.entries(tabButtons)){b.setAttribute('aria-expanded',String(id===tab));groups[id].hidden=id!==tab;}
+   tabButtons.font.firstChild.textContent=noteFont==='system'?'Авто':textApi().textFont(noteFont)[0];tabButtons.size.firstChild.textContent=noteSize+' пт';tabButtons.color.firstChild.innerHTML='<i class="sv-nb-text-dot"></i>';tabButtons.color.firstChild.firstChild.style.setProperty('--swatch',noteColor||'var(--nb-ink)');
+   tabButtons.align.firstChild.innerHTML=glyph(shape[noteAlign]);
+   range.value=Math.max(0,sizes.indexOf(noteSize));range.style.setProperty('--sv-nb-size-progress',(100*Number(range.value)/(sizes.length-1))+'%');minus.disabled=noteSize===sizes[0];plus.disabled=noteSize===sizes.at(-1);
+   for(const [b,id] of fontButtons)b.setAttribute('aria-pressed',String(noteFont===id));for(const [b,id] of colorButtons)b.setAttribute('aria-pressed',String(noteColor===id));for(const [b,id] of alignButtons)b.setAttribute('aria-pressed',String(noteAlign===id));
+   const selection=window.getSelection(),inRich=active&&selection?.anchorNode&&rich.contains(selection.anchorNode),caret=inRich?selection.anchorNode:savedRange?.startContainer;
+   const element=caret?.nodeType===Node.ELEMENT_NODE?caret:caret?.parentElement;
+   for(const [kind,b] of styleButtons){
+    const cmd={'bold':'bold','italic':'italic','underline':'underline','bullet-list':'insertUnorderedList','numbered-list':'insertOrderedList'}[kind];
+    const tags={'bold':'b,strong','italic':'i,em','underline':'u','bullet-list':'ul','numbered-list':'ol','heading':'h2,h3'}[kind];
+    if(!tags)continue;let pressed=false;
+    try{pressed=!!(active&&(inRich&&cmd?document.queryCommandState(cmd):element?.closest(tags)&&rich.contains(element.closest(tags))));}catch{}
+    b.setAttribute('aria-pressed',String(pressed));
+   }
+  }
+  markerMenu.replaceChildren(head,actions,tabs,content);inspector={sync:syncControls,custom};setTab(tab);syncControls();
  }
  new MutationObserver(()=>{if(!markerMenu.hidden)mountInspector()}).observe(markerMenu,{attributes:true,attributeFilter:['hidden']});
  window.SEYVEO_NOTE_MARKER=Object.freeze({open:openPalette,close:closePalette});
  function applyFormat(kind){
   if(kind==='marker')return markSelection('highlight');
   if(kind==='marker-underline')return markSelection('underline');
-  if(!['bold','italic','underline','heading'].includes(kind))return false;
+  if(kind==='checklist')return toggleCheckLine();
+  if(!['bold','italic','underline','heading','bullet-list','numbered-list'].includes(kind))return false;
   activate();
   restore();
   const doc=document;
@@ -296,11 +353,33 @@
    // the selection directly and keeps the caret in the editor.
    if(kind==='heading'){
     doc.execCommand('formatBlock',false,'h3');
-   }else doc.execCommand(kind,false,null);
+   }else if(kind==='bullet-list'||kind==='numbered-list'){doc.execCommand(kind==='bullet-list'?'insertUnorderedList':'insertOrderedList',false,null);}
+   else doc.execCommand(kind,false,null);
   }catch{return false;}
   remember();sync();
   rich.focus({preventScroll:true});
   return true;
+ }
+ // Add/toggle the existing checklist marker at the beginning of the current
+ // logical line without deleting a selected passage or stripping rich markup.
+ function toggleCheckLine(){
+  if(!active){
+   const a=plainSelection?.start??textarea.selectionStart,b=plainSelection?.end??textarea.selectionEnd,begin=a>0?textarea.value.lastIndexOf('\n',a-1)+1:0,j=textarea.value.indexOf('\n',b),end=j<0?textarea.value.length:j;
+   const next=textarea.value.slice(begin,end).split('\n').map(line=>/^☐(?: |$)/.test(line)?line.replace(/^☐(?: |$)/,'☑ '):/^☑(?: |$)/.test(line)?line.replace(/^☑(?: |$)/,''):'☐ '+line).join('\n');
+   textarea.setRangeText(next,begin,end,'select');textarea.dispatchEvent(new Event('input',{bubbles:true}));textarea.focus({preventScroll:true});return true;
+  }
+  restore();const sel=window.getSelection();if(!sel?.rangeCount)return false;
+  const original=sel.getRangeAt(0).cloneRange(),node=original.startContainer,offset=original.startOffset;
+  let block=(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.closest('p,div,li,h3,h2');
+  if(!block||!rich.contains(block))block=rich;
+  const walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT);let first=walker.nextNode(),start=0;
+  if(block===rich&&node.nodeType===Node.TEXT_NODE){first=node;start=offset>0?node.nodeValue.lastIndexOf('\n',offset-1)+1:0;}
+  if(!first){const r=document.createRange();r.selectNodeContents(block);r.collapse(true);sel.removeAllRanges();sel.addRange(r);document.execCommand('insertText',false,'☐ ');}
+  else{
+   const prefix=first.nodeValue.slice(start),existing=/^[☐☑](?: |$)/.exec(prefix),replacement=existing?(prefix[0]==='☐'?'☑ ':''):'☐ ';
+   const r=document.createRange();r.setStart(first,start);r.setEnd(first,start+(existing?existing[0].length:0));sel.removeAllRanges();sel.addRange(r);document.execCommand('insertText',false,replacement);
+  }
+  remember();sync();return true;
  }
  function paintLayout(){
   for(const field of [textarea,rich]){
@@ -356,7 +435,7 @@
  });
  dialog.addEventListener('close',()=>{savedRange=null});
  window.SEYVEO_NOTE_RICH=Object.freeze({
-  load,format:applyFormat,getHTML,safeHTML,isActive:()=>active,setLayout,getLayout:()=>({size:noteSize,alignment:noteAlign}),
+  load,format:applyFormat,getHTML,safeHTML,isActive:()=>active,setLayout,getLayout:()=>({size:noteSize,alignment:noteAlign}),sizes:Object.freeze(sizes.slice()),
   sync,insertText,appendText,rememberSelection:remember,
   markerTone:()=>markerTone,
   focus:()=>active&&rich.focus({preventScroll:true})

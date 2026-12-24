@@ -66,7 +66,7 @@
   wrap.insertAdjacentHTML('beforeend',icon('<path d="m7 10 5 5 5-5"/>'));
   wrap.append(select);return {wrap,face,select,glyph};
  };
- const sizeChoice=layoutChoice('size',[10,11,12,14,16,18].map(n=>[n,n+' пт']),'Размер шрифта');
+ const sizeChoice=layoutChoice('size',[10,11,12,14,16,18,20,22,24,28,32].map(n=>[n,n+' пт']),'Размер шрифта');
  const alignChoice=layoutChoice('align',[['left','Слева'],['center','По центру'],['right','Справа'],['both','По ширине']],'Выравнивание');
  const alignGlyphs={left:'M4 5h16M4 10h10M4 15h16M4 20h10',center:'M4 5h16M7 10h10M4 15h16M7 20h10',right:'M4 5h16M10 10h10M4 15h16M10 20h10',both:'M4 5h16M4 10h16M4 15h16M4 20h16'};
  function paintNoteLayout(){

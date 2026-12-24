@@ -1695,3 +1695,94 @@
   box-shadow:inset 0 1px 0 #ffffff2a,0 3px 7px #00000047!important;
  }
 }
+
+/* Notebook text format panel: one small surface, clear controls and real editor actions.
+   This does not change the document, music or drawing inspectors. */
+@layer svNotebookSignature{
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2]:not([hidden]){
+  --nb-text-panel:var(--nb-menu);--nb-text-tint:color-mix(in srgb,var(--nb-jade) 8%,transparent);
+  display:flex!important;position:absolute!important;flex-direction:column!important;gap:4px!important;
+  left:50%!important;right:auto!important;top:auto!important;bottom:calc(68px + env(safe-area-inset-bottom,0px))!important;
+  transform:translateX(-50%)!important;translate:none!important;width:min(400px,calc(100% - 24px))!important;max-width:calc(100% - 24px)!important;
+  min-width:0!important;height:auto!important;max-height:min(320px,calc(100% - 100px))!important;min-height:0!important;
+  box-sizing:border-box!important;margin:0!important;padding:7px 10px 9px!important;border-radius:22px!important;
+  background:var(--nb-text-panel)!important;border:1px solid var(--nb-edge)!important;color:var(--nb-ink)!important;
+  box-shadow:0 10px 26px #173a3625,inset 0 1px 0 #ffffff35!important;
+  -webkit-backdrop-filter:blur(16px) saturate(115%)!important;backdrop-filter:blur(16px) saturate(115%)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important;
+  touch-action:pan-y!important;
+ }
+ #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2]:not([hidden]){bottom:55px!important;max-height:min(270px,calc(100% - 65px))!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] :is(button,input){-webkit-tap-highlight-color:transparent!important;box-sizing:border-box!important;margin:0!important;min-width:0!important;max-width:100%!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] button{appearance:none!important;-webkit-appearance:none!important;border:0!important;background:transparent!important;color:var(--nb-jade)!important;box-shadow:none!important;text-shadow:none!important;padding:0!important;transform:none!important;letter-spacing:normal!important;cursor:pointer}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] button:focus-visible{outline:2px solid var(--nb-jade)!important;outline-offset:-2px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] button:disabled{opacity:.35!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] button svg{display:block!important;flex:none!important;width:21px!important;height:21px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.55!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:var(--nb-glyph-relief)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-head{display:flex!important;flex:0 0 35px!important;align-items:center!important;justify-content:space-between!important;padding:0 2px 0 4px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-head strong{font:650 15px/1.2 system-ui,sans-serif!important;color:var(--nb-ink)!important;letter-spacing:-.02em}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-done{display:grid!important;place-items:center!important;width:38px!important;height:35px!important;min-height:35px!important;border-radius:12px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-done svg{width:24px!important;height:24px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-actions{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:center!important;gap:3px!important;padding:0 0 4px!important;border-bottom:1px solid var(--nb-edge)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-actions>button{display:grid!important;place-items:center!important;width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;max-height:38px!important;border-radius:10px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-actions>button>span{display:none!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] :is(.sv-nb-text-actions,.sv-nb-align-row,.sv-nb-list-row)>button[aria-pressed=true]{background:var(--nb-text-tint)!important;box-shadow:inset 0 -2px 0 var(--nb-jade)!important;border-radius:10px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:stretch!important;gap:3px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-tabs>button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;width:100%!important;height:47px!important;min-height:47px!important;padding:3px 4px!important;border-radius:11px!important;overflow:hidden!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-tabs>button[aria-expanded=true]{background:var(--nb-text-tint)!important;box-shadow:inset 0 -2px 0 var(--nb-jade)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-value{display:flex!important;align-items:center!important;justify-content:center!important;max-width:100%!important;min-width:0!important;height:21px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font:650 13px/1 system-ui,sans-serif!important;color:var(--nb-ink)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-tabs>button[data-nb-text-tab=font] .sv-nb-text-value{display:block!important;line-height:21px!important;text-align:center!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-tabs>button small,#noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-list-row small{font:500 10px/1.15 system-ui,sans-serif!important;color:var(--nb-muted)!important;white-space:nowrap!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-tabs>button[aria-expanded=true] small{color:var(--nb-jade)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] [hidden]{display:none!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-content{display:block!important;width:100%!important;min-width:0!important;min-height:0!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-section:not([hidden]){display:grid!important;gap:4px!important;min-width:0!important;border-top:1px solid var(--nb-edge)!important;padding:4px 0 0!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-size-row{display:grid!important;grid-template-columns:38px minmax(0,1fr) 38px!important;align-items:center!important;gap:7px!important;height:40px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-size-row>button{width:38px!important;height:38px!important;min-height:38px!important;display:grid!important;place-items:center!important;border:1px solid var(--nb-edge)!important;border-radius:50%!important;background:color-mix(in srgb,var(--nb-paper) 80%,transparent)!important;box-shadow:inset 0 1px 0 #ffffff45!important;font:600 19px/1 system-ui,sans-serif!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] input[type=range]{appearance:none!important;-webkit-appearance:none!important;width:100%!important;height:34px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-size-range::-webkit-slider-runnable-track{height:5px!important;border-radius:99px!important;background:linear-gradient(to right,#216d68 var(--sv-nb-size-progress),color-mix(in srgb,var(--nb-jade) 16%,var(--nb-paper)) var(--sv-nb-size-progress))!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-size-range::-moz-range-track{height:5px!important;background:color-mix(in srgb,var(--nb-jade) 16%,var(--nb-paper))!important;border-radius:99px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-size-range::-moz-range-progress{height:5px!important;background:#216d68!important;border-radius:99px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] input[type=range]::-webkit-slider-thumb{-webkit-appearance:none!important;width:20px!important;height:20px!important;margin-top:-7.5px!important;border-radius:50%!important;border:1px solid #78a99a!important;background:radial-gradient(circle at 34% 25%,#fff,#d5ede4 43%,#8ab5a7 100%)!important;box-shadow:0 1px 4px #12473738!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] input[type=range]::-moz-range-thumb{width:20px!important;height:20px!important;border-radius:50%!important;border:1px solid #78a99a!important;background:radial-gradient(circle at 34% 25%,#fff,#d5ede4 43%,#8ab5a7 100%)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-font-row{display:flex!important;align-items:center!important;gap:5px!important;overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x!important;scrollbar-width:none!important;overscroll-behavior-x:contain!important;padding:1px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-font-row>button{flex:0 0 auto!important;width:auto!important;min-width:74px!important;height:38px!important;min-height:38px!important;padding:0 10px!important;border-radius:10px!important;border:1px solid var(--nb-edge)!important;white-space:nowrap!important;font-size:13px!important;font-weight:550!important;color:var(--nb-ink)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-font-row>button[aria-pressed=true]{border-color:var(--nb-jade)!important;background:var(--nb-text-tint)!important;color:var(--nb-jade)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-swatches{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x!important;scrollbar-width:none!important;padding:1px 2px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-swatches>button{flex:0 0 34px!important;display:grid!important;place-items:center!important;width:34px!important;height:38px!important;min-height:38px!important;border-radius:50%!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-dot{display:block!important;box-sizing:border-box!important;width:22px!important;height:22px!important;border-radius:50%!important;background:var(--swatch,var(--nb-ink))!important;border:1px solid color-mix(in srgb,var(--nb-muted) 50%,transparent)!important;box-shadow:inset 0 1px 1px #ffffff38!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-auto-dot{background:linear-gradient(135deg,#fff 50%,#182e2b 50%)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-swatches>button[aria-pressed=true] .sv-nb-text-dot{outline:2px solid var(--nb-jade)!important;outline-offset:3px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-rainbow{display:block!important;width:23px!important;height:23px!important;border-radius:50%!important;background:conic-gradient(#e66e68,#eacb65,#68b27b,#55b7bf,#527cba,#a47ac0,#e66e68)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-exact:not([hidden]){display:grid!important;gap:5px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-color-field{position:relative!important;height:80px!important;border-radius:10px!important;border:1px solid var(--nb-edge)!important;touch-action:none!important;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),var(--sv-color-hue,#f00)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-color-field i{position:absolute!important;width:18px!important;height:18px!important;border:2px solid white!important;box-sizing:border-box!important;border-radius:50%!important;box-shadow:0 0 0 1px #0006!important;transform:translate(-50%,-50%)!important;pointer-events:none!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] input.sv-nb-text-hue::-webkit-slider-runnable-track{height:7px!important;border-radius:99px!important;background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] input.sv-nb-text-hue::-webkit-slider-thumb{margin-top:-6.5px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-hue::-moz-range-track{height:7px!important;border-radius:99px!important;background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red)!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-exact-row{display:grid!important;grid-template-columns:32px minmax(0,1fr) auto!important;align-items:center!important;gap:8px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-color-sample{width:30px!important;height:30px!important;border:1px solid var(--nb-edge)!important;border-radius:9px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-hex{width:100%!important;height:35px!important;padding:4px 8px!important;border:1px solid var(--nb-edge)!important;border-radius:10px!important;color:var(--nb-ink)!important;background:var(--nb-card)!important;font:600 13px/1 monospace!important;box-shadow:none!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-exact-row>button{height:35px!important;padding:0 13px!important;border-radius:99px!important;background:linear-gradient(150deg,#2c8a77,#095545)!important;color:#fff!important;font:600 12px/1 system-ui,sans-serif!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-align-row,#noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-list-row{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:center!important;gap:4px!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-list-row{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] :is(.sv-nb-align-row,.sv-nb-list-row)>button{height:39px!important;min-width:0!important;min-height:39px!important;display:grid!important;place-content:center!important;justify-items:center!important;gap:3px!important;border-radius:10px!important;border:1px solid transparent!important}
+ #noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-list-row>button{height:44px!important;min-height:44px!important;border:1px solid var(--nb-edge)!important}
+ #noteReviewDialog[open] #svNoteRichEditor :is(ul,ol),#noteReadDialog[open] #noteReadContent :is(ul,ol){padding-inline-start:1.6em!important;margin:.2em 0!important}
+ #noteReviewDialog[open] #svNoteRichEditor ul,#noteReadDialog[open] #noteReadContent ul{list-style-type:disc!important}
+ #noteReviewDialog[open] #svNoteRichEditor ol,#noteReadDialog[open] #noteReadContent ol{list-style-type:decimal!important}
+ @media(prefers-reduced-transparency:reduce){#noteReviewDialog[open]>#svNoteFormatMenu[data-nb-text-v2]:not([hidden]){background:var(--nb-paper)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(#noteReviewText,#svNoteRichEditor,[data-sv-note-layout])[data-sv-note-size="20"]{font-size:20pt!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(#noteReviewText,#svNoteRichEditor,[data-sv-note-layout])[data-sv-note-size="22"]{font-size:22pt!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(#noteReviewText,#svNoteRichEditor,[data-sv-note-layout])[data-sv-note-size="24"]{font-size:24pt!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(#noteReviewText,#svNoteRichEditor,[data-sv-note-layout])[data-sv-note-size="28"]{font-size:28pt!important}
+ :is(#noteReviewDialog,#noteReadDialog)[open] :is(#noteReviewText,#svNoteRichEditor,[data-sv-note-layout])[data-sv-note-size="32"]{font-size:32pt!important}
+}
+
+@layer svNotebookSignature{
+ #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2]:not([hidden]){padding:5px 8px 7px!important;gap:2px!important;max-height:min(235px,calc(100% - 65px))!important}
+ #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-head{flex-basis:30px!important}
+ #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-actions>button{height:34px!important;min-height:34px!important;max-height:34px!important}
+ #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-text-tabs>button{height:43px!important;min-height:43px!important}
+ #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-align-row>button{height:34px!important;min-height:34px!important}
+ #noteReviewDialog[open].sv-note-keyboard-open>#svNoteFormatMenu[data-nb-text-v2] .sv-nb-list-row>button{height:38px!important;min-height:38px!important}
+}
