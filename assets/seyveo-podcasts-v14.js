@@ -222,6 +222,12 @@ audio.addEventListener('loadedmetadata',resume,{once:true});audio.play().catch((
 }
 audio.addEventListener('play',()=>{document.getElementById('sayviMusicAudio')?.pause();say('')});
 const seek=get('svPodcastSeek'),toggle=get('svPodcastToggle'),mini=get('svPodcastMini'),miniToggle=get('svPodcastMiniToggle'),root=document.documentElement,page=get('sayviMusicPage');
+// A long spoken episode uses a segmented time ruler, not invented
+// acoustic peaks or a second media request. The native range remains
+// the only seek control and supplies the actual elapsed fraction.
+const seekWave=document.createElement('div');seekWave.className='sv-podcast-wave-seek';
+const seekMarks=document.createElement('span');seekMarks.className='sv-podcast-wave-marks';seekMarks.setAttribute('aria-hidden','true');
+seek.before(seekWave);seekWave.append(seekMarks,seek);
 let lastDockState='',dockOpenPending=false;
 const podcastGlyph='<svg class="s30-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15h6l-1 6h-4zM12 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6.5 16a8 8 0 1 1 11 0"/></svg>';
 function podcastActive(){return !!(current&&podcastOwnsAudio)}
@@ -275,7 +281,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fullOpen){e.prevent
 
 function updateTransport(){
  const d=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0,t=Number.isFinite(audio.currentTime)?audio.currentTime:0;
- seek.disabled=!d;seek.max=String(d||1);seek.value=String(Math.min(t,d||1));seek.style.setProperty('--sv-podcast-progress',(d?100*t/d:0)+'%');get('svPodcastElapsed').textContent=duration(t);get('svPodcastRemaining').textContent='−'+duration(Math.max(0,d-t));
+ seek.disabled=!d;seek.max=String(d||1);seek.value=String(Math.min(t,d||1));const progress=(d?100*Math.min(t,d)/d:0)+'%';seek.style.setProperty('--sv-podcast-progress',progress);seekWave.style.setProperty('--sv-podcast-progress',progress);seek.setAttribute('aria-valuetext',d?duration(Math.min(t,d))+' из '+duration(d):'');get('svPodcastElapsed').textContent=duration(t);get('svPodcastRemaining').textContent='−'+duration(Math.max(0,d-t));
  syncPodcastDock();const playing=!audio.paused&&!audio.ended;if(toggle.dataset.playing===String(playing))return;toggle.dataset.playing=String(playing);toggle.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');toggle.innerHTML=playing?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="2.7" width="5.6" height="18.6" rx="1.25"/><rect x="13.4" y="2.7" width="5.6" height="18.6" rx="1.25"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.7a1 1 0 0 1 1.5-.85l12 7.3a1 1 0 0 1 0 1.7L9 20.15a1 1 0 0 1-1.5-.85z"/></svg>';miniToggle.innerHTML=toggle.innerHTML;miniToggle.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');
 }
 function jump(delta){if(Number.isFinite(audio.duration)&&audio.duration>0){audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+delta));updateTransport()}}
