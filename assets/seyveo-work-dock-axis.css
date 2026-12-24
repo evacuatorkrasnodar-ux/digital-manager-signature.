@@ -1,0 +1,109 @@
+/* Single Work navigation plane. One physical dock and one Shadow DOM header
+   across the personal Work pages; legacy controls are delegates only. */
+@layer svRoutePaint {
+ :root{
+  --sv-work-dock-gutter:16px;
+  --sv-work-dock-bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px));
+  --sv-work-dock-depth:calc(44px + var(--sv-work-dock-bottom) + 12px);
+ }
+ @media(max-width:350px){:root{--sv-work-dock-gutter:6px}}
+ /* The content may scroll internally or be a static sheet. In both cases
+    the shared controls use the exact same viewport axis and safe inset. */
+ html:root body>.app:has(>#svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden])){
+  box-sizing:border-box!important;width:100%!important;max-width:840px!important;max-inline-size:840px!important;
+  margin-inline:auto!important;padding-inline:0!important;padding-top:env(safe-area-inset-top,0px)!important;
+  background:var(--sv-paper,#f7f3ed)!important;background-image:none!important;
+  border:0!important;box-shadow:none!important;
+ }
+ html:root body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]){
+  --sv-calendar-dock:var(--sv-work-dock-depth)!important;
+  --sv-task-list-header-height:var(--sv-page-nav-row,60px)!important;
+ }
+ /* Suppress the old body-level artwork, including the independent music
+    shortcut. Native click handlers remain callable by the permanent dock. */
+ html:root:not(.sv-global-search-open,.seyveo-conversation) body:has(#svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden])) > :is(
+  #svNotebookDockSayvi,#svNotebookDockList,#svAgendaSearch,#svAgendaCards,#svAgendaCalendars,#svCalendarTools,#svAppDock,.s30-shared-player-note
+ ){
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ html:root body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock:not([hidden]){
+  box-sizing:border-box!important;position:fixed!important;inset:auto!important;left:50%!important;bottom:var(--sv-work-dock-bottom)!important;
+  transform:translateX(-50%)!important;translate:none!important;display:block!important;z-index:1001!important;
+  width:min(808px,calc(100% - max(var(--sv-work-dock-gutter),env(safe-area-inset-left,0px)) - max(var(--sv-work-dock-gutter),env(safe-area-inset-right,0px))))!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important;
+  transition:none!important;animation:none!important;
+  color:var(--nb-jade,#075c48)!important;
+ }
+ html:root:is(.sv-global-search-open,.seyveo-conversation) body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock,
+ html:root body:has(dialog[open]) #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ html:root body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock::before,
+ html:root body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock::after{content:none!important;display:none!important}
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > button:not([hidden]){
+  box-sizing:border-box!important;position:absolute!important;top:0!important;bottom:auto!important;display:grid!important;place-items:center!important;
+  width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:12px!important;background:transparent!important;
+  box-shadow:none!important;transform:none!important;translate:none!important;pointer-events:auto!important;
+  color:inherit!important;transition:none!important;animation:none!important;
+ }
+ html[data-sv-route-pending] body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock > button:not([hidden]){pointer-events:none!important}
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > button[hidden],
+ html:not([data-s30-dock-playing]) #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=music]{display:none!important}
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > :is([data-agenda-dock-action=notes-list],[data-agenda-dock-action=cards],[data-agenda-dock-action=personal],[data-agenda-dock-action=today]){left:0!important;right:auto!important}
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=calendars]{left:44px!important;right:auto!important}
+ #svWorkShell[data-work-dock=calendar] > #svAgendaFlatDock > [data-agenda-dock-action=today]{width:72px!important;font:600 13px/1 system-ui,sans-serif!important;white-space:nowrap!important;justify-content:start!important;padding-left:4px!important}
+ #svWorkShell[data-work-dock=calendar] > #svAgendaFlatDock > [data-agenda-dock-action=calendar-mode]{left:72px!important;right:auto!important}
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=sayvi]{left:calc(50% - 22px)!important;right:auto!important;transform:none!important}
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=search]{right:0!important;left:auto!important}
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=music]{right:44px!important;left:auto!important}
+ #svWorkShell[data-work-dock=calendar] > #svAgendaFlatDock > [data-agenda-dock-action=calendar-tasks]{right:88px!important;left:auto!important}
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > button > svg{
+  width:24px!important;height:24px!important;display:block!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;filter:var(--nb-glyph-relief)!important;
+  transform:none!important;
+ }
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=sayvi] > img{
+  display:block!important;width:40px!important;height:40px!important;max-width:none!important;max-height:none!important;
+  border-radius:0!important;object-fit:contain!important;opacity:1!important;transform:none!important;
+  filter:drop-shadow(0 1.4px 1.25px #152d2940)!important;
+ }
+ :root[data-theme=dark] #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=sayvi] > img{
+  filter:drop-shadow(0 1.4px 1.25px #0008)!important;
+ }
+ @media(forced-colors:none){
+  html[data-s30-dock-playing] #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=music]{
+   color:#fff!important;background:radial-gradient(circle closest-side,var(--s30-player-dot,#216d68) 96%,transparent 100%) center/31px 31px no-repeat!important;
+  }
+  html[data-s30-dock-playing] #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=music] > svg{width:21px!important;height:21px!important;filter:none!important;stroke:currentColor!important}
+ }
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > seyveo-work-head[data-work-axis=true]{
+  position:relative!important;z-index:8!important;align-self:stretch!important;
+  color:var(--nb-ink,#182e2b)!important;background:transparent!important;
+  margin:0!important;border:0!important;box-shadow:none!important;filter:none!important;
+ }
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > :is(.sv-full-header-material,.sv-scroll-glass-material){display:none!important}
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > seyveo-work-head[data-work-axis=true]::before{
+  content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:-1!important;pointer-events:none!important;
+  background:linear-gradient(to bottom,var(--sv-paper,#f7f3ed) 65%,transparent)!important;
+  border:0!important;box-shadow:none!important;backdrop-filter:none!important;
+ }
+ #svWorkShell[data-work-dock]:not([data-work-dock=""]) > seyveo-work-head[data-work-axis=true]::after{display:none!important;content:none!important}
+ /* The existing menu remains the single real Calendar mode selector. */
+ html:root body:has(#svWorkShell[data-work-dock=calendar]:not([hidden])) > #svCalendarModeMenu:not([hidden]){
+  left:max(12px,env(safe-area-inset-left,0px))!important;right:auto!important;
+  bottom:calc(var(--sv-work-dock-bottom) + 52px)!important;
+ }
+ @media(min-width:840px){
+  html:root body:has(#svWorkShell[data-work-dock=calendar]:not([hidden])) > #svCalendarModeMenu:not([hidden]){left:calc((100% - 808px) / 2 + 56px)!important}
+ }
+ /* The note content / task scroll keep their own space for the floating dock. */
+ #svWorkShell[data-work-dock=tasks] #svAllTasksView > .sv-personal-checklist{
+  padding-bottom:calc(var(--sv-work-dock-depth) + 8px)!important;scroll-padding-bottom:var(--sv-work-dock-depth)!important;
+ }
+ @media(prefers-reduced-transparency:reduce),(forced-colors:active){
+  #svWorkShell[data-work-dock]:not([data-work-dock=""]) > seyveo-work-head[data-work-axis=true]::before{background:var(--sv-paper,Canvas)!important}
+ }
+}

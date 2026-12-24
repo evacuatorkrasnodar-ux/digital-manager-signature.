@@ -111,7 +111,7 @@
   const label=calendarPeriodLabel.textContent.trim()||'Календарь';
   // Keep the year artwork and text node mounted until the actual period changes.
   if(title.dataset.calendarLabel===label)return;
-  title.dataset.calendarLabel=label;
+  title.dataset.calendarLabel=label;title.dataset.longPeriod=String(label.length>18);
   title.textContent=label;
   const year=Number(label);
   if(!/^[0-9]{4}$/.test(label)||year<1900)return;
@@ -299,8 +299,8 @@
  // All Tasks is its own direct Work-shell surface. The old agenda wrappers
  // are not ancestors of its native scrollport and cannot clip its glass.
  shell.append(toolPanel);
- // The agenda gets one in-flow dock. Existing controls still own actions
- // and keep their original behavior on every other screen.
+ // One permanent Work dock for Notes, Tasks, Agenda and Calendar. The
+ // existing controls still own actions; only their visible presentation is shared.
  const agendaDock=document.createElement('nav');
  agendaDock.id='svAgendaFlatDock';agendaDock.hidden=true;
  agendaDock.setAttribute('aria-label','Панель календаря');
@@ -308,24 +308,31 @@
   ['personal','Мои дела',null,'<path d="m2.8 6.9 1.8 1.8 3-3.1M2.8 13l1.8 1.8 3-3.1M2.8 19.1l1.8 1.8 3-3.1M10.6 7.3h10.1m-10.1 6H21m-10.4 6H21"/>'],
   ['cards','Входящие карточки','#svAgendaCards','<rect x="3" y="6" width="15" height="15" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12M6 10h9M6 14h6"/>'],
   ['calendars','Календарь',null,window.SEYVEO_APP_ICONS?.calendarDockGlyph?.()||'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/><text x="12" y="18" data-app-calendar-day="" fill="currentColor" stroke="none" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5" font-weight="650" font-variant-numeric="tabular-nums">'+new Date().getDate()+'</text>'],
+  ['notes-list','Список записей Блокнота','#svNotebookDockList','<circle cx="4.3" cy="6" r=".8" fill="currentColor" stroke="none"/><circle cx="4.3" cy="12" r=".8" fill="currentColor" stroke="none"/><circle cx="4.3" cy="18" r=".8" fill="currentColor" stroke="none"/><path d="M8 6h12M8 12h12M8 18h12"/>'],
+  ['today','Сегодня','#svCalToday',''],
+  ['calendar-mode','Вид календаря','#svCalList',window.SEYVEO_APP_ICONS?.calendarDockGlyph?.()||'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/><text x="12" y="18" data-app-calendar-day="" fill="currentColor" stroke="none" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5">'+new Date().getDate()+'</text>'],
+  ['calendar-tasks','Мои дела',null,'<path d="m3.25 6.75 2.05 2.05L8.4 5.4M11 7h9.7M3.25 16.1l2.05 2.05 3.1-3.4M11 16.35h9.7"/>'],
   ['sayvi','Говорить с Сэйви',null,''],
   ['music','Открыть музыкальный плеер','.s30-shared-player-note','<path d="M8.2 17.5V6L20 3v12"/><ellipse cx="5.6" cy="17.8" rx="2.7" ry="2.5"/><ellipse cx="17.4" cy="15.3" rx="2.7" ry="2.5"/>'],
-  ['search','Умный поиск SEYVEO','#svAgendaSearch','<circle cx="10.6" cy="10.6" r="7.7"/><path d="m16.5 16.5 5 5"/>']
+  ['search','Умный поиск SEYVEO','#svAgendaSearch','<circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/>']
  ];
  for(const [key,label,selector,glyph] of agendaDockActions){
   const button=document.createElement('button');
   button.type='button';button.dataset.agendaDockAction=key;
   button.setAttribute('aria-label',label);button.title=label;
   if(key==='sayvi'){
-   button.innerHTML='<img src="assets/seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6" width="32" height="32" alt="" aria-hidden="true">';
+   button.innerHTML='<img src="assets/seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6" width="40" height="40" alt="" aria-hidden="true">';
    button.addEventListener('click',()=>{
     if(typeof window.SEYVEO_CONVERSATION_TOGGLE_VOICE==='function')window.SEYVEO_CONVERSATION_TOGGLE_VOICE();
     else document.getElementById('assistantButton')?.click();
    });
   }else{
-   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph+'</svg>';
+   if(key==='today')button.textContent='Сегодня';
+   else button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph+'</svg>';
+   if(key==='calendar-mode'){button.setAttribute('aria-controls','svCalendarModeMenu');button.setAttribute('aria-expanded','false');}
+   if(key==='notes-list'){button.setAttribute('aria-expanded','false');}
    button.addEventListener('click',()=>{
-    if(key==='personal')openPersonalList();
+    if(key==='personal'||key==='calendar-tasks')openPersonalList();
     else if(key==='calendars')openAgenda();
     else document.querySelector(selector)?.click();
    });
@@ -915,7 +922,7 @@
   const nextTitle=history?'История':personalList?'Мои дела':nested?'Все дела':active==='notes'?'Блокнот':active==='calendar'?'Календарь':active==='business'?'Кабинет':active==='employee'?'Моя работа':'Календарь';
   const showCalendarPeriod=active==='calendar'&&!history&&!nested;
   if(!showCalendarPeriod||!calendarPeriodLabel){
-   delete title.dataset.calendarLabel;
+   delete title.dataset.calendarLabel;delete title.dataset.longPeriod;
    if(title.textContent!==nextTitle)title.textContent=nextTitle;
   }
   // Every top-level Work section is already named inside the permanent
@@ -934,11 +941,23 @@
   const innerScroll=showMonth||nested;
   setData(shell,'agendaScroll',String(innerScroll));
   setData(shell,'signatureAgenda',String(showMonth||personalList));
-  setHidden(agendaDock,!showMonth&&!personalList);
-  setHidden(agendaDock.querySelector('[data-agenda-dock-action=personal]'),!showMonth);
-  for(const action of ['cards','calendars'])
-   setHidden(agendaDock.querySelector('[data-agenda-dock-action='+action+']'),!personalList);
-  agendaDock.setAttribute('aria-label',personalList?'Панель дел':'Панель календаря');
+  const workDock=visible&&!history?(active==='notes'?'notes':active==='calendar'?'calendar':personalList?'tasks':showMonth?'agenda':''):'';
+  setData(shell,'workDock',workDock);
+  setData(heading,'workAxis',String(Boolean(workDock)));
+  setHidden(agendaDock,!workDock);
+  const contextual={
+   notes:['notes-list'],calendar:['today','calendar-mode','calendar-tasks'],
+   tasks:['cards','calendars'],agenda:['personal']
+  };
+  for(const button of agendaDock.children){
+   const key=button.dataset.agendaDockAction;
+   setHidden(button,!['sayvi','search','music'].includes(key)&&!(contextual[workDock]||[]).includes(key));
+  }
+  const notebookList=agendaDock.querySelector('[data-agenda-dock-action=notes-list]');
+  const archived=notesPage?.dataset.nbLanding==='archive';
+  setAttr(notebookList,'aria-expanded',String(archived));
+  setAttr(notebookList,'aria-label',archived?'Вернуться к Блокноту':'Список записей Блокнота');
+  setAttr(agendaDock,'aria-label',workDock==='notes'?'Панель блокнота':workDock==='tasks'?'Панель дел':'Панель календаря');
   document.documentElement.classList.toggle('sv-agenda-scroll-active',innerScroll);
   // A dock hidden by a prior agenda flick must reappear in «Все дела».
   if((nested||!visible)&&document.documentElement.classList.contains('sv-agenda-dock-minimized'))
@@ -1086,7 +1105,7 @@
  const observer=new MutationObserver(scheduleSync);
  observer.observe(tasks,{attributes:true,attributeFilter:['hidden','data-work-view','class']});
  observer.observe(calendar,{attributes:true,attributeFilter:['hidden']});
- if(notesPage)observer.observe(notesPage,{attributes:true,attributeFilter:['open']});
+ if(notesPage)observer.observe(notesPage,{attributes:true,attributeFilter:['open','data-nb-landing']});
  if(walletDialog)observer.observe(walletDialog,{attributes:true,attributeFilter:['open']});
  observer.observe(oldTasks,{attributes:true,attributeFilter:['data-manager']});
  observer.observe(oldCalendar,{attributes:true,attributeFilter:['hidden']});
@@ -1114,7 +1133,7 @@
   document.addEventListener('DOMContentLoaded',finishFirstPaint,{once:true});
  else finishFirstPaint();
  window.SEYVEO_WORK_SHELL=Object.freeze({
-  version:32,sync,openPersonalList,openAgenda,
+  version:33,sync,openPersonalList,openAgenda,
   isNotesInline:()=>true,
   canSearchTasks:()=>!!toolMode&&activeSection()==='personal'&&!tasks.classList.contains('sah-history-open'),
   searchTasks(value){if(!toolMode||activeSection()!=='personal'||tasks.classList.contains('sah-history-open'))return false;query=String(value||'').trim().slice(0,120);if(toolMode==='list')filter='all';searchOpen=true;paint();syncToolHeader();return true;}

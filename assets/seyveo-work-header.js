@@ -367,6 +367,50 @@
 :host([data-notebook="true"]) .back svg{width:var(--sv-header-back-icon,26px);height:var(--sv-header-back-icon,26px);stroke-width:var(--sv-header-back-weight,1.65);filter:var(--nb-glyph-relief)}
 :host([data-notebook="true"]) .action .sv-work-notebook-pencil{width:24px;height:24px;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;filter:var(--nb-glyph-relief)}
 :host([data-business-tools="true"]) :is(.back,.company,.sv-history-dual){align-self:center!important;margin-block:0!important;transform:none!important}
+/* Same stationary navigation axis for the four personal Work destinations.
+   Calendar retains its live period title and Notebook its pencil action. */
+:host([data-work-axis="true"]){
+ --work-top:var(--sv-page-nav-top-gap,8px);
+ --work-left:max(var(--sv-work-dock-gutter,16px),env(safe-area-inset-left,0px));
+ --work-right:max(var(--sv-work-dock-gutter,16px),env(safe-area-inset-right,0px));
+ height:var(--sv-page-nav-row,60px)!important;min-height:var(--sv-page-nav-row,60px)!important;
+ color:var(--nb-ink,#182e2b)!important;
+}
+:host([data-work-axis="true"]) .bar{
+ grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;
+ max-width:840px;margin-inline:auto;column-gap:4px!important;align-content:start!important;
+ padding:var(--sv-page-nav-top-gap,8px) max(var(--sv-work-dock-gutter,16px),env(safe-area-inset-right,0px)) 0 max(var(--sv-work-dock-gutter,16px),env(safe-area-inset-left,0px))!important;
+ background:transparent!important;box-shadow:none!important;border:0!important;
+}
+:host([data-work-axis="true"]) .title{
+ grid-column:2!important;grid-row:1;align-self:center;justify-self:stretch;
+ height:44px!important;min-height:44px!important;
+ font:650 var(--nb-heading-size,clamp(20px,5.8vw,27px))/44px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+ letter-spacing:-.03em!important;text-shadow:var(--nb-title-relief);text-align:center;
+}
+:host([data-work-axis="true"][data-calendar-period="true"]) .title[data-long-period=true]{
+ font-size:clamp(18px,5.3vw,26px)!important;
+}
+:host([data-work-axis="true"]) .agenda-title button{
+ max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2;
+}
+:host([data-work-axis="true"]) .back{grid-column:1!important;justify-self:start!important}
+:host([data-work-axis="true"]) .action{grid-column:3!important;justify-self:end!important}
+:host([data-work-axis="true"]) :is(.back,.action):not([hidden]),
+:host([data-work-axis="true"]) :is(.back,.action):is(:hover,:active,:focus){
+ display:grid!important;place-items:center;width:44px!important;height:44px!important;
+ color:var(--nb-jade,#075c48)!important;background:none!important;border:0!important;
+ box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ transform:none!important;transition:none!important;
+}
+:host([data-work-axis="true"]) :is(.back,.action):has(.sv-agenda-weather-control)>svg:not(.sv-agenda-weather-control){display:none!important}
+:host([data-work-axis="true"]) :is(.back,.action) .sv-agenda-weather-control,
+:host([data-work-axis="true"]) .action .sv-work-notebook-pencil{
+ display:block!important;width:26px!important;height:26px!important;min-width:0!important;
+ stroke:currentColor!important;stroke-width:1.65!important;filter:var(--nb-glyph-relief)!important;
+}
+:host([data-work-axis="true"]) .action .sv-work-notebook-pencil{width:24px!important;height:24px!important}
+
 `;
  const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 4 7.5 12l8 8"/></svg>';
  const PLUS=window.SEYVEO_NAV_GLYPHS?.svg('plus')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>';
