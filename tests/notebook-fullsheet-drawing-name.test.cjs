@@ -57,3 +57,11 @@ test('smart ink reuses the actual original markup tooltip capsule',()=>{
  assert.match(ink,/brushRow\.addEventListener\('scroll',resetInkTip/);
  assert.match(ink,/dlg\.addEventListener\('close',resetInkTip\)/);
 });
+
+test('drawing toolbar has five evenly spaced actions and no duplicate microphone',()=>{
+ assert.match(ink,/trayHead\.replaceChildren\(exitInk,inkUndoBtn,inkRedoBtn,inkPaperBtn,colorMenuButton\)/);
+ assert.match(ink,/'grid-template-columns':'repeat\(5,minmax\(0,1fr\)\)'/);
+ assert.match(ink,/padding:'8px 12px max\(2px,env\(safe-area-inset-bottom,0px\)\)'/);
+ assert.doesNotMatch(ink,/data-sv-ink-tool="voice"/);
+ assert.match(ink,/voiceBtn\.addEventListener\('click',toggleVoiceMenu\)/);
+});

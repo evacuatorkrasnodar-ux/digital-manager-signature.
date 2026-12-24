@@ -162,7 +162,6 @@
   <button type="button" data-sv-ink-tool="width" aria-label="Инструмент письма и толщина" aria-expanded="false">${icon('<path d="M5 6.5h7" stroke-width="1.2"/><path d="M5 12h11" stroke-width="1.6"/><path d="M5 17.5h15" stroke-width="2"/>')}</button>
   <label data-sv-ink-tool="color" class="sv-smart-ink-native-label" title="Цвет пера"><span class="sv-smart-ink-color-preview" aria-hidden="true"></span><input type="color" value="#171e29" class="sv-smart-ink-native-color" aria-label="Выбрать цвет пера"></label>
   <button type="button" data-sv-ink-tool="paper" aria-label="Стиль бумаги">${icon('<rect x="5.7" y="3.7" width="12.6" height="16.6" rx="1.4"/><path d="M8.5 9h7M8.5 12.8h7M8.5 16.5H14"/>')}</button>
-  <button type="button" data-sv-ink-tool="voice" aria-label="Голос — диктовка или запись" aria-controls="svSmartVoiceMenu" aria-expanded="false">${micGlyph}</button>
   <button type="button" data-sv-ink-tool="redo" aria-label="Повторить отменённый штрих" title="Повторить штрих" disabled>${icon('<path d="m14.5 8 4.6 4-4.6 4M19.1 12h-9c-4.5 0-6.5 3.5-5.5 7.2"/>')}</button>`;
  capsule.prioritize(inkTools,'notebook-ink');
  dlg.append(inkTools);
@@ -174,7 +173,6 @@
  inkPaperBtn.setAttribute('aria-expanded','false');
  const inkWidthBtn=inkTools.querySelector('[data-sv-ink-tool="width"]');
  const inkColorBtn=inkTools.querySelector('[data-sv-ink-tool="color"]');
- const inkVoiceBtn=inkTools.querySelector('[data-sv-ink-tool="voice"]');
  const voiceMenu=document.createElement('div');
  voiceMenu.id='svSmartVoiceMenu';voiceMenu.className='sv-smart-voice-menu';voiceMenu.hidden=true;
  voiceMenu.setAttribute('role','group');voiceMenu.setAttribute('aria-label','Голосовые инструменты');
@@ -249,15 +247,15 @@
  const exitInk=trayHead.querySelector('[data-note-markup-close]');
  const colorMenuButton=document.createElement('button');colorMenuButton.type='button';colorMenuButton.className='sv-note-markup-palette';colorMenuButton.setAttribute('aria-label','Цвет, толщина и прозрачность');colorMenuButton.setAttribute('aria-expanded','false');colorMenuButton.innerHTML='<i aria-hidden="true"></i>';
  exitInk.textContent='Aa';exitInk.setAttribute('aria-label','Вернуться к тексту');
- trayHead.replaceChildren(exitInk,inkUndoBtn,inkRedoBtn,inkPaperBtn,inkVoiceBtn,colorMenuButton);
+ trayHead.replaceChildren(exitInk,inkUndoBtn,inkRedoBtn,inkPaperBtn,colorMenuButton);
  inkPicker.insertBefore(configSection,styleSection);inkPicker.append(trayHead);
  force(inkTools,{display:'none'});
- force(inkPicker,{position:'absolute',inset:'auto 0 0 0',top:'auto',bottom:'0',left:'0',right:'0',transform:'none',width:'100%','max-width':'none','min-width':'0','box-sizing':'border-box',margin:'0',padding:'8px 12px max(14px,env(safe-area-inset-bottom,0px))','border':'0','border-top':'1px solid #444649','border-radius':'0','background':'#2e3033','background-image':'none',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto','max-height':'min(350px,55vh)','z-index':'95','opacity':'1'});
+ force(inkPicker,{position:'absolute',inset:'auto 0 0 0',top:'auto',bottom:'0',left:'0',right:'0',transform:'none',width:'100%','max-width':'none','min-width':'0','box-sizing':'border-box',margin:'0',padding:'8px 12px max(2px,env(safe-area-inset-bottom,0px))','border':'0','border-top':'1px solid #444649','border-radius':'0','background':'#2e3033','background-image':'none',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto','max-height':'min(350px,55vh)','z-index':'95','opacity':'1'});
  force(styleSection,{display:'block',margin:'0',padding:'0',width:'100%'});
  force(brushRow,{display:'flex','flex-direction':'row','flex-wrap':'nowrap','align-items':'flex-end','justify-content':'safe center',gap:'2px',width:'100%','min-width':'0','max-width':'680px',margin:'0 auto',padding:'0','overflow-x':'auto','overflow-y':'hidden','scrollbar-width':'none','-webkit-overflow-scrolling':'touch','background':'transparent','border':'0'});
- force(trayHead,{display:'flex','flex-direction':'row','align-items':'center','justify-content':'space-between',gap:'2px',width:'100%','max-width':'680px',margin:'0 auto',padding:'4px 0 0','border-top':'1px solid #444649'});
+ force(trayHead,{display:'grid','grid-template-columns':'repeat(5,minmax(0,1fr))','align-items':'center','justify-items':'center',gap:'0',width:'100%','max-width':'680px',margin:'0 auto',padding:'4px 0 0','border-top':'1px solid #444649'});
  for(const button of trayHead.querySelectorAll('button')){
-  force(button,{display:'grid','place-items':'center',flex:'0 1 44px',width:'44px','min-width':'0','max-width':'44px',height:'40px','min-height':'40px','max-height':'40px',margin:'0',padding:'0',border:'0','border-radius':'50%',background:'transparent','box-shadow':'none',color:'#f5f5f7','font-size':'17px',transform:'none'});
+  force(button,{display:'grid','place-items':'center',flex:'0 1 44px',width:'44px','min-width':'0','max-width':'44px',height:'44px','min-height':'44px','max-height':'44px',margin:'0',padding:'0',border:'0','border-radius':'50%',background:'transparent','box-shadow':'none',color:'#f5f5f7','font-size':'17px',transform:'none'});
   const glyph=button.querySelector('svg');if(glyph)force(glyph,{width:'20px',height:'20px',color:'#f5f5f7',stroke:'currentColor',fill:'none'});
  }
  const colorRing=colorMenuButton.querySelector('i');force(colorRing,{display:'block',position:'relative',width:'27px',height:'27px','border-radius':'50%',background:'conic-gradient(#ff453a,#ffcc00,#30d158,#64d2ff,#0a84ff,#bf5af2,#ff453a)'});
@@ -420,14 +418,12 @@
  const closeVoiceMenu=()=>{
   voiceMenu.hidden=true;
   voiceBtn.setAttribute('aria-expanded','false');
-  inkVoiceBtn.setAttribute('aria-expanded','false');
  };
  const toggleVoiceMenu=()=>{
   const opening=voiceMenu.hidden;
   closePaper();closeInkPicker();if(!sayviPanel.hidden)closeSayvi();
   voiceMenu.hidden=!opening;syncTrayMenus();
   voiceBtn.setAttribute('aria-expanded',String(opening));
-  inkVoiceBtn.setAttribute('aria-expanded',String(opening));
  };
  const togglePaper=()=>{
   if(!sayviPanel.hidden)closeSayvi();
@@ -487,7 +483,6 @@
  paperTrigger.addEventListener('click',togglePaper);
  inkPaperBtn.addEventListener('click',togglePaper);
  voiceBtn.addEventListener('click',toggleVoiceMenu);
- inkVoiceBtn.addEventListener('click',toggleVoiceMenu);
  voiceMenu.addEventListener('click',event=>{
   const action=event.target.closest('[data-sv-voice-action]')?.dataset.svVoiceAction;
   if(!action)return;
@@ -520,7 +515,7 @@
  inkUndoBtn.addEventListener('click',()=>travelHistory());
  inkRedoBtn.addEventListener('click',()=>travelHistory(true));
  document.addEventListener('pointerdown',event=>{
-  if(!dlg.open||voiceMenu.hidden||voiceMenu.contains(event.target)||voiceBtn.contains(event.target)||inkVoiceBtn.contains(event.target))return;
+  if(!dlg.open||voiceMenu.hidden||voiceMenu.contains(event.target)||voiceBtn.contains(event.target))return;
   closeVoiceMenu();
  },true);
  document.addEventListener('pointerdown',event=>{
