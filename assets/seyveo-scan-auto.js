@@ -4,10 +4,10 @@
 const lum=(r,g,b)=>(r*77+g*150+b*29)/256;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cross=(a,b,c)=>(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);
-function detect(data,w,h){
+function detectAt(data,w,h,threshold=153,chroma=48,edgeContrast=22){
  if(w<40||h<40)return null;
  const N=w*h,mask=new Uint8Array(N),visited=new Uint8Array(N),q=new Int32Array(N);
- for(let k=0;k<N;k++){const p=k*4,r=data[p],g=data[p+1],b=data[p+2];mask[k]=lum(r,g,b)>153&&Math.max(r,g,b)-Math.min(r,g,b)<48?1:0;}
+ for(let k=0;k<N;k++){const p=k*4,r=data[p],g=data[p+1],b=data[p+2];mask[k]=lum(r,g,b)>threshold&&Math.max(r,g,b)-Math.min(r,g,b)<chroma?1:0;}
  let best=[];
  for(let k=0;k<N;k++){
   if(!mask[k]||visited[k])continue;
@@ -43,11 +43,40 @@ function detect(data,w,h){
    const t=k/10,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,d=margin+1;
    const inside={x:x+nx*d,y:y+ny*d},outside={x:x-nx*d,y:y-ny*d};
    if([inside,outside].some(p=>p.x<0||p.y<0||p.x>=w-1||p.y>=h-1))continue;
-   if(at(inside.x,inside.y)-at(outside.x,outside.y)>22)good++;
+   if(at(inside.x,inside.y)-at(outside.x,outside.y)>edgeContrast)good++;
   }
   if(good<6)return null;
  }
  return corners;
+}
+// Try the original strict detector first; lower the brightness threshold
+// only if the image has real contrast, keeping the same quadrilateral checks.
+function detect(data,w,h){
+ const normal=detectAt(data,w,h);if(normal)return normal;
+ const hist=new Uint32Array(256),N=w*h;
+ for(let i=0;i<N;i++){const p=i*4;hist[Math.round(lum(data[p],data[p+1],data[p+2]))]++}
+ function percentile(f){let n=0;for(let i=0;i<256;i++){n+=hist[i];if(n>=N*f)return i}return 255}
+ const light=percentile(.80),dark=percentile(.12);
+ if(light-dark<26||light<72)return null;
+ const candidates=[Math.min(153,Math.max(58,light-12)),Math.min(153,Math.max(52,light-25))];
+ for(const threshold of new Set(candidates)){
+  const found=detectAt(data,w,h,threshold,65,Math.max(14,Math.min(22,(light-dark)*.35)));
+  if(found)return found;
+ }
+ return null;
+}
+function validCorners(q){
+ if(!Array.isArray(q)||q.length!==4||q.some(p=>!Number.isFinite(p?.x)||!Number.isFinite(p?.y)||p.x<0||p.x>1||p.y<0||p.y>1))return false;
+ const area=q.reduce((v,p,i)=>v+p.x*q[(i+1)%4].y-q[(i+1)%4].x*p.y,0)/2;
+ return area>.055&&q.every((p,i)=>cross(p,q[(i+1)%4],q[(i+2)%4])>.008&&dist(p,q[(i+1)%4])>.08);
+}
+function estimate(source){
+ const W=source.videoWidth||source.naturalWidth||source.width,H=source.videoHeight||source.naturalHeight||source.height;
+ if(!W||!H)return null;
+ const factor=Math.min(1,360/Math.max(W,H)),w=Math.max(2,Math.round(W*factor)),h=Math.max(2,Math.round(H*factor));
+ const small=canvas(w,h),c=small.getContext('2d',{willReadFrequently:true});c.drawImage(source,0,0,w,h);
+ const q=detect(c.getImageData(0,0,w,h).data,w,h);
+ return q?q.map(p=>({x:p.x/(w-1),y:p.y/(h-1)})):null;
 }
 function mapping(q){
  const [a,b,c,d]=q,dx1=b.x-c.x,dx2=d.x-c.x,dx3=a.x-b.x+c.x-d.x,dy1=b.y-c.y,dy2=d.y-c.y,dy3=a.y-b.y+c.y-d.y;
@@ -58,14 +87,11 @@ function mapping(q){
  return (u,v)=>{const z=g*u+h*v+1;return {x:(A*u+B*v+a.x)/z,y:(C*u+D*v+a.y)/z};};
 }
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
-function correct(source){
- const W=source.width,H=source.height,scale=Math.min(1,360/Math.max(W,H));
- const w=Math.max(1,Math.round(W*scale)),h=Math.max(1,Math.round(H*scale));
- const small=canvas(w,h),ctx=small.getContext('2d',{willReadFrequently:true});
- ctx.drawImage(source,0,0,w,h);
- const found=detect(ctx.getImageData(0,0,w,h).data,w,h);
- if(!found)return null;
- const q=found.map(p=>({x:p.x*(W-1)/(w-1),y:p.y*(H-1)/(h-1)}));
+function correct(source,manual=null){
+ const W=source.width,H=source.height;
+ const found=manual||estimate(source);
+ if(!validCorners(found))return null;
+ const q=found.map(p=>({x:p.x*(W-1),y:p.y*(H-1)}));
  const width=Math.max(dist(q[0],q[1]),dist(q[3],q[2])),height=Math.max(dist(q[0],q[3]),dist(q[1],q[2]));
  const factor=Math.min(1,2000/Math.max(width,height));
  const ow=Math.max(2,Math.round(width*factor)),oh=Math.max(2,Math.round(height*factor));
@@ -85,13 +111,13 @@ function correct(source){
  }
  oc.putImageData(pixels,0,0);return out;
 }
-async function process(file){
+async function process(file,options={}){
  const url=URL.createObjectURL(file);
  try{
   const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
   const scale=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight)),c=canvas(Math.max(1,Math.round(img.naturalWidth*scale)),Math.max(1,Math.round(img.naturalHeight*scale)));
   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
-  const result=correct(c);if(!result)return {file,corrected:false};
+  const result=correct(c,options.corners||null);if(!result)return {file,corrected:false};
   const blob=await new Promise(resolve=>result.toBlob(resolve,'image/jpeg',.94));
   return blob?{file:new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}),corrected:true}:{file,corrected:false};
  }catch{return {file,corrected:false};}finally{URL.revokeObjectURL(url);}
@@ -119,5 +145,5 @@ function capture(onAttach){
  dialog.addEventListener('close',()=>{epoch++;if(url)URL.revokeObjectURL(url);dialog.remove();},{once:true});
  dialog.showModal();
 }
-root.SEYVEO_SCAN_AUTO=Object.freeze({detect,mapping,correct,process,capture});
+root.SEYVEO_SCAN_AUTO=Object.freeze({detect,mapping,validCorners,estimate,correct,process,capture});
 })(typeof window==='object'?window:globalThis);

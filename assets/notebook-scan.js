@@ -33,7 +33,7 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
  function syncTools(){
   tools.hidden=!(selected&&!savedScan&&!editingScanText&&dialog.dataset.step==='photo'&&!dialog.hasAttribute('data-scan-reading-text'));
    markupTool.hidden=intoOpenNote;
-  if(tools.hidden){mode='';panel.hidden=true;}
+  if(tools.hidden){mode='';panel.hidden=true;hideCorners();}
   for(const node of tools.querySelectorAll('button,input,select'))node.disabled=running||scanPreparing||busy||exportBusy;
   for(const [key,node] of Object.entries(tabs))node.setAttribute('aria-pressed',String(key===mode));
  }
@@ -44,10 +44,60 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
   originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';syncActions();
  }
  function choose(label,fn){return action(panel,label,fn);}
- function closeScanTools(){mode='';panel.hidden=true;panel.replaceChildren();syncTools();}
+ // Manual perspective corners sit only on the current photo, not on the
+ // document itself. Drag handles or use their arrow keys to refine boundaries.
+ const documentStage=dialog.querySelector('.sv-scan-document-stage');
+ const cornerOverlay=document.createElement('div');cornerOverlay.id='svScanCornerOverlay';cornerOverlay.hidden=true;
+ cornerOverlay.innerHTML=`<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polygon/></svg>${['Верхний левый угол','Верхний правый угол','Нижний правый угол','Нижний левый угол'].map((name,i)=>`<button type="button" data-sv-scan-corner="${i}" aria-label="${name}"></button>`).join('')}`;
+ documentStage?.append(cornerOverlay);
+ let quad=null;
+ const cornerHandles=Array.from(cornerOverlay.querySelectorAll('button'));
+ function hideCorners(){cornerOverlay.hidden=true;quad=null;}
+ function paintCorners(){
+  if(!quad||cornerOverlay.hidden||!documentStage)return;
+  const outer=documentStage.getBoundingClientRect(),box=preview.getBoundingClientRect(),iw=preview.naturalWidth,ih=preview.naturalHeight;
+  if(!box.width||!box.height||!iw||!ih)return;
+  const k=Math.min(box.width/iw,box.height/ih),w=iw*k,h=ih*k;
+  Object.assign(cornerOverlay.style,{left:box.left-outer.left+(box.width-w)/2+'px',top:box.top-outer.top+(box.height-h)/2+'px',width:w+'px',height:h+'px'});
+  cornerOverlay.querySelector('polygon').setAttribute('points',quad.map(p=>p.x*1000+','+p.y*1000).join(' '));
+  cornerOverlay.dataset.valid=String(window.SEYVEO_SCAN_AUTO?.validCorners?.(quad)===true);
+  cornerHandles.forEach((button,i)=>{button.style.left=quad[i].x*100+'%';button.style.top=quad[i].y*100+'%'});
+ }
+ function moveCorner(index,x,y){if(!quad)return;quad[index]={x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y))};paintCorners()}
+ cornerHandles.forEach((handle,index)=>{
+  let pointer=null;
+  handle.addEventListener('pointerdown',event=>{event.preventDefault();pointer=event.pointerId;try{handle.setPointerCapture(pointer)}catch{}});
+  handle.addEventListener('pointermove',event=>{if(pointer!==event.pointerId)return;const r=cornerOverlay.getBoundingClientRect();if(r.width&&r.height)moveCorner(index,(event.clientX-r.left)/r.width,(event.clientY-r.top)/r.height)});
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(name,()=>{pointer=null});
+  handle.addEventListener('keydown',event=>{if(!quad)return;const delta={ArrowLeft:[-.01,0],ArrowRight:[.01,0],ArrowUp:[0,-.01],ArrowDown:[0,.01]}[event.key];if(!delta)return;event.preventDefault();moveCorner(index,quad[index].x+delta[0],quad[index].y+delta[1])});
+ });
+ function showCorners(){
+  if(!selected||running||busy||scanPreparing||!documentStage)return;
+  try{quad=window.SEYVEO_SCAN_AUTO?.estimate?.(preview)||null;}catch{quad=null}
+  quad=quad||[{x:.02,y:.02},{x:.98,y:.02},{x:.98,y:.98},{x:.02,y:.98}];
+  cornerOverlay.hidden=false;mode='crop';panel.replaceChildren();panel.hidden=false;
+  const hint=document.createElement('p');hint.textContent='Подвиньте четыре угла к краям листа.';hint.className='sv-scan-corner-hint';panel.append(hint);
+  choose('Применить границы',()=>void applyCorners());
+  choose('Отмена',()=>{hideCorners();openTool('')});
+  requestAnimationFrame(paintCorners);syncActions();
+ }
+ async function applyCorners(){
+  if(!quad||busy||running||!selected)return;
+  const corners=quad.map(p=>({...p}));
+  if(!window.SEYVEO_SCAN_AUTO?.validCorners?.(corners)){message('Углы пересекаются или область слишком мала. Поправьте границы.');return;}
+  const token=session,source=selected;busy=true;syncTools();
+  try{
+   const result=await window.SEYVEO_SCAN_AUTO.process(source,{corners});
+   if(!dialog.open||token!==session||source!==selected)return;
+   if(!result?.corrected){message('Не удалось выровнять эти границы. Снимок не изменён.');return;}
+   scanCorrected=result.file;setRaster(result.file);hideCorners();closeScanTools();message('Документ выровнен.');
+  }finally{if(token===session){busy=false;syncActions();}}
+ }
+ window.addEventListener('resize',paintCorners);preview.addEventListener('load',paintCorners);
+ function closeScanTools(){hideCorners();mode='';panel.hidden=true;panel.replaceChildren();syncActions();}
  function openTool(next){
   if(busy||running||scanPreparing)return;
-  closeMenu();clearPrepared();
+  hideCorners();closeMenu();clearPrepared();
   mode=mode===next?'':next;panel.replaceChildren();panel.hidden=!mode;
   if(mode==='filter'){
    choose('Исходное',()=>{setRaster(scanSource);message('Исходная фотография.');});
@@ -67,11 +117,12 @@ const originalToggle=document.createElement('button');originalToggle.type='butto
    field.append(select,number,range);panel.append(field);
    choose('Применить',()=>{if(Number(range.value))void raster({adjust:select.value,value:Number(range.value)});});
   }else if(mode==='crop'){
+   choose('Границы документа',showCorners);
    choose('↶ 90°',()=>void raster({rotate:-90}));choose('↷ 90°',()=>void raster({rotate:90}));
    for(const [label,ratio] of [['A4',210/297],['A5',148/210],['1:1',1],['4:3',4/3],['3:4',3/4],['16:9',16/9],['9:16',9/16]])choose(label,()=>void raster({ratio}));
   }
   if(mode)choose('Отменить правку',()=>{const previous=history.pop();if(previous){setRaster(previous,false);message('Последняя правка отменена.');}else message('Нет правок для отмены.');});
-  syncTools();
+  syncActions();
  }
  async function raster(options){
   if(busy||running||scanPreparing||!selected||savedScan)return;
@@ -129,6 +180,7 @@ const consentBox=$('noteScanConsent'),keepLines=$('noteScanKeepLines');
  function persistScanPrefs(){try{localStorage.setItem(SCAN_PREFS,JSON.stringify(scanPrefs));}catch{}}
 const toPaperButton=$('noteScanToPaper'),toTextButton=$('noteScanToText'),
  manualButton=$('noteScanManual');
+ const saveImageButton=document.createElement('button');saveImageButton.id='svScanSaveImage';saveImageButton.type='button';saveImageButton.hidden=true;saveImageButton.textContent='Сохранить скан без текста';manualButton.before(saveImageButton);saveImageButton.addEventListener('click',()=>void saveScanImage());
 // Saved scan actions reuse the original OCR and annotation handlers.
 const more=document.createElement('button');
 more.id='svScanMore';more.type='button';more.hidden=true;
@@ -154,6 +206,8 @@ const settingsIcon='<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2.5"/><c
 const menuSettings=menuButton('Настройки сканера',settingsIcon);
 const menuRetry=menuButton('Распознать текст','<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 9h8M8 12h8M8 15h5"/>');
 const menuEdit=menuButton('Редактировать текст',docIcon);
+const menuSaveImage=menuButton('Сохранить скан',docIcon);
+const menuSource=menuButton('К снимку',imageIcon);menuSource.addEventListener('click',()=>{closeMenu();const low=dialog.dataset.ocrLow==='true';setStep('photo');showDocument(false);if(low)dialog.dataset.ocrLow='true';syncActions();message('Проверьте границы и качество снимка.');});
 const menuMarkup=menuButton('Разметка','<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>');
 const settingsPanel=document.createElement('section');settingsPanel.id='svScanSettings';settingsPanel.hidden=true;
 settingsPanel.innerHTML=`<label class="sv-scan-setting-language"><span>Язык распознавания</span><select id="svScanLanguage" aria-label="Язык распознавания"><option value="rus+eng">Авто · Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select></label><label class="sv-scan-setting-toggle"><input id="svScanAutoAlign" type="checkbox"><span>Автовыравнивание<small>Определять границы нового снимка</small></span></label><label class="sv-scan-setting-toggle"><input id="svScanAutoCapture" type="checkbox"><span>Автосъёмка<small>Снимать, когда документ неподвижен</small></span></label>`;
@@ -167,6 +221,7 @@ autoChoice.addEventListener('change',()=>{scanPrefs.autoAlign=autoChoice.checked
 menuSettings.addEventListener('click',()=>page('settings'));
 menuRetry.addEventListener('click',()=>{closeMenu();button.click()});
 menuEdit.addEventListener('click',()=>{closeMenu();openSharedEditor(null)});
+menuSaveImage.addEventListener('click',()=>{closeMenu();void saveScanImage()});
 menuMarkup.addEventListener('click',()=>{closeMenu();toPaper()});
 const menuShare=menuButton('Поделиться',shareIcon);
 const menuPrint=menuButton('Печать','<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v4a2 2 0 0 1-2 2h-2M7 14h10v7H7zM17 11h1"/>');
@@ -180,7 +235,7 @@ const outPdf=menuButton('PDF',docIcon);
 const outJpeg=menuButton('Фото (JPEG)',imageIcon);
 const outTxt=menuButton('Текст (TXT)',docIcon);
 const outTextPDF=menuButton('PDF',docIcon);
-const groups={root:[menuSettings,menuRetry,menuEdit,menuMarkup,menuShare,menuPrint,menuDelete],settings:[menuBack,settingsPanel],share:[menuBack,outTextPDF,outPdf,outWord,outJpeg,outTxt]};
+const groups={root:[menuSettings,menuRetry,menuSource,menuEdit,menuSaveImage,menuMarkup,menuShare,menuPrint,menuDelete],settings:[menuBack,settingsPanel],share:[menuBack,outTextPDF,outPdf,outWord,outJpeg,outTxt]};
 for(const node of new Set([...groups.root,...groups.settings,...groups.share]))menu.append(node);
 const prepared=document.createElement('div');prepared.id='svScanPrepared';prepared.className='sv-menu-surface';prepared.hidden=true;
 const preparedName=document.createElement('strong');const preparedAction=document.createElement('button');preparedAction.type='button';
@@ -390,11 +445,25 @@ function handoffToDocs(payload){
  leavingForDocs=true;dialog.close();return true;
 }
 preparedArchive.addEventListener('click',()=>{if(preparedFile)handoffToDocs({kind:'archive',file:preparedFile});});
-async function saveScanText(openEditor=false){
- if((!editingScanText&&!openEditor)||!selected||running||exportBusy)return;
+async function saveScanImage(){
+ if(!selected||savedScan||running||scanPreparing||busy||exportBusy)return;
+ closeMenu();closeScanTools();
+ if(!intoOpenNote){void saveScanText(false,{imageOnly:true});return;}
+ const attachments=window.SEYVEO_NOTE_ATTACHMENTS;if(!attachments?.saveScannedPhoto){message('Не удалось открыть вложения Блокнота.');return;}
+ const token=session;exportBusy=true;syncActions();
+ try{
+  const canvas=await sourceCanvas(),blob=await canvasJpeg(canvas);
+  if(!dialog.open||token!==session)return;
+  await attachments.saveScannedPhoto(new File([blob],'Скан документа.jpg',{type:'image/jpeg'}));
+  if(dialog.open&&token===session)dialog.close();
+ }catch(error){if(dialog.open&&token===session)message(error?.message||'Не удалось сохранить скан.');}
+ finally{exportBusy=false;if(dialog.open)syncActions();}
+}
+async function saveScanText(openEditor=false,{imageOnly=false}={}){
+ if((!editingScanText&&!openEditor&&!imageOnly)||!selected||running||exportBusy)return;
  const api=window.SEYVEO_NOTES_API;
  if(!api?.getNotes||!api?.putNotes){message('Блокнот недоступен.');return;}
- const value=text.value.slice(0,8000),token=session;
+ const value=imageOnly?'':text.value.slice(0,8000),token=session;
  exportBusy=true;syncActions();
  try{
   let id=savedScan?.id;
@@ -402,19 +471,19 @@ async function saveScanText(openEditor=false){
   let updated;
   if(id){
    if(!list.some(n=>n.id===id))throw Error('Документ не найден.');
-   updated=list.map(n=>n.id===id?{...n,scanText:value,updatedAt:Date.now()}:n);
+   updated=list.map(n=>n.id===id?{...n,scanText:value,scanImageOnly:false,updatedAt:Date.now()}:n);
   }else{
    const paper=window.SEYVEO_PAPER;
    if(!paper?.compressPhoto||!paper?.normalize)throw Error('Сохранение скана недоступно.');
    const photo=await paper.compressPhoto(selected);
    if(!dialog.open||session!==token)return;
    list=api.getNotes();id=String(Date.now())+'-'+Math.random().toString(36).slice(2);
-   updated=[{id,title:'Скан документа',text:'Скан документа',noteKind:'art',scanDocument:true,scanText:value,paper:paper.normalize({photo,background:'light',pattern:'blank',strokes:[],texts:[]}),createdAt:Date.now()},...list];
+   updated=[{id,title:'Скан документа',text:'Скан документа',noteKind:'art',scanDocument:true,...(imageOnly?{scanImageOnly:true}:{scanText:value}),paper:paper.normalize({photo,background:'light',pattern:'blank',strokes:[],texts:[]}),createdAt:Date.now()},...list];
   }
   if(!api.putNotes(updated))throw Error('Не удалось сохранить текст. Документ остаётся открытым.');
   savedScan=updated.find(n=>n.id===id);dialog.dataset.savedScan='true';
   $('noteScanTitle').textContent=savedScan.title||'Скан документа';
-  text.blur();editingScanText=false;delete dialog.dataset.editScanText;outputIntent='';setStep('photo');showDocument(true);message('');
+  text.blur();editingScanText=false;delete dialog.dataset.editScanText;outputIntent='';setStep('photo');showDocument(!imageOnly);message(imageOnly?'Скан сохранён.':'');
   if(openEditor){exportBusy=false;openSharedEditor(null,{focus:false});}
  }catch(e){if(dialog.open&&session===token)message(e?.message||'Не удалось сохранить документ.');}
  finally{exportBusy=false;syncActions();}
@@ -509,10 +578,11 @@ function syncMenu(){
  for(const node of new Set(Object.values(groups).flat())){node.hidden=!groups[menuPage].includes(node);node.disabled=blocked&&node!==menuBack&&node!==menuSettings;}
  if(menuPage==='root'){
   menuShare.hidden=menuPrint.hidden=menuDelete.hidden=!selected;menuDelete.disabled=blocked||scanPreparing||busy;
-  menuRetry.hidden=!(selected&&savedScan&&!text.value.trim()&&!editingScanText);
+  menuRetry.hidden=!(selected&&(!editingScanText)&&(savedScan&&!text.value.trim()||dialog.dataset.ocrLow==='true'||dialog.dataset.ocrFailed==='true'));
+  menuSource.hidden=!(selected&&inEdit);menuSaveImage.hidden=!(selected&&!savedScan);menuSaveImage.disabled=blocked||scanPreparing||busy;
   menuEdit.hidden=!(savedScan&&typeof readableText()==='string');
   menuMarkup.hidden=!savedScan;
-  menuRetry.querySelector('span').textContent=dialog.dataset.ocrFailed==='true'?'Повторить распознавание':'Распознать текст';
+  menuRetry.querySelector('span').textContent=dialog.dataset.ocrFailed==='true'||dialog.dataset.ocrLow==='true'?'Повторить распознавание':'Распознать текст';
  }
  for(const field of settingsPanel.querySelectorAll('input,select'))field.disabled=running||scanPreparing||busy||exportBusy;
 
@@ -554,7 +624,7 @@ dialog.addEventListener('keydown',event=>{
 function setStep(step){
  // Three actual work stages, not transparent overlays or duplicate controls.
  dialog.dataset.step=step;
- delete dialog.dataset.scanError;delete dialog.dataset.ocrFailed;
+ delete dialog.dataset.scanError;delete dialog.dataset.ocrFailed;delete dialog.dataset.ocrLow;
  const guidance=dialog.querySelector(':scope > p:first-of-type');
  if(guidance)guidance.textContent=step==='photo'
   ?'Проверьте снимок, затем распознайте текст.'
@@ -568,7 +638,9 @@ function offerManual(){
 }
 // Show only usable actions. OCR result remains editable, including manual text.
 function syncActions(){
- button.querySelector('span').textContent=dialog.dataset.ocrFailed==='true'?'Повторить распознавание':'Распознать текст';
+ saveImageButton.hidden=!(selected&&!savedScan&&dialog.dataset.step==='photo');saveImageButton.disabled=running||scanPreparing||busy||exportBusy||!!quad;
+ button.disabled=!selected||running||scanPreparing||busy||exportBusy||!!quad;
+ button.querySelector('span').textContent=(dialog.dataset.ocrFailed==='true'||dialog.dataset.ocrLow==='true')?'Повторить распознавание':'Распознать текст';
  originalToggle.hidden=!(scanSource&&scanCorrected&&!savedScan&&!running&&!scanPreparing&&dialog.dataset.step==='photo'&&!editingScanText);
  if(toPaperButton)toPaperButton.disabled=!selected||running;
  if(toTextButton)toTextButton.disabled=!text.value.trim()||running;
@@ -650,7 +722,7 @@ async function deleteCurrentScan(){
 }
 function reset(){
  shareCache=null;clearPrepared();outputIntent='';editingScanText=false;pendingScanEdit=false;delete dialog.dataset.editScanText;savedScan=null;knownScanText=null;editStartText='';showDocument(false);delete dialog.dataset.savedScan;$('noteScanTitle').textContent='Сканирование';
- selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;busy=false;history=[];mode='';panel.hidden=true;originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
+ selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;busy=false;history=[];mode='';panel.hidden=true;hideCorners();originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
  if(consentBox)consentBox.hidden=true;
  text.value='';text.wrap='soft';button.disabled=true;
  setStep('pick');syncActions();message('');
@@ -680,7 +752,7 @@ function openSaved(note,options={}){
    }).catch(()=>{if(dialog.open&&session===token)message('Не удалось показать пометки. Оригинал сохранён.');});
   }
   if(options.exportPDF)void prepareFormat('annotated');
-  else if(!options.editText&&typeof known!=='string'){autoReadExisting=true;button.click();}
+  else if(!options.editText&&!original.scanImageOnly&&typeof known!=='string'){autoReadExisting=true;button.click();}
   return true;
  }catch{if(dialog.open)dialog.close();return false;}
 }
@@ -697,7 +769,7 @@ function restoreCameraStep(){
  liveCamera?.stop();
  if(!priorCameraState)return;
  const prior=priorCameraState;priorCameraState=null;
- setStep(prior.step);if(prior.failed)dialog.dataset.ocrFailed='true';
+ setStep(prior.step);if(prior.failed)dialog.dataset.ocrFailed='true';if(prior.low)dialog.dataset.ocrLow='true';
  if(manualButton)manualButton.hidden=prior.manualHidden;
  message(prior.status);syncActions();
 }
@@ -706,7 +778,7 @@ function beginLiveCamera(){
  const camera=$('noteScanCamera');
  if(!liveCamera||!window.SEYVEO_SCAN_CAMERA.available()){camera?.click();return true}
  if(dialog.dataset.step==='camera')return true;
- priorCameraState={step:dialog.dataset.step,status:status.textContent,failed:dialog.dataset.ocrFailed==='true',manualHidden:manualButton?.hidden!==false};
+ priorCameraState={step:dialog.dataset.step,status:status.textContent,failed:dialog.dataset.ocrFailed==='true',low:dialog.dataset.ocrLow==='true',manualHidden:manualButton?.hidden!==false};
  closeMenu();closeScanTools();clearPrepared();
  if(consentBox)consentBox.hidden=true;
  setStep('camera');void liveCamera.start();return true;
@@ -727,7 +799,7 @@ async function select(file,{auto=true}={}){
   dialog.dataset.scanError='true';
   message('Выберите обычную фотографию до 15 МБ.');return;
  }
- clearPrepared();showDocument(false);outputIntent='';session++;busy=false;history=[];mode='';panel.hidden=true;scanSource=file;scanCorrected=null;scanPreparing=false;selected=file;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;
+ clearPrepared();showDocument(false);outputIntent='';session++;busy=false;history=[];mode='';panel.hidden=true;hideCorners();scanSource=file;scanCorrected=null;scanPreparing=false;selected=file;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;
  if(consentBox)consentBox.hidden=true;
  text.value='';setStep('photo');
  preview.hidden=false;button.disabled=running;syncActions();
@@ -765,7 +837,7 @@ function loadEngine(){
 async function recognize(){
  if(running||scanPreparing||busy||!selected)return;
  const file=selected,token=++session,retainLines=keepLines?.checked!==false,refreshModels=dialog.dataset.ocrFailed==='true';
- delete dialog.dataset.ocrFailed;running=true;button.disabled=true;
+ delete dialog.dataset.ocrFailed;delete dialog.dataset.ocrLow;running=true;button.disabled=true;
  if(manualButton)manualButton.hidden=true;
  syncActions();
  let worker=null,sendToNotebook=false;
@@ -780,15 +852,15 @@ async function recognize(){
     else if(info.status==='loading language traineddata')message('Загружаем языковые модели…');
    },{languages:scanPrefs.language.split('+'),refresh:refreshModels});
   if(token!==session)return;
-  if(typeof worker.setParameters==='function'){
-   await worker.setParameters({
-    tessedit_pageseg_mode:retainLines?'6':'3',
-    preserve_interword_spaces:retainLines?'1':'0'
-   });
+  const qualityApi=window.SEYVEO_OCR_QUALITY;
+  let result,quality=null;
+  if(qualityApi){
+   const output=await qualityApi.recognize(worker,file,{retainLines,current:()=>token===session&&dialog.open,report:message});
+   result=output.result;quality=output.quality;
+  }else{
+   await worker.setParameters?.({tessedit_pageseg_mode:'3',preserve_interword_spaces:'0'});
+   result=await worker.recognize(file,{},retainLines?{blocks:true}:undefined);
   }
-  if(token!==session)return;
-  // Block geometry is requested only for line-preserving mode.
-  const result=await worker.recognize(file,{},retainLines?{blocks:true}:undefined);
   if(token!==session||!dialog.open)return;
   const raw=retainLines?textInOriginalLines(result?.data):String(result?.data?.text||'');
   const clean=cleanPhoneHeader(raw);
@@ -800,6 +872,10 @@ async function recognize(){
    return;
   }
   text.value=found.slice(0,8000);
+  if(quality?.low||(quality?.needsRetry&&quality.confidence<70)){
+   autoReadExisting=false;pendingScanEdit=false;setStep('edit');dialog.dataset.ocrLow='true';syncActions();
+   message('Сэйви не уверена в распознавании. Переснимите документ при ровном освещении или повторите попытку. Проверьте текст перед сохранением.');return;
+  }
   if(autoReadExisting&&savedScan?.id){
    autoReadExisting=false;
    const api=window.SEYVEO_NOTES_API,list=api?.getNotes?.();
@@ -830,7 +906,7 @@ async function recognize(){
   else if(dialog.open&&token===session&&!editingScanText&&!outputIntent)void warmSharePDF();
  }
 }
-function cancel(){if(dialog.dataset.step==='camera'){restoreCameraStep();return;}if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running){session++;pendingScanEdit=false;autoReadExisting=false;message('Распознавание отменено.');offerManual();return;}if(editingScanText){if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}dialog.close()}
+function cancel(){if(dialog.dataset.step==='camera'){restoreCameraStep();return;}if(quad){closeScanTools();return;}if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running){session++;pendingScanEdit=false;autoReadExisting=false;message('Распознавание отменено.');offerManual();return;}if(editingScanText){if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}dialog.close()}
 function toNote(){
  const value=keepLines?.checked!==false?text.value.replace(/^\n+|\n+$/g,''):text.value.trim();
  if(!value.trim()){message('Сначала распознайте текст или введите его вручную.');return}
@@ -945,7 +1021,7 @@ $('noteScanCancel').addEventListener('click',cancel);
 $('noteScanToText').addEventListener('click',toNote);
 $('noteScanToPaper').addEventListener('click',toPaper);
 $('noteScanBack').addEventListener('click',cancel);
-dialog.addEventListener('cancel',event=>{if(dialog.dataset.step==='camera'||!prepared.hidden||editingScanText||running||exportBusy||!consentBox.hidden){event.preventDefault();cancel();}});
+dialog.addEventListener('cancel',event=>{if(dialog.dataset.step==='camera'||quad||!prepared.hidden||editingScanText||running||exportBusy||!consentBox.hidden){event.preventDefault();cancel();}});
 dialog.addEventListener('close',()=>{
  liveCamera?.stop();priorCameraState=null;
  const handoff=leavingForDocs;leavingForDocs=false;

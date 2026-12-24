@@ -70,8 +70,8 @@ test('scanner delete action distinguishes fresh capture from a saved scan',()=>{
  assert.match(html,/stored\.filter\(note=>!ids\.has\(note\?\.id\)\|\|isHealthMeasurementNote\(note\)\)/);
 });
 test('photo correction and menu never leave competing panels open',()=>{
- assert.match(scan,/function closeScanTools\(\)\{mode='';panel\.hidden=true/);
- assert.match(scan,/function openTool\(next\)\{\s*if\(busy\|\|running\|\|scanPreparing\)return;\s*closeMenu\(\);clearPrepared\(\)/);
+ assert.match(scan,/function closeScanTools\(\)\{hideCorners\(\);mode='';panel\.hidden=true/);
+ assert.match(scan,/function openTool\(next\)\{\s*if\(busy\|\|running\|\|scanPreparing\)return;\s*hideCorners\(\);closeMenu\(\);clearPrepared\(\)/);
  assert.match(scan,/clearPrepared\(\);closeScanTools\(\);page\('root'\)/);
  assert.match(paper,/emerald-glass-thumb\.webp/);
 });
@@ -84,4 +84,14 @@ test('camera capture and gallery import are distinct with automatic bilingual OC
  assert.match(scan,/const liveCamera=window\.SEYVEO_SCAN_CAMERA\?\.create/);
  assert.match(scan,/onCapture:file=>\{restoreCameraStep\(\);void select\(file\);\}/);
  assert.match(scan,/onNative:\(\)=>\{restoreCameraStep\(\);\$\('noteScanCamera'\)\.click\(\)\}/);
+});
+
+test('image-only saving and four-corner correction are independent of OCR',()=>{
+ assert.match(scan,/saveScanText\(false,\{imageOnly:true\}\)/);
+ assert.match(scan,/saveScannedPhoto\(new File/);
+ assert.match(scan,/imageOnly\?\{scanImageOnly:true\}:\{scanText:value\}/);
+ assert.match(scan,/!original\.scanImageOnly&&typeof known/);
+ assert.match(scan,/process\(source,\{corners\}\)/);
+ assert.match(scan,/qualityApi\.recognize\(worker,file/);
+ assert.match(scan,/dialog\.dataset\.ocrLow='true'/);
 });

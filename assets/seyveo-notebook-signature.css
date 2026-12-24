@@ -1227,3 +1227,35 @@
  #svLiveScanCamera[data-camera-state=unavailable] .sv-live-scan-outline{opacity:.38!important}
  #noteScanDialog[open] #svScanSettings select{font-size:13px!important}
 }
+
+/* Document alignment: actual draggable corners and the native image-only save. */
+@layer svNotebookSignature {
+ #noteScanDialog[open] .sv-scan-document-stage{position:relative!important;overflow:visible!important}
+ #svScanCornerOverlay[hidden],#svScanSaveImage[hidden]{display:none!important}
+ #svScanCornerOverlay:not([hidden]){
+  position:absolute!important;z-index:15!important;pointer-events:none!important;touch-action:none!important;
+ }
+ #svScanCornerOverlay>svg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;overflow:visible!important;pointer-events:none!important}
+ #svScanCornerOverlay polygon{fill:#4ed9a918!important;stroke:#0b8d64!important;stroke-width:3!important;vector-effect:non-scaling-stroke!important;stroke-linejoin:round!important}
+ #svScanCornerOverlay[data-valid=false] polygon{stroke:#b63845!important;fill:#b6384520!important}
+ #svScanCornerOverlay [data-sv-scan-corner]{
+  position:absolute!important;transform:translate(-50%,-50%)!important;width:44px!important;height:44px!important;
+  min-width:44px!important;min-height:44px!important;display:grid!important;place-items:center!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important;
+  pointer-events:auto!important;touch-action:none!important;cursor:grab!important;
+ }
+ #svScanCornerOverlay [data-sv-scan-corner]::after{
+  content:"";width:20px!important;height:20px!important;border-radius:50%!important;
+  background:url("seyveo-2030/emerald-glass-thumb.webp") center/cover no-repeat,#078c63!important;border:1px solid #e8fff5!important;box-shadow:0 2px 6px #113f3650!important;
+ }
+ #noteScanDialog[open] .sv-scan-corner-hint{flex:0 0 100%!important;margin:0!important;color:var(--nb-muted)!important;font:500 12px/1.3 system-ui,sans-serif!important;text-align:center!important}
+ #noteScanDialog[open] #svScanSaveImage:not([hidden]){
+  display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 44px!important;
+  min-height:44px!important;width:100%!important;margin:0 0 4px!important;padding:8px 12px!important;
+  border:1px solid var(--nb-edge)!important;border-radius:999px!important;background:var(--nb-card)!important;
+  color:var(--nb-jade)!important;box-shadow:none!important;font:600 14px/1.2 system-ui,sans-serif!important;
+ }
+ #noteScanDialog[open] #svScanSaveImage:disabled{opacity:.55!important}
+ #noteScanDialog[open][data-ocr-low=true] #noteScanStatus{color:#a16626!important}
+ :root[data-theme=dark] #noteScanDialog[open][data-ocr-low=true] #noteScanStatus{color:#ffcb84!important}
+}

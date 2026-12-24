@@ -506,6 +506,19 @@
     tx.onabort=()=>reject(tx.error||new Error('Voice search aborted'));
    });
   },
+  async saveScannedPhoto(file){
+   if(!editor.open)throw new Error('Заметка закрыта.');
+   if(!file?.size||file.size>MAX_FILE||!/^image\/(jpeg|png|webp)$/i.test(file.type||''))throw new Error('Не удалось подготовить изображение скана.');
+   const noteId=editor.dataset.noteId||window.SEYVEO_NOTES_EDITOR?.ensureRecord?.();
+   if(!noteId)throw new Error('Исходная заметка недоступна.');
+   await openDatabase();
+   if(!editor.open||editor.dataset.noteId!==noteId)throw new Error('Исходная заметка закрыта.');
+   const before=await attachmentsFor(noteId);
+   if(before.length>=MAX_PER_NOTE)throw new Error('В этой заметке уже 12 вложений.');
+   if(!editor.open||editor.dataset.noteId!==noteId)throw new Error('Исходная заметка закрыта.');
+   const entry=await addAttachment(noteId,file);
+   setCount(noteId,before.length+1);await refreshEditor();return entry;
+  },
   async saveRecordedAudio(blob,durationMs,transcript='',expectedNoteId=''){
    if(!editor.open)throw new Error('Заметка закрыта.');
    if(!blob?.size)throw new Error('Получилась пустая запись. Повтори ещё раз.');
