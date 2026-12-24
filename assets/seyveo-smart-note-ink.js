@@ -212,7 +212,7 @@
  inkTools.innerHTML=`<button type="button" data-sv-ink-tool="undo" aria-label="Отменить штрих" title="Отменить штрих">${icon('<path d="m9.5 8-4.6 4 4.6 4M4.9 12h9c4.5 0 6.5 3.5 5.5 7.2"/>')}</button>
   <button type="button" data-sv-ink-tool="eraser" aria-label="Ластик. Удержать, чтобы удалить все штрихи" title="Ластик · удержать для очистки">${icon('<path d="m5 14.5 8.3-8.3a2.1 2.1 0 0 1 3 0l2.3 2.3a2.1 2.1 0 0 1 0 3l-7.3 7.3H8.8zM9.4 10l6.1 6.1M12.4 18.8H20"/>')}</button>
   <button type="button" data-sv-ink-tool="width" aria-label="Инструмент письма и толщина" aria-expanded="false">${icon('<path d="M5 6.5h7" stroke-width="1.2"/><path d="M5 12h11" stroke-width="1.6"/><path d="M5 17.5h15" stroke-width="2"/>')}</button>
-  <label data-sv-ink-tool="color" class="sv-smart-ink-native-label" title="Цвет пера"><span class="sv-smart-ink-color-preview" aria-hidden="true"></span><input type="color" value="#171e29" class="sv-smart-ink-native-color" aria-label="Выбрать цвет пера"></label>
+  <button type="button" data-sv-ink-tool="color" aria-label="Цвет пера"><span class="sv-smart-ink-color-preview" aria-hidden="true"></span></button>
   <button type="button" data-sv-ink-tool="paper" aria-label="Стиль бумаги">${icon('<rect x="5.7" y="3.7" width="12.6" height="16.6" rx="1.4"/><path d="M8.5 9h7M8.5 12.8h7M8.5 16.5H14"/>')}</button>
   <button type="button" data-sv-ink-tool="redo" aria-label="Повторить отменённый штрих" title="Повторить штрих" disabled>${icon('<path d="m14.5 8 4.6 4-4.6 4M19.1 12h-9c-4.5 0-6.5 3.5-5.5 7.2"/>')}</button>`;
  capsule.prioritize(inkTools,'notebook-ink');
@@ -233,7 +233,7 @@
  dlg.append(voiceMenu);
  const INK_COLORS=[
   ['#171e29','Графит'],['#77828d','Серебро'],['#2e6fb4','Синий'],
-  ['#169a96','Бирюза'],['#38955b','Зелёный'],['#c59637','Золотой'],
+  ['#216d68','Изумруд SEYVEO'],['#38955b','Зелёный'],['#c59637','Золотой'],
   ['#d4514d','Красный'],['#8a65b3','Фиолетовый']
  ];
  const INK_WIDTHS=Array.from({length:70},(_,i)=>i+1);
@@ -242,27 +242,27 @@
  const baseOpacities={pen:1,pencil:.8,marker:.72,brush:1,line:1,calligraphy:.98,watercolor:.8,oil:1,spray:.8};
  let inkOpacities={...baseOpacities};
   function noteInstrument(kind,accent){
-  if(kind==='line')return '<svg class="sv-studio-tool-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 112" aria-hidden="true"><defs><linearGradient id="svNoteRulerGraphite"><stop stop-color="#303234"/><stop offset="1" stop-color="#444648"/></linearGradient></defs><rect x="4" y="13" width="34" height="108" rx="1" fill="url(#svNoteRulerGraphite)"/><path d="M6 17h12M6 24h5M6 31h5M6 38h5M6 45h10M6 52h5M6 59h5M6 66h5M6 73h12M6 80h5M6 87h5M6 94h5M6 101h10M6 108h5" fill="none" stroke="#a1a2a3" stroke-opacity=".85" stroke-width="1"/></svg>';
+  if(kind==='line')return '<svg class="sv-studio-tool-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 112" aria-hidden="true"><defs><linearGradient id="svNoteRulerGraphite"><stop stop-color="#18534c"/><stop offset="1" stop-color="#79a69d"/></linearGradient></defs><rect x="4" y="13" width="34" height="108" rx="1" fill="url(#svNoteRulerGraphite)"/><path d="M6 17h12M6 24h5M6 31h5M6 38h5M6 45h10M6 52h5M6 59h5M6 66h5M6 73h12M6 80h5M6 87h5M6 94h5M6 101h10M6 108h5" fill="none" stroke="#e6f4ee" stroke-opacity=".85" stroke-width="1"/></svg>';
   const id='sv-note-markup-'+kind,body='url(#'+id+'-body)',tip='url(#'+id+'-tip)',metal='url(#'+id+'-metal)',pink='url(#'+id+'-pink)';
   const r=(x,y,w,h,rx,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'"/>';
   const p=(d,fill)=>'<path d="'+d+'" fill="'+fill+'"/>';
   const line=(d,stroke,opacity='.6',w='1')=>'<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-opacity="'+opacity+'" stroke-width="'+w+'" stroke-linecap="round"/>';
-  const percent=()=>'<text x="24" y="103" font-size="8" text-anchor="middle" fill="#b3b4b6" font-family="Arial,sans-serif">'+Math.round((inkOpacities[kind]??1)*100)+'</text>';
+  const percent=()=>'<text x="24" y="103" font-size="8" text-anchor="middle" fill="#e8f6f0" font-family="Arial,sans-serif">'+Math.round((inkOpacities[kind]??1)*100)+'</text>';
   const ring=(y,w=22,h=5,material=tip)=>r((48-w)/2,y,w,h,1,material);
   const shade=(hex,t)=>{const v=/^#[0-9a-f]{6}$/i.test(hex)?hex:'#216d68';return '#'+[1,3,5].map(i=>{const n=parseInt(v.slice(i,i+2),16);return Math.round(t>0?n+(255-n)*t:n*(1+t)).toString(16).padStart(2,'0')}).join('')};
   const ceramic='url(#'+id+'-ceramic)';
-  const defs='<defs><linearGradient id="'+id+'-ceramic"><stop stop-color="#9e9b91"/><stop offset=".23" stop-color="#e5e2d6"/><stop offset=".52" stop-color="#f3f1e7"/><stop offset=".79" stop-color="#d7d4ca"/><stop offset="1" stop-color="#9c998f"/></linearGradient><linearGradient id="'+id+'-body"><stop stop-color="#222426"/><stop offset=".16" stop-color="#303234"/><stop offset=".39" stop-color="#484a4c"/><stop offset=".60" stop-color="#3b3d3f"/><stop offset=".85" stop-color="#292b2d"/><stop offset="1" stop-color="#222426"/></linearGradient><linearGradient id="'+id+'-tip"><stop stop-color="'+shade(accent,-.30)+'"/><stop offset=".32" stop-color="'+shade(accent,.08)+'"/><stop offset=".52" stop-color="'+shade(accent,.22)+'"/><stop offset=".77" stop-color="'+accent+'"/><stop offset="1" stop-color="'+shade(accent,-.32)+'"/></linearGradient><linearGradient id="'+id+'-metal"><stop stop-color="#26282a"/><stop offset=".4" stop-color="#515456"/><stop offset=".64" stop-color="#383a3c"/><stop offset="1" stop-color="#202224"/></linearGradient><linearGradient id="'+id+'-pink"><stop stop-color="#b77980"/><stop offset=".42" stop-color="#eeb2b7"/><stop offset=".7" stop-color="#d89da3"/><stop offset="1" stop-color="#a86670"/></linearGradient></defs>';
+  const defs='<defs><linearGradient id="'+id+'-ceramic"><stop stop-color="#94aaa3"/><stop offset=".23" stop-color="#e2efe9"/><stop offset=".52" stop-color="#ffffff"/><stop offset=".79" stop-color="#c6dbd3"/><stop offset="1" stop-color="#7d9d91"/></linearGradient><linearGradient id="'+id+'-body"><stop stop-color="#0d453d"/><stop offset=".16" stop-color="#34796d"/><stop offset=".39" stop-color="#87bbb0"/><stop offset=".60" stop-color="#408f80"/><stop offset=".85" stop-color="#185c51"/><stop offset="1" stop-color="#0d453d"/></linearGradient><linearGradient id="'+id+'-tip"><stop stop-color="'+shade(accent,-.30)+'"/><stop offset=".32" stop-color="'+shade(accent,.08)+'"/><stop offset=".52" stop-color="'+shade(accent,.22)+'"/><stop offset=".77" stop-color="'+accent+'"/><stop offset="1" stop-color="'+shade(accent,-.32)+'"/></linearGradient><linearGradient id="'+id+'-metal"><stop stop-color="#648b83"/><stop offset=".4" stop-color="#e4f2ec"/><stop offset=".64" stop-color="#a8c7bd"/><stop offset="1" stop-color="#376b60"/></linearGradient><linearGradient id="'+id+'-pink"><stop stop-color="#b77980"/><stop offset=".42" stop-color="#eeb2b7"/><stop offset=".7" stop-color="#d89da3"/><stop offset="1" stop-color="#a86670"/></linearGradient></defs>';
   const art={
    pen:r(12,72,24,46,0,body)+p('M12 73Q15 57 17 46L20 25Q24 23 28 25L31 46Q33 57 36 73Z',body)+p('M20 27L22.4 15Q24 11 25.6 15L28 27Z',ceramic)+ring(70,28,5,ceramic)+line('M15 79V114','#73777a','.13'),
-   pencil:r(13,53,22,65,0,body)+r(15,35,18,20,2,body)+r(18,24,12,13,2,body)+r(21,15,6,11,1,body)+p('M21 16L24 8L27 16Z',tip)+r(12,83,24,3,1,'#151617')+line('M16 56V81','#797b7c','.15'),
+   pencil:r(13,53,22,65,0,body)+r(15,35,18,20,2,body)+r(18,24,12,13,2,body)+r(21,15,6,11,1,body)+p('M21 16L24 8L27 16Z',tip)+r(12,83,24,3,1,'#10443c')+line('M16 56V81','#797b7c','.15'),
    marker:r(11,58,26,60,0,body)+p('M11 59Q11 52 15 47L18 39V21H30V39L33 47Q37 52 37 59Z',body)+p('M16 22V10L32 1V22Z',tip)+ring(55,29,12)+line('M15 73V115','#858789','.12')+percent(),
-   eraser:r(11,39,26,79,0,body)+p('M10 40V20Q10 13 17 13H31Q38 13 38 20V40Z',pink)+line('M10 40H38','#141516','.65')+line('M15 45V115','#7f8081','.10'),
-   brush:r(12,62,24,56,0,body)+p('M12 63Q12 49 17 32L24 12Q30 28 34 44L36 63Z',body)+line('M19 31L26 22M16 40L29 28M14 49L32 35M13 57L34 43M16 63L35 51','#777a7c','.46','2.3')+line('M16 68V115','#777a7c','.13'),
+   eraser:r(11,39,26,79,0,body)+p('M10 40V20Q10 13 17 13H31Q38 13 38 20V40Z',pink)+line('M10 40H38','#154d43','.65')+line('M15 45V115','#7f8081','.10'),
+   brush:r(12,62,24,56,0,body)+p('M12 63Q12 49 17 32L24 12Q30 28 34 44L36 63Z',body)+line('M19 31L26 22M16 40L29 28M14 49L32 35M13 57L34 43M16 63L35 51','#cce8df','.46','2.3')+line('M16 68V115','#cce8df','.13'),
    calligraphy:r(13,76,22,42,0,body)+p('M13 77L17 57L20 31H28L31 57L35 77Z',body)+p('M19 32L22.5 15Q24 11 25.5 15L29 32Z',tip)+ring(73,25,4)+percent(),
    // Additional instruments use the same graphite body, ceramic highlights and baseline as the main set.
    watercolor:r(13,65,22,53,0,body)+p('M13 66L11 46Q11 42 14 41H34Q37 42 37 46L35 66Z',metal)+line('M15 46L17 64','#b9bec0','.38')+line('M12 43H36','#9ca1a3','.6')+p('M14 41Q14 29 18 20L24 8Q28 15 31 22Q34 31 34 41Z',body)+p('M20 17L24 8L28 17Q24 15 20 17Z',tip)+line('M20 22Q17 31 17 40','#a1a3a4','.36')+line('M25 21L26 39','#828689','.3')+line('M16 70V115','#858789','.19'),
    oil:r(12,65,24,53,0,body)+p('M12 66L9 43Q9 40 12 40H36Q39 40 39 43L36 66Z',metal)+line('M11 42H37','#b5b9bb','.54')+line('M14 45L17 64','#a4a8aa','.35')+p('M12 41L11 17L37 10L36 41Z',body)+p('M11 17L37 10L37 17L12 24Z',tip)+line('M16 24V39M21 23V39M26 21V39M31 20V39','#929598','.40','.9')+line('M16 70V115','#858789','.19'),
-   spray:r(13,61,22,57,0,body)+r(10,44,28,18,2,metal)+line('M12 45H36','#b3b8ba','.55')+line('M12 60H36','#151719','.7')+r(17,26,14,19,2,body)+r(20,12,8,16,2,metal)+r(21,8,6,7,1,ceramic)+r(18,32,12,5,1,tip)+line('M22 17V25','#bfc4c6','.45')+line('M16 66V115','#858789','.19')
+   spray:r(13,61,22,57,0,body)+r(10,44,28,18,2,metal)+line('M12 45H36','#b3b8ba','.55')+line('M12 60H36','#154d43','.7')+r(17,26,14,19,2,body)+r(20,12,8,16,2,metal)+r(21,8,6,7,1,ceramic)+r(18,32,12,5,1,tip)+line('M22 17V25','#bfc4c6','.45')+line('M16 66V115','#858789','.19')
   }[kind];
   return art?'<svg class="sv-studio-tool-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 112" aria-hidden="true" focusable="false">'+defs+art+'</svg>':'';
  }
@@ -283,7 +283,7 @@
  <div data-sv-ink-picker="width" hidden>
  <label class="sv-note-markup-range"><span>Толщина</span><input type="range" min="1" max="70" step="1" aria-label="Толщина линии" data-note-markup-width><output data-note-width-value></output></label>
  <label class="sv-note-markup-range"><span>Непрозрачность</span><input type="range" min="10" max="100" step="1" aria-label="Непрозрачность кисти" data-note-markup-opacity><output data-note-opacity-value></output></label>
- <div class="sv-note-markup-colors">${INK_COLORS.map(([color,name])=>`<button type="button" data-note-markup-color="${color}" aria-label="${name}" style="--ink-swatch:${color}"></button>`).join('')}<label class="sv-note-markup-custom" aria-label="Точная палитра"><input type="color" aria-label="Свой цвет" data-note-markup-custom></label></div></div>`;
+ <div class="sv-note-markup-colors">${INK_COLORS.map(([color,name])=>`<button type="button" data-note-markup-color="${color}" aria-label="${name}" style="--ink-swatch:${color}"></button>`).join('')}<button type="button" class="sv-note-markup-custom" aria-label="Точная палитра" data-note-markup-custom></button></div></div>`;
  const widthRange=inkPicker.querySelector('[data-note-markup-width]'),opacityRange=inkPicker.querySelector('[data-note-markup-opacity]'),customInk=inkPicker.querySelector('[data-note-markup-custom]');
 
  dlg.append(inkPicker);
@@ -301,36 +301,125 @@
  exitInk.textContent='Aa';exitInk.setAttribute('aria-label','Вернуться к тексту');
  trayHead.replaceChildren(exitInk,inkUndoBtn,inkRedoBtn,inkPaperBtn,colorMenuButton);
  inkPicker.insertBefore(configSection,styleSection);inkPicker.append(trayHead);
+ // Exact colour is an in-app panel, not the device's native input[type=color] dialog.
+ const precisePanel=document.createElement('section');
+ precisePanel.id='svNoteInkPrecise';precisePanel.hidden=true;
+ precisePanel.setAttribute('role','group');precisePanel.setAttribute('aria-label','Точная палитра');
+ precisePanel.innerHTML=`<header><strong>Точный цвет</strong><button type="button" data-ink-color-cancel aria-label="Закрыть палитру">×</button></header>
+ <div class="sv-draw-color-field" tabindex="0" role="group" aria-label="Насыщенность и яркость: перетащите точку или используйте стрелки"><i></i></div>
+ <input data-ink-hue type="range" min="0" max="359" value="0" aria-label="Цветовой тон">
+ <div class="sv-draw-color-values"><span data-ink-sample aria-hidden="true"></span><label>HEX <input data-ink-hex type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвета"></label><button type="button" data-ink-color-apply>Готово</button></div>`;
+ inkPicker.insertBefore(precisePanel,styleSection);
+ const field=precisePanel.querySelector('.sv-draw-color-field'),thumb=field.querySelector('i'),hue=precisePanel.querySelector('[data-ink-hue]'),hexField=precisePanel.querySelector('[data-ink-hex]'),sample=precisePanel.querySelector('[data-ink-sample]'),applyExact=precisePanel.querySelector('[data-ink-color-apply]');
+ const clamp01=n=>Math.min(1,Math.max(0,n));
+ const hexToHSV=hex=>{
+  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),v=Math.max(r,g,b),min=Math.min(r,g,b),d=v-min;
+  const h=!d?0:v===r?60*((g-b)/d+6)%360:v===g?60*((b-r)/d+2):60*((r-g)/d+4);
+  return {h,s:v?d/v:0,v};
+ };
+ const hsvToHex=({h,s,v})=>{
+  const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c,sector=Math.floor(h/60)%6;
+  return '#'+[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][sector].map(n=>Math.round((n+m)*255).toString(16).padStart(2,'0')).join('');
+ };
+ let preciseDraft={h:0,s:0,v:0},colorPointer=null;
+ function syncPrecise(updateHex=true){
+  const hex=hsvToHex(preciseDraft);
+  field.style.setProperty('--sv-color-hue','hsl('+preciseDraft.h+' 100% 50%)');
+  thumb.style.left=(preciseDraft.s*100)+'%';thumb.style.top=((1-preciseDraft.v)*100)+'%';
+  sample.style.background=hex;thumb.style.background=hex;hue.value=String(Math.round(preciseDraft.h)%360);
+  if(updateHex)hexField.value=hex.toUpperCase();
+  applyExact.disabled=!validColor(hexField.value);
+ }
+ function openPrecise(){
+  if(!dlg.open)return;resetInkTip();preciseDraft=hexToHSV(penColor);
+  configSection.hidden=true;force(configSection,{display:'none'});precisePanel.hidden=false;
+  colorMenuButton.setAttribute('aria-expanded','true');syncPrecise();
+ }
+ function leavePrecise(){
+  precisePanel.hidden=true;colorPointer=null;syncConfig(true);syncInkPicker();syncTrayMenus();
+ }
+ function fieldPoint(event){
+  const r=field.getBoundingClientRect();preciseDraft.s=clamp01((event.clientX-r.left)/r.width);preciseDraft.v=1-clamp01((event.clientY-r.top)/r.height);syncPrecise();
+ }
+ field.addEventListener('pointerdown',event=>{if(event.button>0||colorPointer!==null)return;event.preventDefault();colorPointer=event.pointerId;try{field.setPointerCapture(event.pointerId)}catch{}fieldPoint(event);});
+ field.addEventListener('pointermove',event=>{if(colorPointer===event.pointerId){event.preventDefault();fieldPoint(event);}});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])field.addEventListener(event,e=>{if(e.pointerId===colorPointer)colorPointer=null});
+ field.addEventListener('keydown',e=>{const step=e.shiftKey ? .1 : .025;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft')preciseDraft.s=clamp01(preciseDraft.s-step);if(e.key==='ArrowRight')preciseDraft.s=clamp01(preciseDraft.s+step);if(e.key==='ArrowUp')preciseDraft.v=clamp01(preciseDraft.v+step);if(e.key==='ArrowDown')preciseDraft.v=clamp01(preciseDraft.v-step);syncPrecise();});
+ hue.addEventListener('input',()=>{preciseDraft.h=Number(hue.value);syncPrecise();});
+ hexField.addEventListener('input',()=>{const hex=validColor(hexField.value);if(hex){preciseDraft=hexToHSV(hex);syncPrecise(false);}else applyExact.disabled=true;});
+ hexField.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyExact.click();}});
+ precisePanel.querySelector('[data-ink-color-cancel]').addEventListener('click',leavePrecise);
+ applyExact.addEventListener('click',()=>{const hex=validColor(hexField.value);if(!hex)return;precisePanel.hidden=true;selectInkColor(hex);leavePrecise();});
  force(inkTools,{display:'none'});
- force(inkPicker,{position:'absolute',inset:'auto 0 0 0',top:'auto',bottom:'0',left:'0',right:'0',transform:'none',width:'100%','max-width':'none','min-width':'0','box-sizing':'border-box',margin:'0',padding:'8px 12px max(2px,env(safe-area-inset-bottom,0px))','border':'0','border-top':'1px solid #444649','border-radius':'0','background':'#2e3033','background-image':'none',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto','max-height':'min(350px,55vh)','z-index':'95','opacity':'1'});
+ force(inkPicker,{position:'absolute',inset:'auto 0 0 0',top:'auto',bottom:'0',left:'0',right:'0',transform:'none',width:'100%','max-width':'none','min-width':'0','box-sizing':'border-box',margin:'0',padding:'8px 12px max(2px,env(safe-area-inset-bottom,0px))','border':'0','border-top':'1px solid var(--sv-draw-edge)','border-radius':'20px 20px 0 0','background':'var(--sv-draw-surface)','background-image':'var(--sv-draw-sheen)',color:'var(--sv-draw-text)','box-shadow':'0 -6px 24px var(--sv-draw-shadow),inset 0 1px 0 var(--sv-draw-highlight)','backdrop-filter':'blur(16px)','-webkit-backdrop-filter':'blur(16px)','overflow-x':'hidden','overflow-y':'auto','max-height':'min(370px,64dvh)','z-index':'95','opacity':'1'});
  force(styleSection,{display:'block',margin:'0',padding:'0',width:'100%'});
  force(brushRow,{display:'flex','flex-direction':'row','flex-wrap':'nowrap','align-items':'flex-end','justify-content':'safe center',gap:'2px',width:'100%','min-width':'0','max-width':'680px',margin:'0 auto',padding:'0','overflow-x':'auto','overflow-y':'hidden','scrollbar-width':'none','-webkit-overflow-scrolling':'touch','background':'transparent','border':'0'});
- force(trayHead,{display:'grid','grid-template-columns':'repeat(5,minmax(0,1fr))','align-items':'center','justify-items':'center',gap:'0',width:'100%','max-width':'680px',margin:'0 auto',padding:'4px 0 0','border-top':'1px solid #444649'});
+ force(trayHead,{display:'grid','grid-template-columns':'repeat(5,minmax(0,1fr))','align-items':'center','justify-items':'center',gap:'0',width:'100%','max-width':'680px',margin:'0 auto',padding:'4px 0 0','border-top':'1px solid var(--sv-draw-edge)'});
  for(const button of trayHead.querySelectorAll('button')){
-  force(button,{display:'grid','place-items':'center',flex:'0 1 44px',width:'44px','min-width':'0','max-width':'44px',height:'44px','min-height':'44px','max-height':'44px',margin:'0',padding:'0',border:'0','border-radius':'50%',background:'transparent','box-shadow':'none',color:'#f5f5f7','font-size':'17px',transform:'none'});
-  const glyph=button.querySelector('svg');if(glyph)force(glyph,{width:'20px',height:'20px',color:'#f5f5f7',stroke:'currentColor',fill:'none'});
+  force(button,{display:'grid','place-items':'center',flex:'0 1 44px',width:'44px','min-width':'0','max-width':'44px',height:'44px','min-height':'44px','max-height':'44px',margin:'0',padding:'0',border:'0','border-radius':'50%',background:'transparent','box-shadow':'none',color:'var(--sv-draw-jade)','font-size':'17px',transform:'none'});
+  const glyph=button.querySelector('svg');if(glyph)force(glyph,{width:'20px',height:'20px',color:'var(--sv-draw-jade)',stroke:'currentColor',fill:'none'});
  }
  const colorRing=colorMenuButton.querySelector('i');force(colorRing,{display:'block',position:'relative',width:'27px',height:'27px','border-radius':'50%',background:'conic-gradient(#ff453a,#ffcc00,#30d158,#64d2ff,#0a84ff,#bf5af2,#ff453a)'});
- const colorCenter=document.createElement('i');colorRing.append(colorCenter);force(colorCenter,{position:'absolute',inset:'4px','border-radius':'50%',background:'var(--note-markup-ink,#171e29)',border:'1px solid #303236'});
+ const colorCenter=document.createElement('i');colorRing.append(colorCenter);force(colorCenter,{position:'absolute',inset:'4px','border-radius':'50%',background:'var(--note-markup-ink,#171e29)',border:'1px solid var(--sv-draw-edge)'});
  const markupStyle=document.createElement('style');markupStyle.id='svNotebookBottomMarkup';
  markupStyle.textContent=`
- #noteReviewDialog #svSmartInkPicker .sv-note-markup-head button:disabled{opacity:.35!important}
- #noteReviewDialog #svSmartInkPicker .sv-note-markup-range{display:grid!important;grid-template-columns:104px minmax(0,1fr) 44px!important;align-items:center!important;gap:6px!important;font:500 11px/1.2 system-ui!important;color:#f5f5f7!important;white-space:nowrap!important}
- #noteReviewDialog #svSmartInkPicker .sv-note-markup-range output{color:#f5f5f7!important;text-align:right!important;white-space:nowrap!important;font:500 12px/1.2 system-ui!important;font-variant-numeric:tabular-nums}
- #noteReviewDialog #svSmartInkPicker input[type=range]{appearance:none!important;-webkit-appearance:none!important;min-width:0!important;width:100%!important;height:24px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
- #noteReviewDialog #svSmartInkPicker input[type=range]::-webkit-slider-runnable-track{height:5px!important;border-radius:999px!important;background:linear-gradient(to right,#b5c5c6 var(--note-range-progress),#505356 var(--note-range-progress))!important}
- #noteReviewDialog #svSmartInkPicker input[type=range]::-webkit-slider-thumb{-webkit-appearance:none!important;width:16px!important;height:16px!important;margin-top:-5.5px!important;border:1px solid #969da5!important;border-radius:50%!important;background:url("assets/seyveo-chrome-slider-thumb.webp") center/cover no-repeat!important;box-shadow:0 1px 3px #0005!important}
- #noteReviewDialog #svSmartInkPicker input[type=range]::-moz-range-thumb{width:16px!important;height:16px!important;border:1px solid #969da5!important;border-radius:50%!important;background:url("assets/seyveo-chrome-slider-thumb.webp") center/cover no-repeat!important}
- #noteReviewDialog #svSmartInkPicker .sv-note-markup-colors{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:4px!important}
- #noteReviewDialog #svSmartInkPicker .sv-note-markup-colors button,#noteReviewDialog #svSmartInkPicker .sv-note-markup-custom{display:block!important;position:relative!important;flex:0 1 24px!important;width:24px!important;height:24px!important;min-width:0!important;min-height:24px!important;padding:0!important;border:1px solid #ffffff35!important;border-radius:50%!important;background:var(--ink-swatch)!important;box-shadow:none!important}
- #noteReviewDialog #svSmartInkPicker .sv-note-markup-colors button[aria-pressed=true]{outline:1.5px solid #f5f5f7!important;outline-offset:2px!important}
- #noteReviewDialog #svSmartInkPicker .sv-note-markup-custom{background:conic-gradient(#ff453a,#ffcc00,#30d158,#64d2ff,#0a84ff,#bf5af2,#ff453a)!important;overflow:hidden!important}
- #noteReviewDialog #svSmartInkPicker .sv-note-markup-custom input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;padding:0!important;margin:0!important}
- #noteReviewDialog #svSmartInkPicker .sv-ink-personalization{color:#f5f5f7!important}
- #noteReviewDialog #svSmartInkPicker .sv-ink-personalization button,#noteReviewDialog #svSmartInkPicker .sv-ink-personalization strong{color:#f5f5f7!important}
+ /* A single tactile jade/pearl tray. The page itself keeps its original paper. */
+ #noteReviewDialog{
+  --sv-draw-surface:rgba(242,248,244,.97);--sv-draw-sheen:linear-gradient(150deg,#ffffff73,transparent 58%,#d1e4dc6b);
+  --sv-draw-text:#193833;--sv-draw-jade:#116653;--sv-draw-edge:#b9d1c8;--sv-draw-shadow:#153d2a15;--sv-draw-highlight:#ffffffb0;
+  --sv-draw-tool-select:#8dbeb430;--sv-draw-muted:#52716a;--sv-draw-card:#ffffffac;--sv-draw-track:#cddfd8;--sv-draw-pearl:#fff;
+ }
+ html:root[data-theme=dark] #noteReviewDialog{
+  --sv-draw-surface:rgba(16,39,48,.98);--sv-draw-sheen:linear-gradient(150deg,#244b4c8f,transparent 65%,#0d222e80);
+  --sv-draw-text:#e8f4ef;--sv-draw-jade:#a5dccc;--sv-draw-edge:#355c5c;--sv-draw-shadow:#0005;--sv-draw-highlight:#d5fff024;
+  --sv-draw-tool-select:#86b9ae29;--sv-draw-muted:#b1cec5;--sv-draw-card:#28494c;--sv-draw-track:#305052;--sv-draw-pearl:#d1ede3;
+ }
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-note-markup-head button:disabled{opacity:.33!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-note-markup-head button svg{filter:drop-shadow(0 .6px .35px #0e493b35)!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-note-markup-range{display:grid!important;grid-template-columns:104px minmax(0,1fr) 44px!important;align-items:center!important;gap:6px!important;font:550 12px/1.2 system-ui!important;color:var(--sv-draw-text)!important;white-space:nowrap!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-note-markup-range > span{color:var(--sv-draw-text)!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-note-markup-range output{color:var(--sv-draw-text)!important;text-align:right!important;white-space:nowrap!important;font:600 12px/1.2 system-ui!important;font-variant-numeric:tabular-nums}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker input[type=range]{appearance:none!important;-webkit-appearance:none!important;min-width:0!important;width:100%!important;height:24px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker input[type=range]::-webkit-slider-runnable-track{height:5px!important;border-radius:999px!important;background:linear-gradient(to right,#328775 var(--note-range-progress),var(--sv-draw-track) var(--note-range-progress))!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker input[type=range]::-webkit-slider-thumb{-webkit-appearance:none!important;width:19px!important;height:19px!important;margin-top:-7px!important;border:1px solid #6a9c90!important;border-radius:50%!important;background:radial-gradient(circle at 34% 25%,#fff,#d5ede4 43%,#8ab5a7 100%)!important;box-shadow:0 1px 3px #12473738!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker input[type=range]::-moz-range-thumb{width:19px!important;height:19px!important;border:1px solid #6a9c90!important;border-radius:50%!important;background:radial-gradient(circle at 34% 25%,#fff,#d5ede4 43%,#8ab5a7 100%)!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-note-markup-colors{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:4px!important;min-height:36px!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-note-markup-colors > button{display:block!important;position:relative!important;flex:0 1 27px!important;width:27px!important;height:27px!important;min-width:0!important;min-height:27px!important;padding:0!important;border:1px solid #ffffff70!important;border-radius:50%!important;background:var(--ink-swatch)!important;box-shadow:inset 0 1px 1px #ffffff42,0 1px 3px #103e3020!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-note-markup-colors button[aria-pressed=true]{outline:1.6px solid var(--sv-draw-jade)!important;outline-offset:2px!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-note-markup-colors > button.sv-note-markup-custom{background:conic-gradient(#e66e68,#eacb65,#68b27b,#55b7bf,#527cba,#a47ac0,#e66e68)!important;overflow:hidden!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-ink-personalization{margin:4px 0 0!important;padding:7px 0 0!important;border-color:var(--sv-draw-edge)!important;gap:5px!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-ink-personalization > strong{color:var(--sv-draw-muted)!important;opacity:1!important;font-size:12px!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-ink-personalization > button{color:var(--sv-draw-text)!important;background:var(--sv-draw-card)!important;border:1px solid var(--sv-draw-edge)!important;border-radius:13px!important;min-height:40px!important;font-weight:600!important;box-shadow:inset 0 1px 0 var(--sv-draw-highlight)!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-smart-ink-style-options button svg{filter:drop-shadow(1px 2px 1px #174b3428)!important;transition:transform .19s cubic-bezier(.2,.8,.2,1)!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-smart-ink-style-options button[aria-pressed=true] svg{filter:drop-shadow(0 1px 1px #164c4066)!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-smart-ink-style-options button:focus-visible{outline:2px solid var(--sv-draw-jade)!important;outline-offset:-2px!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > .sv-markup-tool-tooltip{background:var(--sv-draw-surface)!important;color:var(--sv-draw-text)!important;border:1px solid var(--sv-draw-edge)!important;box-shadow:0 4px 14px var(--sv-draw-shadow)!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] > .sv-markup-tool-tooltip::after{border-top-color:var(--sv-draw-surface)!important}
+ /* Unified colour picker: no OS modal. Controls stay in the same tray. */
+ #noteReviewDialog #svNoteInkPrecise[hidden]{display:none!important}
+ html:root body dialog#noteReviewDialog #svNoteInkPrecise:not([hidden]){display:grid!important;gap:7px!important;width:100%!important;max-width:680px!important;margin:0 auto 6px!important;padding:2px 0 6px!important;color:var(--sv-draw-text)!important}
+ #noteReviewDialog #svNoteInkPrecise header{display:flex!important;justify-content:space-between!important;align-items:center!important;height:30px!important}
+ #noteReviewDialog #svNoteInkPrecise header strong{font:650 13px/1 system-ui!important;color:var(--sv-draw-text)!important}
+ #noteReviewDialog #svNoteInkPrecise header button{border:0!important;background:transparent!important;color:var(--sv-draw-jade)!important;font-size:24px!important;width:36px!important;height:32px!important;padding:0!important;line-height:1!important}
+ #noteReviewDialog #svNoteInkPrecise .sv-draw-color-field{position:relative!important;height:clamp(72px,15dvh,125px)!important;width:100%!important;border-radius:12px!important;border:1px solid var(--sv-draw-edge)!important;box-sizing:border-box!important;touch-action:none!important;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),var(--sv-color-hue,#f00)!important}
+ #noteReviewDialog #svNoteInkPrecise .sv-draw-color-field:focus-visible{outline:2px solid var(--sv-draw-jade)!important;outline-offset:3px!important}
+ #noteReviewDialog #svNoteInkPrecise .sv-draw-color-field i{position:absolute!important;width:20px!important;height:20px!important;border:2px solid #fff!important;border-radius:50%!important;box-sizing:border-box!important;box-shadow:0 0 0 1px #0006,0 1px 4px #0005!important;transform:translate(-50%,-50%)!important;pointer-events:none!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker input[type=range][data-ink-hue]::-webkit-slider-runnable-track{height:8px!important;background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red)!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker input[type=range][data-ink-hue]::-webkit-slider-thumb{margin-top:-5.5px!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker input[type=range][data-ink-hue]::-moz-range-track{height:8px!important;border-radius:8px!important;background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red)!important}
+ #noteReviewDialog #svNoteInkPrecise .sv-draw-color-values{display:grid!important;grid-template-columns:36px minmax(0,1fr) auto!important;align-items:center!important;gap:9px!important}
+ #noteReviewDialog #svNoteInkPrecise [data-ink-sample]{width:34px!important;height:34px!important;border-radius:10px!important;box-shadow:inset 0 1px 0 #ffffff66!important;border:1px solid var(--sv-draw-edge)!important;box-sizing:border-box!important}
+ #noteReviewDialog #svNoteInkPrecise label{display:flex!important;gap:6px!important;align-items:center!important;color:var(--sv-draw-muted)!important;font:500 11px/1 system-ui!important;min-width:0!important}
+ #noteReviewDialog #svNoteInkPrecise [data-ink-hex]{width:100%!important;min-width:0!important;max-width:110px!important;height:36px!important;box-sizing:border-box!important;margin:0!important;padding:6px 8px!important;border-radius:9px!important;border:1px solid var(--sv-draw-edge)!important;color:var(--sv-draw-text)!important;background:var(--sv-draw-card)!important;font:600 12px/1 monospace!important;box-shadow:none!important}
+ #noteReviewDialog #svNoteInkPrecise [data-ink-color-apply]{height:36px!important;padding:0 14px!important;border-radius:999px!important;background:linear-gradient(145deg,#287b6a,#0d584a)!important;border:0!important;color:#fff!important;font:600 12px/1 system-ui!important}
+ #noteReviewDialog #svNoteInkPrecise [data-ink-color-apply]:disabled{opacity:.45!important}
+ @media(max-width:350px){html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open] #svSmartInkPicker .sv-note-markup-range{grid-template-columns:92px minmax(0,1fr) 36px!important;font-size:11px!important;gap:4px!important}}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open].sv-smart-inking > #noteReviewTitle{transition:opacity .18s ease!important;pointer-events:none!important}
+ html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open].sv-smart-inking.sv-ink-stroking > #noteReviewTitle{opacity:0!important}
+ @media(prefers-reduced-motion:reduce){#noteReviewDialog #svSmartInkPicker .sv-smart-ink-style-options button svg{transition:none!important}}
  `;document.head.append(markupStyle);
  const syncConfig=show=>{
-  configSection.hidden=!show;force(configSection,{display:show?'grid':'none',gap:'5px',width:'100%','max-width':'680px',margin:'0 auto',padding:'4px 0 8px',border:'0'});
+  precisePanel.hidden=true;colorPointer=null;configSection.hidden=!show;force(configSection,{display:show?'grid':'none',gap:'5px',width:'100%','max-width':'680px',margin:'0 auto',padding:'4px 0 8px',border:'0'});
   colorMenuButton.setAttribute('aria-expanded',String(show));inkWidthBtn.setAttribute('aria-expanded',String(show));
   if(handwritingButton?.parentElement)force(handwritingButton.parentElement,{display:show?'block':'none'});
  };
@@ -341,7 +430,7 @@
  let tipHover=0,tipHold=0,tipHide=0,tipTarget=null,tipDown=null,tipSuppress=null;
  const toolButton=target=>{
   const button=target?.closest?.('button');
-  return button&&inkPicker.contains(button)&&button.getAttribute('aria-label')?button:null;
+  return button&&!precisePanel.contains(button)&&inkPicker.contains(button)&&button.getAttribute('aria-label')?button:null;
  };
  const tipName=button=>toolNames[button.dataset.svPenStyle]||button.getAttribute('aria-label')||'';
  for(const button of inkPicker.querySelectorAll('button')){
@@ -397,7 +486,7 @@
  inkPicker.addEventListener('focusin',event=>{const b=toolButton(event.target);if(b?.matches(':focus-visible'))showInkTip(b)});
  inkPicker.addEventListener('focusout',event=>{if(toolButton(event.target)===tipTarget)hideInkTip()});
  dlg.addEventListener('click',event=>{
-  const b=toolButton(event.target);if(!b||inkPicker.hidden)return;
+  const b=toolButton(event.target);if(!b||inkPicker.hidden||precisePanel.contains(b))return;
   if(tipSuppress?.b===b&&Date.now()<tipSuppress.until){tipSuppress=null;event.preventDefault();event.stopImmediatePropagation();return}
   requestAnimationFrame(()=>showInkTip(b,1100));
  },true);
@@ -433,12 +522,12 @@
   heading.textContent='Персонализация';
   handwritingButton.classList.add('sv-smart-ink-handwriting-link');
   handwritingButton.title='Обучить Сэйви моему почерку';
+  force(handwritingButton,{background:'var(--sv-draw-card)',color:'var(--sv-draw-text)',border:'1px solid var(--sv-draw-edge)','box-shadow':'inset 0 1px 0 var(--sv-draw-highlight)','border-radius':'13px'});
   handwritingSection.append(heading,handwritingButton);
   configSection.append(handwritingSection);
  }
- // Native color input sits DIRECTLY over the rainbow ring:
- // the browser receives a real touch instead of synthetic showPicker()/click().
- const nativeColorPicker=inkColorBtn.querySelector('input[type="color"]');
+ // The hidden compatibility toolbar opens the same in-app colour panel.
+ const inkColorControl=inkColorBtn;
  const closeInkPicker=()=>{syncConfig(false);inkColorBtn.setAttribute('aria-expanded','false');};
  // The training dialog is modal; do not leave its parent pen menu expanded.
  handwritingButton?.addEventListener('click',closeInkPicker);
@@ -452,14 +541,16 @@
    button.setAttribute('aria-pressed',String(mode==='eraser'?kind==='eraser':kind===inkStyle));
    const key=penColor+':'+(inkOpacities[kind]??1);
    if(button.dataset.artKey!==key){button.innerHTML=noteInstrument(kind,penColor);button.dataset.artKey=key}
-   const selected=mode==='eraser'?kind==='eraser':kind===inkStyle;const glyph=button.querySelector('svg');if(glyph)force(glyph,{display:'block',position:'static',width:'100%','max-width':'48px',height:'100%','min-height':'0','max-height':'112px',margin:'0',padding:'0',transform:selected?'translateY(0)':'translateY(7px)',fill:'initial',stroke:'none','pointer-events':'none'});
+   const selected=mode==='eraser'?kind==='eraser':kind===inkStyle;
+   force(button,{background:selected?'linear-gradient(180deg,var(--sv-draw-tool-select),transparent)':'transparent','border-radius':'9px 9px 0 0','box-shadow':selected?'inset 0 -2px 0 var(--sv-draw-jade)':'none'});
+   const glyph=button.querySelector('svg');if(glyph)force(glyph,{display:'block',position:'static',width:'100%','max-width':'48px',height:'100%','min-height':'0','max-height':'112px',margin:'0',padding:'0',transform:selected?'translateY(0)':'translateY(7px)',fill:'initial',stroke:'none','pointer-events':'none'});
   });
   widthRange.value=String(penWidth);opacityRange.value=String(Math.round((inkOpacities[inkStyle]??1)*100));
   inkPicker.querySelector('[data-note-width-value]').textContent=widthRange.value;
   inkPicker.querySelector('[data-note-opacity-value]').textContent=opacityRange.value+'%';
   for(const range of [widthRange,opacityRange])range.style.setProperty('--note-range-progress',(100*(Number(range.value)-Number(range.min))/(Number(range.max)-Number(range.min)))+'%');
   inkPicker.querySelectorAll('[data-note-markup-color]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.noteMarkupColor===penColor)));
-  nativeColorPicker.value=penColor;customInk.value=penColor;
+  if(!precisePanel.hidden)syncPrecise();
  };
  const syncPaper=()=>{
   dlg.dataset.svPaperStyle=paperStyle;
@@ -530,7 +621,7 @@
   inkPaperBtn.setAttribute('aria-expanded','true');
   animatePaper(true);
  };
- const toggleInkPicker=kind=>{closePaper();closeVoiceMenu();if(!sayviPanel.hidden)closeSayvi();syncConfig(configSection.hidden);syncInkPicker();syncTrayMenus();};
+ const toggleInkPicker=kind=>{closePaper();closeVoiceMenu();if(!sayviPanel.hidden)closeSayvi();syncConfig(configSection.hidden&&precisePanel.hidden);syncInkPicker();syncTrayMenus();};
  inkWidthBtn.addEventListener('click',()=>toggleInkPicker('width'));
  colorMenuButton.addEventListener('click',()=>toggleInkPicker('width'));
  inkPicker.querySelectorAll('[data-sv-pen-style]').forEach(button=>button.addEventListener('click',()=>{
@@ -542,22 +633,20 @@
   syncButtons();
   if(strokes.length)save();
  }));
- nativeColorPicker.addEventListener('pointerdown',()=>{closePaper();closeInkPicker();closeVoiceMenu();});
+ inkColorControl.addEventListener('click',()=>{if(configSection.hidden)toggleInkPicker('width');openPrecise();});
  exitInk.addEventListener('click',()=>setMode('text',true));
  widthRange.addEventListener('input',()=>{penWidth=Number(widthRange.value);inkWidths[inkStyle]=penWidth;syncInkPicker()});
  opacityRange.addEventListener('input',()=>{inkOpacities[inkStyle]=Number(opacityRange.value)/100;syncInkPicker()});
  for(const range of [widthRange,opacityRange])range.addEventListener('change',()=>{if(strokes.length)save()});
  inkPicker.querySelectorAll('[data-note-markup-color]').forEach(button=>button.addEventListener('click',()=>selectInkColor(button.dataset.noteMarkupColor)));
- customInk.addEventListener('input',()=>selectInkColor(customInk.value,false));
- customInk.addEventListener('change',()=>selectInkColor(customInk.value,true));
+ customInk.addEventListener('click',openPrecise);
  function selectInkColor(value,persist=true){
   const next=validColor(value);if(!next)return;
   penColor=next;
   syncInkPicker();
   if(persist&&strokes.length)save();
  }
- nativeColorPicker.addEventListener('input',event=>selectInkColor(event.target.value,false));
- nativeColorPicker.addEventListener('change',event=>selectInkColor(event.target.value,true));
+
  function selectPaper(next){
   if(!PAPER_STYLES.has(next))return;
   if(next===paperStyle){closePaper(true);return}
@@ -620,12 +709,12 @@
   closePaper(true);
  },true);
  document.addEventListener('pointerdown',event=>{
-  if(!dlg.open||configSection.hidden||inkPicker.contains(event.target)||inkTools.contains(event.target)||draw.contains(event.target)||event.target.closest?.('#svSmartNoteInkSafeArea'))return;
+  if(!dlg.open||(configSection.hidden&&precisePanel.hidden)||inkPicker.contains(event.target)||inkTools.contains(event.target)||draw.contains(event.target)||event.target.closest?.('#svSmartNoteInkSafeArea'))return;
   closeInkPicker();
  },true);
  dlg.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&(!paperPanel.hidden||!configSection.hidden||!voiceMenu.hidden||mode!=='text')){
-   event.preventDefault();event.stopImmediatePropagation();if(paperPanel.hidden&&configSection.hidden&&voiceMenu.hidden)setMode('text');else{closePaper();closeInkPicker();closeVoiceMenu();}
+  if(event.key==='Escape'&&(!paperPanel.hidden||!configSection.hidden||!precisePanel.hidden||!voiceMenu.hidden||mode!=='text')){
+   event.preventDefault();event.stopImmediatePropagation();if(paperPanel.hidden&&configSection.hidden&&precisePanel.hidden&&voiceMenu.hidden)setMode('text');else{closePaper();closeInkPicker();closeVoiceMenu();}
   }
  },true);
 
@@ -678,7 +767,7 @@
   eraserBtn.setAttribute('aria-pressed',String(mode==='eraser'));
   inkEraser.setAttribute('aria-pressed',String(mode==='eraser'));
   const chosen=INK_COLORS.find(([value])=>value===penColor);
-  nativeColorPicker.setAttribute('aria-label','Цвет пера: '+(chosen?.[1]||'Свой цвет'));
+  inkColorControl.setAttribute('aria-label','Цвет пера: '+(chosen?.[1]||'Свой цвет'));
   inkWidthBtn.setAttribute('aria-label',INK_STYLES[inkStyle]+' · выбор инструмента и толщины');
   const icons={
    pen:'<path d="M4 18c3-3 5-8 7-7 2 0 .4 5 5 3"/><path d="m16 7 3-3 2 2-3 3-3 1z"/>',
@@ -843,7 +932,7 @@
  const averageTouchY=()=>[...touchPointers.values()].reduce((sum,y)=>sum+y,0)/Math.max(1,touchPointers.size);
  inkSafeArea.addEventListener('pointerdown',event=>{
   if(mode==='text'||event.button>0)return;
-  if(!configSection.hidden)closeInkPicker();
+  if(!configSection.hidden||!precisePanel.hidden)closeInkPicker();
   if(event.pointerType==='touch'){
    touchPointers.set(event.pointerId,event.clientY);
    if(touchPointers.size>=2){
@@ -1198,7 +1287,7 @@
   textarea.focus({preventScroll:true});
  });
  dlg.addEventListener('keydown',event=>{
-  if(!dlg.open||mode==='text'||!((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'))return;
+  if(!dlg.open||mode==='text'||event.target===hexField||!((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'))return;
   event.preventDefault();travelHistory(event.shiftKey);
  });
  window.SEYVEO_SMART_NOTE_INK=Object.freeze({version:17,isDrawing:()=>mode!=='text',open:()=>setMode('pen'),text:()=>setMode('text'),clearHandwriting,getStrokes:()=>strokes.length,getPaperStyle:()=>paperStyle});

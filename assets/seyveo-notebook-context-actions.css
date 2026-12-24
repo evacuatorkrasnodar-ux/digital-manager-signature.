@@ -173,11 +173,11 @@ html:root[data-theme] body dialog#noteReviewDialog.notes-dialog.note-review-dial
 /* The full writing canvas takes priority. Once a stroke starts, both docks
    and the header fade away; all controls return after a quiet short pause. */
 html:root[data-theme] body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open]
- :is(.sv-note-bottom,.sv-note-nav-actions,#noteReviewBack,#svNoteTitle){
+ :is(.sv-note-bottom,.sv-note-nav-actions,#noteReviewBack,#svNoteTitle,#noteReviewTitle){
  transition:opacity .18s ease!important;
 }
 html:root[data-theme] body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open].sv-ink-stroking
- :is(.sv-smart-ink-tools,.sv-note-bottom,.sv-note-nav-actions,#noteReviewBack,#svNoteTitle){
+ :is(.sv-smart-ink-tools,.sv-note-bottom,.sv-note-nav-actions,#noteReviewBack,#svNoteTitle,#noteReviewTitle){
  opacity:0!important;pointer-events:none!important;
 }
 
@@ -242,7 +242,7 @@ html:root[data-theme] body dialog#noteReviewDialog.notes-dialog.note-review-dial
 }
 @media(prefers-reduced-motion:reduce){
  html:root[data-theme] body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open]
-  :is(.sv-smart-ink-tools,.sv-note-bottom,.sv-note-nav-actions,#noteReviewBack,#svNoteTitle){transition:none!important}
+  :is(.sv-smart-ink-tools,.sv-note-bottom,.sv-note-nav-actions,#noteReviewBack,#svNoteTitle,#noteReviewTitle){transition:none!important}
 }
 
 /* Seven-element vertical rail: Redo is the last control below Voice.

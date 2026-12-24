@@ -11,7 +11,7 @@ const script=read('assets/seyveo-smart-note-ink.js');
 const sayviMark=read('assets/seyveo-circular-interlace-mono.svg');
 
 test('single Smart Note has scrollable keyboard toolbar with partial next action visible',()=>{
- assert.match(html,/seyveo-smart-note-ink\.js\?v=19/);
+ assert.match(html,/seyveo-smart-note-ink\.js\?v=20261224-jade-drawing-v1/);
  assert.match(css,/\.sv-note-tools-compact\{[\s\S]*?display:flex!important;grid-template-columns:none!important;/);
  assert.match(css,/overflow-x:auto!important;overflow-y:hidden!important/);
  assert.match(css,/scrollbar-width:none/);
@@ -134,7 +134,7 @@ test('vertical handwriting capsule has six tools and safe eraser hold',()=>{
  assert.match(script,/if\(modeLabel\)modeLabel\.textContent=mode==='text'\?'Печатный текст':'Рукописный ввод'/);
  assert.match(script,/INK_WIDTHS=\[3,5,9\]/);
  assert.match(script,/INK_COLORS=\[/);
- assert.match(script,/class="sv-smart-ink-native-color"/);
+ assert.match(script,/data-note-markup-custom/);
  assert.match(script,/penColor=next/);
  assert.match(script,/width:mode==='eraser'\?35:penWidth,color:penColor/);
  assert.match(script,/strokeStyle=ctx\.fillStyle=validColor\(s\.color\)/);
@@ -213,14 +213,15 @@ test('resting dock keeps unified glyph sizes, centered new note and visible Sayv
  }
 });
 
-test('native system colors open from the actual tappable input on iPhone Android and desktop',()=>{
- assert.match(script,/class="sv-smart-ink-native-color"/);
- assert.match(script,/nativeColorPicker\.addEventListener\('pointerdown'/);
+test('Smart Note exact colors use the same in-app palette on every platform',()=>{
+ assert.match(script,/data-note-markup-custom/);
+ assert.match(script,/customInk\.addEventListener\('click',openPrecise\)/);
  assert.doesNotMatch(script,/nativeColorPicker\.showPicker\(\)/);
  assert.doesNotMatch(script,/nativeColorPicker\.click\(\)/);
- assert.match(script,/nativeColorPicker\.addEventListener\('input'/);
- assert.match(script,/nativeColorPicker\.addEventListener\('change'/);
- assert.match(script,/nativeColorPicker\.value=penColor/);
+ assert.match(script,/hue\.addEventListener\('input'/);
+ assert.match(script,/hexField\.addEventListener\('input'/);
+ assert.match(script,/preciseDraft=hexToHSV\(penColor\)/);
+ assert.doesNotMatch(script,/<input[^>]*type="color"/);
  assert.match(css,/\.sv-smart-ink-native-color\{/);
  assert.doesNotMatch(css,/\.sv-ink-spectrum-grid|\.sv-ink-tabs/);
  assert.doesNotMatch(script,/INK_GRID|INK_SHADE_ROWS|data-sv-color-view/);

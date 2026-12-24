@@ -12,24 +12,22 @@ const smart=read('assets/seyveo-smart-note-ink.js');
 const smartStyle=read('assets/seyveo-notebook-editor-v3.css');
 const inkContextStyle=read('assets/seyveo-notebook-context-actions.css');
 
-test('both Notebook and Drawing open real browser color pickers from physical taps',()=>{
+test('legacy paper retains native color; Smart Note opens its own exact palette',()=>{
  assert.match(html,/id="notePaperNativeColor" type="color"/);
- assert.match(smart,/type="color" value="#171e29"/);
- assert.match(smart,/nativeColorPicker=inkColorBtn\.querySelector/);
+ assert.doesNotMatch(smart,/<input[^>]*type="color"/);
+ assert.match(smart,/customInk\.addEventListener\('click',openPrecise\)/);
  assert.doesNotMatch(smart,/showPicker\(|nativeColorPicker\.click\(/);
  assert.match(paper,/nativeColorInput\?\.addEventListener\('input'/);
  assert.match(paper,/nativeColorInput\?\.addEventListener\('change'/);
- assert.match(smart,/nativeColorPicker\.addEventListener\('input'/);
- assert.match(smart,/nativeColorPicker\.addEventListener\('change'/);
+ assert.match(smart,/applyExact\.addEventListener\('click',[\s\S]*?selectInkColor\(hex\)/);
 });
 
-test('native touch areas stay directly above the rainbow ring without overlay panels',()=>{
+test('legacy native touch target stays usable; Smart Note exact color is scoped to the tray',()=>{
  assert.match(html,/class="sv-paper-native-color"/);
- assert.match(smart,/class="sv-smart-ink-native-label"/);
+ assert.match(smart,/data-note-markup-custom/);
  assert.match(paperStyle,/> label\.sv-paper-native-color > input#notePaperNativeColor\{/);
  assert.match(paperStyle,/opacity:\.01!important;pointer-events:auto!important/);
- assert.match(smartStyle,/label\.sv-smart-ink-native-label > input\.sv-smart-ink-native-color\{/);
- assert.match(smartStyle,/opacity:\.01!important;pointer-events:auto!important/);
+ assert.match(smart,/inkPicker\.insertBefore\(precisePanel,styleSection\)/);
  assert.match(inkContextStyle,/:is\(button,label\)\[data-sv-ink-tool="color"\]/);
 });
 
@@ -50,10 +48,10 @@ test('gradient drawing brushes remain in a separate compact control',()=>{
  assert.match(paperStyle,/\.sv-paper-gradient-glyph\{/);
 });
 
-test('selecting a system color updates the actual pen, not just its preview',()=>{
+test('selecting an exact color updates the actual pen, not just its preview',()=>{
  assert.match(paper,/activeColor=hex;activeGradient=null/);
  assert.match(paper,/getInkColor:\(\)=>activeColor/);
  assert.match(smart,/penColor=next/);
- assert.match(smart,/color:penColor,points:/);
+ assert.match(smart,/color:penColor,[\s\S]*?points:\[point\(event\)\]/);
  assert.match(smart,/inkPenColor:penColor/);
 });
