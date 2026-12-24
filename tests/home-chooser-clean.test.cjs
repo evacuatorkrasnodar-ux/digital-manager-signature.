@@ -25,3 +25,12 @@ test('same lightweight launchers, pinned counter and scrolling focus preserve se
  assert.match(css,/stroke-width:1\.42px!important;vector-effect:non-scaling-stroke!important/);
  assert.match(css,/svg\[data-launcher-icon="music"\] \[data-ink="accent"\]\{fill:none!important\}/);
 });
+
+test('Home chooser has four compact columns, full-width group titles and readable two-line labels',()=>{
+ const css=read('assets/seyveo-home-chooser.css');
+ assert.match(css,/\.sv-home-favorites-editor-grid\{\s*display:grid!important;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
+ assert.match(css,/\.sv-home-favorites-group-label\{\s*grid-column:1\/-1!important/);
+ assert.match(css,/min-height:clamp\(58px,7\.1dvh,68px\)!important/);
+ assert.match(css,/font:500 11\.5px\/1\.16/);
+ assert.match(css,/white-space:normal!important;overflow-wrap:anywhere!important/);
+});
