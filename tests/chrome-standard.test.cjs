@@ -97,3 +97,10 @@ test('Music uses Mail scroll glass without a secondary dock wash',()=>{
  assert.match(css,/inset:0 auto -16px 50%!important;width:min\(100vw,840px\)/);
  assert.match(read('assets/seyveo-scroll-glass.js'),/classList\.toggle\('sv-music-chrome-scrolled',deep&&page.scrollTop>2\)/);
 });
+
+test('The stationary light player uses its own mint safe-area color without the Android edge wash',()=>{
+ const ui=read('assets/seyveo-2030/interface.css');
+ assert.match(html,/else if\(home&&s30Scene==='song'&&s30PlayerTheme==='light'\)color='#eaf5f2'/);
+ assert.match(ui,/html\[data-sv-android-system-bars\]\.s30-home\[data-s30-scene=song\]\[data-s30-player-theme=light\]:not\(\[data-s30-ocean\]\) #homePage\{\s*background:var\(--wash30\)!important;background-image:none!important/);
+ assert.match(ui,/--s30-edge-wash:linear-gradient/);
+});

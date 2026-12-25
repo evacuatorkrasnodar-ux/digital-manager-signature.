@@ -1233,6 +1233,14 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   background:var(--s30-edge-wash),var(--wash30)!important;
   padding-left:var(--s30-left)!important;padding-right:var(--s30-right)!important;
  }
+ /* The stationary light player is one solid mint surface. Android's generic
+    edge wash was blending OLD white system bars into the top and bottom,
+    producing two visible bands only on phones. Preserve all safe-inset
+    padding and actual navigation controls, but remove that wash here. */
+ html[data-sv-android-system-bars].s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]),
+ html[data-sv-android-system-bars].s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) #homePage{
+  background:var(--wash30)!important;background-image:none!important;
+ }
  /* Fade only the decorative artwork. Keep the original relief offset and
     leave the status text, sphere, buttons and their hit areas untouched. */
  html[data-sv-android-system-bars].s30-home #homePage::before,
