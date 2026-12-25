@@ -625,7 +625,7 @@
   width:26px!important;height:26px!important;stroke:var(--sv-chrome-stroke)!important;filter:var(--sv-chrome-icon-relief)!important;
  }
  /* Same free-standing dock, adapted to the visual viewport above the
-    keyboard. Only the two original editor actions are present. */
+    keyboard. The common three-button navigation is preserved on the editor. */
  html body>.sv-mail-compose-tools-portal{
   position:fixed!important;top:calc(var(--sv-mail-tools-bottom,100dvh) - 44px - max(16px,env(safe-area-inset-bottom,0px)))!important;
   left:var(--sv-mail-tools-left,16px)!important;width:var(--sv-mail-tools-width,calc(100vw - 32px))!important;
@@ -647,10 +647,31 @@
   width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;margin:0!important;padding:0!important;
   background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
  }
- html body>.sv-mail-compose-tools-portal .sv-mail-attach-trigger{left:0!important;right:auto!important;transform:none!important}
+ html body>.sv-mail-compose-tools-portal .sv-mail-compose-world{left:0!important;right:auto!important;transform:none!important}
+ html body>.sv-mail-compose-tools-portal .sv-mail-compose-search{right:0!important;left:auto!important;transform:none!important}
  html body>.sv-mail-compose-tools-portal .sv-mail-polish-trigger{left:50%!important;right:auto!important;transform:translateX(-50%)!important}
- html body>.sv-mail-compose-tools-portal .sv-mail-attach-trigger>svg{width:24px!important;height:24px!important;stroke:var(--sv-chrome-stroke)!important;filter:var(--sv-chrome-icon-relief)!important}
- html body>.sv-mail-compose-tools-portal .sv-mail-attach-count:not([hidden]){background:#075a43!important;color:white!important}
+ html body>.sv-mail-compose-tools-portal :is(.sv-mail-compose-world,.sv-mail-compose-search)>svg{
+  width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;fill:none!important;
+  stroke:var(--sv-chrome-stroke)!important;stroke-width:1.55!important;filter:var(--sv-chrome-icon-relief)!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-editor .sv-mail-field.sv-mail-subject-row:not([hidden]){
+  grid-template-columns:clamp(78px,25vw,108px) minmax(0,1fr) 44px!important;
+  display:grid!important;grid-auto-flow:column!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-subject-row>.sv-mail-attach-trigger{
+  grid-column:3!important;grid-row:1!important;
+  position:relative!important;display:grid!important;place-items:center!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  padding:0!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-subject-row>.sv-mail-attach-trigger::before,
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-subject-row>.sv-mail-attach-trigger::after{content:none!important;display:none!important}
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-subject-row>.sv-mail-attach-trigger>svg{width:22px!important;height:22px!important;stroke:var(--sv-chrome-stroke)!important;filter:var(--sv-chrome-icon-relief)!important}
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-subject-row .sv-mail-attach-count:not([hidden]){
+  position:absolute!important;top:1px!important;right:1px!important;display:grid!important;place-items:center;
+  min-width:15px;height:15px;border-radius:50%;background:#075a43!important;color:white!important;font:650 10px/1 system-ui!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-subject-row .sv-mail-attach-count[hidden]{display:none!important}
  html body>.sv-mail-compose-tools-portal .sv-mail-polish-trigger:not([data-sv-mini-dock])>.sv-mail-assist-symbol{
   width:var(--sv-dock-face-side,48px)!important;height:var(--sv-dock-face-side,48px)!important;max-width:none!important;max-height:none!important;
   background:transparent url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8") center/contain no-repeat!important;
@@ -670,6 +691,6 @@
   padding:6px 0!important;box-shadow:none!important;border:0!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-editor:not(.sv-mail-has-quote,.sv-mail-keyboard-open) .sv-mail-body-field textarea.sv-mail-input{
-  height:clamp(170px,calc(100dvh - 340px),560px)!important;max-height:560px!important;
+  height:clamp(170px,calc(100dvh - 350px),560px)!important;max-height:560px!important;
  }
 }

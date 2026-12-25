@@ -284,6 +284,8 @@ test('The clean compose uses the shared signature paperclip and live pearl dock 
  assert.doesNotMatch(css,/Courier New/);
  assert.match(css,/sv-mail-sender-option::before/);
  assert.match(css,/sv-mail-compose-tools-portal/);
+ assert.match(js,/actions.append\(composeWorld,polish,composeSearch\)/);
+ assert.match(js,/subj.parentElement.append\(attachButton\)/);
  assert.match(read('assets/seyveo-signature-r162.js'),/sv-mail-compose-tools-portal \.sv-mail-polish-trigger/);
  const html=read('index.html');assert.equal((html.match(/svg class="sv-signature-paperclip"/g)||[]).length,3);
  assert.match(read('assets/seyveo-chrome-standard.css'),/svg\.sv-signature-paperclip/);

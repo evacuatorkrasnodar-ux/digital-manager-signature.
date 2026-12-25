@@ -1337,11 +1337,12 @@ function mailView(){
   }
   accountField.append(senderCaption,senderOptions);form.append(accountField);refreshAccount();
   const makeField=(labelText,name,tag,value,type)=>{
-   const label=create(tag==='textarea'||name==='cc'?'div':'label','sv-mail-field');
-   const caption=create(name==='cc'?'label':'span','sv-mail-field-label',labelText);
+   const separateLabel=name==='cc'||name==='subject';
+   const label=create(tag==='textarea'||separateLabel?'div':'label','sv-mail-field');
+   const caption=create(separateLabel?'label':'span','sv-mail-field-label',labelText);
    label.append(caption);
    const input=create(tag,'sv-mail-input');input.dataset.mailField=name;
-   if(name==='cc'){input.id='svMailCcInput';caption.htmlFor=input.id;}
+   if(separateLabel){input.id=name==='cc'?'svMailCcInput':'svMailSubjectInput';caption.htmlFor=input.id;}
    if(type)input.type=type;
    if(tag==='textarea'){input.rows=6;input.setAttribute('aria-label',labelText);input.placeholder='Напишите письмо…';label.classList.add('sv-mail-body-field');}
    if(type==='email'){input.multiple=true;input.autocomplete='off';}
@@ -1390,12 +1391,14 @@ function mailView(){
   form.append(attachmentPicker);
   const attachButton=iconButton('paperclip','Прикрепить файл',()=>attachmentPicker.click());
   attachButton.classList.add('sv-mail-attach-trigger');
-  // Keep "Сообщение" as a clean heading; the paperclip lives beside Send below.
+  // Keep attachments in the subject row, apart from the shared navigation dock.
   attachButton.title='Добавить файлы';
   const attachmentCount=create('span','sv-mail-attach-count');
   attachmentCount.setAttribute('aria-hidden','true');
   attachmentCount.hidden=true;
   attachButton.append(attachmentCount);
+  subj.parentElement.classList.add('sv-mail-subject-row');
+  subj.parentElement.append(attachButton);
   const attachmentList=create('div','sv-mail-attached-list');
   attachmentList.setAttribute('role','list');
   attachmentList.setAttribute('aria-label','Прикреплённые файлы');
@@ -1650,9 +1653,13 @@ function mailView(){
    status.scrollIntoView({block:'nearest',behavior:'auto'});
   });
   heading.append(send);
-  actions.append(attachButton,polish);
+  const composeWorld=worldDock.cloneNode(true),composeSearch=globalSearch.cloneNode(true);
+  composeWorld.classList.add('sv-mail-compose-world');composeSearch.classList.add('sv-mail-compose-search');
+  composeWorld.addEventListener('click',()=>{leaveEditor();worldDock.click()});
+  composeSearch.addEventListener('click',()=>{leaveEditor();globalSearch.click()});
+  actions.append(composeWorld,polish,composeSearch);
   const composerFooter=create('div','sv-mail-compose-tools-portal');
-  composerFooter.setAttribute('role','toolbar');composerFooter.setAttribute('aria-label','Инструменты письма');
+  composerFooter.setAttribute('role','toolbar');composerFooter.setAttribute('aria-label','Панель почты');
   composerFooter.append(actions);
   form.append(attachmentShelf,preview,status);
   content.append(form);
