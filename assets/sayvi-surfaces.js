@@ -428,6 +428,8 @@ function saveSampleActions(){
 const mailIcons=Object.freeze({
  inbox:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
  sent:'<path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/>',
+ camera:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M7 6l1.5-2h7L17 6"/><circle cx="12" cy="13" r="3.5"/>',
+ photo:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 5"/>',
  drafts:'<path d="M7 3h8l5 5v13H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/><path d="M14 3v6h6M8 14h8M8 18h6"/>',
  starred:'<path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z" stroke-linejoin="round"/>',
  closeAttachment:'<path d="m7 7 10 10M17 7 7 17"/>',
@@ -1305,7 +1307,7 @@ function mailView(){
    if(extension==='pdf')return {code:'PDF',name:'PDF-документ',kind:'pdf'};
    if(['doc','docx'].includes(extension))return {code:'DOC',name:'Документ Word',kind:'word'};
    if(['xls','xlsx','csv'].includes(extension))return {code:'XLS',name:'Таблица Excel',kind:'sheet'};
-   if(['png','jpg','jpeg','webp'].includes(extension))return {code:'IMG',name:'Изображение',kind:'image'};
+   if(['png','jpg','jpeg','webp','gif','heic','heif'].includes(extension))return {code:'IMG',name:'Изображение',kind:'image'};
    return {code:'TXT',name:'Текстовый файл',kind:'text'};
   };
  let mailEditorViewportCleanup=null;
@@ -1384,21 +1386,38 @@ function mailView(){
    quote.append(create('strong','','Исходное письмо'),create('p','',quotedText));
    form.append(quote);
   }
-  const attachmentPicker=create('input','sv-mail-attachment-picker');
-  attachmentPicker.type='file';attachmentPicker.hidden=true;attachmentPicker.multiple=true;
-  attachmentPicker.accept='.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.webp';
-  attachmentPicker.setAttribute('aria-label','Выбрать вложения из файлов телефона');
-  form.append(attachmentPicker);
-  const attachButton=iconButton('paperclip','Прикрепить файл',()=>attachmentPicker.click());
-  attachButton.classList.add('sv-mail-attach-trigger');
-  // Keep attachments in the subject row, apart from the shared navigation dock.
-  attachButton.title='Добавить файлы';
+  const makeAttachmentPicker=(className,accept,label,multiple,capture=false)=>{
+   const picker=create('input',className);picker.type='file';picker.hidden=true;picker.multiple=multiple;
+   picker.accept=accept;picker.setAttribute('aria-label',label);
+   if(capture)picker.setAttribute('capture','environment');
+   form.append(picker);return picker;
+  };
+  const attachmentPicker=makeAttachmentPicker('sv-mail-attachment-picker','.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif','Выбрать файлы',true);
+  const photoPicker=makeAttachmentPicker('sv-mail-photo-picker','image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif','Выбрать фотографии',true);
+  const cameraPicker=makeAttachmentPicker('sv-mail-camera-picker','image/*','Сфотографировать',false,true);
+  const attachmentMenu=create('div','sv-mail-attachment-menu');
+  attachmentMenu.id='svMailAttachmentMenu';attachmentMenu.hidden=true;
+  attachmentMenu.setAttribute('role','group');attachmentMenu.setAttribute('aria-label','Добавить вложение');
+  const attachButton=iconButton('paperclip','Добавить вложение',()=>setAttachmentMenu(attachmentMenu.hidden));
+  attachButton.classList.add('sv-mail-attach-trigger');attachButton.title='Добавить вложение';
+  attachButton.setAttribute('aria-controls',attachmentMenu.id);attachButton.setAttribute('aria-expanded','false');
+  function setAttachmentMenu(open){attachmentMenu.hidden=!open;attachButton.setAttribute('aria-expanded',String(open));}
+  for(const [icon,label,picker] of [['drafts','Выбрать файл',attachmentPicker],['photo','Из галереи',photoPicker],['camera','Сфотографировать',cameraPicker]]){
+   const b=create('button','sv-mail-attachment-menu-item');b.type='button';
+   b.append(mailIcon(icon),create('span','',label));
+   b.addEventListener('click',()=>{setAttachmentMenu(false);picker.click()});attachmentMenu.append(b);
+  }
+  const closeAttachmentOutside=event=>{if(!attachmentMenu.hidden&&!attachmentMenu.contains(event.target)&&!attachButton.contains(event.target))setAttachmentMenu(false);};
+  const closeAttachmentOnEscape=event=>{if(event.key==='Escape'&&!attachmentMenu.hidden){event.preventDefault();event.stopPropagation();setAttachmentMenu(false);attachButton.focus({preventScroll:true});}};
+  document.addEventListener('pointerdown',closeAttachmentOutside,true);
+  form.addEventListener('keydown',closeAttachmentOnEscape);
   const attachmentCount=create('span','sv-mail-attach-count');
   attachmentCount.setAttribute('aria-hidden','true');
   attachmentCount.hidden=true;
   attachButton.append(attachmentCount);
   subj.parentElement.classList.add('sv-mail-subject-row');
   subj.parentElement.append(attachButton);
+  subj.parentElement.append(attachmentMenu);
   const attachmentList=create('div','sv-mail-attached-list');
   attachmentList.setAttribute('role','list');
   attachmentList.setAttribute('aria-label','Прикреплённые файлы');
@@ -1433,7 +1452,7 @@ function mailView(){
    filePreviewContent.replaceChildren();
    const extension=entry.name.split('.').pop().toLowerCase();
    filePreviewUrl=URL.createObjectURL(file);
-   if(['jpg','jpeg','png','webp'].includes(extension)){
+   if(['jpg','jpeg','png','webp','gif'].includes(extension)){
     const img=create('img','sv-mail-file-image');img.alt=entry.name;img.src=filePreviewUrl;
     filePreviewContent.append(img);
    }else if(extension==='pdf'){
@@ -1462,7 +1481,7 @@ function mailView(){
     const file=await readMailAttachment(draftId,entry.id);
     if(!file||!current())return null;
     if(/\.pdf$/i.test(entry.name))return await window.SEYVEO_DOCS_VIEWER?.thumbnail?.(file,current)||null;
-    if(!/\.(png|jpe?g|webp)$/i.test(entry.name))return null;
+    if(!/\.(png|jpe?g|webp|gif)$/i.test(entry.name))return null;
     const url=URL.createObjectURL(file);
     try{
      const img=new Image();
@@ -1513,8 +1532,8 @@ function mailView(){
    attachmentCount.hidden=!attachments.length;
    attachmentCount.textContent=String(attachments.length);
    attachButton.setAttribute('aria-label',attachments.length
-    ?'Добавить файл. Уже прикреплено: '+attachments.length+' из 5'
-    :'Прикрепить файлы');
+    ?'Добавить вложение. Уже прикреплено: '+attachments.length+' из 5'
+    :'Добавить вложение');
    for(const entry of attachments){
     const kind=attachmentType(entry.name);
     const row=create('div','sv-mail-attached-item');
@@ -1557,15 +1576,17 @@ function mailView(){
    attachmentList.scrollLeft=left;
    syncAttachmentEdge();
   }
-  attachmentPicker.addEventListener('change',async()=>{
-   const chosen=Array.from(attachmentPicker.files||[]);
-   attachmentPicker.value='';
+  let attachmentQueue=Promise.resolve();
+  for(const picker of [attachmentPicker,photoPicker,cameraPicker])picker.addEventListener('change',()=>{
+   const chosen=Array.from(picker.files||[]);
+   picker.value='';
+   attachmentQueue=attachmentQueue.catch(()=>{}).then(async()=>{
    // File pickers return focus to their trigger on iOS. Do not leave a
    // large white keyboard-focus ring after the user closes Files.
    if(document.activeElement===attachButton)attachButton.blur();
    for(const file of chosen){
     const extension=file.name.split('.').pop().toLowerCase();
-    if(!['pdf','doc','docx','xls','xlsx','txt','csv','png','jpg','jpeg','webp'].includes(extension)){
+    if(!['pdf','doc','docx','xls','xlsx','txt','csv','png','jpg','jpeg','webp','gif','heic','heif'].includes(extension)){
      status.textContent='Этот формат пока не поддерживается. Выберите документ, PDF или изображение.';continue;
     }
     if(file.size>10*1048576){status.textContent='Размер одного вложения — не более 10 МБ.';continue}
@@ -1579,6 +1600,7 @@ function mailView(){
     autosaveDraft();renderAttachments();
     status.textContent=''; // The file card itself confirms successful attachment.
    }
+   });
   });
   renderAttachments();
   function autosaveDraft(){
@@ -1661,7 +1683,8 @@ function mailView(){
   const composerFooter=create('div','sv-mail-compose-tools-portal');
   composerFooter.setAttribute('role','toolbar');composerFooter.setAttribute('aria-label','Панель почты');
   composerFooter.append(actions);
-  form.append(attachmentShelf,preview,status);
+  message.parentElement.insertAdjacentElement('afterend',attachmentShelf);
+  form.append(preview,status);
   content.append(form);
   document.body.append(composerFooter);
   // Only this editor tracks the visible keyboard boundary. No scroll handler,
@@ -1693,6 +1716,7 @@ function mailView(){
   mailEditorViewportCleanup=()=>{
    viewport?.removeEventListener('resize',resizeTools);viewport?.removeEventListener('scroll',syncTools);
    window.removeEventListener('resize',resizeTools);message.removeEventListener('input',sizeReply);
+   document.removeEventListener('pointerdown',closeAttachmentOutside,true);form.removeEventListener('keydown',closeAttachmentOnEscape);
    thumbsActive=false;attachmentThumbs.clear();
    attachmentRailObserver?.disconnect();
    attachmentList.removeEventListener('scroll',syncAttachmentEdge);
@@ -1740,6 +1764,8 @@ function mailView(){
   return avatar;
  }
  function drawDetails(item){
+  // Sender verification is an incoming-mail action, never an action on one's own sent mail.
+  const outgoing=mailFolder==='sent'||item.direction==='outgoing'||item.direction==='sent'||item.isOutgoing===true;
   const panel=create('article','sv-mail-detail');
   const heading=create('div','sv-mail-detail-bar');
   const backButton=iconButton('back','Вернуться к списку',()=>{mailCurrent=null;paint()});
@@ -1784,15 +1810,15 @@ function mailView(){
    });
 
   }
-  if(!item.trashed&&!sampleBlocked(item)){
+  if(!outgoing&&!item.trashed&&!sampleBlocked(item)){
    addMenuAction(item.spam?'restore':'spam',item.spam?'Не спам':'В спам',()=>{
     updateSampleMail(item,item.spam?'notspam':'spam');
    });
   }
   const blockConfirm=create('section','sv-mail-block-confirm');
   blockConfirm.hidden=true;blockConfirm.setAttribute('aria-label','Подтверждение блокировки');
-  if(item.trashed){
-   // No sender-management actions from trash.
+  if(item.trashed||outgoing){
+   // No sender-management actions from trash or one's own sent mail.
   }else if(sampleBlocked(item)){
    addMenuAction('shield','Разблокировать отправителя',()=>updateSampleMail(item,'unblock'));
   }else{
@@ -1811,7 +1837,7 @@ function mailView(){
    accept.addEventListener('click',()=>updateSampleMail(item,'block'));
    choices.append(cancel,accept);blockConfirm.append(choices);
   }
-  if(!item.trashed&&!sampleBlocked(item)&&!gateTrusted(item.account,sampleMailAddress(item))){
+  if(!outgoing&&!item.trashed&&!sampleBlocked(item)&&!gateTrusted(item.account,sampleMailAddress(item))){
    addMenuAction('shield','Доверять отправителю',()=>updateSampleMail(item,'trust'));
   }
   addMenuAction('trash',item.trashed?'Удалить навсегда':'В корзину',()=>{
@@ -1859,7 +1885,7 @@ function mailView(){
    inspectPanel.hidden=!inspectPanel.hidden;
    inspectButton.setAttribute('aria-expanded',String(!inspectPanel.hidden));
   });
-  panel.append(inspectButton,inspectPanel);
+  if(!outgoing)panel.append(inspectButton,inspectPanel);
   const message=create('div','sv-mail-detail-text');
   for(const paragraph of String(item.body??'').split(/\r?\n(?:[\t ]*\r?\n)+/)){
    message.append(create('p','sv-mail-detail-paragraph',paragraph));

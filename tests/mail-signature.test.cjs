@@ -325,3 +325,11 @@ test('The mail swipe rail is compact and paints only native action icons',()=>{
  assert.match(css,/sv-mail-draft-swipe-delete\)::after\{content:none!important;display:none!important/);
  assert.match(js,/other.querySelector\('\.sv-mail-swipe-actions'\)\?\.setAttribute\('aria-hidden','true'\)/);
 });
+
+test('Mail attachments share one local store for file, photo and camera; outgoing messages have no sender verification',()=>{
+ assert.match(js,/picker.setAttribute\('capture','environment'\)/);
+ assert.match(js,/\[attachmentPicker,photoPicker,cameraPicker\]/);
+ assert.match(js,/if\(!outgoing\)panel.append\(inspectButton,inspectPanel\)/);
+ assert.match(css,/--mail-context-density:97%/);
+ assert.match(css,/var\(--mail-pearl\) var\(--mail-context-density\),transparent/);
+});
