@@ -35,6 +35,18 @@
   --sv-mini-sayvi-shadow:drop-shadow(0 1.8px 1.05px #0009) drop-shadow(0 5.2px 3.8px #0006);
   --sv-mini-sayvi-live:contrast(1.035) saturate(1.06) var(--sv-mini-sayvi-shadow);
  }
+ /* Before the renderer mounts, replace the legacy image in every warm
+    dock with the same native-size still used by the live fallback.
+    This also covers a delayed JS bundle, reload, or dark theme restore. */
+ html:root body :is(#svCalSayvi,#svNotebookDockSayvi,#svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=sayvi],#svNewTaskVoice,#notePaperSayvi,#svMailSignatureDock [data-mail-dock=sayvi]):not([data-sv-mini-dock])>img{
+  content:url("seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4")!important;
+  width:var(--sv-dock-face-side)!important;height:var(--sv-dock-face-side)!important;
+  object-fit:contain!important;
+ }
+ html:root[data-theme=light] body :is(#svCalSayvi,#svNotebookDockSayvi,#svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=sayvi],#svNewTaskVoice,#notePaperSayvi,#svMailSignatureDock [data-mail-dock=sayvi]):not([data-sv-mini-dock])>img{
+  content:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8")!important;
+  filter:contrast(1) brightness(.995) sepia(.035) saturate(1.035)!important;
+ }
  /* Pearl: separate the near-contact occlusion from the soft cast on
     the floor. Neither layer traces the sphere's circular silhouette. */
  html:root body .sv-dock-floor{display:none!important;pointer-events:none!important}

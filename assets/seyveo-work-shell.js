@@ -321,7 +321,7 @@
   button.type='button';button.dataset.agendaDockAction=key;
   button.setAttribute('aria-label',label);button.title=label;
   if(key==='sayvi'){
-   button.innerHTML='<img src="assets/seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6" width="40" height="40" alt="" aria-hidden="true">';
+   button.innerHTML='<img src="'+(document.documentElement.dataset.theme==='dark'?'assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4':'assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8')+'" width="40" height="40" alt="" aria-hidden="true">';
    button.addEventListener('click',()=>{
     if(typeof window.SEYVEO_CONVERSATION_TOGGLE_VOICE==='function')window.SEYVEO_CONVERSATION_TOGGLE_VOICE();
     else document.getElementById('assistantButton')?.click();

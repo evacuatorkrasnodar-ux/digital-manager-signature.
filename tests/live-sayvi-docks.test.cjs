@@ -33,7 +33,7 @@ test('existing visible docks have one shared canvas, with a canonical optical en
  assert.match(js,/data-sv-live-dock-ready/);
  assert.match(css,/width:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important;height:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important/);
  assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
- assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-floor-feather-v23/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-boot-material-v24/);
  assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
 });
 
@@ -141,6 +141,13 @@ test('Home switches to a stationary single dock surface with no navigation fligh
  assert.match(js,/if\(active\)markHomeArrived\(\)/);
  assert.match(js,/parkDockMini\(mini\)/);
  assert.match(js,/wanted!==null&&!!lastInfo\?\.dockPorcelain!==wanted/);
- assert.match(html,/seyveo-signature-r162\.js\?v=20261225-floor-contact-v21/);
+ assert.match(html,/seyveo-signature-r162\.js\?v=20261225-boot-material-v22/);
 });
 
+test('Pearl navigation starts with its actual local matte frame before WebGL or the bridge',()=>{
+ const html=read('index.html'),css=read('assets/seyveo-live-sayvi-docks.css'),mail=read('assets/sayvi-surfaces.js'),work=read('assets/seyveo-work-shell.js');
+ assert.match(html,/root\.dataset\.svDockMaterial=isLight\?\(pearlEntry\?'matte':'glossy'\):'dark'/);
+ assert.match(css,/data-theme=light[^\n]*:not\(\[data-sv-mini-dock\]\)>img\{\s*content:url\("seyveo-2030\/sayvi-dock-matte\.png/);
+ assert.match(mail,/sayviImg\.src=.*sayvi-dock-matte\.png/);
+ assert.match(work,/button\.innerHTML='<img src=".*sayvi-dock-matte\.png/);
+});

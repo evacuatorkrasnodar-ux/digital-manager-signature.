@@ -188,7 +188,8 @@ function syncDockSceneMaterial(){
  const channels=hex?[0,2,4].map(i=>parseInt(hex[1].slice(i,i+2),16)):rgb?rgb.slice(1,4).map(Number):null;
  // A warm pearl route has a slightly warmer red component. A mint,
  // white or dark canvas keeps the original glossy white ceramic.
- const warm=!!channels&&channels[0]>channels[1]+1&&channels[0]>channels[2]+1&&channels[1]>200;
+ const pearlEntry=/^#(?:tasks|agenda|calendar|work|notes|sayvi-mail|sayvi-documents)(?:$|[/?])/.test(location.hash);
+ const warm=pearlEntry||!!channels&&channels[0]>channels[1]+1&&channels[0]>channels[2]+1&&channels[1]>200;
  const material=dark?'dark':warm?'matte':'glossy';
  if(root.dataset.svDockMaterial!==material)root.dataset.svDockMaterial=material;
  return material;
