@@ -101,8 +101,8 @@ test('Mail avatar initials are neutral dark, not button green',()=>{
  assert.match(css,/box-shadow:var\(--mail-avatar-shadow\)!important;color:var\(--mail-avatar-ink\)!important/);
 });
 
-test('Mail restores the first golden-rim avatar material exactly',()=>{
- assert.match(css,/--mail-avatar:linear-gradient\(180deg,#f7f3ed 0%,#ece5db 100%\)/);
+test('Mail preserves the gold-rim avatar geometry and uses a flat matte face',()=>{
+ assert.match(css,/--mail-avatar:linear-gradient\(#f1ebe4,#f1ebe4\)/);
  assert.match(css,/--mail-avatar-rim:linear-gradient\(145deg,#fffdf3 8%,#ead8b8 36%,#bfa477 77%,#eaddc7 100%\)/);
  assert.match(css,/box-sizing:border-box!important;border:\.7px solid transparent!important;border-radius:50%!important;/);
  assert.match(css,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
@@ -123,4 +123,10 @@ test('Gold-rim avatars are face-on with a slightly recessed porcelain insert',()
  assert.doesNotMatch(rule,/rotateX|perspective/);
  assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b20,inset 0 -\.65px \.9px #ffffff4d/);
  assert.match(rule,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
+});
+
+test('The avatar no longer has an outward shadow or shaded convex face',()=>{
+ assert.match(css,/--mail-avatar:linear-gradient\(#f1ebe4,#f1ebe4\)/);
+ assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b20,inset 0 -\.65px \.9px #ffffff4d;/);
+ assert.match(css,/--mail-avatar-shadow:inset 0 1px 1\.4px #00151230,inset 0 -\.65px \.9px #d4eee51e;/);
 });
