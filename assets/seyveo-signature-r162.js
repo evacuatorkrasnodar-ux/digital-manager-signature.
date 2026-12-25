@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-velvet-emerald-v17',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-velvet-emerald-v17-independent-glass-v1',ownScript.src).href;
 const SEYVEO_POLISH_MODE=false; // Home uses normal breathing, turns and audio reactions.
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
@@ -178,7 +178,7 @@ function reconcileLiveDocks(active){
    shared engine. No flying canvas or cloned porcelain artwork. */
 let homeMode=null,homeStyle=null,dockMotion=null,dockOwner=null,dockPresentation=null,parkedDockMini=null;
 const dockMatteURL=new URL('seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8',ownScript.src).href;
-const dockGlossyURL=new URL('seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4',ownScript.src).href;
+const dockGlossyURL=new URL('seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1',ownScript.src).href;
 const dockFallbackURL=()=>document.documentElement.dataset.svDockMaterial==='matte'?dockMatteURL:dockGlossyURL;
 function syncDockSceneMaterial(){
  const root=document.documentElement;
@@ -247,7 +247,7 @@ function dockFaceMaterial(c){
 function reconcileDockPaint(c){
  if(!c)return;
  const wanted=dockFaceMaterial(c),old=painted.get(c);
- if(wanted!==null&&old&&old.dockPorcelain!==wanted){
+ if(wanted!==null&&old&&(old.dockPorcelain!==wanted||!old.dockEmeraldMail)){
   c.removeAttribute('data-signature-painted');painted.delete(c);
   c.getContext('2d')?.clearRect(0,0,c.width,c.height);
   c.parentElement?.removeAttribute('data-sv-live-dock-ready');
@@ -429,7 +429,8 @@ function drawTarget(t,source,serial){
  const {c,w,h,side,x,y}=t;
  if(!c.isConnected||!source?.width)return;
  const wanted=dockFaceMaterial(c);
- if(wanted!==null&&!!lastInfo?.dockPorcelain!==wanted)return;
+ if(wanted!==null&&(!!lastInfo?.dockPorcelain!==wanted||!lastInfo?.dockEmeraldMail))return;
+ if(wanted===null&&lastInfo?.dockEmeraldMail)return;
  // Do not copy a cached frame into a lab canvas that still has startup geometry.
  if(c.id==='orb'&&c.getRootNode()!==document){
   const host=c.getRootNode().host;if(host?.hasAttribute('data-sv-initializing'))return;
@@ -464,7 +465,7 @@ function drawTarget(t,source,serial){
   c.dataset.signatureBuild='162-shared';c.dataset.signaturePainted='1';
   if(c.dataset.seyveoSignature==='home'&&c.parentElement?.id==='orb')c.parentElement.dataset.signatureFrameReady='1';
  }
- painted.set(c,{serial,w,h,side,x,y,sourceSide,dockPorcelain:!!lastInfo?.dockPorcelain});
+ painted.set(c,{serial,w,h,side,x,y,sourceSide,dockPorcelain:!!lastInfo?.dockPorcelain,dockEmeraldMail:!!lastInfo?.dockEmeraldMail});
  if(c.dataset.seyveoSignature==='dock-live'&&ready&&!failed&&!carePresentation)c.parentElement?.setAttribute('data-sv-live-dock-ready','');
 }
 function redraw(){if(snapshot)for(const t of targets){const useLarge=t.side>=160&&snapshot.width<t.side&&largeSnapshot?.width>=t.side;drawTarget(t,useLarge?largeSnapshot:snapshot,useLarge?largeSerial:paintSerial);}}
@@ -596,7 +597,7 @@ function tick(){
   const kind=t.c.dataset.seyveoSignature;
   return kind==='dock'||(kind==='dock-live'&&t.c.parentElement?.hasAttribute('data-sv-mini-dock'));
  });
- e?.setDockPorcelain?.(dockOnly&&document.documentElement.dataset.svDockMaterial==='matte');
+ e?.setDockPorcelain?.(dockOnly&&document.documentElement.dataset.svDockMaterial==='matte',dockOnly);
 
  const desktopLab=!!(labOpen&&desktop),nowClock=performance.now();
  if(desktopLab!==desktopLabLast){desktopLabLast=desktopLab;garageHoldUntil=0;}

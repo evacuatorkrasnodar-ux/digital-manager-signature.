@@ -981,7 +981,7 @@
   width:var(--sv-dock-face-side,48px)!important;height:var(--sv-dock-face-side,48px)!important;max-width:none!important;max-height:none!important;
   background:transparent url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8") center/contain no-repeat!important;
  }
- html[data-theme=dark] body>.sv-mail-compose-tools-portal .sv-mail-polish-trigger:not([data-sv-mini-dock])>.sv-mail-assist-symbol{background-image:url("seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4")!important}
+ html[data-theme=dark] body>.sv-mail-compose-tools-portal .sv-mail-polish-trigger:not([data-sv-mini-dock])>.sv-mail-assist-symbol{background-image:url("seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1")!important}
 
  /* Write directly on the native pearl canvas, with no second sheet or ornament. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-editor .sv-mail-body-field{

@@ -296,7 +296,7 @@
  @media(max-width:322px){#svVinylNav :is([data-vkey=sections],[data-vkey=search]){width:53px!important}}
  #svVinylNav button svg{width:27px!important;height:27px!important}
  #svVinylNav [data-vkey=sayvi]:not([data-sv-mini-dock]){
-  background:transparent url("sayvi-dock-glossy.png?v=20261225-original-shape-v4") center/var(--sv-dock-face-side,48px) var(--sv-dock-face-side,48px) no-repeat!important;
+  background:transparent url("sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1") center/var(--sv-dock-face-side,48px) var(--sv-dock-face-side,48px) no-repeat!important;
   filter:var(--sv-mini-sayvi-rest,drop-shadow(0 5px 4px #0e3c3438));
  }
  html[data-sv-dock-material=matte] #svVinylNav [data-vkey=sayvi]:not([data-sv-mini-dock]){background-image:url("sayvi-dock-matte.png?v=20261225-velvet-emerald-v8")!important;}

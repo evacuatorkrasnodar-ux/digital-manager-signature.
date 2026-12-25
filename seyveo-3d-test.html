@@ -1434,7 +1434,16 @@ try {
  // This is a material-space approximation of diffuse subsurface light,
  // not a texture overlay, and introduces no noise or additional meshes.
  const liveLight={voice:{value:0},music:{value:0},peak:{value:0},flow:{value:0},style:{value:3},tint:{value:new T.Vector3(.11,1.05,.79)},pearl:{value:new T.Vector3(.62,.72,.69)}};
+ // The emerald and porcelain have independent optical uniforms. Mail's
+ // green channel can be paired with glossy white, without softening its window.
  const studioUltraAmount={value:0},studioPower={value:1},dockMatte={value:0};
+ const emeraldStudioPower={value:1},dockEmerald={value:0};
+ let studioBasePower=1;
+ function syncCoatPower(){
+  studioPower.value=dockMatte.value?.84:studioBasePower;
+  emeraldStudioPower.value=dockEmerald.value?.84:studioBasePower;
+ }
+
  const originalGlassCompile=glass.onBeforeCompile;
  glass.onBeforeCompile=shader=>{
   originalGlassCompile(shader);
@@ -1460,7 +1469,7 @@ try {
   }
   shader.vertexShader='attribute float svFrostDepth;\nattribute float svContact;\nattribute float svFlowPath;\nattribute float svFlowAcross;\nvarying float svFlowAcrossV;\nvarying float svContactV;\nvarying float svFrostV;\nvarying float svFlowPathV;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('svLocal=position;','svLocal=position;\nsvFrostV=svFrostDepth;\nsvContactV=svContact;\nsvFlowPathV=svFlowPath;\nsvFlowAcrossV=svFlowAcross;');
-  shader.uniforms.svStudioUltra=studioUltraAmount;shader.uniforms.svStudioPower=studioPower;shader.uniforms.svDockMatte=dockMatte;
+  shader.uniforms.svStudioUltra=studioUltraAmount;shader.uniforms.svStudioPower=emeraldStudioPower;shader.uniforms.svDockMatte=dockEmerald;
   shader.uniforms.svLiveVoice=liveLight.voice;
   shader.uniforms.svLiveMusic=liveLight.music;
   shader.uniforms.svLivePeak=liveLight.peak;
@@ -1618,11 +1627,11 @@ try {
    previous(shader);
    shader.vertexShader='varying vec3 svVelvetPos;\nvarying vec3 svVelvetBase;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','svVelvetPos=transformed;\nsvVelvetBase=position;\n#include <project_vertex>');
-   shader.uniforms.svStudioUltra=studioUltraAmount;shader.uniforms.svStudioPower=studioPower;shader.uniforms.svDockMatte=dockMatte;
+   const jadeMatter=kind==='jade';
+   shader.uniforms.svStudioUltra=studioUltraAmount;shader.uniforms.svStudioPower=jadeMatter?emeraldStudioPower:studioPower;shader.uniforms.svDockMatte=jadeMatter?dockEmerald:dockMatte;
    shader.fragmentShader='varying vec3 svVelvetPos;\nvarying vec3 svVelvetBase;\nuniform float svStudioUltra;\n'+shader.fragmentShader;
    shader.uniforms.svSeamTable=svSeamUniform;
   shader.uniforms.svInnerClose=innerClose;
-   const jadeMatter=kind==='jade';
    if(!jadeMatter)shader.fragmentShader=velvetRestGLSL+'\n'+shader.fragmentShader;
    if(jadeMatter){
     shader.uniforms.svLiveVoice=liveLight.voice;
@@ -1830,7 +1839,7 @@ try {
   sideLight.color.setHex(enabled?0xd9fff4:0xc9f9ee);
   sideLight.position.set(enabled?3.5:3,1.2,4.2);
   lowerLight.intensity=enabled?.18:0;
-  studioPower.value=enabled?(ultra?1.42:1):0;
+  studioBasePower=enabled?(ultra?1.42:1):0;syncCoatPower();
   studioUltraAmount.value=ultra?1:0;
   if(ultra){
    // Pronounced directional studio key and restrained neutral fill.
@@ -1850,7 +1859,7 @@ try {
  let reduced=motionPreference.matches;
  let autoBreathTimer=0,autoTurnTimer=0,turnStart=-1,turnDirection=1,contextLost=false,autoMotionAllowed=true,sharedTrimTimer=0;
  let polishMode=false;
- let dockPorcelain=false;
+ let dockPorcelain=false,dockEmeraldMail=false;
  let manualPhase=0,manualBlend=0,pitch=0;
  let careMode='',careSince=null,careFromAmount=.7,careFromClose=0;
  // Preserve the approved jade S and pearl petals in all presentations.
@@ -2971,7 +2980,7 @@ try {
    }
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
-   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,breath:careMode?0:amount,wingMorph:amount,scale:group.scale.x,centerY:group.position.y,yaw:angle,pitch,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,adaptiveScale:sharedMotionScale,referenceCSS:sharedReferenceCSS,dockPorcelain,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
+   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,breath:careMode?0:amount,wingMorph:amount,scale:group.scale.x,centerY:group.position.y,yaw:angle,pitch,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,adaptiveScale:sharedMotionScale,referenceCSS:sharedReferenceCSS,dockPorcelain,dockEmeraldMail,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
    presentedAmount=amount;presentedClose=careClose;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }
@@ -3063,9 +3072,11 @@ try {
    // A miniature is viewed much closer to its floor shadow. Lower only
    // the specular studio coat for light dock-only frames; keep the exact
    // shell mesh, wing morph, turns and the approved full-size studio light.
-   setDockPorcelain(value){
-    const next=!!value;if(!sharedEmbed||next===dockPorcelain)return;
-    dockPorcelain=next;dockMatte.value=next?1:0;studioPower.value=next?.84:1;
+   setDockPorcelain(value,emerald=value){
+    const next=!!value,nextGlass=!!emerald||next;
+    if(!sharedEmbed||(next===dockPorcelain&&nextGlass===dockEmeraldMail))return;
+    dockPorcelain=next;dockEmeraldMail=nextGlass;
+    dockMatte.value=next?1:0;dockEmerald.value=nextGlass?1:0;syncCoatPower();
     releaseFastCache();clearPresentationStamp();invalidate();
    },
    setPresentationFrameRate(value){const rate=Number(value)||30;const next=1000/(rate<=20?20:rate<=30?30:60);if(next!==framePeriod){framePeriod=next;nextFrameAt=0;invalidate();}},

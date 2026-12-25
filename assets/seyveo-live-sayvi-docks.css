@@ -39,7 +39,7 @@
     dock with the same native-size still used by the live fallback.
     This also covers a delayed JS bundle, reload, or dark theme restore. */
  html:root body :is(#svCalSayvi,#svNotebookDockSayvi,#svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=sayvi],#svNewTaskVoice,#notePaperSayvi,#svMailSignatureDock [data-mail-dock=sayvi]):not([data-sv-mini-dock])>img{
-  content:url("seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4")!important;
+  content:url("seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1")!important;
   width:var(--sv-dock-face-side)!important;height:var(--sv-dock-face-side)!important;
   object-fit:contain!important;
  }
@@ -110,7 +110,7 @@
   filter:var(--sv-mini-sayvi-rest)!important;z-index:1!important;
  }
  html:root body [data-sv-mini-dock]>span.sv-mini-dock-porcelain{
-  background:transparent url("seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4") center/contain no-repeat!important;
+  background:transparent url("seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1") center/contain no-repeat!important;
  }
  html:root[data-sv-dock-material=matte] body [data-sv-mini-dock]>span.sv-mini-dock-porcelain{
   background-image:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8")!important;

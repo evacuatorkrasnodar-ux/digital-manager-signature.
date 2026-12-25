@@ -63,7 +63,8 @@ test('The reference dock uses a softer light coat without touching full-size geo
  const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css'),engine=read('seyveo-3d-test.html');
  assert.match(js,/targets\.every\(t=>\{[\s\S]*?kind==='dock-live'&&t\.c\.parentElement\?\.hasAttribute\('data-sv-mini-dock'\)/);
  assert.match(js,/setDockPorcelain\?\.\(dockOnly&&document\.documentElement\.dataset\.svDockMaterial==='matte'/);
- assert.match(engine,/dockPorcelain=next;dockMatte\.value=next\?1:0;studioPower\.value=next\?\.84:1/);
+ assert.match(engine,/dockPorcelain=next;dockEmeraldMail=nextGlass/);
+ assert.match(engine,/dockMatte\.value=next\?1:0;dockEmerald\.value=nextGlass\?1:0;syncCoatPower\(\)/);
  assert.match(engine,/releaseFastCache\(\);clearPresentationStamp\(\);invalidate\(\)/);
  assert.match(css,/--sv-mini-sayvi-rest:var\(--sv-mini-sayvi-live\)/);
 });
@@ -71,7 +72,8 @@ test('The reference dock uses a softer light coat without touching full-size geo
 test('The matte dock uses the calibrated diffuse window, warmer porcelain and transmitted emerald light',()=>{
  const engine=read('seyveo-3d-test.html'),css=read('assets/seyveo-live-sayvi-docks.css');
  assert.match(engine,/uniform float svDockMatte;/);
- assert.equal((engine.match(/shader\.uniforms\.svDockMatte=dockMatte/g)||[]).length,2);
+ assert.match(engine,/svStudioPower=emeraldStudioPower;shader\.uniforms\.svDockMatte=dockEmerald/);
+ assert.match(engine,/svStudioPower=jadeMatter\?emeraldStudioPower:studioPower;shader\.uniforms\.svDockMatte=jadeMatter\?dockEmerald:dockMatte/);
  assert.match(engine,/3\.92\*glazing\*\(1\.-\.94\*svDockMatte\)/);
  assert.match(engine,/emeraldBody=smoothstep/);
  assert.match(engine,/mix\(lowerMatteGain,vec3\(1\.37,1\.14,1\.15\),upper\),svDockMatte/);
@@ -140,7 +142,7 @@ test('Home switches to a stationary single dock surface with no navigation fligh
  assert.match(js,/if\(normalDock\)moveDock\(dock,active,false\)/);
  assert.match(js,/if\(active\)markHomeArrived\(\)/);
  assert.match(js,/parkDockMini\(mini\)/);
- assert.match(js,/wanted!==null&&!!lastInfo\?\.dockPorcelain!==wanted/);
+ assert.match(js,/wanted!==null&&\(!!lastInfo\?\.dockPorcelain!==wanted\|\|!lastInfo\?\.dockEmeraldMail\)/);
  assert.match(html,/seyveo-signature-r162\.js\?v=20261225-boot-material-v22/);
 });
 
@@ -150,4 +152,12 @@ test('Pearl navigation starts with its actual local matte frame before WebGL or 
  assert.match(css,/data-theme=light[^\n]*:not\(\[data-sv-mini-dock\]\)>img\{\s*content:url\("seyveo-2030\/sayvi-dock-matte\.png/);
  assert.match(mail,/sayviImg\.src=.*sayvi-dock-matte\.png/);
  assert.match(work,/button\.innerHTML='<img src=".*sayvi-dock-matte\.png/);
+});
+
+test('Glossy white docks take the Mail emerald independently of the ceramic and large Home sphere',()=>{
+ const js=read('assets/seyveo-signature-r162.js'),engine=read('seyveo-3d-test.html');
+ assert.match(js,/setDockPorcelain\?\.\(dockOnly&&document\.documentElement\.dataset\.svDockMaterial==='matte',dockOnly\)/);
+ assert.match(engine,/studioPower\.value=dockMatte\.value\?\.84:studioBasePower/);
+ assert.match(engine,/emeraldStudioPower\.value=dockEmerald\.value\?\.84:studioBasePower/);
+ assert.match(js,/wanted===null&&lastInfo\?\.dockEmeraldMail/);
 });
