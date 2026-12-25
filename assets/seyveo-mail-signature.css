@@ -195,6 +195,15 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-connect :is(.sv-connect-prompt-icon,.sv-mail-connect-glyph,.sv-connect-prompt-arrow,.sv-mail-connect-chevron) svg{width:15px!important;height:15px!important;color:var(--mail-jade)!important;stroke:currentColor!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-connect :is(.sv-connect-prompt-title,.sv-mail-connect-label){font-size:12px!important;font-weight:550!important;color:var(--mail-jade)!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-connect .sv-connect-prompt-caption{display:none!important}
+ /* Empty folders and date ranges are a quiet line on the pearl canvas,
+    not a disconnected white card. Keep the same dark-theme ink token. */
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-list>.sv-mail-empty{
+  background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  margin:20px auto 0!important;padding:4px 12px!important;max-width:100%!important;
+  text-align:center!important;color:var(--mail-sub)!important;
+  font:450 clamp(13px,3.8vw,16px)/1.45 system-ui,sans-serif!important;letter-spacing:normal!important;text-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
  #sayviSurfacePage .sv-mail-signature-inbox-head:not([hidden]){
   display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 4px;padding:0;
  }
