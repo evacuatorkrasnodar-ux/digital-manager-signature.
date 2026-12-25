@@ -298,16 +298,18 @@
     legacy extra 100px reservation on the inner list so the last letter
     stops at the start of the matte fade, rather than a second blank area. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace .sv-mail-list{padding-bottom:0!important}
- /* Native swipe clips the moving row when actions are open. At rest its
-    clipping rectangle cuts the porcelain avatar shadow at the left edge. */
- #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-actions-open){overflow:visible!important}
- #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell.is-actions-open{overflow:hidden!important}
+ /* The compact swipe rail no longer translates rows. Never clip the
+    porcelain rim or shadows in either state; clip only the text itself. */
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-list,.sv-mail-letter-group,.sv-mail-swipe-shell,.sv-mail-letter,.sv-mail-drafts-group,.sv-mail-draft-row,.sv-mail-draft-content){
+  overflow:visible!important;clip-path:none!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell.is-actions-open{overflow:visible!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-actions-open) .sv-mail-swipe-actions{visibility:hidden!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-bulk-selecting)>.sv-mail-letter{
   display:flex!important;align-items:center!important;position:relative!important;min-height:clamp(68px,8.6vh,86px)!important;
   gap:20px!important;padding:11px 0!important;background:transparent!important;border:0!important;color:var(--mail-ink)!important;
  }
- #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell.is-actions-open>.sv-mail-letter{background:var(--mail-pearl)!important}
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell.is-actions-open>.sv-mail-letter{background:transparent!important;overflow:visible!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-bulk-selecting)>.sv-mail-letter::after{
   content:""!important;position:absolute!important;bottom:0!important;left:0!important;right:0!important;height:.7px!important;background:var(--mail-hair)!important;pointer-events:none!important;
  }
@@ -323,13 +325,15 @@
   --sv-mail-swipe-rail:116px;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-bulk-selecting)>.sv-mail-letter{
-  transition:width 190ms ease!important;will-change:auto!important;overflow:hidden!important;
+  transition:width 190ms ease!important;will-change:auto!important;overflow:visible!important;
  }
- #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-actions-open):not(.is-bulk-selecting)>.sv-mail-letter{overflow:visible!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell.is-actions-open>.sv-mail-letter{
   transform:none!important;width:calc(100% - var(--sv-mail-swipe-rail))!important;gap:20px!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell.is-actions-open>.sv-mail-letter .sv-mail-letter-meta{display:none!important}
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter .sv-mail-letter-details,
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-draft-content .sv-mail-draft-copy{min-width:0!important;overflow:hidden!important}
+
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell.is-actions-open{border-bottom:.7px solid var(--mail-hair)!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell.is-actions-open>.sv-mail-letter::after{content:none!important;display:none!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell.is-actions-open>.sv-mail-swipe-actions{
@@ -362,7 +366,7 @@
   top:50%!important;bottom:auto!important;right:2px!important;transform:translateY(-50%)!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-drafts-group .sv-mail-draft-row.is-actions-open>.sv-mail-draft-content{
-  width:calc(100% - 60px)!important;transform:none!important;overflow:hidden!important;
+  width:calc(100% - 60px)!important;transform:none!important;overflow:visible!important;
  }
  @media(prefers-reduced-motion:reduce){
   #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell>.sv-mail-letter{transition:none!important}

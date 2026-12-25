@@ -68,9 +68,10 @@ test('Mail shares the dock axis and uses a slightly stronger content-only matte 
  assert.match(css,/mask-image:var\(--mail-dock-matte-fade\)!important/);
 });
 
-test('closed rows release avatar shadows; open swipe rows retain their clipping',()=>{
- assert.match(css,/\.sv-mail-swipe-shell:not\(\.is-actions-open\)\{overflow:visible!important\}/);
- assert.match(css,/\.sv-mail-swipe-shell\.is-actions-open\{overflow:hidden!important\}/);
+test('Avatar shadows remain free in both closed and open swipe rows; only text clips',()=>{
+ assert.match(css,/\.sv-mail-swipe-shell\.is-actions-open\{overflow:visible!important\}/);
+ assert.doesNotMatch(css,/\.sv-mail-swipe-shell\.is-actions-open\{overflow:hidden!important\}/);
+ assert.match(css,/sv-mail-letter-details,[\s\S]*?sv-mail-draft-copy\{min-width:0!important;overflow:hidden!important\}/);
 });
 
 test('Mail polishing uses refined vector porcelain highlights and single subtle separators',()=>{
