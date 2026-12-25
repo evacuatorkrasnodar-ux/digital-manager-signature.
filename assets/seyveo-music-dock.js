@@ -446,7 +446,9 @@ function init(){
     if(!parsed.ids.size){result.textContent='Подходящие песни не найдены. Попробуйте другое название исполнителя или жанра.';return}
     name=parsed.name||'Мой микс';chosen=new Set(parsed.ids);smartMode=false;renderEditor();
     if(parsed.missing.length)editorError('Не найдены: '+parsed.missing.join(', ')+'. Проверьте подобранные песни.');
-   },'sv-pl-sayvi-submit');submit.disabled=true;submit.textContent='Подобрать';
+   },'sv-pl-sayvi-submit');submit.disabled=true;
+   // One original action, a non-interactive play-shaped mark and a clear label.
+   submit.innerHTML='<svg class="sv-pl-sayvi-submit-glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7.1 4.7a1 1 0 0 1 1.5-.86l13 7.3a1 1 0 0 1 0 1.72l-13 7.3a1 1 0 0 1-1.5-.86z"/></svg><span>Подобрать</span>';
    function syncField(deferPreview=false){submit.disabled=!field.value.trim();result.textContent='';refreshPreview(deferPreview)}
    field.addEventListener('input',()=>{stopVoice();syncField(true)});
    form.append(hero,label,inputWrap,examples,submit,result,hint);el.append(form);renderPreview();
