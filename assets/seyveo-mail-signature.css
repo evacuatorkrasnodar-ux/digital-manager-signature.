@@ -60,11 +60,9 @@
     leaves the uninterrupted scene visible, even on wider desktop windows.
     Do not mask the mail protection overlay when it is open. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not(:has(.sv-mail-gate-backdrop:not([hidden]))) > #sayviSurfaceBody{
-  /* Match the shared fade onset; complete it at the actual shared button
-     top so letter text cannot sit behind the sphere or search icon. */
-  --mail-shared-fade:linear-gradient(to bottom,#000 0,#000 calc(100% - var(--sv-clear-dock-depth) - 5px),transparent calc(100% - var(--sv-work-dock-bottom) - 44px));
-  -webkit-mask-image:var(--mail-shared-fade)!important;
-  mask-image:var(--mail-shared-fade)!important;
+  /* Reuse the same alpha fade as My Tasks and Music, without a mail-only cutoff. */
+  -webkit-mask-image:var(--sv-clear-dock-fade)!important;
+  mask-image:var(--sv-clear-dock-fade)!important;
   mask-repeat:no-repeat!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace{

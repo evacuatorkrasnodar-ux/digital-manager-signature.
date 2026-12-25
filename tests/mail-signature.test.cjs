@@ -41,7 +41,7 @@ test('Mail overview owns the aligned titlebar even on the mobile viewport',()=>{
  const work=read('assets/seyveo-work-dock-axis.css');
  assert.match(work,/#svMailSignatureDock:not\(\[hidden\]\),[\s\S]*?#svAgendaFlatDock:not\(\[hidden\]\)\{[^}]*background:transparent!important/);
  assert.match(work,/#svMailSignatureDock > button:not\(\[hidden\]\),[\s\S]*?pointer-events:auto!important/);
- assert.match(css,/#sayviSurfaceBody\{[\s\S]*?--mail-shared-fade:linear-gradient\(to bottom,#000 0,#000 calc\(100% - var\(--sv-clear-dock-depth\) - 5px\),transparent calc\(100% - var\(--sv-work-dock-bottom\) - 44px\)\)/);
+ assert.match(css,/#sayviSurfaceBody\{[\s\S]*?-webkit-mask-image:var\(--sv-clear-dock-fade\)!important/);
  assert.match(css,/body\{\s*background:var\(--mail-scene\)!important/);
  });
 
@@ -62,7 +62,7 @@ test('Mail shares the same dock axis, fade and scroll clearance as Calendar and 
  assert.match(work,/#svMailSignatureDock > \[data-mail-dock=sayvi\]\{left:calc\(50% - 22px\)!important/);
  assert.match(work,/#svMailSignatureDock > button:last-child\{right:0!important;left:auto!important\}/);
  assert.match(css,/padding:0 0 calc\(var\(--sv-work-dock-depth\) \+ 8px\)/);
- assert.match(css,/mask-image:var\(--mail-shared-fade\)!important/);
+ assert.match(css,/mask-image:var\(--sv-clear-dock-fade\)!important/);
 });
 
 test('closed rows release avatar shadows; open swipe rows retain their clipping',()=>{
