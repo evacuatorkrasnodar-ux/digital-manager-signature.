@@ -1012,21 +1012,33 @@
 }
 @layer svChromeStandard {
  html body #sayviSurfacePage[data-sv-subject=mail] .sv-mail-workspace.sv-mail-onboarding>.sv-mail-connect :is(.sv-connect-prompt-title,.sv-mail-connect-label){
+  --sv-mail-connect-ink:#3d444a;
   font:550 clamp(14px,4vw,16px)/1.25 system-ui,sans-serif!important;
-  letter-spacing:0!important;color:var(--mail-jade)!important;text-shadow:none!important;
+  letter-spacing:0!important;color:var(--sv-mail-connect-ink)!important;text-shadow:none!important;
+ }
+ html[data-theme=dark] body #sayviSurfacePage[data-sv-subject=mail] .sv-mail-workspace.sv-mail-onboarding>.sv-mail-connect :is(.sv-connect-prompt-title,.sv-mail-connect-label){--sv-mail-connect-ink:#dfe6ec}
+ html body #sayviSurfacePage[data-sv-subject=mail] .sv-mail-workspace.sv-mail-onboarding>.sv-mail-connect{
+  align-items:center!important;gap:8px!important;
+ }
+ html body #sayviSurfacePage[data-sv-subject=mail] .sv-mail-workspace.sv-mail-onboarding>.sv-mail-connect :is(.sv-connect-prompt-icon,.sv-mail-connect-glyph){
+  display:grid!important;place-items:center!important;align-self:center!important;flex:0 0 22px!important;
+  width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;margin:0!important;padding:0!important;
+ }
+ html body #sayviSurfacePage[data-sv-subject=mail] .sv-mail-workspace.sv-mail-onboarding>.sv-mail-connect :is(.sv-connect-prompt-icon,.sv-mail-connect-glyph)>svg{
+  display:block!important;width:22px!important;height:22px!important;margin:0!important;transform:none!important;
  }
  /* Same optical cadence as Sayvi's status: one passing glint, then rest.
     Keep the ink readable and the button's geometry completely still. */
  @supports ((background-clip:text) or (-webkit-background-clip:text)){
   @media(prefers-reduced-motion:no-preference){
    html body #sayviSurfacePage[data-sv-subject=mail] .sv-mail-workspace.sv-mail-onboarding>.sv-mail-connect :is(.sv-connect-prompt-title,.sv-mail-connect-label){
-    background-image:linear-gradient(105deg,var(--mail-jade) 0%,var(--mail-jade) 39%,#39745d 49%,#39745d 51%,var(--mail-jade) 61%,var(--mail-jade) 100%)!important;
+    background-image:linear-gradient(105deg,var(--sv-mail-connect-ink) 0%,var(--sv-mail-connect-ink) 39%,#979ba1 47%,#c9ccd0 50%,#979ba1 53%,var(--sv-mail-connect-ink) 61%,var(--sv-mail-connect-ink) 100%)!important;
     background-size:230% 100%!important;background-position:100% 50%;
     -webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;
     animation:svMailConnectGlint 7.5s cubic-bezier(.26,.06,.2,1) infinite!important;
    }
    html[data-theme=dark] body #sayviSurfacePage[data-sv-subject=mail] .sv-mail-workspace.sv-mail-onboarding>.sv-mail-connect :is(.sv-connect-prompt-title,.sv-mail-connect-label){
-    background-image:linear-gradient(105deg,var(--mail-jade) 0%,var(--mail-jade) 39%,#fff7e7 49%,#fff7e7 51%,var(--mail-jade) 61%,var(--mail-jade) 100%)!important;
+    background-image:linear-gradient(105deg,var(--sv-mail-connect-ink) 0%,var(--sv-mail-connect-ink) 39%,#e1e3e6 47%,#fff 50%,#e1e3e6 53%,var(--sv-mail-connect-ink) 61%,var(--sv-mail-connect-ink) 100%)!important;
    }
   }
  }
