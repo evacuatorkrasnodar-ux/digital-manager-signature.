@@ -2664,7 +2664,7 @@ function render(kind){
    if(back.parentElement!==titlebar)titlebar.prepend(back);
   }else if(back.parentElement!==page)page.prepend(back);
  }
- subject.textContent=descriptor.label;title.textContent=kind==='contract'&&returnDestination?.hash==='#life'?'Личные документы':descriptor.title;intro.textContent=descriptor.intro;
+ subject.textContent=descriptor.label;title.textContent=descriptor.title;intro.textContent=descriptor.intro;
  footer.textContent=kind==='contract'?'Архив с локальным шифрованием — экспериментальная функция. Без облачного восстановления, биометрии и подключённого ИИ. Для особо важных документов используйте проверенное хранилище.':kind==='mail'?'':localOnly;
  footer.hidden=kind==='mail';
  const scoped=pendingScopedSearch?.kind===kind?pendingScopedSearch:null;

@@ -29,6 +29,7 @@ function clearPreview(){
  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
 }
 function reset(){
+ clearSignatureHome();
  document.getElementById('svDocArchiveScope')?.remove();
  window.SEYVEO_DOCS_STUDIO?.reset?.();
  clearPreview();
@@ -167,17 +168,58 @@ function renderPreview(parent,file){
  }else preview.append(note('Предварительный просмотр этого формата не поддерживается браузером. Откройте оригинал.'));
  parent.append(preview);
 }
-const docScrollBodies=new WeakSet();
-function bindDocumentScroll(body){
- if(!body||docScrollBodies.has(body))return;
- docScrollBodies.add(body);
- body.addEventListener('scroll',()=>{
-  const pinned=body.parentElement?.querySelector(':scope > #svDocArchiveScope')||body.querySelector('.sv-doc-center > .sv-doc-pinned-switch');
-  if(pinned)pinned.classList.toggle('sv-doc-under-scroll',body.scrollTop>2);
- },{passive:true});
+let signatureAbort=null;
+function clearSignatureHome(){
+ signatureAbort?.abort();signatureAbort=null;
+ for(const id of ['svDocSignatureDock','svDocSignatureAdd','svDocSignatureActions'])document.getElementById(id)?.remove();
+}
+function signatureIcon(name){
+ const paths={plus:'<path d="M12 4v16M4 12h16"/>',search:'<circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.4 15.4 5 5"/>',world:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',scan:'<path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/>',chevron:'<path d="m9 6 6 6-6 6"/>',file:'<path d="M6 3h7l5 5v13H6zM13 3v5h5M9 12h6M9 16h6"/>',folder:'<path d="M3 7h7l2 3h9v10H3z"/>',create:'<path d="m13 4 7 7M5 19l4-1L21 6l-4-4L5 14z"/>',storage:'<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M7 7.5h1m-1 9h1"/>'};
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.55');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.innerHTML=paths[name]||'';
+ return svg;
+}
+function signatureButton(label,icon,fn,cls=''){
+ const b=el('button',cls);b.type='button';b.setAttribute('aria-label',label);if(icon)b.append(signatureIcon(icon));b.addEventListener('click',fn);return b;
+}
+function installSignatureHome(page,tools,shelf,openPicker){
+ if(!page)return;
+ signatureAbort=new AbortController();const signal=signatureAbort.signal;
+ const titlebar=page.querySelector('header .sv-continuity-titlebar');
+ const add=signatureButton('Добавить документ','plus',()=>toggleMenu(!menu.hidden),'sv-doc-signature-add');add.id='svDocSignatureAdd';add.setAttribute('aria-expanded','false');add.setAttribute('aria-haspopup','true');
+ const menu=el('div','sv-doc-signature-menu sv-menu-surface');menu.id='svDocSignatureActions';menu.hidden=true;menu.setAttribute('role','group');menu.setAttribute('aria-label','Добавить или открыть документы');add.setAttribute('aria-controls',menu.id);
+ function toggleMenu(close){menu.hidden=close;add.setAttribute('aria-expanded',String(!close));}
+ // Preserve the original scanner, native picker, creation and folder APIs.
+ const act=(label,icon,fn)=>{const b=signatureButton(label,icon,()=>{toggleMenu(true);fn()},'sv-doc-signature-action');b.append(el('span','',label));menu.append(b);};
+ act('Добавить файл','file',()=>openPicker());
+ act('Создать документ','create',()=>tools.querySelector('[data-action="create"]')?.click());
+ act('Создать папку','folder',()=>shelf.querySelector('.sv-doc-folder-add')?.click());
+ // Same application and screen, no second personal copy. The old encrypted
+ // storage scopes stay isolated, and owners can still reach both safely.
+ if(!employeePreview())act(area==='personal'?'Рабочее хранилище':'Личное хранилище','storage',()=>setArea(area==='personal'?'business':'personal'));
+ titlebar?.append(add);page.append(menu);
+ document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!add.contains(e.target))toggleMenu(true);},{capture:true,signal});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();toggleMenu(true);add.focus();}},{signal});
+ page.querySelector('#sayviSurfaceBody')?.addEventListener('scroll',()=>toggleMenu(true),{passive:true,signal});
+ const dock=el('nav','sv-doc-signature-dock');dock.id='svDocSignatureDock';dock.setAttribute('aria-label','Панель документов');
+ const world=signatureButton('Мой мир','world',()=>document.getElementById('navPicture')?.click());
+ const sayvi=signatureButton('Говорить с Сэйви',null,()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.());sayvi.dataset.docDock='sayvi';
+ const img=el('img','');img.src=document.documentElement.dataset.theme==='dark'?'assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1':'assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8';img.alt='';sayvi.append(img);
+ const search=signatureButton('Умный поиск','search',()=>document.getElementById('navManage')?.click());
+ dock.append(world,sayvi,search);document.body.append(dock);
+ const hero=el('div','sv-doc-signature-hero');hero.setAttribute('aria-hidden','true');const art=el('img','');art.src='assets/seyveo-2030/documents-folder-signature.svg';art.alt='';hero.append(art);
+ const find=el('label','sv-doc-signature-search');find.append(signatureIcon('search'));
+ const input=el('input','');input.type='search';input.placeholder='Найти документ';input.setAttribute('aria-label','Найти документ');input.autocomplete='off';input.maxLength=160;find.append(input);
+ input.addEventListener('input',()=>window.SEYVEO_DOCUMENT_SHELF?.search?.(input.value,{scroll:false}));
+ host.prepend(hero,find);
+ const scan=signatureButton('Сканировать','scan',()=>tools.querySelector('[data-action="scan"]')?.click(),'sv-doc-signature-scan');scan.append(el('span','','Сканировать'),signatureIcon('chevron'));
+ const folders=shelf.querySelector('.sv-doc-folders');if(folders){
+  const fold=el('details','sv-doc-signature-folders');const sum=el('summary','');sum.append(signatureIcon('folder'),el('span','','Папки и архив'),signatureIcon('chevron'));fold.append(sum,folders);shelf.append(scan,fold);
+ }else shelf.append(scan);
 }
 function draw(){
  if(!host)return;
+ clearSignatureHome();
  // Employee perspective is inherited from the business cabinet.
  // The demo role is NOT authentication; do not render business vault controls.
  if(area==='business'&&employeePreview()){
@@ -188,34 +230,10 @@ function draw(){
  clearPreview();host.replaceChildren();
 
  const page=document.getElementById('sayviSurfacePage');
- // V115: keep the exact same header and track mounted across archive/flow
- // and area changes. Only the selected state and the content are redrawn.
+ // One Documents surface. Storage scope is retained internally; the old
+ // separate personal/business tab bar is retired.
  if(page)page.dataset.svDocView=view==='flow'?'flow':'archive';
- const titlebar=page?.querySelector(':scope > .sv-deep-top');
- let pinned=page?.querySelector(':scope > #svDocArchiveScope');
- let switcher=pinned?.querySelector(':scope > .sv-doc-switch');
- if(!pinned||!switcher){
-  pinned?.remove();
-  switcher=el('div','sv-doc-switch');
-  switcher.setAttribute('role','group');switcher.setAttribute('aria-label','Пространство документов');
-  for(const key of ['personal','business']){
-   const b=button(names[key],()=>setArea(key),'sv-doc-tab');
-   b.dataset.svDocArea=key;
-   switcher.append(b);
-  }
-  pinned=el('div','sv-doc-pinned-switch');pinned.append(switcher);
-  if(titlebar){pinned.id='svDocArchiveScope';titlebar.after(pinned);}else host.append(pinned);
- }
- for(const b of switcher.children){
-  const pressed=String(b.dataset.svDocArea===area);
-  if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);
- }
- const scrollBody=host.closest('#sayviSurfaceBody');
- if(scrollBody){
-  bindDocumentScroll(scrollBody);
-  const sync=()=>pinned.classList.toggle('sv-doc-under-scroll',scrollBody.scrollTop>2);
-  sync();
- }
+ page?.querySelector(':scope > #svDocArchiveScope')?.remove();
 
  if(area==='business'&&!employeePreview()&&view!=='flow'){
   // Show approvals entry in the archive, not again inside approvals.
@@ -324,7 +342,7 @@ function draw(){
  const shelf=el('div','sv-doc-shelf-slot');
  host.append(shelf);
  const shelfReady=window.SEYVEO_DOCUMENT_SHELF?.mount?.(shelf,{
-  area,
+  area,signatureHome:true,onClearSearch:()=>{const input=host?.querySelector('.sv-doc-signature-search input');if(input)input.value='';},
   getSelected:()=>stored[area]?null:files[area],
   onPick:type=>openPicker(type),
   onArchive(){
@@ -348,8 +366,9 @@ function draw(){
    showPreview=true;archiveExpanded=!!fromVault;draw();
   }
  })===true;
+ if(studioReady&&shelfReady)installSignatureHome(page,tools,shelf,openPicker);
  // Document folders precede connection settings on both areas.
- host.append(connectionsEntry());
+ const services=el('details','sv-doc-signature-services');const servicesSummary=el('summary','');servicesSummary.append(signatureIcon('storage'),el('span','','Хранилище и помощь'),signatureIcon('chevron'));services.append(servicesSummary,connectionsEntry());host.append(services);
 
  const archive=el('dialog','sv-doc-archive-sheet');
  const archiveLabel=area==='personal'?'Архив':'Архив компании';
@@ -416,7 +435,7 @@ function draw(){
  actions.append(
   button('Создать с Сэйви',()=>goSayvi('create'),'sv-doc-assistant-action'),
   button('Проверить с Сэйви',()=>goSayvi('review'),'sv-doc-assistant-action'));
- hero.append(intro,actions);assistant.append(hero);host.append(assistant);
+ hero.append(intro,actions);assistant.append(hero);services.append(assistant);
  if(!shelfReady){const entry=button(archiveLabel,openArchiveSheet,'sv-doc-archive-fallback');host.append(entry);}
  host.append(archive);
  const safety=el('details','sv-doc-safety');
@@ -535,7 +554,7 @@ async function searchInCurrentDocuments(query,{requestArchive=false,scope=area}=
  try{unlocked=(await window.SEYVEO_DOCUMENT_VAULT?.status?.())?.unlocked===true}catch{}
  if(!host?.isConnected)return false;
  if(unlocked)void window.SEYVEO_DOCUMENT_SHELF?.refresh?.();
- window.SEYVEO_DOCUMENT_SHELF?.search?.(String(query||'').slice(0,160));
+ const value=String(query||'').slice(0,160);const input=host.querySelector('.sv-doc-signature-search input');if(input)input.value=value;window.SEYVEO_DOCUMENT_SHELF?.search?.(value);
  if(!unlocked&&requestArchive){
   host.querySelector('.sv-doc-archive-sheet')?.dispatchEvent(new Event('seyveo:open-archive'));
  }

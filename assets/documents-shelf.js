@@ -560,11 +560,12 @@ function paint(state){
  const normalize=value=>String(value||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
  const filtered=all.filter(item=>(state.filter==='all'||inFolder(item,state.filter))&&
   (!state.query||normalize([item.name,item.local?item.counterparty:'',item.local?item.reference:'',item.local?item.searchText:''].join(' ')).includes(normalize(state.query))));
- const subset=filtered;
+ const signature=state.options.signatureHome===true;
+ const subset=signature&&!state.expanded&&!state.query?filtered.slice(0,3):filtered;
  const recentScroll=state.recentGrid.scrollLeft;
  state.recentGrid.replaceChildren();
  // Sample icons are a format picker, not invented 'recent documents'.
- const showingFormats=!subset.length&&!state.query&&state.filter==='all'&&!state.expanded&&(!state.unlocked||all.length===0);
+ const showingFormats=!signature&&!subset.length&&!state.query&&state.filter==='all'&&!state.expanded&&(!state.unlocked||all.length===0);
  // The document toolbar already has one Add action. Hide the four sample-format
  // buttons when there are no real recents; keep real files, search and folders.
  if(state.recent){
@@ -574,7 +575,7 @@ function paint(state){
   if(showingFormats)state.recent.style.setProperty('display','none','important');
   else state.recent.style.removeProperty('display');
  }
- state.recentTitle.textContent=state.filter==='all'?(state.expanded?'Все файлы':'Недавние'):(folderEntries(state).find(x=>x.id===state.filter)?.title||'Файлы');
+ state.recentTitle.textContent=state.filter==='all'?(state.query?'Результаты поиска':state.expanded?'Все файлы':'Недавние'):(folderEntries(state).find(x=>x.id===state.filter)?.title||'Файлы');
  const hasMore=filtered.length>4;
  state.showAll.textContent='Все файлы ›';
  state.showAll.setAttribute('aria-label','Показать все документы');
@@ -599,7 +600,7 @@ function paint(state){
   }
  }else if(!subset.length){
   const empty=el('div','sv-doc-recents-empty');
-  empty.append(documentArt('empty',''));
+  if(!signature)empty.append(documentArt('empty',''));
   const copy=el('span','sv-doc-recents-empty-copy');
   const filteredName=folderEntries(state).find(x=>x.id===state.filter)?.title;
   // The locked vault does not reveal whether files exist.
@@ -626,11 +627,12 @@ function paint(state){
    card.type='button';
    card.setAttribute('aria-label','Открыть '+item.name);
    const art=documentArt(type,formatOf(item.name));card.append(art);
-   if(type==='pdf'||type==='images')schedulePdfPreview(state,item,card,art);
-   const fileName=el('strong','sv-doc-recent-name',item.name);
+   if(!signature&&(type==='pdf'||type==='images'))schedulePdfPreview(state,item,card,art);
+   const fileName=el('strong','sv-doc-recent-name',signature?item.name.replace(/\.[a-z0-9]{2,5}$/i,''):item.name);
    fileName.title=item.name;
-   const detail=el('small','sv-doc-recent-date',item.saved||item.local?dateOf(item.createdAt):'Не сохранён');
-   card.append(fileName,detail);
+   const when=item.saved||item.local?dateOf(item.createdAt):'Не сохранён';
+   const detail=el('small','sv-doc-recent-date',signature?formatOf(item.name)+' · '+when.split(/,| · /)[0]:when);
+   if(signature){const text=el('span','sv-doc-signature-file-copy');text.append(fileName,detail);card.append(text);}else card.append(fileName,detail);
    card.addEventListener('click',async()=>{
     if(state!==active)return;
     if(!item.saved&&!item.local){state.options.onOpenFile?.(item.file,false);return;}
@@ -741,14 +743,14 @@ function mount(parent,options={}){
  showAll.type='button';
  showAll.addEventListener('click',()=>{
   if(state!==active)return;
-  if(state.query){state.query='';state.filter='all';state.expanded=false;paint(state);}
+  if(state.query){state.query='';state.filter='all';state.expanded=false;state.options.onClearSearch?.();paint(state);}
   openFolderPage(state,{id:'all',title:'Все файлы'},showAll);
  });
  header.append(showAll);
  const recentGrid=el('div','sv-doc-recent-grid');
  recentGrid.setAttribute('role','region');
- recentGrid.setAttribute('aria-label','Карточки форматов и документы, листайте горизонтально');
- recentGrid.tabIndex=0;enableMouseRail(recentGrid);
+ recentGrid.setAttribute('aria-label',options.signatureHome?'Недавние документы':'Карточки форматов и документы, листайте горизонтально');
+ recentGrid.tabIndex=0;if(!options.signatureHome)enableMouseRail(recentGrid);
  const status=el('p','sv-doc-recent-status');status.setAttribute('role','status');
  recent.append(header,recentGrid,status);
  const folders=el('section','sv-doc-shelf sv-doc-folders');
@@ -765,7 +767,7 @@ function mount(parent,options={}){
  folders.append(folderHeader,foldersGrid,folderMenu);
  folders.addEventListener('keydown',e=>{if(e.key==='Escape')closeFolderMenu(state);});
  foldersGrid.addEventListener('scroll',()=>closeFolderMenu(state),{passive:true});
- if(options.area==='personal')parent.append(folders,recent);else parent.append(recent,folders);
+ if(options.area==='personal'&&!options.signatureHome)parent.append(folders,recent);else parent.append(recent,folders);
  Object.assign(state,{recent,recentTitle,showAll,recentGrid,status,foldersGrid,folderCaption,folderMenu});
  refresh();
  return true;
@@ -783,11 +785,11 @@ window.addEventListener('pagehide',()=>{
  active.token++;active.records=[];active.unlocked=false;if(active.folderPage?.dialog.open)active.folderPage.dialog.close();paint(active);
 });
 window.addEventListener('pageshow',()=>{if(active)refresh();});
-function search(query){
+function search(query,{scroll=true}={}){
  const state=active;if(!state)return;
  state.query=String(query||'').trim();
  state.filter='all';state.expanded=!!state.query;paint(state);
- if(state.query)state.recentGrid.scrollIntoView?.({block:'nearest',behavior:'smooth'});
+ if(state.query&&scroll)state.recentGrid.scrollIntoView?.({block:'nearest',behavior:'smooth'});
 }
 window.SEYVEO_DOCUMENT_SHELF=Object.freeze({mount,refresh,destroy,search});
 })();

@@ -6,7 +6,6 @@
  const GENRES_KEY='seyveo.music.preferences.v1';
  const root=document.documentElement;
  const routeFor=()=>location.hash==='#sayvi-music'?'music':
-  location.hash==='#sayvi-documents'?'documents':
   location.hash==='#manage'?'business':null;
  // A manager demo or a visible business tab is not a paid subscription.
  // Only a verified entitlement may trigger business questions automatically.
