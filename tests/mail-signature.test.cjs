@@ -115,3 +115,10 @@ test('scrolled Mail header has one edge-to-edge opaque face with a feathered low
  assert.match(css,/var\(--mail-pearl\) calc\(100% - 16px\),color-mix\(in srgb,var\(--mail-pearl\) 75%,transparent\) calc\(100% - 10px\),transparent 100%/);
  assert.doesNotMatch(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 97%,transparent\)/);
 });
+
+test('Gold avatar rims tilt slightly towards the viewer without changing allocated size',()=>{
+ const rule=css.match(/\.sv-mail-avatar:not\(\.sv-mail-bulk-avatar\)\{([^}]+)\}/)[1];
+ assert.match(rule,/width:clamp\(39px,12vw,50px\)!important;height:clamp\(39px,12vw,50px\)!important/);
+ assert.match(rule,/transform:perspective\(240px\) rotateX\(-9deg\)!important;transform-origin:50% 50%!important/);
+ assert.match(rule,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
+});

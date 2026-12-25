@@ -197,6 +197,9 @@
   flex:0 0 clamp(39px,12vw,50px)!important;width:clamp(39px,12vw,50px)!important;height:clamp(39px,12vw,50px)!important;
   min-width:0!important;max-width:none!important;box-sizing:border-box!important;border:.7px solid transparent!important;border-radius:50%!important;
   background:var(--mail-avatar) padding-box,var(--mail-avatar-rim) border-box!important;
+  /* A restrained physical tilt: the upper rim moves toward the viewer,
+     without changing the avatar's allocated square or the row's hit area. */
+  transform:perspective(240px) rotateX(-9deg)!important;transform-origin:50% 50%!important;
   box-shadow:var(--mail-avatar-shadow)!important;color:var(--mail-avatar-ink)!important;font:500 clamp(17px,5vw,23px)/1 system-ui!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter .sv-mail-unread-dot{
