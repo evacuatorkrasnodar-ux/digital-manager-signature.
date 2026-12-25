@@ -35,3 +35,13 @@ test('Mail overview owns the aligned titlebar even on the mobile viewport',()=>{
  assert.match(css,/\.sv-mail-pinned-head\{[\s\S]*?background:transparent!important/);
  assert.match(css,/grid-template-columns:44px minmax\(0,1fr\) 44px!important/);
 });
+
+ test('mail dock paints no side edges; only the scrollport fades into a shared canvas',()=>{
+ const dock=css.match(/body:has\(#sayviSurfacePage\[data-sv-subject=mail\]\[data-sv-mail-mode=overview\]:not\(\[hidden\]\)\)>#svMailSignatureDock:not\(\[hidden\]\)\{([^}]+)\}/)[1];
+ assert.match(dock,/background:transparent!important/);
+ assert.match(dock,/border:0!important;border-radius:0!important/);
+ assert.match(dock,/pointer-events:none!important/);
+ assert.match(css,/#svMailSignatureDock>\.sv-mail-signature-icon\{[^}]*pointer-events:auto!important/);
+ assert.match(css,/#sayviSurfaceBody\{\s*-webkit-mask-image:linear-gradient/);
+ assert.match(css,/body\{\s*background:var\(--mail-scene\)!important/);
+ });
