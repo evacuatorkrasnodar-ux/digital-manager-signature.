@@ -459,6 +459,20 @@ function mailIcon(name){
  svg.innerHTML=mailIcons[name]||mailIcons.inbox;return svg;
 }
 
+/* Main Mail controls use the approved clean emerald outline geometry.
+   Keep the shared dock buttons, navigation and native handlers unchanged. */
+const mailSignatureGlyphs=Object.freeze({
+ pencil:'<path d="M12.5 3.5H5.4A2 2 0 0 0 3.4 5.5V19a2 2 0 0 0 2 2H19a2 2 0 0 0 2-2v-7"/><path d="m9.7 14.5 1-3.8 8.5-8.5a1.8 1.8 0 0 1 2.6 2.6l-8.6 8.5Z"/>',
+ search:'<circle cx="10.1" cy="10.1" r="7.5"/><path d="m15.45 15.45 6.1 6.1"/>',
+ folders:'<rect x="2.2" y="2.2" width="8" height="8" rx="1.5"/><rect x="13.8" y="2.2" width="8" height="8" rx="1.5"/><rect x="2.2" y="13.8" width="8" height="8" rx="1.5"/><rect x="13.8" y="13.8" width="8" height="8" rx="1.5"/>'
+});
+function mailSignatureIcon(name){
+ const svg=mailIcon(name);
+ if(Object.hasOwn(mailSignatureGlyphs,name))svg.innerHTML=mailSignatureGlyphs[name];
+ svg.classList.add('sv-mail-signature-glyph');
+ return svg;
+}
+
 /* SEYVEO Mail · local gate policy preview.
    Never reject, classify or inspect real provider messages without an authorized adapter.
    Trusted addresses are user preferences, not proof of sender identity. */
@@ -573,7 +587,7 @@ function mailView(){
   addClick:false
  });
  const compose=create('button','sv-mail-icon-button sv-mail-compose');compose.type='button';
- compose.setAttribute('aria-label','Написать письмо');compose.append(mailIcon('pencil'));
+ compose.setAttribute('aria-label','Написать письмо');compose.append(mailSignatureIcon('pencil'));
  compose.addEventListener('click',()=>openEditor());
  // Keep two header actions only: compose and protection.
  // Mail search remains available through the global dock, not a duplicate header icon.
@@ -622,15 +636,15 @@ function mailView(){
  const inboxCount=create('small','sv-mail-signature-unread');inboxCount.hidden=true;
  const foldArrow=mailIcon('back');foldArrow.classList.add('sv-mail-signature-fold-arrow');
  inboxHeading.append(inboxName,inboxCount,foldArrow);
- const localSearch=create('button','sv-mail-signature-icon');localSearch.type='button';localSearch.setAttribute('aria-label','Поиск по письмам');localSearch.append(mailIcon('search'));
+ const localSearch=create('button','sv-mail-signature-icon');localSearch.type='button';localSearch.setAttribute('aria-label','Поиск по письмам');localSearch.append(mailSignatureIcon('search'));
  inboxBar.append(inboxHeading,localSearch);
  const signatureDock=create('nav','sv-mail-signature-dock');signatureDock.id='svMailSignatureDock';signatureDock.setAttribute('aria-label','Панель почты');signatureDock.hidden=true;
  const folderDock=create('button','sv-mail-signature-icon');folderDock.type='button';folderDock.setAttribute('aria-label','Папки почты');folderDock.setAttribute('aria-controls',folderPanel.id);folderDock.setAttribute('aria-expanded','false');
- const foldersGlyph=mailIcon('inbox');foldersGlyph.innerHTML='<rect x="3" y="3" width="7" height="7" rx="1.25"/><rect x="14" y="3" width="7" height="7" rx="1.25"/><rect x="3" y="14" width="7" height="7" rx="1.25"/><rect x="14" y="14" width="7" height="7" rx="1.25"/>';folderDock.append(foldersGlyph);
+ folderDock.append(mailSignatureIcon('folders'));
  const reviewBadge=create('small','sv-mail-signature-review-badge');reviewBadge.hidden=true;reviewBadge.setAttribute('aria-hidden','true');folderDock.append(reviewBadge);
  const sayviDock=create('button','sv-mail-signature-icon sv-mail-signature-sayvi');sayviDock.type='button';sayviDock.dataset.mailDock='sayvi';sayviDock.setAttribute('aria-label','Говорить с Сэйви');
  const sayviImg=create('img','');sayviImg.src='assets/seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6';sayviImg.alt='';sayviDock.append(sayviImg);
- const globalSearch=create('button','sv-mail-signature-icon');globalSearch.type='button';globalSearch.setAttribute('aria-label','Умный поиск');globalSearch.append(mailIcon('search'));
+ const globalSearch=create('button','sv-mail-signature-icon');globalSearch.type='button';globalSearch.setAttribute('aria-label','Умный поиск');globalSearch.append(mailSignatureIcon('search'));
  signatureDock.append(folderDock,sayviDock,globalSearch);
  let folderPanelOpen=false;
  function setFolderPanel(open){

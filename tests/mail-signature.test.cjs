@@ -85,3 +85,18 @@ test('Phone account tags are compact without losing the full accessible account 
  assert.match(css,/@media\(max-width:420px\)\{\s*#sayviSurfacePage[^}]*\.sv-mail-account-tag\[data-short\]\{font-size:0!important/);
  assert.match(css,/\.sv-mail-account-tag\[data-short\]::after\{content:attr\(data-short\)/);
 });
+
+test('Mail overview uses the reference outline glyphs without moving the shared dock',()=>{
+ assert.match(js,/const mailSignatureGlyphs=Object.freeze/);
+ assert.match(js,/compose\.append\(mailSignatureIcon\('pencil'\)\)/);
+ assert.match(js,/localSearch\.append\(mailSignatureIcon\('search'\)\)/);
+ assert.match(js,/globalSearch\.append\(mailSignatureIcon\('search'\)\)/);
+ assert.match(js,/folderDock\.append\(mailSignatureIcon\('folders'\)\)/);
+ assert.match(css,/--mail-jade:#124e32/);
+ assert.match(css,/--nb-jade:var\(--mail-jade\)/);
+});
+
+test('Mail avatar initials are neutral dark, not button green',()=>{
+ assert.match(css,/--mail-avatar-ink:#29302b/);
+ assert.match(css,/box-shadow:var\(--mail-avatar-shadow\)!important;color:var\(--mail-avatar-ink\)!important/);
+});

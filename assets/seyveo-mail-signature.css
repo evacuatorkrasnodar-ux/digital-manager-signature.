@@ -37,7 +37,7 @@
   box-sizing:border-box!important;border:0!important;border-radius:0!important;box-shadow:none!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]{
-  --mail-ink:#171c23;--mail-sub:#4f565a;--mail-jade:#075a43;--mail-hair:#574d4926;
+  --mail-ink:#171c23;--mail-avatar-ink:#29302b;--mail-sub:#4f565a;--mail-jade:#124e32;--mail-hair:#574d4926;
   --mail-avatar:radial-gradient(ellipse at 29% 18%,#fffdfa 4%,#f4f0e9 38%,#e6dfd5 73%,#d6cbbd 100%);
   --mail-avatar-shadow:inset 0 1.2px 1.3px #fff,0 1.8px 2px #54473843,0 5px 8px #51433428;
   --mail-panel:#faf7f5;
@@ -46,7 +46,7 @@
   padding-inline:0!important;padding-bottom:0!important;
  }
  html[data-theme=dark] #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]{
-  --mail-ink:#eff8f5;--mail-sub:#b5cbc7;--mail-jade:#e9dfcc;--mail-hair:#f2e7d52b;
+  --mail-ink:#eff8f5;--mail-avatar-ink:#eff8f5;--mail-sub:#b5cbc7;--mail-jade:#e9dfcc;--mail-hair:#f2e7d52b;
   --mail-avatar:linear-gradient(145deg,#44615d,#183d3b 58%,#0b292c);
   --mail-avatar-shadow:inset 0 1px 1px #d4eee53b,0 2px 3px #00181ca0,0 4px 7px #00191e61;
   --mail-panel:#12383b;
@@ -102,8 +102,8 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] #sayviSurfaceBack>span{display:none!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(#sayviSurfaceBack,.sv-mail-compose,.sv-mail-signature-icon)>svg{
   width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;max-width:26px!important;max-height:26px!important;
-  color:inherit!important;stroke:currentColor!important;stroke-width:1.65!important;fill:none!important;
-  filter:drop-shadow(0 -.55px .2px #ffffff90) drop-shadow(0 1px .6px #12473748)!important;
+  color:inherit!important;stroke:currentColor!important;stroke-width:1.5!important;fill:none!important;
+  filter:drop-shadow(0 -.3px .15px #ffffff80) drop-shadow(0 .6px .45px #124e322c)!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(#sayviSurfaceBack,.sv-mail-compose,.sv-mail-signature-icon)>svg path{stroke:currentColor!important;fill:none!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-top-actions,.sv-mail-top-buttons,#sayviSurfaceBack,.sv-mail-compose,.sv-mail-signature-icon)::before,
@@ -182,7 +182,7 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter .sv-mail-avatar:not(.sv-mail-bulk-avatar){
   flex:0 0 clamp(39px,12vw,50px)!important;width:clamp(39px,12vw,50px)!important;height:clamp(39px,12vw,50px)!important;
   min-width:0!important;max-width:none!important;border:0!important;border-radius:50%!important;background:var(--mail-avatar)!important;
-  box-shadow:var(--mail-avatar-shadow)!important;color:var(--mail-jade)!important;font:500 clamp(17px,5vw,23px)/1 system-ui!important;
+  box-shadow:var(--mail-avatar-shadow)!important;color:var(--mail-avatar-ink)!important;font:500 clamp(17px,5vw,23px)/1 system-ui!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter .sv-mail-unread-dot{
   position:absolute!important;left:calc(clamp(39px,12vw,50px) + 6px)!important;top:50%!important;transform:translateY(-50%)!important;
@@ -196,8 +196,8 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace[data-mail-folder=overview]:not(.sv-mail-folders-open) .sv-mail-letter-preview{display:none!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter-meta{color:var(--mail-sub)!important;font:450 clamp(12px,3.35vw,13.5px)/1.2 system-ui!important;align-self:center!important;min-height:36px!important;justify-content:flex-start!important;gap:4px!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter-meta svg{width:19px!important;height:19px!important;color:var(--mail-jade)!important;stroke:currentColor!important}
- body>#svMailSignatureDock{display:none!important;--mail-jade:#075a43}
- html[data-theme=dark] body>#svMailSignatureDock{--mail-jade:#e9dfcc}
+ body>#svMailSignatureDock{display:none!important;--mail-jade:#124e32;--nb-jade:var(--mail-jade);--nb-glyph-relief:drop-shadow(0 -.3px .15px #ffffff80) drop-shadow(0 .6px .45px #124e322c)}
+ html[data-theme=dark] body>#svMailSignatureDock{--mail-jade:#e9dfcc;--nb-glyph-relief:drop-shadow(0 -.3px .15px #fff3) drop-shadow(0 .6px .45px #0006)}
  /* Geometry, icon relief and button alignment live in the approved shared
     Calendar/Tasks dock contract (seyveo-work-dock-axis.css). Mail owns only
     its actions and badge. */
