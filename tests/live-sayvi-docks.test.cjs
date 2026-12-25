@@ -33,7 +33,7 @@ test('existing visible docks have one shared canvas, with a canonical optical en
  assert.match(js,/data-sv-live-dock-ready/);
  assert.match(css,/width:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important;height:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important/);
  assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
- assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-matte-dock-v12/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-reference-dock-v13/);
  assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
 });
 
@@ -74,8 +74,8 @@ test('The matte dock uses the calibrated diffuse window, warmer porcelain and tr
  assert.equal((engine.match(/shader\.uniforms\.svDockMatte=dockMatte/g)||[]).length,2);
  assert.match(engine,/3\.92\*glazing\*\(1\.-\.94\*svDockMatte\)/);
  assert.match(engine,/emeraldBody=smoothstep/);
- assert.match(engine,/mix\(lowerMatteGain,vec3\(1\.09,1\.025,1\.005\),upper\),svDockMatte/);
- assert.match(css,/drop-shadow\(0 7\.3px 6\.3px #4143269c\)/);
+ assert.match(engine,/mix\(lowerMatteGain,vec3\(1\.23,1\.08,1\.07\),upper\),svDockMatte/);
+ assert.match(css,/drop-shadow\(0 8px 5\.8px #4143268a\)/);
 });
 
 test('The loading image is a local native matte render; dark dock retains its original porcelain',()=>{
@@ -84,6 +84,14 @@ test('The loading image is a local native matte render; dark dock retains its or
  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
  assert.equal(png.readUInt32BE(16),144);assert.equal(png.readUInt32BE(20),144);
  assert.match(js,/const dockFallbackURL=.*\?porcelainURL:dockMatteURL/);
- assert.match(css,/sayvi-dock-matte\.png\?v=20261225-reference-v1/);
+ assert.match(css,/sayvi-dock-matte\.png\?v=20261225-reference-v2/);
  assert.match(css,/data-theme=dark[^\n]*\[data-sv-mini-dock\]>span\.sv-mini-dock-porcelain/);
+});
+
+test('The dock reference keeps the directional absorption in the glass and warm diffuse rim separate from mesh geometry',()=>{
+ const engine=read('seyveo-3d-test.html');
+ assert.match(engine,/dockShoulder=/);
+ assert.match(engine,/dockSweep=/);
+ assert.match(engine,/lowerFloorBounce/);
+ assert.match(engine,/svDockMatte\*exp\(-dot\(dockShoulder,dockShoulder\)\)/);
 });

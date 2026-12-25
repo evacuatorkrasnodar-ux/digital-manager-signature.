@@ -1170,8 +1170,15 @@ try {
   // Miniature reference: brighter translucent emerald, without lifting the
   // absorbing contour into a flat green fill. The same depth/caustics remain.
   float emeraldBody=smoothstep(.18,.52,tone.g);
-  tone+=svDockMatte*(vec3(mix(.020,.075,emeraldBody),.075,.074)+vec3(.016,.035,.033)*centralDepth)*smoothstep(.05,.45,z);
+  tone+=svDockMatte*(vec3(mix(.005,.086,emeraldBody),.081,.076)+vec3(.016,.035,.033)*centralDepth)*smoothstep(.05,.45,z);
   tone*=mix(vec3(1.),vec3(1.02,1.045,1.06),svDockMatte);
+  // Match the green shoulder's optical absorption, without flattening
+  // the mint return deeper in the glass or changing the mesh silhouette.
+  vec2 dockShoulder=(p-vec2(-.49,.18))/vec2(.24,.25);
+  vec2 dockSweep=(p-vec2(.40,-.18))/vec2(.29,.32);
+  tone*=mix(vec3(1.),vec3(.76,.87,.85),svDockMatte*exp(-dot(dockShoulder,dockShoulder)));
+  tone*=mix(vec3(1.),vec3(.69,.98,.92),svDockMatte*exp(-dot(dockSweep,dockSweep)));
+  tone+=svDockMatte*mix(vec3(.012,0.,.012),vec3(.026,.036,.028),emeraldBody)*smoothstep(.05,.45,z);
   return seamLight+svFitToRadiance(tone)*transmission+vec3(.55,.98,.85)*incident*fresnel*veil*veil+
     vec3(.076,.48,.32)*glint*veil*veil;
  }
@@ -1344,9 +1351,9 @@ try {
   vec2 dockSoftCenter=(screen-vec2(-.42,-.38))/vec2(.31,.28);
   float lowerMatteCenter=exp(-dot(dockSoftCenter,dockSoftCenter));
   float lowerFloorBounce=max(smoothstep(.69,.98,length(screen)),smoothstep(.42,.85,-n.y));
-  vec3 lowerMatteGain=vec3(.80,.70,.64)*mix(vec3(1.),vec3(.83,.79,.77),lowerMatteCenter)
-    +vec3(.15,.19,.17)*lowerFloorBounce;
-  coat*=mix(vec3(1.),mix(lowerMatteGain,vec3(1.09,1.025,1.005),upper),svDockMatte);
+  vec3 lowerMatteGain=vec3(.80,.70,.64)*mix(vec3(1.),vec3(.80,.73,.70),lowerMatteCenter)
+    +vec3(.25,.27,.22)*lowerFloorBounce;
+  coat*=mix(vec3(1.),mix(lowerMatteGain,vec3(1.23,1.08,1.07),upper),svDockMatte);
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.

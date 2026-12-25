@@ -370,7 +370,7 @@
    if(title)button.textContent=title;
   }
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261224-studio-one-screen-v1-dock-size-v12';
+  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261224-studio-one-screen-v1-dock-size-v13';
   root.append(link);
   wave.setAttribute('viewBox','0 0 480 255');
   wave.setAttribute('preserveAspectRatio','xMidYMid meet');
