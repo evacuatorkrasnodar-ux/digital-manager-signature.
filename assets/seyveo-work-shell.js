@@ -462,6 +462,27 @@
     String(a.time||'24:00').localeCompare(String(b.time||'24:00'))||
     String(a.createdAt||'').localeCompare(String(b.createdAt||''));
   const allToday=all.filter(t=>t.due===dateKey);
+  const completedToday=allToday.filter(t=>t.done).length;
+  function dailyOverview(){
+   const overview=make('section','sv-checklist-overview');
+   const todayLabel=make('time','sv-checklist-date',new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'}).format(local));
+   todayLabel.dateTime=dateKey;overview.append(todayLabel);
+   if(allToday.length){
+    const count=make('div','sv-checklist-progress-number');
+    count.append(make('strong','',String(completedToday)),make('span','','из'),make('strong','',String(allToday.length)));
+    const caption=make('span','sv-checklist-progress-caption','выполнено');
+    const progress=make('div','sv-checklist-progress');
+    progress.setAttribute('role','progressbar');progress.setAttribute('aria-label','Выполнено дел сегодня');
+    progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax',String(allToday.length));
+    progress.setAttribute('aria-valuenow',String(completedToday));progress.setAttribute('aria-valuetext',completedToday+' из '+allToday.length);
+    progress.style.setProperty('--sv-task-progress',String(completedToday/allToday.length));
+    const fill=make('span','sv-checklist-progress-fill');fill.setAttribute('aria-hidden','true');
+    const pearl=make('img','sv-checklist-progress-pearl');pearl.src='assets/seyveo-2030/mail-orbit-pearl.webp';pearl.alt='';pearl.draggable=false;
+    progress.append(fill,pearl);overview.append(count,caption,progress);
+   }
+   results.append(overview);
+  }
+  if(!searchOpen)dailyOverview();
   const visible=searchOpen?matches():all;
   const active=visible.filter(t=>!t.done).sort(byTime),done=visible.filter(t=>t.done)
     .sort((a,b)=>String(b.doneAt||b.createdAt||'').localeCompare(String(a.doneAt||a.createdAt||'')));
@@ -475,7 +496,8 @@
    item.dataset.done=String(!!task.done);
    const check=make('button','sv-checklist-check');check.type='button';
    check.setAttribute('aria-label',(task.done?'Вернуть в активные: ':'Выполнить: ')+task.title);
-   check.innerHTML='<span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12 4 4 8-8"/></svg></span>';
+   check.setAttribute('aria-pressed',String(!!task.done));
+   check.innerHTML='<span aria-hidden="true"></span>';
    check.addEventListener('click',()=>{
     const keyboardFocus=document.activeElement===check;
     if(task.done)completedOpen=true;
@@ -502,26 +524,26 @@
    const group=make('section','sv-checklist-group');
    const header=make('div','sv-checklist-heading');
    if(completed){
-    const toggle=make('button','sv-checklist-completed',label);toggle.type='button';
-    toggle.setAttribute('aria-expanded',String(completedOpen||searchOpen));toggle.setAttribute('aria-controls','svChecklistDone');
-    toggle.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+    const toggle=make('button','sv-checklist-completed');toggle.type='button';
+    const name=make('span','sv-checklist-completed-label',label);
+    const total=make('small','sv-checklist-completed-count',String(items.length));total.setAttribute('aria-hidden','true');
+    toggle.setAttribute('aria-label',label+': '+items.length);toggle.setAttribute('aria-expanded',String(completedOpen||searchOpen));toggle.setAttribute('aria-controls','svChecklistDone');
+    toggle.append(name,total);toggle.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 17 12 10 19"/></svg>');
     if(searchOpen)toggle.disabled=true;
     else toggle.addEventListener('click',()=>{completedOpen=!completedOpen;paintPersonalList();toolPanel.querySelector('.sv-checklist-completed')?.focus({preventScroll:true})});
     header.append(toggle);
    }else header.append(make('h2','',label));
-   if(today&&allToday.length){
-    const n=allToday.filter(t=>t.done).length;
-    const ring=make('span','sv-checklist-ring');
-    ring.setAttribute('role','img');ring.setAttribute('aria-label','Сегодня выполнено '+n+' из '+allToday.length);
-    ring.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" pathLength="100"/><circle cx="24" cy="24" r="20" pathLength="100"/></svg>';
-    if(n){ring.classList.add('has-progress');ring.querySelector('circle:last-child').setAttribute('stroke-dasharray',100*n/allToday.length+' 100');}
-    const count=make('span','',n+' из '+allToday.length);count.setAttribute('aria-hidden','true');ring.append(count);header.append(ring);
-   }
    group.append(header);
    const rows=make('div','sv-checklist-rows');
    if(completed){rows.id='svChecklistDone';rows.hidden=!completedOpen&&!searchOpen;}
    for(const task of items)rows.append(row(task,!today&&!completed));
-   if(!items.length)rows.append(make('p','sv-checklist-empty',empty));
+   if(!items.length){
+    if(today&&!allToday.length){
+     const welcome=make('div','sv-checklist-welcome');
+     welcome.append(make('h3','',all.length?'На сегодня всё спокойно':'Ваш день начинается здесь'),make('p','',all.length?'Добавьте дело, если появятся новые планы.':'Добавьте первое дело, чтобы Сэйви напомнила о важном.'));
+     rows.append(welcome);
+    }else rows.append(make('p','sv-checklist-empty',today&&allToday.length?'На сегодня всё выполнено.':empty));
+   }
    group.append(rows);results.append(group);
   }
   if(searchOpen){

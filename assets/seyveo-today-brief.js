@@ -18,6 +18,17 @@ function intent(value){
  if(/^(?:что у меня сегодня(?: по (?:плану|делам|планам))?|какие (?:у меня )?(?:дела|планы|встречи) (?:на )?сегодня|что запланировано (?:на )?сегодня|что (?:мне|у меня) сегодня (?:надо сделать|нужно сделать|предстоит)|(?:покажи|скажи|расскажи) (?:мне )?(?:дела|планы|расписание) (?:на )?сегодня)$/u.test(q))return 'today';
  return '';
 }
+// Part-of-day questions are local schedule requests, not creation commands.
+function dayPeriod(value){
+ const q=normalize(value);
+ const m=q.match(/^(?:что (?:у меня|мне)(?: запланировано| предстоит)?|какие (?:у меня )?(?:дела|планы|встречи|события)|что запланировано|(?:покажи|скажи|расскажи) (?:мне )?(?:дела|планы|расписание)) (?:сегодня )?(?:на )?(утро|утром|день|днем|вечер|вечером|ночь|ночью)(?: сегодня)?$/u);
+ if(!m)return '';
+ return ['утро','утром'].includes(m[1])?'morning':['день','днем'].includes(m[1])?'day':['вечер','вечером'].includes(m[1])?'evening':'night';
+}
+const periods={
+ morning:{label:'утро',hours:[6,12]},day:{label:'день',hours:[12,18]},
+ evening:{label:'вечер',hours:[18,24]},night:{label:'ночь',hours:[0,6]}
+};
 function blocked(){
  try{return root.SEYVEO_DISCREET_MODE===true||root.localStorage.getItem('seyveo-discreet-mode-v1')==='on';}
  catch{return true;}
@@ -84,7 +95,7 @@ function summarize(rows,now){
   description:next?(next.time?next.time+' · ':'')+next.title:count?'Предстоящих записей нет':'На сегодня',
   speech:count?'Сегодня '+amount+'.'+(next?' '+(next.time?'Ближайшее в '+next.time+': ':'Без указанного времени: ')+next.title+'.':' Предстоящих записей больше нет.'):'На сегодня дел нет.'};
 }
-async function read(now=new Date()){
+async function read(now=new Date(),period=''){
  const date=dateKey(now);
  if(blocked())return {status:'private',date,title:'Открой личное пространство, чтобы посмотреть дела.'};
  let rows;
@@ -93,9 +104,17 @@ async function read(now=new Date()){
  try{supplement=await imported(storageRows('seyveo-imported-calendar-v1'),date);}
  catch{supplement={rows:[],partial:true};}
  if(blocked())return {status:'private',date,title:'Открой личное пространство, чтобы посмотреть дела.'};
- const plan=summarize([...rows,...supplement.rows],now);
+ const part=periods[period];
+ const all=[...rows,...supplement.rows];
+ const filtered=part?all.filter(row=>row.time&&Number(row.time.slice(0,2))>=part.hours[0]&&Number(row.time.slice(0,2))<part.hours[1]):all;
+ const plan=summarize(filtered,now);
+ if(part){
+  const count=plan.count,amount=(numWords[count]||String(count))+' '+noun(count);
+  plan.title=count?'На '+part.label+' — '+amount+'.':'На '+part.label+' дел с указанным временем нет.';
+  plan.speech=plan.title;
+ }
  if(supplement.partial){
-  plan.title=plan.count?'Сегодня найдено: '+plan.count+' '+noun(plan.count)+'.':'Не удалось проверить все календари.';
+  plan.title=plan.count?(part?'На '+part.label+' найдено: ':'Сегодня найдено: ')+plan.count+' '+noun(plan.count)+'.':'Не удалось проверить все календари.';
   plan.speech=plan.title+(plan.next?' Ближайшее: '+(plan.next.time?plan.next.time+' — ':'')+plan.next.title+'.':'');
   if(!plan.count){plan.short='Дела';plan.description='Не все календари доступны';}
  }
@@ -135,10 +154,70 @@ function card(plan,onOpen){
  btn.onclick=()=>typeof onOpen==='function'?onOpen(plan.date):openCalendar(plan.date);
  node.append(btn);return node;
 }
-const api=Object.freeze({dateKey,validDate,intent,blocked,collect,summarize,read,calendarURL,openCalendar,card});
+/* Home briefing: replace only the launcher/date slot. No chat navigation,
+   cloud conversation, history write, or made-up records. */
+let homeRevision=0,homePanel=null;
+function isHome(){
+ const doc=root.document;
+ return !!doc&&!doc.hidden&&(!root.location.hash||root.location.hash==='#home')&&
+  doc.getElementById('homePage')?.hidden===false&&(!doc.documentElement.dataset.s30Scene||doc.documentElement.dataset.s30Scene==='hello');
+}
+function homeIntent(value){return intent(value)==='today'||!!dayPeriod(value);}
+function clearHome(stop=false){
+ ++homeRevision;
+ homePanel?.remove();homePanel=null;
+ root.document?.documentElement.classList.remove('sv-home-plan-active');
+ if(stop)root.SEYVEO_PRIVATE_VOICE?.stop?.();
+}
+function homeFrame(title){
+ const doc=root.document,stage=doc.getElementById('stage');
+ if(!stage)return null;
+ if(!homePanel){
+  homePanel=doc.createElement('section');homePanel.id='svHomePlanReply';
+  homePanel.setAttribute('aria-label','Ответ Сэйви о планах');
+  homePanel.setAttribute('aria-live','polite');
+  stage.append(homePanel);doc.documentElement.classList.add('sv-home-plan-active');
+ }
+ const top=doc.createElement('header'),heading=doc.createElement('strong'),close=doc.createElement('button');
+ top.className='sv-home-plan-header';heading.textContent=title;
+ close.type='button';close.className='sv-home-plan-close';close.setAttribute('aria-label','Закрыть планы');
+ close.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+ close.onclick=()=>clearHome(true);top.append(heading,close);homePanel.replaceChildren(top);
+ return homePanel;
+}
+function homeSpeech(plan){
+ const rows=plan.rows||[];
+ if(!rows.length)return plan.title;
+ return plan.title+' '+rows.slice(0,5).map(row=>(row.time?'В '+row.time+' — ':'Без времени — ')+row.title+'.').join(' ')+(plan.count>5?' Остальные записи в календаре.':'');
+}
+async function showHomeQuestion(value,speak){
+ if(!isHome()||!homeIntent(value))return false;
+ clearHome();
+ const revision=++homeRevision;
+ const period=dayPeriod(value);
+ if(!homeFrame('Смотрю планы…'))return false;
+ const plan=await read(new Date(),period);
+ if(revision!==homeRevision||!isHome()){if(revision===homeRevision)clearHome();return false;}
+ if(blocked()&&plan.status!=='private'){clearHome();return false;}
+ const frame=homeFrame(plan.title);
+ const body=card(plan,date=>{clearHome(true);openCalendar(date);});
+ if(body)frame.append(body);
+ if(typeof speak==='function')speak(homeSpeech(plan));
+ return true;
+}
+const api=Object.freeze({dateKey,validDate,intent,dayPeriod,homeIntent,isHome,blocked,collect,summarize,read,calendarURL,openCalendar,card,showHomeQuestion,clearHome});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(!root.document)return;
 root.SEYVEO_TODAY_BRIEF=api;
+root.addEventListener('hashchange',()=>{if(!isHome()&&homePanel)clearHome(true);});
+root.addEventListener('storage',()=>{if(blocked()&&homePanel)clearHome(true);});
+root.document.addEventListener('visibilitychange',()=>{if(root.document.hidden&&homePanel)clearHome(true);});
+root.document.addEventListener('seyveo:assistant-presence',event=>{
+ if(homePanel&&['listening','ack','text'].includes(event.detail?.phase))clearHome();
+});
+if(typeof root.MutationObserver==='function'){
+ new root.MutationObserver(()=>{if(homePanel&&!isHome())clearHome(true);}).observe(root.document.documentElement,{attributes:true,attributeFilter:['data-s30-scene']});
+}
 const url=new URL(root.location.href);
 const date=url.searchParams.get('seyveoCalendarDate');
 if(url.pathname.endsWith('/index.html')&&url.hash==='#calendar'&&validDate(date)){

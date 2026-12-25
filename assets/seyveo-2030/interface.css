@@ -2243,3 +2243,40 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   html.s30-home #homePage>.s30-weather-night-wash,html.s30-home #homePage::before{transition:none!important}
  }
 }
+
+/* A requested agenda temporarily occupies the day strip and app launcher
+   tracks. The sphere, header, weather, and common bottom dock never move. */
+@layer city2030 {
+ html:root.s30-home[data-s30-scene=hello].sv-home-plan-active #homePage #stage>:is(#svHomeFavorites,.s30-agenda){display:none!important}
+ #svHomePlanReply{display:none!important}
+ html:root.s30-home[data-s30-scene=hello].sv-home-plan-active #homePage #stage>#svHomePlanReply{
+  display:flex!important;grid-area:5/1/7/2!important;align-self:stretch!important;justify-self:center!important;
+  flex-direction:column!important;justify-content:flex-start!important;box-sizing:border-box!important;
+  width:min(94%,440px)!important;min-width:0!important;min-height:0!important;max-height:100%!important;
+  overflow:hidden!important;padding:0 12px!important;margin:0!important;
+  color:var(--ink30)!important;background:none!important;border:0!important;box-shadow:none!important;
+  font:430 clamp(13px,3.8vw,16px)/1.3 var(--font30,system-ui)!important;
+  z-index:6!important;
+ }
+ #svHomePlanReply .sv-home-plan-header{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;flex:none}
+ #svHomePlanReply .sv-home-plan-header strong{
+  font:560 clamp(15px,4.2vw,19px)/1.22 var(--font30,system-ui)!important;
+  color:var(--leaf30)!important;text-wrap:pretty;
+ }
+ #svHomePlanReply button{color:var(--leaf30)!important;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0!important;font:inherit!important}
+ #svHomePlanReply .sv-home-plan-close{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;flex:0 0 44px!important}
+ #svHomePlanReply button svg{width:24px!important;height:24px!important;flex:none!important;stroke:currentColor!important;fill:none!important}
+ #svHomePlanReply button:focus-visible{outline:2px solid currentColor!important;outline-offset:2px!important}
+ #svHomePlanReply .sv-today-reply{display:flex!important;flex-direction:column;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;scrollbar-width:thin;padding:0;margin:0;border:0;background:none;box-shadow:none}
+ #svHomePlanReply .sv-today-reply-list{display:grid!important;gap:0;list-style:none;padding:0;margin:0;min-width:0}
+ #svHomePlanReply .sv-today-reply-list li{display:grid!important;grid-template-columns:66px minmax(0,1fr);align-items:baseline;gap:8px;min-height:28px;padding:4px 0;box-sizing:border-box}
+ #svHomePlanReply .sv-today-reply-time{color:var(--leaf30)!important;font-size:.92em;white-space:nowrap;font-variant-numeric:tabular-nums}
+ #svHomePlanReply .sv-today-reply-list li>span:last-child{overflow-wrap:anywhere;min-width:0}
+ #svHomePlanReply .sv-today-reply-more{font-size:.85em;margin:4px 0;color:var(--text30)}
+ #svHomePlanReply .sv-today-reply-open{display:flex!important;gap:9px;align-items:center;min-height:44px!important;flex:none;width:100%!important;color:var(--leaf30)!important;text-align:left!important}
+ #svHomePlanReply .sv-today-reply-open span{flex:1}
+ #svHomePlanReply .sv-today-reply-open svg:last-child{width:18px!important;height:18px!important}
+ @media(max-height:520px) and (orientation:landscape){
+  html:root.s30-home[data-s30-scene=hello].sv-home-plan-active #homePage #stage>#svHomePlanReply{grid-area:4/2/6/3!important;width:96%!important}
+ }
+}

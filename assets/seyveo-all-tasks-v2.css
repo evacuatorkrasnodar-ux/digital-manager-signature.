@@ -272,15 +272,6 @@ html:root body #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"
  border-bottom:1px solid var(--sv-agenda-rule);margin:0;
 }
 #svAllTasksView .sv-checklist-heading h2{color:inherit;font-family:inherit;font-size:clamp(17px,4.2vw,21px);font-weight:600;line-height:1.2;margin:0}
-#svAllTasksView .sv-checklist-ring{
- display:inline-flex;flex:none;align-items:center;gap:8px;
- color:var(--sv-agenda-accent);font-size:14px;font-weight:600;
- font-variant-numeric:tabular-nums;white-space:nowrap;
-}
-#svAllTasksView .sv-checklist-ring svg{width:26px;height:26px;flex:none;transform:rotate(-90deg);fill:none}
-#svAllTasksView .sv-checklist-ring circle{stroke:var(--sv-agenda-rule);stroke-width:3.6}
-#svAllTasksView .sv-checklist-ring circle+circle{stroke:var(--sv-agenda-accent);stroke-linecap:round;visibility:hidden}
-#svAllTasksView .sv-checklist-ring.has-progress circle+circle{visibility:visible}
 #svAllTasksView .sv-checklist-row{
  display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;min-height:64px;
  border-bottom:1px solid var(--sv-agenda-rule);
@@ -290,9 +281,7 @@ html:root body #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"
 }
 #svAllTasksView .sv-checklist-check{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;margin-inline-start:-6px}
 #svAllTasksView .sv-checklist-check span{display:grid;place-items:center;width:22px;height:22px;border:1.6px solid var(--sv-agenda-accent);border-radius:50%;box-sizing:border-box}
-#svAllTasksView .sv-checklist-check svg{width:17px;height:17px;visibility:hidden;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #svAllTasksView .sv-checklist-row[data-done="true"] .sv-checklist-check span{background-color:var(--sv-agenda-selected);border-color:var(--sv-agenda-selected)}
-#svAllTasksView .sv-checklist-row[data-done="true"] .sv-checklist-check svg{visibility:visible}
 #svAllTasksView .sv-checklist-row[data-done="true"] strong{color:var(--sv-agenda-muted);text-decoration:line-through}
 #svAllTasksView .sv-checklist-copy{display:grid;align-content:center;justify-items:start;text-align:start;padding:9px 3px 9px 0;min-height:44px;overflow-wrap:anywhere}
 #svAllTasksView .sv-checklist-copy strong{font-size:clamp(16px,4vw,20px);line-height:1.25;font-weight:550}
@@ -323,4 +312,140 @@ html:root[data-theme].sv-agenda-scroll-active body > .app:has(> #svWorkShell[dat
 html:root body #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"] #svAllTasksView > .sv-personal-checklist{
  box-sizing:border-box;position:relative;flex:1 1 0;min-height:0;min-width:0;
  overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
+}
+
+/* Personal daily checklist; same paper, text and gentle selection material as Mail.
+   The pearlescent bead is a read-only indicator, not a second time slider. */
+@layer svChromeStandard {
+ html:root.sv-agenda-scroll-active:has(#svWorkShell[data-personal-list=true]),
+ html:root.sv-agenda-scroll-active:has(#svWorkShell[data-personal-list=true]) body{
+  background:var(--sv-chrome-paper)!important;
+ }
+ html body #svWorkShell[data-personal-list=true]{
+  --sv-agenda-background:var(--sv-chrome-paper);--sv-agenda-text:var(--sv-chrome-ink);
+  --sv-agenda-ink:var(--sv-chrome-ink);--sv-agenda-accent:#124e32;--sv-agenda-muted:#4f565a;--sv-agenda-rule:#574d4926;
+  --sv-agenda-selected:var(--sv-selection-fill,#12634e);
+ }
+ html[data-theme=dark] body #svWorkShell[data-personal-list=true]{
+  --sv-agenda-accent:#e9dfcc;--sv-agenda-muted:#b5cbc7;--sv-agenda-rule:#f2e7d52b;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView>.sv-personal-checklist{
+  padding-inline:max(clamp(16px,4.6vw,24px),env(safe-area-inset-left,0px)) max(clamp(16px,4.6vw,24px),env(safe-area-inset-right,0px))!important;
+  color:var(--sv-chrome-ink)!important;background:transparent!important;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-overview{
+  box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:4px;
+  max-width:540px;margin:0 auto 15px;padding:8px 0 8px;text-align:center;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-date{
+  display:block;color:var(--sv-agenda-accent);font:550 clamp(14px,4.0vw,17px)/1.3 system-ui,sans-serif;
+  text-transform:none;letter-spacing:-.01em;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-date::first-letter{text-transform:uppercase}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-progress-number{
+  display:flex;align-items:baseline;gap:8px;color:var(--sv-agenda-accent);
+  margin:12px auto 0;font:550 clamp(23px,6.2vw,29px)/1 system-ui,sans-serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-progress-number strong{font:650 clamp(32px,8.5vw,43px)/1 system-ui,sans-serif}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-progress-caption{
+  color:var(--sv-agenda-muted);font:400 14px/1.3 system-ui,sans-serif;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-progress{
+  --sv-task-progress:0;
+  position:relative;isolation:isolate;box-sizing:border-box;width:min(100%,460px);height:22px;border-radius:20px;
+  margin:13px 0 4px;background:linear-gradient(180deg,#cbbfb1 0%,#e0d8cf 29%,#fffdfa 81%,#eee5da 100%);
+  border:1px solid #e8dfd1;box-shadow:inset 0 1px 3px #68605348,inset 0 -1px 1px #fff9,0 1px 1px #fff,0 3px 6px #64513c21;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-progress-fill{
+  position:absolute;z-index:0;left:2px;top:2px;bottom:2px;
+  width:calc((100% - 4px) * var(--sv-task-progress));border-radius:16px;
+  background:linear-gradient(180deg,#0d624d 0%,#13866a 35%,#0b7659 69%,#58bba0 100%);
+  box-shadow:inset 0 1px 1px #b1f5d875,inset 0 -1px 1px #003d3566;min-width:0;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-progress-pearl{
+  position:absolute;z-index:1;top:50%;left:calc(10px + (100% - 20px) * var(--sv-task-progress));
+  width:28px;height:28px;max-width:none;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none;
+  filter:drop-shadow(0 2px 2px #4e46324d);
+ }
+ html[data-theme=dark] body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-progress{
+  background:linear-gradient(180deg,#082226,#24494a 46%,#3e5b57 100%);border-color:#b4a07d65;
+  box-shadow:inset 0 1px 3px #00181bcc,inset 0 -1px 1px #f4e3ba30,0 2px 6px #0015155c;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-group{max-width:620px;margin:0 auto 16px}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-heading{
+  min-height:40px;border-bottom:0;gap:8px;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-heading h2{
+  color:var(--sv-chrome-ink);font:650 clamp(17px,4.8vw,22px)/1.2 system-ui,sans-serif;letter-spacing:-.02em;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-row{
+  min-height:62px;grid-template-columns:44px minmax(0,1fr);gap:10px;
+  border-bottom:.7px solid var(--sv-agenda-rule);background:transparent!important;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-check span{
+  width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;max-width:24px!important;max-height:24px!important;
+  box-sizing:border-box!important;flex:0 0 24px!important;border-radius:50%!important;aspect-ratio:1!important;
+  border:1.35px solid var(--sv-selection-ring,#70938a)!important;background:transparent!important;box-shadow:none!important;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-row[data-done=true] .sv-checklist-check span{
+  border-color:var(--sv-selection-fill,#12634e)!important;background:var(--sv-selection-fill,#12634e) var(--sv-selection-check) center/16px 16px no-repeat!important;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-copy strong{
+  color:var(--sv-chrome-ink);font:530 clamp(15px,4.25vw,19px)/1.28 system-ui,sans-serif;letter-spacing:-.012em;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-copy small{
+  color:var(--sv-agenda-accent);font:450 13px/1.25 system-ui,sans-serif;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-row[data-done=true] .sv-checklist-copy :is(strong,small){
+  color:var(--sv-agenda-muted);text-decoration:none;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed{
+  display:flex;gap:10px;justify-content:initial;min-height:44px;
+  color:var(--sv-chrome-ink);font:650 clamp(17px,4.8vw,22px)/1.2 system-ui,sans-serif!important;letter-spacing:-.02em;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed-count{
+  color:var(--sv-agenda-muted);font:500 13px/1 system-ui,sans-serif;margin-inline-start:auto;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed svg{
+  color:var(--sv-chrome-icon);width:20px;height:20px;transform:none;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed[aria-expanded=true] svg{transform:rotate(90deg)}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-empty{
+  padding:10px 0 14px;color:var(--sv-agenda-muted);font:400 14px/1.45 system-ui,sans-serif;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-welcome{
+  display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;max-width:320px;margin:25px auto 8px;padding:0 10px 12px;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-welcome h3{
+  color:var(--sv-agenda-accent);font:580 clamp(16.5px,4.7vw,20px)/1.3 system-ui,sans-serif;letter-spacing:-.018em;margin:0;text-wrap:balance;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-welcome p{
+  color:var(--sv-agenda-muted);font:400 clamp(13px,3.8vw,15px)/1.5 system-ui,sans-serif;margin:0;text-wrap:balance;
+ }
+ @media(forced-colors:active){
+  html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-progress{background:Canvas;border:1px solid CanvasText}
+  html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-progress-fill{background:Highlight}
+  html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-progress-pearl{visibility:hidden}
+ }
+}
+@layer svChromeStandard {
+ html:root body > .app:has(> #svWorkShell[data-personal-list=true]),
+ html:root body #svWorkShell[data-personal-list=true]{background:var(--sv-chrome-paper)!important;background-image:none!important;}
+ html:root body #svWorkShell[data-personal-list=true]{
+  --sv-agenda-background:var(--sv-chrome-paper)!important;--sv-agenda-text:var(--sv-chrome-ink)!important;
+  --sv-agenda-ink:var(--sv-chrome-ink)!important;--sv-agenda-accent:#124e32!important;
+  --sv-agenda-muted:#4f565a!important;--sv-agenda-rule:#574d4926!important;--sv-agenda-selected:var(--sv-selection-fill,#12634e)!important;
+ }
+ html:root[data-theme=dark] body #svWorkShell[data-personal-list=true]{
+  --sv-agenda-accent:#e9dfcc!important;--sv-agenda-muted:#b5cbc7!important;--sv-agenda-rule:#f2e7d52b!important;
+ }
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-heading{border-bottom:0!important;min-height:40px!important}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-heading h2{font:650 clamp(17px,4.8vw,22px)/1.2 system-ui,sans-serif!important}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-row{gap:10px!important;border-bottom:.7px solid var(--sv-agenda-rule)!important}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-copy strong{font:530 clamp(15px,4.25vw,19px)/1.28 system-ui,sans-serif!important;color:var(--sv-chrome-ink)!important}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-copy small{font:450 13px/1.25 system-ui,sans-serif!important;color:var(--sv-agenda-accent)!important}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-row[data-done=true] .sv-checklist-copy :is(strong,small){color:var(--sv-agenda-muted)!important;text-decoration:none!important}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-date{font:550 clamp(14px,4vw,17px)/1.3 system-ui,sans-serif!important}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed svg{transform:none!important;stroke:currentColor!important}
+ html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed[aria-expanded=true] svg{transform:rotate(90deg)!important}
 }

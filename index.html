@@ -111,7 +111,7 @@
 <link rel="stylesheet" href="assets/seyveo-2030/music-switches.css?v=20261222-pearl-switch-v1">
 <script src="assets/seyveo-2030/music-gallery.js?v=20261222-gallery-v1"></script>
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261224-seamless-headers-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261224-weather-home-ceramic-v3">
+<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261224-weather-home-ceramic-v3-home-plan-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-headers.css?v=20261224-nav-relief-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/radio-design.css?v=20261223-radio-favorites-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/podcasts-design.css?v=20261224-podcast-library-shelves-v1">
@@ -1243,7 +1243,7 @@ html.sv-wake-mic-ready #wakeVoiceStatus .wake-voice-dot{background:#216D68;opaci
 </style><link rel="stylesheet" href="assets/seyveo-dock-icon-standard.css?v=6">
 <link rel="stylesheet" href="assets/seyveo-company-flat-polish.css?v=20261217-company-axis-v3">
 <link rel="stylesheet" href="assets/seyveo-my-tasks-agenda.css?v=20261210-emerald-ring">
-<link rel="stylesheet" href="assets/seyveo-all-tasks-v2.css?v=20261221-my-tasks-frost-head-v1">
+<link rel="stylesheet" href="assets/seyveo-all-tasks-v2.css?v=20261221-my-tasks-frost-head-v1-mytasks-progress-v1">
 
 
 <!-- Load the existing late style layers before the body first paints.
@@ -5013,6 +5013,11 @@ function processRequest(){
  }finally{if(queued)activity.finish()}
 }
 function executeRequest(){
+const homeBrief=window.SEYVEO_TODAY_BRIEF;
+if(homeBrief?.isHome?.()&&homeBrief.homeIntent(q)){
+ question.value='';syncComposer();closeComposer();
+ void homeBrief.showHomeQuestion(q,message=>speakAssistantReply(message,{homeAgenda:true}));return;
+}
 const agendaIntent=window.SEYVEO_TODAY_BRIEF?.intent?.(q);
 if(agendaIntent==='calendar'){
  question.value='';syncComposer();closeComposer();window.SEYVEO_TODAY_BRIEF.openCalendar();return;
@@ -6430,6 +6435,9 @@ function handleSpokenAssistant(raw,surface=null){
  const phrase=String(raw||'').trim();
  if(!phrase)return;
  const brief=window.SEYVEO_TODAY_BRIEF;
+ if(!surface&&brief?.isHome?.()&&brief.homeIntent(phrase)){
+  return brief.showHomeQuestion(phrase,message=>sayReply(message,{homeAgenda:true}));
+ }
  const agendaIntent=brief?.intent?.(phrase);
  if(agendaIntent==='calendar'){
   brief.openCalendar();sayReply('Открываю календарь на сегодня.');return;
@@ -7359,7 +7367,7 @@ window.addEventListener('load',()=>{
   }
  }catch(error){console.warn('SEYVEO Browser search handoff failed.',error)}
 },{once:true});
-</script><script src="assets/seyveo-home-presence.js?v=20261221-sayvi-action-ink-v1"></script><script src="assets/seyveo-intelligence-core.js?v=2"></script><script src="assets/seyveo-work-header.js?v=20261225-mail-reference-v1"></script><script src="assets/seyveo-work-shell.js?v=20261225-one-work-dock-v2-boot"></script><script src="assets/seyveo-task-smart-nl.js?v=20261219-repeat-hints-v1"></script><script src="assets/seyveo-task-places.js?v=20261126-meeting-context-v52"></script><script src="assets/seyveo-search-hub.js?v=20261214-recovery-v36"></script><script src="assets/seyveo-task-ai-policy.js?v=2"></script><script src="assets/seyveo-task-ai.js?v=2"></script><script src="assets/seyveo-task-travel-core.js?v=2"></script><script src="assets/seyveo-menu-select.js?v=20261220-compact-menu-v1"></script><script src="assets/seyveo-task-editor-v3.js?v=20261221-one-task-title-v1"></script><script src="assets/seyveo-yandex-map.js?v=20261126-jade-map-v75"></script><script src="assets/seyveo-task-places-ui.js?v=20261220-field-suggestions-v1"></script><script src="assets/seyveo-meeting-place-picker.js?v=20261126-smart-meeting-v53"></script><script src="assets/seyveo-task-travel-ui.js?v=20261220-task-map-v1"></script><script src="assets/seyveo-task-travel-reminders.js?v=1"></script><script src="assets/seyveo-smart-connections.js?v=1"></script><script id="sv-note-editor-tools">
+</script><script src="assets/seyveo-home-presence.js?v=20261221-sayvi-action-ink-v1"></script><script src="assets/seyveo-intelligence-core.js?v=2"></script><script src="assets/seyveo-work-header.js?v=20261225-mail-reference-v1"></script><script src="assets/seyveo-work-shell.js?v=20261225-one-work-dock-v2-boot-mytasks-progress-v1"></script><script src="assets/seyveo-task-smart-nl.js?v=20261219-repeat-hints-v1"></script><script src="assets/seyveo-task-places.js?v=20261126-meeting-context-v52"></script><script src="assets/seyveo-search-hub.js?v=20261214-recovery-v36"></script><script src="assets/seyveo-task-ai-policy.js?v=2"></script><script src="assets/seyveo-task-ai.js?v=2"></script><script src="assets/seyveo-task-travel-core.js?v=2"></script><script src="assets/seyveo-menu-select.js?v=20261220-compact-menu-v1"></script><script src="assets/seyveo-task-editor-v3.js?v=20261221-one-task-title-v1"></script><script src="assets/seyveo-yandex-map.js?v=20261126-jade-map-v75"></script><script src="assets/seyveo-task-places-ui.js?v=20261220-field-suggestions-v1"></script><script src="assets/seyveo-meeting-place-picker.js?v=20261126-smart-meeting-v53"></script><script src="assets/seyveo-task-travel-ui.js?v=20261220-task-map-v1"></script><script src="assets/seyveo-task-travel-reminders.js?v=1"></script><script src="assets/seyveo-smart-connections.js?v=1"></script><script id="sv-note-editor-tools">
 (function(){
  const dlg=document.getElementById('noteReviewDialog'),field=document.getElementById('noteReviewText');if(!dlg||!field)return;
  // Keyboard visibility is measured from the resting visual viewport, not a
@@ -13636,7 +13644,7 @@ html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceD
 html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"][open] > #svCareScroll#svCareScroll{margin-top:0!important;min-height:0!important}
 html:root[data-theme][data-theme] body dialog#calendarSpaceDialog#calendarSpaceDialog[data-space="care"][open] #pwCare:not(.is-picking) .pw-harmony-heading{position:relative!important;top:auto!important;transform:none!important;margin-top:4px!important;margin-bottom:8px!important}
 </style>
-<script defer src="assets/seyveo-today-brief.js?v=20261220-today-brief-v1"></script>
+<script defer src="assets/seyveo-today-brief.js?v=20261220-today-brief-v1-home-plan-v1"></script>
 <script defer src="assets/seyveo-2030/interface.js?v=20261224-weather-shell-optical-v2"></script>
 <script defer src="assets/seyveo-2030/music-vinyl.js?v=20261224-studio-volume-icon-v1-dock-size-v19"></script>
 <link rel="stylesheet" href="assets/seyveo-2030/music-catalog-demo.css?v=20261223-catalog-pilot-v1">
