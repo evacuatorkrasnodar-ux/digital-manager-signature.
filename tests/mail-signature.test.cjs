@@ -127,6 +127,6 @@ test('Gold-rim avatars are face-on with a slightly recessed porcelain insert',()
 
 test('The reference avatar uses a directional face, bright top rim and restrained lower contact shadow',()=>{
  assert.match(css,/--mail-avatar:linear-gradient\(78deg,#eee5e1 0%,#ebe3de 45%,#e1d8d1 100%\)/);
- assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b20,inset 0 -\.65px \.9px #ffffff4d,0 2\.5px 3\.2px #5b453442,0 6px 9px -1px #5b45344d;/);
+ assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b20,inset 0 -\.65px \.9px #ffffff4d,0 2\.2px 3\.2px #5b453438,0 5px 8px -1px #5b453440;/);
  assert.match(css,/--mail-avatar-shadow:inset 0 1px 1\.4px #00151230,inset 0 -\.65px \.9px #d4eee51e;/);
 });
