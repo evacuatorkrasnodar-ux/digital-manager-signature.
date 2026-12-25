@@ -744,7 +744,7 @@ function mailView(){
   });
  }
  orbit.addEventListener('pointerdown',event=>{
-  if(event.button!==0||orbitDrag)return;
+  if(event.button!==0||orbitDrag||section.classList.contains('sv-mail-onboarding'))return;
   if(!pearl.contains(event.target)&&event.target!==track)return;
   event.preventDefault();event.stopPropagation();cancelOrbitFrame();
   const inverse=orbit.getScreenCTM()?.inverse(),fromPearl=pearl.contains(event.target);
@@ -768,6 +768,7 @@ function mailView(){
  orbit.addEventListener('pointerup',event=>endOrbit(event));
  orbit.addEventListener('pointercancel',event=>endOrbit(event,true));
  pearl.addEventListener('keydown',event=>{
+  if(section.classList.contains('sv-mail-onboarding'))return;
   let next=orbitIndex;
   if(['ArrowRight','ArrowDown'].includes(event.key))next++;
   else if(['ArrowLeft','ArrowUp'].includes(event.key))next--;
@@ -2077,6 +2078,19 @@ function mailView(){
    if(event.detail!==0&&suppressClick){suppressClick=false;event.preventDefault();event.stopImmediatePropagation();}
   },true);
  }
+ function setMailWelcomeLayout(active){
+  if(section.classList.contains('sv-mail-onboarding')===active)return;
+  section.classList.toggle('sv-mail-onboarding',active);
+  if(active){
+   hero.after(content);content.after(connect);
+   inboxHeading.hidden=true;folderMenu.hidden=true;compose.hidden=true;topButtons.inert=true;setFolderPanel(false);
+   pearl.setAttribute('tabindex','-1');pearl.setAttribute('aria-disabled','true');
+  }else{
+   section.insertBefore(connect,inboxBar);info.after(content);
+   inboxHeading.hidden=false;folderMenu.hidden=false;compose.hidden=mailEditorOpen||!!mailCurrent;topButtons.inert=false;
+   pearl.setAttribute('tabindex','0');pearl.removeAttribute('aria-disabled');
+  }
+ }
  function drawEmptyMail(q){
   const firstInbox=(mailFolder==='overview'&&orbitIndex===0)||(mailFolder==='inbox'&&!mailUnreadOnly);
   // A verified account, not a local toggle or dismissed invite, ends onboarding.
@@ -2088,6 +2102,7 @@ function mailView(){
    const description=create('p','sv-mail-welcome-description');
    description.append(create('span','sv-mail-welcome-line','Личная и рабочая переписка.'),create('span','sv-mail-welcome-line','Сэйви поможет найти важное и разобраться с письмами.'));
    welcome.append(title,description);content.append(welcome);
+   setMailWelcomeLayout(true);
    return;
   }
   content.append(create('p','sv-mail-empty',q?'По этому запросу примеров нет.':mailFolder==='overview'&&orbitIndex!==0?'За этот период писем пока нет.':mailFolder==='inbox'&&mailUnreadOnly?'Непрочитанных писем нет.':firstInbox?'Пока нет новых писем':'Здесь пока нет писем.'));
@@ -2417,6 +2432,7 @@ function mailView(){
   // All bulk actions live beside the selection count, never below the list.
  }
  function paintList(){
+  setMailWelcomeLayout(false);
   if(mailEditorViewportCleanup){mailGuardListenerAbort.signal.removeEventListener('abort',mailEditorViewportCleanup);mailEditorViewportCleanup();mailEditorViewportCleanup=null;}
   pinnedMailHead.querySelector(':scope > .sv-mail-bulk-toolbar')?.remove();
   pinnedMailHead.querySelector(':scope > .sv-mail-drafts-bar')?.remove();
