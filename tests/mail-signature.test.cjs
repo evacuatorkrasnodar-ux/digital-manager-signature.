@@ -171,3 +171,15 @@ test('Mail dock World uses native navigation, with a deeper content fade and no 
  assert.match(css,/#0003 calc\(100% - var\(--sv-work-dock-bottom\) - 32px\)/);
  assert.match(css,/#svMailSignatureDock::before,#svMailSignatureDock::after\{content:none!important;display:none!important\}/);
 });
+
+test('Mail softer raised folder title, unread sender relief, Music gradient on detail and dock icons',()=>{
+ assert.match(css,/font:600 clamp\(20px,5\.1vw,27px\)/);
+ assert.match(css,/\.sv-mail-signature-folder-name\{[^}]*text-shadow:var\(--mail-section-relief\)!important/);
+ assert.match(css,/\.sv-mail-letter\.is-unread \.sv-mail-letter-sender\{[^}]*text-shadow:var\(--mail-unread-relief\)!important/);
+ assert.match(css,/--mail-detail-material:url\("#sv-dock-glass-ink"\)/);
+ assert.match(css,/--mail-dock-material:url\("#sv-weather-pearl-24"\)/);
+ assert.match(css,/\.sv-mail-letter-meta svg\{[^}]*stroke:var\(--mail-detail-material\)!important;filter:var\(--mail-detail-relief\)!important/);
+ assert.match(css,/body>#svMailSignatureDock>button>svg\{stroke:var\(--mail-dock-material\)!important;filter:var\(--nb-glyph-relief\)!important/);
+ assert.match(read('index.html'),/id="sv-dock-glass-ink"/);
+ assert.match(read('index.html'),/id="sv-weather-pearl-24"/);
+});
