@@ -13,7 +13,7 @@ test('the mail overview has one real folder panel, separate search and the origi
  assert.match(js,/if\(folderPanelOpen\)\{setFolderPanel\(false\);return true;\}/);
  assert.doesNotMatch(js,/sv-mail-signature-review-badge/);
  assert.match(js,/worldDock\.addEventListener\('click',\(\)=>\{\$\('navPicture'\)\?\.click\(\);\}\)/);
- assert.match(js,/signatureDock\.hidden=!overviewMode/);
+ assert.match(js,/signatureDock\.hidden=mailEditorOpen\|\|contactsActive/);
 });
 test('mail uses the real shared assistant and the Calendar/Tasks viewport dock contract',()=>{
  assert.match(js,/document\.body\.append\(signatureDock\)/);

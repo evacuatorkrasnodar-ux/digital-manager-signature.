@@ -1542,7 +1542,7 @@ function mailView(){
   more.classList.add('sv-mail-detail-more');
   more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','svMailMoreActions');
   moreMenu.id='svMailMoreActions';
-  heading.append(backButton,more,moreMenu);
+  heading.append(backButton,create('h2','sv-mail-reader-nav-title','Письмо'),more,moreMenu);
   panel.append(heading,create('h2','sv-mail-detail-title',item.subject));
   function closeMore(){
    moreMenu.hidden=true;more.setAttribute('aria-expanded','false');
@@ -2245,7 +2245,7 @@ function mailView(){
   if(!overviewMode)setFolderPanel(false);
   hero.hidden=!overviewMode||mailFolder!=='overview'||mailSearchOpen;
   inboxBar.hidden=!overviewMode;
-  signatureDock.hidden=!overviewMode;
+  signatureDock.hidden=mailEditorOpen||contactsActive;
   folderPanel.hidden=!overviewMode||!folderPanelOpen;
   inboxName.textContent=mailFolder==='overview'?'Входящие':folderTitle;
   const unread=folderCount(mailFolder==='overview'?'inbox':mailFolder);

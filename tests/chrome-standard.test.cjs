@@ -20,3 +20,13 @@ test('existing native dock controls retain their original routes and common cent
  assert.match(read('assets/seyveo-back-axis.js'),/top:calc\(env\(safe-area-inset-top,0px\) \+ var\(--sv-page-nav-top-gap,8px\)\)/);
  assert.match(read('assets/seyveo-work-header.js'),/sv-work-agenda-glass.*var\(--sv-chrome-icon/);
 });
+
+test('deep reading and editing surfaces reuse the shared 94 percent face and fixed icon axis',()=>{
+ assert.match(css,/#svNotebookListLabel\{[\s\S]*?var\(--sv-chrome-title-size\)/);
+ assert.match(css,/--sv-task-header-height:calc\(60px \+ env/);
+ assert.match(css,/--sv-task-glass-dock-height:calc\(44px \+ var\(--sv-chrome-bottom\)\)/);
+ assert.match(css,/#svNewTaskVoice\{left:calc\(50% - 22px\)/);
+ assert.match(css,/sv-music-head>\.sv-seamless-header-material\{\s*opacity:1!important;background:var\(--sv-chrome-face\)/);
+ assert.match(read('assets/seyveo-mail-signature.css'),/sv-mail-reader-nav-title/);
+ assert.match(read('assets/sayvi-surfaces.js'),/heading\.append\(backButton,create\('h2','sv-mail-reader-nav-title','Письмо'\)/);
+});

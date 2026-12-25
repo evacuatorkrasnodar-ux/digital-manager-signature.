@@ -3,40 +3,40 @@
 @layer svMailSignature{
  /* One continuous mail canvas, including both sides and the safe area of
     the fixed dock. The controls never paint a rectangular background. */
- html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])){
   --mail-pearl:#f4f0ef;--mail-pearl-bottom:var(--mail-pearl);--mail-frame-max:840px;
   /* A solid pearl plane: no radial vignette or horizontal shade. */
   --mail-scene:var(--mail-pearl);
   --sv-route-edge:var(--mail-pearl)!important;--sv-route:var(--mail-pearl)!important;
   background:var(--mail-scene)!important;
  }
- html:root[data-theme=dark]:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
+ html:root[data-theme=dark]:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])){
   --mail-pearl:#0b2d31;--mail-pearl-bottom:var(--mail-pearl);
   --mail-scene:var(--mail-pearl);
   --sv-route-edge:var(--mail-pearl)!important;--sv-route:var(--mail-pearl)!important;
   background:var(--mail-scene)!important;
  }
- html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body{
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])) body{
   background:var(--mail-scene)!important;background-image:none!important;background-attachment:scroll!important;background-repeat:no-repeat!important;
  }
  /* The 2030 shell adds a second silk background on every deep page.
     Mail has its own pearl scene; remove that old artwork only here. */
- html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body::before,
- html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body::after,
- html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body>.app::before,
- html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body>.app::after{
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])) body::before,
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])) body::after,
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])) body>.app::before,
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])) body>.app::after{
   content:none!important;display:none!important;background:none!important;
  }
- html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body>.app{
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])) body>.app{
   background:transparent!important;border:0!important;box-shadow:none!important;padding-inline:0!important;
   width:100%!important;max-width:var(--mail-frame-max,840px)!important;margin-inline:auto!important;
  }
  /* Android can expose the camera cutout to the viewport. Paint with the
     same surface and keep the interactive header below its real safe inset. */
- html:root[data-sv-android-system-bars]:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
+ html:root[data-sv-android-system-bars]:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])){
   --mail-safe-top:env(safe-area-inset-top,0px);
  }
- html:root[data-sv-android-system-bars] body>.app:has(>#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
+ html:root[data-sv-android-system-bars] body>.app:has(>#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])){
   padding-top:var(--mail-safe-top,env(safe-area-inset-top,0px))!important;
  }
  /* The shared desktop dock-width controller otherwise constrains this
@@ -298,7 +298,7 @@
 
  #svMailSignatureDock .sv-mail-signature-sayvi>img{width:var(--sv-dock-face-side,40px)!important;height:var(--sv-dock-face-side,40px)!important;object-fit:contain!important}
 
- html:not(.sv-global-search-open,.seyveo-conversation) body:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) :is(#svAppDock,#svMailIndependentSearch){
+ html:not(.sv-global-search-open,.seyveo-conversation) body:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail]):not([hidden])) :is(#svAppDock,#svMailIndependentSearch){
   display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
  }
  html:is(.sv-global-search-open,.seyveo-conversation) #svMailSignatureDock,
@@ -465,4 +465,35 @@
  body>#svMailProtectionMenu .sv-mail-gate-status,body>#svMailProtectionMenu .sv-mail-settings-note{display:block;padding:5px 8px}
  body>#svMailProtectionMenu .sv-mail-doc-routing-rule>span{font:400 12px/1.2 system-ui;color:var(--mail-settings-ink);flex:0 1 43%}
 
+ /* Mail reader and composer inherit the overview axis. The message's subject
+    stays in the body and the editor keeps its own send and keyboard actions. */
+ #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden]){
+  background:var(--mail-pearl)!important;background-image:none!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]) :is(.sv-mail-detail-bar,.sv-mail-editor-header){
+  box-sizing:border-box!important;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;
+  align-items:center!important;align-content:start!important;column-gap:4px!important;
+  position:sticky!important;top:0!important;z-index:20!important;isolation:isolate!important;
+  width:min(100vw,840px)!important;max-width:none!important;height:60px!important;min-height:60px!important;max-height:60px!important;
+  margin:0 0 0 calc(50% - min(50vw,420px))!important;padding:8px max(var(--sv-chrome-side,16px),env(safe-area-inset-right,0px)) 0 max(var(--sv-chrome-side,16px),env(safe-area-inset-left,0px))!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]) :is(.sv-mail-detail-bar,.sv-mail-editor-header)::before{
+  content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:-1!important;pointer-events:none!important;
+  background:var(--sv-chrome-face)!important;mask-image:var(--sv-chrome-feather)!important;-webkit-mask-image:var(--sv-chrome-feather)!important;border:0!important;box-shadow:none!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail] :is(.sv-mail-reader-nav-title,.sv-mail-editor-title){
+  grid-area:1/2!important;align-self:center!important;position:static!important;inset:auto!important;transform:none!important;width:100%!important;min-width:0!important;max-width:none!important;
+  text-align:center!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important;padding:0!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail] :is(.sv-mail-detail-bar>.sv-mail-icon-button:first-child,.sv-mail-editor-back){grid-area:1/1!important}
+ #sayviSurfacePage[data-sv-subject=mail] :is(.sv-mail-detail-more,.sv-mail-send-trigger){grid-area:1/3!important}
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=detail]>#sayviSurfaceBody{
+  padding-bottom:calc(var(--sv-chrome-bottom-depth) + 8px)!important;scroll-padding-bottom:var(--sv-chrome-bottom-depth)!important;
+  -webkit-mask-image:var(--sv-clear-dock-fade)!important;mask-image:var(--sv-clear-dock-fade)!important;
+ }
+
+ html body>.app:has(>#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])){padding-top:env(safe-area-inset-top,0px)!important}
+ #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]){padding-top:0!important}
+ #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]) :is(#sayviSurfaceBody,.sv-mail-workspace,.sv-mail-detail,.sv-mail-editor){padding-top:0!important;margin-top:0!important}
 }

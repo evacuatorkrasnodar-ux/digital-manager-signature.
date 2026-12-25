@@ -289,3 +289,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  window.addEventListener('hashchange',schedule,{passive:true});window.addEventListener('resize',schedule,{passive:true});window.addEventListener('pageshow',schedule,{passive:true});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+
+/* Existing settings pages with a direct Back and title used to have no
+   shared titlebar at all. Move only those two original nodes into a single
+   native sticky header; listeners and accessibility labels stay intact. */
+(()=>{
+ const pairs=[['seyveoCleanDetail','seyveoCleanTitle'],['manageConnectionsDialog','manageConnectionsTitle'],['manageDataDialog','manageDataTitle'],['manageRoadmapDialog','manageRoadmapTitle'],['seyveoStudioDialog','seyveoStudioTitle'],['seyveoSmartHomeDialog','seyveoSmartHomeDialogTitle']];
+ function init(){
+  for(const [id,titleId] of pairs){
+   const root=document.getElementById(id),title=document.getElementById(titleId);
+   if(!root||!title||title.parentElement!==root||root.querySelector(':scope>.sv-chrome-direct-head'))continue;
+   const back=root.querySelector(':scope>.seyveo-dialog-close,:scope>#seyveoCleanBack');
+   if(!back)continue;
+   const row=document.createElement('header');row.className='sv-chrome-direct-head';
+   root.insertBefore(row,back);row.append(back,title);
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();

@@ -124,7 +124,7 @@
  }
  /* The old generic dock and Music dock used 50/54/60/68px boxes. Use the
     Mail viewport axis for their existing controls, not a new navigation. */
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock),
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock),
  html.sv-vinyl:not(.sv-global-search-open,.seyveo-conversation) body>#svVinylNav{
   position:fixed!important;inset:auto auto var(--sv-chrome-bottom) 50%!important;transform:translateX(-50%)!important;translate:none!important;
   box-sizing:border-box!important;width:var(--sv-chrome-width)!important;min-width:0!important;max-width:808px!important;
@@ -132,35 +132,35 @@
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)::before,
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)::after,
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)::before,
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)::after,
  html.sv-vinyl body>#svVinylNav::before,html.sv-vinyl body>#svVinylNav::after{content:none!important;display:none!important}
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>:is(#navControl,#navHome,#navTasks,#assistantButton,#navPicture,#navManage):not([hidden]),
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>:is(#navControl,#navHome,#navTasks,#assistantButton,#navPicture,#navManage):not([hidden]),
  html.sv-vinyl body>#svVinylNav>:is([data-vkey=sections],[data-vkey=sayvi],[data-vkey=search],[data-vkey=podcast-player],[data-active-music-player]):not([hidden]){
   box-sizing:border-box!important;position:absolute!important;top:0!important;bottom:auto!important;transform:none!important;translate:none!important;
   grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;align-self:auto!important;
   width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;
   margin:0!important;padding:0!important;pointer-events:auto!important;
  }
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>:is(#navControl,#navHome),
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>:is(#navControl,#navHome),
  html.sv-vinyl body>#svVinylNav>[data-vkey=sections]{left:0!important;right:auto!important}
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>#navTasks{left:44px!important;right:auto!important}
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>#assistantButton,
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>#navTasks{left:44px!important;right:auto!important}
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>#assistantButton,
  html.sv-vinyl body>#svVinylNav>[data-vkey=sayvi]{left:calc(50% - 22px)!important;right:auto!important}
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>#navPicture,
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>#navPicture,
  html.sv-vinyl body>#svVinylNav>:is([data-vkey=podcast-player],[data-active-music-player]){left:auto!important;right:44px!important}
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>#navManage,
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body>footer#svAppDock:not(.seyveo-music-dock)>#navManage,
  html.sv-vinyl body>#svVinylNav>[data-vkey=search]{left:auto!important;right:0!important}
  /* Generic routes scroll the document, rather than a bounded list. Their
     existing dock owns a feathered backing using the route's actual canvas;
     no rectangle, no border, no interception of scrolling. */
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body:has(#managePage:not([hidden]),#picturePage:not([hidden]),#sayviSurfacePage[data-sv-subject=health]:not([hidden]),#sayviVideoPage:not([hidden]),#sayviAnswerPage:not([hidden]))>footer#svAppDock:not(.seyveo-music-dock){
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body:has(#managePage:not([hidden]),#picturePage:not([hidden]),#sayviSurfacePage[data-sv-subject=health]:not([hidden]),#sayviVideoPage:not([hidden]),#sayviAnswerPage:not([hidden]))>footer#svAppDock:not(.seyveo-music-dock){
   isolation:isolate!important;overflow:visible!important;
  }
- html:not(.s30-home,.s30-world,.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body:has(#managePage:not([hidden]),#picturePage:not([hidden]),#sayviSurfacePage[data-sv-subject=health]:not([hidden]),#sayviVideoPage:not([hidden]),#sayviAnswerPage:not([hidden]))>footer#svAppDock:not(.seyveo-music-dock)::before{
+ html:not(.seyveo-conversation,.sv-global-search-open,.seyveo-browser-open) body:has(#managePage:not([hidden]),#picturePage:not([hidden]),#sayviSurfacePage[data-sv-subject=health]:not([hidden]),#sayviVideoPage:not([hidden]),#sayviAnswerPage:not([hidden]))>footer#svAppDock:not(.seyveo-music-dock)::before{
   content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
   inset:-34px auto calc(-1 * var(--sv-chrome-bottom)) 50%!important;width:min(100vw,840px)!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;transform:translateX(-50%)!important;translate:none!important;clip-path:none!important;mask-image:none!important;-webkit-mask-image:none!important;
-  background:linear-gradient(to bottom,transparent 0,color-mix(in srgb,var(--sv-route-edge,var(--sv-chrome-paper)) var(--sv-chrome-density),transparent) 34px,color-mix(in srgb,var(--sv-route-edge,var(--sv-chrome-paper)) var(--sv-chrome-density),transparent) 100%)!important;
+  background:linear-gradient(to bottom,transparent 0,var(--sv-chrome-face) 34px,var(--sv-chrome-face) 100%)!important;
   border:none!important;border-radius:0!important;box-shadow:none!important;
  }
  /* Exact reference optics on ordinary outline glyphs. Active player notes,
@@ -180,4 +180,179 @@
   html body :is(.sv-seamless-header-material,.sv-full-header-material,.sv-scroll-glass-material){-webkit-mask-image:none!important;mask-image:none!important}
  }
  @media(forced-colors:active){:root,:root[data-theme=dark]{--sv-chrome-paper:Canvas;--sv-chrome-ink:CanvasText;--sv-chrome-icon:ButtonText;--sv-chrome-stroke:ButtonText;--sv-chrome-title-relief:none;--sv-chrome-icon-relief:none}}
+ /* Deep pages: the reference face is independent of the legacy route palette.
+    Keep the reader/editor body, forms and player artwork untouched. */
+ html body #sayviMusicPage.sv-vinyl-ready:not([data-music-view=home],[data-music-view=player],.sv-pl-editor-open)>.sv-music-head>.sv-seamless-header-material{
+  opacity:1!important;background:var(--sv-chrome-face)!important;mask-image:var(--sv-chrome-feather)!important;
+ }
+ html body #svWorkShell[data-work-dock]:not([data-work-dock=""])>seyveo-work-head[data-work-axis=true]::before{
+  background:var(--sv-chrome-face)!important;mask-image:var(--sv-chrome-feather)!important;-webkit-mask-image:var(--sv-chrome-feather)!important;
+ }
+ html body #svWorkShell[data-active=notes] #notesDialog[data-nb-landing=archive] #svNotebookListTools:not([hidden]){
+  position:relative!important;isolation:isolate!important;background:transparent!important;border:0!important;box-shadow:none!important;column-gap:4px!important;
+ }
+ html body #svWorkShell[data-active=notes] #notesDialog[data-nb-landing=archive] #svNotebookListTools:not([hidden])::before{
+  content:""!important;display:block!important;position:absolute!important;inset:-8px 0 0!important;z-index:-1!important;pointer-events:none!important;
+  background:var(--sv-chrome-face)!important;mask-image:var(--sv-chrome-feather)!important;-webkit-mask-image:var(--sv-chrome-feather)!important;border:0!important;box-shadow:none!important;
+ }
+ html body #svWorkShell[data-active=notes] #notesDialog[data-nb-landing=archive] #svNotebookListTools::after{content:none!important;display:none!important}
+ html body #svWorkShell[data-active=notes] #svNotebookListLabel{
+  font:650 var(--sv-chrome-title-size)/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;letter-spacing:-.03em!important;
+  color:var(--sv-chrome-ink)!important;text-shadow:var(--sv-chrome-title-relief)!important;
+ }
+ html body #svWorkShell:is([data-work-dock=tasks],[data-work-dock=agenda],:has(#notesDialog[data-nb-landing=archive]:not([hidden])))>#svAgendaFlatDock:not([hidden]){isolation:isolate!important;overflow:visible!important}
+ html body #svWorkShell:is([data-work-dock=tasks],[data-work-dock=agenda],:has(#notesDialog[data-nb-landing=archive]:not([hidden])))>#svAgendaFlatDock:not([hidden])::before{
+  content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
+  inset:-34px auto calc(-1 * var(--sv-chrome-bottom)) 50%!important;width:min(100vw,840px)!important;
+  max-width:none!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important;transform:translateX(-50%)!important;
+  background:linear-gradient(to bottom,transparent 0,var(--sv-chrome-face) 34px,var(--sv-chrome-face) 100%)!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;mask-image:none!important;
+ }
+ /* New/edit task: keep the original form scrolling and keyboard avoidance.
+    The existing five tool slots have the same physical axis as Mail. */
+ html body dialog#personalTaskDialog.sv-task-editor-v3[open]{
+  --sv-task-top-inset:calc(8px + env(safe-area-inset-top,0px))!important;
+  --sv-task-header-height:calc(60px + env(safe-area-inset-top,0px))!important;
+  --sv-task-glass-header:var(--sv-chrome-face)!important;--sv-task-glass-dock:var(--sv-chrome-face)!important;
+  --sv-task-glass-blur:none!important;--sv-task-glass-line:transparent!important;
+ }
+ html body dialog#personalTaskDialog.sv-task-editor-v3[open]>.personal-task-sheet{
+  --sv-task-glass-dock-height:calc(44px + var(--sv-chrome-bottom))!important;
+ }
+ html body dialog#personalTaskDialog.sv-task-editor-v3[open]>.personal-task-sheet>.sv-new-task-header{
+  isolation:isolate!important;background:none!important;border:0!important;box-shadow:none!important;
+  padding:var(--sv-task-top-inset) max(var(--sv-chrome-side),env(safe-area-inset-right,0px)) 0 max(var(--sv-chrome-side),env(safe-area-inset-left,0px))!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html body dialog#personalTaskDialog.sv-task-editor-v3[open]>.personal-task-sheet>.sv-new-task-header::before{
+  content:""!important;display:block!important;position:absolute!important;inset:0!important;pointer-events:none!important;z-index:-1!important;
+  background:var(--sv-chrome-face)!important;mask-image:var(--sv-chrome-feather)!important;-webkit-mask-image:var(--sv-chrome-feather)!important;
+  border:0!important;box-shadow:none!important;
+ }
+ html body dialog#personalTaskDialog.sv-task-editor-v3[open]>.personal-task-sheet>.sv-new-task-header::after{content:none!important;display:none!important}
+ html body dialog#personalTaskDialog.sv-task-editor-v3[open]>.personal-task-sheet:not(.sv-task-keyboard-compact)>.sv-new-task-flat-dock{
+  position:relative!important;isolation:isolate!important;overflow:visible!important;min-height:var(--sv-task-glass-dock-height)!important;height:var(--sv-task-glass-dock-height)!important;
+  padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html body dialog#personalTaskDialog.sv-task-editor-v3[open]>.personal-task-sheet:not(.sv-task-keyboard-compact)>.sv-new-task-flat-dock::before{
+  content:""!important;display:block!important;position:absolute!important;inset:-34px 0 0!important;z-index:-1!important;pointer-events:none!important;
+  background:linear-gradient(to bottom,transparent 0,var(--sv-chrome-face) 34px,var(--sv-chrome-face) 100%)!important;border:0!important;box-shadow:none!important;
+ }
+ html body dialog#personalTaskDialog.sv-task-editor-v3[open]>.personal-task-sheet>.sv-new-task-flat-dock>button:not([hidden]){
+  box-sizing:border-box!important;position:absolute!important;inset:auto!important;top:0!important;grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;align-self:auto!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  margin:0!important;padding:0!important;transform:none!important;
+ }
+ html body #personalTaskDialog .sv-new-task-flat-dock>#svNewTaskCameraButton{left:max(var(--sv-chrome-side),env(safe-area-inset-left,0px))!important}
+ html body #personalTaskDialog .sv-new-task-flat-dock>#svNewTaskCalendarButton{left:calc(max(var(--sv-chrome-side),env(safe-area-inset-left,0px)) + 44px)!important}
+ html body #personalTaskDialog .sv-new-task-flat-dock>#svNewTaskVoice{left:calc(50% - 22px)!important}
+ html body #personalTaskDialog .sv-new-task-flat-dock>#svNewTaskMusic{right:calc(max(var(--sv-chrome-side),env(safe-area-inset-right,0px)) + 44px)!important}
+ html body #personalTaskDialog .sv-new-task-flat-dock>#svNewTaskSearch{right:max(var(--sv-chrome-side),env(safe-area-inset-right,0px))!important}
+ html body #personalTaskDialog .sv-new-task-flat-dock>#svNewTaskVoice>img{width:var(--sv-dock-face-side,40px)!important;height:var(--sv-dock-face-side,40px)!important;object-fit:contain!important}
+ /* The known legacy page actions are standalone outline controls. Keep the
+    save/close semantics and disabled state, not the old raised plate. */
+ html body :is(
+ #personalTaskCancel,#personalTaskSave,#svNotebookCatalogBack,#svNotebookListMore,#noteReadBack,#noteReadEdit,#noteReviewBack,#svNoteDone,#noteScanBack,#notePaperBack,
+ #seyveoContactsClose,#seyveoContactAdd,#seyveoQrClose,#seyveoAvatarClose,#seyveoAccountClose,#svSoundLabBack,.sw-hub-back,#svfClose,
+ #svcpWorkChatBack,#svcpWorkHistoryBack,#svcpConversationStandaloneBack,#svcpConversationBack,#svStaffBack,#svStaffInviteBack,#svRecruitDetailBack,#svHrInterviewBack,
+ #manageConnectionsDialog>.seyveo-dialog-close,#manageDataDialog>.seyveo-dialog-close,#manageRoadmapDialog>.seyveo-dialog-close,
+ #seyveoStudioDialog>.seyveo-dialog-close,#seyveoSmartHomeDialogClose,#seyveoCompanyDialog .seyveo-dialog-close,
+ #sayviSurfacePage[data-sv-subject=mail] :is(.sv-mail-detail-bar>.sv-mail-icon-button,.sv-mail-editor-header>.sv-mail-icon-button,.sv-mail-editor-header>.sv-mail-send-trigger)
+ ):not([hidden]){
+  box-sizing:border-box!important;display:grid!important;place-items:center!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  padding:0!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;
+  color:var(--sv-chrome-icon)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html body :is(#personalTaskCancel,#personalTaskSave,#svNotebookCatalogBack,#svNotebookListMore,#noteReadBack,#noteReadEdit,#noteReviewBack,#svNoteDone,#noteScanBack,#notePaperBack,
+ #seyveoContactsClose,#seyveoContactAdd,#seyveoQrClose,#seyveoAvatarClose,#seyveoAccountClose,#svSoundLabBack,.sw-hub-back,#svfClose,
+ #svcpWorkChatBack,#svcpWorkHistoryBack,#svcpConversationStandaloneBack,#svcpConversationBack,#svStaffBack,#svStaffInviteBack,#svRecruitDetailBack,#svHrInterviewBack,
+ #manageConnectionsDialog .seyveo-dialog-close,#manageDataDialog .seyveo-dialog-close,#manageRoadmapDialog .seyveo-dialog-close,
+ #seyveoStudioDialog .seyveo-dialog-close,#seyveoSmartHomeDialogClose,#seyveoCompanyDialog .seyveo-dialog-close,
+ #sayviSurfacePage[data-sv-subject=mail] :is(.sv-mail-detail-bar>.sv-mail-icon-button,.sv-mail-editor-header>.sv-mail-icon-button,.sv-mail-editor-header>.sv-mail-send-trigger)
+ )>svg,html body #personalTaskDialog .sv-new-task-flat-dock>button:not(#svNewTaskVoice,#svNewTaskMusic)>svg{
+  width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;
+  stroke:var(--sv-chrome-stroke)!important;stroke-width:1.55!important;filter:var(--sv-chrome-icon-relief)!important;
+ }
+ html body :is(#personalTaskSave:disabled,#sayviSurfacePage .sv-mail-send-trigger:disabled){opacity:.42!important}
+ html body :is(#svNotebookCatalogBack,#noteReadBack,#noteReviewBack,#noteScanBack,#notePaperBack,#seyveoContactsClose,#seyveoQrClose,#seyveoAvatarClose,#seyveoAccountClose,#svSoundLabBack,.sw-hub-back,#svfClose,#svcpWorkChatBack,#svcpWorkHistoryBack,#svStaffBack,#svStaffInviteBack,#svRecruitDetailBack,#svHrInterviewBack,#sayviSurfacePage .sv-mail-editor-back,#sayviSurfacePage .sv-mail-detail-bar>.sv-mail-icon-button:first-child)>svg{
+  width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;stroke-width:1.65!important;
+ }
+ html body :is(#personalTaskDialog .sv-new-task-flat-dock>button:not(#svNewTaskVoice,#svNewTaskMusic),#personalTaskCancel,#personalTaskSave,#svNotebookCatalogBack,#svNotebookListMore,#noteReadBack,#noteReadEdit,#noteReviewBack,#svNoteDone,#noteScanBack,#notePaperBack,#seyveoContactsClose,#seyveoContactAdd,#seyveoQrClose,#seyveoAvatarClose,#seyveoAccountClose,#svSoundLabBack,.sw-hub-back,#svfClose,#svcpWorkChatBack,#svcpWorkHistoryBack,#svStaffBack,#svStaffInviteBack,#svRecruitDetailBack,#svHrInterviewBack,#sayviSurfacePage[data-sv-subject=mail] :is(.sv-mail-detail-bar>.sv-mail-icon-button,.sv-mail-editor-header>.sv-mail-icon-button,.sv-mail-editor-header>.sv-mail-send-trigger))>svg :is(path,rect,circle,line,polyline,ellipse):not([stroke=none]){stroke:var(--sv-chrome-stroke)!important}
+ /* Explicit remaining headings rather than a global h2 rule. */
+ html body :is(#svSoundLabTitle,#seyveoCleanTitle,#pulseTitle,#seyveoAvatarTitle,#seyveoContactEditorTitle,#svcpConversationTitle,#svcpScheduleTitle,#svcpEmployeeTasksTitle,#svNotebookListLabel,#sayviSurfacePage .sv-mail-editor-title,#sayviSurfacePage .sv-mail-reader-nav-title){
+  font:650 var(--sv-chrome-title-size)/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;
+  letter-spacing:-.03em!important;color:var(--sv-chrome-ink)!important;text-shadow:var(--sv-chrome-title-relief)!important;
+ }
+ html body :is(#svSoundLabDialog:not(.sv-lab-unified-header)>#svSoundLabHeader,#svWatchHub>header,#seyveoContactsDialog>.sv-phonebook-toolbar,#seyveoCompanyDialog>.seyveo-passport-dialog-head,.sv-chrome-direct-head){
+  box-sizing:border-box!important;min-height:60px!important;height:60px!important;margin-block:0!important;
+  background:transparent!important;box-shadow:none!important;border:0!important;
+ }
+ html body #svSoundLabDialog:not(.sv-lab-unified-header)>#svSoundLabHeader,html body #svWatchHub>header{
+  display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;align-content:start!important;gap:4px!important;
+  padding:8px max(var(--sv-chrome-side),env(safe-area-inset-right,0px)) 0 max(var(--sv-chrome-side),env(safe-area-inset-left,0px))!important;
+ }
+ html body #svSoundLabTitle{grid-column:2!important;margin:0!important;text-align:center!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html body #svSoundLabTitle>small{font-size:10px!important;line-height:1.1!important;color:inherit!important;text-shadow:none!important}
+ html body #svWatchHub>header>#svWatchTitle{grid-column:2;margin:0!important;text-align:center!important}
+ html body .sv-chrome-direct-head{position:sticky!important;top:0!important;z-index:8!important;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;gap:4px!important;align-items:center!important;align-content:start!important;isolation:isolate!important;width:100%!important;padding:0!important}
+ html body .sv-chrome-direct-head>h2{grid-column:2!important;grid-row:1!important;width:100%!important;min-width:0!important;max-width:none!important;text-align:center!important;white-space:normal!important;margin:0!important;padding:0!important;line-height:1.05!important;height:auto!important;min-height:0!important;max-height:46px!important;display:block!important;overflow:hidden!important}
+ html body .sv-chrome-direct-head>h2>.smc-dialog-art{display:none!important}
+ html body .sv-chrome-direct-head>.seyveo-dialog-close{position:static!important;grid-column:1!important;grid-row:1!important;margin:0!important;inset:auto!important;transform:none!important;width:44px!important;height:44px!important;display:grid!important;place-items:center!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--sv-chrome-icon)!important;backdrop-filter:none!important}
+ html body .sv-chrome-direct-head>.seyveo-dialog-close>svg{stroke:var(--sv-chrome-stroke)!important;filter:var(--sv-chrome-icon-relief)!important;width:26px!important;height:26px!important}
+ html body .sv-chrome-direct-head::before,html body #svSoundLabDialog:not(.sv-lab-unified-header)>#svSoundLabHeader::before,html body #svWatchHub>header::before{
+  content:""!important;position:absolute!important;display:block!important;inset:0!important;z-index:-1!important;pointer-events:none!important;background:var(--sv-chrome-face)!important;
+  mask-image:var(--sv-chrome-feather)!important;-webkit-mask-image:var(--sv-chrome-feather)!important;box-shadow:none!important;border:0!important;
+ }
+ html body :is(#svSoundLabDialog:not(.sv-lab-unified-header)>#svSoundLabHeader,#svWatchHub>header){position:relative!important;isolation:isolate!important}
+ html body #seyveoFamilyDialog .svf-head{background:var(--sv-chrome-face)!important;box-shadow:none!important;border:0!important}
+
+ /* Media Library and the existing Music browsing dock share the same face.
+    The playing indicator, sphere and original action labels stay native. */
+ html.sv-vinyl:not(.sv-global-search-open,.seyveo-conversation) body:has(#sayviMusicPage[data-music-view]:not([data-music-view=home],[data-music-view=player]))>#svVinylNav{
+  isolation:isolate!important;overflow:visible!important;
+ }
+ html.sv-vinyl:not(.sv-global-search-open,.seyveo-conversation) body:has(#sayviMusicPage[data-music-view]:not([data-music-view=home],[data-music-view=player]))>#svVinylNav::before{
+  content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
+  inset:-34px auto calc(-1 * var(--sv-chrome-bottom)) 50%!important;width:min(100vw,840px)!important;
+  max-width:none!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important;transform:translateX(-50%)!important;
+  background:linear-gradient(to bottom,transparent 0,var(--sv-chrome-face) 34px,var(--sv-chrome-face) 100%)!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;mask-image:none!important;
+ }
+ html body #seyveoContactsDialog[open]{padding-top:env(safe-area-inset-top,0px)!important}
+ html body #seyveoContactsDialog[open]>.sv-phonebook-toolbar{
+  box-sizing:border-box!important;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;
+  align-items:center!important;align-content:start!important;column-gap:4px!important;
+  width:min(100vw,840px)!important;max-width:none!important;margin:0 0 0 calc(50% - min(50vw,420px))!important;
+  padding:8px max(var(--sv-chrome-side),env(safe-area-inset-right,0px)) 0 max(var(--sv-chrome-side),env(safe-area-inset-left,0px))!important;
+ }
+ html body #seyveoContactsDialog[open]>#seyveoContactsClose{top:calc(env(safe-area-inset-top,0px) + 8px)!important;left:max(var(--sv-chrome-side),env(safe-area-inset-left,0px))!important;z-index:10!important}
+ html body #seyveoContactsDialog[open]>.sv-phonebook-toolbar>#seyveoContactsTitle{grid-area:1/2!important;align-self:center!important;text-align:center!important;width:100%!important;margin:0!important;padding:0!important}
+ html body #seyveoContactsDialog[open]>.sv-phonebook-toolbar>#seyveoContactAdd{grid-area:1/3!important;justify-self:end!important;margin:0!important}
+ html body #seyveoCompanyDialog[open]{padding-top:env(safe-area-inset-top,0px)!important}
+ html body #seyveoCompanyDialog[open]>.seyveo-passport-dialog-head{
+  display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;align-content:start!important;column-gap:4px!important;
+  width:min(100vw,840px)!important;max-width:none!important;margin:0 0 0 calc(50% - min(50vw,420px))!important;
+  padding:8px max(var(--sv-chrome-side),env(safe-area-inset-right,0px)) 0 max(var(--sv-chrome-side),env(safe-area-inset-left,0px))!important;
+ }
+ html body #seyveoCompanyDialog[open]>.seyveo-passport-dialog-head>#seyveoCompanyTitle{grid-area:1/2!important;text-align:center!important;margin:0!important}
+ /* Management's inline subpages previously rendered underneath the overview
+    title, home-task switch and permission row. One back and one title only. */
+ html body #manageOverview:has(>#seyveoCleanDetail:not([hidden]))>:is(.manage-heading,.sv-home-agenda-management,.sv-permissions-entry-wrap,#svPermissionPanel){display:none!important}
+ html body #seyveoCleanDetail:not([hidden])>.sv-chrome-direct-head{
+  width:min(100vw,840px)!important;max-width:none!important;margin:0 0 0 calc(50% - min(50vw,420px))!important;
+  padding:8px max(var(--sv-chrome-side),env(safe-area-inset-right,0px)) 0 max(var(--sv-chrome-side),env(safe-area-inset-left,0px))!important;
+ }
+ html body #seyveoCleanDetail:not([hidden]) #seyveoCleanBack{
+  grid-area:1/1!important;position:static!important;inset:auto!important;margin:0!important;transform:none!important;
+  display:grid!important;place-items:center!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;
+  background:none!important;background-image:none!important;box-shadow:none!important;border:0!important;color:var(--sv-chrome-icon)!important;backdrop-filter:none!important;opacity:1!important;
+ }
+ html body #seyveoCleanDetail:not([hidden]) #seyveoCleanBack::before,html body #seyveoCleanDetail:not([hidden]) #seyveoCleanBack::after{content:none!important;display:none!important}
+ html body #seyveoCleanDetail:not([hidden]) #seyveoCleanBack>span:not(.seyveo-back-circle):not(:has(svg)){display:none!important}
+ html body #seyveoCleanDetail:not([hidden]) #seyveoCleanBack>span:has(svg){display:grid!important;place-items:center!important;width:44px!important;height:44px!important;background:none!important;box-shadow:none!important;border:0!important}
+ html body #seyveoCleanDetail:not([hidden]) #seyveoCleanBack svg{width:26px!important;height:26px!important;stroke:var(--sv-chrome-stroke)!important;stroke-width:1.65!important;filter:var(--sv-chrome-icon-relief)!important}
+ html body #manageOverview:has(>#seyveoCleanDetail:not([hidden])),html body #seyveoCleanDetail:not([hidden]){overflow:visible!important}
+ html body #seyveoCleanDetail:not([hidden])>.sv-chrome-direct-head::before{
+  inset:0 auto 0 50%!important;width:min(100vw,840px)!important;max-width:none!important;margin:0!important;transform:translateX(-50%)!important;
+ }
 }
