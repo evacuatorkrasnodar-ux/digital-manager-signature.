@@ -12,7 +12,7 @@
   '#sayviSurfacePage[data-sv-subject="contract"] .svdf-list-filters',
   '#sayviSurfacePage[data-sv-subject="contract"] .sv-doc-edit-formats',
   '#sayviSurfacePage[data-sv-subject="mail"] .sv-mail-accounts',
-  '#sayviSurfacePage[data-sv-subject="mail"] .sv-mail-sender-options',
+  // Mail sender is a flat text choice, not a sliding capsule.
   '#svcpChatFilters','.sv-inbox-muted-tabs','.sv-new-avatar-tabs',
   '#svcpStaffTabs','#seyveoFamilyDialog:not([data-chat-wallpaper="sky"]):not([data-chat-wallpaper="evening"]) .svf-tabs',
   // V109: the Wallet header uses independent icon launchers, not a pill.

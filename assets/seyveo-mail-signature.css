@@ -585,11 +585,14 @@
   border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
   color:var(--mail-sub)!important;font:500 clamp(13px,3.8vw,16px)/1.2 system-ui,sans-serif!important;
  }
+ /* Never render a legacy moving selection face on this flat text group. */
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-sender-options::before,
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-sender-options::after,
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-sender-option::before,
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-sender-option::after{content:none!important;display:none!important;box-shadow:none!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-sender-option[aria-pressed=true]{
-  color:var(--mail-jade)!important;font-weight:650!important;text-shadow:var(--sv-chrome-title-relief)!important;
-  background:none!important;box-shadow:none!important;
+  color:var(--mail-jade)!important;-webkit-text-fill-color:currentColor!important;font-weight:650!important;text-shadow:none!important;
+  background:none!important;box-shadow:none!important;opacity:1!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] :is(.sv-mail-sender-caption,.sv-mail-field-label){
   color:var(--mail-sub)!important;font:450 clamp(13px,3.8vw,16px)/1.2 system-ui,sans-serif!important;

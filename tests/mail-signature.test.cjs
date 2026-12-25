@@ -290,3 +290,9 @@ test('The clean compose uses the shared signature paperclip and live pearl dock 
  const html=read('index.html');assert.equal((html.match(/svg class="sv-signature-paperclip"/g)||[]).length,3);
  assert.match(read('assets/seyveo-chrome-standard.css'),/svg\.sv-signature-paperclip/);
 });
+
+test('The flat sender switch never attaches to the sliding capsule engine',()=>{
+ assert.doesNotMatch(read('assets/seyveo-segment-motion.js'),/\.sv-mail-sender-options/);
+ assert.match(css,/sv-mail-sender-options::before/);
+ assert.match(css,/sv-mail-sender-option\[aria-pressed=true\][\s\S]*?text-shadow:none!important/);
+});
