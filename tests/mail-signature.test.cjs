@@ -231,3 +231,14 @@ test('Mail protection has three distinct policies; legacy Basic migrates without
  }
  assert.equal(mailGate.personal.mode,'smart');
 });
+
+test('Mail contacts use the settings portal with one account chooser and no disconnected permission controls',()=>{
+ const contacts=read('assets/seyveo-smart-contacts.js');
+ assert.match(js,/host:section,inline:true/);
+ assert.match(js,/smartContacts\.open\(account\);\s*guardPanel\.append\(smartContacts\.node\)/);
+ assert.match(contacts,/if\(!inline\)page\.append\(tabs\)/);
+ assert.match(contacts,/if\(inline&&!mailConnected\)return/);
+ assert.match(contacts,/isOpen\(\)\{return open&&!inline\}/);
+ assert.match(css,/grid-template-columns:minmax\(0,1fr\) auto!important/);
+ assert.match(css,/\.sv-mail-gate-form>button::before/);
+});

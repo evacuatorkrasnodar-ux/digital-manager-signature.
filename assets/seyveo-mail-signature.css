@@ -424,9 +424,38 @@
   box-sizing:border-box!important;min-width:0!important;flex:1;min-height:36px;border:1px solid var(--mail-settings-rule)!important;border-radius:9px!important;padding:5px 8px!important;
   background:color-mix(in srgb,var(--mail-pearl,#f4f0ef) 72%,transparent)!important;color:var(--mail-settings-ink)!important;font:400 13px/1.2 system-ui!important;
  }
- body>#svMailProtectionMenu .sv-mail-gate-form>button{
-  min-height:36px;padding:0 8px;border:0;border-radius:9px;background:#075a43;color:#fff;font:500 13px/1.2 system-ui;
+ body>#svMailProtectionMenu .sv-mail-gate-form{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important;
  }
+ body>#svMailProtectionMenu .sv-mail-gate-form>input{width:100%!important}
+ body>#svMailProtectionMenu .sv-mail-gate-form>button{
+  box-sizing:border-box!important;min-width:0!important;width:auto!important;min-height:36px!important;height:36px!important;
+  padding:0 10px!important;margin:0!important;border:0!important;border-radius:9px!important;
+  background:#075a43!important;background-image:none!important;color:#fff!important;font:500 13px/1.2 system-ui!important;white-space:nowrap!important;
+ }
+ body>#svMailProtectionMenu .sv-mail-gate-form>button::before,
+ body>#svMailProtectionMenu .sv-mail-gate-form>button::after{content:none!important;display:none!important}
+ body>#svMailProtectionMenu .sv-mail-contact-settings-inline{padding:0 8px!important;margin:0!important}
+ body>#svMailProtectionMenu .svmc-connection,body>#svMailProtectionMenu .svmc-option{
+  display:flex!important;align-items:center!important;gap:8px!important;padding:8px 0!important;min-height:44px!important;
+  background:none!important;border:0!important;box-shadow:none!important;
+ }
+ body>#svMailProtectionMenu .svmc-connection{border-top:1px solid var(--mail-settings-rule)!important}
+ body>#svMailProtectionMenu :is(.svmc-connection,.svmc-option)>svg{width:18px!important;height:18px!important;flex:0 0 18px!important;color:var(--mail-settings-jade)!important;filter:var(--sv-chrome-icon-relief)!important}
+ body>#svMailProtectionMenu .svmc-sayvi-mark{width:18px!important;height:18px!important;flex:0 0 18px!important}
+ body>#svMailProtectionMenu :is(.svmc-connection-text,.svmc-option-copy){display:grid;gap:2px;min-width:0;flex:1}
+ body>#svMailProtectionMenu :is(.svmc-connection-text,.svmc-option-copy)>strong{font:400 14px/1.2 system-ui!important;color:var(--mail-settings-ink)!important}
+ body>#svMailProtectionMenu :is(.svmc-connection-text,.svmc-option-copy)>small,body>#svMailProtectionMenu :is(.svmc-note,.svmc-status){font:400 11px/1.3 system-ui!important;color:var(--mail-settings-sub)!important}
+ body>#svMailProtectionMenu .svmc-status:empty{display:none!important}
+ body>#svMailProtectionMenu .svmc-section-label{font:600 12px/1.2 system-ui!important;color:var(--mail-settings-sub)!important;padding:6px 0!important}
+ body>#svMailProtectionMenu .svmc-connection-action{width:auto!important;min-width:0!important;min-height:36px!important;flex:none!important;padding:4px 5px!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--mail-settings-jade)!important;font:500 12px/1.2 system-ui!important}
+ body>#svMailProtectionMenu .svmc-checkbox{
+  appearance:none!important;flex:0 0 36px!important;width:36px!important;height:22px!important;min-height:22px!important;position:relative!important;border:0!important;border-radius:20px!important;padding:0!important;background:#b9bdbb!important;
+ }
+ body>#svMailProtectionMenu .svmc-checkbox::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#faf9f7;box-shadow:0 1px 2px #0002}
+ body>#svMailProtectionMenu .svmc-checkbox:checked{background:#216d68!important}
+ body>#svMailProtectionMenu .svmc-checkbox:checked::after{left:16px}
+
  body>#svMailProtectionMenu .sv-mail-gate-trusted{display:flex;flex-wrap:wrap;gap:5px;padding:6px}
  body>#svMailProtectionMenu .sv-mail-gate-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;overflow-wrap:anywhere;padding:4px 6px;border:1px solid var(--mail-settings-rule);border-radius:8px;font:400 12px/1.2 system-ui}
  body>#svMailProtectionMenu .sv-mail-gate-chip>button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;background:none;color:var(--mail-settings-jade);font:500 17px/1 system-ui}

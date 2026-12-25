@@ -55,9 +55,9 @@
   if(typeof provider?.isConnected!=='function')return false;
   try{return provider.isConnected(service,scope)===true}catch{return false}
  }
- function mount({host,onBack,onConnect,onSaved}={}){
+ function mount({host,onBack,onConnect,onSaved,inline=false}={}){
   if(!host)throw new Error('Mail Smart Contacts needs an existing workspace');
-  const page=make('section','sv-mail-contacts-page');page.hidden=true;
+  const page=make('section',inline?'sv-mail-contact-settings-inline':'sv-mail-contacts-page');page.hidden=true;
   page.setAttribute('aria-label','Умные контакты SEYVEO');
   host.append(page);
   let selected='personal',open=false,statusTimer=0;
@@ -80,16 +80,16 @@
     b.addEventListener('click',()=>{selected=scope;render()});
     tabs.append(b);
    }
-   page.append(tabs);
+   if(!inline)page.append(tabs);
    const mailConnected=connected('mail',selected);
    const bookConnected=connected('contacts',selected);
    const connection=make('section','svmc-connection');
    connection.append(pict(mailConnected?ICON.check:ICON.lock));
    const connectionText=make('div','svmc-connection-text');
-   connectionText.append(make('strong','',mailConnected?'Почта подключена':'Почта не подключена'));
+   connectionText.append(make('strong','',inline?'Контакты из почты':mailConnected?'Почта подключена':'Почта не подключена'));
    connectionText.append(make('small','',mailConnected
     ?bookConnected?'Контакты разрешены · импорт пока недоступен':'Контакты потребуют отдельного разрешения'
-    :'Контакты появятся после подключения и разрешения'));
+    :inline?'Не подключено':'Контакты доступны после подключения почты'));
    connection.append(connectionText);
    if(!mailConnected){
     const link=make('button','svmc-connection-action','Подключить');link.type='button';
@@ -97,6 +97,7 @@
     connection.append(link);
    }
    page.append(connection);
+   if(inline&&!mailConnected)return;
    const legend=make('div','svmc-section-label');
    legend.append(make('strong','','Доступ для Сэйви'));
    page.append(legend);
@@ -129,13 +130,13 @@
     label.append(copy,input);choices.append(label);
    }
    page.append(choices,status);
-   const note=make('p','svmc-note','Оригиналы контактов остаются у владельца. Объединение совпадений — только после подтверждения.');
+   const note=make('p','svmc-note','Объединение контактов — только с подтверждения.');
    page.append(note);
   }
   return Object.freeze({
    open(scope){selected=SPACES.includes(scope)?scope:'personal';open=true;for(const s of SPACES)staged[s]={...preferences[s]};render()},
    close(){clearStatusTimer();open=false;page.hidden=true},
-   isOpen(){return open},
+   isOpen(){return open&&!inline},
    refresh(){if(open)render()},
    hasSaved,
    isMailConnected(scope){return connected('mail',scope)},

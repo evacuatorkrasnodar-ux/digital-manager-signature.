@@ -758,6 +758,7 @@ function mailView(){
   guardTrigger.setAttribute('aria-expanded',String(guardOpen));
   guardBackdrop.hidden=true; // the portal closes through the native outside-pointer handler
   guardPanel.hidden=!guardOpen||mailEditorOpen||!!mailCurrent;
+  smartContacts?.close();
   guardPanel.replaceChildren();
   if(!guardOpen)return;
   requestAnimationFrame(placeGatePanel);
@@ -782,17 +783,17 @@ function mailView(){
    const docs=create('section','sv-mail-document-routing');
    const form=create('div','sv-mail-gate-modes');
    const config=routing.settings(account);
-   const labels={ask:['Спрашивать','Предлагать сохранение'],auto:['Автоматически','Только доверенные письма и выбранные папки'],manual:['Вручную','Сохранять по запросу']};
-   const status=create('small','sv-mail-gate-status','Настройки применятся после подключения почты и проверки вложений.');
+   const labels={ask:['Предлагать','Сэйви спросит перед сохранением'],auto:['Автоматически','Только доверенные письма'],manual:['Вручную','Только по вашему запросу']};
+   const status=create('small','sv-mail-gate-status','Для обработки вложений подключите почту.');
    status.setAttribute('role','status');
    const rules=create('div','sv-mail-doc-routing-rules');
    const buttons=[];
    function persist(){
-    try{routing.setSettings(account,config);status.textContent='Настройки сохранены. Для приёма файлов требуется подключение почты.';}
+    try{routing.setSettings(account,config);status.textContent='Настройки сохранены.';}
     catch{status.textContent='Не удалось сохранить настройки.';}
    }
    function syncModes(){
-    for(const [key,b] of buttons){const selected=config.mode===key;b.setAttribute('aria-pressed',String(selected));b.querySelector('small').hidden=!selected;}
+    for(const [key,b] of buttons){const selected=config.mode===key;b.setAttribute('aria-pressed',String(selected));}
     rules.hidden=config.mode!=='auto';
    }
    for(const [key,[label,hint]] of Object.entries(labels)){
@@ -836,7 +837,7 @@ function mailView(){
    entry('shield','Защита почты','advanced',MAIL_GATE_MODES[mode]?.title||MAIL_GATE_MODES.smart.title);
    entry('contacts','Контакты и адреса','contacts');
    const routing=window.SEYVEO_ATTACHMENT_ROUTING;
-   if(routing)entry('drafts','Документы из почты','documents',({ask:'Спрашивать',auto:'Автоматически',manual:'Вручную'})[routing.settings(account).mode]);
+   if(routing)entry('drafts','Документы из почты','documents',({ask:'Предлагать',auto:'Автоматически',manual:'Вручную'})[routing.settings(account).mode]);
    guardPanel.append(group);return;
   }
   if(guardView==='advanced'){
@@ -870,7 +871,7 @@ function mailView(){
   const form=create('form','sv-mail-gate-form');
   const input=create('input','');input.type='text';input.required=true;input.maxLength=254;
   input.autocapitalize='off';input.autocomplete='off';input.spellcheck=false;
-  input.placeholder='name@site.ru или @site.ru';
+  input.placeholder='Адрес или @домен';
   input.setAttribute('aria-label','Доверенный адрес или домен');
   const add=create('button','','Добавить');add.type='submit';
   form.append(input,add);
@@ -885,7 +886,7 @@ function mailView(){
     remove.setAttribute('aria-label','Убрать из доверенных: '+address);
     remove.addEventListener('click',()=>{
      mailGate[account].trusted=mailGate[account].trusted.filter(v=>v!==address);
-     saveMailGate();paintTrusted();refreshMailGateView();
+     saveMailGate();status.textContent='Адрес удалён';paintTrusted();refreshMailGateView();
     });
     chip.append(remove);trusted.append(chip);
    }
@@ -899,18 +900,12 @@ function mailView(){
   });
   trustedDetails.append(form,status,trusted);
   paintTrusted();guardPanel.append(trustedDetails);
-  // A single entry in Shield keeps the title bar at the approved three icons.
-  const contactsEntry=create('button','sv-mail-gate-menu-contacts');
-  contactsEntry.type='button';
-  contactsEntry.append(mailIcon('contacts'),create('span','','Умные контакты'),mailIcon('back'));
-  // Flip only this navigation glyph, not the approved global Back design.
-  contactsEntry.lastChild.style.transform='rotate(180deg)';
-  contactsEntry.addEventListener('click',()=>{
-   contactsReturnToGuard=true;guardOpen=false;
-   smartContacts?.open(account);
-   paint();
-  });
-  guardPanel.append(contactsEntry);
+  // Use the same account selector and popover for address permissions.
+  // Disconnected accounts have no inactive import switches.
+  if(smartContacts){
+   smartContacts.open(account);
+   guardPanel.append(smartContacts.node);
+  }
   return;
   }
 
@@ -951,7 +946,7 @@ function mailView(){
  contactsInvite.addEventListener('click',()=>{
   const scope=inviteScope();
   if(!scope)return;
-  contactsReturnToGuard=false;guardOpen=false;smartContacts?.open(scope);paint();
+  guardAccount=scope;guardView='contacts';guardOpen=true;setFolderPanel(false);renderGate();
  });
  const guardBackdrop=create('button','sv-mail-gate-backdrop');
  guardBackdrop.type='button';guardBackdrop.hidden=true;
@@ -979,7 +974,7 @@ function mailView(){
   }
  }
  const smartContacts=window.SEYVEO_SMART_CONTACTS?.mount({
-  host:section,
+  host:section,inline:true,
   onConnect:openConnect,
   onBack:()=>mailContactsExitHandler?.(),
   onSaved:()=>{const scope=inviteScope();contactsInvite.hidden=!scope; }
