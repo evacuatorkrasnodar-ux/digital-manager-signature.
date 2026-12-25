@@ -115,7 +115,7 @@ test('scrolled Mail header has translucent glass with a feathered lower edge',()
  assert.match(css,/\.sv-mail-pinned-head\{[^}]*isolation:isolate!important/);
  assert.match(css,/\.sv-mail-pinned-head::after\{content:none!important;display:none!important\}/);
  assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*inset:0 auto -16px 50%!important/);
- assert.match(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 72%,transparent\)!important/);
+ assert.match(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 88%,transparent\)!important/);
  assert.match(css,/mask-image:linear-gradient\(to bottom,#000 0%,#000 calc\(100% - 16px\),#000b calc\(100% - 10px\),transparent 100%\)!important/);
  assert.match(css,/backdrop-filter:blur\(14px\) saturate\(115%\)!important/);
  assert.doesNotMatch(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 97%,transparent\)/);

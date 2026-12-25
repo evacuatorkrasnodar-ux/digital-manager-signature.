@@ -103,7 +103,7 @@
   content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
   inset:0 auto -16px 50%!important;
   width:min(100vw,var(--mail-frame-max,840px))!important;height:auto!important;max-width:none!important;margin:0!important;padding:0!important;transform:translateX(-50%)!important;
-  background:color-mix(in srgb,var(--mail-pearl) 72%,transparent)!important;
+  background:color-mix(in srgb,var(--mail-pearl) 88%,transparent)!important;
   -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 16px),#000b calc(100% - 10px),transparent 100%)!important;
   mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 16px),#000b calc(100% - 10px),transparent 100%)!important;
   border:0!important;border-radius:0!important;box-shadow:none!important;filter:none!important;
