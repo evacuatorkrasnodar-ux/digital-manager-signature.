@@ -2,9 +2,9 @@
    Only existing titlebars and existing docks are painted/aligned here.
    No route visibility, menu behavior, page canvas, cover, editor or sphere changes. */
 @layer svChromeStandard {
- /* Attachment metal is an actual shared vector asset, not a jade glyph
-    with a tinted drop-shadow. The image is inside the existing SVG button. */
- html body svg.sv-gold-paperclip{filter:none!important;stroke:none!important;fill:none!important}
+ /* One restrained attachment glyph, using the same optical material as navigation. */
+ html body svg.sv-signature-paperclip{fill:none!important;stroke:var(--sv-chrome-stroke)!important;stroke-width:1.55!important;filter:var(--sv-chrome-icon-relief)!important}
+ html body svg.sv-signature-paperclip>path{fill:none!important;stroke:var(--sv-chrome-stroke)!important}
  :root{
   --sv-chrome-density:94%;
   --sv-chrome-content-alpha:rgb(0 0 0 / calc(100% - var(--sv-chrome-density)));

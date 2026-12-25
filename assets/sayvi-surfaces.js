@@ -445,7 +445,7 @@ const mailIcons=Object.freeze({
  back:'<path d="m14.5 5-7 7 7 7"/>',
  forward:'<path d="m15 7 5 5-5 5"/><path d="M20 12H9a5 5 0 0 0-5 5v2"/>',
  reply:'<path d="m9 7-5 5 5 5"/><path d="M4 12h11a5 5 0 0 1 5 5v2"/>',
- paperclip:'<path d="m8 12 6-6a4 4 0 0 1 6 6l-8 8a6 6 0 0 1-9-9l8-8"/>',
+ paperclip:'<path d="m8.1 12.4 6.3-6.3a3.15 3.15 0 0 1 4.45 4.45l-8.9 8.9a5 5 0 0 1-7.05-7.05l9.1-9.1"/>',
  settings:'<path d="M4 7h16M4 17h16M8 4v6M16 14v6"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/>',
  save:'<path d="M5 3h12l4 4v14H3V3h2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/>',
  send:'<path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/>'
@@ -456,12 +456,8 @@ function mailIcon(name){
  svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
  svg.setAttribute('stroke-width','1.6');svg.setAttribute('stroke-linecap','round');
  svg.setAttribute('stroke-linejoin','round');
- if(name==='paperclip'){
-  svg.classList.add('sv-gold-paperclip');
-  const metal=document.createElementNS('http://www.w3.org/2000/svg','image');
-  metal.setAttribute('href','assets/seyveo-2030/gold-paperclip.svg?v=1');metal.setAttribute('width','24');metal.setAttribute('height','24');
-  svg.append(metal);
- }else svg.innerHTML=mailIcons[name]||mailIcons.inbox;
+ if(name==='paperclip')svg.classList.add('sv-signature-paperclip');
+ svg.innerHTML=mailIcons[name]||mailIcons.inbox;
  return svg;
 }
 
