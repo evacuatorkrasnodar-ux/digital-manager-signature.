@@ -185,3 +185,13 @@ test('Mail softer raised folder title, unread sender relief, Music gradient on d
  assert.match(read('index.html'),/id="sv-dock-glass-ink"/);
  assert.match(read('index.html'),/id="sv-weather-pearl-24"/);
 });
+
+test('Android Mail camera area uses the same scene and native system bar with safe inset',()=>{
+ assert.match(css,/--sv-route-edge:var\(--mail-pearl\)!important/);
+ assert.match(css,/--mail-safe-top:env\(safe-area-inset-top,0px\)/);
+ assert.match(css,/padding-top:var\(--mail-safe-top,env\(safe-area-inset-top,0px\)\)!important/);
+ const html=read('index.html');
+ assert.match(html,/if\(mailOverview\)color=theme==='dark'\?'#0b2d31':'#f4f0ef'/);
+ assert.match(html,/attributeFilter:\['open','hidden','data-active','data-work-view','data-sv-subject','data-sv-mail-mode'\]/);
+ assert.match(html,/viewport-fit=cover/);
+});

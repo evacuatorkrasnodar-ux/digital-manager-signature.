@@ -3,7 +3,7 @@
 <style id="svRecognitionGlyphOptics">@layer svRecognitionIcon { html body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #0e4b3b40)!important} html[data-theme=dark] body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #001c2088)!important} }</style>
 <link rel="stylesheet" href="assets/seyveo-work-dock-axis.css?v=20261224-one-work-dock-v1-mail-v2">
 <link rel="stylesheet" href="assets/seyveo-world-axis.css?v=20261224-night-weather-pearl-v15">
-<link rel="stylesheet" href="assets/seyveo-mail-signature.css?v=20261224-mail-signature-v1-reference-polish-v2-shared-dock-v7-letter-polish-v8-icons-v9-avatar-rim-v10-header-fade-v11-porcelain-v12-restore-gold-v14-inset-soft-v17-flat-v18-reference-material-v19-20261225-matched-glass-v22">
+<link rel="stylesheet" href="assets/seyveo-mail-signature.css?v=20261224-mail-signature-v1-reference-polish-v2-shared-dock-v7-letter-polish-v8-icons-v9-avatar-rim-v10-header-fade-v11-porcelain-v12-restore-gold-v14-inset-soft-v17-flat-v18-reference-material-v19-20261225-mail-camera-edge-v23">
 <link rel="stylesheet" href="assets/seyveo-live-sayvi-docks.css?v=20261224-dock-optical-size-v10">
 <link rel="stylesheet" href="assets/seyveo-notebook-signature.css?v=20261224-mixed-note-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-favorite-star.css?v=20261224-signature-star-v1">
@@ -348,10 +348,14 @@ function syncSeyveoSystemBars(){
   const home=root.classList.contains('s30-home');
   const player=(home&&s30Scene==='song')||root.classList.contains('sv-music-player-open');
   const search=root.classList.contains('sv-global-search-open');
+  const mail=document.getElementById('sayviSurfacePage');
+  const mailOverview=(!mail&&location.hash==='#sayvi-mail')||
+    (mail&&!mail.hidden&&mail.dataset.svSubject==='mail'&&mail.dataset.svMailMode==='overview');
   const edge=theme==='dark'?'#062529':'#e1f3ee';
   let color=edge;
   if(!search){
-    if(home&&s30Scene==='song'&&root.hasAttribute('data-s30-ocean'))color='#032426';
+    if(mailOverview)color=theme==='dark'?'#0b2d31':'#f4f0ef';
+    else if(home&&s30Scene==='song'&&root.hasAttribute('data-s30-ocean'))color='#032426';
     else if(player&&document.getElementById?.('sayviMusicPage')?.classList?.contains('sv-karaoke-active'))color='#032426';
     else if(player)color=s30PlayerTheme==='light'?'#ffffff':'#083332';
     else if(home&&s30Scene==='night')color='#062529';
@@ -389,10 +393,10 @@ function syncSeyveoSystemBars(){
   syncSeyveoSystemBars();
   // Observe only route inputs, never the style or meta attributes we write.
   const bars=new MutationObserver(syncSeyveoSystemBars);
-  bars.observe(root,{attributes:true,attributeFilter:['class','data-s30-scene','data-s30-player-theme','data-s30-ocean']});
+  bars.observe(root,{attributes:true,attributeFilter:['class','data-theme','data-s30-scene','data-s30-player-theme','data-s30-ocean']});
   window.addEventListener('DOMContentLoaded',()=>{
     for(const node of document.querySelectorAll('#svWorkShell,#calendarPage,#tasksPage,#sayviSurfacePage,#notesDialog,#noteReviewDialog,#noteReadDialog,#personalTaskDialog,#calendarSpaceDialog,#calendarEventDialog,#svCalendarImport,#svImportedEvent')){
-      bars.observe(node,{attributes:true,attributeFilter:['open','hidden','data-active','data-work-view','data-sv-subject']});
+      bars.observe(node,{attributes:true,attributeFilter:['open','hidden','data-active','data-work-view','data-sv-subject','data-sv-mail-mode']});
     }
     syncSeyveoSystemBars();
   },{once:true});

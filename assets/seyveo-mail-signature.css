@@ -7,11 +7,13 @@
   --mail-pearl:#f4f0ef;--mail-pearl-bottom:var(--mail-pearl);--mail-frame-max:840px;
   /* A solid pearl plane: no radial vignette or horizontal shade. */
   --mail-scene:var(--mail-pearl);
+  --sv-route-edge:var(--mail-pearl)!important;--sv-route:var(--mail-pearl)!important;
   background:var(--mail-scene)!important;
  }
  html:root[data-theme=dark]:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
   --mail-pearl:#0b2d31;--mail-pearl-bottom:var(--mail-pearl);
   --mail-scene:var(--mail-pearl);
+  --sv-route-edge:var(--mail-pearl)!important;--sv-route:var(--mail-pearl)!important;
   background:var(--mail-scene)!important;
  }
  html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body{
@@ -28,6 +30,14 @@
  html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body>.app{
   background:transparent!important;border:0!important;box-shadow:none!important;padding-inline:0!important;
   width:100%!important;max-width:var(--mail-frame-max,840px)!important;margin-inline:auto!important;
+ }
+ /* Android can expose the camera cutout to the viewport. Paint with the
+    same surface and keep the interactive header below its real safe inset. */
+ html:root[data-sv-android-system-bars]:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
+  --mail-safe-top:env(safe-area-inset-top,0px);
+ }
+ html:root[data-sv-android-system-bars] body>.app:has(>#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
+  padding-top:var(--mail-safe-top,env(safe-area-inset-top,0px))!important;
  }
  /* The shared desktop dock-width controller otherwise constrains this
     page to 430px, while the independent nav spans 560px. They must use
