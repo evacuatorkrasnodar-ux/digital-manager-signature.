@@ -37,3 +37,11 @@ test('Music collection keeps the existing count and sort below its titlebar duri
  assert.match(glass,/primary\.offsetHeight\|\|60/);
  assert.match(glass,/page\.scrollTop>1&&c\.top<=p\.top\+top\+1\.5/);
 });
+
+test('Shared swipe surfaces keep leading artwork visible and preserve text compression',()=>{
+ const style=read('assets/seyveo-chrome-standard.css');
+ assert.match(style,/sv-doc-folder-file-row\{[\s\S]*?overflow:visible!important/);
+ assert.match(style,/100% \+ var\(--note-swipe-offset,0px\)/);
+ assert.match(style,/100% \+ var\(--sv-task-swipe-offset,0px\)/);
+ assert.match(style,/100% - var\(--sv-inbox-reveal-width\)/);
+});

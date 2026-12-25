@@ -376,4 +376,73 @@
  html body #seyveoCleanDetail:not([hidden])>.sv-chrome-direct-head::before{
   inset:0 auto 0 50%!important;width:min(100vw,840px)!important;max-width:none!important;margin:0!important;transform:translateX(-50%)!important;
  }
+ /* Shared swipe surfaces: old shells used a clipping rectangle even when
+    the leading artwork should stay on its original axis. Keep the viewport,
+    text ellipses and image masks; release the row shells themselves. */
+ html body #sayviMusicPage #sayviMusicCollection .sv-queue-slide,
+ html body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe,
+ html body #svGlobalSearch .sv-history-swipe,
+ html body #svWorkShell[data-active=notes] #notesList .sv-nb4-slide,
+ html body #tasksPage #personalTaskList .personal-task-row.sv-agenda-entry[data-task-id],
+ html body #svcpWorkChatScreen .sv-inbox-row-shell,
+ html body #sayviSurfacePage[data-sv-subject=contract] #sayviSurfaceBody .sv-doc-folder-file-row{
+  overflow:visible!important;clip-path:none!important;
+ }
+ /* Queue and music history already compress the title from the right.
+    Keep the deletion control inside its rail, invisible until it opens. */
+ html body #sayviMusicPage #sayviMusicCollection .sv-queue-slide>.sv-music-track-row,
+ html body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe>:is(.sv-music-library-track,.sv-pl-pick-row,.sv-music-recent-card,.sv-pl-card),
+ html body #svGlobalSearch .sv-history-swipe>.sv-search-result{
+  overflow:visible!important;clip-path:none!important;
+ }
+ html body #sayviMusicPage #sayviMusicCollection .sv-queue-slide.sv-queue-open:not(.sv-queue-sliding){--sv-queue-offset:-56px!important}
+ html body #sayviMusicPage #sayviMusicCollection .sv-queue-slide>.sv-music-track-row{
+  width:calc(100% + var(--sv-queue-offset,0px))!important;max-width:calc(100% + var(--sv-queue-offset,0px))!important;min-width:0!important;transform:none!important;
+ }
+ html body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe.is-open:not(.is-moving),
+ html body #svGlobalSearch .sv-history-swipe.is-open:not(.is-moving){--sv-history-offset:-56px!important}
+ html body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe>:is(.sv-music-library-track,.sv-pl-pick-row,.sv-music-recent-card,.sv-pl-card),
+ html body #svGlobalSearch .sv-history-swipe>.sv-search-result{
+  width:calc(100% + var(--sv-history-offset,0px))!important;max-width:calc(100% + var(--sv-history-offset,0px))!important;min-width:0!important;transform:none!important;
+ }
+ html body #sayviMusicPage #sayviMusicCollection .sv-queue-slide>.sv-queue-swipe-delete:not([hidden]),
+ html body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe>.sv-history-remove:not([hidden]){
+  right:6px!important;top:50%!important;transform:translateY(-50%)!important;
+ }
+ html body #sayviMusicPage #sayviMusicCollection .sv-queue-slide:not(.sv-queue-open)>.sv-queue-swipe-delete,
+ html body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe:not(.is-open)>.sv-history-remove,
+ html body #svGlobalSearch .sv-history-swipe:not(.is-open)>.sv-history-remove{visibility:hidden!important;pointer-events:none!important}
+ /* Notes and tasks keep their leading icon/document in place. The
+    original gesture offsets now determine usable width, not translation. */
+ html body #svWorkShell[data-active=notes] #notesList .sv-nb4-slide>.sv-nb4-front{
+  box-sizing:border-box!important;width:calc(100% + var(--note-swipe-offset,0px))!important;
+  max-width:calc(100% + var(--note-swipe-offset,0px))!important;min-width:0!important;
+  transform:none!important;overflow:visible!important;clip-path:none!important;transition:width 210ms cubic-bezier(.22,1,.36,1),max-width 210ms cubic-bezier(.22,1,.36,1)!important;
+ }
+ html body #svWorkShell[data-active=notes] #notesList .sv-nb4-slide.is-dragging>.sv-nb4-front{transition:none!important}
+ html body #svWorkShell[data-active=notes] #notesList .sv-nb4-slide:not(.is-open)>.sv-nb4-more,
+ html body #svWorkShell[data-active=notes] #notesList .sv-nb4-slide:not(.is-open)>.sv-nb4-remove{visibility:hidden!important;pointer-events:none!important}
+ html body #tasksPage #personalTaskList .sv-agenda-entry>.sv-task-swipe-foreground{
+  box-sizing:border-box!important;width:calc(100% + var(--sv-task-swipe-offset,0px))!important;
+  max-width:calc(100% + var(--sv-task-swipe-offset,0px))!important;min-width:0!important;
+  transform:none!important;overflow:visible!important;clip-path:none!important;transition:width 240ms cubic-bezier(.22,.78,.24,1),max-width 240ms cubic-bezier(.22,.78,.24,1)!important;
+ }
+ html body #tasksPage #personalTaskList .sv-agenda-entry.is-swipe-dragging>.sv-task-swipe-foreground{transition:none!important}
+ html body #tasksPage #personalTaskList .sv-agenda-entry:not(.is-swipe-open)>.sv-task-swipe-delete{visibility:hidden!important;pointer-events:none!important}
+ /* Work-chat avatar deserves the same stable edge as the Mail avatar. */
+ html body #svcpWorkChatScreen .sv-inbox-row-shell{--sv-inbox-reveal-width:140px}
+ html[data-theme=light] body #svcpWorkChatScreen .sv-inbox-row-shell{--sv-inbox-reveal-width:168px}
+ html body #svcpWorkChatScreen .sv-inbox-row-shell>button.svcp-directory-item{
+  width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important;
+  transform:none!important;transition:width 190ms ease,max-width 190ms ease!important;
+ }
+ html body #svcpWorkChatScreen .sv-inbox-row-shell.is-swiped>button.svcp-directory-item{
+  width:calc(100% - var(--sv-inbox-reveal-width))!important;max-width:calc(100% - var(--sv-inbox-reveal-width))!important;min-width:0!important;transform:none!important;
+ }
+ html body #svcpWorkChatScreen .sv-inbox-row-shell:not(.is-swiped)>.sv-inbox-row-quick{visibility:hidden!important;pointer-events:none!important}
+ @media(prefers-reduced-motion:reduce){
+  html body #svWorkShell[data-active=notes] #notesList .sv-nb4-slide>.sv-nb4-front,
+  html body #tasksPage #personalTaskList .sv-agenda-entry>.sv-task-swipe-foreground,
+  html body #svcpWorkChatScreen .sv-inbox-row-shell>button.svcp-directory-item{transition:none!important}
+ }
 }
