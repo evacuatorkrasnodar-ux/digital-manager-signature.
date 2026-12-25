@@ -187,7 +187,7 @@ const folderEntries=state=>{
 };
 const updateFolder=(state,category,patch)=>category.defaultFolder?localFiles().setDefaultFolder(state.options.area,category.id,patch):localFiles().update(state.options.area,category.id,patch);
 function notice(state,text){state.folderCaption.textContent=text;}
-function closeFolderMenu(state){state.folderMenu.hidden=true;state.folderMenu.replaceChildren();}
+function closeFolderMenu(state){if(state.folderMenu.hidden&&!state.folderMenu.firstChild)return;state.folderMenu.hidden=true;state.folderMenu.replaceChildren();}
 function revealOwnFolder(state,id){state.pendingFolder=id;void refresh();}
 // Naming is a real app sheet, not a browser prompt. The encrypted storage
 // API remains the only writer; failed saves leave the draft name in place.
@@ -392,6 +392,72 @@ function folderItems(state,folder){
 }
 function eligible(folder,item){return folder.trash||item.local===true;}
 // Horizontal shelf scrolling is native on touch; desktop can drag with a mouse.
+function folderPageOffset(rail,page){
+ return Math.max(0,page.getBoundingClientRect().left-rail.getBoundingClientRect().left+rail.scrollLeft);
+}
+function folderPageIndex(rail,left=rail.scrollLeft){
+ const pages=[...rail.querySelectorAll(':scope > .sv-doc-folder-rail-page')];
+ if(!pages.length)return 0;let best=0,distance=Infinity;
+ pages.forEach((page,index)=>{const d=Math.abs(folderPageOffset(rail,page)-left);if(d<distance){best=index;distance=d;}});
+ return best;
+}
+function scrollFolderPage(rail,index,behavior='smooth'){
+ const pages=[...rail.querySelectorAll(':scope > .sv-doc-folder-rail-page')];
+ if(!pages.length||!rail.clientWidth)return;
+ const page=pages[Math.max(0,Math.min(pages.length-1,index))];
+ rail.scrollTo({left:folderPageOffset(rail,page),behavior});
+}
+function syncFolderPages(state){
+ const rail=state.foldersGrid;if(!rail?.clientWidth)return;
+ const index=folderPageIndex(rail);state.folderPageIndex=index;
+ state.folderDots?.querySelectorAll('span').forEach((dot,i)=>dot.classList.toggle('is-current',i===index));
+ if(state.folderDots)state.folderDots.setAttribute('aria-label','Страница '+(index+1)+' из '+rail.childElementCount);
+}
+function activateFolder(state,category,trigger){
+ if(state!==active)return;
+ closeFolderMenu(state);
+ if(category.id==='device'){state.options.onPick?.('all');return;}
+ if(category.id==='archive'){openArchive(state);return;}
+ openFolderPage(state,category,trigger);
+}
+function revealFolderOnRail(state,category){
+ const entry=[...state.foldersGrid.querySelectorAll('.sv-doc-folder-card')].find(x=>x.dataset.folderId===category.id);
+ const page=entry?.closest('.sv-doc-folder-rail-page');
+ if(page){const index=[...state.foldersGrid.children].indexOf(page);scrollFolderPage(state.foldersGrid,index,'auto');}
+ return entry;
+}
+function openAllFolders(state){
+ if(state!==active||state.allFoldersDialog?.open)return;
+ const dialog=el('dialog','sv-doc-archive-sheet sv-doc-folder-page sv-doc-all-folders-sheet');
+ dialog.setAttribute('aria-label','Все папки');state.allFoldersDialog=dialog;
+ const head=el('header','sv-doc-scanner-head');
+ const back=window.SEYVEO_DOCUMENT_PICKERS?.backButton?.(()=>dialog.close())||el('button','','‹');
+ back.classList.add('sv-doc-scanner-round');if(!window.SEYVEO_DOCUMENT_PICKERS?.backButton)back.addEventListener('click',()=>dialog.close());
+ const title=el('strong','','Все папки');
+ const plus=el('button','sv-doc-scanner-round sv-doc-list-more');plus.type='button';plus.setAttribute('aria-label','Создать новую папку');plus.append(svg('<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>','0 0 24 24'));
+ plus.addEventListener('click',()=>{dialog.close();makeFolder(state);});
+ head.append(back,title,plus);dialog.append(head);
+ const body=el('div','sv-doc-folder-page-body sv-doc-all-folders-body');const list=el('div','sv-doc-all-folders-list');
+ for(const category of folderEntries(state)){
+  const item=el('button','sv-doc-all-folder-row');item.type='button';item.setAttribute('aria-label','Открыть папку '+category.title);
+  item.append(folderArt(),el('span','sv-doc-all-folder-name',category.title),svg('<path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>','0 0 24 24'));
+  item.addEventListener('click',()=>{if(!dialog.open)return;dialog.close();activateFolder(state,category,revealFolderOnRail(state,category));});
+  if(category.custom){
+   item.setAttribute('aria-description','Долгое нажатие или Shift+F10: действия с папкой');
+   const context=()=>{if(!dialog.open)return;dialog.close();revealFolderOnRail(state,category);requestAnimationFrame(()=>requestAnimationFrame(()=>openFolderMenu(state,category)));};
+   item.addEventListener('contextmenu',e=>{e.preventDefault();context();});
+   item.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();context();}});
+   let timer,start;const cancel=()=>{clearTimeout(timer);start=null;};
+   item.addEventListener('pointerdown',e=>{if(e.button!==0)return;cancel();start={x:e.clientX,y:e.clientY};timer=setTimeout(context,550);});
+   item.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10)cancel();});
+   for(const event of ['pointerup','pointercancel','pointerleave'])item.addEventListener(event,cancel);
+  }
+  list.append(item);
+ }
+ body.append(list);dialog.append(body);state.foldersGrid.parentElement.append(dialog);
+ dialog.addEventListener('close',()=>{if(state.allFoldersDialog===dialog)state.allFoldersDialog=null;dialog.remove();},{once:true});
+ dialog.showModal();
+}
 function syncShelfEdges(rail){
  const end=Math.max(0,rail.scrollWidth-rail.clientWidth);
  const overflow=end>3&&!rail.classList.contains('sv-doc-folders-fit');
@@ -410,7 +476,7 @@ function enableMouseRail(rail){
   cleanup.observe(document.body,{childList:true,subtree:true});
  }
  rail.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='mouse'||e.button!==0||rail.scrollWidth<=rail.clientWidth||e.target.closest('.sv-doc-file-more'))return;
+  if((e.pointerType!=='mouse'&&!(rail.dataset.folderPaging==='true'&&e.pointerType==='touch'))||e.button!==0||rail.scrollWidth<=rail.clientWidth||e.target.closest('.sv-doc-file-more'))return;
   blocked=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rail.scrollLeft,moved:false};
  });
  rail.addEventListener('pointermove',e=>{
@@ -423,8 +489,8 @@ function enableMouseRail(rail){
   }
   e.preventDefault();rail.scrollLeft=drag.left-dx;
  });
- const stop=()=>{if(drag?.moved){blocked=true;setTimeout(()=>{blocked=false;},100);}drag=null;rail.classList.remove('sv-doc-rail-dragging');};
- rail.addEventListener('pointerup',stop);rail.addEventListener('pointercancel',stop);rail.addEventListener('lostpointercapture',stop);
+ const stop=()=>{let target=null;if(drag?.moved){blocked=true;setTimeout(()=>{blocked=false;},100);if(rail.dataset.folderPaging==='true'){const delta=rail.scrollLeft-drag.left,start=folderPageIndex(rail,drag.left);target=Math.abs(delta)>35?start+Math.sign(delta):start;}}drag=null;rail.classList.remove('sv-doc-rail-dragging');if(target!==null)requestAnimationFrame(()=>scrollFolderPage(rail,target,'auto'));};
+ rail.addEventListener('pointerup',stop);rail.addEventListener('pointercancel',stop);rail.addEventListener('lostpointercapture',e=>{if(e.target===rail)stop();});
  rail.addEventListener('pointerleave',()=>{if(!drag?.moved)stop();});
  rail.addEventListener('click',e=>{if(blocked){e.preventDefault();e.stopImmediatePropagation();}},true);
 }
@@ -718,10 +784,12 @@ function paint(state){
  // Repainting after selecting a folder must not jump the swipe row back to start.
  const folderScroll=state.foldersGrid.scrollLeft;
  state.foldersGrid.replaceChildren();
- for(const category of folderEntries(state)){
+ const entries=folderEntries(state),paged=state.options.signatureHome===true;let page=null,index=0;
+ for(const category of entries){
+  if(paged&&index%4===0){page=el('div','sv-doc-folder-rail-page');page.setAttribute('role','group');page.setAttribute('aria-label','Папки '+(index+1)+'–'+Math.min(index+4,entries.length));state.foldersGrid.append(page);}
   const count=all.filter(item=>category.id==='all'||inFolder(item,category.id)).length;
   const entry=el('button','sv-doc-folder-card sv-doc-folder-'+category.id);
-  entry.type='button';entry.setAttribute('aria-haspopup','dialog');
+  entry.type='button';entry.dataset.folderId=category.id;entry.setAttribute('aria-haspopup','dialog');
   entry.setAttribute('aria-label','Подборка '+category.title+(state.unlocked?', '+count+' файлов':''));
   const folderName=el('strong','',category.title);folderName.title=category.title;
   entry.append(folderArt(),folderName);
@@ -730,10 +798,7 @@ function paint(state){
   let suppressClick=0;
   entry.addEventListener('click',()=>{
    if(state!==active||Date.now()<suppressClick)return;
-   closeFolderMenu(state);
-   if(category.id==='device'){state.options.onPick?.('all');return;}
-   if(category.id==='archive'){openArchive(state);return;}
-   openFolderPage(state,category,entry);
+   activateFolder(state,category,entry);
   });
   if(category.custom){
    entry.setAttribute('aria-haspopup','true');
@@ -742,21 +807,22 @@ function paint(state){
    entry.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();menu();}});
    let timer=0,start=null;
    const cancel=()=>{clearTimeout(timer);timer=0;start=null;};
-   entry.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;cancel();start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{timer=0;menu();},550);});
+   entry.addEventListener('pointerdown',e=>{if(e.button!==0)return;cancel();start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{timer=0;menu();},550);});
    entry.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10)cancel();});
    for(const event of ['pointerup','pointercancel','pointerleave'])entry.addEventListener(event,cancel);
    entry.setAttribute('aria-description','Долгое нажатие или Shift+F10: действия с папкой');
    entry.style.webkitTouchCallout='none';
   }
-  state.foldersGrid.append(entry);
+  (paged?page:state.foldersGrid).append(entry);index++;
  }
- const folderCount=state.foldersGrid.childElementCount;
+ const folderCount=entries.length;
+ if(paged&&state.folderDots){state.folderDots.replaceChildren();for(let i=0;i<Math.ceil(folderCount/4);i++)state.folderDots.append(el('span',''));state.folderDots.hidden=folderCount<=4;if(state.showAllFolders)state.showAllFolders.hidden=folderCount<=4;}
  state.foldersGrid.classList.toggle('sv-doc-folders-fit',folderCount<=4);
  state.foldersGrid.scrollLeft=folderCount<=4?0:folderScroll;
- requestAnimationFrame(()=>syncShelfEdges(state.foldersGrid));
+ requestAnimationFrame(()=>{syncShelfEdges(state.foldersGrid);if(paged)syncFolderPages(state);});
  if(state.pendingFolder&&ownFolders(state).some(x=>x.id===state.pendingFolder)){
   const target=state.foldersGrid.querySelector('.sv-doc-folder-'+state.pendingFolder);
-  if(target){const left=target.getBoundingClientRect().left-state.foldersGrid.getBoundingClientRect().left+state.foldersGrid.scrollLeft;state.foldersGrid.scrollLeft=Math.max(0,left);}
+  if(target){if(paged){const page=target.closest('.sv-doc-folder-rail-page');if(page)scrollFolderPage(state.foldersGrid,[...state.foldersGrid.children].indexOf(page),'auto');}else{const left=target.getBoundingClientRect().left-state.foldersGrid.getBoundingClientRect().left+state.foldersGrid.scrollLeft;state.foldersGrid.scrollLeft=Math.max(0,left);}}
   state.pendingFolder=null;
  }
  paintFolder(state);
@@ -812,23 +878,26 @@ function mount(parent,options={}){
  folderHeader.append(el('h2','',options.area==='personal'?'Мои папки':'Папки'));
  const folderCaption=el('small','sv-doc-folder-caption','');
  const addFolder=el('button','sv-doc-folder-add');addFolder.type='button';addFolder.setAttribute('aria-label','Создать новую папку');addFolder.title='Новая папка';addFolder.append(svg('<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>','0 0 24 24'));addFolder.addEventListener('click',()=>{if(state===active)void makeFolder(state);});
- folderHeader.append(folderCaption,addFolder);
+ const showAllFolders=el('button','sv-doc-folders-all','Все');showAllFolders.type='button';showAllFolders.setAttribute('aria-label','Все папки');showAllFolders.hidden=true;showAllFolders.addEventListener('click',()=>openAllFolders(state));
+ folderHeader.append(folderCaption);if(options.signatureHome)folderHeader.append(showAllFolders);folderHeader.append(addFolder);
  const foldersGrid=el('div','sv-doc-folders-grid'+(options.area==='personal'?' sv-doc-personal-folders':''));
  foldersGrid.setAttribute('role','region');
  foldersGrid.setAttribute('aria-label',options.area==='personal'?'Папки личных документов':'Папки документов, листайте горизонтально');
- foldersGrid.tabIndex=0;if(options.area!=='personal')enableMouseRail(foldersGrid);
+ foldersGrid.tabIndex=0;
+ const folderDots=el('div','sv-doc-folder-page-dots');folderDots.hidden=true;folderDots.setAttribute('aria-live','polite');
+ if(options.signatureHome){foldersGrid.dataset.folderPaging='true';foldersGrid.setAttribute('aria-label','Мои папки, листайте влево и вправо');enableMouseRail(foldersGrid);foldersGrid.addEventListener('scroll',()=>syncFolderPages(state),{passive:true});foldersGrid.addEventListener('keydown',e=>{if(e.target!==foldersGrid)return;if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const n=folderPageIndex(foldersGrid);scrollFolderPage(foldersGrid,e.key==='Home'?0:e.key==='End'?foldersGrid.childElementCount-1:n+(e.key==='ArrowRight'?1:-1),'auto');}});}else if(options.area!=='personal')enableMouseRail(foldersGrid);
  const folderMenu=el('div','sv-doc-folder-menu sv-menu-surface');folderMenu.hidden=true;folderMenu.setAttribute('role','group');folderMenu.setAttribute('aria-label','Действия с папкой');
- folders.append(folderHeader,foldersGrid,folderMenu);
+ folders.append(folderHeader,foldersGrid);if(options.signatureHome)folders.append(folderDots);folders.append(folderMenu);
  folders.addEventListener('keydown',e=>{if(e.key==='Escape')closeFolderMenu(state);});
  foldersGrid.addEventListener('scroll',()=>closeFolderMenu(state),{passive:true});
  if(options.area==='personal'&&!options.signatureHome)parent.append(folders,recent);else parent.append(recent,folders);
- Object.assign(state,{recent,recentTitle,showAll,recentGrid,status,foldersGrid,folderCaption,folderMenu});
+ Object.assign(state,{recent,recentTitle,showAll,recentGrid,status,foldersGrid,folderCaption,folderMenu,folderDots,showAllFolders});
  refresh();
  return true;
 }
 function destroy(){
  if(!active)return;
- const state=active;active=null;state.token++;state.records=[];if(state.folderEditor?.open)state.folderEditor.close();if(state.folderPage?.dialog.open)state.folderPage.dialog.close();
+ const state=active;active=null;state.token++;state.records=[];if(state.folderEditor?.open)state.folderEditor.close();if(state.allFoldersDialog?.open)state.allFoldersDialog.close();if(state.folderPage?.dialog.open)state.folderPage.dialog.close();
 }
 document.addEventListener('seyveo:documents-vault-changed',event=>{
  if(active&&(!event.detail?.area||event.detail.area===active.options.area))refresh();
