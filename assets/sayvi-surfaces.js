@@ -2411,7 +2411,8 @@ function mailView(){
   }else if(mailEntryOrigin){back.setAttribute('aria-label','Вернуться: '+mailEntryOrigin.label);}
   else updateBackDestination();
   topButtons.hidden=contactsActive;
-  connect.hidden=mailEditorOpen||!!mailCurrent||contactsActive;
+  // The connection-prompt controller alone owns a registered notice.
+  if(connect.dataset.svConnectionPrompt!=='true')connect.hidden=mailEditorOpen||!!mailCurrent||contactsActive;
   const setupScope=inviteScope();
   contactsInvite.hidden=mailEditorOpen||!!mailCurrent||contactsActive||!setupScope;
   guardTrigger.hidden=mailEditorOpen||!!mailCurrent||contactsActive;

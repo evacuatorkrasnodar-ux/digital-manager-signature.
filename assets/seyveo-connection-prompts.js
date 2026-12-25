@@ -79,7 +79,12 @@
  function refreshOne(item){
   const button=item.button;
   const scope=typeof item.scope==='function'?item.scope():item.scope;
-  const connected=verified(item.service,scope);
+  // The combined inbox needs only one verified mailbox to become useful.
+  // Leave the second mailbox's connection in Settings or its own scope.
+  // Do not change verified('mail','all'): permission checks still require both.
+  const connected=item.service==='mail'&&scope==='all'
+   ?verified('mail','personal')||verified('mail','business')
+   :verified(item.service,scope);
   const allowed=typeof item.visible==='function'?item.visible():true;
   const showStatus=item.service==='documents'&&connected;
   button.hidden=!allowed||(connected&&!showStatus);

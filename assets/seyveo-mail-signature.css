@@ -184,6 +184,8 @@
  #sayviSurfacePage .sv-mail-orbit-date text{font:600 16px system-ui,sans-serif;fill:var(--mail-jade)}
  html[data-theme=dark] #sayviSurfacePage .sv-mail-orbit-date rect{fill:#16373a;stroke:#8b7b51}
 
+ /* A verified mailbox removes the notice from normal document flow. */
+ #sayviSurfacePage[data-sv-subject=mail] .sv-mail-connect[hidden]{display:none!important;margin:0!important;padding:0!important;min-height:0!important;height:0!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-connect:not([hidden]){
   display:flex!important;align-items:center!important;gap:7px!important;min-height:34px!important;height:auto!important;width:max-content!important;max-width:100%!important;
   margin:0 auto 5px!important;padding:0 4px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;

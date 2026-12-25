@@ -310,3 +310,11 @@ test('All folders use the existing sticky folder row and no duplicate counter ou
  assert.match(js,/inboxBar.append\(bar\)/);
  assert.match(css,/sv-mail-bulk-avatar/);
 });
+
+test('The combined mailbox hides the connection invitation after either verified connection and collapses its space',()=>{
+ const prompts=read('assets/seyveo-connection-prompts.js');
+ assert.match(prompts,/verified\('mail','personal'\)\|\|verified\('mail','business'\)/);
+ assert.match(prompts,/yes\('mail','personal'\)&&yes\('mail','business'\)/);
+ assert.match(css,/sv-mail-connect\[hidden\]\{display:none!important/);
+ assert.match(js,/if\(connect.dataset.svConnectionPrompt!=='true'\)connect.hidden/);
+});
