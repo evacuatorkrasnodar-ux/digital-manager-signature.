@@ -26,6 +26,7 @@
  ){
   display:none!important;visibility:hidden!important;pointer-events:none!important;
  }
+ html:root body:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) > #svMailSignatureDock:not([hidden]),
  html:root body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock:not([hidden]){
   box-sizing:border-box!important;position:fixed!important;inset:auto!important;left:50%!important;bottom:var(--sv-work-dock-bottom)!important;
   transform:translateX(-50%)!important;translate:none!important;display:block!important;z-index:1001!important;
@@ -36,12 +37,15 @@
   transition:none!important;animation:none!important;
   color:var(--nb-jade,#075c48)!important;
  }
+ html:root:is(.sv-global-search-open,.seyveo-conversation) body > #svMailSignatureDock,
+ html:root body:has(dialog[open]) > #svMailSignatureDock,
  html:root:is(.sv-global-search-open,.seyveo-conversation) body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock,
  html:root body:has(dialog[open]) #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock{
   display:none!important;visibility:hidden!important;pointer-events:none!important;
  }
  html:root body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock::before,
  html:root body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock::after{content:none!important;display:none!important}
+ #svMailSignatureDock > button:not([hidden]),
  #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > button:not([hidden]){
   box-sizing:border-box!important;position:absolute!important;top:0!important;bottom:auto!important;display:grid!important;place-items:center!important;
   width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;
@@ -49,9 +53,13 @@
   box-shadow:none!important;transform:none!important;translate:none!important;pointer-events:auto!important;
   color:inherit!important;transition:none!important;animation:none!important;
  }
+ html[data-sv-route-pending] body > #svMailSignatureDock > button:not([hidden]),
  html[data-sv-route-pending] body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock > button:not([hidden]){pointer-events:none!important}
  #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > button[hidden],
  html:not([data-s30-dock-playing]) #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=music]{display:none!important}
+ #svMailSignatureDock > button:first-child{left:0!important;right:auto!important}
+ #svMailSignatureDock > [data-mail-dock=sayvi]{left:calc(50% - 22px)!important;right:auto!important;transform:none!important}
+ #svMailSignatureDock > button:last-child{right:0!important;left:auto!important}
  #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > :is([data-agenda-dock-action=notes-list],[data-agenda-dock-action=cards],[data-agenda-dock-action=personal],[data-agenda-dock-action=today]){left:0!important;right:auto!important}
  #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=calendars]{left:44px!important;right:auto!important}
  #svWorkShell[data-work-dock=calendar] > #svAgendaFlatDock > [data-agenda-dock-action=today]{width:72px!important;font:600 13px/1 system-ui,sans-serif!important;white-space:nowrap!important;justify-content:start!important;padding-left:4px!important}
@@ -60,6 +68,7 @@
  #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=search]{right:0!important;left:auto!important}
  #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=music]{right:44px!important;left:auto!important}
  #svWorkShell[data-work-dock=calendar] > #svAgendaFlatDock > [data-agenda-dock-action=calendar-tasks]{right:88px!important;left:auto!important}
+ #svMailSignatureDock > button > svg,
  #svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > button > svg{
   width:24px!important;height:24px!important;display:block!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;
   stroke-linecap:round!important;stroke-linejoin:round!important;filter:var(--nb-glyph-relief)!important;

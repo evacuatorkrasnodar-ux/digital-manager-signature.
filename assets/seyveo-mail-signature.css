@@ -4,8 +4,7 @@
  /* One continuous mail canvas, including both sides and the safe area of
     the fixed dock. The controls never paint a rectangular background. */
  html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
-  --mail-pearl:#f4f0ef;--mail-pearl-bottom:var(--mail-pearl);--mail-frame-max:560px;
-  --mail-dock-height:68px;--mail-dock-fade:44px;
+  --mail-pearl:#f4f0ef;--mail-pearl-bottom:var(--mail-pearl);--mail-frame-max:840px;
   /* A solid pearl plane: no radial vignette or horizontal shade. */
   --mail-scene:var(--mail-pearl);
   background:var(--mail-scene)!important;
@@ -28,13 +27,13 @@
  }
  html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body>.app{
   background:transparent!important;border:0!important;box-shadow:none!important;padding-inline:0!important;
-  width:100%!important;max-width:var(--mail-frame-max,560px)!important;margin-inline:auto!important;
+  width:100%!important;max-width:var(--mail-frame-max,840px)!important;margin-inline:auto!important;
  }
  /* The shared desktop dock-width controller otherwise constrains this
     page to 430px, while the independent nav spans 560px. They must use
     one frame width, including at the breakpoint and with the mobile inset. */
  html:root body>.app>#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden]){
-  width:min(100%,var(--mail-frame-max,560px))!important;max-width:100%!important;margin-inline:auto!important;
+  width:min(100%,var(--mail-frame-max,840px))!important;max-width:100%!important;margin-inline:auto!important;
   box-sizing:border-box!important;border:0!important;border-radius:0!important;box-shadow:none!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]{
@@ -54,15 +53,18 @@
   background:transparent!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] > #sayviSurfaceBody{
-  padding:0 0 calc(var(--mail-dock-height) + var(--mail-dock-fade) + 10px + env(safe-area-inset-bottom,0px))!important;background:transparent!important;
-  scroll-padding-top:56px!important;scroll-padding-bottom:calc(var(--mail-dock-height) + var(--mail-dock-fade) + env(safe-area-inset-bottom,0px))!important;
+  padding:0 0 calc(var(--sv-work-dock-depth) + 8px)!important;background:transparent!important;
+  scroll-padding-top:56px!important;scroll-padding-bottom:var(--sv-work-dock-depth)!important;
  }
  /* Fade the scrollport, not the dock. The mask follows its own width and
     leaves the uninterrupted scene visible, even on wider desktop windows.
     Do not mask the mail protection overlay when it is open. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not(:has(.sv-mail-gate-backdrop:not([hidden]))) > #sayviSurfaceBody{
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--mail-dock-height) - var(--mail-dock-fade) - env(safe-area-inset-bottom,0px)),transparent calc(100% - var(--mail-dock-height) - env(safe-area-inset-bottom,0px)))!important;
-  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--mail-dock-height) - var(--mail-dock-fade) - env(safe-area-inset-bottom,0px)),transparent calc(100% - var(--mail-dock-height) - env(safe-area-inset-bottom,0px)))!important;
+  /* Match the shared fade onset; complete it at the actual shared button
+     top so letter text cannot sit behind the sphere or search icon. */
+  --mail-shared-fade:linear-gradient(to bottom,#000 0,#000 calc(100% - var(--sv-clear-dock-depth) - 5px),transparent calc(100% - var(--sv-work-dock-bottom) - 44px));
+  -webkit-mask-image:var(--mail-shared-fade)!important;
+  mask-image:var(--mail-shared-fade)!important;
   mask-repeat:no-repeat!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace{
@@ -197,22 +199,11 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter-meta svg{width:19px!important;height:19px!important;color:var(--mail-jade)!important;stroke:currentColor!important}
  body>#svMailSignatureDock{display:none!important;--mail-jade:#075a43}
  html[data-theme=dark] body>#svMailSignatureDock{--mail-jade:#e9dfcc}
- body:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden]))>#svMailSignatureDock:not([hidden]){
-  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));place-items:center;position:fixed!important;z-index:1001!important;
-  bottom:0!important;left:50%!important;transform:translateX(-50%)!important;width:min(100vw,var(--mail-frame-max,560px))!important;height:calc(var(--mail-dock-height,68px) + env(safe-area-inset-bottom,0px))!important;
-  box-sizing:border-box!important;padding:0 min(9vw,50px) env(safe-area-inset-bottom,0px)!important;margin:0!important;
-  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important;
- }
+ /* Geometry, icon relief and button alignment live in the approved shared
+    Calendar/Tasks dock contract (seyveo-work-dock-axis.css). Mail owns only
+    its actions and badge. */
  #svMailSignatureDock::before,#svMailSignatureDock::after{content:none!important;display:none!important}
- #svMailSignatureDock>.sv-mail-signature-icon{
-  display:grid!important;place-items:center!important;position:relative!important;inset:auto!important;margin:0!important;padding:0!important;
-  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;
-  border:0!important;background:none!important;box-shadow:none!important;transform:none!important;color:var(--mail-jade)!important;cursor:pointer;pointer-events:auto!important;
- }
- #svMailSignatureDock>.sv-mail-signature-icon>svg{
-  width:26px!important;height:26px!important;color:inherit!important;stroke:currentColor!important;stroke-width:1.6!important;fill:none!important;
-  filter:drop-shadow(0 -.55px .2px #ffffff90) drop-shadow(0 1px .6px #12473748)!important;
- }
+
  #svMailSignatureDock .sv-mail-signature-review-badge:not([hidden]){
   position:absolute;display:grid;place-items:center;right:3px;top:3px;min-width:14px;height:14px;padding:0 3px;border-radius:10px;
   background:#216d68;color:#fff;font:650 9px/1 system-ui;box-sizing:border-box;pointer-events:none;

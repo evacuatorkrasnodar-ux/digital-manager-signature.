@@ -12,13 +12,14 @@ test('the mail overview has one real folder panel, separate search and the origi
  assert.match(js,/reviewBadge\.hidden=!waiting/);
  assert.match(js,/signatureDock\.hidden=!overviewMode/);
 });
-test('mail uses the real shared assistant and one viewport dock, not the scroll container',()=>{
+test('mail uses the real shared assistant and the Calendar/Tasks viewport dock contract',()=>{
  assert.match(js,/document\.body\.append\(signatureDock\)/);
  assert.match(js,/mailGuardListenerAbort\.signal\.addEventListener\('abort',\(\)=>signatureDock\.remove\(\)/);
  assert.match(js,/sayviDock\.addEventListener\('click',\(\)=>window\.SEYVEO_CONVERSATION_TOGGLE_VOICE\?\.\(\)\)/);
  assert.match(js,/globalSearch\.addEventListener\('click',\(\)=>\$\('navManage'\)\?\.click\(\)\)/);
  assert.match(read('assets/seyveo-signature-r162.js'),/#svMailSignatureDock \[data-mail-dock=sayvi\]/);
- assert.match(css,/body:has\(#sayviSurfacePage\[data-sv-subject=mail\]\[data-sv-mail-mode=overview\]:not\(\[hidden\]\)\)>#svMailSignatureDock:not\(\[hidden\]\)\{[\s\S]*?position:fixed!important/);
+ const work=read('assets/seyveo-work-dock-axis.css');
+ assert.match(work,/#svMailSignatureDock:not\(\[hidden\]\),[\s\S]*?#svAgendaFlatDock:not\(\[hidden\]\)\{[^}]*position:fixed!important/);
  assert.match(css,/#svAppDock,#svMailIndependentSearch/);
 });
 test('the pearl list preserves swipe actions and narrow folders, and the plane is decorative',()=>{
@@ -36,19 +37,16 @@ test('Mail overview owns the aligned titlebar even on the mobile viewport',()=>{
  assert.match(css,/grid-template-columns:44px minmax\(0,1fr\) 44px!important/);
 });
 
- test('mail dock paints no side edges; only the scrollport fades into a shared canvas',()=>{
- const dock=css.match(/body:has\(#sayviSurfacePage\[data-sv-subject=mail\]\[data-sv-mail-mode=overview\]:not\(\[hidden\]\)\)>#svMailSignatureDock:not\(\[hidden\]\)\{([^}]+)\}/)[1];
- assert.match(dock,/background:transparent!important/);
- assert.match(dock,/border:0!important;border-radius:0!important/);
- assert.match(dock,/pointer-events:none!important/);
- assert.match(css,/#svMailSignatureDock>\.sv-mail-signature-icon\{[^}]*pointer-events:auto!important/);
- assert.match(css,/#sayviSurfaceBody\{\s*-webkit-mask-image:linear-gradient/);
+ test('mail dock paints no side edges; the scrollport uses the existing shared fade',()=>{
+ const work=read('assets/seyveo-work-dock-axis.css');
+ assert.match(work,/#svMailSignatureDock:not\(\[hidden\]\),[\s\S]*?#svAgendaFlatDock:not\(\[hidden\]\)\{[^}]*background:transparent!important/);
+ assert.match(work,/#svMailSignatureDock > button:not\(\[hidden\]\),[\s\S]*?pointer-events:auto!important/);
+ assert.match(css,/#sayviSurfaceBody\{[\s\S]*?--mail-shared-fade:linear-gradient\(to bottom,#000 0,#000 calc\(100% - var\(--sv-clear-dock-depth\) - 5px\),transparent calc\(100% - var\(--sv-work-dock-bottom\) - 44px\)\)/);
  assert.match(css,/body\{\s*background:var\(--mail-scene\)!important/);
  });
 
 test('Mail overrides the old 430px workspace constraint and disables the global silk overlay',()=>{
- assert.match(css,/body>\.app>#sayviSurfacePage\[data-sv-subject=mail\]\[data-sv-mail-mode=overview\]:not\(\[hidden\]\)\{[^}]*width:min\(100%,var\(--mail-frame-max,560px\)\)!important/);
- assert.match(css,/width:min\(100vw,var\(--mail-frame-max,560px\)\)!important/);
+ assert.match(css,/body>\.app>#sayviSurfacePage\[data-sv-subject=mail\]\[data-sv-mail-mode=overview\]:not\(\[hidden\]\)\{[^}]*width:min\(100%,var\(--mail-frame-max,840px\)\)!important/);
  assert.match(css,/body::before,[\s\S]*?body>\.app::after\{\s*content:none!important;display:none!important;background:none!important/);
 });
 
@@ -56,14 +54,15 @@ test('Mail has a uniform pearl/sapphire canvas without side vignette or dock tin
  assert.equal((css.match(/--mail-scene:var\(--mail-pearl\)/g)||[]).length,2);
  assert.doesNotMatch(css,/--mail-scene:(?:radial|linear)-gradient/);
  assert.match(css,/body\{\s*background:var\(--mail-scene\)!important;background-image:none!important/);
- assert.match(css,/body:has\(#sayviSurfacePage[^}]*#svMailSignatureDock:not\(\[hidden\]\)\{[^}]*background:transparent!important/);
 });
 
-test('email fade completes at the top of the dock, not halfway through Sayvi',()=>{
- assert.match(css,/--mail-dock-height:68px;--mail-dock-fade:44px/);
- assert.match(css,/transparent calc\(100% - var\(--mail-dock-height\) - env\(safe-area-inset-bottom,0px\)\)/);
- assert.match(css,/padding:0 0 calc\(var\(--mail-dock-height\) \+ var\(--mail-dock-fade\) \+ 10px/);
- assert.match(css,/height:calc\(var\(--mail-dock-height,68px\) \+ env\(safe-area-inset-bottom,0px\)\)/);
+test('Mail shares the same dock axis, fade and scroll clearance as Calendar and Tasks',()=>{
+ const work=read('assets/seyveo-work-dock-axis.css');
+ assert.match(work,/#svMailSignatureDock > button:first-child\{left:0!important;right:auto!important\}/);
+ assert.match(work,/#svMailSignatureDock > \[data-mail-dock=sayvi\]\{left:calc\(50% - 22px\)!important/);
+ assert.match(work,/#svMailSignatureDock > button:last-child\{right:0!important;left:auto!important\}/);
+ assert.match(css,/padding:0 0 calc\(var\(--sv-work-dock-depth\) \+ 8px\)/);
+ assert.match(css,/mask-image:var\(--mail-shared-fade\)!important/);
 });
 
 test('closed rows release avatar shadows; open swipe rows retain their clipping',()=>{

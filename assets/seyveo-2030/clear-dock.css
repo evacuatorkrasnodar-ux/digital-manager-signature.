@@ -11,7 +11,7 @@
  /* Apply the contract to the existing navigation faces only. Do not
     alter display, visibility, pointer events, sizes, or active indicators. */
  html:not(.seyveo-conversation,.sv-global-search-open) body :is(
-  footer.dock.sv-shared-dock,#svVinylNav,.s30-nav,#svAgendaFlatDock,
+  footer.dock.sv-shared-dock,#svVinylNav,.s30-nav,#svAgendaFlatDock,#svMailSignatureDock,
   #svCalendarTools,.sv-new-task-flat-dock,.sv-note-home-dock-row,.sv-note-home-new-dock,
   .sv-note-bottom .sv-note-tool-row.sv-shared-dock
  ){
@@ -19,11 +19,11 @@
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
  html:not(.seyveo-conversation,.sv-global-search-open) body :is(
-  footer.dock.sv-shared-dock,#svVinylNav,.s30-nav,#svAgendaFlatDock,
+  footer.dock.sv-shared-dock,#svVinylNav,.s30-nav,#svAgendaFlatDock,#svMailSignatureDock,
   .sv-note-home-dock-row,.sv-note-home-new-dock,.sv-note-bottom .sv-note-tool-row.sv-shared-dock
  )::before,
  html:not(.seyveo-conversation,.sv-global-search-open) body :is(
-  footer.dock.sv-shared-dock,#svVinylNav,.s30-nav,#svAgendaFlatDock,
+  footer.dock.sv-shared-dock,#svVinylNav,.s30-nav,#svAgendaFlatDock,#svMailSignatureDock,
   .sv-note-home-dock-row,.sv-note-home-new-dock,.sv-note-bottom .sv-note-tool-row.sv-shared-dock
  )::after{
   content:none!important;display:none!important;background:transparent!important;box-shadow:none!important;
