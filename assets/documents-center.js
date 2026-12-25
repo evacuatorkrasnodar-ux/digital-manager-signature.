@@ -420,8 +420,6 @@ function draw(){
  // The compact assistant row already names Sayvi. No extra heading.
  const hero=el('details','sv-doc-assistant-hero');
  const intro=el('summary','sv-doc-assistant-summary');
- const markBox=el('span','sv-doc-assistant-mark-box');
- markBox.append(makeIcon('sayvi'));intro.append(markBox);
  const copy=el('span','sv-doc-assistant-hero-copy');
  copy.append(el('strong','','Сэйви поможет'),el('small','','Создать или проверить документ'));
  intro.setAttribute('aria-label','Сэйви: создать или проверить документ');
