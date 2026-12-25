@@ -33,7 +33,7 @@ test('existing visible docks have one shared canvas, with a canonical optical en
  assert.match(js,/data-sv-live-dock-ready/);
  assert.match(css,/width:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important;height:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important/);
  assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
- assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-boot-material-v24/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-diffuse-ground-v25/);
  assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
 });
 
@@ -130,7 +130,7 @@ test('Glossy mint docks use the clean neutral shadow, pearl uses its own neutral
 test('Pearl matte docks have a neutral contact shadow, without the bronze cast',()=>{
  const css=read('assets/seyveo-live-sayvi-docks.css');
  assert.match(css,/data-sv-dock-material=matte[^\n]*\{\s*--sv-mini-sayvi-shadow:none/);
- assert.match(css,/radial-gradient\(ellipse 26% 13% at 50% 34%/);
+ assert.match(css,/filter:blur\(4\.4px\)!important/);
  assert.doesNotMatch(css,/#62594c4d|#62594d66/);
 });
 
