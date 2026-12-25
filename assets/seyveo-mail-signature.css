@@ -46,7 +46,7 @@
   --mail-glyph-relief:drop-shadow(0 -.55px .2px #ffffffc9) drop-shadow(0 1px .55px #075e4942);
   --mail-title-relief:0 -1px 0 #ffffff8c,0 1px 1px #163c3430;
   --mail-section-relief:0 -.65px .25px #ffffffe8,0 .75px .55px #173a3540,0 1.5px 1.4px #173a3518;
-  --mail-unread-relief:0 -.65px .15px #ffffffed,0 .85px .4px #263b3860,0 1.35px .9px #263b3826;
+  --mail-unread-relief:0 -.45px .18px #ffffffb0,0 .6px .45px #173a3538;
   --mail-detail-material:url("#sv-dock-glass-ink") #124e32;
   --mail-detail-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
   background:transparent!important;
@@ -62,7 +62,7 @@
   --mail-glyph-relief:drop-shadow(0 -.55px .2px #effff67a) drop-shadow(0 1px .6px #001c1bd0);
   --mail-title-relief:0 -1px 0 #eafff52c,0 1px 1px #001a1ac0;
   --mail-section-relief:0 -.65px .25px #ccfff24a,0 .75px .55px #001c1bba,0 1.5px 1.4px #001c1b5b;
-  --mail-unread-relief:0 -.65px .15px #eafff57a,0 .85px .4px #001c1bb5,0 1.35px .9px #001c1b50;
+  --mail-unread-relief:0 -.45px .18px #eafff540,0 .6px .45px #001c1b90;
   --mail-detail-material:url("#sv-weather-pearl-24") #e9dfcc;
   --mail-detail-relief:drop-shadow(0 -.65px .15px #fff9ee90) drop-shadow(0 1.2px .65px #0a121791);
   background:transparent!important;
@@ -264,7 +264,7 @@
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter-details{gap:3px!important;min-width:0!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter-sender{font:610 clamp(15px,4.4vw,20px)/1.20 system-ui!important;color:var(--mail-ink)!important}
- #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter.is-unread .sv-mail-letter-sender{font-weight:600!important;text-shadow:var(--mail-unread-relief)!important}
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter.is-unread .sv-mail-letter-sender{font-weight:650!important;text-shadow:var(--mail-unread-relief)!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter-subject{font:450 clamp(13px,3.8vw,16px)/1.23 system-ui!important;color:var(--mail-ink)!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter-preview{font:400 12px/1.2 system-ui!important;color:var(--mail-sub)!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace[data-mail-folder=overview] .sv-mail-letter-preview{display:none!important}
