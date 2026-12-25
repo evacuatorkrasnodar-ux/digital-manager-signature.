@@ -590,8 +590,8 @@ function mailView(){
  const compose=create('button','sv-mail-icon-button sv-mail-compose');compose.type='button';
  compose.setAttribute('aria-label','Написать письмо');compose.append(mailSignatureIcon('pencil'));
  compose.addEventListener('click',()=>openEditor());
- // Use the Notebook pencil in the titlebar. Folders and local mail search
- // are available through the Inbox menu; the global dock remains independent.
+ // The Inbox menu owns folders and settings only. The smart search in
+ // the global dock is the single user-facing search entry for Mail.
  // Connection prompt stays below the Personal / Work account switch.
  topButtons.append(compose);
  const introCopy=create('div','sv-mail-introduction-text');
@@ -637,7 +637,6 @@ function mailView(){
  const inboxCount=create('small','sv-mail-signature-unread');inboxCount.hidden=true;
  inboxHeading.append(inboxName,inboxCount);
  const folderMenu=create('button','sv-mail-signature-icon sv-mail-signature-menu');folderMenu.type='button';folderMenu.setAttribute('aria-label','Меню почты');folderMenu.setAttribute('aria-controls',folderPanel.id);folderMenu.setAttribute('aria-expanded','false');folderMenu.append(mailSignatureIcon('more'));
- const localSearch=create('button','sv-mail-signature-search-action sv-track-popover-action');localSearch.type='button';localSearch.append(mailIcon('search'),create('span','','Поиск по письмам'));localSearch.setAttribute('aria-controls',searchLabel.id);localSearch.setAttribute('aria-expanded','false');
  inboxBar.append(inboxHeading,folderMenu);
  const signatureDock=create('nav','sv-mail-signature-dock');signatureDock.id='svMailSignatureDock';signatureDock.setAttribute('aria-label','Панель почты');signatureDock.hidden=true;
  const worldDock=create('button','sv-mail-signature-icon');worldDock.type='button';worldDock.setAttribute('aria-label','Мой мир');worldDock.title='Мой мир';
@@ -683,11 +682,6 @@ function mailView(){
  window.addEventListener('resize',dismissFolderPanel,mailMenuListener);
  mailViewport?.addEventListener('resize',dismissFolderPanel,mailMenuListener);
  mailViewport?.addEventListener('scroll',dismissFolderPanel,mailMenuListener);
- localSearch.addEventListener('click',()=>{
-  setFolderPanel(false);mailSearchOpen=!mailSearchOpen;
-  if(!mailSearchOpen){mailSearch='';searchInput.value='';}
-  paint();if(mailSearchOpen)searchInput.focus();else folderMenu.focus();
- });
  sayviDock.addEventListener('click',()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.());
  globalSearch.addEventListener('click',()=>$('navManage')?.click());
 
@@ -730,6 +724,17 @@ function mailView(){
  guardPanel.setAttribute('aria-label','Настройки почты');
  let guardOpen=false,guardAccount='personal',guardView='main';
  let contactsReturnToGuard=false;
+ function placeGatePanel(){
+  if(!guardOpen||guardPanel.hidden||!guardPanel.isConnected)return;
+  const anchor=folderMenu.getBoundingClientRect(),vw=mailViewport?.width||window.innerWidth,vh=mailViewport?.height||window.innerHeight,vx=mailViewport?.offsetLeft||0,vy=mailViewport?.offsetTop||0;
+  const below=Math.max(0,vy+vh-12-anchor.bottom-6),above=Math.max(0,anchor.top-vy-18);
+  guardPanel.style.setProperty('max-height',Math.max(80,Math.min(vh-24,520))+'px','important');
+  const full=guardPanel.offsetHeight,down=full<=below||below>=above;
+  guardPanel.style.setProperty('max-height',Math.max(80,Math.min(vh-24,520,down?below:above))+'px','important');
+  const w=guardPanel.offsetWidth,ht=guardPanel.offsetHeight;
+  guardPanel.style.left=Math.round(Math.max(vx+12,Math.min(anchor.right-w,vx+vw-w-12)))+'px';
+  guardPanel.style.top=Math.round(Math.max(vy+12,Math.min(down?anchor.bottom+6:anchor.top-ht-6,vy+vh-ht-12)))+'px';
+ }
  const closeGate=()=>{if(!guardOpen)return;guardOpen=false;guardView='main';renderGate()};
  const backGate=()=>{if(guardView!=='main'){guardView='main';renderGate();guardPanel.scrollTop=0;return;}closeGate();};
  mailGuardExitHandler=()=>{if(!guardOpen)return false;backGate();return true};
@@ -750,15 +755,16 @@ function mailView(){
  function renderGate(){
   const account=guardAccount;
   guardTrigger.setAttribute('aria-expanded',String(guardOpen));
-  guardBackdrop.hidden=!guardOpen||mailEditorOpen||!!mailCurrent;
+  guardBackdrop.hidden=true; // the portal closes through the native outside-pointer handler
   guardPanel.hidden=!guardOpen||mailEditorOpen||!!mailCurrent;
   guardPanel.replaceChildren();
   if(!guardOpen)return;
+  requestAnimationFrame(placeGatePanel);
   const title=create('div','sv-mail-gate-menu-heading');
   if(guardView!=='main'){
    const prev=create('button','sv-mail-gate-sub-back');prev.type='button';prev.setAttribute('aria-label','Назад к настройкам почты');prev.append(mailIcon('back'));prev.addEventListener('click',backGate);title.append(prev);
   }
-  const titles={main:'Настройки почты',documents:'Документы из почты',contacts:'Контакты',advanced:'Дополнительно'};
+  const titles={main:'Настройки почты',documents:'Документы из почты',contacts:'Контакты и адреса',advanced:'Защита почты'};
   title.append(create('strong','',titles[guardView]||titles.main));
   guardPanel.append(title);
   const chooser=create('div','sv-mail-gate-accounts');
@@ -815,16 +821,8 @@ function mailView(){
   }
   if(guardView==='main'){
    const group=create('div','sv-mail-settings-group');
-   const mode=mailGate[account].mode;
-   const active=mode!=='basic';
-   const labels={smart:'Включена',basic:'Обычная защита',contacts:'Только свои',strict:'Строгий допуск'};
-   const toggle=create('button','sv-mail-settings-row sv-mail-protection-switch');
-   toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(active));toggle.setAttribute('aria-label','Умная защита');
-   const copy=create('span','sv-mail-settings-copy');copy.append(create('strong','','Умная защита'),create('small','',labels[mode]));
-   const track=create('span','sv-mail-settings-switch');track.append(create('span','sv-mail-settings-thumb'));
-   toggle.append(mailIcon('shield'),copy,track);
-   toggle.addEventListener('click',()=>{mailGate[account].mode=active?'basic':'smart';saveMailGate();renderGate();refreshMailGateView();});
-   group.append(toggle);
+   // One source of truth for protection modes. A second binary switch used
+   // to silently replace the chosen trusted/strict policy with Basic/Smart.
    function entry(icon,label,view,hint=''){
     const b=create('button','sv-mail-settings-row');b.type='button';
     const text=create('span','sv-mail-settings-copy');text.append(create('strong','',label));if(hint)text.append(create('small','',hint));
@@ -833,10 +831,11 @@ function mailView(){
     b.addEventListener('click',()=>{guardView=view;renderGate();guardPanel.scrollTop=0;});
     group.append(b);
    }
-   entry('contacts','Контакты','contacts');
+   const mode=mailGate[account].mode;
+   entry('shield','Защита почты','advanced',MAIL_GATE_MODES[mode]?.title||MAIL_GATE_MODES.smart.title);
+   entry('contacts','Контакты и адреса','contacts');
    const routing=window.SEYVEO_ATTACHMENT_ROUTING;
    if(routing)entry('drafts','Документы из почты','documents',({ask:'Спрашивать',auto:'Автоматически',manual:'Вручную'})[routing.settings(account).mode]);
-   entry('settings','Дополнительно','advanced');
    guardPanel.append(group);return;
   }
   if(guardView==='advanced'){
@@ -932,7 +931,10 @@ function mailView(){
   inboxCount.textContent=unread?String(unread):'';inboxCount.hidden=!unread;
   paintList();
  }
- top.append(guardPanel);
+ document.body.append(guardPanel);
+ mailGuardListenerAbort.signal.addEventListener('abort',()=>guardPanel.remove(),{once:true});
+ window.addEventListener('hashchange',()=>{if(location.hash!=='#sayvi-mail')guardPanel.remove();},{signal:mailGuardListenerAbort.signal});
+ window.addEventListener('resize',()=>{if(guardOpen)placeGatePanel();},{signal:mailGuardListenerAbort.signal,passive:true});
  const contactsInvite=create('button','sv-mail-contacts-invite sv-track-popover-action');
  contactsInvite.type='button';contactsInvite.hidden=true;
  contactsInvite.append(mailIcon('contacts'));
@@ -956,7 +958,7 @@ function mailView(){
  guardBackdrop.setAttribute('aria-label','Закрыть меню защиты');
  guardBackdrop.addEventListener('click',closeGate);
  const settingsLabel=create('span','','Настройки почты');guardTrigger.append(settingsLabel);
- folderPanel.append(scopeNav,contactsInvite,nav,extraNav,guardTrigger,localSearch);
+ folderPanel.append(scopeNav,contactsInvite,nav,extraNav,guardTrigger);
  section.append(guardBackdrop,top,searchLabel,hero,connect,inboxBar,info,content,undoNotice);
  body.append(section);
  // Fixed dock is a body portal, never a descendant of the animated scroll page.
@@ -1028,6 +1030,8 @@ function mailView(){
  function selectFolder(folder){
   setFolderPanel(false);
   if(folder!==mailFolder)rememberMailFolder();
+  // Choosing a folder is an explicit exit from a dock-initiated filter.
+  mailSearch='';mailSearchOpen=false;searchInput.value='';
   mailDraftSelecting=false;selectedDraftIds.clear();
   mailBulkSelecting=false;selectedMailIds.clear();
   guardOpen=false;
@@ -2251,7 +2255,6 @@ function mailView(){
   inboxName.textContent=mailFolder==='overview'?'Входящие':folderTitle;
   const unread=folderCount(mailFolder==='overview'?'inbox':mailFolder);
   inboxCount.textContent=unread?String(unread):'';inboxCount.hidden=!unread;
-  localSearch.setAttribute('aria-expanded',String(mailSearchOpen));
   paintList();
   if(changedScrollKey)body.scrollTop=scrollPositions.get(nextScrollKey)||0;
   syncScrollHeader();

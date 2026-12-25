@@ -4,10 +4,12 @@ const fs=require('node:fs'),path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const js=read('assets/sayvi-surfaces.js'),css=read('assets/seyveo-mail-signature.css');
 test('the mail overview has one real folder panel, separate search and the original connection gateway',()=>{
- assert.match(js,/folderPanel\.append\(scopeNav,contactsInvite,nav,extraNav,guardTrigger,localSearch\)/);
+ assert.match(js,/folderPanel\.append\(scopeNav,contactsInvite,nav,extraNav,guardTrigger\)/);
  assert.match(js,/section\.append\(guardBackdrop,top,searchLabel,hero,connect,inboxBar,info,content,undoNotice\)/);
  assert.match(js,/connect\.addEventListener\('click',openConnect\)/);
- assert.match(js,/localSearch\.addEventListener\('click',[\s\S]*?paint\(\);if\(mailSearchOpen\)searchInput\.focus\(\)/);
+ assert.doesNotMatch(js,/sv-mail-signature-search-action/);
+ assert.match(js,/function searchInCurrentMail\(query,scope='inbox'\)/);
+ assert.match(js,/globalSearch\.addEventListener\('click',\(\)=>\$\('navManage'\)\?\.click\(\)\)/);
  assert.match(js,/if\(folderPanelOpen\)\{setFolderPanel\(false\);return true;\}/);
  assert.doesNotMatch(js,/sv-mail-signature-review-badge/);
  assert.match(js,/worldDock\.addEventListener\('click',\(\)=>\{\$\('navPicture'\)\?\.click\(\);\}\)/);
@@ -194,4 +196,13 @@ test('Android Mail camera area uses the same scene and native system bar with sa
  assert.match(html,/if\(mailOverview\)color=theme==='dark'\?'#0b2d31':'#f4f0ef'/);
  assert.match(html,/attributeFilter:\['open','hidden','data-active','data-work-view','data-sv-subject','data-sv-mail-mode'\]/);
  assert.match(html,/viewport-fit=cover/);
+});
+
+test('Mail has one smart dock search and one protection-mode selector, no duplicate switch',()=>{
+ assert.doesNotMatch(js,/const localSearch=create\(/);
+ assert.doesNotMatch(js,/sv-mail-protection-switch/);
+ assert.match(js,/entry\('shield','Защита почты','advanced',MAIL_GATE_MODES\[mode\]/);
+ assert.match(js,/guardView==='advanced'/);
+ assert.match(css,/#svMailProtectionMenu:not\(\[hidden\]\)\{[\s\S]*?border-radius:24px!important/);
+ assert.match(js,/document\.body\.append\(guardPanel\)/);
 });
