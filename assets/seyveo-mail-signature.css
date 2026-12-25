@@ -53,7 +53,7 @@
   --mail-avatar-rim:linear-gradient(155deg,#fffdfa 0%,#fff8e9 23%,#ebd9b8 43%,#e0c79c 65%,#d6bd93 100%);
   --mail-avatar-shadow:inset 0 .9px 1.25px #80694b20,inset 0 -.65px .9px #ffffff4d,0 2.2px 3.2px #5b453438,0 5px 8px -1px #5b453440;
   --mail-panel:#faf7f5;
-  --mail-glass-density:94%;
+  --mail-glass-density:var(--sv-chrome-density,94%);
   --mail-glass-content:rgb(0 0 0 / calc(100% - var(--mail-glass-density)));
   --mail-glyph-relief:drop-shadow(0 -.55px .2px #ffffffc9) drop-shadow(0 1px .55px #075e4942);
   --mail-title-relief:0 -1px 0 #ffffff8c,0 1px 1px #163c3430;

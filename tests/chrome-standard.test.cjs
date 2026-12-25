@@ -1,0 +1,22 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const css=read('assets/seyveo-chrome-standard.css'),html=read('index.html');
+test('one Mail reference token drives shared header type, density and dock fade',()=>{
+ assert.match(html,/@layer svHomeChooser,svChromeStandard,svHeaderBlend,svRoutePaint/);
+ assert.match(html,/seyveo-chrome-standard\.css\?v=20261225-mail-reference-v1/);
+ assert.match(css,/--sv-chrome-density:94%/);
+ assert.match(css,/--sv-chrome-title-size:clamp\(20px,5\.8vw,27px\)/);
+ assert.match(css,/--sv-chrome-content-alpha:rgb\(0 0 0 \/ calc\(100% - var\(--sv-chrome-density\)\)\)/);
+ assert.match(css,/--sv-clear-dock-fade:linear-gradient[^;]*var\(--sv-chrome-content-alpha\)/);
+ assert.match(read('assets/seyveo-mail-signature.css'),/--mail-glass-density:var\(--sv-chrome-density,94%\)/);
+});
+test('existing native dock controls retain their original routes and common center axis',()=>{
+ assert.match(css,/#assistantButton,\s*html\.sv-vinyl body>#svVinylNav>\[data-vkey=sayvi\]\{left:calc\(50% - 22px\)!important/);
+ assert.match(css,/height:44px!important;min-height:44px!important;max-height:44px!important/);
+ assert.match(css,/--sv-chrome-stroke:url\("#sv-dock-glass-ink"\)/);
+ assert.match(css,/--sv-chrome-stroke:url\("#sv-weather-pearl-24"\)/);
+ assert.match(read('assets/seyveo-back-axis.js'),/top:calc\(env\(safe-area-inset-top,0px\) \+ var\(--sv-page-nav-top-gap,8px\)\)/);
+ assert.match(read('assets/seyveo-work-header.js'),/sv-work-agenda-glass.*var\(--sv-chrome-icon/);
+});

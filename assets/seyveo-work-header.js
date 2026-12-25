@@ -410,6 +410,14 @@
  stroke:currentColor!important;stroke-width:1.65!important;filter:var(--nb-glyph-relief)!important;
 }
 :host([data-work-axis="true"]) .action .sv-work-notebook-pencil{width:24px!important;height:24px!important}
+/* Same raised lettering and paint stops as Mail, inside the native shadow header. */
+:host([data-work-axis="true"]) .title{font:650 var(--sv-chrome-title-size,clamp(20px,5.8vw,27px))/44px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;color:var(--sv-chrome-ink,#171c23)!important;text-shadow:var(--sv-chrome-title-relief)!important}
+:host([data-work-axis="true"]) :is(.back,.action)>svg{stroke:url("#sv-work-agenda-glass") var(--sv-chrome-icon,#124e32)!important;filter:var(--sv-chrome-icon-relief)!important}
+:host([data-work-axis="true"]) :is(.back,.action)>svg :is(path,rect,circle,line,polyline,ellipse):not([stroke=none]){stroke:url("#sv-work-agenda-glass") var(--sv-chrome-icon,#124e32)!important}
+:host([data-theme="dark"]) #sv-work-agenda-glass stop:nth-child(1){stop-color:#fffefa}
+:host([data-theme="dark"]) #sv-work-agenda-glass stop:nth-child(2){stop-color:#f1ece4}
+:host([data-theme="dark"]) #sv-work-agenda-glass stop:nth-child(3){stop-color:#c3bdb3}
+
 
 `;
  const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 4 7.5 12l8 8"/></svg>';

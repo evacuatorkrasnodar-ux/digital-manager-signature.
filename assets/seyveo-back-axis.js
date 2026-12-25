@@ -17,19 +17,19 @@
  const original=new Map();
  const point=document.createElement('span');
  point.setAttribute('aria-hidden','true');
- point.style.cssText='position:fixed;top:max(12px,env(safe-area-inset-top,0px));left:max(clamp(16px,5.6vw,34px),env(safe-area-inset-left,0px));width:0;height:0;visibility:hidden;pointer-events:none';
+ point.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + var(--sv-page-nav-top-gap,8px));left:max(var(--sv-chrome-side,16px),env(safe-area-inset-left,0px));width:0;height:0;visibility:hidden;pointer-events:none';
  document.body.append(point);
  // Management already uses a viewport-positioned header; it can share the
  // axis directly rather than compensating after its own header settles.
  const style=document.createElement('style');
- style.textContent='@media(max-width:699px) and (orientation:portrait){html:root[data-theme][data-theme] body #managePage #manageBack#manageBack:not([hidden]){position:fixed!important;top:max(12px,env(safe-area-inset-top,0px))!important;left:max(clamp(16px,5.6vw,34px),env(safe-area-inset-left,0px))!important;right:auto!important;bottom:auto!important;transform:none!important;translate:none!important;margin:0!important;transition:none!important}}';
+ style.textContent='@media(max-width:699px) and (orientation:portrait){html:root[data-theme][data-theme] body #managePage #manageBack#manageBack:not([hidden]){position:fixed!important;top:calc(env(safe-area-inset-top,0px) + var(--sv-page-nav-top-gap,8px))!important;left:max(var(--sv-chrome-side,16px),env(safe-area-inset-left,0px))!important;right:auto!important;bottom:auto!important;transform:none!important;translate:none!important;margin:0!important;transition:none!important}}';
  style.textContent+=`
  @media(max-width:699px) and (orientation:portrait){
   @layer city2030{
    html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) body > .s30-weather-back{display:grid!important}
   }
   html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) body > .s30-weather-back{
-   position:fixed;top:max(12px,env(safe-area-inset-top,0px));left:max(clamp(16px,5.6vw,34px),env(safe-area-inset-left,0px));
+   position:fixed;top:calc(env(safe-area-inset-top,0px) + var(--sv-page-nav-top-gap,8px));left:max(var(--sv-chrome-side,16px),env(safe-area-inset-left,0px));
    display:grid!important;place-items:center;box-sizing:border-box;width:44px;height:44px;padding:0;
    color:var(--leaf30,#075841);background:none;border:0;border-radius:4px;
    cursor:pointer;touch-action:manipulation;z-index:91;

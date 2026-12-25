@@ -168,7 +168,7 @@ test('Mail dock World uses native navigation, with a deeper content fade and no 
  assert.match(js,/worldDock\.setAttribute\('aria-label','Мой мир'\)/);
  assert.match(js,/signatureDock\.append\(worldDock,sayviDock,globalSearch\)/);
  assert.match(css,/--mail-dock-matte-depth:calc\(var\(--sv-work-dock-depth\) \+ 22px\)/);
- assert.match(css,/--mail-glass-density:94%/);
+ assert.match(css,/--mail-glass-density:var\(--sv-chrome-density,94%\)/);
  assert.match(css,/--mail-glass-content:rgb\(0 0 0 \/ calc\(100% - var\(--mail-glass-density\)\)\)/);
  assert.match(css,/var\(--mail-glass-content\) calc\(100% - var\(--sv-work-dock-bottom\) - 44px\),var\(--mail-glass-content\) calc\(100% - var\(--sv-work-dock-bottom\)\)/);
  assert.match(css,/#svMailSignatureDock::before,#svMailSignatureDock::after\{content:none!important;display:none!important\}/);
