@@ -121,6 +121,6 @@ test('Gold-rim avatars are face-on with a slightly recessed porcelain insert',()
  assert.match(rule,/width:clamp\(39px,12vw,50px\)!important;height:clamp\(39px,12vw,50px\)!important/);
  assert.match(rule,/transform:none!important/);
  assert.doesNotMatch(rule,/rotateX|perspective/);
- assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b40,inset 0 -\.65px \.9px #fff9/);
+ assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b20,inset 0 -\.65px \.9px #ffffff4d/);
  assert.match(rule,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
 });
