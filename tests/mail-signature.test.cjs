@@ -183,3 +183,5 @@ test('Mail softer raised folder title, unread sender relief, Music gradient on d
  assert.match(read('index.html'),/id="sv-dock-glass-ink"/);
  assert.match(read('index.html'),/id="sv-weather-pearl-24"/);
 });
+
+test('Unread sender keeps softer font with distinct three-stage raised ink relief',()=>{assert.match(css,/--mail-unread-relief:0 -\.65px \.15px #ffffffed,0 \.85px \.4px #263b3860,0 1\.35px \.9px #263b3826/);assert.match(css,/\.sv-mail-letter\.is-unread \.sv-mail-letter-sender\{font-weight:600!important;text-shadow:var\(--mail-unread-relief\)!important/);});

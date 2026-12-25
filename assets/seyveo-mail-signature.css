@@ -46,7 +46,7 @@
   --mail-glyph-relief:drop-shadow(0 -.55px .2px #ffffffc9) drop-shadow(0 1px .55px #075e4942);
   --mail-title-relief:0 -1px 0 #ffffff8c,0 1px 1px #163c3430;
   --mail-section-relief:0 -.65px .25px #ffffffe8,0 .75px .55px #173a3540,0 1.5px 1.4px #173a3518;
-  --mail-unread-relief:0 -.4px .15px #ffffffa0,0 .5px .35px #173a3526;
+  --mail-unread-relief:0 -.65px .15px #ffffffed,0 .85px .4px #263b3860,0 1.35px .9px #263b3826;
   --mail-detail-material:url("#sv-dock-glass-ink") #124e32;
   --mail-detail-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
   background:transparent!important;
@@ -62,7 +62,7 @@
   --mail-glyph-relief:drop-shadow(0 -.55px .2px #effff67a) drop-shadow(0 1px .6px #001c1bd0);
   --mail-title-relief:0 -1px 0 #eafff52c,0 1px 1px #001a1ac0;
   --mail-section-relief:0 -.65px .25px #ccfff24a,0 .75px .55px #001c1bba,0 1.5px 1.4px #001c1b5b;
-  --mail-unread-relief:0 -.4px .15px #eafff535,0 .5px .35px #001c1b75;
+  --mail-unread-relief:0 -.65px .15px #eafff57a,0 .85px .4px #001c1bb5,0 1.35px .9px #001c1b50;
   --mail-detail-material:url("#sv-weather-pearl-24") #e9dfcc;
   --mail-detail-relief:drop-shadow(0 -.65px .15px #fff9ee90) drop-shadow(0 1.2px .65px #0a121791);
   background:transparent!important;
