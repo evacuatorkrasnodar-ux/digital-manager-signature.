@@ -28,7 +28,7 @@ test('mail uses the real shared assistant and the Calendar/Tasks viewport dock c
 test('the pearl list preserves swipe actions and narrow folders, and the plane is decorative',()=>{
  assert.match(css,/\.sv-mail-swipe-shell:not\(\.is-actions-open\) \.sv-mail-swipe-actions\{visibility:hidden!important\}/);
  assert.match(css,/sv-mail-extra-folders\)\{display:grid!important;grid-template-columns:minmax\(0,1fr\)!important/);
- assert.match(js,/hero\.setAttribute\('aria-hidden','true'\)/);
+ assert.match(js,/plane\.setAttribute\('aria-hidden','true'\)/);
  assert.match(read('assets/seyveo-2030/mail-origami.svg'),/<linearGradient id="under"/);
  assert.match(read('index.html'),/seyveo-mail-signature\.css\?v=20261224-mail-signature-v1/);
 });
@@ -241,4 +241,16 @@ test('Mail contacts use the settings portal with one account chooser and no disc
  assert.match(contacts,/isOpen\(\)\{return open&&!inline\}/);
  assert.match(css,/grid-template-columns:minmax\(0,1fr\) auto!important/);
  assert.match(css,/\.sv-mail-gate-form>button::before/);
+});
+test('The gold mail orbit is an accessible date navigator with the supplied pearl and fixed graduations',()=>{
+ assert.match(js,/sv-mail-orbit-pearl',role:'slider'/);
+ assert.match(js,/mail-orbit-pearl\.webp\?v=1/);
+ assert.match(js,/M424 109c128 3 138 56 48 109-94 55-242 69-362 64/);
+ assert.match(read('assets/seyveo-2030/mail-origami.svg'),/M22 236C104 155 262 105 424 109c128 3 138 56 48 109-94 55-242 69-362 64/);
+ assert.match(js,/setPointerCapture\?\.\(event\.pointerId\)/);
+ assert.match(js,/visibleSampleMail\(\)\.filter\(orbitMailMatch\)/);
+ assert.match(js,/За этот период писем пока нет/);
+ assert.match(css,/\.sv-mail-orbit-track\{stroke:transparent;stroke-width:44;pointer-events:stroke;touch-action:none/);
+ assert.match(css,/\.sv-mail-orbit-ticks/);
+ assert.match(read('index.html'),/sayvi-surfaces\.js\?v=[^"]*orbit-time-v1/);
 });

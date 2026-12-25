@@ -164,6 +164,25 @@
   display:grid!important;place-items:center;min-height:0;max-height:clamp(150px,31vh,300px);width:100%;margin:2px 0 1px;
  }
  #sayviSurfacePage .sv-mail-signature-plane{display:block;width:100%;height:auto;max-height:clamp(150px,31vh,300px);object-fit:contain;pointer-events:none}
+ /* A pearl moves along the original gold path, aligned with the plane's
+    intrinsic viewBox even when the responsive hero is letterboxed. */
+ #sayviSurfacePage .sv-mail-signature-hero{position:relative;overflow:visible}
+ #sayviSurfacePage .sv-mail-orbit{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;touch-action:none!important;z-index:1}
+ #sayviSurfacePage .sv-mail-orbit-track{stroke:transparent;stroke-width:44;pointer-events:stroke;touch-action:none;cursor:grab}
+ #sayviSurfacePage .sv-mail-orbit-ticks{pointer-events:none;stroke:#bf9b55;stroke-linecap:round;stroke-width:1.05;opacity:.78}
+ #sayviSurfacePage .sv-mail-orbit-ticks .is-major{stroke-width:1.4;opacity:1}
+ #sayviSurfacePage .sv-mail-orbit-ticks .is-minor{opacity:.68}
+ #sayviSurfacePage .sv-mail-orbit-pearl{cursor:grab;pointer-events:all;touch-action:none;outline:none}
+ #sayviSurfacePage .sv-mail-orbit-hit{fill:transparent;pointer-events:all;touch-action:none!important}
+ #sayviSurfacePage .sv-mail-orbit-pearl image{filter:drop-shadow(0 1.8px 1.7px #76644555);pointer-events:none}
+ #sayviSurfacePage .sv-mail-orbit-pearl:focus-visible .sv-mail-orbit-hit{stroke:#bba16c;stroke-width:1.5;stroke-dasharray:3 3}
+ #sayviSurfacePage .sv-mail-orbit.is-dragging :is(.sv-mail-orbit-pearl,.sv-mail-orbit-track){cursor:grabbing}
+ #sayviSurfacePage .sv-mail-orbit-date{opacity:0;pointer-events:none}
+ #sayviSurfacePage .sv-mail-orbit-date.is-visible{opacity:1}
+ #sayviSurfacePage .sv-mail-orbit-date rect{fill:#fffaf4;fill-opacity:.94;stroke:#d6c6a9;stroke-width:.7}
+ #sayviSurfacePage .sv-mail-orbit-date text{font:600 16px system-ui,sans-serif;fill:var(--mail-jade)}
+ html[data-theme=dark] #sayviSurfacePage .sv-mail-orbit-date rect{fill:#16373a;stroke:#8b7b51}
+
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-connect:not([hidden]){
   display:flex!important;align-items:center!important;gap:7px!important;min-height:34px!important;height:auto!important;width:max-content!important;max-width:100%!important;
   margin:0 auto 5px!important;padding:0 4px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;

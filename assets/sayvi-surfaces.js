@@ -629,8 +629,132 @@ function mailView(){
  const extraNav=create('div','sv-mail-extra-folders');
  const info=create('div','sv-mail-info');info.setAttribute('role','status');info.setAttribute('aria-live','polite');
  const content=create('div','sv-mail-list');
- const hero=create('div','sv-mail-signature-hero');hero.setAttribute('aria-hidden','true');
- const plane=create('img','sv-mail-signature-plane');plane.src='assets/seyveo-2030/mail-origami.svg?v=20261224-mail-signature-v1-porcelain-v3';plane.alt='';plane.decoding='async';hero.append(plane);
+ const hero=create('div','sv-mail-signature-hero');
+ const plane=create('img','sv-mail-signature-plane');plane.src='assets/seyveo-2030/mail-origami.svg?v=20261224-mail-signature-v1-porcelain-v3';plane.alt='';plane.setAttribute('aria-hidden','true');plane.decoding='async';hero.append(plane);
+ // The front half of the existing gold orbit is the time navigator.
+ // Its path coordinates are the exact visible segment of mail-origami.svg.
+ const orbitPeriods=[
+  {label:'Все даты',from:0,to:Infinity},
+  {label:'Сегодня',from:0,to:0},
+  {label:'Вчера',from:1,to:1},
+  {label:'2–7 дней назад',from:2,to:7},
+  {label:'8–30 дней назад',from:8,to:30},
+  {label:'Ранее',from:31,to:Infinity}
+ ];
+ let orbitIndex=0,orbitDrag=null;
+ const orbitNS='http://www.w3.org/2000/svg';
+ function orbitElement(tag,attrs={}){
+  const node=document.createElementNS(orbitNS,tag);
+  for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));
+  return node;
+ }
+ const orbit=orbitElement('svg',{class:'sv-mail-orbit',viewBox:'0 0 560 300',preserveAspectRatio:'xMidYMid meet'});
+ const track=orbitElement('path',{class:'sv-mail-orbit-track',d:'M424 109c128 3 138 56 48 109-94 55-242 69-362 64',fill:'none'});
+ const ticks=orbitElement('g',{class:'sv-mail-orbit-ticks','aria-hidden':'true'});
+ const pearl=orbitElement('g',{class:'sv-mail-orbit-pearl',role:'slider',tabindex:'0','aria-label':'Дата писем','aria-orientation':'horizontal','aria-valuemin':'0','aria-valuemax':String(orbitPeriods.length-1)});
+ const pearlHit=orbitElement('circle',{r:'28',class:'sv-mail-orbit-hit'});
+ const pearlImage=orbitElement('image',{href:'assets/seyveo-2030/mail-orbit-pearl.webp?v=1',x:'-16',y:'-16',width:'32',height:'32','aria-hidden':'true'});
+ pearl.append(pearlHit,pearlImage);
+ const dateBadge=orbitElement('g',{class:'sv-mail-orbit-date','aria-hidden':'true'});
+ const datePlate=orbitElement('rect',{rx:11,height:28,y:-42});
+ const dateText=orbitElement('text',{'text-anchor':'middle',y:-24});
+ dateBadge.append(datePlate,dateText);
+ orbit.append(track,ticks,dateBadge,pearl);hero.append(orbit);
+ const orbitStart=.13,orbitEnd=.96;
+ const stopFraction=index=>orbitStart+(orbitEnd-orbitStart)*index/(orbitPeriods.length-1);
+ const fractionIndex=f=>Math.max(0,Math.min(orbitPeriods.length-1,Math.round((f-orbitStart)/(orbitEnd-orbitStart)*(orbitPeriods.length-1))));
+ const orbitPoint=f=>track.getPointAtLength(track.getTotalLength()*Math.max(0,Math.min(1,f)));
+ function drawOrbitTicks(){
+  if(ticks.childNodes.length)return;
+  // Fine gold graduations with slightly longer snap marks; no permanent text.
+  for(let n=0;n<=(orbitPeriods.length-1)*3;n++){
+   const major=n%3===0,f=orbitStart+(orbitEnd-orbitStart)*n/((orbitPeriods.length-1)*3);
+   const p=orbitPoint(f),a=orbitPoint(f-.004),b=orbitPoint(f+.004);
+   const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,half=major?5.8:3.3;
+   const ex=-dy/len*half,ey=dx/len*half;
+   ticks.append(orbitElement('line',{x1:p.x-ex,y1:p.y-ey,x2:p.x+ex,y2:p.y+ey,class:major?'is-major':'is-minor'}));
+  }
+ }
+ function showOrbit(f,index,showDate){
+  const point=orbitPoint(f),label=orbitPeriods[index].label;
+  pearl.setAttribute('transform','translate('+point.x+' '+point.y+')');
+  pearl.setAttribute('aria-valuenow',String(index));pearl.setAttribute('aria-valuetext',label);
+  dateText.textContent=label;
+  const wide=Math.max(78,label.length*8.6+22);
+  const x=Math.max(wide/2+5,Math.min(555-wide/2,point.x)),y=Math.max(48,point.y);
+  dateBadge.setAttribute('transform','translate('+x+' '+y+')');
+  datePlate.setAttribute('x',String(-wide/2));datePlate.setAttribute('width',String(wide));
+  dateBadge.classList.toggle('is-visible',showDate);
+ }
+ function setOrbitPeriod(index,repaint=true){
+  orbitIndex=Math.max(0,Math.min(orbitPeriods.length-1,index));
+  showOrbit(stopFraction(orbitIndex),orbitIndex,orbitIndex!==0);
+  if(repaint&&mailFolder==='overview'&&!mailEditorOpen&&!mailCurrent){paintList();syncScrollHeader();}
+ }
+ function nearestOrbit(event){
+  const matrix=orbit.getScreenCTM();if(!matrix)return stopFraction(orbitIndex);
+  const cursor=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+  let best=stopFraction(orbitIndex),dist=Infinity;
+  for(let n=0;n<=120;n++){
+   const f=orbitStart+(orbitEnd-orbitStart)*n/120,p=orbitPoint(f),d=(p.x-cursor.x)**2+(p.y-cursor.y)**2;
+   if(d<dist){best=f;dist=d;}
+  }
+  return best;
+ }
+ orbit.addEventListener('pointerdown',event=>{
+  if(event.button!==0||orbitDrag)return;
+  if(!pearl.contains(event.target)&&event.target!==track)return;
+  event.preventDefault();event.stopPropagation();
+  orbitDrag={id:event.pointerId,x:event.clientX,y:event.clientY,fromPearl:pearl.contains(event.target),fraction:nearestOrbit(event),moved:false};
+  orbit.setPointerCapture?.(event.pointerId);orbit.classList.add('is-dragging');
+  showOrbit(orbitDrag.fraction,fractionIndex(orbitDrag.fraction),true);
+ });
+ orbit.addEventListener('pointermove',event=>{
+  if(!orbitDrag||event.pointerId!==orbitDrag.id)return;
+  event.preventDefault();if(Math.hypot(event.clientX-orbitDrag.x,event.clientY-orbitDrag.y)>3)orbitDrag.moved=true;
+  orbitDrag.fraction=nearestOrbit(event);showOrbit(orbitDrag.fraction,fractionIndex(orbitDrag.fraction),true);
+ });
+ function endOrbit(event,cancelled=false){
+  if(!orbitDrag||event.pointerId!==orbitDrag.id)return;
+  const drag=orbitDrag;orbitDrag=null;orbit.classList.remove('is-dragging');
+  if(orbit.hasPointerCapture?.(event.pointerId))orbit.releasePointerCapture(event.pointerId);
+  setOrbitPeriod(cancelled?orbitIndex:drag.fromPearl&&!drag.moved?0:fractionIndex(drag.fraction),!cancelled);
+ }
+ orbit.addEventListener('pointerup',event=>endOrbit(event));
+ orbit.addEventListener('pointercancel',event=>endOrbit(event,true));
+ pearl.addEventListener('keydown',event=>{
+  let next=orbitIndex;
+  if(['ArrowRight','ArrowDown'].includes(event.key))next++;
+  else if(['ArrowLeft','ArrowUp'].includes(event.key))next--;
+  else if(['Home','Enter',' '].includes(event.key))next=0;
+  else if(event.key==='End')next=orbitPeriods.length-1;
+  else return;
+  event.preventDefault();setOrbitPeriod(next);
+ });
+ // Demo mail dates are interpreted locally; real timestamps are accepted
+ // when a connected mailbox eventually supplies them. Nothing is sent or changed.
+ function orbitMailAge(item,now=new Date()){
+  const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  if(item.receivedAt||item.date){
+   const actual=new Date(item.receivedAt||item.date);
+   if(Number.isFinite(actual.getTime()))return Math.max(0,Math.round((today-Date.UTC(actual.getFullYear(),actual.getMonth(),actual.getDate()))/86400000));
+  }
+  const text=String(item.when||'').trim().toLocaleLowerCase('ru');
+  if(/^\d{1,2}:\d{2}$/.test(text)||text==='сегодня')return 0;
+  if(text==='вчера')return 1;
+  const months=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+  const date=text.match(/^(\d{1,2})\s+([а-яё]{3})(?:\s+(\d{4}))?/u);
+  if(!date||!months.includes(date[2]))return null;
+  let year=date[3]?Number(date[3]):now.getFullYear(),month=months.indexOf(date[2]);
+  let value=Date.UTC(year,month,Number(date[1]));
+  if(!date[3]&&value>today)value=Date.UTC(year-1,month,Number(date[1]));
+  return Math.max(0,Math.round((today-value)/86400000));
+ }
+ function orbitMailMatch(item){
+  if(mailFolder!=='overview'||orbitIndex===0)return true;
+  const age=orbitMailAge(item),selected=orbitPeriods[orbitIndex];
+  return age!==null&&age>=selected.from&&age<=selected.to;
+ }
  const folderPanel=create('section','sv-mail-signature-folders sv-track-popover');folderPanel.id='svMailSignatureFolders';folderPanel.setAttribute('role','group');folderPanel.hidden=true;folderPanel.setAttribute('aria-label','Папки и учётные записи почты');
  const inboxBar=create('div','sv-mail-signature-inbox-head');
  const inboxHeading=create('h3','sv-mail-signature-folder-title');
@@ -956,6 +1080,7 @@ function mailView(){
  folderPanel.append(scopeNav,contactsInvite,nav,extraNav,guardTrigger);
  section.append(guardBackdrop,top,searchLabel,hero,connect,inboxBar,info,content,undoNotice);
  body.append(section);
+ drawOrbitTicks();setOrbitPeriod(0,false);
  // Fixed dock is a body portal, never a descendant of the animated scroll page.
  document.body.append(signatureDock);
  document.body.append(folderPanel);
@@ -1025,6 +1150,7 @@ function mailView(){
  function selectFolder(folder){
   setFolderPanel(false);
   if(folder!==mailFolder)rememberMailFolder();
+  setOrbitPeriod(0,false);
   // Choosing a folder is an explicit exit from a dock-initiated filter.
   mailSearch='';mailSearchOpen=false;searchInput.value='';
   mailDraftSelecting=false;selectedDraftIds.clear();
@@ -1823,11 +1949,15 @@ function mailView(){
   // referenced `q` here after the filtering helper was extracted.
   const q=mailSearch.trim();
   if(!mailShowExamples){content.append(create('p','sv-mail-empty','Почтовый ящик ещё не подключён. Подключите его, чтобы видеть настоящие письма.'));return}
-  const matched=visibleSampleMail();
+  const matched=visibleSampleMail().filter(orbitMailMatch);
+  if(mailFolder==='overview'&&orbitIndex!==0){
+   const minutes=item=>{const m=String(item.when||'').match(/^(\d{1,2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):0;};
+   matched.sort((a,b)=>(orbitMailAge(a)??Infinity)-(orbitMailAge(b)??Infinity)||minutes(b)-minutes(a));
+  }
   if(!matched.length){
    mailBulkSelecting=false;selectedMailIds.clear();
    if(mailFolder==='inbox')renderMailBulkBar(matched);
-   content.append(create('p','sv-mail-empty',q?'По этому запросу примеров нет.':mailFolder==='inbox'&&mailUnreadOnly?'Непрочитанных писем нет.':'Здесь пока нет писем.'));
+   content.append(create('p','sv-mail-empty',q?'По этому запросу примеров нет.':mailFolder==='overview'&&orbitIndex!==0?'За этот период писем пока нет.':mailFolder==='inbox'&&mailUnreadOnly?'Непрочитанных писем нет.':'Здесь пока нет писем.'));
    return;
   }
   renderMailBulkBar(matched);
