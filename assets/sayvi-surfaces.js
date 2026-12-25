@@ -479,10 +479,9 @@ function mailSignatureIcon(name){
    Trusted addresses are user preferences, not proof of sender identity. */
 const MAIL_GATE_KEY='seyveo-mail-gate-v1';
 const MAIL_GATE_MODES=Object.freeze({
- smart:{title:'Умная защита',hint:'Подозрительные примеры — на проверку, рассылки — отдельно.'},
- basic:{title:'Обычная защита',hint:'Спам и подозрительные письма по-прежнему отделяются.'},
- contacts:{title:'Только свои',hint:'Во входящих — знакомые и разрешённые адреса. Остальные ждут решения.'},
- strict:{title:'Строгий допуск',hint:'Во входящих только явно разрешённые адреса.'}
+ smart:{title:'Умная защита',hint:'Сэйви сортирует письма'},
+ contacts:{title:'Знакомые и доверенные',hint:'Во входящих — контакты и разрешённые адреса'},
+ strict:{title:'Только доверенные',hint:'Во входящих — только разрешённые адреса'}
 });
 const MAIL_SAMPLE_ADDRESSES=Object.freeze({
  'example-andrey':'andrey@example.com',
@@ -513,6 +512,8 @@ function readMailGate(){
   const value=JSON.parse(localStorage.getItem(MAIL_GATE_KEY)||'{}');
   for(const account of ['personal','business']){
    const source=value?.[account];
+   // Legacy Basic and Smart differed only in newsletter sorting. Keep the
+   // same spam/review protection and migrate Basic to the single smart mode.
    if(source && Object.hasOwn(MAIL_GATE_MODES,source.mode))defaults[account].mode=source.mode;
    if(Array.isArray(source?.trusted))defaults[account].trusted=[...new Set(source.trusted.map(validMailGateAddress).filter(Boolean))].slice(0,60);
   }
@@ -541,8 +542,8 @@ function gateCategory(item){
  const trusted=gateTrusted(item.account,sampleMailAddress(item));
  if(MAIL_SAMPLE_SUSPICIOUS.has(item.id)&&!trusted)return 'review';
  const settings=mailGate[item.account];
- if(MAIL_SAMPLE_PROMOTIONS.has(item.id)&&!trusted&&settings?.mode!=='basic')return 'promotions';
- if(!settings||settings.mode==='smart'||settings.mode==='basic')return 'inbox';
+ if(MAIL_SAMPLE_PROMOTIONS.has(item.id)&&!trusted)return 'promotions';
+ if(!settings||settings.mode==='smart')return 'inbox';
  if(gateTrusted(item.account,sampleMailAddress(item)))return 'inbox';
  if(settings.mode==='contacts'&&MAIL_SAMPLE_CONTACTS.has(item.id))return 'inbox';
  return 'review';
@@ -841,14 +842,13 @@ function mailView(){
   if(guardView==='advanced'){
   const modes=create('div','sv-mail-gate-modes');modes.setAttribute('role','group');
   modes.setAttribute('aria-label','Режим защиты '+(account==='business'?'рабочей':'личной')+' почты');
-  const hints={smart:'Сэйви сортирует письма',basic:'Спам и подозрительные — отдельно',contacts:'Контакты и доверенные',strict:'Только разрешённые'};
   for(const [key,entry] of Object.entries(MAIL_GATE_MODES)){
    const button=create('button','sv-mail-gate-mode');button.type='button';
    button.setAttribute('aria-pressed',String(mailGate[account].mode===key));
    const marker=create('span','sv-mail-gate-radio');
    const body=create('span','sv-mail-gate-mode-body');
    body.append(create('strong','',entry.title));
-   if(mailGate[account].mode===key)body.append(create('small','',hints[key]));
+   body.append(create('small','',entry.hint));
    button.append(marker,body);
    button.addEventListener('click',()=>{
     mailGate[account].mode=key;saveMailGate();
@@ -858,7 +858,7 @@ function mailView(){
    modes.append(button);
   }
   guardPanel.append(modes);
-  guardPanel.append(create('small','sv-mail-settings-note','Режимы пока работают на примерах. Реальная защита — после подключения почты.'));
+  guardPanel.append(create('small','sv-mail-settings-note','Демо: защита проверяется на примерах писем.'));
   return;
   }
   if(guardView==='contacts'){

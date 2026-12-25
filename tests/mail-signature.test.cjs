@@ -206,3 +206,28 @@ test('Mail has one smart dock search and one protection-mode selector, no duplic
  assert.match(css,/#svMailProtectionMenu:not\(\[hidden\]\)\{[\s\S]*?border-radius:24px!important/);
  assert.match(js,/document\.body\.append\(guardPanel\)/);
 });
+
+test('Mail protection has three distinct policies; legacy Basic migrates without losing trusted addresses',()=>{
+ const vm=require('node:vm');
+ const store={personal:{mode:'basic',trusted:['@example.com']},business:{mode:'strict',trusted:['projects@example.com']}};
+ const sandbox={localStorage:{getItem:()=>JSON.stringify(store),setItem:()=>{}},sampleBlocked:item=>!!item.blocked};
+ const gate=js.slice(js.indexOf('const MAIL_GATE_KEY='),js.indexOf('function mailView(){'));
+ vm.runInNewContext(gate+'\nthis.api={mailGate,gateCategory,MAIL_GATE_MODES};',sandbox);
+ const {mailGate,gateCategory,MAIL_GATE_MODES}=sandbox.api;
+ assert.deepEqual(Object.keys(MAIL_GATE_MODES),['smart','contacts','strict']);
+ assert.equal(mailGate.personal.mode,'smart');
+ assert.equal(mailGate.personal.trusted[0],'@example.com');
+ assert.equal(mailGate.business.mode,'strict');
+ mailGate.business.trusted=['finance@example.com'];
+ const category=(id,extra={})=>gateCategory({account:'business',id,...extra});
+ for(const mode of Object.keys(MAIL_GATE_MODES)){
+  mailGate.business.mode=mode;
+  assert.equal(category('example-suspicious'),'review');
+  assert.equal(category('example-promo'),'promotions');
+  assert.equal(category('example-finance'),'inbox');
+  assert.equal(category('example-project',{blocked:true}),'spam');
+  assert.equal(category('example-project'),mode==='strict'?'review':'inbox');
+  assert.equal(category('example-andrey'),mode==='smart'?'inbox':'review');
+ }
+ assert.equal(mailGate.personal.mode,'smart');
+});
