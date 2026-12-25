@@ -38,9 +38,10 @@
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]{
   --mail-ink:#171c23;--mail-avatar-ink:#29302b;--mail-sub:#4f565a;--mail-jade:#124e32;--mail-hair:#574d4926;
-  --mail-avatar:linear-gradient(#f1ebe4,#f1ebe4);
-  --mail-avatar-rim:linear-gradient(145deg,#fffdf3 8%,#ead8b8 36%,#bfa477 77%,#eaddc7 100%);
-  --mail-avatar-shadow:inset 0 .9px 1.25px #80694b20,inset 0 -.65px .9px #ffffff4d;
+  /* Reference porcelain: light from lower-left, no spherical top-to-bottom shading. */
+  --mail-avatar:linear-gradient(78deg,#eee5e1 0%,#ebe3de 45%,#e1d8d1 100%);
+  --mail-avatar-rim:linear-gradient(155deg,#fffdfa 0%,#fffdfa 30%,#f3ebe4 57%,#d6bd93 100%);
+  --mail-avatar-shadow:inset 0 .9px 1.25px #80694b20,inset 0 -.65px .9px #ffffff4d,0 2.5px 3.2px #5b453442,0 6px 9px -1px #5b45344d;
   --mail-panel:#faf7f5;
   background:transparent!important;
   color:var(--mail-ink)!important;
