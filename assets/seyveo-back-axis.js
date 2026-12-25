@@ -6,7 +6,8 @@
  const mobile=matchMedia('(max-width:699px) and (orientation:portrait)');
  const selector=[
   '#lifePage #lifeBack','#manageThemeScreen #manageThemeBack',
-  '#sayviSurfacePage #sayviSurfaceBack','#picturePage #pictureBackToBusiness',
+  // Mail's three-cell titlebar owns its own complete alignment. Moving only Back breaks the axis.
+  '#sayviSurfacePage:not([data-sv-subject="mail"][data-sv-mail-mode="overview"]) #sayviSurfaceBack','#picturePage #pictureBackToBusiness',
   '#sayviAnswerPage #sayviAnswerBack','#sayviVideoPage #sayviVideoBack',
   '#sayviMusicPage:not([data-music-view="player"]) > .sv-music-head #sayviMusicMinimize',
   // The song player now owns the common Music header axis (music-headers.css).

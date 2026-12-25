@@ -614,7 +614,7 @@ function mailView(){
  const info=create('div','sv-mail-info');info.setAttribute('role','status');info.setAttribute('aria-live','polite');
  const content=create('div','sv-mail-list');
  const hero=create('div','sv-mail-signature-hero');hero.setAttribute('aria-hidden','true');
- const plane=create('img','sv-mail-signature-plane');plane.src='assets/seyveo-2030/mail-origami.svg?v=20261224-mail-signature-v1';plane.alt='';plane.decoding='async';hero.append(plane);
+ const plane=create('img','sv-mail-signature-plane');plane.src='assets/seyveo-2030/mail-origami.svg?v=20261224-mail-signature-v1-polished-v2';plane.alt='';plane.decoding='async';hero.append(plane);
  const folderPanel=create('section','sv-mail-signature-folders');folderPanel.id='svMailSignatureFolders';folderPanel.hidden=true;folderPanel.setAttribute('aria-label','Папки и учётные записи почты');
  const inboxBar=create('div','sv-mail-signature-inbox-head');
  const inboxHeading=create('button','sv-mail-signature-folder-title');inboxHeading.type='button';inboxHeading.setAttribute('aria-controls',folderPanel.id);inboxHeading.setAttribute('aria-expanded','false');

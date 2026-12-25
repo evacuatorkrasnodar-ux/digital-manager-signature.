@@ -28,3 +28,10 @@ test('the pearl list preserves swipe actions and narrow folders, and the plane i
  assert.match(read('assets/seyveo-2030/mail-origami.svg'),/<linearGradient id="under"/);
  assert.match(read('index.html'),/seyveo-mail-signature\.css\?v=20261224-mail-signature-v1/);
 });
+
+test('Mail overview owns the aligned titlebar even on the mobile viewport',()=>{
+ const axis=read('assets/seyveo-back-axis.js');
+ assert.ok(axis.includes('#sayviSurfacePage:not([data-sv-subject="mail"][data-sv-mail-mode="overview"]) #sayviSurfaceBack'));
+ assert.match(css,/\.sv-mail-pinned-head\{[\s\S]*?background:transparent!important/);
+ assert.match(css,/grid-template-columns:44px minmax\(0,1fr\) 44px!important/);
+});
