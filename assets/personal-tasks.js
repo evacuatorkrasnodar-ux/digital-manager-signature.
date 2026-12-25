@@ -1198,7 +1198,7 @@ function svAgendaPaintMonth(nav,rows,iso){
  const start=svTaskShiftDay(svTaskISO(first),-((first.getDay()+6)%7));
  const count=new Date(chosen.getFullYear(),chosen.getMonth()+1,0,12).getDate();
  const size=Math.ceil((count+(first.getDay()+6)%7)/7)*7;
- const entries=new Set(rows.filter(row=>row.due&&row.sourceStore!=='scene'&&!row.done).map(row=>row.due));
+ const entries=new Set(rows.filter(row=>row.due&&row.sourceStore!=='scene').map(row=>row.due));
  const month=iso.slice(0,7),today=svTaskISO(new Date());
  const signature=JSON.stringify([month,today,!!window.SEYVEO_CALENDAR_PICKER_DATA?.holidayForDate,[...entries].sort()]);
  if(grid.dataset.monthSignature!==signature){
@@ -1496,7 +1496,7 @@ function svAgendaRenderNav(rows){
   const iso=svTaskShiftDay(start,i),day=svTaskDate(iso),entries=byDate.get(iso)||[];
   const btn=element('button','sv-agenda-day');
   btn.type='button';btn.dataset.day=iso;btn.dataset.agendaControl=iso;
-  if(entries.some(entry=>entry.sourceStore!=='scene'&&!entry.done))btn.dataset.agendaHasEntries='true';
+  if(entries.some(entry=>entry.sourceStore!=='scene'))btn.dataset.agendaHasEntries='true';
   btn.setAttribute('aria-pressed',String(iso===svTaskSelectedDate));
   btn.tabIndex=iso===svTaskSelectedDate?0:-1;
   const dayLabel=svDateFormatter({weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(day);
@@ -1609,7 +1609,7 @@ function svAgendaClockText(minutes){
  return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
 }
 function svAgendaHourCard(item,iso){
- const real=item.sourceStore!=='scene'&&!item.seriesOccurrence;
+ const real=item.sourceStore!=='scene'&&!item.seriesOccurrence&&!item.done;
  const card=element(real?'button':'div','sv-agenda-hour-event');
  const start=svAgendaClockMinutes(item.time);
  const end=start!==null?svAgendaHourEnd(item,start,iso):null;
@@ -1620,6 +1620,7 @@ function svAgendaHourCard(item,iso){
  }
  if(start!==null)card.append(element('span','sv-agenda-hour-time',item.time+(end!==null?'–'+svAgendaClockText(end):'')));
  card.append(element('span','sv-agenda-hour-title',item.title));
+ if(item.done){card.dataset.completed='true';card.setAttribute('aria-label',item.title+' · Выполнено');}
  if(item.sample)card.append(element('small','','Демо'));
  return card;
 }
@@ -1830,8 +1831,9 @@ function row(item,compact=false,deferred=false){
  }
  const section=element('div',compact?'personal-brief-row':'personal-task-row');
  section.dataset.taskId=item.id;
+ if(item.done)section.dataset.completed='true';
  if(item.sourceStore==='calendar')section.dataset.calendarId=item.calendarId;
- if(!compact){section.classList.add('sv-agenda-entry');section.dataset.kind=svTaskCategory(item);section.dataset.entryType=svTaskEntryType(item);
+ if(!compact){section.classList.add('sv-agenda-entry');section.dataset.kind=svTaskCategory(item);section.dataset.entryType=item.done?'task':svTaskEntryType(item);
   section.dataset.tone=svTaskDotTone(item);
   if(item.time)section.dataset.scheduled='true';
   if(!deferred&&!item.done&&item.due&&/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time||''))section.dataset.agendaTime=item.time;
@@ -1926,7 +1928,7 @@ function row(item,compact=false,deferred=false){
   editButton.type='button';
   if(item.sourceStore==='calendar')editButton.dataset.calendarOpen=item.calendarId;
   else editButton.dataset.taskEdit=item.id;
-  menu.prepend(editButton);
+  if(!item.done)menu.prepend(editButton);
   const remove=element('button','personal-task-menu-delete','Удалить дело');
   remove.type='button';remove.dataset.taskDelete=item.id;
   remove.setAttribute('aria-label','Удалить дело: '+item.title);
@@ -1942,7 +1944,8 @@ function row(item,compact=false,deferred=false){
   /* A single moving surface exposes the red action underneath. The outer
      calendar row never moves, so vertical scroll and date anchors stay put. */
   const surface=element('div','sv-task-swipe-foreground');
-  surface.append(art,label,sayvi,checkbox);
+  if(item.done)surface.append(art,label,checkbox);
+  else surface.append(art,label,sayvi,checkbox);
   if(item.sourceStore!=='calendar'&&!item.seriesOccurrence){
    const swipeDelete=element('button','sv-task-swipe-delete');
    swipeDelete.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M4.5 7h15M9 7V5.5h6V7m-9 0 .7 12h10.6L18 7M10 10.5v5.5m4-5.5v5.5"/></svg><span>Удалить</span>';
@@ -1988,6 +1991,17 @@ function deferredPreviewRow(item){
  return section;
 }
 let svAgendaRenderedModel='',svAgendaRenderedRail='';
+// A completed record remains on its original scheduled day. Undated tasks
+// use the real local completion day for history, without changing their saved due date.
+function svCompletedCalendarDate(task){
+ if(svTaskDate(task.due))return task.due;
+ for(const raw of [task.doneAt,task.createdAt]){
+  if(!raw)continue;
+  const stamp=new Date(raw);
+  if(Number.isFinite(stamp.getTime()))return svTaskISO(stamp);
+ }
+ return '';
+}
 function render(reuseOnEntry=false){
  clearTaskError();
  const all=read(),open=all.filter(item=>!item.done)
@@ -2022,7 +2036,8 @@ function render(reuseOnEntry=false){
  const previousScroll=list.scrollTop;
  const previousAnchor=wasRendered?svAgendaAnchorAt(previousScroll+1):null;
  const offsetWithinDay=previousAnchor?previousScroll-previousAnchor.top:0;
- const shown=previewMode?svAgendaPreviewRecords(svTaskSelectedDate):visibleActive;
+ const completedForCalendar=dayOnly?done.map(task=>({...task,due:svCompletedCalendarDate(task)})).filter(task=>task.due):[];
+ const shown=previewMode?svAgendaPreviewRecords(svTaskSelectedDate):[...visibleActive,...completedForCalendar];
  svAgendaLastRows=shown;
  svAgendaRenderNav(shown);
  list.replaceChildren();
@@ -2053,7 +2068,7 @@ function render(reuseOnEntry=false){
  }
  // A continuation is offered only after a real task has been completed.
  const completed=all.find(item=>item.id===justCompletedTaskId&&item.done);
- if(completed&&(!dayOnly||completed.due===svTaskSelectedDate)){
+ if(completed&&!dayOnly){
   const action=findContinuation(completed,all);
   if(action)list.prepend(continuationPrompt(completed,action));
  }
@@ -2529,6 +2544,7 @@ window.SEYVEO_PERSONAL_TASK_HISTORY=Object.freeze({
 /* Shared Tasks toolbar: selection deletes from the SAME validated local
    store. No duplicate history database or unconfirmed automatic removals. */
 window.SEYVEO_PERSONAL_TASK_TOOLS=Object.freeze({
+ calendarDateForCompleted:svCompletedCalendarDate,
  list:()=>read().map(item=>({id:item.id,title:item.title,due:item.due,done:item.done,
   createdAt:item.createdAt,doneAt:item.doneAt,time:item.time,priority:item.priority,repeat:item.repeat})),
  voiceList:()=>{
@@ -2675,7 +2691,8 @@ function svOpenTaskContext(row){
  if(!id)return;
  const menu=element('div','sv-task-context-menu');
  menu.setAttribute('role','menu');menu.setAttribute('aria-label','Действия с делом');
- const edit=element('button','','Изменить');
+ const completed=read().some(task=>task.id===id&&task.done);
+ const edit=element('button','',completed?'Подробнее':'Изменить');
  edit.type='button';edit.setAttribute('role','menuitem');
  const editGlyph=window.SEYVEO_DOCUMENT_ICONS?.markup('edit');if(editGlyph)edit.insertAdjacentHTML('afterbegin',editGlyph);
  edit.addEventListener('click',()=>svOpenTaskEditor(row));

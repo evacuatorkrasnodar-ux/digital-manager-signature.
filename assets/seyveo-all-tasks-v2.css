@@ -287,12 +287,6 @@ html:root body #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"
 #svAllTasksView .sv-checklist-copy strong{font-size:clamp(16px,4vw,20px);line-height:1.25;font-weight:550}
 #svAllTasksView .sv-checklist-copy small{color:var(--sv-agenda-accent);font-family:inherit;font-size:13px;font-weight:500;line-height:1.35;margin-top:3px}
 #svAllTasksView .sv-checklist-row[data-done="true"] .sv-checklist-copy small{color:var(--sv-agenda-muted)}
-#svAllTasksView .sv-checklist-completed{
- display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;
- text-align:start;padding:0;font-size:clamp(17px,4.2vw,21px)!important;
-}
-#svAllTasksView .sv-checklist-completed svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#svAllTasksView .sv-checklist-completed[aria-expanded="false"] svg{transform:rotate(-90deg)}
 #svAllTasksView .sv-checklist-empty{margin:0;padding:16px 0;color:var(--sv-agenda-muted);font-size:14px}
 #svAllTasksView .sv-checklist-rows[hidden]{display:none}
 #svAllTasksView .sv-checklist-search{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:620px;margin:0 auto;overflow-wrap:anywhere}
@@ -399,17 +393,6 @@ html:root body #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"
  html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-row[data-done=true] .sv-checklist-copy :is(strong,small){
   color:var(--sv-agenda-muted);text-decoration:none;
  }
- html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed{
-  display:flex;gap:10px;justify-content:initial;min-height:44px;
-  color:var(--sv-chrome-ink);font:650 clamp(17px,4.8vw,22px)/1.2 system-ui,sans-serif!important;letter-spacing:-.02em;
- }
- html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed-count{
-  color:var(--sv-agenda-muted);font:500 13px/1 system-ui,sans-serif;margin-inline-start:auto;
- }
- html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed svg{
-  color:var(--sv-chrome-icon);width:20px;height:20px;transform:none;
- }
- html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed[aria-expanded=true] svg{transform:rotate(90deg)}
  html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-empty{
   padding:10px 0 14px;color:var(--sv-agenda-muted);font:400 14px/1.45 system-ui,sans-serif;
  }
@@ -446,76 +429,4 @@ html:root body #svWorkShell[data-personal-list="true"][data-task-tool-mode="all"
  html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-copy small{font:450 13px/1.25 system-ui,sans-serif!important;color:var(--sv-agenda-accent)!important}
  html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-row[data-done=true] .sv-checklist-copy :is(strong,small){color:var(--sv-agenda-muted)!important;text-decoration:none!important}
  html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-date{font:550 clamp(14px,4vw,17px)/1.3 system-ui,sans-serif!important}
- html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed svg{transform:none!important;stroke:currentColor!important}
- html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-completed[aria-expanded=true] svg{transform:rotate(90deg)!important}
-}
-
-@layer svChromeStandard {
- html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-history{
-  display:flex!important;align-items:center!important;gap:12px!important;
-  width:100%!important;max-width:620px!important;min-height:54px!important;box-sizing:border-box!important;
-  margin:12px auto 0!important;padding:0 2px!important;border:0!important;
-  background:none!important;box-shadow:none!important;text-align:start!important;color:var(--sv-chrome-ink)!important;
-  font:500 15px/1.3 system-ui,sans-serif!important;
- }
- html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-history span{flex:1;min-width:0}
- html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-history svg{
-  width:22px!important;height:22px!important;flex:0 0 22px!important;stroke:var(--sv-chrome-stroke)!important;filter:var(--sv-chrome-icon-relief)!important;
- }
- html body #svWorkShell[data-personal-list=true] #svAllTasksView .sv-checklist-history svg:last-child{width:20px!important;height:20px!important;flex-basis:20px!important}
- html body #svWorkShell[data-completed-history=true] #svAllTasksTabs{display:none!important}
- html body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-tool-history-date{
-  margin:16px 14px 0!important;padding:8px 0!important;color:var(--sv-chrome-icon)!important;
-  font:550 13.5px/1.2 system-ui,sans-serif!important;letter-spacing:0!important;
- }
- html body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-tool-copy strong{color:var(--sv-chrome-ink)!important}
- html body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-tool-copy small{color:var(--sv-chrome-icon)!important}
- html body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-tool-result button.sv-tool-restore{color:var(--sv-chrome-icon)!important}
-}
-
-@layer svChromeStandard {
- html:root.sv-agenda-scroll-active:has(#svWorkShell[data-completed-history=true]),
- html:root.sv-agenda-scroll-active:has(#svWorkShell[data-completed-history=true]) body,
- html:root body > .app:has(> #svWorkShell[data-completed-history=true]),
- html:root body #svWorkShell[data-completed-history=true]{background:var(--sv-chrome-paper)!important;background-image:none!important}
- html body #svWorkShell[data-completed-history=true] #svAllTasksView>.sv-delete-standard:not([hidden]){
-  background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  grid-template-columns:68px minmax(0,1fr) 68px!important;grid-template-rows:48px!important;min-height:48px!important;height:48px!important;
-  width:100%!important;padding:0 12px!important;margin:0!important;
- }
- html body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-delete-standard>:is(.sv-delete-done,.sv-delete-trash){
-  width:68px!important;min-width:68px!important;background:none!important;border:0!important;box-shadow:none!important;font:550 13px/1.2 system-ui,sans-serif!important;
- }
- html body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-tool-results{
-  padding:0 0 calc(var(--sv-work-dock-depth,72px) + 10px)!important;
-  scroll-padding-bottom:var(--sv-work-dock-depth,72px)!important;
-  -webkit-mask-image:var(--sv-chrome-feather)!important;mask-image:var(--sv-chrome-feather)!important;
- }
- html body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-tool-result{
-  min-height:60px!important;padding:8px 14px!important;border-bottom:.7px solid #574d4926!important;background:none!important;
- }
- html[data-theme=dark] body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-tool-result{border-bottom-color:#f2e7d52b!important}
- html body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-tool-copy strong{
-  font:530 clamp(15px,4.25vw,19px)/1.28 system-ui,sans-serif!important;
- }
- html body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-tool-result button.sv-tool-restore{
-  font:500 13px/1.2 system-ui,sans-serif!important;text-shadow:none!important;
- }
- html body #svWorkShell[data-completed-history=true] #svAllTasksView .sv-tool-history-date{margin:8px 14px 0!important}
-}
-@layer svChromeStandard {
- /* The old full-glass port positions All Tasks absolutely. History uses a
-    normal flex scroll region below the single, stationary selection row. */
- html body #svWorkShell[data-completed-history=true] #svAllTasksView{
-  position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;
-  min-height:0!important;flex:1 1 0!important;overflow:visible!important;
- }
- html body #svWorkShell[data-completed-history=true] #svAllTasksView>.sv-delete-standard:not([hidden]){
-  position:relative!important;inset:auto!important;flex:0 0 48px!important;z-index:3!important;
- }
- html body #svWorkShell[data-completed-history=true] #svAllTasksView>.sv-tool-results{
-  position:relative!important;inset:auto!important;transform:none!important;flex:1 1 0!important;
-  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;
-  overflow-x:hidden!important;overflow-y:auto!important;
- }
 }

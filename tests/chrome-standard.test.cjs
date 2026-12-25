@@ -73,15 +73,12 @@ test('Home has one calendar row for requested briefs and existing due reminders,
  assert.doesNotMatch(reminders,/homeCueItems/);
 });
 
-test('My Tasks daily progress and completed history share one store without deleting active tasks',()=>{
+test('My Tasks shows active rows only, preserving daily progress and Calendar records',()=>{
  const work=read('assets/seyveo-work-shell.js'),style=read('assets/seyveo-all-tasks-v2.css');
  assert.match(work,/allToday=all\.filter\(t=>t\.due===dateKey\)/);
- assert.match(work,/section\(searchOpen\?'Выполнено':'Готово',searchOpen\?done:done\.filter\(t=>t\.due===dateKey\)/);
- assert.match(work,/historyLink\.addEventListener\('click',\(\)=>setMode\('history'\)\)/);
- assert.match(work,/completedDay\(b\)\.localeCompare\(completedDay\(a\)\)/);
- assert.match(work,/const eligible=historyMode\?new Set\(getTasks\(\)\.filter\(t=>t\.done\)/);
- assert.match(work,/const ids=\[\.\.\.selected\]\.filter\(id=>!eligible\|\|eligible\.has\(id\)\)/);
+ assert.match(work,/const active=visible\.filter\(t=>!t.done\)/);
+ assert.match(work,/setCompleted\?\.\(task.id,true\)/);
+ assert.doesNotMatch(work,/sv-checklist-history|sv-checklist-completed|completedHistory/);
  assert.match(work,/Недавно удалённые.*30 дней/);
  assert.match(style,/left:calc\(14px \+ \(100% - 28px\) \* var\(--sv-task-progress\)\)/);
- assert.match(style,/\[data-completed-history=true\] #svAllTasksView>\.sv-tool-results\{\s*position:relative!important/);
 });

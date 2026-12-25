@@ -965,3 +965,12 @@ html[data-sv-weather-mode="true"] #svTasksDateNav .sv-agenda-day .sv-agenda-holi
 @media (forced-colors:active){
  #svWorkShell[data-signature-agenda="true"]{--sv-holiday-ink:LinkText}
 }
+
+@layer svChromeStandard {
+ html:root body #svWorkShell[data-signature-agenda=true] #tasksPage #personalTaskList .sv-agenda-timeline [data-completed=true] .personal-task-check[aria-pressed=true]::before{
+  width:20px!important;height:20px!important;top:calc(50% - 10px)!important;right:calc(var(--sv-agenda-dot)/2 - 10px)!important;
+  border-radius:50%!important;background:var(--sv-selection-fill,#12634e) var(--sv-selection-check) center/14px 14px no-repeat!important;box-shadow:none!important;
+ }
+ html:root body #svWorkShell[data-signature-agenda=true] #tasksPage #personalTaskList [data-completed=true] .personal-task-check[aria-pressed=true]::after{content:none!important}
+ #svWorkShell[data-signature-agenda=true] .sv-agenda-hour-event[data-completed=true] .sv-agenda-hour-title{text-decoration:line-through;color:var(--sv-agenda-muted)}
+}

@@ -347,10 +347,11 @@ function searchableRecords(query,ctx={kind:'global'}){
   if(!task||typeof task.title!=='string')continue;
   if(!match(task.title))continue;
   const completed=task.done===true;
-  const date=completed?task.doneAt:task.due;
+  const day=completed?window.SEYVEO_PERSONAL_TASK_TOOLS?.calendarDateForCompleted?.(task):'';
+  const date=completed?(day||task.doneAt):task.due;
   records.push({title:nice(task.title).slice(0,140),
    meta:(completed?'Выполненное дело':'Текущее дело')+(date?' · '+date.slice(0,10):''),
-   action:'tasks',...(completed?{completedTitle:task.title.trim().slice(0,140)}:{})});
+   action:day?'date:'+day:'tasks',...(completed&&!day?{completedTitle:task.title.trim().slice(0,140)}:{})});
  }
  for(const item of rows('seyveo-calendar-events-v1',300)){
   if(!item||item.kind==='business'||typeof item.title!=='string')continue;
