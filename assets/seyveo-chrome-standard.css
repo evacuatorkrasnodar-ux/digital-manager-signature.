@@ -446,3 +446,52 @@
   html body #svcpWorkChatScreen .sv-inbox-row-shell>button.svcp-directory-item{transition:none!important}
  }
 }
+
+/* One flat, optically circular multi-selection mark. Keep completion controls,
+   radio options, calendar days and real avatars independent. */
+@layer svChromeStandard {
+ :root{--sv-selection-ink:#12634e;--sv-selection-ring:#70938a;--sv-selection-fill:#12634e;--sv-selection-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.3 8.1L6.5 11.3L12.8 4.8' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+ :root[data-theme=dark]{--sv-selection-ink:#b8dfd3;--sv-selection-ring:#8faeaa;--sv-selection-fill:#287c66}
+ html body :is(.sv-mail-bulk-avatar,.sv-mail-draft-select-mark,.sv-nb-select-mark,.sv-doc-file-check,.sv-doc-draft-selection,.sv-bulk-mark,.svcp-work-history-check,#svAllTasksView .sv-tool-result input[type=checkbox]){
+  box-sizing:border-box!important;display:grid!important;place-items:center!important;aspect-ratio:1!important;
+  width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;max-width:24px!important;max-height:24px!important;
+  flex:0 0 24px!important;align-self:center!important;padding:0!important;border-radius:50%!important;
+  border:1.35px solid var(--sv-selection-ring)!important;background:transparent!important;box-shadow:none!important;
+  transform:none!important;filter:none!important;color:transparent!important;font-size:0!important;line-height:0!important;
+ }
+ html body :is(.sv-mail-bulk-avatar,.sv-mail-draft-select-mark,.sv-nb-select-mark,.sv-doc-file-check,.sv-doc-draft-selection,.sv-bulk-mark,.svcp-work-history-check,#svAllTasksView .sv-tool-result input[type=checkbox])::before,
+ html body :is(.sv-mail-bulk-avatar,.sv-mail-draft-select-mark,.sv-nb-select-mark,.sv-doc-file-check,.sv-doc-draft-selection,.sv-bulk-mark,.svcp-work-history-check,#svAllTasksView .sv-tool-result input[type=checkbox])::after{content:none!important;display:none!important}
+ html body :is(.sv-mail-bulk-avatar,.sv-mail-draft-select-mark,.sv-nb-select-mark,.sv-doc-file-check,.sv-doc-draft-selection,.sv-bulk-mark,.svcp-work-history-check)>svg{display:none!important}
+ html body :is(.sv-mail-letter.is-selected .sv-mail-bulk-avatar,.sv-mail-draft-select-mark.is-checked,.sv-nb4-open.is-selected .sv-nb-select-mark,.sv-doc-folder-file-open[aria-pressed=true] .sv-doc-file-check,.sv-doc-draft-open[aria-pressed=true] .sv-doc-draft-selection,.sv-bulk-row[aria-pressed=true] .sv-bulk-mark,.svcp-work-history-row.is-selected .svcp-work-history-check,#svAllTasksView .sv-tool-result input:checked){
+  border-color:var(--sv-selection-fill)!important;background:var(--sv-selection-fill) var(--sv-selection-check) center/16px 16px no-repeat!important;
+ }
+ html body .svcp-work-history-row.is-selected{background:transparent!important}
+ html body .sv-delete-standard .sv-delete-all,html body .sv-delete-standard .sv-delete-done,
+ html body #svNotebookSelection button:not(#svNotebookDeleteSelected),html body #sayviMusicPage .sv-bulk-close,html body #sayviMusicPage .sv-bulk-center small{color:var(--sv-selection-ink)!important;text-shadow:none!important;filter:none!important}
+ html body .sv-delete-standard .sv-delete-trash,html body #svNotebookDeleteSelected{color:#aa5054!important;}
+ html[data-theme=dark] body .sv-delete-standard .sv-delete-trash,html[data-theme=dark] body #svNotebookDeleteSelected{color:#f1989a!important}
+ html body .sv-delete-standard > button>svg{filter:none!important;stroke:currentColor!important}
+ html body .sv-delete-standard button:focus-visible{outline:2px solid var(--sv-selection-ink)!important}
+}
+@layer svChromeStandard {
+ html body #sayviSurfacePage[data-sv-subject=mail] .sv-mail-signature-inbox-head.sv-mail-folder-selecting>.sv-mail-signature-menu,
+ html body #sayviSurfacePage[data-sv-subject=mail] .sv-mail-signature-inbox-head>.sv-mail-signature-menu[hidden]{display:none!important}
+}
+@layer svChromeStandard {
+ html body .sv-delete-standard:not([hidden]){grid-template-columns:58px minmax(0,1fr) 58px!important}
+ html body .sv-delete-standard.sv-delete-extra:not([hidden]){grid-template-columns:58px minmax(0,1fr) 40px 44px!important}
+ html body .sv-delete-standard>.sv-delete-done{width:58px!important;min-width:58px!important;font:550 12px/1.2 system-ui!important;white-space:nowrap!important}
+ html body #svWorkShell[data-active=notes] #notesDialog #svNotebookSelection.sv-delete-standard:not([hidden]){
+  display:grid!important;grid-template-columns:58px minmax(0,1fr) 40px 44px!important;align-items:center!important;gap:3px!important;padding:0!important;
+ }
+ html body #svNotebookSelection.sv-delete-standard #svNotebookMoveSelected{width:40px!important;min-width:40px!important;}
+ html body #svNotebookSelection.sv-delete-standard #svNotebookMoveSelected span{display:none!important}
+ html body #svNotebookSelection.sv-delete-standard #svNotebookMoveSelected svg{display:block!important;filter:none!important;stroke:currentColor!important}
+ html body #svNotebookSelection.sv-delete-standard .sv-delete-count{font:550 13px/1.15 system-ui!important}
+ html body #svNotebookSelection.sv-delete-standard .sv-delete-all{font:500 12px/1.15 system-ui!important}
+ html body #svNotebookSelectionFooter.sv-delete-legacy{display:none!important}
+}
+@layer svChromeStandard {
+ html body #sayviSurfacePage[data-sv-subject=mail] .sv-delete-standard:not([hidden]){grid-template-columns:68px minmax(0,1fr) 68px!important}
+ html body #sayviSurfacePage[data-sv-subject=mail] .sv-delete-standard>.sv-delete-done{width:68px!important;min-width:68px!important;font:550 13px/1.2 system-ui!important}
+}

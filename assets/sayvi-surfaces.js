@@ -1132,7 +1132,7 @@ function mailView(){
  // Fixed dock is a body portal, never a descendant of the animated scroll page.
  document.body.append(signatureDock);
  document.body.append(folderPanel);
- document.body.append(undoNotice);
+ inboxBar.append(undoNotice);
  mailGuardListenerAbort.signal.addEventListener('abort',()=>{signatureDock.remove();folderPanel.remove();},{once:true});
  window.addEventListener('hashchange',()=>{if(location.hash!=='#sayvi-mail'){signatureDock.remove();folderPanel.remove();clearTrashUndo();undoNotice.remove();}},{signal:mailGuardListenerAbort.signal});
  // One stationary header + account capsule. Keep the original DOM and
@@ -1943,14 +1943,14 @@ function mailView(){
   return inFolder.filter(m=>(mailFolder!=='inbox'||!mailUnreadOnly||m.unread)&&(!q||[m.from,m.subject,m.preview,m.body].join(' ').toLocaleLowerCase('ru').includes(q)));
  }
  function cleanSelectedSampleMail(){
-  const allowed=visibleSampleMail().filter(m=>selectedMailIds.has(m.id));
-  if(!mailBulkSelecting||!allowed.length||mailFolder==='overview')return false;
+  const allowed=visibleSampleMail().filter(m=>orbitMailMatch(m)&&selectedMailIds.has(m.id));
+  if(!mailBulkSelecting||!allowed.length)return false;
   const count=allowed.length,permanent=mailFolder==='trash';
   const noun=count%10===1&&count%100!==11?'письмо':
    count%10>=2&&count%10<=4&&(count%100<12||count%100>14)?'письма':'писем';
   const amount=count+' '+noun;
   const folderLabel=mailFolder==='trash'?'Корзина':
-   mailFolder==='inbox'?'Входящие':
+   (mailFolder==='inbox'||mailFolder==='overview')?'Входящие':
    mailFolder==='spam'?'Спам':
    mailFolder==='starred'?'Важные':
    mailFolder==='archive'?'Архив':
@@ -1981,12 +1981,11 @@ function mailView(){
  }
  function mountMailSelectionBar(bar,done,all,count,trash){
   window.SEYVEO_DELETE_STANDARD.mount(bar,done,all,count,trash);
-  // Preserve the shared glyphs but make the two actual actions unambiguous.
-  done.append(create('span','sv-mail-selection-caption','Готово'));
-  trash.append(create('span','sv-mail-selection-caption','Удалить'));
+  done.textContent='Готово';
+  trash.textContent='Удалить';
  }
  function renderMailBulkBar(visible){
-  if(mailFolder==='overview'||(!visible.length&&mailFolder!=='inbox'))return;
+  if((mailFolder==='overview'&&!mailBulkSelecting)||(!visible.length&&mailFolder!=='inbox'))return;
   const chosen=visible.filter(m=>selectedMailIds.has(m.id)).length;
   const bar=create('div','sv-mail-bulk-toolbar');
   bar.classList.toggle('is-selecting',mailBulkSelecting);
@@ -2089,7 +2088,7 @@ function mailView(){
    matched.sort((a,b)=>(orbitMailAge(a)??Infinity)-(orbitMailAge(b)??Infinity)||minutes(b)-minutes(a));
   }
   if(!matched.length){
-   mailBulkSelecting=false;selectedMailIds.clear();
+   mailBulkSelecting=false;selectedMailIds.clear();folderMenu.hidden=false;
    if(mailFolder==='inbox')renderMailBulkBar(matched);
    content.append(create('p','sv-mail-empty',q?'По этому запросу примеров нет.':mailFolder==='overview'&&orbitIndex!==0?'За этот период писем пока нет.':mailFolder==='inbox'&&mailUnreadOnly?'Непрочитанных писем нет.':'Здесь пока нет писем.'));
    return;
@@ -2176,18 +2175,20 @@ function mailView(){
     if(shell.classList.contains('is-actions-open')){setActionsOpen(false);return;}
     if(mailFolder!=='trash'){item.unread=!item.unread;saveSampleActions();paint();}
    };
-   bindMailMouseGestures(row,{enabled:()=>!mailBulkSelecting,onLeft:swipeLeft,onRight:swipeRight,onHold:swipeLeft});
+   const beginSelection=()=>{mailBulkSelecting=true;selectedMailIds.clear();selectedMailIds.add(item.id);paintList();};
+   bindMailMouseGestures(row,{enabled:()=>!mailBulkSelecting,onLeft:swipeLeft,onRight:swipeRight,onHold:beginSelection});
    let touchStart=null;
    shell.addEventListener('touchstart',e=>{
     if(mailBulkSelecting||e.touches.length!==1){touchStart=null;return;}
     const touch=e.touches[0];if(!touch)return;
-    touchStart={x:touch.clientX,y:touch.clientY};
+    touchStart={x:touch.clientX,y:touch.clientY,at:performance.now()};
    },{passive:true});
    shell.addEventListener('touchend',e=>{
     if(mailBulkSelecting)return;
     if(!touchStart)return;
     const end=e.changedTouches[0];if(!end)return;
-    const dx=end.clientX-touchStart.x,dy=end.clientY-touchStart.y;touchStart=null;
+    const dx=end.clientX-touchStart.x,dy=end.clientY-touchStart.y,held=performance.now()-touchStart.at>=500;touchStart=null;
+    if(held&&Math.hypot(dx,dy)<10){if(e.cancelable)e.preventDefault();beginSelection();return;}
     if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.25)return;
     if(e.cancelable)e.preventDefault();
     if(dx<0)swipeLeft();else swipeRight();
@@ -2205,7 +2206,7 @@ function mailView(){
    // Desktop and assistive users can open the same actions via context menu.
    row.addEventListener('contextmenu',event=>{
     if(mailBulkSelecting)return;
-    event.preventDefault();setActionsOpen(true);
+    event.preventDefault();if(event.pointerType==='touch'||touchStart)return;setActionsOpen(true);
    });
    shell.append(swipeActions,row);group.append(shell);
   }
@@ -2289,7 +2290,7 @@ function mailView(){
   else if(list.length){inboxBar.classList.add('sv-mail-folder-tools');inboxBar.insertBefore(change,folderMenu);if(mailSearch)content.append(toolbar);}
 
   if(!list.length){
-   mailDraftSelecting=false;selectedDraftIds.clear();
+   mailDraftSelecting=false;selectedDraftIds.clear();folderMenu.hidden=false;
    content.append(create('p','sv-mail-empty',mailSearch?'Черновики не найдены.':'Черновиков пока нет. Нажмите карандаш, чтобы написать письмо.'));
    return;
   }
@@ -2368,24 +2369,26 @@ function mailView(){
     swipe.setAttribute('aria-hidden','true');
     swipe.append(mailIcon('trash'),create('span','','Удалить'));
     swipe.addEventListener('click',()=>removeSelectedDrafts([draft.id]));
-    bindMailMouseGestures(edit,{enabled:()=>!mailDraftSelecting,onLeft:()=>setActionsOpen(true),onRight:()=>setActionsOpen(false),onHold:()=>setActionsOpen(true)});
+    const beginSelection=()=>{mailDraftSelecting=true;selectedDraftIds.clear();selectedDraftIds.add(draft.id);paintList();};
+    bindMailMouseGestures(edit,{enabled:()=>!mailDraftSelecting,onLeft:()=>setActionsOpen(true),onRight:()=>setActionsOpen(false),onHold:beginSelection});
     let startTouch=null;
     row.addEventListener('touchstart',event=>{
      const t=event.touches[0];
-     if(t)startTouch={x:t.clientX,y:t.clientY};
+     if(t)startTouch={x:t.clientX,y:t.clientY,at:performance.now()};
     },{passive:true});
     row.addEventListener('touchend',event=>{
      if(!startTouch)return;
      const t=event.changedTouches[0];if(!t)return;
-     const dx=t.clientX-startTouch.x,dy=t.clientY-startTouch.y;
+     const dx=t.clientX-startTouch.x,dy=t.clientY-startTouch.y,held=performance.now()-startTouch.at>=500;
      startTouch=null;
+     if(held&&Math.hypot(dx,dy)<10){if(event.cancelable)event.preventDefault();beginSelection();return;}
      if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.25)return;
      if(event.cancelable)event.preventDefault();
      setActionsOpen(dx<0);
     },{passive:false});
     row.addEventListener('touchcancel',()=>{startTouch=null},{passive:true});
     edit.addEventListener('contextmenu',event=>{
-     event.preventDefault();setActionsOpen(true);
+     event.preventDefault();if(event.pointerType==='touch'||startTouch)return;setActionsOpen(true);
     });
     edit.addEventListener('keydown',event=>{
      if(event.key==='Delete'||event.key==='Backspace'){
@@ -2408,7 +2411,8 @@ function mailView(){
   inboxBar.querySelector(':scope > .sv-mail-drafts-bar,:scope > .sv-mail-bulk-toolbar')?.remove();
   inboxBar.querySelector(':scope > .sv-mail-drafts-select,:scope > .sv-mail-bulk-select')?.remove();
   inboxBar.classList.remove('sv-mail-folder-selecting','sv-mail-folder-tools');
-  section.classList.toggle('sv-mail-bulk-active',mailBulkSelecting&&mailFolder!=='overview'&&!mailEditorOpen&&!mailCurrent);
+  folderMenu.hidden=mailBulkSelecting||mailDraftSelecting;
+  section.classList.toggle('sv-mail-bulk-active',mailBulkSelecting&&!mailEditorOpen&&!mailCurrent);
   content.replaceChildren();
   if(mailEditorOpen){drawEditor();return}
   mailEditorExitHandler=null;
@@ -2427,6 +2431,7 @@ function mailView(){
  function returnToPreviousMailList(){
   if(folderPanelOpen){setFolderPanel(false);return true;}
   if(mailCurrent){mailCurrent=null;paint();return true;}
+  if(mailBulkSelecting||mailDraftSelecting){mailBulkSelecting=false;mailDraftSelecting=false;selectedMailIds.clear();selectedDraftIds.clear();paintList();return true;}
   const previous=mailFolderHistory.pop();
   if(!previous&&mailFolder==='overview')return false;
   mailFolder=previous?.folder||'overview';

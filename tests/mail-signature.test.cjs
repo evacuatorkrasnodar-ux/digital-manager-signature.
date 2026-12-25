@@ -347,11 +347,11 @@ test('Reader and editor share the full-width mail scrollport and dock axis',()=>
  assert.match(js,/if\(body.scrollLeft\)body.scrollLeft=0/);
 });
 
-test('Undo floats above the dock; the unread filter clearly returns to all mail',()=>{
- assert.match(js,/document.body.append\(undoNotice\)/);
- assert.match(css,/body>#svMailUndoNotice:not\(\[hidden\]\)/);
+test('Undo lives in the folder header; the unread filter clearly returns to all mail',()=>{
+ assert.match(js,/inboxBar.append\(undoNotice\)/);
+ assert.match(css,/#svMailUndoNotice:not\(\[hidden\]\)/);
  assert.match(js,/mailUnreadOnly\?'Все письма':'Непрочитанные'/);
- assert.match(js,/trash.append\(create\('span','sv-mail-selection-caption','Удалить'\)\)/);
+ assert.match(js,/trash.textContent='Удалить'/);
 });
 
 test('Desktop Mail rows support mouse drag and long hold without a synthetic click opening the letter',()=>{
