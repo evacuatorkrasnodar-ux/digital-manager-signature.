@@ -1002,9 +1002,31 @@ function open(file,options={}){
  if(!session){target.remove();return false;}
  return Object.freeze({destroy(){session.destroy();target.remove();}});
 }
-// First-page preview for the Documents shelf. The file stays local.
+// Read at most the first page for a shelf preview. The actual PDF page
+// count comes from the strict scan decoder or PDF.js, never a guess.
+async function imageThumbnail(blob,pageCount,isActive){
+ const url=URL.createObjectURL(blob);
+ try{
+  const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
+  if(!isActive()||!img.naturalWidth||!img.naturalHeight)return null;
+  const scale=Math.min(1,280/img.naturalWidth,360/img.naturalHeight);
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return null;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  canvas.dataset.pageCount=String(pageCount);return canvas;
+ }finally{URL.revokeObjectURL(url);}
+}
 async function thumbnail(file,isActive=()=>true){
- if(!file||!file.size||file.size>12*1024*1024||!isActive())return null;
+ if(!file||!file.size||file.size>MAX||!isActive())return null;
+ const info=format(file.name,file.type);
+ if(info.kind==='image')return imageThumbnail(file,1,isActive);
+ if(info.kind!=='pdf')return null;
+ // Exact SEYVEO scan PDFs can be previewed even without the PDF library.
+ try{
+  const scans=await window.SEYVEO_DOCS_EXPORT?.readScanPdf?.(file);
+  if(!isActive())return null;
+  if(scans?.length)return imageThumbnail(new Blob([scans[0].jpegBytes],{type:'image/jpeg'}),scans.length,isActive);
+ }catch{/* General PDFs are handled by the existing renderer. */}
  const lib=await loadPdf();if(!isActive())return null;
  const data=new Uint8Array(await file.arrayBuffer());if(!isActive())return null;
  const task=lib.getDocument({data,useSystemFonts:true,isEvalSupported:false,disableAutoFetch:true,disableStream:true});
@@ -1012,12 +1034,19 @@ async function thumbnail(file,isActive=()=>true){
   const doc=await task.promise;if(!isActive())return null;
   const page=await doc.getPage(1);if(!isActive())return null;
   const base=page.getViewport({scale:1});
-  const viewport=page.getViewport({scale:Math.min(160/base.width,200/base.height)});
+  const viewport=page.getViewport({scale:Math.min(280/base.width,360/base.height)});
   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.ceil(viewport.width));canvas.height=Math.max(1,Math.ceil(viewport.height));
   const context=canvas.getContext('2d',{alpha:false});if(!context)return null;
+  canvas.dataset.pageCount=String(doc.numPages);
   await page.render({canvasContext:context,viewport,background:'#fff'}).promise;
   page.cleanup();return isActive()?canvas:null;
  }finally{try{await task.destroy();}catch{}}
 }
-window.SEYVEO_DOCS_VIEWER=Object.freeze({mount,open,thumbnail});
+async function previewText(file,isActive=()=>true){
+ if(!file||!file.size||file.size>MAX||!isActive())return '';
+ const info=format(file.name,file.type);
+ const value=info.kind==='text'?await file.slice(0,2048).text():info.ext==='docx'?await readDocxText(file):'';
+ return isActive()?String(value||'').trim().slice(0,420):'';
+}
+window.SEYVEO_DOCS_VIEWER=Object.freeze({mount,open,thumbnail,previewText});
 })();

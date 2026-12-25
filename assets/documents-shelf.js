@@ -111,6 +111,70 @@ function schedulePdfPreview(state,item,card,art){
   }catch{/* Keep the real format icon if preview is unavailable. */}
  });
 }
+// The three document previews are real file surfaces, with a neutral format
+// fallback. Password-vault contents are never decrypted just for thumbnails.
+function signaturePaper(type,format){
+ const surface=el('span','sv-doc-preview-stack');surface.setAttribute('aria-hidden','true');
+ const page=el('span','sv-doc-preview-page');
+ const face=el('span','sv-doc-preview-face');
+ face.append(documentArt(type,format));
+ page.append(face,el('span','sv-doc-preview-corner'));surface.append(page);
+ return surface;
+}
+function scheduleSignaturePreview(state,item,card,art,detail){
+ if(item.saved||(!item.local&&!item.file))return;
+ previewQueue=previewQueue.catch(()=>{}).then(async()=>{
+  const current=()=>state===active&&card.isConnected;
+  if(!current())return;
+  const viewer=window.SEYVEO_DOCS_VIEWER;
+  if(!viewer)return;
+  try{
+   const file=item.local?await localFiles().get(state.options.area,item.id):item.file;
+   if(!current())return;
+   const face=art.querySelector('.sv-doc-preview-face');
+   if(['pdf','images'].includes(classify(item.name))){
+    const canvas=await viewer.thumbnail?.(file,current);
+    if(!canvas||!current())return;
+    canvas.className='sv-doc-preview-canvas';canvas.setAttribute('aria-hidden','true');
+    const pages=Number(canvas.dataset.pageCount);
+    if(Number.isInteger(pages)&&pages>1){
+     art.classList.add('sv-doc-preview-multi');art.dataset.pageCount=String(pages);
+     detail.textContent=formatOf(item.name)+' · '+pages+' стр.';
+     card.setAttribute('aria-label','Открыть '+item.name+', страниц: '+pages);
+    }
+    face.replaceChildren(canvas);face.classList.add('is-preview');
+   }else if(/\.(?:docx|txt|md)$/i.test(item.name)){
+    const value=await viewer.previewText?.(file,current);if(!value||!current())return;
+    const excerpt=el('span','sv-doc-preview-excerpt',value);face.replaceChildren(excerpt);face.classList.add('is-text-preview');
+   }
+  }catch{/* Neutral format icon remains; do not pretend a preview exists. */}
+ });
+}
+function samplePaper(kind,title){
+ const art=el('span','sv-doc-example-paper sv-doc-preview-stack');
+ const page=el('span','sv-doc-preview-page');
+ const graphic=kind==='sketch'
+ ?'<g fill="none" stroke="#90a99e" stroke-width=".58" opacity=".8"><circle cx="50" cy="51" r="32"/><ellipse cx="50" cy="51" rx="32" ry="15" transform="rotate(-22 50 51)"/><path d="M12 51h76M50 12v78M17 79h67M20 17v64M80 17v64"/><path d="M50 19C21 19 14 42 21 59S38 79 50 83C77 83 90 60 79 42S61 32 50 19Z" stroke="#456e5d" stroke-width="1.1"/><path d="M50 19C23 31 39 48 53 53S80 68 50 83" stroke="#236752" stroke-width="2"/><path d="M50 19C56 34 71 38 79 42M21 59C31 66 40 77 50 83" stroke="#4e8d75" stroke-width="1.2"/></g>'
+ :'<g stroke="#8ba79b" stroke-width="1.5" stroke-linecap="round"><path d="M20 23h34" stroke-width="3"/><path d="M20 36h60M20 43h60M20 50h53M20 62h60M20 69h52M20 76h38" opacity=".65"/></g><path d="M48 91q12 -10 15 -7t-8 9q18 -8 19 -3l9 -5" fill="none" stroke="#236752" stroke-width="1.4" stroke-linecap="round"/>';
+ const illustration=svg(graphic,'0 0 100 110');page.append(illustration);
+ if(kind==='sketch'){
+  // Reuse the original SEYVEO notebook illustration, not the screenshot.
+  const picture=el('img','sv-doc-welcome-sketch');picture.alt='';picture.src='assets/seyveo-notebook-sketch.png';
+  picture.hidden=true;picture.addEventListener('load',()=>{picture.hidden=false;illustration.style.display='none';},{once:true});
+  picture.addEventListener('error',()=>picture.remove(),{once:true});page.append(picture);
+ }
+ page.append(el('span','sv-doc-preview-corner'));art.append(page);
+ const tile=el('div','sv-doc-welcome-sample');tile.append(art,el('span','',title));return tile;
+}
+function welcomeSamples(state){
+ const section=el('div','sv-doc-welcome');
+ const display=el('div','sv-doc-welcome-art');display.setAttribute('aria-hidden','true');
+ display.append(samplePaper('sketch','Эскиз Сэйви'),samplePaper('contract','Договор'));
+ const title=el('h3','','Документы под рукой');
+ const text=el('p','','Готовые образцы, ваши файлы и сканы. Сэйви поможет подготовить и заполнить документ.');
+ const templates=el('button','sv-doc-welcome-templates','Посмотреть образцы ›');templates.type='button';templates.addEventListener('click',()=>state.options.onTemplates?.());
+ section.append(display,title,text,templates);return section;
+}
 const defaultIds=['contracts','projects','clients'];
 const ownFolders=state=>{
  // Personal starter categories are real selectable destinations, not sample files.
@@ -561,7 +625,12 @@ function paint(state){
  const filtered=all.filter(item=>(state.filter==='all'||inFolder(item,state.filter))&&
   (!state.query||normalize([item.name,item.local?item.counterparty:'',item.local?item.reference:'',item.local?item.searchText:''].join(' ')).includes(normalize(state.query))));
  const signature=state.options.signatureHome===true;
- const subset=signature&&!state.expanded&&!state.query?filtered.slice(0,3):filtered;
+ const previewMode=signature&&!state.expanded&&!state.query&&state.filter==='all';
+ const subset=previewMode?filtered.slice(0,3):filtered;
+ const welcome=previewMode&&!subset.length;
+ state.recentGrid.dataset.signatureLayout=previewMode?'previews':'list';
+ state.recent.closest('.sv-doc-center')?.classList.toggle('sv-doc-empty-welcome',welcome);
+ const heading=state.recentTitle.parentElement;if(welcome)heading.style.setProperty('display','none','important');else heading.style.removeProperty('display');
  const recentScroll=state.recentGrid.scrollLeft;
  state.recentGrid.replaceChildren();
  // Sample icons are a format picker, not invented 'recent documents'.
@@ -598,6 +667,8 @@ function paint(state){
    card.addEventListener('click',()=>state.options.onPick?.(example.type));
    state.recentGrid.append(card);
   }
+ }else if(welcome){
+  state.recentGrid.append(welcomeSamples(state));
  }else if(!subset.length){
   const empty=el('div','sv-doc-recents-empty');
   if(!signature)empty.append(documentArt('empty',''));
@@ -626,13 +697,14 @@ function paint(state){
    const card=el('button','sv-doc-recent-card');
    card.type='button';
    card.setAttribute('aria-label','Открыть '+item.name);
-   const art=documentArt(type,formatOf(item.name));card.append(art);
+   const art=previewMode?signaturePaper(type,formatOf(item.name)):documentArt(type,formatOf(item.name));card.append(art);
    if(!signature&&(type==='pdf'||type==='images'))schedulePdfPreview(state,item,card,art);
    const fileName=el('strong','sv-doc-recent-name',signature?item.name.replace(/\.[a-z0-9]{2,5}$/i,''):item.name);
    fileName.title=item.name;
    const when=item.saved||item.local?dateOf(item.createdAt):'Не сохранён';
    const detail=el('small','sv-doc-recent-date',signature?formatOf(item.name)+' · '+when.split(/,| · /)[0]:when);
    if(signature){const text=el('span','sv-doc-signature-file-copy');text.append(fileName,detail);card.append(text);}else card.append(fileName,detail);
+   if(previewMode)scheduleSignaturePreview(state,item,card,art,detail);
    card.addEventListener('click',async()=>{
     if(state!==active)return;
     if(!item.saved&&!item.local){state.options.onOpenFile?.(item.file,false);return;}
@@ -660,7 +732,7 @@ function paint(state){
  state.recentGrid.scrollLeft=recentScroll;requestAnimationFrame(()=>syncShelfEdges(state.recentGrid));
  // Keep a stable «Все файлы» destination even with just one document.
  // It opens the protected archive when there are no more tiles to expand.
- state.showAll.hidden=false;
+ state.showAll.hidden=welcome;
  // Repainting after selecting a folder must not jump the swipe row back to start.
  const folderScroll=state.foldersGrid.scrollLeft;
  state.foldersGrid.replaceChildren();

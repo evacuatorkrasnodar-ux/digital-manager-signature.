@@ -339,7 +339,7 @@ function draw(){
  const shelf=el('div','sv-doc-shelf-slot');
  host.append(shelf);
  const shelfReady=window.SEYVEO_DOCUMENT_SHELF?.mount?.(shelf,{
-  area,signatureHome:true,
+  area,signatureHome:true,onTemplates:()=>tools.querySelector('[data-action="create"]')?.click(),
   getSelected:()=>stored[area]?null:files[area],
   onPick:type=>openPicker(type),
   onArchive(){
