@@ -33,7 +33,7 @@ test('existing visible docks have one shared canvas, with a canonical optical en
  assert.match(js,/data-sv-live-dock-ready/);
  assert.match(css,/width:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important;height:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important/);
  assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
- assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-velvet-light-v16/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-clean-mint-shadow-v17/);
  assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
 });
 
@@ -119,4 +119,10 @@ test('The matte refinements modify only the shader lighting and transmitted glas
  assert.match(engine,/lowerSideBounce=/);
  assert.match(engine,/svDockMatte\*vec3\(\.045,\.065,\.045\)/);
  assert.doesNotMatch(engine,/dockLeftDelta|dockRightDelta|switchDockGeometry/);
+});
+
+test('Glossy mint docks use the clean neutral shadow, warm pearl remains unchanged',()=>{
+ const css=read('assets/seyveo-live-sayvi-docks.css');
+ assert.match(css,/data-sv-dock-material=glossy[^\n]*\{\s*--sv-mini-sayvi-shadow:drop-shadow\(0 1\.1px \.95px #3d514b36\) drop-shadow\(0 3px 2\.8px #506b6326\)/);
+ assert.match(css,/drop-shadow\(0 6\.2px 6\.2px #62594d66\)/);
 });

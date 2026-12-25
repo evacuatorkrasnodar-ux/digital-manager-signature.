@@ -20,6 +20,12 @@
  html:root body :is([data-sv-mini-dock],#assistantButton#assistantButton,#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi){
   --sv-mini-sayvi-rest:var(--sv-mini-sayvi-live);
  }
+ /* On mint and white the little white sphere needs a clean cool-neutral
+    contact shadow, not the warm cast used on pearl paper. */
+ html:root[data-sv-dock-material=glossy]:not([data-s30-scene=song][data-s30-player-theme=dark]) body :is([data-sv-mini-dock],#assistantButton#assistantButton,#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi,.s30-nav>.s30-mini){
+  --sv-mini-sayvi-shadow:drop-shadow(0 1.1px .95px #3d514b36) drop-shadow(0 3px 2.8px #506b6326);
+  --sv-mini-sayvi-live:contrast(1.055) saturate(1.12) var(--sv-mini-sayvi-shadow);
+ }
  html:root[data-sv-dock-material=matte] body :is([data-sv-mini-dock],#assistantButton#assistantButton,#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi){
   --sv-mini-sayvi-shadow:drop-shadow(0 1.4px 1.7px #62594c4d) drop-shadow(0 6.2px 6.2px #62594d66);
   --sv-mini-sayvi-live:contrast(1.00) brightness(.995) sepia(.035) saturate(1.035) var(--sv-mini-sayvi-shadow);
