@@ -6,7 +6,8 @@
     shadow as the approved porcelain dock, not a flat bare WebGL frame.
     Only the miniature's painted pixels are treated; no button or hero changes. */
  :root{
-  --sv-dock-face-side:40px;
+  --sv-dock-face-side:48px;
+  --sv-mini-sayvi-rest:var(--sv-mini-sayvi-shadow);
   --sv-mini-sayvi-shadow:drop-shadow(0 1.5px 1.1px #443b2952) drop-shadow(0 4px 3.2px #5043313d);
   --sv-mini-sayvi-live:contrast(1.055) saturate(1.12) var(--sv-mini-sayvi-shadow);
  }
@@ -14,10 +15,22 @@
   --sv-mini-sayvi-shadow:drop-shadow(0 1.5px 1.1px #0009) drop-shadow(0 4px 3.2px #0006);
   --sv-mini-sayvi-live:contrast(1.035) saturate(1.06) var(--sv-mini-sayvi-shadow);
  }
+ /* Dock-only porcelain: a quieter white reflection, warm contact on the
+    paper and deep jade. Keep the same live geometry and pose as Home. */
+ html:root body :is([data-sv-mini-dock],#assistantButton#assistantButton,#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi){
+  --sv-mini-sayvi-shadow:drop-shadow(0 1.8px 1.05px #493b3152) drop-shadow(0 5.2px 3.8px #51442f49);
+  --sv-mini-sayvi-live:contrast(1.075) brightness(.98) sepia(.09) saturate(1.12) var(--sv-mini-sayvi-shadow);
+  --sv-mini-sayvi-rest:var(--sv-mini-sayvi-live);
+ }
+ html:root[data-theme=dark] body :is([data-sv-mini-dock],#assistantButton#assistantButton,#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi),
+ html.s30-home[data-s30-scene=night] body :is([data-sv-mini-dock],#assistantButton#assistantButton,#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi){
+  --sv-mini-sayvi-shadow:drop-shadow(0 1.8px 1.05px #0009) drop-shadow(0 5.2px 3.8px #0006);
+  --sv-mini-sayvi-live:contrast(1.035) saturate(1.06) var(--sv-mini-sayvi-shadow);
+ }
  html:root body [data-sv-live-dock]{position:relative}
  html:root body :is([data-sv-live-dock],#assistantButton#assistantButton){overflow:visible!important}
  html:root body :is([data-sv-live-dock],#assistantButton#assistantButton)>:is(img,.sv-sayvi-symbol,.sv-r162-dock-porcelain){
-  filter:var(--sv-mini-sayvi-shadow)!important;
+  filter:var(--sv-mini-sayvi-rest)!important;
  }
  html:root body [data-sv-live-dock]>canvas[data-seyveo-signature="dock-live"]{
   display:block!important;position:absolute!important;inset:auto!important;
@@ -56,7 +69,7 @@
   box-sizing:border-box!important;margin:0!important;padding:0!important;border:0!important;
   object-fit:contain!important;pointer-events:none!important;
   opacity:1!important;visibility:visible!important;
-  filter:var(--sv-mini-sayvi-shadow)!important;z-index:1!important;
+  filter:var(--sv-mini-sayvi-rest)!important;z-index:1!important;
  }
  html:root body [data-sv-mini-dock]>span.sv-mini-dock-porcelain{
   background:transparent url("seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6") center/contain no-repeat!important;

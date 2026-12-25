@@ -296,8 +296,8 @@
  @media(max-width:322px){#svVinylNav :is([data-vkey=sections],[data-vkey=search]){width:53px!important}}
  #svVinylNav button svg{width:27px!important;height:27px!important}
  #svVinylNav [data-vkey=sayvi]:not([data-sv-mini-dock]){
-  background:transparent url("sayvi-porcelain.webp?v=balanced-light-v6") center/40px 40px no-repeat!important;
-  filter:drop-shadow(0 5px 4px #0e3c3438);
+  background:transparent url("sayvi-porcelain.webp?v=balanced-light-v6") center/var(--sv-dock-face-side,48px) var(--sv-dock-face-side,48px) no-repeat!important;
+  filter:var(--sv-mini-sayvi-rest,drop-shadow(0 5px 4px #0e3c3438));
  }
  #svVinylSections[open]{
   display:block!important;width:min(94%,440px)!important;max-height:86dvh!important;overflow:auto!important;

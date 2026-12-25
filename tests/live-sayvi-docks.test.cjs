@@ -33,7 +33,7 @@ test('existing visible docks have one shared canvas, with a canonical optical en
  assert.match(js,/data-sv-live-dock-ready/);
  assert.match(css,/width:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important;height:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important/);
  assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
- assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261224-dock-optical-size-v10/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-porcelain-dock-v11/);
  assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
 });
 
@@ -46,15 +46,24 @@ test('live dock faces use one soft two-stage shadow and preserve dimensions',()=
  assert.match(css,/width:var\(--sv-dock-face-side\)!important;height:var\(--sv-dock-face-side\)!important/);
 });
 
-test('all small navigation faces share one 40px square with one fallback, independent of tap target',()=>{
+test('all small navigation faces share one 48px square with one fallback, independent of tap target',()=>{
  const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css');
  const vinyl=read('assets/seyveo-2030/music-vinyl.css'),studio=read('assets/seyveo-2030/music-studio.css');
- assert.match(css,/--sv-dock-face-side:40px;/);
+ assert.match(css,/--sv-dock-face-side:48px;/);
  assert.match(css,/\[data-sv-mini-dock\]\{\s*--sv-live-dock-side:var\(--sv-dock-face-side\);\s*background-image:none!important/);
  assert.match(js,/button\.dataset\.svMiniDock='1';[\s\S]*?removeProperty\('--sv-live-dock-side'\)/);
  assert.match(js,/const BROWSER_HERO_SELECTOR='#seyveoBrowser \.browser-sayvi-avatar'/);
  assert.match(js,/if\(button.matches\(BROWSER_HERO_SELECTOR\)\)\{[\s\S]*?measured[\s\S]*?\}else\{/);
  assert.match(css,/\[data-sv-mini-dock\]\[data-sv-live-dock-ready\]>span\.sv-mini-dock-porcelain/);
- assert.match(vinyl,/#svVinylNav \[data-vkey=sayvi\]:not\(\[data-sv-mini-dock\]\)\{[\s\S]*?center\/40px 40px no-repeat/);
- assert.match(studio,/\.vin-studio-sayvi:not\(\[data-sv-mini-dock\]\)\{[\s\S]*?center\/40px 40px no-repeat/);
+ assert.match(vinyl,/#svVinylNav \[data-vkey=sayvi\]:not\(\[data-sv-mini-dock\]\)\{[\s\S]*?center\/var\(--sv-dock-face-side,48px\) var\(--sv-dock-face-side,48px\) no-repeat/);
+ assert.match(studio,/\.vin-studio-sayvi:not\(\[data-sv-mini-dock\]\)\{[\s\S]*?center\/var\(--sv-dock-face-side,48px\) var\(--sv-dock-face-side,48px\) no-repeat/);
+});
+
+test('The reference dock uses a softer light coat without touching full-size geometry or dark presentation',()=>{
+ const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css'),engine=read('seyveo-3d-test.html');
+ assert.match(js,/targets\.every\(t=>\{[\s\S]*?kind==='dock-live'&&t\.c\.parentElement\?\.hasAttribute\('data-sv-mini-dock'\)/);
+ assert.match(js,/setDockPorcelain\?\.\(dockOnly&&document\.documentElement\.dataset\.theme!=='dark'/);
+ assert.match(engine,/dockPorcelain=next;studioPower\.value=next\?\.84:1/);
+ assert.match(engine,/releaseFastCache\(\);clearPresentationStamp\(\);invalidate\(\)/);
+ assert.match(css,/--sv-mini-sayvi-rest:var\(--sv-mini-sayvi-live\)/);
 });

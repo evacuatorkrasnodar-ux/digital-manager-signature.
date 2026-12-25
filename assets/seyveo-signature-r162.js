@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261224-petal-breath-v8',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-dock-porcelain-v9',ownScript.src).href;
 const SEYVEO_POLISH_MODE=false; // Home uses normal breathing, turns and audio reactions.
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
@@ -687,6 +687,12 @@ function tick(){
  ensureEngine(size,reference);
  if(frame&&!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);
  const e=api();const studio=getLab(),labOpen=document.getElementById('svSoundLabDialog')?.open,desktop=matchMedia('(pointer: fine)').matches,budget=Number(studio?.host?.dataset.svVisualBudget)||33;
+ const dockOnly=targets.length>0&&targets.every(t=>{
+  const kind=t.c.dataset.seyveoSignature;
+  return kind==='dock'||(kind==='dock-live'&&t.c.parentElement?.hasAttribute('data-sv-mini-dock'));
+ });
+ e?.setDockPorcelain?.(dockOnly&&document.documentElement.dataset.theme!=='dark'&&!document.documentElement.matches('.s30-home[data-s30-scene=night]'));
+
  const desktopLab=!!(labOpen&&desktop),nowClock=performance.now();
  if(desktopLab!==desktopLabLast){desktopLabLast=desktopLab;garageHoldUntil=0;}
  garageHoldUntil=desktopLab?garageHoldDeadline(nowClock,studio?.host?.dataset.svGaragePriority==='true',garageHoldUntil):0;

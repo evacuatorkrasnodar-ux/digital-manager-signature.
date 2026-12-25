@@ -1767,6 +1767,7 @@ try {
  let reduced=motionPreference.matches;
  let autoBreathTimer=0,autoTurnTimer=0,turnStart=-1,turnDirection=1,contextLost=false,autoMotionAllowed=true,sharedTrimTimer=0;
  let polishMode=false;
+ let dockPorcelain=false;
  let manualPhase=0,manualBlend=0,pitch=0;
  let careMode='',careSince=null,careFromAmount=.7,careFromClose=0;
  // Preserve the approved jade S and pearl petals in all presentations.
@@ -2887,7 +2888,7 @@ try {
    }
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
-   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,breath:careMode?0:amount,wingMorph:amount,scale:group.scale.x,centerY:group.position.y,yaw:angle,pitch,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,adaptiveScale:sharedMotionScale,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
+   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,breath:careMode?0:amount,wingMorph:amount,scale:group.scale.x,centerY:group.position.y,yaw:angle,pitch,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,adaptiveScale:sharedMotionScale,referenceCSS:sharedReferenceCSS,dockPorcelain,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
    presentedAmount=amount;presentedClose=careClose;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }
@@ -2976,6 +2977,14 @@ try {
  if(sharedEmbed){
   window.SEYVEO_SIGNATURE_ENGINE=Object.freeze({
    setActivity,setCareMode,
+   // A miniature is viewed much closer to its floor shadow. Lower only
+   // the specular studio coat for light dock-only frames; keep the exact
+   // shell mesh, wing morph, turns and the approved full-size studio light.
+   setDockPorcelain(value){
+    const next=!!value;if(!sharedEmbed||next===dockPorcelain)return;
+    dockPorcelain=next;studioPower.value=next?.84:1;
+    releaseFastCache();clearPresentationStamp();invalidate();
+   },
    setPresentationFrameRate(value){const rate=Number(value)||30;const next=1000/(rate<=20?20:rate<=30?30:60);if(next!==framePeriod){framePeriod=next;nextFrameAt=0;invalidate();}},
    setPresentationReference(value){
     const next=Math.max(0,Math.min(4096,Number(value)||0));
