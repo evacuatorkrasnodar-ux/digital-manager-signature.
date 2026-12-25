@@ -63,7 +63,7 @@
   --mail-detail-relief:drop-shadow(0 -.65px .22px #ffffffd9) drop-shadow(0 1.15px .65px #0e4b3b64);
   background:transparent!important;
   color:var(--mail-ink)!important;
-  padding-inline:0!important;padding-bottom:0!important;
+  padding-inline:0!important;padding-top:0!important;padding-bottom:0!important;
  }
  html[data-theme=dark] #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]{
   --mail-ink:#eff8f5;--mail-avatar-ink:#eff8f5;--mail-sub:#b5cbc7;--mail-jade:#e9dfcc;--mail-hair:#f2e7d52b;
@@ -85,10 +85,8 @@
   padding:0 0 var(--mail-dock-matte-depth)!important;background:transparent!important;
   scroll-padding-top:56px!important;scroll-padding-bottom:var(--mail-dock-matte-depth)!important;
  }
- /* Fade the scrollport, not the dock. The mask follows its own width and
-    leaves the uninterrupted scene visible, even on wider desktop windows.
-    Do not mask the mail protection overlay when it is open. */
- #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not(:has(.sv-mail-gate-backdrop:not([hidden]))) > #sayviSurfaceBody{
+ /* Fade the scrollport, not the dock or its body-level settings portal. */
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] > #sayviSurfaceBody{
   /* Extend the gentle content fade under Mail navigation without painting
      a separate glass strip or changing dock geometry. */
   -webkit-mask-image:var(--mail-dock-matte-fade)!important;
@@ -293,10 +291,6 @@
  body>#svMailSignatureFolders .sv-mail-contacts-invite-text small{display:none!important}
  body>#svMailSignatureFolders .sv-mail-contacts-invite>svg:last-child{display:none!important}
 
- #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-search:not([hidden]){
-  position:relative!important;inset:auto!important;display:flex!important;width:100%!important;max-width:none!important;min-height:42px!important;margin:6px 0!important;box-sizing:border-box!important;
-  border:1px solid var(--mail-hair)!important;border-radius:12px!important;background:color-mix(in srgb,var(--mail-panel) 80%,transparent)!important;box-shadow:none!important;color:var(--mail-ink)!important;
- }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-list,.sv-mail-letter-group,.sv-mail-swipe-shell){
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin-inline:0!important;
  }
@@ -446,9 +440,6 @@
   --mail-settings-ink:#eff8f5;--mail-settings-jade:#e9dfcc;--mail-settings-sub:#b5cbc7;
   --mail-settings-rule:rgba(233,223,204,.16);--mail-settings-edge:rgba(233,223,204,.20);
  }
- #sayviSurfacePage[data-sv-subject=mail] .sv-mail-gate-backdrop:not([hidden]){
-  background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
- }
  body>#svMailProtectionMenu .sv-mail-gate-menu-heading{
   display:flex!important;align-items:center!important;gap:6px!important;min-height:44px!important;margin:0!important;padding:0 8px!important;
   text-shadow:var(--sv-chrome-title-relief)!important;color:var(--mail-settings-ink)!important;
@@ -521,7 +512,7 @@
  body>#svMailProtectionMenu[hidden],body>#svMailProtectionMenu [hidden]{display:none!important}
  body>#svMailProtectionMenu .sv-mail-gate-mode-body{display:grid;gap:2px}
  body>#svMailProtectionMenu .sv-mail-gate-radio{
-  flex:0 0 17px;width:17px;height:17px;border-radius:50%;border:1px solid var(--mail-settings-rule);display:grid;place-items:center;
+  flex:0 0 17px;width:17px;height:17px;border-radius:50%;border:1.15px solid color-mix(in srgb,var(--mail-settings-jade) 66%,transparent);display:grid;place-items:center;
  }
  body>#svMailProtectionMenu .sv-mail-gate-mode[aria-pressed=true] .sv-mail-gate-radio{border-color:var(--mail-settings-jade)}
  body>#svMailProtectionMenu .sv-mail-gate-mode[aria-pressed=true] .sv-mail-gate-radio::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--mail-settings-jade)}
@@ -601,7 +592,13 @@
  }
 
  html body>.app:has(>#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]):not([hidden])){padding-top:env(safe-area-inset-top,0px)!important}
- #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]){padding-top:0!important}
+ /* Reader and editor must have the full scrollport width in both themes.
+    The legacy dark inset let focus scroll the header horizontally. */
+ #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]){padding-top:0!important;padding-inline:0!important}
+ #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]) :is(#sayviSurfaceBody,.sv-mail-workspace,.sv-mail-list){
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;margin-inline:0!important;padding-inline:0!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor])>#sayviSurfaceBody{overflow-x:hidden!important;overscroll-behavior-x:none!important}
  #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]) :is(#sayviSurfaceBody,.sv-mail-workspace,.sv-mail-detail,.sv-mail-editor){padding-top:0!important;margin-top:0!important}
  /* Drafts are plain rows, not a second counter or another toolbar panel. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-signature-inbox-head.sv-mail-folder-tools{
@@ -936,6 +933,7 @@
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=editor] .sv-mail-subject-row .sv-mail-attach-count[hidden]{display:none!important}
  html body>.sv-mail-compose-tools-portal .sv-mail-polish-trigger:not([data-sv-mini-dock])>.sv-mail-assist-symbol{
+  position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;margin:0!important;
   width:var(--sv-dock-face-side,48px)!important;height:var(--sv-dock-face-side,48px)!important;max-width:none!important;max-height:none!important;
   background:transparent url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8") center/contain no-repeat!important;
  }
