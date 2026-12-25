@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const js=read('assets/sayvi-surfaces.js'),css=read('assets/seyveo-mail-signature.css');
 test('the mail overview has one real folder panel, separate search and the original connection gateway',()=>{
- assert.match(js,/folderPanel\.append\(scopeNav,contactsInvite,nav,extraNav,guardTrigger\)/);
+ assert.match(js,/folderPanel\.append\(scopeNav,contactsInvite,nav,extraNav,guardTrigger,localSearch\)/);
  assert.match(js,/section\.append\(guardBackdrop,top,searchLabel,hero,connect,inboxBar,folderPanel,info,content,undoNotice\)/);
  assert.match(js,/connect\.addEventListener\('click',openConnect\)/);
  assert.match(js,/localSearch\.addEventListener\('click',[\s\S]*?paint\(\);if\(mailSearchOpen\)searchInput\.focus\(\)/);
@@ -89,7 +89,9 @@ test('Phone account tags are compact without losing the full accessible account 
 test('Mail overview uses the reference outline glyphs without moving the shared dock',()=>{
  assert.match(js,/const mailSignatureGlyphs=Object.freeze/);
  assert.match(js,/compose\.append\(mailSignatureIcon\('pencil'\)\)/);
- assert.match(js,/localSearch\.append\(mailSignatureIcon\('search'\)\)/);
+ assert.match(js,/folderMenu\.append\(mailSignatureIcon\('more'\)\)/);
+ assert.match(js,/inboxBar\.append\(inboxHeading,folderMenu\)/);
+ assert.doesNotMatch(js,/sv-mail-signature-fold-arrow/);
  assert.match(js,/globalSearch\.append\(mailSignatureIcon\('search'\)\)/);
  assert.match(js,/folderDock\.append\(mailSignatureIcon\('folders'\)\)/);
  assert.match(css,/--mail-jade:#124e32/);
@@ -111,7 +113,7 @@ test('Mail preserves the gold-rim geometry and uses the sampled reference porcel
 test('scrolled Mail header has one edge-to-edge opaque face with a feathered lower edge',()=>{
  assert.match(css,/\.sv-mail-pinned-head\{[^}]*isolation:isolate!important/);
  assert.match(css,/\.sv-mail-pinned-head::after\{content:none!important;display:none!important\}/);
- assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*inset:0 calc\(-1 \* var\(--mail-workspace-gutter,17px\)\) -16px!important/);
+ assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*inset:0 auto -16px 50%!important/);
  assert.match(css,/var\(--mail-pearl\) calc\(100% - 16px\),color-mix\(in srgb,var\(--mail-pearl\) 75%,transparent\) calc\(100% - 10px\),transparent 100%/);
  assert.doesNotMatch(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 97%,transparent\)/);
 });
@@ -130,3 +132,13 @@ test('The reference avatar uses a directional face, fine gold rim and restrained
  assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b20,inset 0 -\.65px \.9px #ffffff4d,0 2\.2px 3\.2px #5b453438,0 5px 8px -1px #5b453440;/);
  assert.match(css,/--mail-avatar-shadow:inset 0 1px 1\.4px #00151230,inset 0 -\.65px \.9px #d4eee51e;/);
 });
+
+ test('Mail reuses Notebook pencil and Music star contours and one menu trigger',()=>{
+ const notebook=read('assets/seyveo-work-shell.js').match(/class="sv-work-notebook-pencil"[^>]*><path d="([^"]+)"/)[1];
+ const music=read('index.html').match(/id="sayviMusicFavorite"[^>]*><svg[^>]*><path d="([^"]+)"/)[1];
+ assert.ok(js.includes('pencil:\'<path d="'+notebook+'"')); // same source geometry
+ assert.ok(js.includes('starred:\'<path d="'+music+'"'));
+ assert.match(js,/folderMenu\.addEventListener\('click',toggleFolders\)/);
+ assert.match(css,/grid-template-rows:44px!important;column-gap:4px!important/);
+ assert.match(css,/height:var\(--sv-page-nav-row,60px\)!important/);
+ });
