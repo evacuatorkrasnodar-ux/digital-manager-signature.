@@ -1385,7 +1385,12 @@ try {
   float crown=exp(-dot((screen-vec2(.36,.79))/vec2(.37,.28),(screen-vec2(.36,.79))/vec2(.37,.28)));
   float rightRoll=smoothstep(.22,.91,screen.x);
   float lowerOuter=smoothstep(.25,.87,-screen.x);
-  coat*=1.-svDockMatte*(.31*roundedShade+.27*upper*crown+.13*upper*rightRoll+.16*(1.-upper)*lowerOuter+.08*(1.-upper)*smoothstep(.18,.87,-screen.y));
+  coat*=1.-svDockMatte*(mix(.31,.10,upper)*roundedShade+.27*upper*crown+.13*upper*rightRoll+.16*(1.-upper)*lowerOuter+.08*(1.-upper)*smoothstep(.18,.87,-screen.y));
+  // Keep the curved right shoulder but fill the abrupt grazing-angle
+  // darkening at its outer lip. A wide neutral return avoids a metallic
+  // half-ring; the inner glass, seams and silhouette remain unchanged.
+  float edgeReturn=upper*smoothstep(.35,.85,screen.x)*(1.-smoothstep(.10,.48,optN.z));
+  coat+=svDockMatte*edgeReturn*vec3(.20,.225,.23)*smoothstep(.02,.10,inset);
   coat+=svDockMatte*(dockLight+vec3(.085,.090,.079)*floorReturn)*smoothstep(.021,.088,inset);
   return coat;
  }
