@@ -614,7 +614,7 @@ function mailView(){
  const info=create('div','sv-mail-info');info.setAttribute('role','status');info.setAttribute('aria-live','polite');
  const content=create('div','sv-mail-list');
  const hero=create('div','sv-mail-signature-hero');hero.setAttribute('aria-hidden','true');
- const plane=create('img','sv-mail-signature-plane');plane.src='assets/seyveo-2030/mail-origami.svg?v=20261224-mail-signature-v1-polished-v2';plane.alt='';plane.decoding='async';hero.append(plane);
+ const plane=create('img','sv-mail-signature-plane');plane.src='assets/seyveo-2030/mail-origami.svg?v=20261224-mail-signature-v1-porcelain-v3';plane.alt='';plane.decoding='async';hero.append(plane);
  const folderPanel=create('section','sv-mail-signature-folders');folderPanel.id='svMailSignatureFolders';folderPanel.hidden=true;folderPanel.setAttribute('aria-label','Папки и учётные записи почты');
  const inboxBar=create('div','sv-mail-signature-inbox-head');
  const inboxHeading=create('button','sv-mail-signature-folder-title');inboxHeading.type='button';inboxHeading.setAttribute('aria-controls',folderPanel.id);inboxHeading.setAttribute('aria-expanded','false');
@@ -1814,7 +1814,11 @@ function mailView(){
    const senderLine=create('span','sv-mail-sender-line');
    const sender=create('span','sv-mail-letter-sender',item.from);
    senderLine.append(sender);
-   if(showAccountTags)senderLine.append(create('small','sv-mail-account-tag',mailAccountName(item.account)));
+   if(showAccountTags){
+    const tag=create('small','sv-mail-account-tag',mailAccountName(item.account));
+    tag.dataset.short=item.account==='business'?'Раб.':'Лич.';
+    tag.title=mailAccountName(item.account);senderLine.append(tag);
+   }
    const titleText=create('strong','sv-mail-letter-subject',item.subject);
    const preview=create('span','sv-mail-letter-preview',item.preview);
    detail.append(senderLine,titleText,preview);
@@ -1826,7 +1830,7 @@ function mailView(){
    row.append(avatar,detail,meta);
    row.setAttribute('aria-label',mailBulkSelecting
     ?(selectedMailIds.has(item.id)?'Снять выбор: ':'Выбрать письмо: ')+item.from+', '+item.subject
-    :item.from+', '+item.subject+', учебное письмо. Свайп влево — действия, вправо — статус прочтения.');
+    :item.from+', '+item.subject+(showAccountTags?', '+mailAccountName(item.account):'')+', учебное письмо. Свайп влево — действия, вправо — статус прочтения.');
    const choices=(mailFolder==='review'||mailFolder==='promotions')
     ?[['shield','Доверять',()=>updateSampleMail(item,'trust')],['trash','Удалить',()=>updateSampleMail(item,'trash')]]
     :mailFolder==='spam'

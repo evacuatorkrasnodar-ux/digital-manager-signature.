@@ -69,3 +69,19 @@ test('closed rows release avatar shadows; open swipe rows retain their clipping'
  assert.match(css,/\.sv-mail-swipe-shell:not\(\.is-actions-open\)\{overflow:visible!important\}/);
  assert.match(css,/\.sv-mail-swipe-shell\.is-actions-open\{overflow:hidden!important\}/);
 });
+
+test('Mail polishing uses refined vector porcelain highlights and single subtle separators',()=>{
+ const art=read('assets/seyveo-2030/mail-origami.svg');
+ assert.match(art,/id="orbitSpark"/);
+ assert.match(art,/id="floorAmbient"/);
+ assert.match(css,/height:\.7px!important;background:var\(--mail-hair\)/);
+ assert.match(css,/\.sv-mail-letter\.is-unread \.sv-mail-letter-sender\{font-weight:650!important/);
+ assert.match(css,/font:450 clamp\(12px,3\.35vw,13\.5px\)/);
+});
+
+test('Phone account tags are compact without losing the full accessible account label',()=>{
+ assert.match(js,/tag\.dataset\.short=item\.account==='business'\?'Раб\.':'Лич\.'/);
+ assert.match(js,/tag\.title=mailAccountName\(item\.account\)/);
+ assert.match(css,/@media\(max-width:420px\)\{\s*#sayviSurfacePage[^}]*\.sv-mail-account-tag\[data-short\]\{font-size:0!important/);
+ assert.match(css,/\.sv-mail-account-tag\[data-short\]::after\{content:attr\(data-short\)/);
+});
