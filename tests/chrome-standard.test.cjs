@@ -45,3 +45,14 @@ test('Shared swipe surfaces keep leading artwork visible and preserve text compr
  assert.match(style,/100% \+ var\(--sv-task-swipe-offset,0px\)/);
  assert.match(style,/100% - var\(--sv-inbox-reveal-width\)/);
 });
+
+test('Cold boot never paints the uninitialized shared surface or unrelated dock',()=>{
+ const surface=read('assets/sayvi-surfaces.js');
+ assert.match(html,/#sayviSurfacePage:not\(\[data-sv-surface-ready\]\)\{\s*visibility:hidden!important;opacity:0!important/);
+ assert.match(html,/if\(page\(current\)!=='home'\)\{\s*root\.dataset\.svRoutePending=''/);
+ assert.match(html,/id="sayviSurfaceTitle" class="sv-deep-heading" tabindex="-1"><\/h1>/);
+ assert.match(surface,/delete page\.dataset\.svSurfaceReady;page\.setAttribute\('aria-busy','true'\)/);
+ assert.match(surface,/if\(kind==='mail'\)mailView\(\);[\s\S]*?page\.dataset\.svSurfaceReady=kind;page\.removeAttribute\('aria-busy'\)/);
+ assert.match(surface,/plane\.width=560;plane\.height=300;plane\.src=/);
+ assert.match(html,/surface\.dataset\.svSurfaceReady='error';surface\.removeAttribute\('aria-busy'\)/);
+});

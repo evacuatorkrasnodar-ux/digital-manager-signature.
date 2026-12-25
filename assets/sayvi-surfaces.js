@@ -630,7 +630,7 @@ function mailView(){
  const info=create('div','sv-mail-info');info.setAttribute('role','status');info.setAttribute('aria-live','polite');
  const content=create('div','sv-mail-list');
  const hero=create('div','sv-mail-signature-hero');
- const plane=create('img','sv-mail-signature-plane');plane.src='assets/seyveo-2030/mail-origami.svg?v=20261224-mail-signature-v1-porcelain-v3';plane.alt='';plane.setAttribute('aria-hidden','true');plane.decoding='async';hero.append(plane);
+ const plane=create('img','sv-mail-signature-plane');plane.width=560;plane.height=300;plane.src='assets/seyveo-2030/mail-origami.svg?v=20261224-mail-signature-v1-porcelain-v3';plane.alt='';plane.setAttribute('aria-hidden','true');plane.decoding='async';hero.append(plane);
  // The front half of the existing gold orbit is the time navigator.
  // Its path coordinates are the exact visible segment of mail-origami.svg.
  const orbitPeriods=[
@@ -2646,6 +2646,7 @@ function installDocumentsSearch(){
 }
 function render(kind){
  const descriptor=subjects[kind];if(!descriptor)return false;
+ delete page.dataset.svSurfaceReady;page.setAttribute('aria-busy','true');
  releaseFile();page.dataset.svSubject=kind;
  // Shared Back keeps its original node and handler. Remove the old
  // inline Documents overrides; theme and geometry are owned by CSS.
@@ -2685,6 +2686,7 @@ function render(kind){
  if(scoped)pendingScopedSearch=null;
  page.classList.remove('sv-deep-enter');
  void page.offsetWidth;page.classList.add('sv-deep-enter');
+ page.dataset.svSurfaceReady=kind;page.removeAttribute('aria-busy');
  return true;
 }
 function searchInCurrentMail(query,scope='inbox'){
@@ -2720,6 +2722,7 @@ function sync(){
   updateBackDestination();
   render(kind);
  }else{
+  delete page.dataset.svSurfaceReady;page.setAttribute('aria-busy','true');
   releaseFile();
   window.SEYVEO_DOCUMENT_CENTER?.destroy?.();
   returnDestination=null;
