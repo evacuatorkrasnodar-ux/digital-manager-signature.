@@ -4,51 +4,69 @@ const $=id=>document.getElementById(id);
 const home=$('seyveoSmartHomeHome'),world=$('seyveoSmartHomeWorld'),
  standalone=$('seyveoSmartHomeStandalone'),standaloneDialog=$('seyveoSmartHomeDialog');
 if(!home||!world||!standalone||!standaloneDialog)return;
+// The workspace skin defines layered important declarations. Override only this
+// destination's approved dark emerald canvas, keeping global theme untouched.
+for(const [name,value] of Object.entries({'background':'#082c2d','background-image':'none','color':'#f6f5eb','padding':'0','display':'flex','flex-direction':'column','overflow':'hidden','--bg':'#082c2d','--wash30':'#082c2d','--text':'#f6f5eb','--text30':'#f6f5eb','--sv-chrome-ink':'#f6f5eb','--sv-chrome-icon':'#f6f5eb','--sv-chrome-stroke':'#f6f5eb','--sv-chrome-face':'#082c2d','--sv-chrome-icon-relief':'none','--sv-chrome-title-relief':'none'}))standaloneDialog.style.setProperty(name,value,'important');
+// Flex is active only when open: never override the dialog's native hidden state.
+standaloneDialog.style.removeProperty('display');
+const heading=$('seyveoSmartHomeDialogTitle');
+for(const [name,value] of Object.entries({'position':'relative','inset':'auto','width':'100%','margin':'0','padding':'0','flex':'0 0 calc(60px + env(safe-area-inset-top,0px))','box-sizing':'border-box','display':'block','text-align':'center','color':'#f6f5eb','background':'transparent','text-shadow':'none'}))heading?.style.setProperty(name,value,'important');
+
 const KEY='seyveo-smart-home-demo-v1';
-const initial={living:false,bedroom:false,outlet:false,temp:22,provider:'alice'};
+const initial={living:false,kitchen:false,bedroom:false,outlet:false,temp:22,provider:'alice'};
 const providers={alice:'Алиса · Яндекс',marusya:'Маруся · VK',salut:'Салют · Сбер',apple:'Apple Home',google:'Google Home',alexa:'Amazon Alexa',smartthings:'SmartThings'};
 const has=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 function restore(){try{
  const s=JSON.parse(localStorage.getItem(KEY)||'null');
  if(!s||typeof s!=='object')return {...initial};
- return {living:s.living===true,bedroom:s.bedroom===true,outlet:s.outlet===true,
+ return {living:s.living===true,kitchen:s.kitchen===true,bedroom:s.bedroom===true,outlet:s.outlet===true,
  temp:Number.isFinite(s.temp)?Math.max(16,Math.min(30,Math.round(s.temp))):22,
  provider:has(providers,s.provider)?s.provider:'alice'};
 }catch{return {...initial}}}
 let state=restore(),message='Виртуальный пульт готов.';
+const selectedRoom={home:null,world:null,standalone:null};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{message='Демо работает, но не сохраняется на устройстве.'}}
-function tile(id,label,icon){
- const on=state[id];
- return '<button type="button" class="svh-device" data-sh="toggle" data-id="'+id+'" aria-pressed="'+on+'">'+
- '<span class="svh-symbol" aria-hidden="true">'+icon+'</span><span class="svh-label">'+label+'</span>'+
- '<span class="svh-muted">'+(on?'Включено':'Выключено')+'</span></button>';
+const rooms={living:{name:'Гостиная',label:'Свет в гостиной',bounds:[0,115,125,240],center:[62,218],crop:'18 87 240 180'},kitchen:{name:'Кухня',label:'Свет на кухне',bounds:[125,115,220,240],center:[174,218],crop:'142 151 245 150'},bedroom:{name:'Спальня',label:'Свет в спальне',bounds:[0,0,220,115],center:[112,91],crop:'143 0 270 177'}};
+const icons={living:'<path d="M4 13h16l-3-7H7zm8 0v7m-5 0h10"/>',kitchen:'<path d="M12 2v5M5 15h14l-2-5a5 5 0 0 0-10 0zm5 3a2 2 0 0 0 4 0"/>',bedroom:'<path d="M3 19V9m18 10V9M3 15h18M5 9V5h14v4M3 12c0-2 2-3 4-3h10c2 0 4 1 4 3"/>',moon:'<path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/>',plug:'<path d="M8 3v6m8-6v6M5 9h14v3a7 7 0 0 1-7 7v3m-7-10a7 7 0 0 0 7 7"/>',chevron:'<path d="m9 6 6 6-6 6"/>',back:'<path d="m15 6-6 6 6 6"/>',gear:'<path d="M10 3h4l.7 2.8 2.4 1.4 2.8-.8 2 3.5-2 2.1v2.7l2 2.1-2 3.5-2.8-.8-2.4 1.4L14 24h-4l-.7-3.1-2.4-1.4-2.8.8-2-3.5 2-2.1V12l-2-2.1 2-3.5 2.8.8 2.4-1.4Z" transform="translate(1 0) scale(.91)"/><circle cx="12" cy="12" r="3"/>'};
+function icon(id){return '<svg class="svh-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+icons[id]+'</svg>'}
+// Coordinates follow the user's selected, unmodified apartment illustration.
+// This is an SVG viewport crop, not a second screenshot-sized UI.
+const houseArt='assets/seyveo-2030/smart-home-reference.webp';
+const surfaces={
+ living:{shape:'28,181 166,130 219,114 218,178 236,205 272,227 274,306 325,316 260,355 185,400 28,277',label:[153,316],crop:'18 122 313 287'},
+ kitchen:{shape:'277,214 421,149 482,184 481,298 356,356 273,395 255,350 319,319 276,298',label:[384,275],crop:'263 149 231 248'},
+ bedroom:{shape:'209,109 316,70 425,149 289,210 231,178 219,155',label:[321,150],crop:'201 63 232 158'}
+};
+function plan(prefix,room=null){
+ const surface=room&&surfaces[room];
+ const art=`<image href="${houseArt}" x="0" y="0" width="507" height="1027" preserveAspectRatio="none"/>`;
+ let svg=art;
+ if(!surface){for(const [id,r] of Object.entries(surfaces)){
+  const [x,y]=r.label;
+  svg+=`<g class="svh-map-room" role="button" tabindex="0" data-sh="room" data-id="${id}" aria-label="Открыть комнату ${rooms[id].name}"><title>${rooms[id].name}</title><polygon class="svh-map-hit" points="${r.shape}" fill="transparent"/><circle cx="${x}" cy="${y}" r="7" fill="${state[id]?'#b8e4bc':'#24483e'}" stroke="#f7ead0" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#f7ead0" opacity=".55"/></g>`;
+ }}
+ return `<svg class="svh-plan ${room?'svh-plan-room':''}" viewBox="${surface?surface.crop:'0 65 507 359'}" ${room?'aria-hidden="true"':'role="group" aria-label="План дома, выберите комнату"'}>${svg}</svg>`;
 }
-function content(inWorld,isStandalone=false){
- return '<header class="svh-top"><div><small>SEYVEO SMART HOME · ДЕМО</small><h3>Мой дом</h3></div>'+
- (isStandalone?'':'<button type="button" class="svh-text-action" data-sh="'+(inWorld?'open':'close')+'">'+(inWorld?'На главную ›':'Свернуть ↑')+'</button>')+'</header>'+
- '<p class="svh-subtitle">Сэйви рядом. Всё под твоим контролем.</p>'+
- '<div class="svh-tiles" role="group" aria-label="Виртуальные устройства">'+
- tile('living','Гостиная','☼')+tile('bedroom','Спальня','✧')+tile('outlet','Розетка','⌁')+'</div>'+
- '<div class="svh-climate"><span>Климат</span><div><button type="button" data-sh="minus" aria-label="Температура ниже">−</button>'+
- '<output>'+state.temp+'°</output><button type="button" data-sh="plus" aria-label="Температура выше">+</button></div></div>'+
- '<div class="svh-scenes"><button type="button" data-sh="arrival">Я дома <span>›</span></button>'+
- '<button type="button" data-sh="sleep">Спокойной ночи <span>›</span></button></div>'+
- '<details class="svh-sources"><summary>Экосистемы · '+providers[state.provider]+'</summary>'+
- '<div class="svh-source-list">'+Object.entries(providers).map(([id,name])=>
- '<button type="button" data-sh="provider" data-id="'+id+'" aria-pressed="'+(state.provider===id)+'">'+name+'</button>').join('')+'</div>'+
- '<small>Выбор источника — только для демонстрации. Аккаунты не подключены.</small></details>'+
- '<p class="svh-message" role="status" aria-live="polite">'+message+'</p>'+
- '<p class="svh-honest">Демо · ни одна команда не отправляется реальной технике.</p>';
+function switchButton(id,label){return `<button class="svh-switch" type="button" data-sh="toggle" data-id="${id}" aria-label="${label}" aria-pressed="${state[id]}"><span></span></button>`}
+function sources(){return `<details class="svh-sources"><summary>${icon('gear')}<span>Экосистемы</span><small>${providers[state.provider]}</small></summary><div class="svh-source-list">${Object.entries(providers).map(([id,name])=>`<button type="button" data-sh="provider" data-id="${id}" aria-pressed="${state.provider===id}">${name}</button>`).join('')}</div><small>Выбор источника демонстрационный. Аккаунты не подключены.</small></details>`}
+function climate(prefix){return `<div class="svh-climate"><small>Температура дома · демо</small><div class="svh-temperature"><button type="button" data-sh="minus" aria-label="Температура ниже" ${state.temp<=16?'disabled':''}>−</button><output>${state.temp}°</output><button type="button" data-sh="plus" aria-label="Температура выше" ${state.temp>=30?'disabled':''}>+</button></div><svg class="svh-wave" viewBox="0 0 360 44" aria-hidden="true"><path d="M0 25Q70 1 152 25T280 17T360 25" fill="none" stroke="#bce5cf" stroke-opacity=".75" stroke-width="1.7"/><path d="M0 31Q68 9 152 31T280 23T360 31" fill="none" stroke="#f3d9a1" stroke-opacity=".28" stroke-width="5"/></svg></div>`}
+function content(inWorld,isStandalone=false,prefix='svh'){
+ const selection=selectedRoom[prefix];const room=rooms[selection];
+ const header=isStandalone?'':`<header class="svh-top"><div><small>УМНЫЙ ДОМ · ДЕМО</small><h3>Мой дом</h3></div><button type="button" class="svh-text-action" data-sh="${inWorld?'open':'close'}">${inWorld?'Открыть ›':'Свернуть'}</button></header>`;
+ const status=`<p class="svh-message" role="status" aria-live="polite">${message}</p><p class="svh-honest">Демо · команды не отправляются реальным устройствам.</p>`;
+ if(room){const names=Object.keys(rooms),index=names.indexOf(selection);return header+`${isStandalone?'<div class="svh-room-demo">Демо</div>':'<div class="svh-room-nav"><button type="button" data-sh="overview" aria-label="Вернуться к плану дома">'+icon('back')+'<span>План дома</span></button><span>Демо</span></div>'}<h3 class="svh-room-title">${room.name}</h3><div class="svh-room-arrows"><button type="button" data-sh="room" data-id="${names[(index+2)%3]}" aria-label="Предыдущая комната">${icon('back')}</button><span>${index+1} из 3</span><button type="button" data-sh="room" data-id="${names[(index+1)%3]}" aria-label="Следующая комната">${icon('chevron')}</button></div>${plan(prefix,selection)}<div class="svh-rows"><div class="svh-row">${icon(selection)}<span>Свет</span>${switchButton(selection,room.label)}</div>${selection==='living'?`<div class="svh-row">${icon('plug')}<span>Розетка</span>${switchButton('outlet','Розетка')}</div>`:''}</div>${climate(prefix)}${status}`}
+ return header+'<p class="svh-subtitle">Выберите комнату на плане</p>'+plan(prefix)+climate()+`<div class="svh-rows" role="group" aria-label="Комнаты и освещение">${Object.entries(rooms).map(([id,r])=>`<div class="svh-row"><button type="button" class="svh-room-link" data-sh="room" data-id="${id}">${icon(id)}<span>${r.name}</span>${icon('chevron')}</button>${switchButton(id,r.label)}</div>`).join('')}</div><div class="svh-scenes"><button type="button" data-sh="sleep">${icon('moon')} Спокойной ночи</button><button type="button" data-sh="arrival">Я дома</button></div>${sources()}${status}`;
 }
 function paint(){
- for(const [root,inWorld,isStandalone] of [[home,false,false],[world,true,false],[standalone,true,true]]){
+ for(const [root,inWorld,isStandalone,prefix] of [[home,false,false,"home"],[world,true,false,"world"],[standalone,true,true,"standalone"]]){
   const expanded=root.querySelector('.svh-sources')?.open;
+  if(isStandalone)$('seyveoSmartHomeDialogClose')?.setAttribute('aria-label',selectedRoom.standalone?'Вернуться к плану дома':'Вернуться из Умного дома');
   const active=root.contains(document.activeElement)?document.activeElement:null;
   const action=active?.dataset.sh,id=active?.dataset.id;
-  root.innerHTML=content(inWorld,isStandalone);
-  if(expanded)root.querySelector('.svh-sources').open=true;
+  root.innerHTML=content(inWorld,isStandalone,prefix);
+  if(expanded)root.querySelector('.svh-sources')?.setAttribute('open','');
   if(action){
-   const match=[...root.querySelectorAll('button[data-sh]')].find(b=>b.dataset.sh===action&&b.dataset.id===id);
+   const match=[...root.querySelectorAll('[data-sh]')].find(b=>b.dataset.sh===action&&b.dataset.id===id);
    match?.focus({preventScroll:true});
   }
  }
@@ -62,7 +80,9 @@ function openStandalone(){
  if(!standaloneDialog.open)standaloneDialog.showModal();
  return true;
 }
+standaloneDialog.addEventListener('click',event=>{if(event.target.closest('#navControl')){standaloneDialog.close();return;}if(event.target.closest('#seyveoSmartHomeDialogClose')&&selectedRoom.standalone){event.preventDefault();event.stopImmediatePropagation();selectedRoom.standalone=null;paint();$('seyveoSmartHomeDialogClose')?.focus();standalone.scrollTop=0;}},true);
 $('seyveoSmartHomeDialogClose')?.addEventListener('click',()=>standaloneDialog.close());
+standaloneDialog.addEventListener('close',()=>{selectedRoom.standalone=null;});
 standaloneDialog.addEventListener('click',event=>{if(event.target===standaloneDialog)standaloneDialog.close()});
 function open(){
  window.SEYVEO_CLOSE_WORLD_MENU?.();
@@ -74,28 +94,29 @@ function open(){
 function change(action,id){
  if(action==='open'){open();return message}
  if(action==='close'){close();return message}
- if(action==='toggle'&&['living','bedroom','outlet'].includes(id)){
+ if(action==='toggle'&&['living','kitchen','bedroom','outlet'].includes(id)){
   state[id]=!state[id];
-  message=(id==='living'?'Свет в гостиной':id==='bedroom'?'Свет в спальне':'Розетка')+
+  message=(rooms[id]?.label||'Розетка')+
   (state[id]?' включён':' выключен')+' · демо.';
  }else if(action==='plus'||action==='minus'){
   state.temp=Math.min(30,Math.max(16,state.temp+(action==='plus'?1:-1)));
   message='Температура '+state.temp+'° · демо.';
  }else if(action==='arrival'){
-  Object.assign(state,{living:true,bedroom:false,temp:23});
+  Object.assign(state,{living:true,kitchen:false,bedroom:false,temp:23});
   message='«Я дома» · виртуальный сценарий выполнен.';
  }else if(action==='sleep'){
-  Object.assign(state,{living:false,bedroom:false,outlet:false,temp:20});
+  Object.assign(state,{living:false,kitchen:false,bedroom:false,outlet:false,temp:20});
   message='«Спокойной ночи» · виртуальный сценарий выполнен.';
  }else if(action==='provider'&&has(providers,id)){
   state.provider=id;message=providers[id]+' выбрана. Настоящего подключения нет.';
  }else return '';
  save();paint();return message;
 }
-for(const root of [home,world,standalone])root.addEventListener('click',event=>{
- const btn=event.target.closest('button[data-sh]');
- if(btn)change(btn.dataset.sh,btn.dataset.id);
-});
+for(const [root,key] of [[home,'home'],[world,'world'],[standalone,'standalone']]){
+ function activate(btn){if(!btn)return;const {sh,id}=btn.dataset;if(sh==='room'&&has(rooms,id)){selectedRoom[key]=id;paint();(root.querySelector('.svh-room-nav button')||(root===standalone?$('seyveoSmartHomeDialogClose'):null))?.focus({preventScroll:true});if(root===standalone)standalone.scrollTop=0;}else if(sh==='overview'){selectedRoom[key]=null;paint();root.querySelector('.svh-map-room')?.focus({preventScroll:true});if(root===standalone)standalone.scrollTop=0;}else change(sh,id)}
+ root.addEventListener('click',event=>activate(event.target.closest('[data-sh]')));
+ root.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('.svh-map-room')){event.preventDefault();activate(event.target)}});
+}
 function parse(raw){
  if(typeof raw!=='string'||raw.length>220||/[\n\r;]/.test(raw))return null;
  const s=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim()
@@ -105,15 +126,15 @@ function parse(raw){
  if(voice)return {a:'provider',id:voice[1]==='алису'?'alice':voice[1]==='марусю'?'marusya':'salut'};
  if(/^(?:я дома|я приехал|я вернулся|запусти сценарий я дома)$/.test(s))return {a:'arrival'};
  if(/^(?:спокойной ночи|запусти сценарий спокойной ночи)$/.test(s))return {a:'sleep'};
- const light=s.match(/^(включи|выключи)\s+(?:свет|освещение)(?:\s+в\s+(гостиной|спальне))?$/);
- if(light)return {a:'light',id:light[2]==='спальне'?'bedroom':'living',on:light[1]==='включи'};
+ const light=s.match(/^(включи|выключи)\s+(?:свет|освещение)(?:\s+(?:в|на)\s+(гостиной|спальне|кухне))?$/);
+ if(light)return {a:'light',id:light[2]==='спальне'?'bedroom':light[2]==='кухне'?'kitchen':'living',on:light[1]==='включи'};
  const temp=s.match(/^(?:установи|поставь|сделай)\s+температуру\s+(?:в\s+доме\s+)?(?:на\s+)?(\d{2})\s*(?:градусов|градуса|градус|°)?$/);
  if(temp&&+temp[1]>=16&&+temp[1]<=30)return {a:'temperature',temp:+temp[1]};
  return null;
 }
 function handle(text){
  const p=parse(text);if(!p)return null;
- if(p.a==='light'){state[p.id]=p.on;message=(p.id==='living'?'Гостиная':'Спальня')+(p.on?' · свет включён':' · свет выключен')+' в демо.';save();paint()}
+ if(p.a==='light'){state[p.id]=p.on;message=rooms[p.id].name+(p.on?' · свет включён':' · свет выключен')+' в демо.';save();paint()}
  else if(p.a==='temperature'){state.temp=p.temp;message='Климат · '+p.temp+'° в демо.';save();paint()}
  else if(p.a==='open')message='Показываю виртуальный пульт дома.';
  else change(p.a,p.id);
