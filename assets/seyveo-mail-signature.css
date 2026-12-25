@@ -311,6 +311,12 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-bulk-selecting)>.sv-mail-letter::after{
   content:""!important;position:absolute!important;bottom:0!important;left:0!important;right:0!important;height:.7px!important;background:var(--mail-hair)!important;pointer-events:none!important;
  }
+ /* Mail rows are deliberate gesture targets, not selectable text on desktop. */
+ @media(pointer:fine){
+  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-letter,.sv-mail-draft-content){
+   -webkit-user-select:none!important;user-select:none!important;-webkit-user-drag:none!important;
+  }
+ }
  /* A compact action rail reveals next to the letter rather than pushing
     the sender off the left edge. One native SVG per action, no painted cards. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell{

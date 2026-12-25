@@ -352,3 +352,13 @@ test('Undo floats above the dock; the unread filter clearly returns to all mail'
  assert.match(js,/mailUnreadOnly\?'Все письма':'Непрочитанные'/);
  assert.match(js,/trash.append\(create\('span','sv-mail-selection-caption','Удалить'\)\)/);
 });
+
+test('Desktop Mail rows support mouse drag and long hold without a synthetic click opening the letter',()=>{
+ assert.match(js,/function bindMailMouseGestures/);
+ assert.match(js,/event.pointerType!=='mouse'/);
+ assert.match(js,/setPointerCapture\(event.pointerId\)/);
+ assert.match(js,/onHold\(\);[\s\S]*?500\)/);
+ assert.match(js,/stopImmediatePropagation\(\)/);
+ assert.match(js,/bindMailMouseGestures\(row,/);
+ assert.match(js,/bindMailMouseGestures\(edit,/);
+});

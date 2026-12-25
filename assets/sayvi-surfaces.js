@@ -2036,6 +2036,48 @@ function mailView(){
   else if(visible.length){inboxBar.classList.add('sv-mail-folder-tools');inboxBar.insertBefore(select,folderMenu);if(bar.childElementCount)content.append(bar);}
   else if(bar.childElementCount)content.append(bar);
  }
+ // Desktop equivalents of the existing touch gestures. A press never
+ // dispatches a destructive action; only the separate revealed button can.
+ function bindMailMouseGestures(target,{enabled,onLeft,onRight,onHold}){
+  let press=null,holdTimer=0,suppressClick=false;
+  const cancelHold=()=>{clearTimeout(holdTimer);holdTimer=0;};
+  const dispose=()=>{cancelHold();press=null;};
+  target.addEventListener('pointerdown',event=>{
+   if(event.pointerType!=='mouse'||event.button!==0||!event.isPrimary)return;
+   suppressClick=false;
+   if(!enabled())return;
+   dispose();
+   press={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false,held:false};
+   // Capture keeps release on this row even when the mouse leaves its bounds.
+   try{target.setPointerCapture(event.pointerId)}catch{}
+   holdTimer=setTimeout(()=>{
+    holdTimer=0;
+    if(!press||press.moved||!target.isConnected||!enabled())return;
+    press.held=true;suppressClick=true;onHold();
+   },500);
+  });
+  target.addEventListener('pointermove',event=>{
+   if(!press||press.id!==event.pointerId)return;
+   if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>8){press.moved=true;cancelHold();}
+  });
+  target.addEventListener('pointerup',event=>{
+   if(!press||press.id!==event.pointerId)return;
+   const state=press,dx=event.clientX-state.x,dy=event.clientY-state.y;
+   dispose();
+   if(state.moved||state.held)suppressClick=true;
+   if(!state.held&&enabled()&&Math.abs(dx)>=45&&Math.abs(dx)>=Math.abs(dy)*1.25){
+    suppressClick=true;
+    if(dx<0)onLeft();else onRight();
+   }
+   try{if(target.hasPointerCapture(event.pointerId))target.releasePointerCapture(event.pointerId)}catch{}
+  });
+  target.addEventListener('pointercancel',dispose);
+  target.addEventListener('lostpointercapture',dispose);
+  target.addEventListener('dragstart',event=>{if(press)event.preventDefault();});
+  target.addEventListener('click',event=>{
+   if(event.detail!==0&&suppressClick){suppressClick=false;event.preventDefault();event.stopImmediatePropagation();}
+  },true);
+ }
  function drawExamples(limit=0){
   // Keep the query local to this renderer too. A prior cached revision
   // referenced `q` here after the filtering helper was extracted.
@@ -2129,6 +2171,12 @@ function mailView(){
     swipeActions.append(action);
    }
    setActionsOpen(false);
+   const swipeLeft=()=>setActionsOpen(true);
+   const swipeRight=()=>{
+    if(shell.classList.contains('is-actions-open')){setActionsOpen(false);return;}
+    if(mailFolder!=='trash'){item.unread=!item.unread;saveSampleActions();paint();}
+   };
+   bindMailMouseGestures(row,{enabled:()=>!mailBulkSelecting,onLeft:swipeLeft,onRight:swipeRight,onHold:swipeLeft});
    let touchStart=null;
    shell.addEventListener('touchstart',e=>{
     if(mailBulkSelecting||e.touches.length!==1){touchStart=null;return;}
@@ -2142,9 +2190,7 @@ function mailView(){
     const dx=end.clientX-touchStart.x,dy=end.clientY-touchStart.y;touchStart=null;
     if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.25)return;
     if(e.cancelable)e.preventDefault();
-    if(dx<0){setActionsOpen(true);return;}
-    if(shell.classList.contains('is-actions-open')){setActionsOpen(false);return;}
-    if(mailFolder!=='trash'){item.unread=!item.unread;saveSampleActions();paint();}
+    if(dx<0)swipeLeft();else swipeRight();
    },{passive:false});
    shell.addEventListener('touchcancel',()=>{touchStart=null},{passive:true});
    row.addEventListener('click',()=>{
@@ -2294,7 +2340,7 @@ function mailView(){
      if(other!==row){
       other.classList.remove('is-actions-open');
       const action=other.querySelector('.sv-mail-draft-swipe-delete');
-      if(action)action.tabIndex=-1;
+      if(action){action.tabIndex=-1;action.setAttribute('aria-hidden','true');}
      }
     }
     row.classList.toggle('is-actions-open',visible);
@@ -2322,6 +2368,7 @@ function mailView(){
     swipe.setAttribute('aria-hidden','true');
     swipe.append(mailIcon('trash'),create('span','','Удалить'));
     swipe.addEventListener('click',()=>removeSelectedDrafts([draft.id]));
+    bindMailMouseGestures(edit,{enabled:()=>!mailDraftSelecting,onLeft:()=>setActionsOpen(true),onRight:()=>setActionsOpen(false),onHold:()=>setActionsOpen(true)});
     let startTouch=null;
     row.addEventListener('touchstart',event=>{
      const t=event.touches[0];
