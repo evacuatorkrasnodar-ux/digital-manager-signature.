@@ -594,7 +594,36 @@
   upcoming=weatherPlan.filter(e=>e.date===date&&(!e.time||e.time>=time));
   renderAgenda(now);
  }
- let showingEvent=false,askedAgenda=null,askedAgendaTimer=0;
+ let showingEvent=false,askedAgenda=null,askedAgendaTimer=0,activeReminder=null;
+ const homeAgendaScene=()=>mode==='hello'&&!home.hidden&&!document.hidden&&root.classList.contains('s30-home')&&(!location.hash||location.hash==='#home');
+ function dismissHomeReminder(key,notify=true){
+  if(!activeReminder||key&&activeReminder.key!==key)return false;
+  const previous=activeReminder;activeReminder=null;showingEvent=false;entryIndex=-1;
+  clearTimeout(agendaTimer);agendaTimer=0;
+  renderAgenda(new Date());
+  if(notify)window.dispatchEvent(new CustomEvent('seyveo:home-reminder-dismissed',{detail:{key:previous.key}}));
+  return true;
+ }
+ // The real calendar strip is the only Home notification surface.
+ window.SEYVEO_HOME_AGENDA_REMINDER=Object.freeze({
+  isHome:homeAgendaScene,
+  active:key=>activeReminder?.key===key,
+  show(next){
+   if(!homeAgendaScene()||askedAgenda||root.matches('.seyveo-conversation,.sv-global-search-open,.sv-listening-ambient')||document.querySelector('dialog[open],#ask:not([hidden])'))return false;
+   if(!next?.key||!next.item||!Number.isFinite(next.when))return false;
+   if(activeReminder&&activeReminder.key!==next.key)return false;
+   activeReminder={key:next.key,date:next.item.date,time:next.item.time,title:String(next.item.title||'').trim().slice(0,140),when:next.when};
+   clearTimeout(agendaTimer);agendaTimer=0;showingEvent=false;entryIndex=-1;
+   renderAgenda(new Date());return true;
+  },
+  update(next){
+   if(activeReminder?.key!==next?.key)return false;
+   activeReminder.title=String(next.item.title||'').trim().slice(0,140);
+   activeReminder.time=next.item.time;activeReminder.date=next.item.date;activeReminder.when=next.when;
+   renderAgenda(new Date());return true;
+  },
+  clear:key=>dismissHomeReminder(key,false)
+ });
  function clearAskedAgenda(){
   clearTimeout(askedAgendaTimer);askedAgendaTimer=0;askedAgenda=null;
  }
@@ -602,12 +631,14 @@
   const plan=event.detail;
   if(discreet()||document.hidden||home.hidden||!plan||plan.date!==iso(new Date())||
      typeof plan.short!=='string'||typeof plan.description!=='string')return;
-  clearAskedAgenda();
+  if(activeReminder)dismissHomeReminder(activeReminder.key);
+  clearAskedAgenda();clearTimeout(agendaTimer);agendaTimer=0;showingEvent=false;entryIndex=-1;
   askedAgenda={short:plan.short.slice(0,40),description:plan.description.slice(0,150)};
   askedAgendaTimer=setTimeout(()=>{clearAskedAgenda();renderAgenda(new Date());},10000);
   renderAgenda(new Date());
  });
- window.addEventListener('hashchange',()=>{if(location.hash&&location.hash!=='#home')clearAskedAgenda();});
+ window.addEventListener('seyveo:home-today-brief-clear',()=>{if(askedAgenda){clearAskedAgenda();renderAgenda(new Date());}});
+ window.addEventListener('hashchange',()=>{if(location.hash&&location.hash!=='#home'){clearAskedAgenda();if(activeReminder)dismissHomeReminder(activeReminder.key);}});
  function renderAgenda(now){
   const visible=['hello','day','night'].includes(mode)&&root.classList.contains('s30-home')&&!document.hidden;
   const preview=hourPreview(),selected=preview?new Date(preview.ms):null;
@@ -617,15 +648,18 @@
    clearTimeout(agendaTimer);agendaTimer=0;entryIndex=-1;showingEvent=false;
   }
   const item=preview&&!discreet()?weatherPlan.find(e=>e.date===agendaDay&&e.time&&e.time>=agendaTime):showingEvent?upcoming[entryIndex]:null;
-  const asked=visible&&!preview&&!discreet()?askedAgenda:null;
-  line.toggleAttribute('data-event',!!item||!!asked);
+  const reminder=homeAgendaScene()&&!preview?activeReminder:null;
+  const asked=visible&&!preview&&!discreet()&&!reminder?askedAgenda:null;
+  line.toggleAttribute('data-event',!!item||!!asked||!!reminder);
   line.toggleAttribute('data-asked-agenda',!!asked);
+  line.toggleAttribute('data-reminder',!!reminder);
   const displayed=selected||now,day=line.querySelector('[data-day]');
   if(day&&day.textContent!==String(displayed.getDate()))day.textContent=String(displayed.getDate());
   const month=words.formatToParts(displayed).find(part=>part.type==='month')?.value||words.format(displayed).replace(/^\d+\s+/,'');
-  const time=asked?asked.short:item?(item.time||'Сегодня'):month;
-  const title=asked?asked.description:item?item.title:weekday.format(displayed);
-  const label=asked||item?time+' · '+title:'Открыть календарь, '+words.format(displayed)+', '+title;
+  const reminderTime=reminder?(discreet()?'Напоминание':(reminder.when<=now.getTime()?'Сейчас · ':'В ')+(reminder.time||'')):'';
+  const time=reminder?reminderTime:asked?asked.short:item?(item.time||'Сегодня'):month;
+  const title=reminder?(discreet()?'Запланированное дело':reminder.title):asked?asked.description:item?item.title:weekday.format(displayed);
+  const label=asked||item||reminder?time+' · '+title:'Открыть календарь, '+words.format(displayed)+', '+title;
   if(line.title!==label||line.querySelector('strong').textContent!==time){
    line.querySelector('strong').textContent=time;
    line.querySelector('span').textContent=title;
@@ -634,7 +668,7 @@
    if(visible&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
     line.animate?.([{opacity:.18,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:380,easing:'ease-out'});
   }
-  if(visible&&!preview&&upcoming.length&&!agendaTimer&&!discreet()){
+  if(visible&&!preview&&upcoming.length&&!agendaTimer&&!discreet()&&!reminder&&!asked){
    agendaTimer=setTimeout(()=>{
     agendaTimer=0;
     showingEvent=!showingEvent;
@@ -645,7 +679,8 @@
  }
  if(setting)setting.addEventListener('change',()=>{write(visibility,setting.checked?'1':'0');agenda(new Date())});
  line.onclick=()=>{
-  const selected=hourPreview(),calendarDate=selected?iso(new Date(selected.ms)):date;
+  const selected=hourPreview(),calendarDate=activeReminder?.date||(selected?iso(new Date(selected.ms)):date);
+  if(activeReminder)dismissHomeReminder(activeReminder.key);
   if(window.SEYVEO_WORK_SHELL?.openAgenda)window.SEYVEO_WORK_SHELL.openAgenda(calendarDate);
   else link('agenda');
  };

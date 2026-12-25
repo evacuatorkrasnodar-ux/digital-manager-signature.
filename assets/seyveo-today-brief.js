@@ -154,9 +154,9 @@ function card(plan,onOpen){
  btn.onclick=()=>typeof onOpen==='function'?onOpen(plan.date):openCalendar(plan.date);
  node.append(btn);return node;
 }
-/* Home briefing: replace only the launcher/date slot. No chat navigation,
-   cloud conversation, history write, or made-up records. */
-let homeRevision=0,homePanel=null;
+/* The calendar strip owns both the transient briefing and the scheduled
+   reminder. Home shortcuts and the sphere remain in their normal tracks. */
+let homeRevision=0;
 function isHome(){
  const doc=root.document;
  return !!doc&&!doc.hidden&&(!root.location.hash||root.location.hash==='#home')&&
@@ -165,25 +165,8 @@ function isHome(){
 function homeIntent(value){return intent(value)==='today'||!!dayPeriod(value);}
 function clearHome(stop=false){
  ++homeRevision;
- homePanel?.remove();homePanel=null;
- root.document?.documentElement.classList.remove('sv-home-plan-active');
+ root.dispatchEvent?.(new CustomEvent('seyveo:home-today-brief-clear'));
  if(stop)root.SEYVEO_PRIVATE_VOICE?.stop?.();
-}
-function homeFrame(title){
- const doc=root.document,stage=doc.getElementById('stage');
- if(!stage)return null;
- if(!homePanel){
-  homePanel=doc.createElement('section');homePanel.id='svHomePlanReply';
-  homePanel.setAttribute('aria-label','Ответ Сэйви о планах');
-  homePanel.setAttribute('aria-live','polite');
-  stage.append(homePanel);doc.documentElement.classList.add('sv-home-plan-active');
- }
- const top=doc.createElement('header'),heading=doc.createElement('strong'),close=doc.createElement('button');
- top.className='sv-home-plan-header';heading.textContent=title;
- close.type='button';close.className='sv-home-plan-close';close.setAttribute('aria-label','Закрыть планы');
- close.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
- close.onclick=()=>clearHome(true);top.append(heading,close);homePanel.replaceChildren(top);
- return homePanel;
 }
 function homeSpeech(plan){
  const rows=plan.rows||[];
@@ -192,16 +175,16 @@ function homeSpeech(plan){
 }
 async function showHomeQuestion(value,speak){
  if(!isHome()||!homeIntent(value))return false;
- clearHome();
- const revision=++homeRevision;
- const period=dayPeriod(value);
- if(!homeFrame('Смотрю планы…'))return false;
+ const revision=++homeRevision,period=dayPeriod(value);
  const plan=await read(new Date(),period);
- if(revision!==homeRevision||!isHome()){if(revision===homeRevision)clearHome();return false;}
- if(blocked()&&plan.status!=='private'){clearHome();return false;}
- const frame=homeFrame(plan.title);
- const body=card(plan,date=>{clearHome(true);openCalendar(date);});
- if(body)frame.append(body);
+ if(revision!==homeRevision||!isHome())return false;
+ if(blocked()&&plan.status!=='private')return false;
+ if(!blocked()){
+  const entry=plan.next||plan.rows?.[0];
+  const short=plan.status==='ok'?plan.short:'Дела';
+  const description=entry?(entry.time?entry.time+' · ':'')+entry.title:plan.title;
+  root.dispatchEvent(new CustomEvent('seyveo:home-today-brief',{detail:{date:plan.date,short,description}}));
+ }
  if(typeof speak==='function')speak(homeSpeech(plan));
  return true;
 }
@@ -209,15 +192,12 @@ const api=Object.freeze({dateKey,validDate,intent,dayPeriod,homeIntent,isHome,bl
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(!root.document)return;
 root.SEYVEO_TODAY_BRIEF=api;
-root.addEventListener('hashchange',()=>{if(!isHome()&&homePanel)clearHome(true);});
-root.addEventListener('storage',()=>{if(blocked()&&homePanel)clearHome(true);});
-root.document.addEventListener('visibilitychange',()=>{if(root.document.hidden&&homePanel)clearHome(true);});
+root.addEventListener('hashchange',()=>{if(!isHome())clearHome();});
+root.addEventListener('storage',()=>{if(blocked())clearHome();});
+root.document.addEventListener('visibilitychange',()=>{if(root.document.hidden)clearHome();});
 root.document.addEventListener('seyveo:assistant-presence',event=>{
- if(homePanel&&['listening','ack','text'].includes(event.detail?.phase))clearHome();
+ if(['listening','ack'].includes(event.detail?.phase))clearHome();
 });
-if(typeof root.MutationObserver==='function'){
- new root.MutationObserver(()=>{if(homePanel&&!isHome())clearHome(true);}).observe(root.document.documentElement,{attributes:true,attributeFilter:['data-s30-scene']});
-}
 const url=new URL(root.location.href);
 const date=url.searchParams.get('seyveoCalendarDate');
 if(url.pathname.endsWith('/index.html')&&url.hash==='#calendar'&&validDate(date)){

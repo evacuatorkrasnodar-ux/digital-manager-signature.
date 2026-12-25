@@ -56,3 +56,19 @@ test('Cold boot never paints the uninitialized shared surface or unrelated dock'
  assert.match(surface,/plane\.width=560;plane\.height=300;plane\.src=/);
  assert.match(html,/surface\.dataset\.svSurfaceReady='error';surface\.removeAttribute\('aria-busy'\)/);
 });
+
+test('Home has one calendar row for requested briefs and existing due reminders, with no top duplicate',()=>{
+ const ui=read('assets/seyveo-2030/interface.js'),style=read('assets/seyveo-2030/interface.css'),
+  reminders=read('assets/calendar-reminders.js'),brief=read('assets/seyveo-today-brief.js');
+ assert.match(ui,/SEYVEO_HOME_AGENDA_REMINDER=Object\.freeze/);
+ assert.match(ui,/line\.toggleAttribute\('data-reminder',!!reminder\)/);
+ assert.match(ui,/line\.toggleAttribute\('data-asked-agenda',!!asked\)/);
+ assert.match(brief,/new CustomEvent\('seyveo:home-today-brief',\{detail:/);
+ assert.doesNotMatch(brief,/svHomePlanReply|sv-home-plan-active/);
+ assert.doesNotMatch(style,/sv-home-plan-active|reminder-title::before/);
+ assert.match(style,/html\[data-sv-route-target=home\] body>\.seyveo-reminder\{display:none!important/);
+ assert.match(reminders,/if\(!agenda\?\.isHome\?\.\(\)\|\|!agenda\.show\(next\)\)return/);
+ assert.match(reminders,/homeKey=next\.key;persist\(next\.key\)/);
+ assert.match(reminders,/list=events\(\)/);
+ assert.doesNotMatch(reminders,/homeCueItems/);
+});

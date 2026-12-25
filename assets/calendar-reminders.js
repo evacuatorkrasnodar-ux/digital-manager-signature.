@@ -83,7 +83,7 @@ function refreshSeen(){
  seen.clear();for(const key of receipts.keys())seen.add(key);
 }
 refreshSeen();
-let panel=null,closeTimer=0,current=null;
+let panel=null,closeTimer=0,current=null,homeKey=null;
 function persist(key){
  refreshSeen();
  receipts.set(key,Date.now());seen.add(key);
@@ -105,7 +105,8 @@ function canShow(){
 function removePanel(){
  clearTimeout(closeTimer);closeTimer=0;
  if(panel){panel.remove();panel=null}
- current=null;
+ const key=homeKey;homeKey=null;current=null;
+ if(key)window.SEYVEO_HOME_AGENDA_REMINDER?.clear?.(key);
 }
 function close(){
  removePanel();
@@ -124,6 +125,15 @@ function updateText(){
  copy.textContent=when+' · Откройте '+where+', чтобы '+(privateMode?'узнать подробности.':'посмотреть планы.');
 }
 function show(next){
+ const agenda=window.SEYVEO_HOME_AGENDA_REMINDER;
+ if(!location.hash||location.hash==='#home'){
+  // Home uses only its existing agenda. While its renderer is booting, the
+  // keyboard is open, or another Home scene is active, wait rather than
+  // showing a duplicate top overlay. No new reminder is synthesized here.
+  if(!agenda?.isHome?.()||!agenda.show(next))return;
+  current=next;homeKey=next.key;persist(next.key);
+  closeTimer=setTimeout(close,45000);return;
+ }
  current=next;
  const host=document.createElement('section');panel=host;
  host.className='seyveo-reminder';
@@ -148,17 +158,40 @@ function show(next){
  closeTimer=setTimeout(close,45000);
 }
 function check(){
- if(!canShow()){if(panel){panel.hidden=true;clearTimeout(closeTimer);closeTimer=0;}return}
+ if(!canShow()){
+  if(homeKey)removePanel();
+  if(panel){panel.hidden=true;clearTimeout(closeTimer);closeTimer=0;}
+  return;
+ }
  refreshSeen();
  const list=events();
+ if(homeKey){
+  const item=list.find(x=>reminderKey(x)===homeKey);
+  const agenda=window.SEYVEO_HOME_AGENDA_REMINDER;
+  if(!item||!agenda?.isHome?.()||!agenda.active(homeKey)||Date.now()-current.when>=30*60000)removePanel();
+  else{current.item=item;agenda.update?.(current);return;}
+ }
  if(panel){
   const item=list.find(x=>reminderKey(x)===current?.key);
   if(!item||Date.now()-current.when>=30*60000){removePanel();}
-  else{current.item=item;if(panel.hidden){panel.hidden=false;closeTimer=setTimeout(close,45000);}updateText();return;}
+  else{
+   current.item=item;
+   const agenda=window.SEYVEO_HOME_AGENDA_REMINDER;
+   if(!location.hash||location.hash==='#home'){
+    panel.hidden=true;
+    if(agenda?.isHome?.()&&agenda.show(current)){
+     panel.remove();panel=null;homeKey=current.key;clearTimeout(closeTimer);closeTimer=setTimeout(close,45000);
+    }
+    return;
+   }
+   if(panel.hidden){panel.hidden=false;clearTimeout(closeTimer);closeTimer=setTimeout(close,45000);}updateText();return;
+  }
  }
  const next=dueReminders(list,Date.now(),seen)[0];
  if(next)show(next);
 }
+window.addEventListener('seyveo:home-reminder-dismissed',event=>{if(homeKey&&event.detail?.key===homeKey){removePanel();setTimeout(check,150);}});
+window.addEventListener('hashchange',()=>{if(panel&&(!location.hash||location.hash==='#home'))panel.hidden=true;setTimeout(check,100);});
 window.addEventListener('seyveo:calendar-changed',check);
 window.addEventListener('seyveo:tasks-changed',check);
 window.addEventListener('seyveo:personal-tasks-changed',check);

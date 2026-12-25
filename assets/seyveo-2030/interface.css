@@ -966,35 +966,6 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   }
  }
  html.s30-home[data-s30-scene=hello] #stage .s30-headline{transition:opacity .38s ease}
- /* In-app calendar alerts use the message slot and retain both native actions. */
- @media (min-height:521px){
-  html.s30-home[data-s30-scene=hello]:has(body>.seyveo-reminder:not([hidden])) #stage :is(.s30-headline,#svHomeLivingLine){visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-  html.s30-home[data-s30-scene=hello] body>.seyveo-reminder:not([hidden]){
-   top:calc(var(--sky30) + var(--room30)*.1225 + var(--s30-composition-drop))!important;left:50%!important;right:auto!important;
-   transform:translate(-50%,-50%)!important;width:min(94vw,calc(var(--room30)*.61))!important;
-   display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;
-   background:none!important;border:none!important;box-shadow:none!important;
-   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-   margin:0!important;padding:0!important;font-family:var(--font30)!important;color:var(--ink30)!important;
-  }
-  html.s30-home[data-s30-scene=hello] .seyveo-reminder :is(.seyveo-reminder-caption,.seyveo-reminder-copy){
-   position:absolute!important;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;
-  }
-  html.s30-home[data-s30-scene=hello] .seyveo-reminder .seyveo-reminder-title{
-   font-size:clamp(13px,min(3.9vw,2vh),18px);font-weight:550;margin:0;
-   overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
-  }
-  .s30-home[data-s30-scene=hello] .seyveo-reminder-title::before{
-   content:attr(data-when);display:block;font-size:.81em;font-weight:450;color:var(--leaf30);
-  }
-  html.s30-home[data-s30-scene=hello] .seyveo-reminder-actions{gap:0}
-  html.s30-home[data-s30-scene=hello] .seyveo-reminder-actions button{
-   height:44px!important;min-width:44px!important;border:none!important;box-shadow:none!important;background:none!important;
-   padding:0 6px!important;color:var(--leaf30)!important;font-size:13px!important;
-  }
-  html.s30-home[data-s30-scene=hello] .seyveo-reminder-actions button:last-child{font-size:0!important}
-  html.s30-home[data-s30-scene=hello] .seyveo-reminder-actions button:last-child::before{content:"×";font:350 24px/1 var(--font30)}
- }
  html.s30-home[data-s30-scene=hello]:is(.sv-home-greeting-fading,.sv-home-greeting-expired) #stage .s30-headline{opacity:0!important}
  html.s30-home #stage #svHomeLivingLine{display:none!important}
  html.s30-home:is([data-s30-scene=hello],[data-s30-scene=day],[data-s30-scene=night]) #stage #svHomeLivingLine:is([data-sv-presence=idle],[data-sv-presence=reply]):not([hidden]){
@@ -2244,39 +2215,34 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  }
 }
 
-/* A requested agenda temporarily occupies the day strip and app launcher
-   tracks. The sphere, header, weather, and common bottom dock never move. */
+/* Agenda and due reminders use one two-line calendar strip, never a second
+   card over the greeting or the shortcuts. Its grid area and height stay fixed. */
 @layer city2030 {
- html:root.s30-home[data-s30-scene=hello].sv-home-plan-active #homePage #stage>:is(#svHomeFavorites,.s30-agenda){display:none!important}
- #svHomePlanReply{display:none!important}
- html:root.s30-home[data-s30-scene=hello].sv-home-plan-active #homePage #stage>#svHomePlanReply{
-  display:flex!important;grid-area:5/1/7/2!important;align-self:stretch!important;justify-self:center!important;
-  flex-direction:column!important;justify-content:flex-start!important;box-sizing:border-box!important;
-  width:min(94%,440px)!important;min-width:0!important;min-height:0!important;max-height:100%!important;
-  overflow:hidden!important;padding:0 12px!important;margin:0!important;
-  color:var(--ink30)!important;background:none!important;border:0!important;box-shadow:none!important;
-  font:430 clamp(13px,3.8vw,16px)/1.3 var(--font30,system-ui)!important;
-  z-index:6!important;
+ html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:is([data-reminder],[data-asked-agenda]){
+  display:grid!important;grid-template-columns:30px minmax(0,1fr) 22px!important;
+  grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important;gap:0 10px!important;
+  width:min(90%,420px)!important;max-width:90%!important;min-height:44px!important;height:44px!important;
+  align-items:center!important;text-align:start!important;box-sizing:border-box!important;
  }
- #svHomePlanReply .sv-home-plan-header{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;flex:none}
- #svHomePlanReply .sv-home-plan-header strong{
-  font:560 clamp(15px,4.2vw,19px)/1.22 var(--font30,system-ui)!important;
-  color:var(--leaf30)!important;text-wrap:pretty;
+ html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:is([data-reminder],[data-asked-agenda])>svg:first-child{
+  grid-column:1;grid-row:1/3;align-self:center;justify-self:center;
  }
- #svHomePlanReply button{color:var(--leaf30)!important;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0!important;font:inherit!important}
- #svHomePlanReply .sv-home-plan-close{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;flex:0 0 44px!important}
- #svHomePlanReply button svg{width:24px!important;height:24px!important;flex:none!important;stroke:currentColor!important;fill:none!important}
- #svHomePlanReply button:focus-visible{outline:2px solid currentColor!important;outline-offset:2px!important}
- #svHomePlanReply .sv-today-reply{display:flex!important;flex-direction:column;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;scrollbar-width:thin;padding:0;margin:0;border:0;background:none;box-shadow:none}
- #svHomePlanReply .sv-today-reply-list{display:grid!important;gap:0;list-style:none;padding:0;margin:0;min-width:0}
- #svHomePlanReply .sv-today-reply-list li{display:grid!important;grid-template-columns:66px minmax(0,1fr);align-items:baseline;gap:8px;min-height:28px;padding:4px 0;box-sizing:border-box}
- #svHomePlanReply .sv-today-reply-time{color:var(--leaf30)!important;font-size:.92em;white-space:nowrap;font-variant-numeric:tabular-nums}
- #svHomePlanReply .sv-today-reply-list li>span:last-child{overflow-wrap:anywhere;min-width:0}
- #svHomePlanReply .sv-today-reply-more{font-size:.85em;margin:4px 0;color:var(--text30)}
- #svHomePlanReply .sv-today-reply-open{display:flex!important;gap:9px;align-items:center;min-height:44px!important;flex:none;width:100%!important;color:var(--leaf30)!important;text-align:left!important}
- #svHomePlanReply .sv-today-reply-open span{flex:1}
- #svHomePlanReply .sv-today-reply-open svg:last-child{width:18px!important;height:18px!important}
- @media(max-height:520px) and (orientation:landscape){
-  html:root.s30-home[data-s30-scene=hello].sv-home-plan-active #homePage #stage>#svHomePlanReply{grid-area:4/2/6/3!important;width:96%!important}
+ html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:is([data-reminder],[data-asked-agenda])>strong{
+  grid-column:2;grid-row:1;align-self:end;font:550 clamp(11.5px,3.3vw,14px)/1.2 var(--font30,system-ui)!important;
+  color:var(--leaf30)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  }
+ html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:is([data-reminder],[data-asked-agenda])>span{
+  grid-column:2;grid-row:2;align-self:start;padding:0!important;border:0!important;
+  font:500 clamp(13px,3.7vw,17px)/1.25 var(--font30,system-ui)!important;color:var(--ink30)!important;opacity:1!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ }
+ html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:is([data-reminder],[data-asked-agenda])>svg:last-child{
+  grid-column:3;grid-row:1/3;align-self:center;justify-self:end;width:20px!important;height:20px!important;
+ }
+}
+
+@layer svChromeStandard {
+ /* Even while routing, a former non-Home notification cannot paint above
+    the Home composition. The scheduler transfers it to the calendar strip. */
+ html[data-sv-route-target=home] body>.seyveo-reminder{display:none!important;visibility:hidden!important;pointer-events:none!important}
 }
