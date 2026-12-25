@@ -40,7 +40,7 @@
   --mail-ink:#171c23;--mail-avatar-ink:#29302b;--mail-sub:#4f565a;--mail-jade:#124e32;--mail-hair:#574d4926;
   --mail-avatar:linear-gradient(180deg,#f7f3ed 0%,#ece5db 100%);
   --mail-avatar-rim:linear-gradient(145deg,#fffdf3 8%,#ead8b8 36%,#bfa477 77%,#eaddc7 100%);
-  --mail-avatar-shadow:inset 0 .55px 0 #fff9,0 1.4px 2.1px #54473829,0 3px 5px #5143341a;
+  --mail-avatar-shadow:inset 0 .9px 1.25px #80694b40,inset 0 -.65px .9px #fff9,0 1.4px 2.1px #54473829,0 3px 5px #5143341a;
   --mail-panel:#faf7f5;
   background:transparent!important;
   color:var(--mail-ink)!important;
@@ -50,7 +50,7 @@
   --mail-ink:#eff8f5;--mail-avatar-ink:#eff8f5;--mail-sub:#b5cbc7;--mail-jade:#e9dfcc;--mail-hair:#f2e7d52b;
   --mail-avatar:linear-gradient(180deg,#36534f,#24413f);
   --mail-avatar-rim:linear-gradient(145deg,#e1ca95,#947c4e 54%,#bda274 100%);
-  --mail-avatar-shadow:inset 0 .5px 0 #d4eee52c,0 1.5px 2.5px #00181c65,0 3px 5px #00191e35;
+  --mail-avatar-shadow:inset 0 1px 1.4px #00151260,inset 0 -.65px .9px #d4eee53b,0 1.5px 2.5px #00181c65,0 3px 5px #00191e35;
   --mail-panel:#12383b;
   background:transparent!important;
  }
@@ -197,9 +197,9 @@
   flex:0 0 clamp(39px,12vw,50px)!important;width:clamp(39px,12vw,50px)!important;height:clamp(39px,12vw,50px)!important;
   min-width:0!important;max-width:none!important;box-sizing:border-box!important;border:.7px solid transparent!important;border-radius:50%!important;
   background:var(--mail-avatar) padding-box,var(--mail-avatar-rim) border-box!important;
-  /* A restrained physical tilt: the upper rim moves toward the viewer,
-     without changing the avatar's allocated square or the row's hit area. */
-  transform:perspective(240px) rotateX(-9deg)!important;transform-origin:50% 50%!important;
+  /* Face-on: the metallic border stands above the porcelain insert.
+     A small inner upper shadow and lower reflection create the recess. */
+  transform:none!important;
   box-shadow:var(--mail-avatar-shadow)!important;color:var(--mail-avatar-ink)!important;font:500 clamp(17px,5vw,23px)/1 system-ui!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter .sv-mail-unread-dot{

@@ -116,9 +116,11 @@ test('scrolled Mail header has one edge-to-edge opaque face with a feathered low
  assert.doesNotMatch(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 97%,transparent\)/);
 });
 
-test('Gold avatar rims tilt slightly towards the viewer without changing allocated size',()=>{
+test('Gold-rim avatars are face-on with a slightly recessed porcelain insert',()=>{
  const rule=css.match(/\.sv-mail-avatar:not\(\.sv-mail-bulk-avatar\)\{([^}]+)\}/)[1];
  assert.match(rule,/width:clamp\(39px,12vw,50px\)!important;height:clamp\(39px,12vw,50px\)!important/);
- assert.match(rule,/transform:perspective\(240px\) rotateX\(-9deg\)!important;transform-origin:50% 50%!important/);
+ assert.match(rule,/transform:none!important/);
+ assert.doesNotMatch(rule,/rotateX|perspective/);
+ assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b40,inset 0 -\.65px \.9px #fff9/);
  assert.match(rule,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
 });
