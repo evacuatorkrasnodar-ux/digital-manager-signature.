@@ -640,13 +640,12 @@ function mailView(){
  const localSearch=create('button','sv-mail-signature-search-action sv-track-popover-action');localSearch.type='button';localSearch.append(mailIcon('search'),create('span','','Поиск по письмам'));localSearch.setAttribute('aria-controls',searchLabel.id);localSearch.setAttribute('aria-expanded','false');
  inboxBar.append(inboxHeading,folderMenu);
  const signatureDock=create('nav','sv-mail-signature-dock');signatureDock.id='svMailSignatureDock';signatureDock.setAttribute('aria-label','Панель почты');signatureDock.hidden=true;
- const folderDock=create('button','sv-mail-signature-icon');folderDock.type='button';folderDock.setAttribute('aria-label','Папки почты');folderDock.setAttribute('aria-controls',folderPanel.id);folderDock.setAttribute('aria-expanded','false');
- folderDock.append(mailSignatureIcon('folders'));
- const reviewBadge=create('small','sv-mail-signature-review-badge');reviewBadge.hidden=true;reviewBadge.setAttribute('aria-hidden','true');folderDock.append(reviewBadge);
+ const worldDock=create('button','sv-mail-signature-icon');worldDock.type='button';worldDock.setAttribute('aria-label','Мой мир');worldDock.title='Мой мир';
+ worldDock.append(mailSignatureIcon('folders'));
  const sayviDock=create('button','sv-mail-signature-icon sv-mail-signature-sayvi');sayviDock.type='button';sayviDock.dataset.mailDock='sayvi';sayviDock.setAttribute('aria-label','Говорить с Сэйви');
  const sayviImg=create('img','');sayviImg.src='assets/seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6';sayviImg.alt='';sayviDock.append(sayviImg);
  const globalSearch=create('button','sv-mail-signature-icon');globalSearch.type='button';globalSearch.setAttribute('aria-label','Умный поиск');globalSearch.append(mailSignatureIcon('search'));
- signatureDock.append(folderDock,sayviDock,globalSearch);
+ signatureDock.append(worldDock,sayviDock,globalSearch);
  let folderPanelOpen=false,folderMenuAnchor=folderMenu;
  const mailViewport=window.visualViewport;
  function placeFolderPanel(){
@@ -664,7 +663,7 @@ function mailView(){
  function setFolderPanel(open,anchor=folderMenuAnchor){
   folderMenuAnchor=anchor;
   folderPanelOpen=!!open;folderPanel.hidden=!folderPanelOpen;
-  folderMenu.setAttribute('aria-expanded',String(folderPanelOpen));folderDock.setAttribute('aria-expanded',String(folderPanelOpen));
+  folderMenu.setAttribute('aria-expanded',String(folderPanelOpen));
   if(folderPanelOpen){folderPanel.scrollTop=0;placeFolderPanel();}
  }
  const toggleFolders=event=>{
@@ -673,11 +672,12 @@ function mailView(){
   setFolderPanel(open,anchor);
   if(open&&event.detail===0)folderPanel.querySelector('button:not([hidden])')?.focus({preventScroll:true});
  };
- folderMenu.addEventListener('click',toggleFolders);folderDock.addEventListener('click',toggleFolders);
+ folderMenu.addEventListener('click',toggleFolders);
+ worldDock.addEventListener('click',()=>{$('navPicture')?.click();});
  function dismissFolderPanel(){if(folderPanelOpen)setFolderPanel(false);}
  const mailMenuListener={signal:mailGuardListenerAbort.signal};
  document.addEventListener('pointerdown',event=>{
-  if(folderPanelOpen&&!folderPanel.contains(event.target)&&!folderMenu.contains(event.target)&&!folderDock.contains(event.target))dismissFolderPanel();
+  if(folderPanelOpen&&!folderPanel.contains(event.target)&&!folderMenu.contains(event.target) )dismissFolderPanel();
  },{...mailMenuListener,capture:true});
  document.addEventListener('scroll',event=>{if(folderPanelOpen&&!folderPanel.contains(event.target))dismissFolderPanel();},{...mailMenuListener,capture:true,passive:true});
  window.addEventListener('resize',dismissFolderPanel,mailMenuListener);
@@ -744,7 +744,7 @@ function mailView(){
   closeGate();
  },{signal:mailGuardListenerAbort.signal});
  document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&guardOpen){event.preventDefault();backGate();if(!guardOpen)folderDock.focus()}
+  if(event.key==='Escape'&&guardOpen){event.preventDefault();backGate();if(!guardOpen)folderMenu.focus({preventScroll:true})}
   else if(event.key==='Escape'&&folderPanelOpen){event.preventDefault();setFolderPanel(false);folderMenuAnchor.focus({preventScroll:true});}
  },{signal:mailGuardListenerAbort.signal});
  function renderGate(){
@@ -930,8 +930,6 @@ function mailView(){
   if(review){review.hidden=!pending&&mailFolder!=='review';const n=review.querySelector('small');if(n)n.textContent=pending?String(pending):'';}
   const unread=folderCount(mailFolder==='overview'?'inbox':mailFolder);
   inboxCount.textContent=unread?String(unread):'';inboxCount.hidden=!unread;
-  const waiting=folderCount('review');reviewBadge.textContent=waiting?String(waiting):'';reviewBadge.hidden=!waiting;
-  folderDock.setAttribute('aria-description',waiting?'На проверке: '+waiting:'');
   paintList();
  }
  top.append(guardPanel);
@@ -2253,8 +2251,6 @@ function mailView(){
   inboxName.textContent=mailFolder==='overview'?'Входящие':folderTitle;
   const unread=folderCount(mailFolder==='overview'?'inbox':mailFolder);
   inboxCount.textContent=unread?String(unread):'';inboxCount.hidden=!unread;
-  const waiting=folderCount('review');reviewBadge.textContent=waiting?String(waiting):'';reviewBadge.hidden=!waiting;
-  folderDock.setAttribute('aria-description',waiting?'На проверке: '+waiting:'');
   localSearch.setAttribute('aria-expanded',String(mailSearchOpen));
   paintList();
   if(changedScrollKey)body.scrollTop=scrollPositions.get(nextScrollKey)||0;

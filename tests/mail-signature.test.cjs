@@ -9,7 +9,8 @@ test('the mail overview has one real folder panel, separate search and the origi
  assert.match(js,/connect\.addEventListener\('click',openConnect\)/);
  assert.match(js,/localSearch\.addEventListener\('click',[\s\S]*?paint\(\);if\(mailSearchOpen\)searchInput\.focus\(\)/);
  assert.match(js,/if\(folderPanelOpen\)\{setFolderPanel\(false\);return true;\}/);
- assert.match(js,/reviewBadge\.hidden=!waiting/);
+ assert.doesNotMatch(js,/sv-mail-signature-review-badge/);
+ assert.match(js,/worldDock\.addEventListener\('click',\(\)=>\{\$\('navPicture'\)\?\.click\(\);\}\)/);
  assert.match(js,/signatureDock\.hidden=!overviewMode/);
 });
 test('mail uses the real shared assistant and the Calendar/Tasks viewport dock contract',()=>{
@@ -41,7 +42,7 @@ test('Mail overview owns the aligned titlebar even on the mobile viewport',()=>{
  const work=read('assets/seyveo-work-dock-axis.css');
  assert.match(work,/#svMailSignatureDock:not\(\[hidden\]\),[\s\S]*?#svAgendaFlatDock:not\(\[hidden\]\)\{[^}]*background:transparent!important/);
  assert.match(work,/#svMailSignatureDock > button:not\(\[hidden\]\),[\s\S]*?pointer-events:auto!important/);
- assert.match(css,/#sayviSurfaceBody\{[\s\S]*?-webkit-mask-image:var\(--sv-clear-dock-fade\)!important/);
+ assert.match(css,/#sayviSurfaceBody\{[\s\S]*?-webkit-mask-image:var\(--mail-dock-matte-fade\)!important/);
  assert.match(css,/body\{\s*background:var\(--mail-scene\)!important/);
  });
 
@@ -56,13 +57,13 @@ test('Mail has a uniform pearl/sapphire canvas without side vignette or dock tin
  assert.match(css,/body\{\s*background:var\(--mail-scene\)!important;background-image:none!important/);
 });
 
-test('Mail shares the same dock axis, fade and scroll clearance as Calendar and Tasks',()=>{
+test('Mail shares the dock axis and uses a slightly stronger content-only matte fade',()=>{
  const work=read('assets/seyveo-work-dock-axis.css');
  assert.match(work,/#svMailSignatureDock > button:first-child\{left:0!important;right:auto!important\}/);
  assert.match(work,/#svMailSignatureDock > \[data-mail-dock=sayvi\]\{left:calc\(50% - 22px\)!important/);
  assert.match(work,/#svMailSignatureDock > button:last-child\{right:0!important;left:auto!important\}/);
- assert.match(css,/padding:0 0 calc\(var\(--sv-work-dock-depth\) \+ 8px\)/);
- assert.match(css,/mask-image:var\(--sv-clear-dock-fade\)!important/);
+ assert.match(css,/padding:0 0 calc\(var\(--mail-dock-matte-depth\) \+ 8px\)/);
+ assert.match(css,/mask-image:var\(--mail-dock-matte-fade\)!important/);
 });
 
 test('closed rows release avatar shadows; open swipe rows retain their clipping',()=>{
@@ -93,7 +94,7 @@ test('Mail overview uses the reference outline glyphs without moving the shared 
  assert.match(js,/inboxBar\.append\(inboxHeading,folderMenu\)/);
  assert.doesNotMatch(js,/sv-mail-signature-fold-arrow/);
  assert.match(js,/globalSearch\.append\(mailSignatureIcon\('search'\)\)/);
- assert.match(js,/folderDock\.append\(mailSignatureIcon\('folders'\)\)/);
+ assert.match(js,/worldDock\.append\(mailSignatureIcon\('folders'\)\)/);
  assert.match(css,/--mail-jade:#124e32/);
  assert.match(css,/--nb-jade:var\(--mail-jade\)/);
 });
@@ -159,4 +160,12 @@ test('Mail contextual menu uses readable Apple-style system text and touch rows'
  assert.match(css,/font:400 16px\/1\.25 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important/);
  assert.match(css,/@media\(pointer:coarse\)\{body>#svMailSignatureFolders button\.sv-track-popover-action\{min-height:44px!important/);
  assert.match(css,/font:500 13px\/1\.25 -apple-system/);
+});
+
+test('Mail dock World uses native navigation, with a deeper content fade and no slab',()=>{
+ assert.match(js,/worldDock\.setAttribute\('aria-label','Мой мир'\)/);
+ assert.match(js,/signatureDock\.append\(worldDock,sayviDock,globalSearch\)/);
+ assert.match(css,/--mail-dock-matte-depth:calc\(var\(--sv-work-dock-depth\) \+ 22px\)/);
+ assert.match(css,/#0003 calc\(100% - var\(--sv-work-dock-bottom\) - 32px\)/);
+ assert.match(css,/#svMailSignatureDock::before,#svMailSignatureDock::after\{content:none!important;display:none!important\}/);
 });

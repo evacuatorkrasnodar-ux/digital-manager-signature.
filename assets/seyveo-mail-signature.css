@@ -60,16 +60,19 @@
   background:transparent!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] > #sayviSurfaceBody{
-  padding:0 0 calc(var(--sv-work-dock-depth) + 8px)!important;background:transparent!important;
-  scroll-padding-top:56px!important;scroll-padding-bottom:var(--sv-work-dock-depth)!important;
+  --mail-dock-matte-depth:calc(var(--sv-work-dock-depth) + 22px);
+  --mail-dock-matte-fade:linear-gradient(to bottom,#000 0,#000 calc(100% - var(--mail-dock-matte-depth)),#0008 calc(100% - var(--sv-work-dock-depth)),#0003 calc(100% - var(--sv-work-dock-bottom) - 32px),#0001 calc(100% - var(--sv-work-dock-bottom) - 12px),transparent calc(100% - var(--sv-work-dock-bottom)),transparent 100%);
+  padding:0 0 calc(var(--mail-dock-matte-depth) + 8px)!important;background:transparent!important;
+  scroll-padding-top:56px!important;scroll-padding-bottom:var(--mail-dock-matte-depth)!important;
  }
  /* Fade the scrollport, not the dock. The mask follows its own width and
     leaves the uninterrupted scene visible, even on wider desktop windows.
     Do not mask the mail protection overlay when it is open. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not(:has(.sv-mail-gate-backdrop:not([hidden]))) > #sayviSurfaceBody{
-  /* Reuse the same alpha fade as My Tasks and Music, without a mail-only cutoff. */
-  -webkit-mask-image:var(--sv-clear-dock-fade)!important;
-  mask-image:var(--sv-clear-dock-fade)!important;
+  /* Extend the gentle content fade under Mail navigation without painting
+     a separate glass strip or changing dock geometry. */
+  -webkit-mask-image:var(--mail-dock-matte-fade)!important;
+  mask-image:var(--mail-dock-matte-fade)!important;
   mask-repeat:no-repeat!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace{
@@ -257,14 +260,9 @@
  html[data-theme=dark] body>#svMailSignatureDock{--mail-jade:#e9dfcc;--nb-glyph-relief:drop-shadow(0 -.3px .15px #fff3) drop-shadow(0 .6px .45px #0006)}
  /* Geometry, icon relief and button alignment live in the approved shared
     Calendar/Tasks dock contract (seyveo-work-dock-axis.css). Mail owns only
-    its actions and badge. */
+    its navigation actions. */
  #svMailSignatureDock::before,#svMailSignatureDock::after{content:none!important;display:none!important}
 
- #svMailSignatureDock .sv-mail-signature-review-badge:not([hidden]){
-  position:absolute;display:grid;place-items:center;right:3px;top:3px;min-width:14px;height:14px;padding:0 3px;border-radius:10px;
-  background:#216d68;color:#fff;font:650 9px/1 system-ui;box-sizing:border-box;pointer-events:none;
- }
- #svMailSignatureDock .sv-mail-signature-review-badge[hidden]{display:none!important}
  #svMailSignatureDock .sv-mail-signature-sayvi>img{width:var(--sv-dock-face-side,40px)!important;height:var(--sv-dock-face-side,40px)!important;object-fit:contain!important}
 
  html:not(.sv-global-search-open,.seyveo-conversation) body:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) :is(#svAppDock,#svMailIndependentSearch){
