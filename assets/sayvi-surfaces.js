@@ -1992,7 +1992,7 @@ function mailView(){
    ?chosen+' из '+visible.length
    :mailSearch.trim()?'Найдено: '+visible.length:'Писем: '+visible.length);
   const footer=mailBulkSelecting?mailSelectionFooter(bar,counter,chosen):null;
-  if(!footer)bar.append(counter);
+  if(!footer&&(mailSearch.trim()||mailFolder==='inbox'))bar.append(counter);
   if(mailFolder==='inbox'&&!mailBulkSelecting){
    const filter=create('button','sv-mail-unread-filter');filter.type='button';
    filter.append(mailIcon('filter'),create('span','',mailUnreadOnly?'Непрочитанные':'Все письма'));
@@ -2027,10 +2027,12 @@ function mailView(){
    selectedMailIds.clear();paintList();
   });
   if(visible.length||mailBulkSelecting)bar.append(select);
-  // Keep selection actions in the existing sticky header; normal counts stay in the list.
+  // One count and the same sticky selection geometry in every folder.
+  if(mailFolder!=='inbox'){inboxCount.textContent=visible.length?String(visible.length):'';inboxCount.hidden=!visible.length;}
   if(mailBulkSelecting&&footer){window.SEYVEO_DELETE_STANDARD.mount(bar,select,bar.querySelector('.sv-mail-bulk-all'),counter,footer.querySelector('.sv-mail-bulk-clean'));footer.remove();}
-  if(mailBulkSelecting&&pinnedMailHead.isConnected)pinnedMailHead.append(bar);
-  else content.append(bar);
+  if(mailBulkSelecting&&footer){inboxBar.classList.add('sv-mail-folder-selecting');inboxBar.append(bar);}
+  else if(visible.length){inboxBar.classList.add('sv-mail-folder-tools');inboxBar.insertBefore(select,folderMenu);if(bar.childElementCount)content.append(bar);}
+  else if(bar.childElementCount)content.append(bar);
  }
  function drawExamples(limit=0){
   // Keep the query local to this renderer too. A prior cached revision
@@ -2211,7 +2213,7 @@ function mailView(){
    paintList();
   });
   const footer=mailDraftSelecting&&list.length?mailSelectionFooter(toolbar,countLabel,chosenVisible):null;
-  if(!footer)toolbar.append(countLabel);
+  if(!footer&&mailSearch)toolbar.append(countLabel);
   if(mailDraftSelecting&&list.length){
    {
     const fully=chosenVisible===list.length;
@@ -2233,8 +2235,10 @@ function mailView(){
   }
   if(list.length)toolbar.append(change);
   if(footer){window.SEYVEO_DELETE_STANDARD.mount(toolbar,change,toolbar.querySelector('.sv-mail-drafts-all'),countLabel,footer.querySelector('.sv-mail-drafts-remove-selected'));footer.remove();}
-  if(mailDraftSelecting&&list.length&&pinnedMailHead.isConnected)pinnedMailHead.append(toolbar);
-  else content.append(toolbar);
+  // One folder counter, one sticky control row. Selection stays beneath its own heading.
+  if(mailDraftSelecting&&list.length){inboxBar.classList.add('sv-mail-folder-selecting');inboxBar.append(toolbar);}
+  else if(list.length){inboxBar.classList.add('sv-mail-folder-tools');inboxBar.insertBefore(change,folderMenu);if(mailSearch)content.append(toolbar);}
+
   if(!list.length){
    mailDraftSelecting=false;selectedDraftIds.clear();
    content.append(create('p','sv-mail-empty',mailSearch?'Черновики не найдены.':'Черновиков пока нет. Нажмите карандаш, чтобы написать письмо.'));
@@ -2351,6 +2355,9 @@ function mailView(){
   if(mailEditorViewportCleanup){mailGuardListenerAbort.signal.removeEventListener('abort',mailEditorViewportCleanup);mailEditorViewportCleanup();mailEditorViewportCleanup=null;}
   pinnedMailHead.querySelector(':scope > .sv-mail-bulk-toolbar')?.remove();
   pinnedMailHead.querySelector(':scope > .sv-mail-drafts-bar')?.remove();
+  inboxBar.querySelector(':scope > .sv-mail-drafts-bar,:scope > .sv-mail-bulk-toolbar')?.remove();
+  inboxBar.querySelector(':scope > .sv-mail-drafts-select,:scope > .sv-mail-bulk-select')?.remove();
+  inboxBar.classList.remove('sv-mail-folder-selecting','sv-mail-folder-tools');
   section.classList.toggle('sv-mail-bulk-active',mailBulkSelecting&&mailFolder!=='overview'&&!mailEditorOpen&&!mailCurrent);
   content.replaceChildren();
   if(mailEditorOpen){drawEditor();return}

@@ -302,3 +302,11 @@ test('The reader uses one dock sphere and flat semantic message actions',()=>{
  assert.match(js,/help.replaceChildren\(create\('span','','Помощь Сэйви'\)\)/);
  assert.match(css,/sv-mail-mode=detail[\s\S]*?sv-mail-detail-actions/);
 });
+
+test('All folders use the existing sticky folder row and no duplicate counter outside search',()=>{
+ assert.match(js,/if\(!footer&&mailSearch\)toolbar.append\(countLabel\)/);
+ assert.match(js,/inboxBar.insertBefore\(change,folderMenu\)/);
+ assert.match(js,/inboxBar.append\(toolbar\)/);
+ assert.match(js,/inboxBar.append\(bar\)/);
+ assert.match(css,/sv-mail-bulk-avatar/);
+});
