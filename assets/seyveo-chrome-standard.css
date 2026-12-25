@@ -201,7 +201,24 @@
  html body #sayviMusicPage.sv-library-controls-pinned.sv-vinyl-ready[data-music-view=library]:not(.sv-music-bulk,.sv-bulk-entry,.sv-pl-detail-open,.sv-pl-editor-open,.sv-pl-picker-open)>.sv-music-head>.sv-seamless-header-material{
   bottom:0!important;mask-image:none!important;-webkit-mask-image:none!important;
  }
- /* Deep pages: the reference face is independent of the legacy route palette.
+ /* Same dimensions and density, never the Mail pigment: Music's existing
+    reading canvas is mint (or the dark music edge). The library is the
+    solid mint #eaf5f2 from music-vinyl.css; other pages use the native edge.
+    Scope the pigment to Music page chrome and its sibling dock only. */
+ html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready:not([hidden],[data-music-view=home],[data-music-view=player])) :is(#sayviMusicPage,#svVinylNav){
+  --sv-chrome-paper:var(--sv-edge,#e1f3ee);
+  --sv-chrome-face:color-mix(in srgb,var(--sv-chrome-paper) var(--sv-chrome-density),transparent);
+ }
+ html.sv-vinyl.sv-music-browse:not([data-theme=dark]) body:has(#sayviMusicPage.sv-vinyl-ready[data-music-view=library]:not([hidden])) :is(#sayviMusicPage,#svVinylNav){
+  --sv-chrome-paper:#eaf5f2;
+ }
+ @media(prefers-reduced-transparency:reduce){
+  html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready:not([hidden],[data-music-view=home],[data-music-view=player])) :is(#sayviMusicPage,#svVinylNav){--sv-chrome-face:var(--sv-chrome-paper)}
+ }
+ @media(forced-colors:active){
+  html.sv-vinyl.sv-music-browse body:has(#sayviMusicPage.sv-vinyl-ready:not([hidden],[data-music-view=home],[data-music-view=player])) :is(#sayviMusicPage,#svVinylNav){--sv-chrome-paper:Canvas;--sv-chrome-face:Canvas}
+ }
+ /* Deep pages retain their own palette and the common glass dimensions.
     Keep the reader/editor body, forms and player artwork untouched. */
  html body #sayviMusicPage.sv-vinyl-ready:not([data-music-view=home],[data-music-view=player],.sv-pl-editor-open)>.sv-music-head>.sv-seamless-header-material{
   opacity:1!important;background:var(--sv-chrome-face)!important;mask-image:var(--sv-chrome-feather)!important;

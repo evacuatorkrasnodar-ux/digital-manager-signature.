@@ -82,3 +82,11 @@ test('My Tasks shows active rows only, preserving daily progress and Calendar re
  assert.match(work,/Недавно удалённые.*30 дней/);
  assert.match(style,/left:calc\(14px \+ \(100% - 28px\) \* var\(--sv-task-progress\)\)/);
 });
+
+test('Music uses the local music palette for shared-size header and dock, not Mail paper',()=>{
+ assert.match(css,/--sv-chrome-paper:var\(--sv-edge,#e1f3ee\)/);
+ assert.match(css,/\[data-music-view=library\]:not\(\[hidden\]\)\) :is\(#sayviMusicPage,#svVinylNav\)\{\s*--sv-chrome-paper:#eaf5f2/);
+ assert.match(read('assets/seyveo-2030/music-vinyl.css'),/--vin-page:#eaf5f2;background:#eaf5f2/);
+ assert.match(css,/--sv-page-nav-row:60px!important/);
+ assert.match(css,/height:44px!important;min-height:44px!important;max-height:44px!important/);
+});
