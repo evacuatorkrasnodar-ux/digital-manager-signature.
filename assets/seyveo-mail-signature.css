@@ -4,16 +4,19 @@
  /* One continuous mail canvas, including both sides and the safe area of
     the fixed dock. The controls never paint a rectangular background. */
  html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
-  --mail-pearl:#f6f2f1;--mail-pearl-bottom:#f3efee;--mail-frame-max:560px;
-  --mail-scene:radial-gradient(ellipse at 50% 26%,#fffdfa 0%,transparent 62%),linear-gradient(180deg,var(--mail-pearl),var(--mail-pearl-bottom));
-  background:var(--mail-pearl-bottom)!important;
+  --mail-pearl:#f4f0ef;--mail-pearl-bottom:var(--mail-pearl);--mail-frame-max:560px;
+  --mail-dock-height:68px;--mail-dock-fade:44px;
+  /* A solid pearl plane: no radial vignette or horizontal shade. */
+  --mail-scene:var(--mail-pearl);
+  background:var(--mail-scene)!important;
  }
  html:root[data-theme=dark]:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
-  --mail-pearl:#0c3034;--mail-pearl-bottom:#07262b;
-  --mail-scene:radial-gradient(ellipse at 50% 18%,#26534f 0%,transparent 55%),linear-gradient(180deg,var(--mail-pearl),var(--mail-pearl-bottom));
+  --mail-pearl:#0b2d31;--mail-pearl-bottom:var(--mail-pearl);
+  --mail-scene:var(--mail-pearl);
+  background:var(--mail-scene)!important;
  }
  html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body{
-  background:var(--mail-scene)!important;background-attachment:fixed!important;background-repeat:no-repeat!important;
+  background:var(--mail-scene)!important;background-image:none!important;background-attachment:scroll!important;background-repeat:no-repeat!important;
  }
  /* The 2030 shell adds a second silk background on every deep page.
     Mail has its own pearl scene; remove that old artwork only here. */
@@ -35,7 +38,7 @@
   box-sizing:border-box!important;border:0!important;border-radius:0!important;box-shadow:none!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]{
-  --mail-pearl:#f6f2f1;--mail-pearl-bottom:#f3efee;--mail-ink:#171c23;--mail-sub:#4f565a;--mail-jade:#075a43;--mail-hair:#574d4930;
+  --mail-ink:#171c23;--mail-sub:#4f565a;--mail-jade:#075a43;--mail-hair:#574d4930;
   --mail-avatar:radial-gradient(ellipse at 29% 18%,#fffdfa 4%,#f4f0e9 38%,#e6dfd5 73%,#d6cbbd 100%);
   --mail-avatar-shadow:inset 0 1.2px 1.3px #fff,0 1.8px 2px #54473843,0 5px 8px #51433428;
   --mail-panel:#faf7f5;
@@ -44,22 +47,22 @@
   padding-inline:0!important;padding-bottom:0!important;
  }
  html[data-theme=dark] #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]{
-  --mail-pearl:#0c3034;--mail-pearl-bottom:#07262b;--mail-ink:#eff8f5;--mail-sub:#b5cbc7;--mail-jade:#e9dfcc;--mail-hair:#f2e7d52b;
+  --mail-ink:#eff8f5;--mail-sub:#b5cbc7;--mail-jade:#e9dfcc;--mail-hair:#f2e7d52b;
   --mail-avatar:linear-gradient(145deg,#44615d,#183d3b 58%,#0b292c);
   --mail-avatar-shadow:inset 0 1px 1px #d4eee53b,0 2px 3px #00181ca0,0 4px 7px #00191e61;
   --mail-panel:#12383b;
   background:transparent!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] > #sayviSurfaceBody{
-  padding:0 0 calc(82px + env(safe-area-inset-bottom,0px))!important;background:transparent!important;
-  scroll-padding-top:56px!important;
+  padding:0 0 calc(var(--mail-dock-height) + var(--mail-dock-fade) + 10px + env(safe-area-inset-bottom,0px))!important;background:transparent!important;
+  scroll-padding-top:56px!important;scroll-padding-bottom:calc(var(--mail-dock-height) + var(--mail-dock-fade) + env(safe-area-inset-bottom,0px))!important;
  }
  /* Fade the scrollport, not the dock. The mask follows its own width and
     leaves the uninterrupted scene visible, even on wider desktop windows.
     Do not mask the mail protection overlay when it is open. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not(:has(.sv-mail-gate-backdrop:not([hidden]))) > #sayviSurfaceBody{
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 76px - env(safe-area-inset-bottom,0px)),transparent calc(100% - 32px - env(safe-area-inset-bottom,0px)))!important;
-  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 76px - env(safe-area-inset-bottom,0px)),transparent calc(100% - 32px - env(safe-area-inset-bottom,0px)))!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--mail-dock-height) - var(--mail-dock-fade) - env(safe-area-inset-bottom,0px)),transparent calc(100% - var(--mail-dock-height) - env(safe-area-inset-bottom,0px)))!important;
+  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - var(--mail-dock-height) - var(--mail-dock-fade) - env(safe-area-inset-bottom,0px)),transparent calc(100% - var(--mail-dock-height) - env(safe-area-inset-bottom,0px)))!important;
   mask-repeat:no-repeat!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace{
@@ -163,6 +166,10 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-list,.sv-mail-letter-group,.sv-mail-swipe-shell){
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin-inline:0!important;
  }
+ /* Native swipe clips the moving row when actions are open. At rest its
+    clipping rectangle cuts the porcelain avatar shadow at the left edge. */
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-actions-open){overflow:visible!important}
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell.is-actions-open{overflow:hidden!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-actions-open) .sv-mail-swipe-actions{visibility:hidden!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-bulk-selecting)>.sv-mail-letter{
   display:flex!important;align-items:center!important;position:relative!important;min-height:clamp(68px,8.6vh,86px)!important;
@@ -188,11 +195,11 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace[data-mail-folder=overview]:not(.sv-mail-folders-open) .sv-mail-letter-preview{display:none!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter-meta{color:var(--mail-sub)!important;font:450 12px/1.2 system-ui!important;align-self:center!important;gap:6px!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-letter-meta svg{width:19px!important;height:19px!important;color:var(--mail-jade)!important;stroke:currentColor!important}
- body>#svMailSignatureDock{display:none!important;--mail-pearl-bottom:#f3efee;--mail-jade:#075a43}
- html[data-theme=dark] body>#svMailSignatureDock{--mail-pearl-bottom:#07262b;--mail-jade:#e9dfcc}
+ body>#svMailSignatureDock{display:none!important;--mail-jade:#075a43}
+ html[data-theme=dark] body>#svMailSignatureDock{--mail-jade:#e9dfcc}
  body:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden]))>#svMailSignatureDock:not([hidden]){
   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));place-items:center;position:fixed!important;z-index:1001!important;
-  bottom:0!important;left:50%!important;transform:translateX(-50%)!important;width:min(100vw,var(--mail-frame-max,560px))!important;height:calc(68px + env(safe-area-inset-bottom,0px))!important;
+  bottom:0!important;left:50%!important;transform:translateX(-50%)!important;width:min(100vw,var(--mail-frame-max,560px))!important;height:calc(var(--mail-dock-height,68px) + env(safe-area-inset-bottom,0px))!important;
   box-sizing:border-box!important;padding:0 min(9vw,50px) env(safe-area-inset-bottom,0px)!important;margin:0!important;
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important;
  }

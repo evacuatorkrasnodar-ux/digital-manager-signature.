@@ -51,3 +51,22 @@ test('Mail overrides the old 430px workspace constraint and disables the global 
  assert.match(css,/width:min\(100vw,var\(--mail-frame-max,560px\)\)!important/);
  assert.match(css,/body::before,[\s\S]*?body>\.app::after\{\s*content:none!important;display:none!important;background:none!important/);
 });
+
+test('Mail has a uniform pearl/sapphire canvas without side vignette or dock tint',()=>{
+ assert.equal((css.match(/--mail-scene:var\(--mail-pearl\)/g)||[]).length,2);
+ assert.doesNotMatch(css,/--mail-scene:(?:radial|linear)-gradient/);
+ assert.match(css,/body\{\s*background:var\(--mail-scene\)!important;background-image:none!important/);
+ assert.match(css,/body:has\(#sayviSurfacePage[^}]*#svMailSignatureDock:not\(\[hidden\]\)\{[^}]*background:transparent!important/);
+});
+
+test('email fade completes at the top of the dock, not halfway through Sayvi',()=>{
+ assert.match(css,/--mail-dock-height:68px;--mail-dock-fade:44px/);
+ assert.match(css,/transparent calc\(100% - var\(--mail-dock-height\) - env\(safe-area-inset-bottom,0px\)\)/);
+ assert.match(css,/padding:0 0 calc\(var\(--mail-dock-height\) \+ var\(--mail-dock-fade\) \+ 10px/);
+ assert.match(css,/height:calc\(var\(--mail-dock-height,68px\) \+ env\(safe-area-inset-bottom,0px\)\)/);
+});
+
+test('closed rows release avatar shadows; open swipe rows retain their clipping',()=>{
+ assert.match(css,/\.sv-mail-swipe-shell:not\(\.is-actions-open\)\{overflow:visible!important\}/);
+ assert.match(css,/\.sv-mail-swipe-shell\.is-actions-open\{overflow:hidden!important\}/);
+});
