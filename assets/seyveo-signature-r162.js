@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-dock-reference-v11',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-dock-contour-v12',ownScript.src).href;
 const SEYVEO_POLISH_MODE=false; // Home uses normal breathing, turns and audio reactions.
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
@@ -173,8 +173,22 @@ let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null,doc
 let homeWasPlain=false,awayRoute=false,pendingFlight=null,revealTimer=0;
 const porcelainURL=new URL('seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6',ownScript.src).href;
 const porcelainFrame=new Image();porcelainFrame.src=porcelainURL;
-const dockMatteURL=new URL('seyveo-2030/sayvi-dock-matte.png?v=20261225-reference-v2',ownScript.src).href;
-const dockFallbackURL=()=>document.documentElement.dataset.theme==='dark'||document.documentElement.matches('.s30-home[data-s30-scene=night]')?porcelainURL:dockMatteURL;
+const dockMatteURL=new URL('seyveo-2030/sayvi-dock-matte.png?v=20261225-contour-v3',ownScript.src).href;
+const dockGlossyURL=new URL('seyveo-2030/sayvi-dock-glossy.png?v=20261225-contour-v3',ownScript.src).href;
+const dockFallbackURL=()=>document.documentElement.dataset.svDockMaterial==='matte'?dockMatteURL:dockGlossyURL;
+function syncDockSceneMaterial(){
+ const root=document.documentElement;
+ const dark=root.dataset.theme==='dark'||root.matches('.s30-home[data-s30-scene=night]');
+ const edge=getComputedStyle(root).getPropertyValue('--sv-route-edge').trim();
+ const hex=edge.match(/^#([0-9a-f]{6})$/i),rgb=edge.match(/^rgba?\(\s*(\d+)\s*[, ]\s*(\d+)\s*[, ]\s*(\d+)/i);
+ const channels=hex?[0,2,4].map(i=>parseInt(hex[1].slice(i,i+2),16)):rgb?rgb.slice(1,4).map(Number):null;
+ // A warm pearl route has a slightly warmer red component. A mint,
+ // white or dark canvas keeps the original glossy white ceramic.
+ const warm=!!channels&&channels[0]>channels[1]+1&&channels[0]>channels[2]+1&&channels[1]>200;
+ const material=dark?'dark':warm?'matte':'glossy';
+ if(root.dataset.svDockMaterial!==material)root.dataset.svDockMaterial=material;
+ return material;
+}
 // Physically remove the miniature from the document while Home owns the model.
 // This cannot be undone by an opacity transition or a legacy dock style.
 function parkDockMini(mini){if(!mini)return;parkedDockMini=mini;mini.remove();}
@@ -485,6 +499,7 @@ function syncHomeContinuity(){
 }
 
 function collect(){
+ syncDockSceneMaterial();
  mountAll();
  syncHomeContinuity();
  mountVisibleDockTargets();
@@ -694,7 +709,8 @@ function tick(){
   const kind=t.c.dataset.seyveoSignature;
   return kind==='dock'||(kind==='dock-live'&&t.c.parentElement?.hasAttribute('data-sv-mini-dock'));
  });
- e?.setDockPorcelain?.(dockOnly&&document.documentElement.dataset.theme!=='dark'&&!document.documentElement.matches('.s30-home[data-s30-scene=night]'));
+ e?.setDockGeometry?.(dockOnly&&!carePresentation&&!homeCareActive);
+ e?.setDockPorcelain?.(dockOnly&&document.documentElement.dataset.svDockMaterial==='matte');
 
  const desktopLab=!!(labOpen&&desktop),nowClock=performance.now();
  if(desktopLab!==desktopLabLast){desktopLabLast=desktopLab;garageHoldUntil=0;}
