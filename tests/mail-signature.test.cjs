@@ -103,7 +103,7 @@ test('Mail avatar initials are neutral dark, not button green',()=>{
 
 test('Mail preserves the gold-rim geometry and uses the sampled reference porcelain',()=>{
  assert.match(css,/--mail-avatar:linear-gradient\(78deg,#eee5e1 0%,#ebe3de 45%,#e1d8d1 100%\)/);
- assert.match(css,/--mail-avatar-rim:linear-gradient\(155deg,#fffdfa 0%,#fffdfa 30%,#f3ebe4 57%,#d6bd93 100%\)/);
+ assert.match(css,/--mail-avatar-rim:linear-gradient\(155deg,#ead8b4 0%,#f4e7ca 30%,#e0c79c 57%,#d6bd93 100%\)/);
  assert.match(css,/box-sizing:border-box!important;border:\.7px solid transparent!important;border-radius:50%!important;/);
  assert.match(css,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
 });
@@ -125,7 +125,7 @@ test('Gold-rim avatars are face-on with a slightly recessed porcelain insert',()
  assert.match(rule,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
 });
 
-test('The reference avatar uses a directional face, bright top rim and restrained lower contact shadow',()=>{
+test('The reference avatar uses a directional face, fine gold rim and restrained lower contact shadow',()=>{
  assert.match(css,/--mail-avatar:linear-gradient\(78deg,#eee5e1 0%,#ebe3de 45%,#e1d8d1 100%\)/);
  assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b20,inset 0 -\.65px \.9px #ffffff4d,0 2\.2px 3\.2px #5b453438,0 5px 8px -1px #5b453440;/);
  assert.match(css,/--mail-avatar-shadow:inset 0 1px 1\.4px #00151230,inset 0 -\.65px \.9px #d4eee51e;/);
