@@ -5,7 +5,7 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const js=read('assets/sayvi-surfaces.js'),css=read('assets/seyveo-mail-signature.css');
 test('the mail overview has one real folder panel, separate search and the original connection gateway',()=>{
  assert.match(js,/folderPanel\.append\(scopeNav,contactsInvite,nav,extraNav,guardTrigger,localSearch\)/);
- assert.match(js,/section\.append\(guardBackdrop,top,searchLabel,hero,connect,inboxBar,folderPanel,info,content,undoNotice\)/);
+ assert.match(js,/section\.append\(guardBackdrop,top,searchLabel,hero,connect,inboxBar,info,content,undoNotice\)/);
  assert.match(js,/connect\.addEventListener\('click',openConnect\)/);
  assert.match(js,/localSearch\.addEventListener\('click',[\s\S]*?paint\(\);if\(mailSearchOpen\)searchInput\.focus\(\)/);
  assert.match(js,/if\(folderPanelOpen\)\{setFolderPanel\(false\);return true;\}/);
@@ -14,7 +14,7 @@ test('the mail overview has one real folder panel, separate search and the origi
 });
 test('mail uses the real shared assistant and the Calendar/Tasks viewport dock contract',()=>{
  assert.match(js,/document\.body\.append\(signatureDock\)/);
- assert.match(js,/mailGuardListenerAbort\.signal\.addEventListener\('abort',\(\)=>signatureDock\.remove\(\)/);
+ assert.match(js,/mailGuardListenerAbort\.signal\.addEventListener\('abort',\(\)=>\{signatureDock\.remove\(\);folderPanel\.remove\(\);\}/);
  assert.match(js,/sayviDock\.addEventListener\('click',\(\)=>window\.SEYVEO_CONVERSATION_TOGGLE_VOICE\?\.\(\)\)/);
  assert.match(js,/globalSearch\.addEventListener\('click',\(\)=>\$\('navManage'\)\?\.click\(\)\)/);
  assert.match(read('assets/seyveo-signature-r162.js'),/#svMailSignatureDock \[data-mail-dock=sayvi\]/);
@@ -24,7 +24,7 @@ test('mail uses the real shared assistant and the Calendar/Tasks viewport dock c
 });
 test('the pearl list preserves swipe actions and narrow folders, and the plane is decorative',()=>{
  assert.match(css,/\.sv-mail-swipe-shell:not\(\.is-actions-open\) \.sv-mail-swipe-actions\{visibility:hidden!important\}/);
- assert.match(css,/@media\(max-width:420px\)\{[^}]*repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/sv-mail-extra-folders\)\{display:grid!important;grid-template-columns:minmax\(0,1fr\)!important/);
  assert.match(js,/hero\.setAttribute\('aria-hidden','true'\)/);
  assert.match(read('assets/seyveo-2030/mail-origami.svg'),/<linearGradient id="under"/);
  assert.match(read('index.html'),/seyveo-mail-signature\.css\?v=20261224-mail-signature-v1/);
@@ -139,6 +139,10 @@ test('The reference avatar uses a directional face, fine gold rim and restrained
  assert.ok(js.includes('pencil:\'<path d="'+notebook+'"')); // same source geometry
  assert.ok(js.includes('starred:\'<path d="'+music+'"'));
  assert.match(js,/folderMenu\.addEventListener\('click',toggleFolders\)/);
+ assert.match(js,/document\.body\.append\(folderPanel\)/);
+ assert.match(js,/sv-mail-signature-folders sv-track-popover/);
+ assert.match(js,/function placeFolderPanel\(\)/);
+ assert.doesNotMatch(js,/if\(folderPanelOpen\)\{hero\.hidden=true/);
  assert.match(css,/grid-template-rows:44px!important;column-gap:4px!important/);
  assert.match(css,/height:var\(--sv-page-nav-row,60px\)!important/);
  });
