@@ -1067,6 +1067,7 @@ try {
  // Shared view-space studio rig: overhead softbox, broad bounce card,
  // right rim and a tall window. The glass diffuses each emitter.
  uniform float svStudioPower;
+ uniform float svDockMatte;
  vec4 svStudioRig(vec2 xy,float frost){
   vec2 a=xy-vec2(.275,.722);
   a=vec2(.91*a.x-.414*a.y,.414*a.x+.91*a.y)/vec2(.236,.088);
@@ -1166,6 +1167,11 @@ try {
   vec2 mintCard=(p-vec2(-.59,.48))/vec2(.235,.285);
   float mintBounce=exp(-dot(mintCard,mintCard))*smoothstep(.15,.43,z);
   tone+=vec3(.030,.102,.049)*mintBounce*(1.-.78*centralDepth);
+  // Miniature reference: brighter translucent emerald, without lifting the
+  // absorbing contour into a flat green fill. The same depth/caustics remain.
+  float emeraldBody=smoothstep(.18,.52,tone.g);
+  tone+=svDockMatte*(vec3(mix(.020,.075,emeraldBody),.075,.074)+vec3(.016,.035,.033)*centralDepth)*smoothstep(.05,.45,z);
+  tone*=mix(vec3(1.),vec3(1.02,1.045,1.06),svDockMatte);
   return seamLight+svFitToRadiance(tone)*transmission+vec3(.55,.98,.85)*incident*fresnel*veil*veil+
     vec3(.076,.48,.32)*glint*veil*veil;
  }
@@ -1326,11 +1332,21 @@ try {
   // Lower the broad fill under the window just enough to separate the
   // panes without leaving a hard rectangle in the surrounding porcelain.
   float windowShoulder=exp(-dot(uv,uv)*.36)*smoothstep(.14,.46,windowFacing);
-  coat*=1.-.22*upper*onFace*windowShoulder;
-  coat+=vec3(1.,.997,.989)*svStudioPower*onFace*upper*(3.92*glazing+.34*exp(-rect*rect*.76));
+  coat*=1.-.22*upper*onFace*windowShoulder*(1.-.85*svDockMatte);
+  // A satin ceramic reflection is a broad light field, not a crisp window.
+  coat+=vec3(1.,.997,.989)*svStudioPower*onFace*upper*(3.92*glazing*(1.-.94*svDockMatte)+.34*exp(-rect*rect*.76));
+  coat+=svDockMatte*upper*onFace*.14*exp(-dot(uv,uv)*.22)*vec3(1.,.97,.94);
   // A wide, quiet bounce on the lower lobe, not a second window.
   vec2 bounceBox=(screen-vec2(-.44,-.38))/vec2(.29,.145);
-  coat+=vec3(.88,.87,.84)*(1.-upper)*.32*exp(-dot(bounceBox,bounceBox))*onFace;
+  coat+=vec3(.88,.87,.84)*(1.-upper)*mix(.32,.06,svDockMatte)*exp(-dot(bounceBox,bounceBox))*onFace;
+  // Warm pearl shading is concentrated in the lower petal, as in the
+  // reference. The upper shoulder retains its pale diffuse light.
+  vec2 dockSoftCenter=(screen-vec2(-.42,-.38))/vec2(.31,.28);
+  float lowerMatteCenter=exp(-dot(dockSoftCenter,dockSoftCenter));
+  float lowerFloorBounce=max(smoothstep(.69,.98,length(screen)),smoothstep(.42,.85,-n.y));
+  vec3 lowerMatteGain=vec3(.80,.70,.64)*mix(vec3(1.),vec3(.83,.79,.77),lowerMatteCenter)
+    +vec3(.15,.19,.17)*lowerFloorBounce;
+  coat*=mix(vec3(1.),mix(lowerMatteGain,vec3(1.09,1.025,1.005),upper),svDockMatte);
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
@@ -1351,7 +1367,7 @@ try {
  // This is a material-space approximation of diffuse subsurface light,
  // not a texture overlay, and introduces no noise or additional meshes.
  const liveLight={voice:{value:0},music:{value:0},peak:{value:0},flow:{value:0},style:{value:3},tint:{value:new T.Vector3(.11,1.05,.79)},pearl:{value:new T.Vector3(.62,.72,.69)}};
- const studioUltraAmount={value:0},studioPower={value:1};
+ const studioUltraAmount={value:0},studioPower={value:1},dockMatte={value:0};
  const originalGlassCompile=glass.onBeforeCompile;
  glass.onBeforeCompile=shader=>{
   originalGlassCompile(shader);
@@ -1377,7 +1393,7 @@ try {
   }
   shader.vertexShader='attribute float svFrostDepth;\nattribute float svContact;\nattribute float svFlowPath;\nattribute float svFlowAcross;\nvarying float svFlowAcrossV;\nvarying float svContactV;\nvarying float svFrostV;\nvarying float svFlowPathV;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('svLocal=position;','svLocal=position;\nsvFrostV=svFrostDepth;\nsvContactV=svContact;\nsvFlowPathV=svFlowPath;\nsvFlowAcrossV=svFlowAcross;');
-  shader.uniforms.svStudioUltra=studioUltraAmount;shader.uniforms.svStudioPower=studioPower;
+  shader.uniforms.svStudioUltra=studioUltraAmount;shader.uniforms.svStudioPower=studioPower;shader.uniforms.svDockMatte=dockMatte;
   shader.uniforms.svLiveVoice=liveLight.voice;
   shader.uniforms.svLiveMusic=liveLight.music;
   shader.uniforms.svLivePeak=liveLight.peak;
@@ -1535,7 +1551,7 @@ try {
    previous(shader);
    shader.vertexShader='varying vec3 svVelvetPos;\nvarying vec3 svVelvetBase;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','svVelvetPos=transformed;\nsvVelvetBase=position;\n#include <project_vertex>');
-   shader.uniforms.svStudioUltra=studioUltraAmount;shader.uniforms.svStudioPower=studioPower;
+   shader.uniforms.svStudioUltra=studioUltraAmount;shader.uniforms.svStudioPower=studioPower;shader.uniforms.svDockMatte=dockMatte;
    shader.fragmentShader='varying vec3 svVelvetPos;\nvarying vec3 svVelvetBase;\nuniform float svStudioUltra;\n'+shader.fragmentShader;
    shader.uniforms.svSeamTable=svSeamUniform;
   shader.uniforms.svInnerClose=innerClose;
@@ -2982,7 +2998,7 @@ try {
    // shell mesh, wing morph, turns and the approved full-size studio light.
    setDockPorcelain(value){
     const next=!!value;if(!sharedEmbed||next===dockPorcelain)return;
-    dockPorcelain=next;studioPower.value=next?.84:1;
+    dockPorcelain=next;dockMatte.value=next?1:0;studioPower.value=next?.84:1;
     releaseFastCache();clearPresentationStamp();invalidate();
    },
    setPresentationFrameRate(value){const rate=Number(value)||30;const next=1000/(rate<=20?20:rate<=30?30:60);if(next!==framePeriod){framePeriod=next;nextFrameAt=0;invalidate();}},

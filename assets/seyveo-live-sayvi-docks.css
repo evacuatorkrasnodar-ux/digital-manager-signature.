@@ -18,8 +18,8 @@
  /* Dock-only porcelain: a quieter white reflection, warm contact on the
     paper and deep jade. Keep the same live geometry and pose as Home. */
  html:root body :is([data-sv-mini-dock],#assistantButton#assistantButton,#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi){
-  --sv-mini-sayvi-shadow:drop-shadow(0 1.8px 1.05px #493b3152) drop-shadow(0 5.2px 3.8px #51442f49);
-  --sv-mini-sayvi-live:contrast(1.075) brightness(.98) sepia(.09) saturate(1.12) var(--sv-mini-sayvi-shadow);
+  --sv-mini-sayvi-shadow:drop-shadow(0 2.2px 1.3px #514b3766) drop-shadow(0 7.3px 6.3px #4143269c);
+  --sv-mini-sayvi-live:contrast(1.00) brightness(.995) sepia(.035) saturate(1.035) var(--sv-mini-sayvi-shadow);
   --sv-mini-sayvi-rest:var(--sv-mini-sayvi-live);
  }
  html:root[data-theme=dark] body :is([data-sv-mini-dock],#assistantButton#assistantButton,#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi),
@@ -72,7 +72,11 @@
   filter:var(--sv-mini-sayvi-rest)!important;z-index:1!important;
  }
  html:root body [data-sv-mini-dock]>span.sv-mini-dock-porcelain{
-  background:transparent url("seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6") center/contain no-repeat!important;
+  background:transparent url("seyveo-2030/sayvi-dock-matte.png?v=20261225-reference-v1") center/contain no-repeat!important;
+ }
+ html:root[data-theme=dark] body [data-sv-mini-dock]>span.sv-mini-dock-porcelain,
+ html.s30-home[data-s30-scene=night] body [data-sv-mini-dock]>span.sv-mini-dock-porcelain{
+  background-image:url("seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6")!important;
  }
  html:root body :is([data-sv-mini-dock][data-sv-live-dock-ready]>span.sv-mini-dock-porcelain,
   #assistantButton:has(>canvas[data-seyveo-signature="dock"][data-signature-painted]):not([data-r162-porcelain-rest])>img.sv-r162-dock-porcelain){

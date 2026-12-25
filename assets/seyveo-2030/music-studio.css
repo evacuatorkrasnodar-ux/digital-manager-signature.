@@ -176,9 +176,10 @@
  .vin-studio-dock button svg path{stroke:var(--qs-control)!important;stroke-width:1.55!important}
  .vin-studio-dock [data-vkey=sections]>svg{filter:drop-shadow(0 -.65px .15px #fffc) drop-shadow(0 1.2px .65px #07382b3d)!important}
  .vin-studio-dock .vin-studio-sayvi:not([data-sv-mini-dock]){
-  background:transparent url("sayvi-porcelain.webp?v=balanced-light-v6") center/var(--sv-dock-face-side,48px) var(--sv-dock-face-side,48px) no-repeat!important;
+  background:transparent url("sayvi-dock-matte.png?v=20261225-reference-v1") center/var(--sv-dock-face-side,48px) var(--sv-dock-face-side,48px) no-repeat!important;
   filter:var(--sv-mini-sayvi-rest,drop-shadow(0 5px 4px #0e3c3438));
  }
+ html[data-theme=dark] .vin-studio-dock .vin-studio-sayvi:not([data-sv-mini-dock]){background-image:url("sayvi-porcelain.webp?v=balanced-light-v6")!important;}
  @media(max-height:700px){
   .sv-quick-studio-wave{height:clamp(70px,calc(18.5dvh - (env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px)) / 2),137px)!important;margin:3px auto 0!important}
   .sv-quick-studio-body>h2{font-size:19px!important;margin-bottom:8px!important}

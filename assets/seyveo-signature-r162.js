@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-dock-porcelain-v9',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-dock-matte-v10',ownScript.src).href;
 const SEYVEO_POLISH_MODE=false; // Home uses normal breathing, turns and audio reactions.
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
@@ -173,6 +173,8 @@ let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null,doc
 let homeWasPlain=false,awayRoute=false,pendingFlight=null,revealTimer=0;
 const porcelainURL=new URL('seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6',ownScript.src).href;
 const porcelainFrame=new Image();porcelainFrame.src=porcelainURL;
+const dockMatteURL=new URL('seyveo-2030/sayvi-dock-matte.png?v=20261225-reference-v1',ownScript.src).href;
+const dockFallbackURL=()=>document.documentElement.dataset.theme==='dark'||document.documentElement.matches('.s30-home[data-s30-scene=night]')?porcelainURL:dockMatteURL;
 // Physically remove the miniature from the document while Home owns the model.
 // This cannot be undone by an opacity transition or a legacy dock style.
 function parkDockMini(mini){if(!mini)return;parkedDockMini=mini;mini.remove();}
@@ -238,6 +240,7 @@ function syncDockPresentation(button,mini,normal,active){
  }
  if(button.dataset.r162DockState!==mode)button.dataset.r162DockState=mode;
  const restingImage=button.querySelector('.sv-r162-dock-porcelain');
+ if(restingImage&&restingImage.src!==dockFallbackURL())restingImage.src=dockFallbackURL();
  const liveReady=first&&ready&&!failed&&mini.hasAttribute('data-signature-painted');
  // Porcelain is only the loading/recovery fallback, never an idle override.
  button.toggleAttribute('data-r162-porcelain-rest',mode==='dock'&&!liveReady&&!!restingImage?.complete&&restingImage.naturalWidth>0);
@@ -420,7 +423,7 @@ function syncHomeContinuity(){
  if(!home||!button||!mini)return;
  installHomeContinuity();
  if(!button.querySelector('.sv-r162-dock-porcelain')){
-  const img=document.createElement('img');img.className='sv-r162-dock-porcelain';img.alt='';img.setAttribute('aria-hidden','true');img.src=porcelainURL;button.append(img);
+  const img=document.createElement('img');img.className='sv-r162-dock-porcelain';img.alt='';img.setAttribute('aria-hidden','true');img.src=dockFallbackURL();button.append(img);
  }
  const dock=button.closest('footer.dock.sv-shared-dock');
  const normalDock=!!(dock&&!dock.matches('.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only')&&!dock.closest('dialog[data-space="health"]')&&dock.getClientRects().length);
