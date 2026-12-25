@@ -103,7 +103,7 @@ test('Mail avatar initials are neutral dark, not button green',()=>{
 
 test('Mail preserves the gold-rim geometry and uses the sampled reference porcelain',()=>{
  assert.match(css,/--mail-avatar:linear-gradient\(78deg,#eee5e1 0%,#ebe3de 45%,#e1d8d1 100%\)/);
- assert.match(css,/--mail-avatar-rim:linear-gradient\(155deg,#ead8b4 0%,#f4e7ca 30%,#e0c79c 57%,#d6bd93 100%\)/);
+ assert.match(css,/--mail-avatar-rim:linear-gradient\(155deg,#fffdfa 0%,#fff8e9 23%,#ebd9b8 43%,#e0c79c 65%,#d6bd93 100%\)/);
  assert.match(css,/box-sizing:border-box!important;border:\.7px solid transparent!important;border-radius:50%!important;/);
  assert.match(css,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
 });
