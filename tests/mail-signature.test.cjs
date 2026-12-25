@@ -252,5 +252,13 @@ test('The gold mail orbit is an accessible date navigator with the supplied pear
  assert.match(js,/За этот период писем пока нет/);
  assert.match(css,/\.sv-mail-orbit-track\{stroke:transparent;stroke-width:44;pointer-events:stroke;touch-action:none/);
  assert.match(css,/\.sv-mail-orbit-ticks/);
- assert.match(read('index.html'),/sayvi-surfaces\.js\?v=[^"]*orbit-time-v1/);
+ assert.match(read('index.html'),/sayvi-surfaces\.js\?v=[^"]*orbit-time-v2-smooth/);
+});
+test('The orbit projects continuously onto cached segments and snaps along the curve without motion for reduced-motion users',()=>{
+ assert.match(js,/orbitSamples=Array\.from\(\{length:193\}/);
+ assert.match(js,/\(n\+t\)\/192/);
+ assert.match(js,/orbitFrame=requestAnimationFrame\(step\)/);
+ assert.match(js,/ease=1-\(1-t\)\*\*3/);
+ assert.match(js,/orbitReduced\(\)/);
+ assert.match(js,/orbitListMotion=content\.animate/);
 });

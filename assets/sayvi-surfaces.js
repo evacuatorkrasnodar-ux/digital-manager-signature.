@@ -663,7 +663,12 @@ function mailView(){
  const orbitStart=.13,orbitEnd=.96;
  const stopFraction=index=>orbitStart+(orbitEnd-orbitStart)*index/(orbitPeriods.length-1);
  const fractionIndex=f=>Math.max(0,Math.min(orbitPeriods.length-1,Math.round((f-orbitStart)/(orbitEnd-orbitStart)*(orbitPeriods.length-1))));
- const orbitPoint=f=>track.getPointAtLength(track.getTotalLength()*Math.max(0,Math.min(1,f)));
+ let orbitLength=0,orbitSamples=null,orbitFrame=0,orbitDisplayed=orbitStart,orbitShownIndex=-1,orbitListMotion=null;
+ const orbitReduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const orbitClamp=f=>Math.max(orbitStart,Math.min(orbitEnd,f));
+ const orbitPoint=f=>track.getPointAtLength((orbitLength||(orbitLength=track.getTotalLength()))*Math.max(0,Math.min(1,f)));
+ function cancelOrbitFrame(){if(orbitFrame)cancelAnimationFrame(orbitFrame);orbitFrame=0;}
+ mailGuardListenerAbort.signal.addEventListener('abort',()=>{cancelOrbitFrame();orbitListMotion?.cancel();},{once:true});
  function drawOrbitTicks(){
   if(ticks.childNodes.length)return;
   // Fine gold graduations with slightly longer snap marks; no permanent text.
@@ -676,49 +681,89 @@ function mailView(){
   }
  }
  function showOrbit(f,index,showDate){
-  const point=orbitPoint(f),label=orbitPeriods[index].label;
+  orbitDisplayed=orbitClamp(f);
+  const point=orbitPoint(orbitDisplayed),label=orbitPeriods[index].label;
   pearl.setAttribute('transform','translate('+point.x+' '+point.y+')');
-  pearl.setAttribute('aria-valuenow',String(index));pearl.setAttribute('aria-valuetext',label);
-  dateText.textContent=label;
   const wide=Math.max(78,label.length*8.6+22);
+  if(orbitShownIndex!==index){
+   orbitShownIndex=index;
+   pearl.setAttribute('aria-valuenow',String(index));pearl.setAttribute('aria-valuetext',label);
+   dateText.textContent=label;
+   datePlate.setAttribute('x',String(-wide/2));datePlate.setAttribute('width',String(wide));
+  }
   const x=Math.max(wide/2+5,Math.min(555-wide/2,point.x)),y=Math.max(48,point.y);
   dateBadge.setAttribute('transform','translate('+x+' '+y+')');
-  datePlate.setAttribute('x',String(-wide/2));datePlate.setAttribute('width',String(wide));
   dateBadge.classList.toggle('is-visible',showDate);
  }
- function setOrbitPeriod(index,repaint=true){
-  orbitIndex=Math.max(0,Math.min(orbitPeriods.length-1,index));
-  showOrbit(stopFraction(orbitIndex),orbitIndex,orbitIndex!==0);
-  if(repaint&&mailFolder==='overview'&&!mailEditorOpen&&!mailCurrent){paintList();syncScrollHeader();}
+ function slideOrbitTo(index,animate=true){
+  cancelOrbitFrame();
+  const from=orbitDisplayed,to=stopFraction(index),delta=to-from;
+  if(!animate||orbitReduced()||Math.abs(delta)<.0008){showOrbit(to,index,index!==0);return;}
+  // Follow the curved path during the snap, not a straight-line jump.
+  const duration=Math.min(420,180+Math.abs(delta)*300),started=performance.now();
+  showOrbit(from,index,index!==0);
+  const step=now=>{
+   if(!orbit.isConnected){orbitFrame=0;return;}
+   const t=Math.max(0,Math.min(1,(now-started)/duration)),ease=1-(1-t)**3;
+   showOrbit(from+delta*ease,index,index!==0);
+   orbitFrame=t<1?requestAnimationFrame(step):0;
+  };
+  orbitFrame=requestAnimationFrame(step);
  }
- function nearestOrbit(event){
-  const matrix=orbit.getScreenCTM();if(!matrix)return stopFraction(orbitIndex);
-  const cursor=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+ function setOrbitPeriod(index,repaint=true){
+  const next=Math.max(0,Math.min(orbitPeriods.length-1,index)),changed=next!==orbitIndex;
+  orbitIndex=next;slideOrbitTo(next,repaint);
+  if(repaint&&changed&&mailFolder==='overview'&&!mailEditorOpen&&!mailCurrent){
+   orbitListMotion?.cancel();paintList();syncScrollHeader();
+   if(!orbitReduced()&&typeof content.animate==='function'){
+    orbitListMotion=content.animate([{opacity:.55},{opacity:1}],{duration:210,easing:'cubic-bezier(.22,.61,.36,1)'});
+   }
+  }
+ }
+ function nearestOrbit(event,inverse){
+  if(!inverse)return stopFraction(orbitIndex);
+  const cursor=new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse);
+  // Cache the arc once; project onto each segment rather than quantizing
+  // to a sample. Pointer events no longer measure the SVG path repeatedly.
+  if(!orbitSamples)orbitSamples=Array.from({length:193},(_,i)=>orbitPoint(orbitStart+(orbitEnd-orbitStart)*i/192));
   let best=stopFraction(orbitIndex),dist=Infinity;
-  for(let n=0;n<=120;n++){
-   const f=orbitStart+(orbitEnd-orbitStart)*n/120,p=orbitPoint(f),d=(p.x-cursor.x)**2+(p.y-cursor.y)**2;
-   if(d<dist){best=f;dist=d;}
+  for(let n=0;n<orbitSamples.length-1;n++){
+   const a=orbitSamples[n],b=orbitSamples[n+1],dx=b.x-a.x,dy=b.y-a.y;
+   const t=Math.max(0,Math.min(1,((cursor.x-a.x)*dx+(cursor.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+   const d=(a.x+t*dx-cursor.x)**2+(a.y+t*dy-cursor.y)**2;
+   if(d<dist){best=orbitStart+(orbitEnd-orbitStart)*(n+t)/192;dist=d;}
   }
   return best;
+ }
+ function queueOrbitDrag(){
+  if(orbitFrame)return;
+  orbitFrame=requestAnimationFrame(()=>{
+   orbitFrame=0;if(!orbitDrag||!orbit.isConnected)return;
+   // At most one visual update each display frame; keep direct touch response.
+   showOrbit(orbitDrag.fraction,fractionIndex(orbitDrag.fraction),true);
+  });
  }
  orbit.addEventListener('pointerdown',event=>{
   if(event.button!==0||orbitDrag)return;
   if(!pearl.contains(event.target)&&event.target!==track)return;
-  event.preventDefault();event.stopPropagation();
-  orbitDrag={id:event.pointerId,x:event.clientX,y:event.clientY,fromPearl:pearl.contains(event.target),fraction:nearestOrbit(event),moved:false};
-  orbit.setPointerCapture?.(event.pointerId);orbit.classList.add('is-dragging');
-  showOrbit(orbitDrag.fraction,fractionIndex(orbitDrag.fraction),true);
+  event.preventDefault();event.stopPropagation();cancelOrbitFrame();
+  const inverse=orbit.getScreenCTM()?.inverse(),fromPearl=pearl.contains(event.target);
+  const fraction=nearestOrbit(event,inverse),offset=fromPearl?orbitDisplayed-fraction:0;
+  orbitDrag={id:event.pointerId,x:event.clientX,y:event.clientY,fromPearl,inverse,offset,fraction:orbitClamp(fraction+offset),moved:false};
+  orbit.setPointerCapture?.(event.pointerId);orbit.classList.add('is-dragging');queueOrbitDrag();
  });
  orbit.addEventListener('pointermove',event=>{
   if(!orbitDrag||event.pointerId!==orbitDrag.id)return;
   event.preventDefault();if(Math.hypot(event.clientX-orbitDrag.x,event.clientY-orbitDrag.y)>3)orbitDrag.moved=true;
-  orbitDrag.fraction=nearestOrbit(event);showOrbit(orbitDrag.fraction,fractionIndex(orbitDrag.fraction),true);
+  orbitDrag.fraction=orbitClamp(nearestOrbit(event,orbitDrag.inverse)+orbitDrag.offset);queueOrbitDrag();
  });
  function endOrbit(event,cancelled=false){
   if(!orbitDrag||event.pointerId!==orbitDrag.id)return;
-  const drag=orbitDrag;orbitDrag=null;orbit.classList.remove('is-dragging');
+  const drag=orbitDrag;orbitDrag=null;orbit.classList.remove('is-dragging');cancelOrbitFrame();
   if(orbit.hasPointerCapture?.(event.pointerId))orbit.releasePointerCapture(event.pointerId);
-  setOrbitPeriod(cancelled?orbitIndex:drag.fromPearl&&!drag.moved?0:fractionIndex(drag.fraction),!cancelled);
+  if(cancelled){slideOrbitTo(orbitIndex);return;}
+  const next=drag.fromPearl&&!drag.moved?0:fractionIndex(drag.fraction);
+  setOrbitPeriod(next);
  }
  orbit.addEventListener('pointerup',event=>endOrbit(event));
  orbit.addEventListener('pointercancel',event=>endOrbit(event,true));

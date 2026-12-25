@@ -177,8 +177,9 @@
  #sayviSurfacePage .sv-mail-orbit-pearl image{filter:drop-shadow(0 1.8px 1.7px #76644555);pointer-events:none}
  #sayviSurfacePage .sv-mail-orbit-pearl:focus-visible .sv-mail-orbit-hit{stroke:#bba16c;stroke-width:1.5;stroke-dasharray:3 3}
  #sayviSurfacePage .sv-mail-orbit.is-dragging :is(.sv-mail-orbit-pearl,.sv-mail-orbit-track){cursor:grabbing}
- #sayviSurfacePage .sv-mail-orbit-date{opacity:0;pointer-events:none}
+ #sayviSurfacePage .sv-mail-orbit-date{opacity:0;pointer-events:none;transition:opacity 140ms ease-out}
  #sayviSurfacePage .sv-mail-orbit-date.is-visible{opacity:1}
+ @media(prefers-reduced-motion:reduce){#sayviSurfacePage .sv-mail-orbit-date{transition:none!important}}
  #sayviSurfacePage .sv-mail-orbit-date rect{fill:#fffaf4;fill-opacity:.94;stroke:#d6c6a9;stroke-width:.7}
  #sayviSurfacePage .sv-mail-orbit-date text{font:600 16px system-ui,sans-serif;fill:var(--mail-jade)}
  html[data-theme=dark] #sayviSurfacePage .sv-mail-orbit-date rect{fill:#16373a;stroke:#8b7b51}
