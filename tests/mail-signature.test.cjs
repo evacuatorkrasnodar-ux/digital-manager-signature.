@@ -269,3 +269,8 @@ test('The native Mail body scrolls its hero away while the measured inbox row pi
  assert.match(css,/position:sticky!important;top:var\(--sv-mail-subhead-top/);
  assert.match(css,/sv-mail-inbox-pinned \.sv-mail-signature-inbox-head::before/);
 });
+test('Inbox title is a native accessible jump-to-start button, not a folder or date reset',()=>{
+ assert.match(js,/inboxJump=create\('button','sv-mail-signature-folder-title'\)/);
+ assert.match(js,/body\.scrollTo\(\{top:0,behavior:matchMedia\('\(prefers-reduced-motion: reduce\)'\).matches\?'auto':'smooth'\}\)/);
+ assert.match(js,/inboxJump\.setAttribute\('aria-label',inboxName\.textContent/);
+});

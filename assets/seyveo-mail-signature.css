@@ -227,10 +227,12 @@
  @media(prefers-reduced-transparency:reduce){
   #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview].sv-mail-inbox-pinned .sv-mail-signature-inbox-head::before{background:var(--mail-pearl)!important}
  }
+ #sayviSurfacePage .sv-mail-signature-folder-heading{margin:0!important;padding:0!important;min-width:0;max-width:100%;font:inherit}
  #sayviSurfacePage .sv-mail-signature-folder-title{
   display:flex;align-items:center;gap:9px;min-height:44px;min-width:0;padding:0;border:0;background:none;color:var(--mail-ink);text-align:left;
-  font:600 clamp(20px,5.1vw,27px)/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;letter-spacing:-.025em!important;margin:0!important;cursor:default;
+  font:600 clamp(20px,5.1vw,27px)/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;letter-spacing:-.025em!important;margin:0!important;cursor:pointer;box-shadow:none!important;border-radius:0!important;appearance:none!important;
  }
+ #sayviSurfacePage .sv-mail-signature-folder-title:focus-visible{outline:2px solid var(--mail-jade);outline-offset:3px}
  #sayviSurfacePage .sv-mail-signature-folder-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:var(--mail-section-relief)!important}
  #sayviSurfacePage .sv-mail-signature-unread:not([hidden]){
   display:grid;place-items:center;min-width:27px;height:24px;padding:0 6px;border-radius:10px;background:#075a43;color:#fff;

@@ -818,10 +818,15 @@ function mailView(){
  }
  const folderPanel=create('section','sv-mail-signature-folders sv-track-popover');folderPanel.id='svMailSignatureFolders';folderPanel.setAttribute('role','group');folderPanel.hidden=true;folderPanel.setAttribute('aria-label','Папки и учётные записи почты');
  const inboxBar=create('div','sv-mail-signature-inbox-head');
- const inboxHeading=create('h3','sv-mail-signature-folder-title');
+ const inboxHeading=create('h3','sv-mail-signature-folder-heading');
+ const inboxJump=create('button','sv-mail-signature-folder-title');inboxJump.type='button';
+ inboxJump.title='В начало списка';
  const inboxName=create('span','sv-mail-signature-folder-name','Входящие');
  const inboxCount=create('small','sv-mail-signature-unread');inboxCount.hidden=true;
- inboxHeading.append(inboxName,inboxCount);
+ inboxJump.append(inboxName,inboxCount);inboxHeading.append(inboxJump);
+ inboxJump.addEventListener('click',()=>{
+  body.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ });
  const folderMenu=create('button','sv-mail-signature-icon sv-mail-signature-menu');folderMenu.type='button';folderMenu.setAttribute('aria-label','Меню почты');folderMenu.setAttribute('aria-controls',folderPanel.id);folderMenu.setAttribute('aria-expanded','false');folderMenu.append(mailSignatureIcon('more'));
  inboxBar.append(inboxHeading,folderMenu);
  const signatureDock=create('nav','sv-mail-signature-dock');signatureDock.id='svMailSignatureDock';signatureDock.setAttribute('aria-label','Панель почты');signatureDock.hidden=true;
@@ -2447,6 +2452,7 @@ function mailView(){
   signatureDock.hidden=mailEditorOpen||contactsActive;
   folderPanel.hidden=!overviewMode||!folderPanelOpen;
   inboxName.textContent=mailFolder==='overview'?'Входящие':folderTitle;
+  inboxJump.setAttribute('aria-label',inboxName.textContent+' — в начало списка');
   const unread=folderCount(mailFolder==='overview'?'inbox':mailFolder);
   inboxCount.textContent=unread?String(unread):'';inboxCount.hidden=!unread;
   paintList();
