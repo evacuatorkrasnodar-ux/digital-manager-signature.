@@ -76,7 +76,7 @@ test('Mail polishing uses refined vector porcelain highlights and single subtle 
  assert.match(art,/id="orbitSpark"/);
  assert.match(art,/id="floorAmbient"/);
  assert.match(css,/height:\.7px!important;background:var\(--mail-hair\)/);
- assert.match(css,/\.sv-mail-letter\.is-unread \.sv-mail-letter-sender\{font-weight:650!important/);
+ assert.match(css,/\.sv-mail-letter\.is-unread \.sv-mail-letter-sender\{font-weight:600!important/);
  assert.match(css,/font:450 clamp\(12px,3\.35vw,13\.5px\)/);
 });
 
