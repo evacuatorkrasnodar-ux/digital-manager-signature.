@@ -2077,11 +2077,23 @@ function mailView(){
    if(event.detail!==0&&suppressClick){suppressClick=false;event.preventDefault();event.stopImmediatePropagation();}
   },true);
  }
+ function drawEmptyMail(q){
+  const firstInbox=(mailFolder==='overview'&&orbitIndex===0)||(mailFolder==='inbox'&&!mailUnreadOnly);
+  // A verified account, not a local toggle or dismissed invite, ends onboarding.
+  const verified=window.SEYVEO_CONNECTION_PROMPTS?.verified;
+  const connected=verified?.('mail','personal')||verified?.('mail','business');
+  if(firstInbox&&!q&&!connected){
+   const welcome=create('section','sv-mail-welcome');
+   const title=create('h4','sv-mail-welcome-title','Вся ваша почта в одном месте');
+   const description=create('p','sv-mail-welcome-description');
+   description.append(create('span','sv-mail-welcome-line','Личная и рабочая переписка.'),create('span','sv-mail-welcome-line','Сэйви поможет найти важное и разобраться с письмами.'));
+   welcome.append(title,description);content.append(welcome);
+   return;
+  }
+  content.append(create('p','sv-mail-empty',q?'По этому запросу примеров нет.':mailFolder==='overview'&&orbitIndex!==0?'За этот период писем пока нет.':mailFolder==='inbox'&&mailUnreadOnly?'Непрочитанных писем нет.':firstInbox?'Пока нет новых писем':'Здесь пока нет писем.'));
+ }
  function drawExamples(limit=0){
-  // Keep the query local to this renderer too. A prior cached revision
-  // referenced `q` here after the filtering helper was extracted.
   const q=mailSearch.trim();
-  if(!mailShowExamples){content.append(create('p','sv-mail-empty','Почтовый ящик ещё не подключён. Подключите его, чтобы видеть настоящие письма.'));return}
   const matched=visibleSampleMail().filter(orbitMailMatch);
   if(mailFolder==='overview'&&orbitIndex!==0){
    const minutes=item=>{const m=String(item.when||'').match(/^(\d{1,2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):0;};
@@ -2090,7 +2102,7 @@ function mailView(){
   if(!matched.length){
    mailBulkSelecting=false;selectedMailIds.clear();folderMenu.hidden=false;
    if(mailFolder==='inbox')renderMailBulkBar(matched);
-   content.append(create('p','sv-mail-empty',q?'По этому запросу примеров нет.':mailFolder==='overview'&&orbitIndex!==0?'За этот период писем пока нет.':mailFolder==='inbox'&&mailUnreadOnly?'Непрочитанных писем нет.':'Здесь пока нет писем.'));
+   drawEmptyMail(q);
    return;
   }
   renderMailBulkBar(matched);
