@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none">
+ <title>SEYVEO — золотая скрепка</title>
+ <defs>
+  <linearGradient id="wire" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#f8e5ae"/><stop offset=".18" stop-color="#bb9650"/><stop offset=".38" stop-color="#e6c77e"/><stop offset=".56" stop-color="#fff3c8"/><stop offset=".72" stop-color="#ca9f52"/><stop offset=".91" stop-color="#947039"/><stop offset="1" stop-color="#e5c178"/>
+  </linearGradient>
+  <linearGradient id="shine" x1="3" y1="4" x2="19" y2="22" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#fff7df"/><stop offset=".28" stop-color="#fef3cf"/><stop offset=".52" stop-color="#fff4cc"/><stop offset=".82" stop-color="#d8ae68"/><stop offset="1" stop-color="#fef0c2"/>
+  </linearGradient>
+  <path id="loop" d="M13.8 7.4v10.1a2 2 0 0 1-4 0V6.2a3.6 3.6 0 0 1 7.2 0v11.6a5.1 5.1 0 0 1-10.2 0V7.5" transform="rotate(18 12 12)"/>
+ </defs>
+ <use href="#loop" transform="translate(.25 .43)" stroke="#5b4528" stroke-opacity=".21" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+ <use href="#loop" stroke="#88652e" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"/>
+ <use href="#loop" stroke="url(#wire)" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+ <use href="#loop" transform="translate(-.18 -.18)" stroke="url(#shine)" stroke-opacity=".92" stroke-width=".58" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

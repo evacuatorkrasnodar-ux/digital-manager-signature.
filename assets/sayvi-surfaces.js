@@ -456,7 +456,13 @@ function mailIcon(name){
  svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
  svg.setAttribute('stroke-width','1.6');svg.setAttribute('stroke-linecap','round');
  svg.setAttribute('stroke-linejoin','round');
- svg.innerHTML=mailIcons[name]||mailIcons.inbox;return svg;
+ if(name==='paperclip'){
+  svg.classList.add('sv-gold-paperclip');
+  const metal=document.createElementNS('http://www.w3.org/2000/svg','image');
+  metal.setAttribute('href','assets/seyveo-2030/gold-paperclip.svg?v=1');metal.setAttribute('width','24');metal.setAttribute('height','24');
+  svg.append(metal);
+ }else svg.innerHTML=mailIcons[name]||mailIcons.inbox;
+ return svg;
 }
 
 /* Main Mail controls use the approved clean emerald outline geometry.
@@ -1341,7 +1347,7 @@ function mailView(){
    const input=create(tag,'sv-mail-input');input.dataset.mailField=name;
    if(name==='cc'){input.id='svMailCcInput';caption.htmlFor=input.id;}
    if(type)input.type=type;
-   if(tag==='textarea'){input.rows=6;input.setAttribute('aria-label',labelText);input.placeholder=labelText;label.classList.add('sv-mail-body-field');}
+   if(tag==='textarea'){input.rows=6;input.setAttribute('aria-label',labelText);input.placeholder='Напишите письмо…';label.classList.add('sv-mail-body-field');}
    if(type==='email'){input.multiple=true;input.autocomplete='off';}
    input.maxLength=name==='body'?10000:name==='to'?254:['cc','bcc'].includes(name)?1000:240;input.value=value||'';
    label.append(input);form.append(label);return input;
@@ -1622,6 +1628,7 @@ function mailView(){
    previewText.textContent=cleaned;
    preview.hidden=false;
    status.textContent='Локальная правка пробелов и оформления. Смысл и факты не проверены.';
+   requestAnimationFrame(()=>{if(preview.isConnected&&!preview.hidden)preview.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
   });
   polish.classList.add('sv-mail-polish-trigger');
   polish.textContent='';
@@ -1665,11 +1672,15 @@ function mailView(){
   const syncTools=()=>{
    if(!form.isConnected)return;
    const v=viewport;
-   const bottom=v?v.offsetTop+v.height:window.innerHeight;
-   const right=v?v.offsetLeft+v.width:window.innerWidth;
+   const bottom=v?Math.min(window.innerHeight,v.offsetTop+v.height):window.innerHeight;
+   const left=v?Math.max(0,v.offsetLeft):0,right=v?Math.min(window.innerWidth,v.offsetLeft+v.width):window.innerWidth;
    const column=form.getBoundingClientRect();
+   // One editor dock aligned with the viewport and form, above the keyboard.
+   const dockLeft=Math.max(left+16,column.left+16),dockRight=Math.min(right-16,column.right-16);
    composerFooter.style.setProperty('--sv-mail-tools-bottom',Math.round(bottom)+'px');
-   composerFooter.style.setProperty('--sv-mail-tools-right',Math.round(Math.min(right-12,column.right))+'px');
+   composerFooter.style.setProperty('--sv-mail-tools-left',Math.round(dockLeft)+'px');
+   composerFooter.style.setProperty('--sv-mail-tools-width',Math.round(Math.max(88,dockRight-dockLeft))+'px');
+   composerFooter.style.setProperty('--sv-mail-tools-right',Math.round(dockRight)+'px');
   };
   const resizeTools=()=>{sizeReply();syncTools();};
   viewport?.addEventListener('resize',resizeTools);

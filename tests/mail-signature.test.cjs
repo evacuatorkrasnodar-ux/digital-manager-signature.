@@ -278,3 +278,13 @@ test('The Mail overview reserves the dock clearance only once on its native scro
  assert.match(css,/padding:0 0 var\(--mail-dock-matte-depth\)!important/);
  assert.match(css,/\.sv-mail-workspace \.sv-mail-list\{padding-bottom:0!important\}/);
 });
+test('The compose stationery uses the shared gold paperclip and live pearl dock while preserving file and polish actions',()=>{
+ assert.match(js,/name==='paperclip'/);
+ assert.match(js,/gold-paperclip\.svg\?v=1/);
+ assert.match(css,/Courier New/);
+ assert.match(css,/sv-mail-sender-option::before/);
+ assert.match(css,/sv-mail-compose-tools-portal/);
+ assert.match(read('assets/seyveo-signature-r162.js'),/sv-mail-compose-tools-portal \.sv-mail-polish-trigger/);
+ const html=read('index.html');assert.equal((html.match(/<image href="assets\/seyveo-2030\/gold-paperclip\.svg\?v=1"/g)||[]).length,3);
+ assert.match(read('assets/seyveo-2030/gold-paperclip.svg'),/linearGradient id="wire"/);
+});
