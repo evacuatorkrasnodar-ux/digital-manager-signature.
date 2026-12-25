@@ -33,7 +33,7 @@ test('existing visible docks have one shared canvas, with a canonical optical en
  assert.match(js,/data-sv-live-dock-ready/);
  assert.match(css,/width:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important;height:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important/);
  assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
- assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-original-shape-v15/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-velvet-light-v16/);
  assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
 });
 
@@ -74,7 +74,7 @@ test('The matte dock uses the calibrated diffuse window, warmer porcelain and tr
  assert.equal((engine.match(/shader\.uniforms\.svDockMatte=dockMatte/g)||[]).length,2);
  assert.match(engine,/3\.92\*glazing\*\(1\.-\.94\*svDockMatte\)/);
  assert.match(engine,/emeraldBody=smoothstep/);
- assert.match(engine,/mix\(lowerMatteGain,vec3\(1\.23,1\.08,1\.07\),upper\),svDockMatte/);
+ assert.match(engine,/mix\(lowerMatteGain,vec3\(1\.37,1\.14,1\.15\),upper\),svDockMatte/);
  assert.match(css,/drop-shadow\(0 6\.2px 6\.2px #62594d66\)/);
 });
 
@@ -84,7 +84,7 @@ test('The loading image is a local native matte render; dark dock retains its or
  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
  assert.equal(png.readUInt32BE(16),144);assert.equal(png.readUInt32BE(20),144);
  assert.match(js,/const dockFallbackURL=.*\?dockMatteURL:dockGlossyURL/);
- assert.match(css,/sayvi-dock-matte\.png\?v=20261225-original-shape-v4/);
+ assert.match(css,/sayvi-dock-matte\.png\?v=20261225-velvet-light-v5/);
  assert.match(css,/data-sv-dock-material=matte[^\n]*\[data-sv-mini-dock\]>span\.sv-mini-dock-porcelain/);
 });
 
@@ -111,4 +111,12 @@ test('Warm page edges use satin, mint and white use glossy, and both use matched
   const png=fs.readFileSync(path.join(__dirname,'../assets/seyveo-2030/',name));
   assert.equal(png.readUInt32BE(16),144);assert.equal(png.readUInt32BE(20),144)
  }
+});
+
+test('The matte refinements modify only the shader lighting and transmitted glass',()=>{
+ const engine=read('seyveo-3d-test.html');
+ assert.match(engine,/dockGlassGlow=/);
+ assert.match(engine,/lowerSideBounce=/);
+ assert.match(engine,/svDockMatte\*vec3\(\.045,\.065,\.045\)/);
+ assert.doesNotMatch(engine,/dockLeftDelta|dockRightDelta|switchDockGeometry/);
 });

@@ -1176,9 +1176,18 @@ try {
   // the mint return deeper in the glass or changing the mesh silhouette.
   vec2 dockShoulder=(p-vec2(-.49,.18))/vec2(.24,.25);
   vec2 dockSweep=(p-vec2(.40,-.18))/vec2(.29,.32);
-  tone*=mix(vec3(1.),vec3(.76,.87,.85),svDockMatte*exp(-dot(dockShoulder,dockShoulder)));
-  tone*=mix(vec3(1.),vec3(.69,.98,.92),svDockMatte*exp(-dot(dockSweep,dockSweep)));
+  tone*=mix(vec3(1.),vec3(.58,.79,.76),svDockMatte*exp(-dot(dockShoulder,dockShoulder)));
+  tone*=mix(vec3(1.),vec3(.57,.94,.87),svDockMatte*exp(-dot(dockSweep,dockSweep)));
   tone+=svDockMatte*mix(vec3(.012,0.,.012),vec3(.026,.036,.028),emeraldBody)*smoothstep(.05,.45,z);
+  // Velvet glass: stronger emerald absorption in shadow, luminous
+  // transmitted mint in the lit body. Do not shift the physical seams.
+  float dockDeep=1.-smoothstep(.25,.45,tone.g);
+  float dockBright=smoothstep(.48,.72,tone.g);
+  float dockMiddle=(1.-dockDeep)*(1.-dockBright);
+  tone+=svDockMatte*(vec3(-.024,.022,-.008)*dockDeep+vec3(0.,-.025,0.)*dockMiddle+vec3(.038,.022,.026)*dockBright)*smoothstep(.03,.38,z);
+  // A broad transmitted light pocket, fading into the darker curved rim.
+  vec2 dockGlassGlow=(p-vec2(-.18,.015))/vec2(.43,.26);
+  tone+=svDockMatte*vec3(.045,.065,.045)*exp(-dot(dockGlassGlow,dockGlassGlow))*smoothstep(.25,.65,z);
   return seamLight+svFitToRadiance(tone)*transmission+vec3(.55,.98,.85)*incident*fresnel*veil*veil+
     vec3(.076,.48,.32)*glint*veil*veil;
  }
@@ -1350,10 +1359,11 @@ try {
   // reference. The upper shoulder retains its pale diffuse light.
   vec2 dockSoftCenter=(screen-vec2(-.42,-.38))/vec2(.31,.28);
   float lowerMatteCenter=exp(-dot(dockSoftCenter,dockSoftCenter));
-  float lowerFloorBounce=max(smoothstep(.69,.98,length(screen)),smoothstep(.42,.85,-n.y));
-  vec3 lowerMatteGain=vec3(.80,.70,.64)*mix(vec3(1.),vec3(.80,.73,.70),lowerMatteCenter)
-    +vec3(.25,.27,.22)*lowerFloorBounce;
-  coat*=mix(vec3(1.),mix(lowerMatteGain,vec3(1.23,1.08,1.07),upper),svDockMatte);
+  float lowerFloorBounce=max(smoothstep(.72,.99,length(screen)),smoothstep(.48,.87,-n.y));
+  float lowerSideBounce=smoothstep(.45,.80,-screen.x)*smoothstep(.1,.45,abs(n.z));
+  vec3 lowerMatteGain=vec3(.80,.70,.64)*mix(vec3(1.),vec3(.71,.62,.56),lowerMatteCenter)
+    +vec3(.31,.31,.29)*lowerFloorBounce+vec3(.12,.10,.10)*lowerSideBounce;
+  coat*=mix(vec3(1.),mix(lowerMatteGain,vec3(1.37,1.14,1.15),upper),svDockMatte);
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
