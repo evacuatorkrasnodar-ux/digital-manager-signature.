@@ -600,6 +600,29 @@
  }
  #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor])>#sayviSurfaceBody{overflow-x:hidden!important;overscroll-behavior-x:none!important}
  #sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=detail],[data-sv-mail-mode=editor]) :is(#sayviSurfaceBody,.sv-mail-workspace,.sv-mail-detail,.sv-mail-editor){padding-top:0!important;margin-top:0!important}
+ /* Undo is a body portal, never fixed inside the transformed scrollport.
+    It has a quiet pearl face and never covers the title or the dock. */
+ body>#svMailUndoNotice[hidden]{display:none!important}
+ html:not(:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden]))) body>#svMailUndoNotice,
+ html:is(.sv-global-search-open,.seyveo-conversation) body>#svMailUndoNotice,
+ html:has(dialog[open]) body>#svMailUndoNotice{display:none!important}
+ body>#svMailUndoNotice:not([hidden]){
+  position:fixed!important;z-index:1010!important;left:50%!important;right:auto!important;top:auto!important;
+  bottom:calc(var(--sv-work-dock-bottom,var(--sv-chrome-bottom,16px)) + 54px)!important;
+  transform:translateX(-50%)!important;translate:none!important;
+  box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+  width:max-content!important;max-width:calc(100vw - 32px)!important;min-height:44px!important;padding:0 12px!important;margin:0!important;
+  color:var(--sv-chrome-ink)!important;background:color-mix(in srgb,var(--mail-pearl,#f4f0ef) 97%,transparent)!important;
+  border:.7px solid #82766b30!important;border-radius:12px!important;box-shadow:0 4px 14px #153d3020!important;
+  -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;
+ }
+ body>#svMailUndoNotice>.sv-mail-undo-text{font:500 13px/1.2 system-ui!important;color:var(--sv-chrome-ink)!important;min-width:0!important}
+ body>#svMailUndoNotice>.sv-mail-undo-button{
+  display:grid!important;place-items:center!important;flex:0 0 auto!important;min-height:44px!important;margin:0!important;padding:0 3px!important;
+  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  color:var(--sv-chrome-icon)!important;font:550 13px/1.2 system-ui!important;
+ }
+ body>#svMailUndoNotice>.sv-mail-undo-button::before,body>#svMailUndoNotice>.sv-mail-undo-button::after{content:none!important;display:none!important}
  /* Drafts are plain rows, not a second counter or another toolbar panel. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-signature-inbox-head.sv-mail-folder-tools{
   gap:4px!important;
@@ -615,7 +638,19 @@
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-signature-inbox-head.sv-mail-folder-selecting>:is(.sv-mail-drafts-bar,.sv-mail-bulk-toolbar){
   flex:0 0 100%!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
-  min-height:47px!important;height:47px!important;background:none!important;border:0!important;box-shadow:none!important;
+  min-height:54px!important;height:54px!important;background:none!important;border:0!important;box-shadow:none!important;
+  display:grid!important;grid-template-columns:52px minmax(0,1fr) 52px!important;grid-template-rows:54px!important;align-items:center!important;gap:4px!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-drafts-bar,.sv-mail-bulk-toolbar).sv-delete-standard>:is(.sv-delete-done,.sv-delete-trash){
+  box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;
+  width:52px!important;min-width:52px!important;max-width:52px!important;height:50px!important;min-height:50px!important;max-height:50px!important;padding:0!important;margin:0!important;
+  background:none!important;border:0!important;box-shadow:none!important;transform:none!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-drafts-bar,.sv-mail-bulk-toolbar).sv-delete-standard>:is(.sv-delete-done,.sv-delete-trash)>svg{
+  width:23px!important;height:23px!important;min-width:23px!important;min-height:23px!important;stroke-width:1.55!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-drafts-bar,.sv-mail-bulk-toolbar).sv-delete-standard .sv-mail-selection-caption{
+  display:block!important;color:inherit!important;font:500 10px/1.2 system-ui!important;white-space:nowrap!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-drafts-bar,.sv-mail-bulk-toolbar).sv-delete-standard .sv-delete-count{color:var(--mail-ink)!important;font:550 13px/1.15 system-ui!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-drafts-bar,.sv-mail-bulk-toolbar).sv-delete-standard .sv-delete-all{color:var(--mail-jade)!important;font:500 12px/1.15 system-ui!important}

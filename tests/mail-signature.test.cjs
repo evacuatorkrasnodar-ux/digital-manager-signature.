@@ -5,7 +5,7 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const js=read('assets/sayvi-surfaces.js'),css=read('assets/seyveo-mail-signature.css');
 test('the mail overview has one real folder panel, separate search and the original connection gateway',()=>{
  assert.match(js,/folderPanel\.append\(scopeNav,contactsInvite,nav,extraNav,guardTrigger\)/);
- assert.match(js,/section\.append\(top,hero,connect,inboxBar,info,content,undoNotice\)/);
+ assert.match(js,/section\.append\(top,hero,connect,inboxBar,info,content\)/);
  assert.match(js,/connect\.addEventListener\('click',openConnect\)/);
  assert.doesNotMatch(js,/sv-mail-signature-search-action/);
  assert.match(js,/function searchInCurrentMail\(query,scope='inbox'\)/);
@@ -344,4 +344,11 @@ test('Reader and editor share the full-width mail scrollport and dock axis',()=>
  assert.match(js,/Math.min\(808,Math.max\(88,right-left-2\*gutter\)\)/);
  assert.match(css,/padding-top:0!important;padding-inline:0!important/);
  assert.match(js,/if\(body.scrollLeft\)body.scrollLeft=0/);
+});
+
+test('Undo floats above the dock; the unread filter clearly returns to all mail',()=>{
+ assert.match(js,/document.body.append\(undoNotice\)/);
+ assert.match(css,/body>#svMailUndoNotice:not\(\[hidden\]\)/);
+ assert.match(js,/mailUnreadOnly\?'Все письма':'Непрочитанные'/);
+ assert.match(js,/trash.append\(create\('span','sv-mail-selection-caption','Удалить'\)\)/);
 });

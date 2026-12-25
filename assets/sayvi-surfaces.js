@@ -860,7 +860,7 @@ function mailView(){
  sayviDock.addEventListener('click',()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.());
  globalSearch.addEventListener('click',()=>$('navManage')?.click());
 
- const undoNotice=create('div','sv-mail-undo-notice');undoNotice.hidden=true;
+ const undoNotice=create('div','sv-mail-undo-notice');undoNotice.id='svMailUndoNotice';undoNotice.hidden=true;
  const undoText=create('span','sv-mail-undo-text');undoText.setAttribute('role','status');
  const undoButton=create('button','sv-mail-undo-button','Отменить');undoButton.type='button';
  undoNotice.append(undoText,undoButton);
@@ -881,7 +881,7 @@ function mailView(){
   }
   saveSampleActions();mailNotice='';paint();
  });
- mailGuardListenerAbort.signal.addEventListener('abort',clearTrashUndo,{once:true});
+ mailGuardListenerAbort.signal.addEventListener('abort',()=>{clearTrashUndo();undoNotice.remove()},{once:true});
  // Search lives in its own row between the titlebar and account switch.
  // It pushes content down instead of obscuring the selected mail scope.
 
@@ -1126,14 +1126,15 @@ function mailView(){
  });
  const settingsLabel=create('span','','Настройки почты');guardTrigger.append(settingsLabel);
  folderPanel.append(scopeNav,contactsInvite,nav,extraNav,guardTrigger);
- section.append(top,hero,connect,inboxBar,info,content,undoNotice);
+ section.append(top,hero,connect,inboxBar,info,content);
  body.append(section);
  drawOrbitTicks();setOrbitPeriod(0,false);
  // Fixed dock is a body portal, never a descendant of the animated scroll page.
  document.body.append(signatureDock);
  document.body.append(folderPanel);
+ document.body.append(undoNotice);
  mailGuardListenerAbort.signal.addEventListener('abort',()=>{signatureDock.remove();folderPanel.remove();},{once:true});
- window.addEventListener('hashchange',()=>{if(location.hash!=='#sayvi-mail'){signatureDock.remove();folderPanel.remove();}},{signal:mailGuardListenerAbort.signal});
+ window.addEventListener('hashchange',()=>{if(location.hash!=='#sayvi-mail'){signatureDock.remove();folderPanel.remove();clearTrashUndo();undoNotice.remove();}},{signal:mailGuardListenerAbort.signal});
  // One stationary header + account capsule. Keep the original DOM and
  // controls in non-overview modes (including Smart Contacts).
  const pinnedMailHead=create('div','sv-mail-pinned-head');
@@ -1978,6 +1979,12 @@ function mailView(){
   counter.dataset.svBulkRole='count';counter.textContent='Выбрано: '+chosen;counter.setAttribute('aria-live','polite');
   footer.append(counter);content.append(footer);return footer;
  }
+ function mountMailSelectionBar(bar,done,all,count,trash){
+  window.SEYVEO_DELETE_STANDARD.mount(bar,done,all,count,trash);
+  // Preserve the shared glyphs but make the two actual actions unambiguous.
+  done.append(create('span','sv-mail-selection-caption','Готово'));
+  trash.append(create('span','sv-mail-selection-caption','Удалить'));
+ }
  function renderMailBulkBar(visible){
   if(mailFolder==='overview'||(!visible.length&&mailFolder!=='inbox'))return;
   const chosen=visible.filter(m=>selectedMailIds.has(m.id)).length;
@@ -1985,12 +1992,12 @@ function mailView(){
   bar.classList.toggle('is-selecting',mailBulkSelecting);
   const counter=create('span','sv-mail-bulk-counter',mailBulkSelecting
    ?chosen+' из '+visible.length
-   :mailSearch.trim()?'Найдено: '+visible.length:'Писем: '+visible.length);
+   :mailSearch.trim()?'Найдено: '+visible.length:mailFolder==='inbox'&&mailUnreadOnly?'Непрочитанных: '+visible.length:'Писем: '+visible.length);
   const footer=mailBulkSelecting?mailSelectionFooter(bar,counter,chosen):null;
   if(!footer&&(mailSearch.trim()||mailFolder==='inbox'))bar.append(counter);
   if(mailFolder==='inbox'&&!mailBulkSelecting){
    const filter=create('button','sv-mail-unread-filter');filter.type='button';
-   filter.append(mailIcon('filter'),create('span','',mailUnreadOnly?'Непрочитанные':'Все письма'));
+   filter.append(mailIcon('filter'),create('span','',mailUnreadOnly?'Все письма':'Непрочитанные'));
    filter.setAttribute('aria-pressed',String(mailUnreadOnly));filter.setAttribute('aria-label',mailUnreadOnly?'Показать все входящие':'Только непрочитанные');
    filter.addEventListener('click',()=>{mailUnreadOnly=!mailUnreadOnly;paintList();});bar.append(filter);
   }
@@ -2024,7 +2031,7 @@ function mailView(){
   if(visible.length||mailBulkSelecting)bar.append(select);
   // One count and the same sticky selection geometry in every folder.
   if(mailFolder!=='inbox'){inboxCount.textContent=visible.length?String(visible.length):'';inboxCount.hidden=!visible.length;}
-  if(mailBulkSelecting&&footer){window.SEYVEO_DELETE_STANDARD.mount(bar,select,bar.querySelector('.sv-mail-bulk-all'),counter,footer.querySelector('.sv-mail-bulk-clean'));footer.remove();}
+  if(mailBulkSelecting&&footer){mountMailSelectionBar(bar,select,bar.querySelector('.sv-mail-bulk-all'),counter,footer.querySelector('.sv-mail-bulk-clean'));footer.remove();}
   if(mailBulkSelecting&&footer){inboxBar.classList.add('sv-mail-folder-selecting');inboxBar.append(bar);}
   else if(visible.length){inboxBar.classList.add('sv-mail-folder-tools');inboxBar.insertBefore(select,folderMenu);if(bar.childElementCount)content.append(bar);}
   else if(bar.childElementCount)content.append(bar);
@@ -2230,7 +2237,7 @@ function mailView(){
    }
   }
   if(list.length)toolbar.append(change);
-  if(footer){window.SEYVEO_DELETE_STANDARD.mount(toolbar,change,toolbar.querySelector('.sv-mail-drafts-all'),countLabel,footer.querySelector('.sv-mail-drafts-remove-selected'));footer.remove();}
+  if(footer){mountMailSelectionBar(toolbar,change,toolbar.querySelector('.sv-mail-drafts-all'),countLabel,footer.querySelector('.sv-mail-drafts-remove-selected'));footer.remove();}
   // One folder counter, one sticky control row. Selection stays beneath its own heading.
   if(mailDraftSelecting&&list.length){inboxBar.classList.add('sv-mail-folder-selecting');inboxBar.append(toolbar);}
   else if(list.length){inboxBar.classList.add('sv-mail-folder-tools');inboxBar.insertBefore(change,folderMenu);if(mailSearch)content.append(toolbar);}
