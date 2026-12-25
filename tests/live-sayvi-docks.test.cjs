@@ -132,3 +132,13 @@ test('Pearl matte docks have a neutral contact shadow, without the bronze cast',
  assert.match(css,/data-sv-dock-material=matte[^\n]*\{\s*--sv-mini-sayvi-shadow:drop-shadow\(0 1\.3px 1\.7px #575a5933\) drop-shadow\(0 5\.2px 5\.8px #73797840\)/);
  assert.doesNotMatch(css,/#62594c4d|#62594d66/);
 });
+
+test('Home switches to a stationary single dock surface with no navigation flight',()=>{
+ const js=read('assets/seyveo-signature-r162.js'),html=read('index.html');
+ assert.doesNotMatch(js,/beginHomeFlight|queueHomeFlight|advanceHomeFlight|pendingFlight|wrapper\.dataset\.seyveoHomeFlight/);
+ assert.match(js,/if\(normalDock\)moveDock\(dock,active,false\)/);
+ assert.match(js,/if\(active\)markHomeArrived\(\)/);
+ assert.match(js,/parkDockMini\(mini\)/);
+ assert.match(js,/wanted!==null&&!!lastInfo\?\.dockPorcelain!==wanted/);
+ assert.match(html,/seyveo-signature-r162\.js\?v=20261225-stationary-sayvi-v18/);
+});
