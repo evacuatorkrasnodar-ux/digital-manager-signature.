@@ -94,20 +94,19 @@
   box-shadow:none!important;border:0!important;overflow:visible!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
- /* A light full-width translucent glass face while scrolling; the feather
-    attenuates both the tint and backdrop blur, rather than cutting avatars
-    at a hard rectangle. Title and controls stay outside the glass layer. */
+ /* A fully opaque titlebar face on scroll, with only the lower edge feathered.
+    The controls remain crisp while content disappears smoothly beneath them. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-pinned-head::before,
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-pinned-head::after{content:none!important;display:none!important}
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview].sv-mail-scrolled .sv-mail-pinned-head::before{
   content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
   inset:0 auto -16px 50%!important;
   width:min(100vw,var(--mail-frame-max,840px))!important;height:auto!important;max-width:none!important;margin:0!important;padding:0!important;transform:translateX(-50%)!important;
-  background:color-mix(in srgb,var(--mail-pearl) 88%,transparent)!important;
+  background:var(--mail-pearl)!important;
   -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 16px),#000b calc(100% - 10px),transparent 100%)!important;
   mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 16px),#000b calc(100% - 10px),transparent 100%)!important;
   border:0!important;border-radius:0!important;box-shadow:none!important;filter:none!important;
-  -webkit-backdrop-filter:blur(14px) saturate(115%)!important;backdrop-filter:blur(14px) saturate(115%)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
  @media(prefers-reduced-transparency:reduce){
   #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview].sv-mail-scrolled .sv-mail-pinned-head::before{

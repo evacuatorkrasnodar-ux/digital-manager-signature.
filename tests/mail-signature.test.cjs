@@ -111,13 +111,13 @@ test('Mail preserves the gold-rim geometry and uses the sampled reference porcel
  assert.match(css,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
 });
 
-test('scrolled Mail header has translucent glass with a feathered lower edge',()=>{
+test('scrolled Mail header has an opaque face with a feathered lower edge',()=>{
  assert.match(css,/\.sv-mail-pinned-head\{[^}]*isolation:isolate!important/);
  assert.match(css,/\.sv-mail-pinned-head::after\{content:none!important;display:none!important\}/);
  assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*inset:0 auto -16px 50%!important/);
- assert.match(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 88%,transparent\)!important/);
+ assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*background:var\(--mail-pearl\)!important/);
  assert.match(css,/mask-image:linear-gradient\(to bottom,#000 0%,#000 calc\(100% - 16px\),#000b calc\(100% - 10px\),transparent 100%\)!important/);
- assert.match(css,/backdrop-filter:blur\(14px\) saturate\(115%\)!important/);
+ assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*backdrop-filter:none!important/);
  assert.doesNotMatch(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 97%,transparent\)/);
 });
 
