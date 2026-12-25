@@ -351,7 +351,7 @@
  actionCapsule.hidden=true;
  actionCapsule.setAttribute('aria-label','Действия с выбранными делами');
  document.body.append(actionCapsule);
- let toolMode='',filter='all',query='',selectionActive=false,searchOpen=false;
+ let toolMode='',filter='all',query='',selectionActive=false,searchOpen=false,historyMode=false;
  let pendingListOrigin='',listOrigin='',completedOpen=false;
  const selected=new Set();
  // The floating bulk capsule rests while reading, without resizing the list.
@@ -536,7 +536,7 @@
    group.append(header);
    const rows=make('div','sv-checklist-rows');
    if(completed){rows.id='svChecklistDone';rows.hidden=!completedOpen&&!searchOpen;}
-   for(const task of items)rows.append(row(task,!today&&!completed));
+   for(const task of items)rows.append(row(task,!today));
    if(!items.length){
     if(today&&!allToday.length){
      const welcome=make('div','sv-checklist-welcome');
@@ -559,7 +559,15 @@
    section('Запланировано',active.filter(t=>t.due>dateKey));
    section('Без даты',active.filter(t=>!t.due));
   }
-  section('Выполнено',done,{completed:true});
+  // The day view shows only the same scheduled-for-today tasks counted by
+  // its progress meter; older and undated completions live in history.
+  section(searchOpen?'Выполнено':'Готово',searchOpen?done:done.filter(t=>t.due===dateKey),{today:!searchOpen,completed:true});
+  if(!searchOpen&&done.length){
+   const historyLink=make('button','sv-checklist-history');
+   historyLink.type='button';historyLink.setAttribute('aria-label','Открыть историю выполненных дел');
+   historyLink.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4.5v5h5"/><path d="M3.7 9.5a8.5 8.5 0 1 1-.2 4M12 7.5V12l3 2"/></svg><span>История выполненных</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+   historyLink.addEventListener('click',()=>setMode('history'));results.append(historyLink);
+  }
   results.scrollTop=previousScroll;
  }
  function paint(){
@@ -578,7 +586,7 @@
   const selectionHead=make('div','sv-bulk-selection-head');selectionHead.id='svTaskSelectionHead';selectionHead.hidden=!selectionActive;toolPanel.append(selectionHead);
   let results=make('div','sv-tool-results');
   allTasksTabs.replaceChildren();
-  for(const [key,label] of [['all','Все'],['active','Активные'],['done','Выполненные']]){
+  for(const [key,label] of (historyMode?[]:[['all','Все'],['active','Активные'],['done','Выполненные']])){
    const button=make('button','',label);button.type='button';
    button.setAttribute('aria-pressed',String(filter===key));
    button.addEventListener('click',()=>{filter=key;paint()});
@@ -598,7 +606,8 @@
    counter.setAttribute('aria-live','polite');counter.dataset.svBulkRole='count';
    deleteButton=make('button','sv-task-delete','Удалить');deleteButton.type='button';deleteButton.dataset.svBulkRole='delete';deleteButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V5.5h6V7m-9 0 .7 12h10.6L18 7M10 10.5v5.5m4-5.5v5.5"/></svg>';
    deleteButton.addEventListener('click',()=>{
-    const ids=[...selected];if(!ids.length)return;
+    const eligible=historyMode?new Set(getTasks().filter(t=>t.done).map(t=>t.id)):null;
+    const ids=[...selected].filter(id=>!eligible||eligible.has(id));if(!ids.length)return;
     if(!window.confirm('Переместить выбранные дела ('+ids.length+') в «Недавно удалённые»? Их можно вернуть в течение 30 дней.'))return;
     if(!window.SEYVEO_PERSONAL_TASK_TOOLS?.removeMany?.(ids)){
      window.alert('Не удалось удалить выбранные дела');return;
@@ -612,13 +621,34 @@
    moveButton=make('button','sv-task-reschedule','Перенести');moveButton.type='button';moveButton.dataset.svBulkRole='action';
    moveButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M7.5 3.5v4M16.5 3.5v4M4 10h16M9 15h6m-2-2 2 2-2 2"/></svg><span>Перенести</span>';
    moveButton.addEventListener('click',()=>openBulkDate([...selected]));
-   window.SEYVEO_DELETE_STANDARD.mount(selectionHead,cancel,selectAll,counter,deleteButton,moveButton);actionCapsule.classList.add('sv-delete-legacy');
+   if(historyMode)moveButton=null;
+   window.SEYVEO_DELETE_STANDARD.mount(selectionHead,cancel,selectAll,counter,deleteButton,moveButton);
+   if(historyMode)deleteButton.textContent='Удалить';
+   actionCapsule.classList.add('sv-delete-legacy');
   }
   function paintResults(){
    results.replaceChildren();
    const hits=matches();
-   if(!hits.length)results.append(make('p','sv-tool-empty','Дел не найдено'));
-   for(const task of hits){
+   if(historyMode){
+    const allowed=new Set(hits.filter(t=>t.done).map(t=>t.id));
+    for(const id of selected)if(!allowed.has(id))selected.delete(id);
+   }
+   if(!hits.length)results.append(make('p','sv-tool-empty',historyMode?'История пока пуста.':'Дел не найдено'));
+   const localDay=value=>{
+    const d=new Date(value||'');
+    return Number.isFinite(d.getTime())?[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'):'';
+   };
+   const completedDay=t=>localDay(t.doneAt)||(t.due&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)?t.due:localDay(t.createdAt));
+   const byCompletion=historyMode?[...hits].sort((a,b)=>completedDay(b).localeCompare(completedDay(a))||String(b.doneAt||'').localeCompare(String(a.doneAt||''))):hits;
+   let previousDay=null;
+   for(const task of byCompletion){
+    if(historyMode){
+     const key=completedDay(task);
+     if(key!==previousDay){
+      const formatted=key?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(new Date(key+'T12:00:00')):'Дата не указана';
+      results.append(make('h2','sv-tool-history-date',formatted));previousDay=key;
+     }
+    }
     const row=make('div','sv-tool-result');
     if(selectionActive){
      const check=make('input');check.type='checkbox';check.checked=selected.has(task.id);
@@ -635,11 +665,14 @@
      const raw=String(value||'').slice(0,10);
      return /^\d{4}-\d{2}-\d{2}$/.test(raw)?raw.split('-').reverse().join('.'):raw;
     };
-    const subtitle=make('small','',task.done?'Выполнено'+(task.doneAt?' · '+dateLabel(task.doneAt):''):
-      task.due?(overdue?'Просрочено · ':'Срок · ')+dateLabel(task.due):'Активное дело');
-    if(task.done)subtitle.dataset.status='done';
-    else if(overdue)subtitle.dataset.status='overdue';
-    body.append(subtitle);
+    const subtitleText=historyMode?[task.due&&task.due!==completedDay(task)?'Срок · '+dateLabel(task.due):'',task.time||''].filter(Boolean).join(' · '):
+     task.done?'Выполнено'+(task.doneAt?' · '+dateLabel(task.doneAt):''):task.due?(overdue?'Просрочено · ':'Срок · ')+dateLabel(task.due):'Активное дело';
+    if(subtitleText){
+     const subtitle=make('small','',subtitleText);
+     if(task.done)subtitle.dataset.status='done';
+     else if(overdue)subtitle.dataset.status='overdue';
+     body.append(subtitle);
+    }
     if(task.done){
      row.append(body);
      const btn=make('button','sv-tool-restore','Вернуть');btn.type='button';
@@ -707,20 +740,22 @@
   if(inPersonal){
    back.hidden=!nested;
    back.setAttribute('aria-label',nested?'Вернуться к моим делам':'Вернуться назад');
-   title.textContent=toolMode==='list'?'Мои дела':nested?'Все дела':'Мои дела';
+   title.textContent=toolMode==='list'?'Мои дела':nested?(historyMode?'История дел':'Все дела'):'Мои дела';
    month.hidden=nested;
    title.hidden=!nested; // The tab capsule already says «Мои дела».
   }
  }
  function setMode(mode){
   revealBulkCapsule();
+  historyMode=mode==='history';
   toolMode=mode==='list'?'list':mode?'all':'';
-  filter='all';query='';searchOpen=false;selected.clear();
+  filter=historyMode?'done':'all';query='';searchOpen=false;selected.clear();
   selectionActive=toolMode==='all';
   shell.dataset.taskToolMode=toolMode?'all':'';
   shell.dataset.personalList=String(toolMode==='list');
+  shell.dataset.completedHistory=String(historyMode);
   toolPanel.hidden=!toolMode;
-  allTasksTabs.hidden=toolMode!=='all';
+  allTasksTabs.hidden=toolMode!=='all'||historyMode;
   if(!toolMode){
    document.documentElement.classList.remove('sv-task-search-focus');
    allTasksTabs.replaceChildren();
@@ -883,7 +918,7 @@
   const nested=visible&&active==='personal'&&!history&&!!toolMode;
   setHidden(nav,true);
   nav.style.setProperty("display","none","important");
-  setHidden(allTasksTabs,!nested||personalList);
+  setHidden(allTasksTabs,!nested||personalList||historyMode);
   setHidden(allTasksSearch,true);
   setData(heading,'workTabs',String(!nav.hidden||(nested&&!personalList)));
   setData(heading,'history',String(String(history)));
@@ -941,7 +976,7 @@
   setAttr(nav,'aria-label',managerMode?'Мои дела, Блокнот, Кошелёк и Кабинет':employeeMode?'Мои дела и Моя работа':'Мои дела, Блокнот и Кошелёк');
   setData(heading,'taskSelecting',String(String(nested)));
   setData(heading,'selectionActive',String(String(selectionActive)));
-  const nextTitle=history?'История':personalList?'Мои дела':nested?'Все дела':active==='notes'?'Блокнот':active==='calendar'?'Календарь':active==='business'?'Кабинет':active==='employee'?'Моя работа':'Календарь';
+  const nextTitle=history?'История':personalList?'Мои дела':nested?(historyMode?'История дел':'Все дела'):active==='notes'?'Блокнот':active==='calendar'?'Календарь':active==='business'?'Кабинет':active==='employee'?'Моя работа':'Календарь';
   const showCalendarPeriod=active==='calendar'&&!history&&!nested;
   if(!showCalendarPeriod||!calendarPeriodLabel){
    delete title.dataset.calendarLabel;delete title.dataset.longPeriod;
@@ -962,8 +997,8 @@
   // scroll area. Only the agenda has the month and seven-day strip.
   const innerScroll=showMonth||nested;
   setData(shell,'agendaScroll',String(innerScroll));
-  setData(shell,'signatureAgenda',String(showMonth||personalList));
-  const workDock=visible&&!history?(active==='notes'?'notes':active==='calendar'?'calendar':personalList?'tasks':showMonth?'agenda':''):'';
+  setData(shell,'signatureAgenda',String(showMonth||personalList||historyMode));
+  const workDock=visible&&!history?(active==='notes'?'notes':active==='calendar'?'calendar':(personalList||historyMode)?'tasks':showMonth?'agenda':''):'';
   setData(shell,'workDock',workDock);
   setData(heading,'workAxis',String(Boolean(workDock)));
   setHidden(agendaDock,!workDock);
