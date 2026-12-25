@@ -135,6 +135,12 @@ function mountAll(){
 const LIVE_DOCK_SELECTORS=['#svVinylNav [data-vkey=sayvi]','.vin-studio-dock .vin-studio-sayvi','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#svMailSignatureDock [data-mail-dock=sayvi]'];
 // The browser landing-page sphere is content, not a navigation icon.
 const BROWSER_HERO_SELECTOR='#seyveoBrowser .browser-sayvi-avatar';
+function mountDockFloor(button){
+ if(button.querySelector(':scope > .sv-dock-floor'))return;
+ const floor=button.ownerDocument.createElement('span');
+ floor.className='sv-dock-floor';floor.setAttribute('aria-hidden','true');
+ button.prepend(floor);
+}
 function mountVisibleDockTargets(){
  for(const button of document.querySelectorAll([...LIVE_DOCK_SELECTORS,BROWSER_HERO_SELECTOR].join(','))){
   const rect=visibleRect(button);if(!rect)continue;
@@ -156,6 +162,7 @@ function mountVisibleDockTargets(){
     button.append(fallback);
    }
    button.dataset.svMiniDock='1';
+   mountDockFloor(button);
    if(button.style.getPropertyValue('--sv-live-dock-side'))button.style.removeProperty('--sv-live-dock-side');
   }
   if(!existing)mount(button,'dock-live');
@@ -340,6 +347,7 @@ function syncHomeContinuity(){
  const home=document.getElementById('homePage'),button=document.getElementById('assistantButton'),mini=button?.querySelector('canvas[data-seyveo-signature]')||parkedDockMini;
  if(!home||!button||!mini)return;
  installHomeContinuity();
+ mountDockFloor(button);
  if(!button.querySelector('.sv-r162-dock-porcelain')){
   const img=document.createElement('img');img.className='sv-r162-dock-porcelain';img.alt='';img.setAttribute('aria-hidden','true');img.src=dockFallbackURL();button.append(img);
  }

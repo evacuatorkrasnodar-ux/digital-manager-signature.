@@ -33,7 +33,7 @@ test('existing visible docks have one shared canvas, with a canonical optical en
  assert.match(js,/data-sv-live-dock-ready/);
  assert.match(css,/width:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important;height:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important/);
  assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
- assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-velvet-emerald-v21/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-floor-contact-v22/);
  assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
 });
 
@@ -75,7 +75,7 @@ test('The matte dock uses the calibrated diffuse window, warmer porcelain and tr
  assert.match(engine,/3\.92\*glazing\*\(1\.-\.94\*svDockMatte\)/);
  assert.match(engine,/emeraldBody=smoothstep/);
  assert.match(engine,/mix\(lowerMatteGain,vec3\(1\.37,1\.14,1\.15\),upper\),svDockMatte/);
- assert.match(css,/drop-shadow\(0 5\.2px 5\.8px #73797840\)/);
+ assert.match(css,/sv-dock-floor/);
 });
 
 test('The loading image is a local native matte render; dark dock retains its original porcelain',()=>{
@@ -124,12 +124,13 @@ test('The matte refinements modify only the shader lighting and transmitted glas
 test('Glossy mint docks use the clean neutral shadow, pearl uses its own neutral shadow',()=>{
  const css=read('assets/seyveo-live-sayvi-docks.css');
  assert.match(css,/data-sv-dock-material=glossy[^\n]*\{\s*--sv-mini-sayvi-shadow:drop-shadow\(0 1\.1px \.95px #3d514b36\) drop-shadow\(0 3px 2\.8px #506b6326\)/);
- assert.match(css,/drop-shadow\(0 5\.2px 5\.8px #73797840\)/);
+ assert.match(css,/sv-dock-floor/);
 });
 
 test('Pearl matte docks have a neutral contact shadow, without the bronze cast',()=>{
  const css=read('assets/seyveo-live-sayvi-docks.css');
- assert.match(css,/data-sv-dock-material=matte[^\n]*\{\s*--sv-mini-sayvi-shadow:drop-shadow\(0 1\.3px 1\.7px #575a5933\) drop-shadow\(0 5\.2px 5\.8px #73797840\)/);
+ assert.match(css,/data-sv-dock-material=matte[^\n]*\{\s*--sv-mini-sayvi-shadow:none/);
+ assert.match(css,/radial-gradient\(ellipse 32% 15% at 50% 31%/);
  assert.doesNotMatch(css,/#62594c4d|#62594d66/);
 });
 
@@ -140,5 +141,6 @@ test('Home switches to a stationary single dock surface with no navigation fligh
  assert.match(js,/if\(active\)markHomeArrived\(\)/);
  assert.match(js,/parkDockMini\(mini\)/);
  assert.match(js,/wanted!==null&&!!lastInfo\?\.dockPorcelain!==wanted/);
- assert.match(html,/seyveo-signature-r162\.js\?v=20261225-velvet-emerald-v20/);
+ assert.match(html,/seyveo-signature-r162\.js\?v=20261225-floor-contact-v21/);
 });
+
