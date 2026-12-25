@@ -101,11 +101,11 @@ test('Mail avatar initials are neutral dark, not button green',()=>{
  assert.match(css,/box-shadow:var\(--mail-avatar-shadow\)!important;color:var\(--mail-avatar-ink\)!important/);
 });
 
-test('Mail avatars restore the approved porcelain face without an added gold rim',()=>{
- assert.match(css,/--mail-avatar:radial-gradient\(ellipse at 29% 18%,#fffdfa 4%,#f4f0e9 38%,#e6dfd5 73%,#d6cbbd 100%\)/);
- assert.match(css,/--mail-avatar-shadow:inset 0 1\.2px 1\.3px #fff,0 1\.8px 2px #54473843,0 5px 8px #51433428/);
- assert.doesNotMatch(css,/--mail-avatar-rim:/);
- assert.match(css,/border:0!important;border-radius:50%!important;background:var\(--mail-avatar\)!important/);
+test('Mail restores the first golden-rim avatar material exactly',()=>{
+ assert.match(css,/--mail-avatar:linear-gradient\(180deg,#f7f3ed 0%,#ece5db 100%\)/);
+ assert.match(css,/--mail-avatar-rim:linear-gradient\(145deg,#fffdf3 8%,#ead8b8 36%,#bfa477 77%,#eaddc7 100%\)/);
+ assert.match(css,/box-sizing:border-box!important;border:\.7px solid transparent!important;border-radius:50%!important;/);
+ assert.match(css,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
 });
 
 test('scrolled Mail header has one edge-to-edge opaque face with a feathered lower edge',()=>{
