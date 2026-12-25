@@ -100,3 +100,10 @@ test('Mail avatar initials are neutral dark, not button green',()=>{
  assert.match(css,/--mail-avatar-ink:#29302b/);
  assert.match(css,/box-shadow:var\(--mail-avatar-shadow\)!important;color:var\(--mail-avatar-ink\)!important/);
 });
+
+test('Mail avatars have a flatter face and fine gold rim without changing their size',()=>{
+ assert.match(css,/--mail-avatar:linear-gradient\(180deg,#f7f3ed 0%,#ece5db 100%\)/);
+ assert.match(css,/--mail-avatar-rim:linear-gradient\(145deg,#fffdf3 8%,#ead8b8 36%,#bfa477 77%,#eaddc7 100%\)/);
+ assert.match(css,/box-sizing:border-box!important;border:\.7px solid transparent!important;border-radius:50%!important;/);
+ assert.match(css,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
+});
