@@ -82,7 +82,7 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] > #sayviSurfaceBody{
   --mail-dock-matte-depth:calc(var(--sv-work-dock-depth) + 22px);
   --mail-dock-matte-fade:linear-gradient(to bottom,#000 0,#000 calc(100% - var(--mail-dock-matte-depth)),#0008 calc(100% - var(--sv-work-dock-depth)),var(--mail-glass-content) calc(100% - var(--sv-work-dock-bottom) - 44px),var(--mail-glass-content) calc(100% - var(--sv-work-dock-bottom)),transparent 100%);
-  padding:0 0 calc(var(--mail-dock-matte-depth) + 8px)!important;background:transparent!important;
+  padding:0 0 var(--mail-dock-matte-depth)!important;background:transparent!important;
   scroll-padding-top:56px!important;scroll-padding-bottom:var(--mail-dock-matte-depth)!important;
  }
  /* Fade the scrollport, not the dock. The mask follows its own width and
@@ -298,6 +298,10 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-list,.sv-mail-letter-group,.sv-mail-swipe-shell){
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin-inline:0!important;
  }
+ /* The scrollport already reserves the dock/fade once. Remove the
+    legacy extra 100px reservation on the inner list so the last letter
+    stops at the start of the matte fade, rather than a second blank area. */
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace .sv-mail-list{padding-bottom:0!important}
  /* Native swipe clips the moving row when actions are open. At rest its
     clipping rectangle cuts the porcelain avatar shadow at the left edge. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-swipe-shell:not(.is-actions-open){overflow:visible!important}

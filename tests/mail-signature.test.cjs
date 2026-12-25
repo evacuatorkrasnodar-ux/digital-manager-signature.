@@ -64,7 +64,7 @@ test('Mail shares the dock axis and uses a slightly stronger content-only matte 
  assert.match(work,/#svMailSignatureDock > button:first-child\{left:0!important;right:auto!important\}/);
  assert.match(work,/#svMailSignatureDock > \[data-mail-dock=sayvi\]\{left:calc\(50% - 22px\)!important/);
  assert.match(work,/#svMailSignatureDock > button:last-child\{right:0!important;left:auto!important\}/);
- assert.match(css,/padding:0 0 calc\(var\(--mail-dock-matte-depth\) \+ 8px\)/);
+ assert.match(css,/padding:0 0 var\(--mail-dock-matte-depth\)/);
  assert.match(css,/mask-image:var\(--mail-dock-matte-fade\)!important/);
 });
 
@@ -273,4 +273,8 @@ test('Inbox title is a native accessible jump-to-start button, not a folder or d
  assert.match(js,/inboxJump=create\('button','sv-mail-signature-folder-title'\)/);
  assert.match(js,/body\.scrollTo\(\{top:0,behavior:matchMedia\('\(prefers-reduced-motion: reduce\)'\).matches\?'auto':'smooth'\}\)/);
  assert.match(js,/inboxJump\.setAttribute\('aria-label',inboxName\.textContent/);
+});
+test('The Mail overview reserves the dock clearance only once on its native scrollport',()=>{
+ assert.match(css,/padding:0 0 var\(--mail-dock-matte-depth\)!important/);
+ assert.match(css,/\.sv-mail-workspace \.sv-mail-list\{padding-bottom:0!important\}/);
 });
