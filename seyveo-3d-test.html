@@ -211,9 +211,6 @@ try {
  // latitude contours monotonically, without the old oscillating tip knots.
  // The lower ceramic wing ends tangentially on the circular rim.
  const bottomPetalY=refY+.987*refR;
- const dockBottomPetalY=refY+.915*refR;
- let dockContour=false;
- const petalEnd=()=>dockContour?dockBottomPetalY:bottomPetalY;
  // V95: use a single parametric curve per wing. The parameter follows
  // the seam, keeping the tight turns and nearly horizontal ends smooth.
  function wingProfile(xs,ys,offset){
@@ -262,11 +259,6 @@ try {
           +profile[i+2]*(4-6*w*w+3*w*w*w)+profile[i+3]*v*v*v)/6;
   return base+weight*(x*refR/span-base);
  }
- // Differences of the two measured silhouette edges in normalized disk
- // coordinates, traced from the enlarged dock reference at 19 latitudes.
- // The original full-size curves are still the source when dockContour=false.
- const dockLeftDelta=upperMonotoneProfile([[-1,0],[-.9,-.020],[-.8,.008],[-.7,.039],[-.6,.058],[-.5,.082],[-.4,.096],[-.3,.116],[-.2,.132],[-.1,.167],[0,.219],[.1,.309],[.2,.325],[.3,.201],[.4,.099],[.5,.045],[.6,.010],[.7,-.043],[.8,-.063],[.9,-.456],[.915,-.40],[1,0]]);
- const dockRightDelta=upperMonotoneProfile([[-1,0],[-.9,.144],[-.8,.145],[-.7,.149],[-.6,.158],[-.5,.176],[-.4,.184],[-.3,.193],[-.2,.155],[-.1,.117],[0,.098],[.1,.091],[.2,.080],[.3,.090],[.4,.099],[.5,.105],[.6,.113],[.7,.112],[.8,.123],[.9,.139],[1,0]]);
  function referenceBounds(y){
   const lo=leftArc(y),span=refX-lo,hi=refX+span;
   const toX=v=>refX+span*v;
@@ -276,7 +268,7 @@ try {
   const w=contourFade((rt+.58)/.14);
   // Allow for the thin visible ceramic return at the bottom of the sphere.
   const wingT=rt+.008*contourFade((rt-.89)/.097);
-  let a=clamp(topEdge*(1-w)+rightWing(wingT)*refR/Math.max(1,span)*w,-.98,.98);
+  const a=clamp(topEdge*(1-w)+rightWing(wingT)*refR/Math.max(1,span)*w,-.98,.98);
   // The left sidewall projects into the opening until the normal turns
   // away from the viewer. Compensate on the curved shoulder only.
   const roll=(rt-.445)/.044,lead=(rt-.33)/.06;
@@ -295,12 +287,7 @@ try {
    leftX+=(endX-leftX)*contourFade((rt-.85)/.055);
   }
   let d=clamp(leftX*refR/Math.max(1,span),-1,a-.012);
-  if(dockContour&&span>1e-8){
-   const factor=.90*refR/span*contourFade((rt+1)/.07)*contourFade((1-rt)/.05);
-   a=clamp(a+dockRightDelta(rt)*factor,-.98,.98);
-   d=clamp(d+dockLeftDelta(rt)*factor,-1,a-.012);
-  }
-  if(y>=petalEnd())d=-1;
+  if(y>=bottomPetalY)d=-1;
   if(y<=startP)d=-1;
   const gap=Math.max(0,a-d);
   const taper=smooth((y-startJ)/95);
@@ -320,9 +307,8 @@ try {
  const commonY=[...Array.from({length:latitudeCount+1},(_,i)=>refTop+(refBottom-refTop)*(.5-.5*Math.cos(Math.PI*i/latitudeCount))),startJ,startP,110,111,113.2,115.55,119.07,122.58,124.93,130.79,137,upperBlendEnd,280,1035,1065,bottomPetalY,1080,1082]
   .sort((a,b)=>a-b).filter((y,i,arr)=>!i||y-arr[i-1]>1e-7);
  function sectionRows(part){
-  const first=part===1?upperStart:part===2?startP:part===4?startJ:refTop,last=part===2?petalEnd():refBottom,result=[];
-  const latitudes=dockContour?[...Array.from({length:181},(_,i)=>refTop+(refBottom-refTop)*(.5-.5*Math.cos(Math.PI*i/180))),startJ,startP,110,111,113.2,115.55,119.07,122.58,124.93,130.79,137,upperBlendEnd,280,1035,1065,dockBottomPetalY,bottomPetalY,1080,1082].sort((a,b)=>a-b).filter((y,i,arr)=>!i||y-arr[i-1]>1e-7):commonY;
-  for(const y of latitudes){
+  const first=part===1?upperStart:part===2?startP:part===4?startJ:refTop,last=part===2?bottomPetalY:refBottom,result=[];
+  for(const y of commonY){
    if(y<first-1e-7||y>last+1e-7)continue;
    const [lo,d,c,b,a,hi]=referenceBounds(y);
    const [pl,pr]=petalBounds(y,lo,d,c);
@@ -331,7 +317,7 @@ try {
    const map=x=>sphereX+(x-refX)*rx/refR,yy=sphereY+(y-refY)*ry/refR;
    if(y===first||y===last){const mid=map((l+r)*.5);result.push({y:yy-215,l:mid,r:mid});}
    // Retain collapsed jade rows at the pole for the expanded Care pose.
-   else if(r-l>1e-7||(part===0&&y>=petalEnd()))result.push({y:yy-215,l:map(l),r:map(r)});
+   else if(r-l>1e-7||(part===0&&y>=bottomPetalY))result.push({y:yy-215,l:map(l),r:map(r)});
   }
   return result;
  }
@@ -411,7 +397,7 @@ try {
  function build(part){
   const rows=sectionRows(part),H=rows.length,base=[],rowIndices=[];
   for(let i=0;i<H;i++){
-   const a=rows[i],count=i===0||i===H-1?1:(dockContour?48:segments)+1,ids=[];
+   const a=rows[i],count=i===0||i===H-1?1:segments+1,ids=[];
    for(let j=0;j<count;j++){
     ids.push(base.length);
     const fraction=count===1?.5:j/(count-1);
@@ -651,7 +637,7 @@ try {
    geometry.morphAttributes.position=[target.attributes.position];
    geometry.morphAttributes.normal=[target.attributes.normal];
   }
-  if(sharedEmbed&&!dockContour){
+  if(sharedEmbed){
    const closed=new T.BufferGeometry();
    closed.setAttribute('position',new T.BufferAttribute(positions(-1),3));
    closed.setIndex(geometry.index);surfaceNormals(closed,-1);
@@ -1659,7 +1645,7 @@ try {
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
  function channelGeometry(part){
-  const cols=dockContour?32:mobile?40:56,stations=sectionRows(part+3);
+  const cols=mobile?40:56,stations=sectionRows(part+3);
   const points=[],normals=[],indices=[],rows=[],frostDepth=[],contact=[],flowPath=[],flowAcross=[];
   // Projected centerline length gives a uniform visible travel speed.
   const lengths=[0];
@@ -1737,7 +1723,7 @@ try {
   g.setAttribute('svFlowAcross',new T.Float32BufferAttribute(flowAcross,1));
   g.setAttribute('svContact',new T.Float32BufferAttribute(contact,1));g.setIndex(indices);
   // Retract both recessed channels onto their respective moving edges.
-  if(sharedEmbed&&!dockContour){
+  if(sharedEmbed){
    const folded=[],foldedNormals=[];
    for(let i=0;i<points.length;i+=3){
     const y=points[i+1],x=part===0?careSeam(-y):-Math.sqrt(Math.max(0,1-y*y));
@@ -1767,8 +1753,6 @@ try {
   const mesh=new T.Mesh(channelGeometry(part),glass);
   mesh.name='Recessed glass channel '+part;group.add(mesh);return mesh;
  });
- const originalShellGeometry=shells.map(m=>m.geometry),originalChannelGeometry=channels.map(m=>m.geometry);
- let dockGeometryCache=null,dockGeometryActive=false,dockGeometryFailed=false;
  const fill=new T.HemisphereLight(0xe4faf7,0x263e42,.55);scene.add(fill);
  function light(color,intensity,x,y,z){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l);return l;}
  const keyLight=light(0xfffcf6,.48,-3,4,5),sideLight=light(0xc9f9ee,.25,3,1,4);
@@ -2623,35 +2607,6 @@ try {
  });
  for(const object of [...shells,inner]){const m=new T.Mesh(object.geometry,occluder);m.renderOrder=0;mapScene.add(m);}
  for(const object of channels){const m=new T.Mesh(object.geometry,mapMat);m.renderOrder=1;mapScene.add(m);}
- // Swap only native geometry buffers inside the one existing scene. The
- // miniature variant omits the unused Care morphs, but retains wing breathing.
- function switchDockGeometry(next){
-  next=!!next;if(!sharedEmbed||next===dockGeometryActive||next&&dockGeometryFailed)return;
-  if(next&&!dockGeometryCache){
-   dockContour=true;morphRows.clear();
-   try{
-    for(let i=0;i<=2048;i++){
-     const v=referenceBounds(refTop+(refBottom-refTop)*i/2048);
-     if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Dock contour intersection');
-    }
-    dockGeometryCache={shells:[0,1,2].map(build),channels:[0,1].map(channelGeometry)};
-   }catch(error){dockGeometryFailed=true;console.warn('Dock contour unavailable',error);return;}
-   finally{dockContour=false;morphRows.clear();}
-  }
-  const sg=next?dockGeometryCache.shells:originalShellGeometry,cg=next?dockGeometryCache.channels:originalChannelGeometry;
-  const replace=(mesh,geo)=>{mesh.geometry=geo;mesh.updateMorphTargets();};
-  shells.forEach((mesh,i)=>{replace(mesh,sg[i]);mapScene.children[i].geometry=sg[i];});
-  channels.forEach((mesh,i)=>{replace(mesh,cg[i]);mapScene.children[4+i].geometry=cg[i];});
-  dockContour=next;
-  // The live first row follows the active curve; the original calibration
-  // row is unchanged. The light/shadow seam stays registered to the model.
-  for(let i=0;i<512;i++){
-   const y=refTop+(refBottom-refTop)*i/511,[,d,,,a]=referenceBounds(y);
-   for(const [j,x] of [[0,d],[2,a]]){const q=Math.round(clamp(((x-refX)/refR+1)*.5,0,1)*65535);svSeamData[i*4+j]=q>>8;svSeamData[i*4+j+1]=q&255;}
-  }
-  dockContour=false;svSeamTexture.needsUpdate=true;
-  dockGeometryActive=next;innerClose.value=0;useMotionIndices(geometryMoving);releaseFastCache();clearPresentationStamp();invalidate();
- }
  function buildFastCache(){
   const size=Math.max(1,Math.round(stageWidth)),dpr=stageDpr;
   const full=qualityPixels(size,dpr,mobile,gpuLimit,qualityMode,1,false);
@@ -2923,7 +2878,7 @@ try {
    if(moving&&lastMotionFrame){const sample=1000/Math.max(1,t-lastMotionFrame);fps=fps?fps*.92+sample*.08:sample;}
    if(moving)lastMotionFrame=t;
    for(const m of shells.slice(1))m.morphTargetInfluences[0]=amount;
-   if(sharedEmbed&&!dockGeometryActive){
+   if(sharedEmbed){
     const blendCare=(weights,progress,order,scale=1,start=0)=>{
      const t=clamp(progress,0,1)*4,i=Math.min(3,Math.floor(t)),f=t-i;
      for(let k=start;k<weights.length;k++)weights[k]=0;
@@ -2941,8 +2896,6 @@ try {
      blendCare(channel.morphTargetInfluences,careClose,[-1,1,2,3,0]);
      channel.visible=careClose<.99999;
     }
-   }else if(sharedEmbed&&dockGeometryActive){
-    innerClose.value=0;shells[2].visible=true;for(const channel of channels)channel.visible=true;
    }
    group.scale.setScalar(1);group.position.y=0;
    group.rotation.y=angle;group.rotation.x=pitch;
@@ -2958,7 +2911,7 @@ try {
    }
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
-   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,breath:careMode?0:amount,wingMorph:amount,scale:group.scale.x,centerY:group.position.y,yaw:angle,pitch,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,adaptiveScale:sharedMotionScale,referenceCSS:sharedReferenceCSS,dockPorcelain,dockGeometry:dockGeometryActive,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
+   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,breath:careMode?0:amount,wingMorph:amount,scale:group.scale.x,centerY:group.position.y,yaw:angle,pitch,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,adaptiveScale:sharedMotionScale,referenceCSS:sharedReferenceCSS,dockPorcelain,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
    presentedAmount=amount;presentedClose=careClose;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }
@@ -3047,7 +3000,6 @@ try {
  if(sharedEmbed){
   window.SEYVEO_SIGNATURE_ENGINE=Object.freeze({
    setActivity,setCareMode,
-   setDockGeometry:switchDockGeometry,
    // A miniature is viewed much closer to its floor shadow. Lower only
    // the specular studio coat for light dock-only frames; keep the exact
    // shell mesh, wing morph, turns and the approved full-size studio light.

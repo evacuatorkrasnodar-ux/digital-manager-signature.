@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-dock-contour-v12',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-dock-original-shape-v13',ownScript.src).href;
 const SEYVEO_POLISH_MODE=false; // Home uses normal breathing, turns and audio reactions.
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
@@ -173,8 +173,8 @@ let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null,doc
 let homeWasPlain=false,awayRoute=false,pendingFlight=null,revealTimer=0;
 const porcelainURL=new URL('seyveo-2030/sayvi-porcelain.webp?v=balanced-light-v6',ownScript.src).href;
 const porcelainFrame=new Image();porcelainFrame.src=porcelainURL;
-const dockMatteURL=new URL('seyveo-2030/sayvi-dock-matte.png?v=20261225-contour-v3',ownScript.src).href;
-const dockGlossyURL=new URL('seyveo-2030/sayvi-dock-glossy.png?v=20261225-contour-v3',ownScript.src).href;
+const dockMatteURL=new URL('seyveo-2030/sayvi-dock-matte.png?v=20261225-original-shape-v4',ownScript.src).href;
+const dockGlossyURL=new URL('seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4',ownScript.src).href;
 const dockFallbackURL=()=>document.documentElement.dataset.svDockMaterial==='matte'?dockMatteURL:dockGlossyURL;
 function syncDockSceneMaterial(){
  const root=document.documentElement;
@@ -709,7 +709,6 @@ function tick(){
   const kind=t.c.dataset.seyveoSignature;
   return kind==='dock'||(kind==='dock-live'&&t.c.parentElement?.hasAttribute('data-sv-mini-dock'));
  });
- e?.setDockGeometry?.(dockOnly&&!carePresentation&&!homeCareActive);
  e?.setDockPorcelain?.(dockOnly&&document.documentElement.dataset.svDockMaterial==='matte');
 
  const desktopLab=!!(labOpen&&desktop),nowClock=performance.now();

@@ -33,7 +33,7 @@ test('existing visible docks have one shared canvas, with a canonical optical en
  assert.match(js,/data-sv-live-dock-ready/);
  assert.match(css,/width:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important;height:var\(--sv-live-dock-side,var\(--sv-dock-face-side\)\)!important/);
  assert.match(css,/\[data-sv-live-dock-ready\]>:is\(img,\.sv-sayvi-symbol\)\{\s*visibility:hidden!important/);
- assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-velvet-contour-v14/);
+ assert.match(html,/seyveo-live-sayvi-docks\.css\?v=20261225-original-shape-v15/);
  assert.equal((js.match(/document\.createElement\('iframe'\)/g)||[]).length,1);
 });
 
@@ -84,7 +84,7 @@ test('The loading image is a local native matte render; dark dock retains its or
  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
  assert.equal(png.readUInt32BE(16),144);assert.equal(png.readUInt32BE(20),144);
  assert.match(js,/const dockFallbackURL=.*\?dockMatteURL:dockGlossyURL/);
- assert.match(css,/sayvi-dock-matte\.png\?v=20261225-contour-v3/);
+ assert.match(css,/sayvi-dock-matte\.png\?v=20261225-original-shape-v4/);
  assert.match(css,/data-sv-dock-material=matte[^\n]*\[data-sv-mini-dock\]>span\.sv-mini-dock-porcelain/);
 });
 
@@ -96,17 +96,13 @@ test('The dock reference keeps the directional absorption in the glass and warm 
  assert.match(engine,/svDockMatte\*exp\(-dot\(dockShoulder,dockShoulder\)\)/);
 });
 
-test('The small sphere uses a cached native contour, one scene and no duplicate Care morphs',()=>{
+test('The small and large sphere use the original contour, with material-only adaptation',()=>{
  const js=read('assets/seyveo-signature-r162.js'),engine=read('seyveo-3d-test.html');
- assert.match(engine,/dockLeftDelta=upperMonotoneProfile/);
- assert.match(engine,/dockRightDelta=upperMonotoneProfile/);
- assert.match(engine,/const originalShellGeometry=shells\.map/);
- assert.match(engine,/dockGeometryCache=\{shells:\[0,1,2\]\.map\(build\),channels:\[0,1\]\.map\(channelGeometry\)\}/);
- assert.match(engine,/if\(sharedEmbed&&!dockContour\)/);
- assert.match(engine,/setDockGeometry:switchDockGeometry/);
- assert.match(js,/setDockGeometry\?\.\(dockOnly&&!carePresentation&&!homeCareActive\)/);
+ assert.doesNotMatch(engine,/dockLeftDelta|dockRightDelta|switchDockGeometry|dockContour/);
+ assert.doesNotMatch(js,/setDockGeometry/);
+ assert.match(engine,/const bottomPetalY=refY\+\.987\*refR/);
 });
-test('Warm page edges use satin, mint and white use glossy, and both use matched contour stills',()=>{
+test('Warm page edges use satin, mint and white use glossy, and both use matched original-shape stills',()=>{
  const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css');
  assert.match(js,/getPropertyValue\('--sv-route-edge'\)/);
  assert.match(js,/material=dark\?'dark':warm\?'matte':'glossy'/);
