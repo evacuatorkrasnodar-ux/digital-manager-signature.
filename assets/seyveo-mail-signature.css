@@ -224,7 +224,7 @@
  /* Onboarding has exactly one primary action, after the welcome.
     Inbox navigation and composition return when the mailbox is available. */
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace.sv-mail-onboarding .sv-mail-list>.sv-mail-welcome{
-  margin:clamp(10px,2.2vh,18px) auto 0!important;
+  margin:clamp(24px,6.1vh,52px) auto 0!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-workspace.sv-mail-onboarding>.sv-mail-connect:not([hidden]){
   margin:12px auto 0!important;min-height:44px!important;
