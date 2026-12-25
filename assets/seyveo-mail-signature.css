@@ -207,6 +207,26 @@
  #sayviSurfacePage .sv-mail-signature-inbox-head:not([hidden]){
   display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 4px;padding:0;
  }
+ /* Native scroll-under section controls: the plane is ordinary scroll
+    content; the existing inbox/menu row stays beneath the measured titlebar. */
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-signature-inbox-head:not([hidden]){
+  position:sticky!important;top:var(--sv-mail-subhead-top,var(--sv-page-nav-row,60px))!important;
+  z-index:31!important;isolation:isolate!important;background:transparent!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview].sv-mail-inbox-pinned .sv-mail-pinned-head::before{
+  inset:0 auto 0 50%!important;-webkit-mask-image:none!important;mask-image:none!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview].sv-mail-inbox-pinned .sv-mail-signature-inbox-head::before{
+  content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
+  inset:0 auto -12px 50%!important;width:min(100vw,var(--mail-frame-max,840px))!important;
+  transform:translateX(-50%)!important;background:color-mix(in srgb,var(--mail-pearl) var(--mail-glass-density),transparent)!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 12px),#000a calc(100% - 5px),transparent 100%)!important;
+  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 12px),#000a calc(100% - 5px),transparent 100%)!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+ }
+ @media(prefers-reduced-transparency:reduce){
+  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview].sv-mail-inbox-pinned .sv-mail-signature-inbox-head::before{background:var(--mail-pearl)!important}
+ }
  #sayviSurfacePage .sv-mail-signature-folder-title{
   display:flex;align-items:center;gap:9px;min-height:44px;min-width:0;padding:0;border:0;background:none;color:var(--mail-ink);text-align:left;
   font:600 clamp(20px,5.1vw,27px)/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;letter-spacing:-.025em!important;margin:0!important;cursor:default;

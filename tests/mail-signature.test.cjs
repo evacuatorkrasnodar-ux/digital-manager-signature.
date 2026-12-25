@@ -262,3 +262,10 @@ test('The orbit projects continuously onto cached segments and snaps along the c
  assert.match(js,/orbitReduced\(\)/);
  assert.match(js,/orbitListMotion=content\.animate/);
 });
+test('The native Mail body scrolls its hero away while the measured inbox row pins under the existing titlebar',()=>{
+ assert.match(js,/sv-mail-inbox-pinned/);
+ assert.match(js,/primary\?\.offsetHeight\|\|60/);
+ assert.match(js,/mailHeaderResize\.observe\(pinnedMailHead\)/);
+ assert.match(css,/position:sticky!important;top:var\(--sv-mail-subhead-top/);
+ assert.match(css,/sv-mail-inbox-pinned \.sv-mail-signature-inbox-head::before/);
+});

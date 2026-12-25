@@ -307,3 +307,33 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+
+/* Native second-level list navigation. The music count/sort row uses the
+   same scroll-under behavior as the mail inbox. No wheel/touch interception. */
+(()=>{
+ function init(){
+  const page=document.getElementById('sayviMusicPage');if(!page)return;
+  const primary=page.querySelector(':scope>.sv-music-head'),library=page.querySelector('#svMusicLibrary');
+  const controls=library?.querySelector(':scope>.sv-library-collection');if(!primary||!controls)return;
+  let frame=0;
+  function paint(){
+   frame=0;
+   const enabled=!page.hidden&&page.dataset.musicView==='library'&&!page.matches('.sv-music-bulk,.sv-bulk-entry,.sv-pl-detail-open,.sv-pl-editor-open,.sv-pl-picker-open')&&!library.matches('.sv-library-overview-active,.sv-library-playlists-active')&&controls.getClientRects().length;
+   if(!enabled){page.classList.remove('sv-library-controls-pinned');return;}
+   const top=primary.offsetHeight||60,offset=top+'px';
+   if(page.style.getPropertyValue('--sv-list-nav-top')!==offset)page.style.setProperty('--sv-list-nav-top',offset);
+   const p=page.getBoundingClientRect(),c=controls.getBoundingClientRect();
+   page.classList.toggle('sv-library-controls-pinned',page.scrollTop>1&&c.top<=p.top+top+1.5);
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
+  page.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',schedule,{passive:true});
+  document.addEventListener('seyveo:music-view',schedule);
+  const state=new MutationObserver(schedule);
+  state.observe(page,{attributes:true,attributeFilter:['hidden','class','data-music-view']});
+  state.observe(library,{attributes:true,attributeFilter:['hidden','class']});
+  if(typeof ResizeObserver==='function'){const dimensions=new ResizeObserver(schedule);dimensions.observe(primary);dimensions.observe(controls);}
+  schedule();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();

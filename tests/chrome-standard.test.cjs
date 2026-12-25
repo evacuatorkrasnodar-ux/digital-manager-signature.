@@ -30,3 +30,10 @@ test('deep reading and editing surfaces reuse the shared 94 percent face and fix
  assert.match(read('assets/seyveo-mail-signature.css'),/sv-mail-reader-nav-title/);
  assert.match(read('assets/sayvi-surfaces.js'),/heading\.append\(backButton,create\('h2','sv-mail-reader-nav-title','Письмо'\)/);
 });
+test('Music collection keeps the existing count and sort below its titlebar during whole-page scroll',()=>{
+ const css=read('assets/seyveo-chrome-standard.css'),glass=read('assets/seyveo-scroll-glass.js');
+ assert.match(css,/sv-library-collection\{\s*position:sticky!important;top:var\(--sv-list-nav-top/);
+ assert.match(css,/sv-library-controls-pinned/);
+ assert.match(glass,/primary\.offsetHeight\|\|60/);
+ assert.match(glass,/page\.scrollTop>1&&c\.top<=p\.top\+top\+1\.5/);
+});

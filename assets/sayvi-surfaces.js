@@ -558,8 +558,24 @@ function mailView(){
  // Native scroll belongs to the mail body, not the outer app.
  const scrollPositions=new Map();
  let scrollKey=null;
- const syncScrollHeader=()=>page.classList.toggle('sv-mail-scrolled',body.scrollTop>2);
- body.addEventListener('scroll',syncScrollHeader,{passive:true,signal:mailGuardListenerAbort.signal});
+ // One native scrollport. The section controls follow the hero until
+ // reaching the measured primary titlebar, then pin without reparenting.
+ let mailScrollFrame=0;
+ const syncScrollHeader=()=>{
+  page.classList.toggle('sv-mail-scrolled',body.scrollTop>2);
+  const primary=section.querySelector('.sv-mail-pinned-head'),secondary=section.querySelector('.sv-mail-signature-inbox-head');
+  const top=primary?.offsetHeight||60;
+  const offset=top+'px';
+  if(section.style.getPropertyValue('--sv-mail-subhead-top')!==offset)section.style.setProperty('--sv-mail-subhead-top',offset);
+  const pinned=!!primary&&!!secondary&&!secondary.hidden&&body.scrollTop>2&&secondary.getBoundingClientRect().top<=body.getBoundingClientRect().top+top+1.5;
+  page.classList.toggle('sv-mail-inbox-pinned',pinned);
+ };
+ const scheduleScrollHeader=()=>{
+  if(mailScrollFrame)return;
+  mailScrollFrame=requestAnimationFrame(()=>{mailScrollFrame=0;syncScrollHeader();if(folderPanelOpen)placeFolderPanel();});
+ };
+ body.addEventListener('scroll',scheduleScrollHeader,{passive:true,signal:mailGuardListenerAbort.signal});
+ mailGuardListenerAbort.signal.addEventListener('abort',()=>{if(mailScrollFrame)cancelAnimationFrame(mailScrollFrame);page.classList.remove('sv-mail-inbox-pinned');},{once:true});
 
  const top=create('div','sv-mail-top-actions');
  const topButtons=create('div','sv-mail-top-buttons');
@@ -1134,6 +1150,14 @@ function mailView(){
  // One stationary header + account capsule. Keep the original DOM and
  // controls in non-overview modes (including Smart Contacts).
  const pinnedMailHead=create('div','sv-mail-pinned-head');
+ // Account/search or bulk controls can change the primary header height.
+ // Observe real geometry instead of assuming a fixed second toolbar offset.
+ if(typeof ResizeObserver==='function'){
+  const mailHeaderResize=new ResizeObserver(scheduleScrollHeader);
+  mailHeaderResize.observe(pinnedMailHead);mailHeaderResize.observe(inboxBar);mailHeaderResize.observe(body);
+  mailGuardListenerAbort.signal.addEventListener('abort',()=>mailHeaderResize.disconnect(),{once:true});
+ }
+ window.addEventListener('resize',scheduleScrollHeader,{passive:true,signal:mailGuardListenerAbort.signal});
  function pinMailHead(pin){
   if(pin&&!pinnedMailHead.isConnected){
    section.insertBefore(pinnedMailHead,top);
