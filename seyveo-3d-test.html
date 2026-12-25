@@ -1188,6 +1188,16 @@ try {
   // A broad transmitted light pocket, fading into the darker curved rim.
   vec2 dockGlassGlow=(p-vec2(-.18,.015))/vec2(.43,.26);
   tone+=svDockMatte*vec3(.045,.065,.045)*exp(-dot(dockGlassGlow,dockGlassGlow))*smoothstep(.25,.65,z);
+  // Directional absorption and a soft inner reflection emphasize the
+  // curved green glass instead of increasing overall saturation.
+  float dockTurn=smoothstep(.10,.82,p.x)*smoothstep(.05,.75,-p.y);
+  vec2 dockCaustic=p-vec2(-.23,-.025);
+  dockCaustic=vec2(.94*dockCaustic.x-.342*dockCaustic.y,.342*dockCaustic.x+.94*dockCaustic.y)/vec2(.37,.145);
+  float dockWindow=exp(-dot(dockCaustic,dockCaustic));
+  tone*=1.-svDockMatte*.19*dockTurn;
+  float emeraldSweep=exp(-dot((p-vec2(.27,-.11))/vec2(.35,.25),(p-vec2(.27,-.11))/vec2(.35,.25)));
+  tone+=svDockMatte*vec3(.005,.102,.049)*emeraldSweep;
+  tone+=svDockMatte*vec3(.105,.265,.17)*dockWindow*smoothstep(.08,.45,z);
   return seamLight+svFitToRadiance(tone)*transmission+vec3(.55,.98,.85)*incident*fresnel*veil*veil+
     vec3(.076,.48,.32)*glint*veil*veil;
  }
@@ -1364,6 +1374,19 @@ try {
   vec3 lowerMatteGain=vec3(.80,.70,.64)*mix(vec3(1.),vec3(.71,.62,.56),lowerMatteCenter)
     +vec3(.31,.31,.29)*lowerFloorBounce+vec3(.12,.10,.10)*lowerSideBounce;
   coat*=mix(vec3(1.),mix(lowerMatteGain,vec3(1.37,1.14,1.15),upper),svDockMatte);
+  // Dock satin porcelain: use a large directional light on the curved
+  // body, with a gentle terminator on the right and a neutral floor return.
+  // This is an optical material adjustment, not a change to the mesh.
+  float broadKey=pow(max(0.,dot(optN,normalize(vec3(-.25,.60,.82)))),2.2);
+  float roundedShade=smoothstep(.15,.83,screen.x)*smoothstep(.06,.68,1.-optN.z);
+  float floorReturn=smoothstep(.37,.84,-screen.y)*(1.-smoothstep(.91,1.,-screen.y));
+  float belly=pow(max(0.,dot(optN,normalize(vec3(-.54,-.27,.85)))),2.4);
+  vec3 dockLight=vec3(.29,.26,.23)*upper*broadKey + vec3(.26,.26,.22)*(1.-upper)*belly;
+  float crown=exp(-dot((screen-vec2(.36,.79))/vec2(.37,.28),(screen-vec2(.36,.79))/vec2(.37,.28)));
+  float rightRoll=smoothstep(.22,.91,screen.x);
+  float lowerOuter=smoothstep(.25,.87,-screen.x);
+  coat*=1.-svDockMatte*(.31*roundedShade+.27*upper*crown+.13*upper*rightRoll+.16*(1.-upper)*lowerOuter+.08*(1.-upper)*smoothstep(.18,.87,-screen.y));
+  coat+=svDockMatte*(dockLight+vec3(.085,.090,.079)*floorReturn)*smoothstep(.021,.088,inset);
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.

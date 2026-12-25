@@ -179,7 +179,7 @@
   background:transparent url("sayvi-dock-glossy.png?v=20261225-original-shape-v4") center/var(--sv-dock-face-side,48px) var(--sv-dock-face-side,48px) no-repeat!important;
   filter:var(--sv-mini-sayvi-rest,drop-shadow(0 5px 4px #0e3c3438));
  }
- html[data-sv-dock-material=matte] .vin-studio-dock .vin-studio-sayvi:not([data-sv-mini-dock]){background-image:url("sayvi-dock-matte.png?v=20261225-velvet-light-v5")!important;}
+ html[data-sv-dock-material=matte] .vin-studio-dock .vin-studio-sayvi:not([data-sv-mini-dock]){background-image:url("sayvi-dock-matte.png?v=20261225-dock-optical-depth-v6")!important;}
  @media(max-height:700px){
   .sv-quick-studio-wave{height:clamp(70px,calc(18.5dvh - (env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px)) / 2),137px)!important;margin:3px auto 0!important}
   .sv-quick-studio-body>h2{font-size:19px!important;margin-bottom:8px!important}
