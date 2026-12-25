@@ -146,3 +146,17 @@ test('The reference avatar uses a directional face, fine gold rim and restrained
  assert.match(css,/grid-template-rows:44px!important;column-gap:4px!important/);
  assert.match(css,/height:var\(--sv-page-nav-row,60px\)!important/);
  });
+
+test('Mail contextual menu uses the pearl/sapphire canvas and the Music translucency with relief icons',()=>{
+ assert.match(css,/background:color-mix\(in srgb,var\(--mail-pearl,#f4f0ef\) 58%,transparent\)!important/);
+ assert.match(css,/backdrop-filter:blur\(20px\) saturate\(125%\)!important/);
+ assert.match(css,/--mail-menu-jade:#124e32/);
+ assert.match(css,/--mail-menu-jade:#e9dfcc/);
+ assert.match(css,/button\.sv-track-popover-action>svg\{[^}]*filter:var\(--mail-menu-relief\)!important/);
+});
+
+test('Mail contextual menu uses readable Apple-style system text and touch rows',()=>{
+ assert.match(css,/font:400 16px\/1\.25 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important/);
+ assert.match(css,/@media\(pointer:coarse\)\{body>#svMailSignatureFolders button\.sv-track-popover-action\{min-height:44px!important/);
+ assert.match(css,/font:500 13px\/1\.25 -apple-system/);
+});

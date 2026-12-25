@@ -159,30 +159,59 @@
   display:grid;place-items:center;min-width:27px;height:24px;padding:0 6px;border-radius:10px;background:#075a43;color:#fff;
   font:600 14px/1 system-ui;box-sizing:border-box;letter-spacing:0;
  }
- /* Reuse the actual Music contextual-popover class and all of its surface
-    tokens. These overrides only arrange Mail destinations as one-row actions. */
+ /* Music contextual-popover geometry and dark-menu translucency, tinted
+    by the current Mail canvas. The body portal needs its own material tokens. */
  body>#svMailSignatureFolders[hidden],body>#svMailSignatureFolders [hidden]{display:none!important}
  body>#svMailSignatureFolders:not([hidden]){
   display:block!important;position:fixed!important;overscroll-behavior:contain;touch-action:pan-y;
+  --mail-menu-ink:#182321;--mail-menu-jade:#124e32;--mail-menu-count:#075a43;
+  --mail-menu-edge:rgba(153,138,130,.21);--mail-menu-divider:rgba(143,124,111,.19);
+  --mail-menu-relief:drop-shadow(0 -.55px .2px #ffffffc9) drop-shadow(0 1px .55px #075e4942);
+  background:color-mix(in srgb,var(--mail-pearl,#f4f0ef) 58%,transparent)!important;
+  background-image:none!important;color:var(--mail-menu-ink)!important;
+  border:1px solid var(--mail-menu-edge)!important;box-shadow:0 8px 26px rgba(22,39,41,.17)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(125%)!important;backdrop-filter:blur(20px) saturate(125%)!important;
+ }
+ html[data-theme=dark] body>#svMailSignatureFolders:not([hidden]){
+  --mail-menu-ink:#eff8f5;--mail-menu-jade:#e9dfcc;--mail-menu-count:#216d68;
+  --mail-menu-edge:rgba(233,223,204,.20);--mail-menu-divider:rgba(233,223,204,.16);
+  --mail-menu-relief:drop-shadow(0 -.55px .2px #effff67a) drop-shadow(0 1px .6px #001c1bd0);
+ }
+ @media(prefers-reduced-transparency:reduce){
+  body>#svMailSignatureFolders:not([hidden]){background:var(--mail-pearl,#f4f0ef)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ }
+ body>#svMailSignatureFolders button.sv-track-popover-action>svg{
+  color:var(--mail-menu-jade)!important;stroke:currentColor!important;stroke-width:1.65!important;
+  filter:var(--mail-menu-relief)!important;
  }
  body>#svMailSignatureFolders :is(.sv-mail-toolbar,.sv-mail-extra-folders){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;margin:0!important;padding:0!important}
  body>#svMailSignatureFolders .sv-mail-accounts{
   display:flex!important;gap:2px!important;padding:1px 0 4px!important;margin:0 0 2px!important;
   background:transparent!important;box-shadow:none!important;border-radius:0!important;
  }
- body>#svMailSignatureFolders .sv-mail-account-switch[aria-pressed=true]{color:#216d68!important;font-weight:650!important}
- body>#svMailSignatureFolders button.sv-track-popover-action{cursor:pointer;min-width:0!important}
+ body>#svMailSignatureFolders .sv-mail-accounts .sv-mail-account-switch[aria-pressed=true]{color:var(--mail-menu-jade)!important;font-weight:600!important}
+ body>#svMailSignatureFolders button.sv-track-popover-action{
+  cursor:pointer;min-width:0!important;min-height:42px!important;
+  font:400 16px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;
+  letter-spacing:-.018em!important;
+ }
+ @media(pointer:coarse){body>#svMailSignatureFolders button.sv-track-popover-action{min-height:44px!important}}
+ body>#svMailSignatureFolders .sv-mail-accounts button.sv-track-popover-action{
+  font:500 13px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;
+  letter-spacing:-.01em!important;min-height:38px!important;
+ }
  body>#svMailSignatureFolders button.sv-track-popover-action>span{min-width:0!important;flex:1}
  body>#svMailSignatureFolders button.sv-track-popover-action>small{
   position:static!important;display:inline-grid!important;place-items:center!important;flex:0 0 auto!important;
   min-width:17px!important;height:17px!important;padding:0 4px!important;border-radius:9px!important;
-  font:500 10px/1 system-ui!important;color:#fff!important;background:#216d68!important;margin-left:auto!important;
+  font:500 10px/1 system-ui!important;color:#fff!important;background:var(--mail-menu-count)!important;margin-left:auto!important;
  }
- body>#svMailSignatureFolders button[aria-current=page]{color:#216d68!important;font-weight:600!important}
- body>#svMailSignatureFolders :is(.sv-mail-extra-folders,.sv-mail-shield-toggle){border-top:1px solid rgba(125,140,140,.19)!important}
+ body>#svMailSignatureFolders button[aria-current=page]{color:var(--mail-menu-jade)!important;font-weight:600!important}
+ body>#svMailSignatureFolders :is(.sv-mail-extra-folders,.sv-mail-shield-toggle){border-top:1px solid var(--mail-menu-divider)!important}
+ body>#svMailSignatureFolders .sv-mail-accounts{border-bottom-color:var(--mail-menu-divider)!important}
  body>#svMailSignatureFolders .sv-mail-contacts-invite-text small{display:none!important}
  body>#svMailSignatureFolders .sv-mail-contacts-invite>svg:last-child{display:none!important}
- html[data-theme=dark] body>#svMailSignatureFolders button:is([aria-current=page],[aria-pressed=true]){color:#216d68!important}
+
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-search:not([hidden]){
   position:relative!important;inset:auto!important;display:flex!important;width:100%!important;max-width:none!important;min-height:42px!important;margin:6px 0!important;box-sizing:border-box!important;
   border:1px solid var(--mail-hair)!important;border-radius:12px!important;background:color-mix(in srgb,var(--mail-panel) 80%,transparent)!important;box-shadow:none!important;color:var(--mail-ink)!important;
