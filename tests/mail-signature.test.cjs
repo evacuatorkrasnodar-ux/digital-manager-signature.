@@ -107,3 +107,11 @@ test('Mail avatars have a flatter face and fine gold rim without changing their 
  assert.match(css,/box-sizing:border-box!important;border:\.7px solid transparent!important;border-radius:50%!important;/);
  assert.match(css,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
 });
+
+test('scrolled Mail header has one edge-to-edge opaque face with a feathered lower edge',()=>{
+ assert.match(css,/\.sv-mail-pinned-head\{[^}]*isolation:isolate!important/);
+ assert.match(css,/\.sv-mail-pinned-head::after\{content:none!important;display:none!important\}/);
+ assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*inset:0 calc\(-1 \* var\(--mail-workspace-gutter,17px\)\) -16px!important/);
+ assert.match(css,/var\(--mail-pearl\) calc\(100% - 16px\),color-mix\(in srgb,var\(--mail-pearl\) 75%,transparent\) calc\(100% - 10px\),transparent 100%/);
+ assert.doesNotMatch(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 97%,transparent\)/);
+});
