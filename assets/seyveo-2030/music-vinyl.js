@@ -370,8 +370,11 @@
    if(title)button.textContent=title;
   }
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261224-studio-one-screen-v1-dock-size-v19-mail-glass-v1';
+  link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261224-studio-one-screen-v1-dock-size-v19-mail-glass-v1-studio-shared-v1';
   root.append(link);
+  const dockStyle=document.createElement('link');
+  dockStyle.rel='stylesheet';dockStyle.href='assets/seyveo-live-sayvi-docks.css?v=20261225-shared-ground-v27-mail-glass-v1-studio-shared-v1';
+  root.append(dockStyle);
   wave.setAttribute('viewBox','0 0 480 255');
   wave.setAttribute('preserveAspectRatio','xMidYMid meet');
   wave.innerHTML='<g class="sv-studio-vector">'+studioWave()+'</g>';
@@ -394,7 +397,7 @@
   const footer=document.createElement('nav');
   footer.className='vin-studio-dock';footer.setAttribute('aria-label','Разделы Студии звука');
   footer.innerHTML=key('sections','Дополнительные разделы музыки','musicMore')+
-   '<button type="button" class="vin-studio-sayvi" data-vkey="sayvi" aria-label="Говорить с Сэйви"></button>'+key('search','Поиск','search');
+   '<button type="button" class="vin-studio-sayvi" data-vkey="sayvi" data-sv-mini-dock="1" aria-label="Говорить с Сэйви"><span class="sv-dock-floor" aria-hidden="true"></span><span class="sv-mini-dock-porcelain" aria-hidden="true"></span></button>'+key('search','Поиск','search');
   footer.addEventListener('click',event=>{
    const action=event.target.closest('button[data-vkey]')?.dataset.vkey;
    const dialog=root.host?.closest('dialog');

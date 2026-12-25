@@ -113,6 +113,14 @@ function visibleRect(el){
  return b;
 }
 function getLab(){const d=document.getElementById('svSoundLabDialog');return d?.querySelector('#svSoundLabFrame')?.shadowRoot||null;}
+// Quick Studio lives inside the professional Lab's shadow tree. Its visible
+// bottom button is a navigation dock, not the covered laboratory hero.
+function getQuickStudio(){
+ const dialog=document.getElementById('svSoundLabDialog');
+ const quick=dialog?.open&&getLab()?.querySelector('.sv-quick-studio:not([hidden])');
+ return quick&&visibleRect(quick)?quick:null;
+}
+
 function mountAll(){
  mount(document.getElementById('orb'),'home');
  mount(document.querySelector('#sayviMusicStage .sv-now-fallback'),'player');
@@ -142,7 +150,8 @@ function mountDockFloor(button){
  button.prepend(floor);
 }
 function mountVisibleDockTargets(){
- for(const button of document.querySelectorAll([...LIVE_DOCK_SELECTORS,BROWSER_HERO_SELECTOR].join(','))){
+ const buttons=[...document.querySelectorAll([...LIVE_DOCK_SELECTORS,BROWSER_HERO_SELECTOR].join(',')),...(getLab()?.querySelectorAll('.vin-studio-dock .vin-studio-sayvi')||[])];
+ for(const button of buttons){
   const rect=visibleRect(button);if(!rect)continue;
   const existing=button.querySelector(':scope > canvas[data-seyveo-signature]');
   if(existing&&existing.dataset.seyveoSignature!=='dock-live')continue;
@@ -171,7 +180,7 @@ function mountVisibleDockTargets(){
 }
 function reconcileLiveDocks(active){
  const visible=new Set(active.filter(t=>t.c.dataset.seyveoSignature==='dock-live').map(t=>t.c.parentElement));
- for(const b of document.querySelectorAll('[data-sv-live-dock-ready]'))if(!visible.has(b))b.removeAttribute('data-sv-live-dock-ready');
+ for(const b of [...document.querySelectorAll('[data-sv-live-dock-ready]'),...(getLab()?.querySelectorAll('[data-sv-live-dock-ready]')||[])])if(!visible.has(b))b.removeAttribute('data-sv-live-dock-ready');
 }
 
 /* Home and each route own a single stationary presentation of the same
@@ -182,6 +191,12 @@ const dockGlossyURL=new URL('seyveo-2030/sayvi-dock-glossy.png?v=20261225-origin
 const dockFallbackURL=()=>document.documentElement.dataset.svDockMaterial==='matte'?dockMatteURL:dockGlossyURL;
 function syncDockSceneMaterial(){
  const root=document.documentElement;
+ const quick=getQuickStudio();
+ if(quick){
+  const material=quick.dataset.theme==='dark'?'dark':'glossy';
+  if(root.dataset.svDockMaterial!==material)root.dataset.svDockMaterial=material;
+  return material;
+ }
  const dark=root.dataset.theme==='dark'||root.matches('.s30-home[data-s30-scene=night]');
  const edge=getComputedStyle(root).getPropertyValue('--sv-route-edge').trim();
  const hex=edge.match(/^#([0-9a-f]{6})$/i),rgb=edge.match(/^rgba?\(\s*(\d+)\s*[, ]\s*(\d+)\s*[, ]\s*(\d+)/i);
@@ -401,11 +416,20 @@ function collect(){
  const watchCanvas=document.querySelector('#svWatchGallery[open] .sw-stage > canvas.sw-native-signature');
  if(watchCanvas)canvases.push(watchCanvas);
  else if(chatOpen){if(chatCanvas)canvases.push(chatCanvas);}
- else if(labDialog?.open&&lab){canvases.push(...lab.querySelectorAll('canvas[data-seyveo-signature]'));const hero=lab.querySelector('canvas#orb');if(hero)canvases.push(hero);}
+ else if(labDialog?.open&&lab){
+  const quick=getQuickStudio();
+  if(quick){
+   const mini=quick.querySelector('.vin-studio-sayvi>canvas[data-seyveo-signature="dock-live"]');
+   if(mini)canvases.push(mini);
+  }else{
+   canvases.push(...lab.querySelectorAll('canvas[data-seyveo-signature]'));
+   const hero=lab.querySelector('canvas#orb');if(hero)canvases.push(hero);
+  }
+ }
  else canvases.push(...document.querySelectorAll('canvas[data-seyveo-signature]'));
  // The dock is its own presentation target even when the route owns a separate dialog.
  const dockMini=dockPresentation?.mode==='dock'?dockPresentation.mini:null;
- if(dockMini)canvases.push(dockMini);
+ if(dockMini&&!getQuickStudio())canvases.push(dockMini);
  const result=[];
  for(const c of new Set(canvases)){
   if(homeMode&&c.dataset.seyveoSignature==='dock')continue;
@@ -592,7 +616,7 @@ function tick(){
  const reference=referenceSize(size);
  ensureEngine(size,reference);
  if(frame&&!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);
- const e=api();const studio=getLab(),labOpen=document.getElementById('svSoundLabDialog')?.open,desktop=matchMedia('(pointer: fine)').matches,budget=Number(studio?.host?.dataset.svVisualBudget)||33;
+ const e=api();const studio=getLab(),labOpen=document.getElementById('svSoundLabDialog')?.open&&!getQuickStudio(),desktop=matchMedia('(pointer: fine)').matches,budget=Number(studio?.host?.dataset.svVisualBudget)||33;
  const dockOnly=targets.length>0&&targets.every(t=>{
   const kind=t.c.dataset.seyveoSignature;
   return kind==='dock'||(kind==='dock-live'&&t.c.parentElement?.hasAttribute('data-sv-mini-dock'));
@@ -638,7 +662,7 @@ function wake(){clearTimeout(timer);timer=0;if(!queued&&!document.hidden)queued=
 function sleep(){clearTimeout(loadTimer);loadTimer=0;if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)setDockProgress(dockOwner,homeMode ? .75 : 1);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
 function pulse(){const now=performance.now();if(now-lastPulse>15000||!lastPulse)pulseUntil=now+1800;wake();}
 window.SEYVEO_SIGNATURE=Object.freeze({presence,pulse,wake,mount,paint:()=>false,paintLab:()=>true,hdrPaint:noop,qualityContext,attachChat,detachChat,chatPresence,getClosedCareFrame:()=>closedCareFrame,getGraphicsInfo:()=>({mode:'r162-shared',ready,first,failed,scenes:frame?1:0,surfaces:targets.map(t=>t.c.dataset.seyveoSignature||'lab-hero'),fps:Number(lastInfo?.fps)||0,info:lastInfo})});
-for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence','seyveo:ambient-state','seyveo:browser-open','seyveo:browser-close'])document.addEventListener(event,wake);
+for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence','seyveo:ambient-state','seyveo:browser-open','seyveo:browser-close','seyveo:studio-ready'])document.addEventListener(event,wake);
 for(const event of ['play','playing','pause','ended','emptied','error'])document.addEventListener(event,e=>{if(e.target?.id==='sayviMusicAudio')wake()},true);
 for(const event of ['hashchange','popstate','pageshow','seyveo:route-changed','seyveo:broadcast-setup-complete'])window.addEventListener(event,wake);
 window.addEventListener('resize',wake);

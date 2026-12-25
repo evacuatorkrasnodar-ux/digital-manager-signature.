@@ -125,7 +125,7 @@ test('The matte refinements modify only the shader lighting and transmitted glas
 
 test('Glossy mint and pearl share the same soft floor shadow, preserving ceramic appearance',()=>{
  const css=read('assets/seyveo-live-sayvi-docks.css');
- assert.match(css,/data-sv-dock-material=glossy[^\n]*\{\s*--sv-mini-sayvi-shadow:none/);
+ assert.match(css,/data-sv-dock-material=glossy[^\n]*,\s*:host \.sv-quick-studio\[data-theme=light\] \.vin-studio-sayvi\[data-sv-mini-dock\]\{\s*--sv-mini-sayvi-shadow:none/);
  assert.match(css,/sv-dock-floor/);
 });
 
@@ -160,4 +160,13 @@ test('Glossy white docks take the Mail emerald independently of the ceramic and 
  assert.match(engine,/studioPower\.value=dockMatte\.value\?\.84:studioBasePower/);
  assert.match(engine,/emeraldStudioPower\.value=dockEmerald\.value\?\.84:studioBasePower/);
  assert.match(js,/wanted===null&&lastInfo\?\.dockEmeraldMail/);
+});
+
+test('Quick Studio mounts the canonical live mini and soft floor inside its shadow tree',()=>{
+ const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css'),vinyl=read('assets/seyveo-2030/music-vinyl.js');
+ assert.match(js,/getLab\(\)\?\.querySelectorAll\('\.vin-studio-dock \.vin-studio-sayvi'\)/);
+ assert.match(js,/if\(quick\)\{\s*const mini=quick\.querySelector\('\.vin-studio-sayvi>canvas/);
+ assert.match(css,/:host \.sv-quick-studio\[data-theme=light\] \.vin-studio-sayvi\[data-sv-mini-dock\]>.sv-dock-floor\{\s*display:block!important/);
+ assert.match(vinyl,/dockStyle\.href='assets\/seyveo-live-sayvi-docks\.css/);
+ assert.match(vinyl,/data-sv-mini-dock="1" aria-label="Говорить с Сэйви"><span class="sv-dock-floor"/);
 });
