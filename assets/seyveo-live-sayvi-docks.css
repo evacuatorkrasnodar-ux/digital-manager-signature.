@@ -83,7 +83,7 @@
   background:transparent url("seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4") center/contain no-repeat!important;
  }
  html:root[data-sv-dock-material=matte] body [data-sv-mini-dock]>span.sv-mini-dock-porcelain{
-  background-image:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-soft-porcelain-edge-v7")!important;
+  background-image:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8")!important;
  }
  html:root body :is([data-sv-mini-dock][data-sv-live-dock-ready]>span.sv-mini-dock-porcelain,
   #assistantButton:has(>canvas[data-seyveo-signature="dock"][data-signature-painted]):not([data-r162-porcelain-rest])>img.sv-r162-dock-porcelain){

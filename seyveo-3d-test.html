@@ -1197,7 +1197,14 @@ try {
   tone*=1.-svDockMatte*.19*dockTurn;
   float emeraldSweep=exp(-dot((p-vec2(.27,-.11))/vec2(.35,.25),(p-vec2(.27,-.11))/vec2(.35,.25)));
   tone+=svDockMatte*vec3(.005,.102,.049)*emeraldSweep;
-  tone+=svDockMatte*vec3(.105,.265,.17)*dockWindow*smoothstep(.08,.45,z);
+  tone+=svDockMatte*vec3(.096,.278,.169)*dockWindow*smoothstep(.08,.45,z);
+  // Velvet emerald: preserve the luminous transmission while absorbing
+  // more light in the unlit shoulder and deep return of the glass.
+  vec2 darkShoulder=(p-vec2(-.49,.38))/vec2(.26,.26);
+  float glassShoulder=exp(-dot(darkShoulder,darkShoulder))*(1.-dockWindow);
+  float greenBody=1.-smoothstep(.48,.76,tone.g);
+  tone*=mix(vec3(1.),vec3(.76,.88,.86),svDockMatte*glassShoulder);
+  tone*=mix(vec3(1.),vec3(.82,.95,.90),svDockMatte*greenBody*(1.-.85*dockWindow));
   return seamLight+svFitToRadiance(tone)*transmission+vec3(.55,.98,.85)*incident*fresnel*veil*veil+
     vec3(.076,.48,.32)*glint*veil*veil;
  }
@@ -1391,6 +1398,21 @@ try {
   // half-ring; the inner glass, seams and silhouette remain unchanged.
   float edgeReturn=upper*smoothstep(.35,.85,screen.x)*(1.-smoothstep(.10,.48,optN.z));
   coat+=svDockMatte*edgeReturn*vec3(.20,.225,.23)*smoothstep(.02,.10,inset);
+  // A soft ivory bounce on the curved lower body, with cool emerald
+  // return at the bottom. Keep the clean neutral perimeter intact.
+  float porcelainBelly=(1.-upper)*belly*smoothstep(.12,.42,optN.z)*smoothstep(.025,.105,inset);
+  float greenFloor=(1.-upper)*floorReturn*smoothstep(.16,.52,optN.z)*smoothstep(.025,.10,inset);
+  coat+=svDockMatte*(vec3(.105,.087,.063)*porcelainBelly+vec3(.025,.060,.032)*greenFloor);
+  // Sculpt each porcelain lobe with a broad studio key and a diffuse
+  // terminator. The key is feathered over spherical normals, not a shine
+  // sticker; the exterior right edge retains the neutral return above.
+  vec2 upperKeyField=(screen-vec2(.12,.48))/vec2(.48,.35);
+  vec2 lowerKeyField=(screen-vec2(-.48,-.17))/vec2(.38,.28);
+  float litLobe=mix(exp(-dot(lowerKeyField,lowerKeyField)),exp(-dot(upperKeyField,upperKeyField)),upper);
+  float turningLobe=mix(smoothstep(.15,.83,-screen.y),smoothstep(.20,.76,screen.x),upper);
+  float interior=smoothstep(.14,.55,optN.z)*smoothstep(.023,.105,inset);
+  coat*=1.-svDockMatte*.18*turningLobe*interior;
+  coat+=svDockMatte*vec3(.48,.46,.43)*litLobe*interior;
   coat+=svDockMatte*(dockLight+vec3(.085,.090,.079)*floorReturn)*smoothstep(.021,.088,inset);
   return coat;
  }

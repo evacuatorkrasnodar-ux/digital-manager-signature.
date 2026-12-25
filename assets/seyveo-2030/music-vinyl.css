@@ -299,7 +299,7 @@
   background:transparent url("sayvi-dock-glossy.png?v=20261225-original-shape-v4") center/var(--sv-dock-face-side,48px) var(--sv-dock-face-side,48px) no-repeat!important;
   filter:var(--sv-mini-sayvi-rest,drop-shadow(0 5px 4px #0e3c3438));
  }
- html[data-sv-dock-material=matte] #svVinylNav [data-vkey=sayvi]:not([data-sv-mini-dock]){background-image:url("sayvi-dock-matte.png?v=20261225-soft-porcelain-edge-v7")!important;}
+ html[data-sv-dock-material=matte] #svVinylNav [data-vkey=sayvi]:not([data-sv-mini-dock]){background-image:url("sayvi-dock-matte.png?v=20261225-velvet-emerald-v8")!important;}
  #svVinylSections[open]{
   display:block!important;width:min(94%,440px)!important;max-height:86dvh!important;overflow:auto!important;
   inset:auto 0 12px!important;margin:auto!important;padding:14px 18px max(16px,env(safe-area-inset-bottom))!important;
