@@ -2109,6 +2109,7 @@ function mailView(){
       if(other!==shell){
        other.classList.remove('is-actions-open');
        other.querySelectorAll('.sv-mail-swipe-action').forEach(b=>b.tabIndex=-1);
+       other.querySelector('.sv-mail-swipe-actions')?.setAttribute('aria-hidden','true');
       }
      }
     }

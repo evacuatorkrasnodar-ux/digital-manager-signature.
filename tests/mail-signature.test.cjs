@@ -318,3 +318,10 @@ test('The combined mailbox hides the connection invitation after either verified
  assert.match(css,/sv-mail-connect\[hidden\]\{display:none!important/);
  assert.match(js,/if\(connect.dataset.svConnectionPrompt!=='true'\)connect.hidden/);
 });
+
+test('The mail swipe rail is compact and paints only native action icons',()=>{
+ assert.match(css,/--sv-mail-swipe-rail:116px/);
+ assert.match(css,/width:calc\(100% - var\(--sv-mail-swipe-rail\)\)!important/);
+ assert.match(css,/sv-mail-draft-swipe-delete\)::after\{content:none!important;display:none!important/);
+ assert.match(js,/other.querySelector\('\.sv-mail-swipe-actions'\)\?\.setAttribute\('aria-hidden','true'\)/);
+});
