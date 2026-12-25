@@ -26,7 +26,7 @@ test('deep reading and editing surfaces reuse the shared 94 percent face and fix
  assert.match(css,/--sv-task-header-height:calc\(60px \+ env/);
  assert.match(css,/--sv-task-glass-dock-height:calc\(44px \+ var\(--sv-chrome-bottom\)\)/);
  assert.match(css,/#svNewTaskVoice\{left:calc\(50% - 22px\)/);
- assert.match(css,/sv-music-head>\.sv-seamless-header-material\{\s*opacity:1!important;background:var\(--sv-chrome-face\)/);
+ assert.match(css,/sv-music-head>\.sv-seamless-header-material\{\s*inset:0 auto -16px 50%!important;[\s\S]*?opacity:0!important;background:var\(--sv-chrome-face\)/);
  assert.match(read('assets/seyveo-mail-signature.css'),/sv-mail-reader-nav-title/);
  assert.match(read('assets/sayvi-surfaces.js'),/heading\.append\(backButton,create\('h2','sv-mail-reader-nav-title','Письмо'\)/);
 });
@@ -89,4 +89,11 @@ test('Music uses the local music palette for shared-size header and dock, not Ma
  assert.match(read('assets/seyveo-2030/music-vinyl.css'),/--vin-page:#eaf5f2;background:#eaf5f2/);
  assert.match(css,/--sv-page-nav-row:60px!important/);
  assert.match(css,/height:44px!important;min-height:44px!important;max-height:44px!important/);
+});
+
+test('Music uses Mail scroll glass without a secondary dock wash',()=>{
+ assert.match(css,/svVinylNav::before\{\s*content:none!important;display:none!important;background:none!important/);
+ assert.match(css,/sv-vinyl-ready:not\(\[hidden\],\[data-music-view=home\],\[data-music-view=player\],\.sv-pl-editor-open,\.sv-pl-picker-open\):not\(:has\([^\n]+\)\)\{\s*-webkit-mask-image:var\(--sv-clear-dock-fade\)!important/);
+ assert.match(css,/inset:0 auto -16px 50%!important;width:min\(100vw,840px\)/);
+ assert.match(read('assets/seyveo-scroll-glass.js'),/classList\.toggle\('sv-music-chrome-scrolled',deep&&page.scrollTop>2\)/);
 });

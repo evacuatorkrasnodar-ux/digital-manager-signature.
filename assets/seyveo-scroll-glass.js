@@ -318,6 +318,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   let frame=0;
   function paint(){
    frame=0;
+   // Same actual scroll threshold as Mail: the primary navigation glass
+   // belongs to the Music scroller, not the last detected inner shelf.
+   const deep=!page.hidden&&!['home','player'].includes(page.dataset.musicView)&&!page.classList.contains('sv-pl-editor-open');
+   page.classList.toggle('sv-music-chrome-scrolled',deep&&page.scrollTop>2);
    const enabled=!page.hidden&&page.dataset.musicView==='library'&&!page.matches('.sv-music-bulk,.sv-bulk-entry,.sv-pl-detail-open,.sv-pl-editor-open,.sv-pl-picker-open')&&!library.matches('.sv-library-overview-active,.sv-library-playlists-active')&&controls.getClientRects().length;
    if(!enabled){page.classList.remove('sv-library-controls-pinned');return;}
    const top=primary.offsetHeight||60,offset=top+'px';
