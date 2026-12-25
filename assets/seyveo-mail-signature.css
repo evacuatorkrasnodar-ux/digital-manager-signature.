@@ -4,7 +4,7 @@
  /* One continuous mail canvas, including both sides and the safe area of
     the fixed dock. The controls never paint a rectangular background. */
  html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])){
-  --mail-pearl:#f6f2f1;--mail-pearl-bottom:#f3efee;
+  --mail-pearl:#f6f2f1;--mail-pearl-bottom:#f3efee;--mail-frame-max:560px;
   --mail-scene:radial-gradient(ellipse at 50% 26%,#fffdfa 0%,transparent 62%),linear-gradient(180deg,var(--mail-pearl),var(--mail-pearl-bottom));
   background:var(--mail-pearl-bottom)!important;
  }
@@ -13,10 +13,26 @@
   --mail-scene:radial-gradient(ellipse at 50% 18%,#26534f 0%,transparent 55%),linear-gradient(180deg,var(--mail-pearl),var(--mail-pearl-bottom));
  }
  html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body{
-  background:var(--mail-scene)!important;background-attachment:fixed!important;
+  background:var(--mail-scene)!important;background-attachment:fixed!important;background-repeat:no-repeat!important;
+ }
+ /* The 2030 shell adds a second silk background on every deep page.
+    Mail has its own pearl scene; remove that old artwork only here. */
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body::before,
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body::after,
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body>.app::before,
+ html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body>.app::after{
+  content:none!important;display:none!important;background:none!important;
  }
  html:root:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) body>.app{
-  background:transparent!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;padding-inline:0!important;
+  width:100%!important;max-width:var(--mail-frame-max,560px)!important;margin-inline:auto!important;
+ }
+ /* The shared desktop dock-width controller otherwise constrains this
+    page to 430px, while the independent nav spans 560px. They must use
+    one frame width, including at the breakpoint and with the mobile inset. */
+ html:root body>.app>#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden]){
+  width:min(100%,var(--mail-frame-max,560px))!important;max-width:100%!important;margin-inline:auto!important;
+  box-sizing:border-box!important;border:0!important;border-radius:0!important;box-shadow:none!important;
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]{
   --mail-pearl:#f6f2f1;--mail-pearl-bottom:#f3efee;--mail-ink:#171c23;--mail-sub:#4f565a;--mail-jade:#075a43;--mail-hair:#574d4930;
@@ -176,7 +192,7 @@
  html[data-theme=dark] body>#svMailSignatureDock{--mail-pearl-bottom:#07262b;--mail-jade:#e9dfcc}
  body:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden]))>#svMailSignatureDock:not([hidden]){
   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));place-items:center;position:fixed!important;z-index:1001!important;
-  bottom:0!important;left:50%!important;transform:translateX(-50%)!important;width:min(100vw,560px)!important;height:calc(68px + env(safe-area-inset-bottom,0px))!important;
+  bottom:0!important;left:50%!important;transform:translateX(-50%)!important;width:min(100vw,var(--mail-frame-max,560px))!important;height:calc(68px + env(safe-area-inset-bottom,0px))!important;
   box-sizing:border-box!important;padding:0 min(9vw,50px) env(safe-area-inset-bottom,0px)!important;margin:0!important;
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important;
  }
@@ -198,7 +214,7 @@
  #svMailSignatureDock .sv-mail-signature-sayvi>img{width:var(--sv-dock-face-side,40px)!important;height:var(--sv-dock-face-side,40px)!important;object-fit:contain!important}
 
  html:not(.sv-global-search-open,.seyveo-conversation) body:has(#sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview]:not([hidden])) :is(#svAppDock,#svMailIndependentSearch){
-  visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+  display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
  }
  html:is(.sv-global-search-open,.seyveo-conversation) #svMailSignatureDock,
  html:has(dialog[open]) #svMailSignatureDock,

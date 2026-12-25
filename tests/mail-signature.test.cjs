@@ -45,3 +45,9 @@ test('Mail overview owns the aligned titlebar even on the mobile viewport',()=>{
  assert.match(css,/#sayviSurfaceBody\{\s*-webkit-mask-image:linear-gradient/);
  assert.match(css,/body\{\s*background:var\(--mail-scene\)!important/);
  });
+
+test('Mail overrides the old 430px workspace constraint and disables the global silk overlay',()=>{
+ assert.match(css,/body>\.app>#sayviSurfacePage\[data-sv-subject=mail\]\[data-sv-mail-mode=overview\]:not\(\[hidden\]\)\{[^}]*width:min\(100%,var\(--mail-frame-max,560px\)\)!important/);
+ assert.match(css,/width:min\(100vw,var\(--mail-frame-max,560px\)\)!important/);
+ assert.match(css,/body::before,[\s\S]*?body>\.app::after\{\s*content:none!important;display:none!important;background:none!important/);
+});
