@@ -208,10 +208,7 @@ function installSignatureHome(page,tools,shelf,openPicker){
  const search=signatureButton('Умный поиск','search',()=>document.getElementById('navManage')?.click());
  dock.append(world,sayvi,search);document.body.append(dock);
  const hero=el('div','sv-doc-signature-hero');hero.setAttribute('aria-hidden','true');const art=el('img','');art.src='assets/seyveo-2030/documents-folder-signature.svg';art.alt='';hero.append(art);
- const find=el('label','sv-doc-signature-search');find.append(signatureIcon('search'));
- const input=el('input','');input.type='search';input.placeholder='Найти документ';input.setAttribute('aria-label','Найти документ');input.autocomplete='off';input.maxLength=160;find.append(input);
- input.addEventListener('input',()=>window.SEYVEO_DOCUMENT_SHELF?.search?.(input.value,{scroll:false}));
- host.prepend(hero,find);
+ host.prepend(hero);
  const scan=signatureButton('Сканировать','scan',()=>tools.querySelector('[data-action="scan"]')?.click(),'sv-doc-signature-scan');scan.append(el('span','','Сканировать'),signatureIcon('chevron'));
  const folders=shelf.querySelector('.sv-doc-folders');if(folders){
   const fold=el('details','sv-doc-signature-folders');const sum=el('summary','');sum.append(signatureIcon('folder'),el('span','','Папки и архив'),signatureIcon('chevron'));fold.append(sum,folders);shelf.append(scan,fold);
@@ -342,7 +339,7 @@ function draw(){
  const shelf=el('div','sv-doc-shelf-slot');
  host.append(shelf);
  const shelfReady=window.SEYVEO_DOCUMENT_SHELF?.mount?.(shelf,{
-  area,signatureHome:true,onClearSearch:()=>{const input=host?.querySelector('.sv-doc-signature-search input');if(input)input.value='';},
+  area,signatureHome:true,
   getSelected:()=>stored[area]?null:files[area],
   onPick:type=>openPicker(type),
   onArchive(){
@@ -554,7 +551,7 @@ async function searchInCurrentDocuments(query,{requestArchive=false,scope=area}=
  try{unlocked=(await window.SEYVEO_DOCUMENT_VAULT?.status?.())?.unlocked===true}catch{}
  if(!host?.isConnected)return false;
  if(unlocked)void window.SEYVEO_DOCUMENT_SHELF?.refresh?.();
- const value=String(query||'').slice(0,160);const input=host.querySelector('.sv-doc-signature-search input');if(input)input.value=value;window.SEYVEO_DOCUMENT_SHELF?.search?.(value);
+ window.SEYVEO_DOCUMENT_SHELF?.search?.(String(query||'').slice(0,160));
  if(!unlocked&&requestArchive){
   host.querySelector('.sv-doc-archive-sheet')?.dispatchEvent(new Event('seyveo:open-archive'));
  }

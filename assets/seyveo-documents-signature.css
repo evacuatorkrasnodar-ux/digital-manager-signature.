@@ -28,7 +28,7 @@
  }
  html body #sayviSurfacePage #svDocSignatureAdd svg{width:26px!important;height:26px!important;stroke:currentColor!important}
  html body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] > #sayviSurfaceBody{
-  padding:0 16px calc(var(--sv-work-dock-depth,72px) + 12px)!important;
+  padding:0 16px 14px!important;
   background:var(--sv-doc-home-bg)!important;background-image:none!important;
   max-width:none!important;overflow-x:visible!important;
  }
@@ -38,20 +38,8 @@
  html body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-center{
   display:flex!important;flex-direction:column!important;gap:0!important;width:100%!important;padding:0!important;margin:0!important;background:transparent!important
  }
- html body #sayviSurfacePage .sv-doc-signature-hero{display:flex!important;justify-content:center;align-items:center;width:100%;margin:0 auto 1px;max-height:clamp(168px,58vw,264px)}
+ html body #sayviSurfacePage .sv-doc-signature-hero{display:flex!important;justify-content:center;align-items:center;width:100%;margin:0 auto 10px;max-height:clamp(168px,58vw,264px)}
  html body #sayviSurfacePage .sv-doc-signature-hero>img{display:block;width:100%;height:auto;max-height:clamp(168px,58vw,264px);object-fit:contain;pointer-events:none}
- html body #sayviSurfacePage .sv-doc-signature-search{
-  box-sizing:border-box;display:flex!important;align-items:center;gap:12px;width:100%;min-height:44px;height:44px;max-height:44px;
-  margin:7px 0 17px;padding:0 14px;border:1px solid #fff9;border-radius:999px;background:var(--sv-doc-home-search);box-shadow:0 2px 6px #52473624,inset 0 1px 3px #ffffff9e;color:var(--sv-doc-home-jade)
- }
- html[data-theme=dark] body #sayviSurfacePage .sv-doc-signature-search{border-color:#b4cfb82b;box-shadow:0 2px 5px #0004}
- html body #sayviSurfacePage .sv-doc-signature-search>svg{width:25px;height:25px;flex:none;stroke:currentColor}
- html body #sayviSurfacePage .sv-doc-signature-search input{
-  flex:1;min-width:0;width:100%;height:100%;color:var(--sv-doc-home-ink)!important;font:450 16px/1.2 system-ui!important;
-  border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;outline:none!important;appearance:none!important;
- }
- html body #sayviSurfacePage .sv-doc-signature-search input::placeholder{color:var(--sv-doc-home-muted)}
- html body #sayviSurfacePage .sv-doc-signature-search:focus-within{outline:2px solid #55957d;outline-offset:2px}
  /* The old tools remain mounted, including the scanner/viewer dialogs. Their
     duplicate primary toolbar is replaced by the header plus and scanner row. */
  html body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-tools-slot .sv-doc-tool-grid,
@@ -124,8 +112,29 @@
  html:not(.sv-global-search-open,.seyveo-conversation) body:has(#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive]:not([hidden])) :is(#svAppDock,#svMailIndependentSearch){display:none!important;visibility:hidden!important;pointer-events:none!important}
  html:is(.sv-global-search-open,.seyveo-conversation,.sv-section-discovery-open) body>#svDocSignatureDock,html:has(dialog[open]) body>#svDocSignatureDock,html[data-sv-route-pending] body>#svDocSignatureDock{visibility:hidden!important;pointer-events:none!important;opacity:0!important}
  body>#svDocSignatureDock [data-doc-dock=sayvi]>img{width:48px!important;height:48px!important;object-fit:contain!important}
- /* The dock follows Mail's exact lower fade rather than a separate white bar. */
- html body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody{mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 65px),#000a calc(100% - 40px),transparent calc(100% - 4px));-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 65px),#000a calc(100% - 40px),transparent calc(100% - 4px))}
+ /* Reserve the physical dock's entire area, rather than scrolling letters
+    behind a transparent dock. The shared glass header remains unchanged. */
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] > #sayviSurfaceBody#sayviSurfaceBody{
+  margin-bottom:var(--sv-work-dock-depth,72px)!important;padding-bottom:14px!important;scroll-padding-bottom:14px!important;
+  mask-image:none!important;-webkit-mask-image:none!important;overflow-y:auto!important;overflow-x:hidden!important
+ }
+ html:root[data-theme=light] body #sayviSurfacePage#sayviSurfacePage.sv-full-glass-ready[data-sv-subject=contract][data-sv-doc-view=archive] > #sayviSurfaceBody#sayviSurfaceBody[data-sv-full-glass-port]{
+  bottom:var(--sv-work-dock-depth,72px)!important;margin-bottom:0!important;
+ }
+ /* Drafts are ordinary document rows, not a second white dock or card. */
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-draft-list{
+  background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important
+ }
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-draft-summary{
+  box-sizing:border-box;min-height:54px!important;display:grid!important;grid-template-columns:30px minmax(0,1fr) auto 20px!important;
+  align-items:center!important;gap:16px!important;padding:8px 5px!important;border-bottom:1px solid var(--sv-doc-home-line)!important;background:transparent!important;
+  color:var(--sv-doc-home-ink)!important;
+ }
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-draft-summary strong{font:550 17px/1.2 system-ui!important;color:var(--sv-doc-home-ink)!important}
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-draft-summary .sv-doc-tool-icon{width:30px!important;height:30px!important;color:var(--sv-doc-home-jade)!important;background:none!important;border:0!important;box-shadow:none!important}
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-draft-summary .sv-doc-tool-icon svg{width:26px!important;height:26px!important;stroke:currentColor!important}
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-draft-count{color:var(--sv-doc-home-muted)!important;font-size:13px!important}
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-draft-summary::after{border-color:var(--sv-doc-home-jade)!important;justify-self:center}
  @media(max-width:350px){html body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive]>#sayviSurfaceBody{padding-inline:10px!important}}
  @media(max-height:700px){html body #sayviSurfacePage .sv-doc-signature-hero,html body #sayviSurfacePage .sv-doc-signature-hero>img{max-height:145px}}
 }

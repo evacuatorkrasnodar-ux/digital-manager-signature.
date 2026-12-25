@@ -410,6 +410,18 @@ async function unlockedDocumentHits(query){
   return (await vault.status()).unlocked?hits:[];
  }catch{return []}
 }
+// In Documents, match the local encrypted file index only in the active
+// storage scope. No file names or contents go to external search providers.
+async function localDocumentHits(query,ctx){
+ if(ctx?.kind!=='documents'||query.length<2||!['personal','business'].includes(ctx.area))return [];
+ if(ctx.area==='business'&&window.SEYVEO_PREVIEW?.isEmployee?.()===true)return [];
+ try{
+  const match=makeMatch(query),items=await window.SEYVEO_DOCUMENT_FILES?.list?.(ctx.area);
+  if(!Array.isArray(items))return [];
+  return items.filter(x=>x.kind==='file'&&typeof x.name==='string'&&typeof x.id==='string'&&match([x.name,x.counterparty||'',x.reference||''].join(' ')))
+   .sort((a,b)=>b.createdAt-a.createdAt).slice(0,10).map(x=>({title:nice(x.name).slice(0,140),meta:'Документ на устройстве',action:'docs-local:'+ctx.area+':'+encodeURIComponent(x.id)}));
+ }catch{return []}
+}
 function itemRow(entry,kind){
  const button=document.createElement('button');button.type='button';
  button.className='sv-search-result';
@@ -418,7 +430,7 @@ function itemRow(entry,kind){
  button.setAttribute('aria-label',entry.title+' · '+(entry.meta||'Открыть раздел'));
  const icon=document.createElement('span');icon.className='sv-search-result-symbol';
  icon.setAttribute('aria-hidden','true');
- const glyph=entry.action==='public-search'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':entry.action.startsWith('docs:')?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':(entry.action==='space:notes'||entry.action.startsWith('note:'))?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
+ const glyph=entry.action==='public-search'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':(entry.action.startsWith('docs:')||entry.action.startsWith('docs-local:'))?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':(entry.action==='space:notes'||entry.action.startsWith('note:'))?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
  if(entry.action==='ask'||entry.action==='ask-artist'){
   const mark=document.createElement('span');
   mark.className='sv-sayvi-symbol';
@@ -1265,7 +1277,7 @@ function render(){
  const routeLabel=detected?.action==='tasks'?'Проверяю текущие и выполненные дела в этом устройстве. Нажми найденное дело, чтобы открыть раздел.':
   detected?.action?.startsWith('docs:')
   ?(searchContext().kind==='documents'
-    ?'Ищу в текущих документах. Если архив открыт, повторный пароль не нужен.'
+    ?'Ищу в текущих документах на устройстве. Защищённый архив доступен только после разблокировки.'
     :'Открою документы. Для закрытого архива потребуется пароль.'):
   detected?.action?.startsWith('mail:')?'Ищу в доступной почте. Если сервис не подключён, покажу подключение.':
   detected?.action==='music:track'?'В медиатеке ничего не найдено.':
@@ -1281,14 +1293,12 @@ function render(){
   // Results are invalidated by a changed query, route or closed overlay.
   vaultSearchTimer=setTimeout(()=>{
    vaultSearchTimer=null;
-   void unlockedDocumentHits(lookup||query).then(all=>{
+   void Promise.all([unlockedDocumentHits(lookup||query),localDocumentHits(lookup||query,currentContext)]).then(([all,local])=>{
    const found=all.filter(entry=>scopedRecord(entry,currentContext));
-   if(!active||epoch!==searchEpoch||normalize(field.value)!==query||!found.length)return;
-   const group=document.createElement('section');group.className='sv-search-vault-hits';
-   group.append(heading('В открытом архиве'));
-   for(const entry of found)group.append(itemRow(entry,'record'));
-   results.prepend(group);
-   liveMatches=[...found,...liveMatches];
+   if(!active||epoch!==searchEpoch||normalize(field.value)!==query||(!found.length&&!local.length))return;
+   if(found.length){const group=document.createElement('section');group.className='sv-search-vault-hits';group.append(heading('В открытом архиве'));for(const entry of found)group.append(itemRow(entry,'record'));results.prepend(group);}
+   if(local.length){const group=document.createElement('section');group.className='sv-search-local-doc-hits';group.append(heading('Документы на устройстве'));for(const entry of local)group.append(itemRow(entry,'record'));results.prepend(group);}
+   liveMatches=[...local,...found,...liveMatches];
    if(preparedPlan?.raw===raw)preparedPlan.matches=liveMatches;
    });
   },140);
@@ -1562,6 +1572,11 @@ function visit(action,{reveal=false}={}){
   return;
  }
  if(action==='home'){$('navHome')?.click();return;}
+ if(action.startsWith('docs-local:')){
+  const [,area,id]=action.split(':');
+  if(location.hash==='#sayvi-documents'&&searchContext().area===area&&id)void window.SEYVEO_DOCUMENT_SHELF?.openLocal?.(decodeURIComponent(id),area);
+  return;
+ }
  if(action.startsWith('docs:')||action.startsWith('mail:')){
   const isDocs=action.startsWith('docs:');
   const kind=isDocs?'contract':'mail';
@@ -1571,7 +1586,7 @@ function visit(action,{reveal=false}={}){
   // Documents and accidentally discard the already unlocked vault context.
   if(isDocs&&location.hash==='#sayvi-documents'){
    void window.SEYVEO_DOCUMENT_CENTER?.searchInCurrentDocuments?.(
-    searchText,{scope:area,requestArchive:reveal});
+    searchText,{scope:area,requestArchive:reveal&&/архив/iu.test(typed)});
    return;
   }
   if(!isDocs&&location.hash==='#sayvi-mail'){

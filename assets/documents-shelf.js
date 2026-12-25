@@ -743,7 +743,7 @@ function mount(parent,options={}){
  showAll.type='button';
  showAll.addEventListener('click',()=>{
   if(state!==active)return;
-  if(state.query){state.query='';state.filter='all';state.expanded=false;state.options.onClearSearch?.();paint(state);}
+  if(state.query){state.query='';state.filter='all';state.expanded=false;paint(state);}
   openFolderPage(state,{id:'all',title:'Все файлы'},showAll);
  });
  header.append(showAll);
@@ -791,5 +791,15 @@ function search(query,{scroll=true}={}){
  state.filter='all';state.expanded=!!state.query;paint(state);
  if(state.query&&scroll)state.recentGrid.scrollIntoView?.({block:'nearest',behavior:'smooth'});
 }
-window.SEYVEO_DOCUMENT_SHELF=Object.freeze({mount,refresh,destroy,search});
+// A hit in the shared smart search can open only a real local document from
+// the currently mounted storage scope. The existing viewer is authoritative.
+async function openLocal(id,area){
+ const state=active;if(!state||state.options.area!==area||typeof id!=='string')return false;
+ if(window.SEYVEO_PREVIEW?.isEmployee?.()===true&&area==='business')return false;
+ const item=state.local.find(x=>x.kind==='file'&&x.id===id);if(!item)return false;
+ try{const file=await localFiles().get(area,id);if(state!==active||!(file instanceof File))return false;
+  state.options.onOpenFile?.(file,false,true);return true;
+ }catch(error){if(state===active)state.status.textContent=error?.message||'Не удалось открыть документ.';return false;}
+}
+window.SEYVEO_DOCUMENT_SHELF=Object.freeze({mount,refresh,destroy,search,openLocal});
 })();
