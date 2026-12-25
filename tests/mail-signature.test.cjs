@@ -115,7 +115,7 @@ test('scrolled Mail header has a 94 percent dense glass face with a feathered lo
  assert.match(css,/\.sv-mail-pinned-head\{[^}]*isolation:isolate!important/);
  assert.match(css,/\.sv-mail-pinned-head::after\{content:none!important;display:none!important\}/);
  assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*inset:0 auto -16px 50%!important/);
- assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*background:color-mix\(in srgb,var\(--mail-pearl\) 94%,transparent\)!important/);
+ assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*background:color-mix\(in srgb,var\(--mail-pearl\) var\(--mail-glass-density\),transparent\)!important/);
  assert.match(css,/mask-image:linear-gradient\(to bottom,#000 0%,#000 calc\(100% - 16px\),#000b calc\(100% - 10px\),transparent 100%\)!important/);
  assert.match(css,/\.sv-mail-scrolled \.sv-mail-pinned-head::before\{[^}]*backdrop-filter:none!important/);
  assert.doesNotMatch(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 97%,transparent\)/);
@@ -168,7 +168,9 @@ test('Mail dock World uses native navigation, with a deeper content fade and no 
  assert.match(js,/worldDock\.setAttribute\('aria-label','Мой мир'\)/);
  assert.match(js,/signatureDock\.append\(worldDock,sayviDock,globalSearch\)/);
  assert.match(css,/--mail-dock-matte-depth:calc\(var\(--sv-work-dock-depth\) \+ 22px\)/);
- assert.match(css,/#0003 calc\(100% - var\(--sv-work-dock-bottom\) - 32px\)/);
+ assert.match(css,/--mail-glass-density:94%/);
+ assert.match(css,/--mail-glass-content:rgb\(0 0 0 \/ calc\(100% - var\(--mail-glass-density\)\)\)/);
+ assert.match(css,/var\(--mail-glass-content\) calc\(100% - var\(--sv-work-dock-bottom\) - 44px\),var\(--mail-glass-content\) calc\(100% - var\(--sv-work-dock-bottom\)\)/);
  assert.match(css,/#svMailSignatureDock::before,#svMailSignatureDock::after\{content:none!important;display:none!important\}/);
 });
 

@@ -43,6 +43,8 @@
   --mail-avatar-rim:linear-gradient(155deg,#fffdfa 0%,#fff8e9 23%,#ebd9b8 43%,#e0c79c 65%,#d6bd93 100%);
   --mail-avatar-shadow:inset 0 .9px 1.25px #80694b20,inset 0 -.65px .9px #ffffff4d,0 2.2px 3.2px #5b453438,0 5px 8px -1px #5b453440;
   --mail-panel:#faf7f5;
+  --mail-glass-density:94%;
+  --mail-glass-content:rgb(0 0 0 / calc(100% - var(--mail-glass-density)));
   --mail-glyph-relief:drop-shadow(0 -.55px .2px #ffffffc9) drop-shadow(0 1px .55px #075e4942);
   --mail-title-relief:0 -1px 0 #ffffff8c,0 1px 1px #163c3430;
   --mail-section-relief:0 -.65px .25px #ffffffe8,0 .75px .55px #173a3540,0 1.5px 1.4px #173a3518;
@@ -69,7 +71,7 @@
  }
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] > #sayviSurfaceBody{
   --mail-dock-matte-depth:calc(var(--sv-work-dock-depth) + 22px);
-  --mail-dock-matte-fade:linear-gradient(to bottom,#000 0,#000 calc(100% - var(--mail-dock-matte-depth)),#0008 calc(100% - var(--sv-work-dock-depth)),#0003 calc(100% - var(--sv-work-dock-bottom) - 32px),#0001 calc(100% - var(--sv-work-dock-bottom) - 12px),transparent calc(100% - var(--sv-work-dock-bottom)),transparent 100%);
+  --mail-dock-matte-fade:linear-gradient(to bottom,#000 0,#000 calc(100% - var(--mail-dock-matte-depth)),#0008 calc(100% - var(--sv-work-dock-depth)),var(--mail-glass-content) calc(100% - var(--sv-work-dock-bottom) - 44px),var(--mail-glass-content) calc(100% - var(--sv-work-dock-bottom)),transparent 100%);
   padding:0 0 calc(var(--mail-dock-matte-depth) + 8px)!important;background:transparent!important;
   scroll-padding-top:56px!important;scroll-padding-bottom:var(--mail-dock-matte-depth)!important;
  }
@@ -102,7 +104,7 @@
   content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
   inset:0 auto -16px 50%!important;
   width:min(100vw,var(--mail-frame-max,840px))!important;height:auto!important;max-width:none!important;margin:0!important;padding:0!important;transform:translateX(-50%)!important;
-  background:color-mix(in srgb,var(--mail-pearl) 94%,transparent)!important;
+  background:color-mix(in srgb,var(--mail-pearl) var(--mail-glass-density),transparent)!important;
   -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 16px),#000b calc(100% - 10px),transparent 100%)!important;
   mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 16px),#000b calc(100% - 10px),transparent 100%)!important;
   border:0!important;border-radius:0!important;box-shadow:none!important;filter:none!important;
