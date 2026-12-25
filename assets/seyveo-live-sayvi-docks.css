@@ -23,8 +23,8 @@
  /* On mint and white the little white sphere needs a clean cool-neutral
     contact shadow, not the warm cast used on pearl paper. */
  html:root[data-sv-dock-material=glossy]:not([data-s30-scene=song][data-s30-player-theme=dark]) body :is([data-sv-mini-dock],#assistantButton#assistantButton,#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi,.s30-nav>.s30-mini){
-  --sv-mini-sayvi-shadow:drop-shadow(0 1.1px .95px #3d514b36) drop-shadow(0 3px 2.8px #506b6326);
-  --sv-mini-sayvi-live:contrast(1.055) saturate(1.12) var(--sv-mini-sayvi-shadow);
+  --sv-mini-sayvi-shadow:none;
+  --sv-mini-sayvi-live:contrast(1.055) saturate(1.12);
  }
  html:root[data-sv-dock-material=matte] body :is([data-sv-mini-dock],#assistantButton#assistantButton,#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi){
   --sv-mini-sayvi-shadow:none;
@@ -47,11 +47,11 @@
   content:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8")!important;
   filter:contrast(1) brightness(.995) sepia(.035) saturate(1.035) drop-shadow(0 8.2px 4.4px #646b687b)!important;
  }
- /* Pearl: one diffuse circular cast, shifted downward by 40% of
+ /* All light docks: one diffuse circular cast, shifted downward by 40% of
     the optical radius. It embraces the lower sides and falls off before
     reaching the crown, rather than forming an outline or a flat oval. */
  html:root body .sv-dock-floor{display:none!important;pointer-events:none!important}
- html:root[data-sv-dock-material=matte] body :is([data-sv-mini-dock],#assistantButton#assistantButton)>.sv-dock-floor{
+ html:root:is([data-sv-dock-material=matte],[data-sv-dock-material=glossy]):not([data-s30-scene=song][data-s30-player-theme=dark]) body :is([data-sv-mini-dock],#assistantButton#assistantButton)>.sv-dock-floor{
   display:block!important;position:absolute!important;inset:auto!important;
   left:50%!important;top:calc(50% + 8.2px)!important;
   transform:translate(-50%,-50%)!important;
@@ -61,6 +61,9 @@
   background:#646b687b!important;
   opacity:1!important;visibility:visible!important;z-index:0!important;
   filter:blur(4.4px)!important;transition:none!important;
+ }
+ html:root[data-theme=light]:not([data-s30-scene=song][data-s30-player-theme=dark]) body :is(#svVinylNav [data-vkey=sayvi],.vin-studio-dock .vin-studio-sayvi):not([data-sv-mini-dock]){
+  filter:drop-shadow(0 8.2px 4.4px #646b687b)!important;
  }
  html:root body [data-sv-live-dock]{position:relative}
  html:root body :is([data-sv-live-dock],#assistantButton#assistantButton){overflow:visible!important}
