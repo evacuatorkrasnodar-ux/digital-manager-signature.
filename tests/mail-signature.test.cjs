@@ -296,3 +296,9 @@ test('The flat sender switch never attaches to the sliding capsule engine',()=>{
  assert.match(css,/sv-mail-sender-options::before/);
  assert.match(css,/sv-mail-sender-option\[aria-pressed=true\][\s\S]*?text-shadow:none!important/);
 });
+
+test('The reader uses one dock sphere and flat semantic message actions',()=>{
+ assert.match(js,/reply.replaceChildren\(mailIcon\('reply'\),create\('span','','Ответить'\)\)/);
+ assert.match(js,/help.replaceChildren\(create\('span','','Помощь Сэйви'\)\)/);
+ assert.match(css,/sv-mail-mode=detail[\s\S]*?sv-mail-detail-actions/);
+});

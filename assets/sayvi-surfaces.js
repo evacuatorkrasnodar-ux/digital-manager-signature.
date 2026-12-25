@@ -1888,7 +1888,7 @@ function mailView(){
   // Samples have no verified recipient list; never fabricate Reply All.
   addReplyAction('forward','Переслать',()=>openEditor(null,item,'forward'));
   reply.classList.add('sv-mail-reply-action');
-  reply.replaceChildren(mailIcon('reply'));
+  reply.replaceChildren(mailIcon('reply'),create('span','','Ответить'));
   reply.setAttribute('aria-label','Ответить или переслать письмо');
   reply.setAttribute('aria-expanded','false');reply.setAttribute('aria-controls','svMailReplyMenu');
   reply.title='Ответить или переслать';
@@ -1898,7 +1898,7 @@ function mailView(){
    if(!note.hidden)note.scrollIntoView({block:'nearest',behavior:'auto'});
   });
   help.classList.add('sv-mail-assist-action');
-  help.replaceChildren(create('span','sv-mail-assist-symbol sv-sayvi-symbol',''));
+  help.replaceChildren(create('span','','Помощь Сэйви'));
   help.setAttribute('aria-label','Сэйви: помочь с письмом');
   help.title='Сэйви · помощь с письмом';
   help.setAttribute('aria-expanded','false');
