@@ -210,20 +210,10 @@
   margin:-11px auto -7px!important;min-height:44px!important;height:44px!important;width:44px!important;min-width:44px!important;display:grid!important;place-items:center!important
  }
  html body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-recent-grid[data-signature-layout=previews] .sv-doc-file-more svg{width:20px!important;height:20px!important}
- html body #sayviSurfacePage .sv-doc-empty-welcome .sv-doc-signature-hero,
  html body #sayviSurfacePage .sv-doc-empty-welcome .sv-doc-recents .sv-doc-shelf-heading{display:none!important}
- html body #sayviSurfacePage .sv-doc-welcome{grid-column:1/-1;text-align:center;padding:14px 0 8px;display:grid;gap:11px;width:100%;min-width:0}
- html body #sayviSurfacePage .sv-doc-welcome-art{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;max-width:380px;width:100%;margin:0 auto 10px;justify-items:center;align-items:start
- }
- html body #sayviSurfacePage .sv-doc-welcome-sample{display:grid;gap:9px;justify-items:center;width:100%;min-width:0;font:500 14px/1.3 system-ui;color:var(--sv-doc-home-ink)}
- html body #sayviSurfacePage .sv-doc-welcome-sample .sv-doc-preview-stack{width:100%;max-width:160px;aspect-ratio:.8}
- html body #sayviSurfacePage .sv-doc-example-paper .sv-doc-preview-page>svg{width:100%;height:100%;padding:5%;box-sizing:border-box}
- html body #sayviSurfacePage .sv-doc-welcome-sketch{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
- html body #sayviSurfacePage .sv-doc-welcome-sketch[hidden]{display:none}
+ html body #sayviSurfacePage .sv-doc-welcome{grid-column:1/-1;text-align:center;padding:8px 0 14px;display:grid;gap:11px;width:100%;min-width:0}
  html body #sayviSurfacePage .sv-doc-welcome h3{margin:0;font:630 20px/1.2 system-ui;color:var(--sv-doc-home-jade);letter-spacing:-.025em}
  html body #sayviSurfacePage .sv-doc-welcome p{margin:0 auto;max-width:325px;font:400 15px/1.48 system-ui;color:var(--sv-doc-home-muted)}
  html body #sayviSurfacePage .sv-doc-welcome-templates{margin:0 auto;min-height:44px;border:0;background:transparent;color:var(--sv-doc-home-jade);font:560 16px/1.2 system-ui!important;padding:0 6px;cursor:pointer;color:var(--sv-doc-home-jade)!important;background:transparent!important;box-shadow:none!important;border:0!important}
  @media(max-width:350px){html body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive] #sayviSurfaceBody .sv-doc-recents .sv-doc-recent-grid[data-signature-layout=previews]{gap:7px!important}}
- @media(max-height:700px){html body #sayviSurfacePage .sv-doc-welcome-sample .sv-doc-preview-stack{max-width:125px}}
 }

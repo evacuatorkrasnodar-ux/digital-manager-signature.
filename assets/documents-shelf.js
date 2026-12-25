@@ -150,30 +150,12 @@ function scheduleSignaturePreview(state,item,card,art,detail){
   }catch{/* Neutral format icon remains; do not pretend a preview exists. */}
  });
 }
-function samplePaper(kind,title){
- const art=el('span','sv-doc-example-paper sv-doc-preview-stack');
- const page=el('span','sv-doc-preview-page');
- const graphic=kind==='sketch'
- ?'<g fill="none" stroke="#90a99e" stroke-width=".58" opacity=".8"><circle cx="50" cy="51" r="32"/><ellipse cx="50" cy="51" rx="32" ry="15" transform="rotate(-22 50 51)"/><path d="M12 51h76M50 12v78M17 79h67M20 17v64M80 17v64"/><path d="M50 19C21 19 14 42 21 59S38 79 50 83C77 83 90 60 79 42S61 32 50 19Z" stroke="#456e5d" stroke-width="1.1"/><path d="M50 19C23 31 39 48 53 53S80 68 50 83" stroke="#236752" stroke-width="2"/><path d="M50 19C56 34 71 38 79 42M21 59C31 66 40 77 50 83" stroke="#4e8d75" stroke-width="1.2"/></g>'
- :'<g stroke="#8ba79b" stroke-width="1.5" stroke-linecap="round"><path d="M20 23h34" stroke-width="3"/><path d="M20 36h60M20 43h60M20 50h53M20 62h60M20 69h52M20 76h38" opacity=".65"/></g><path d="M48 91q12 -10 15 -7t-8 9q18 -8 19 -3l9 -5" fill="none" stroke="#236752" stroke-width="1.4" stroke-linecap="round"/>';
- const illustration=svg(graphic,'0 0 100 110');page.append(illustration);
- if(kind==='sketch'){
-  // Reuse the original SEYVEO notebook illustration, not the screenshot.
-  const picture=el('img','sv-doc-welcome-sketch');picture.alt='';picture.src='assets/seyveo-notebook-sketch.png';
-  picture.hidden=true;picture.addEventListener('load',()=>{picture.hidden=false;illustration.style.display='none';},{once:true});
-  picture.addEventListener('error',()=>picture.remove(),{once:true});page.append(picture);
- }
- page.append(el('span','sv-doc-preview-corner'));art.append(page);
- const tile=el('div','sv-doc-welcome-sample');tile.append(art,el('span','',title));return tile;
-}
-function welcomeSamples(state){
+function welcomeDocuments(state){
  const section=el('div','sv-doc-welcome');
- const display=el('div','sv-doc-welcome-art');display.setAttribute('aria-hidden','true');
- display.append(samplePaper('sketch','Эскиз Сэйви'),samplePaper('contract','Договор'));
  const title=el('h3','','Документы под рукой');
- const text=el('p','','Готовые образцы, ваши файлы и сканы. Сэйви поможет подготовить и заполнить документ.');
- const templates=el('button','sv-doc-welcome-templates','Посмотреть образцы ›');templates.type='button';templates.addEventListener('click',()=>state.options.onTemplates?.());
- section.append(display,title,text,templates);return section;
+ const text=el('p','','Храните файлы и сканы. Сэйви поможет подготовить и заполнить документ.');
+ const create=el('button','sv-doc-welcome-templates','Создать документ ›');create.type='button';create.addEventListener('click',()=>state.options.onTemplates?.());
+ section.append(title,text,create);return section;
 }
 const defaultIds=['contracts','projects','clients'];
 const ownFolders=state=>{
@@ -668,7 +650,7 @@ function paint(state){
    state.recentGrid.append(card);
   }
  }else if(welcome){
-  state.recentGrid.append(welcomeSamples(state));
+  state.recentGrid.append(welcomeDocuments(state));
  }else if(!subset.length){
   const empty=el('div','sv-doc-recents-empty');
   if(!signature)empty.append(documentArt('empty',''));
