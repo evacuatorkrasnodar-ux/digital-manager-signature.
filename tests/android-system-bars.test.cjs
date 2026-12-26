@@ -27,7 +27,8 @@ function launch({ua='Android', platform, theme='light', systemDark=false, blocke
   };
   const matchMedia = () => ({matches:systemDark});
   const context = vm.createContext({
-    document:{documentElement:root, querySelector:s=>s==='meta[name="theme-color"]'?meta:null, querySelectorAll:()=>[]},
+    document:{documentElement:root, querySelector:s=>s==='meta[name="theme-color"]'?meta:null, querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){}},
+    getComputedStyle:()=>({getPropertyValue:k=>k==='--sv-porcelain-page'?manifest.theme_color:root.dataset.theme==='dark'?'#062529':manifest.theme_color}),
     navigator:{userAgent:ua,userAgentData:{platform}}, location:{hash:''}, setTimeout(){}, $:()=>null,
     localStorage:{getItem(){if(blocked)throw Error('Storage disabled');return JSON.stringify({theme})}},
     matchMedia, window:{matchMedia,addEventListener:(name,fn)=>{events[name]=fn}},
@@ -35,7 +36,7 @@ function launch({ua='Android', platform, theme='light', systemDark=false, blocke
       constructor(fn){onChange=fn}
       observe(node,opts){
         assert.equal(node,root);
-        assert.deepEqual([...opts.attributeFilter].sort(),['class','data-s30-player-theme','data-s30-scene']);
+        assert.deepEqual([...opts.attributeFilter].sort(),['class','data-s30-ocean','data-s30-player-theme','data-s30-scene','data-theme']);
       }
     }
   });
@@ -61,37 +62,37 @@ test('standalone launch keeps system controls and matches the Android startup su
 
 test('night weather, search and Home restore the right edge after a theme change',()=>{
   const app=launch({theme:'auto',systemDark:true});
-  assert.equal(app.meta.content,'#11161b');
+  assert.equal(app.meta.content,'#062529');
   app.classes.add('s30-home');
   app.data.s30Scene='hello';app.change();
-  assert.equal(app.edge,manifest.theme_color);
+  assert.equal(app.edge,'#062529');
   app.data.s30Scene='night';app.change();
   assert.equal(app.edge,'#062529');
   app.apply('sapphire');
   assert.equal(app.meta.content,app.edge);
   assert.equal(app.edge,'#062529');
   app.classes.add('sv-global-search-open');app.change();
-  assert.equal(app.edge,'#101724');
+  assert.equal(app.edge,'#062529');
   app.classes.delete('sv-global-search-open');app.change();
   assert.equal(app.edge,'#062529');
   app.data.s30Scene='day';app.change();
   assert.equal(app.edge,manifest.theme_color);
   app.classes.delete('s30-home');app.classes.add('s30-world');app.change();
-  assert.equal(app.edge,'#053537');
+  assert.equal(app.edge,'#062529');
   app.classes.clear();app.change();
-  assert.equal(app.edge,'#101724');
+  assert.equal(app.edge,'#062529');
   const before=app.writes;
   app.change();app.events.pageshow();
   assert.equal(app.writes,before);
 });
 
 test('ocean tint is exclusive to the weather night scene',()=>{
-  assert.match(css,/html\.s30-home\[data-s30-scene=night\]\{\s*--wash30:[^\n]*#16434a 0%,#0d3338 40%,#062529 79%,#041b20 100%/);
+  assert.match(css,/html\.s30-home\[data-s30-scene=night\]\{\s*--wash30:var\(--sv-midnight,#062529\)/);
   assert.match(html,/<strong>Classic Graphite<\/strong>/);
   assert.doesNotMatch(html,/data-sv-dark-sapphire/);
-  const app=launch({theme:'graphite'});assert.equal(app.meta.content,'#11161b');
+  const app=launch({theme:'graphite'});assert.equal(app.meta.content,'#062529');
   app.classes.add('s30-home');app.data.s30Scene='hello';app.change();
-  assert.equal(app.edge,manifest.theme_color);
+  assert.equal(app.edge,'#062529');
   app.data.s30Scene='night';app.change();assert.equal(app.edge,'#062529');
   app.data.s30Scene='day';app.change();assert.equal(app.edge,manifest.theme_color);
 });
@@ -102,26 +103,27 @@ test('player appearance overrides only the visible player and returns to the sav
   app.data.s30PlayerTheme='dark';app.change();
   assert.equal(app.meta.content,'#083332');
   app.data.s30PlayerTheme='light';app.change();
-  assert.equal(app.meta.content,'#ffffff');
+  assert.equal(app.meta.content,manifest.theme_color);
   app.classes.clear();app.change();
-  assert.equal(app.edge,'#1c1b1a');
+  assert.equal(app.edge,'#062529');
   app.classes.add('sv-music-player-open');app.change();
-  assert.equal(app.edge,'#ffffff');
+  assert.equal(app.edge,manifest.theme_color);
   app.classes.clear();app.change();
-  assert.equal(app.meta.content,'#1c1b1a');
+  assert.equal(app.meta.content,'#062529');
 });
 
-test('iPhone and desktop keep their original theme colors without the Android observer',()=>{
+test('iPhone and desktop update the same meta without Android-only edge painting',()=>{
   for(const ua of ['iPhone','Windows NT 10.0']){
     const app=launch({ua});
-    assert.equal(app.meta.content,'#f9fafb');
-    assert.equal(app.change,undefined);
+    assert.equal(app.meta.content,manifest.theme_color);
+    assert.equal(typeof app.change,'function');
     assert.equal(app.edge,undefined);
     app.classes.add('s30-home');app.data.s30Scene='night';
     app.apply('dark');
-    assert.equal(app.meta.content,'#111917');
+    assert.equal(app.meta.content,'#062529');
     app.apply('light');
-    assert.equal(app.meta.content,'#f9fafb');
+    assert.equal(app.meta.content,'#062529');
+    app.classes.clear();app.change();assert.equal(app.meta.content,manifest.theme_color);
   }
 });
 

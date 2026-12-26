@@ -456,7 +456,7 @@ html:root body #svMedicalOverlay .sv-med-actions button:active{box-shadow:0 3px 
 /* Porcelain V2. Same reference paper, flush emergency facts and navigation. */
 @media screen{
  html:root body dialog#svMedicalOverlay#svMedicalOverlay[open]{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
- html:root[data-theme=light] body dialog#svMedicalOverlay{--med-paper:#f8f3f2!important;--med-ink:#131f1b!important;--med-muted:#59615e!important;--med-soft:#efece8!important;--med-line:#243d342b!important;--med-accent:#006045!important}
+ html:root[data-theme=light] body dialog#svMedicalOverlay{--med-paper:var(--sv-porcelain-page,#fbf6f4)!important;--med-ink:#131f1b!important;--med-muted:#59615e!important;--med-soft:#efece8!important;--med-line:#243d342b!important;--med-accent:#006045!important}
  html:root body #svMedicalOverlay .sv-med-shell{max-width:620px!important}
  html:root body #svMedicalOverlay .sv-med-header h2{font-size:clamp(20px,5.5vw,26px);font-weight:550}
  html:root body #svMedicalOverlay #svMedicalView:not([hidden]):before{content:"";display:block;width:100%;height:clamp(132px,29dvh,290px);margin:-7px auto 8px;background:url("seyveo-2030/porcelain/medical.webp") center/contain no-repeat;mask-image:radial-gradient(ellipse 56% 61%,#000 73%,transparent);-webkit-mask-image:radial-gradient(ellipse 56% 61%,#000 73%,transparent)}

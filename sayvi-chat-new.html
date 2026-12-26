@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<link rel="stylesheet" href="assets/seyveo-2030/porcelain.css?v=20261226-rooms-1-porcelain-repair-v2">
+<link rel="stylesheet" href="assets/seyveo-2030/unified-pearl.css?v=20261226-unified-pearl-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/porcelain.css?v=20261226-rooms-1-porcelain-repair-v2-unified-pearl-v1">
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261220-mint-frost-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/conversation.css?v=2030.1">
 <link rel="stylesheet" href="assets/seyveo-capsule-contrast.css?v=20261211-capsules-only-v2">
@@ -10,7 +11,7 @@
 <link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261211-slim-capsules-original-mic-v2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#11161b">
+<meta name="theme-color" content="#fbf6f4">
 <script>
 /* Read the same persisted theme as the SEYVEO Home before first paint. */
 (function(){
@@ -35,7 +36,7 @@
   document.documentElement.dataset.theme=isLight?'light':'dark';
   document.documentElement.dataset.palette=palette;
   document.querySelector('meta[name="theme-color"]').content=
-   isLight?'#f9fafb':palette==='graphite'?'#11161b':palette==='sapphire'?'#101724':palette==='plum'?'#1c1b1a':'#111917';
+   isLight?(getComputedStyle(document.documentElement).getPropertyValue('--sv-porcelain-page').trim()||'#fbf6f4'):palette==='graphite'?'#11161b':palette==='sapphire'?'#101724':palette==='plum'?'#1c1b1a':'#111917';
  }
  sync();
  window.addEventListener('storage',e=>{if(!e.key||e.key===key||e.key===previous)sync()});

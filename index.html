@@ -1,6 +1,7 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
-<link rel="stylesheet" href="assets/seyveo-2030/porcelain.css?v=20261226-rooms-1-porcelain-repair-v2">
-<style id="sv-header-material-order">@layer svPorcelain,svHomeChooser,svChromeStandard,svHeaderBlend,svRoutePaint,svNotebookSignature,svMailSignature;</style>
+<link rel="stylesheet" href="assets/seyveo-2030/unified-pearl.css?v=20261226-unified-pearl-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/porcelain.css?v=20261226-rooms-1-porcelain-repair-v2-unified-pearl-v1">
+<style id="sv-header-material-order">@layer svPearlFoundation,svPorcelain,svHomeChooser,svChromeStandard,svHeaderBlend,svRoutePaint,svNotebookSignature,svMailSignature;</style>
 <link rel="stylesheet" href="assets/seyveo-chrome-standard.css?v=20261225-mail-reference-v1-deep-v2-sticky-list-v1-compose-gold-v1-flat-v2-shared-unclipped-v1-selection-standard-v1-music-native-palette-v1-mail-scroll-glass-v1">
 <style id="svRecognitionGlyphOptics">@layer svRecognitionIcon { html body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #0e4b3b40)!important} html[data-theme=dark] body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #001c2088)!important} }</style>
 <link rel="stylesheet" href="assets/seyveo-work-dock-axis.css?v=20261224-one-work-dock-v1-mail-v2-reader-v3-documents-signature-v1-doc-unified-pearl-v1">
@@ -247,7 +248,7 @@ html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standa
 }
 }
 </style>
-<link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261211-slim-capsules-original-mic-v2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e1f3ee" data-android-light="#eaf2ef">
+<link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261211-slim-capsules-original-mic-v2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#fbf6f4" data-android-light="#fbf6f4">
 
 <script>
 /* Set the initial route before HTML or external assets can paint Home.
@@ -384,16 +385,18 @@ function syncSeyveoSystemBars(){
   const mail=document.getElementById('sayviSurfacePage');
   const mailOverview=(!mail&&location.hash==='#sayvi-mail')||
     (mail&&!mail.hidden&&mail.dataset.svSubject==='mail'&&mail.dataset.svMailMode==='overview');
-  const edge=theme==='dark'?'#062529':'#e1f3ee';
+  const pearl=getComputedStyle(root).getPropertyValue('--sv-porcelain-page').trim()||'#fbf6f4';
+  const edge=theme==='dark'?'#062529':pearl;
   let color=edge;
   if(!search){
-    if(mailOverview)color=theme==='dark'?'#0b2d31':'#f4f0ef';
+    if(root.classList.contains('sv-health-night'))color='#04203a';
+    else if(mailOverview)color=theme==='dark'?'#0b2d31':pearl;
     else if(home&&s30Scene==='song'&&root.hasAttribute('data-s30-ocean'))color='#032426';
     else if(player&&document.getElementById?.('sayviMusicPage')?.classList?.contains('sv-karaoke-active'))color='#032426';
-    else if(home&&s30Scene==='song'&&s30PlayerTheme==='light')color='#eaf5f2';
-    else if(player)color=s30PlayerTheme==='light'?'#ffffff':'#083332';
+    else if(home&&s30Scene==='song'&&s30PlayerTheme==='light')color=pearl;
+    else if(player)color=s30PlayerTheme==='light'?pearl:'#083332';
     else if(home&&s30Scene==='night')color='#062529';
-    else if(home&&s30Scene==='day')color=meta.dataset.androidLight;
+    else if(home&&s30Scene==='day')color=pearl;
     else if(!home&&!root.classList.contains('s30-world')){
       color=getComputedStyle(root).getPropertyValue('--sv-route-edge').trim()||edge;
     }
@@ -453,7 +456,7 @@ setTimeout(()=>{
  delete document.documentElement.dataset.svWorkEntry;
 },3000);
 </script>
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="Цифровой управляющий SEYVEO — персональный помощник для жизни и бизнеса."><title>SEYVEO</title><link rel="preload" as="image" href="assets/seyveo-sayvi-user-upload.svg?v=534"><link rel="manifest" href="manifest.webmanifest?v=21"><link rel="icon" type="image/svg+xml" href="assets/seyveo-sayvi-user-upload.svg?v=534"><link rel="apple-touch-icon" sizes="180x180" href="assets/seyveo-pwa-circular-s-apple-180.png?v=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SEYVEO"><style>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="Цифровой управляющий SEYVEO — персональный помощник для жизни и бизнеса."><title>SEYVEO</title><link rel="preload" as="image" href="assets/seyveo-sayvi-user-upload.svg?v=534"><link rel="manifest" href="manifest.webmanifest?v=22-porcelain-v1"><link rel="icon" type="image/svg+xml" href="assets/seyveo-sayvi-user-upload.svg?v=534"><link rel="apple-touch-icon" sizes="180x180" href="assets/seyveo-pwa-circular-s-apple-180.png?v=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SEYVEO"><style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-kerning:normal;font-optical-sizing:auto;--type-display:28px;--type-heading:22px;--type-body:15px;--type-body-compact:14px;--type-label:13px;--type-caption:12px;--type-eyebrow:11px;color-scheme:dark;--bg:#111917;--card:#192a25;--card2:#21332c;--text:#ffffff;--secondary:#d9dde1;--line:#35534a;--glass:#edf7f2;--shadow:#0007;--soft-line:#abcaba24;--seyveo-emerald:#91c9b5;--seyveo-emerald-deep:#345d50;--seyveo-velvet:#14241f;--seyveo-metal-peak:#fbfffd;--seyveo-metal-mid:#c6dcd2;--seyveo-specular:rgba(249,255,252,.072);--seyveo-hdr-outline:rgba(165,208,190,.20);--seyveo-hdr-active:rgba(148,197,173,.11);--seyveo-hdr-stage:radial-gradient(ellipse 100% 52% at 50% 0%,rgba(203,255,233,.050),transparent 78%),radial-gradient(ellipse 105% 58% at 55% 100%,rgba(95,175,144,.030),transparent 80%);--seyveo-hdr-glint:rgba(251,255,251,.115)}
 :root[data-theme=light]{color-scheme:light;--bg:#f9fafb;--card:#ffffff;--card2:#eff3f5;--text:#111214;--secondary:#36383D;--line:#d5e1e1;--glass:#315f57;--shadow:#698b8126;--soft-line:#285a4c22;--seyveo-emerald:#386d5b;--seyveo-emerald-deep:#345d50;--seyveo-velvet:#e9eef2;--seyveo-metal-peak:#ffffff;--seyveo-metal-mid:#819e95;--seyveo-specular:rgba(255,255,255,.70);--seyveo-hdr-outline:rgba(47,105,87,.15);--seyveo-hdr-active:rgba(64,148,121,.10);--seyveo-hdr-stage:radial-gradient(ellipse 100% 52% at 50% 0%,rgba(255,255,255,.95),transparent 78%),radial-gradient(ellipse 105% 58% at 55% 100%,rgba(160,188,199,.085),transparent 80%);--seyveo-hdr-glint:rgba(255,255,255,.96)}
 /* SEYVEO Black Velvet palettes. The existing emerald defaults above remain intact.
@@ -1294,7 +1297,7 @@ html.sv-wake-mic-ready #wakeVoiceStatus .wake-voice-dot{background:#216D68;opaci
 <link rel="stylesheet" href="assets/seyveo-header-search-flat.css?v=20261125-axis-sync-v2">
 <link rel="stylesheet" href="assets/seyveo-phonebook.css?v=20261125-canonical-nav-v3-contacts-signature-v1">
 
-<link rel="stylesheet" href="assets/seyveo-medical-passport.css?v=20261208-health-material-v10-signature-pearl-v1-porcelain-repair-v2">
+<link rel="stylesheet" href="assets/seyveo-medical-passport.css?v=20261208-health-material-v10-signature-pearl-v1-porcelain-repair-v2-unified-pearl-v1">
 <link rel="stylesheet" href="assets/seyveo-paper-outline.css?v=13">
 <link rel="stylesheet" href="assets/seyveo-home-dock-preview.css?v=20261217-compact-1">
 <link rel="stylesheet" href="assets/seyveo-unified-white-canvas.css?v=5">
@@ -13475,7 +13478,7 @@ html:root body dialog:is(#notePaperDialog#notePaperDialog,#noteReviewDialog#note
  refresh();
 })();
 </script>
-<script src="assets/seyveo-health-next.js?v=20261226-signature-pearl-v1-pearl-15-v1-porcelain-repair-v2"></script>
+<script src="assets/seyveo-health-next.js?v=20261226-signature-pearl-v1-pearl-15-v1-porcelain-repair-v2-unified-pearl-v1"></script>
 
 
 

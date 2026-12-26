@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const css=read('assets/seyveo-chrome-standard.css'),html=read('index.html');
 test('one Mail reference token drives shared header type, density and dock fade',()=>{
- assert.match(html,/@layer svHomeChooser,svChromeStandard,svHeaderBlend,svRoutePaint/);
+ assert.match(html,/@layer svPearlFoundation,svPorcelain,svHomeChooser,svChromeStandard,svHeaderBlend,svRoutePaint/);
  assert.match(html,/seyveo-chrome-standard\.css\?v=20261225-mail-reference-v1/);
  assert.match(css,/--sv-chrome-density:94%/);
  assert.match(css,/--sv-chrome-title-size:clamp\(20px,5\.8vw,27px\)/);
@@ -83,10 +83,10 @@ test('My Tasks shows active rows only, preserving daily progress and Calendar re
  assert.match(style,/left:calc\(14px \+ \(100% - 28px\) \* var\(--sv-task-progress\)\)/);
 });
 
-test('Music uses the local music palette for shared-size header and dock, not Mail paper',()=>{
- assert.match(css,/--sv-chrome-paper:var\(--sv-edge,#e1f3ee\)/);
- assert.match(css,/\[data-music-view=library\]:not\(\[hidden\]\)\) :is\(#sayviMusicPage,#svVinylNav\)\{\s*--sv-chrome-paper:#eaf5f2/);
- assert.match(read('assets/seyveo-2030/music-vinyl.css'),/--vin-page:#eaf5f2;background:#eaf5f2/);
+test('Music uses the shared light page token without changing header and dock geometry',()=>{
+ const pearl=read('assets/seyveo-2030/unified-pearl.css');
+ assert.match(pearl,/--vin-page:var\(--sv-porcelain-page\)!important/);
+ assert.match(pearl,/--sv-chrome-paper:var\(--sv-porcelain-page\)!important/);
  assert.match(css,/--sv-page-nav-row:60px!important/);
  assert.match(css,/height:44px!important;min-height:44px!important;max-height:44px!important/);
 });
@@ -98,9 +98,9 @@ test('Music uses Mail scroll glass without a secondary dock wash',()=>{
  assert.match(read('assets/seyveo-scroll-glass.js'),/classList\.toggle\('sv-music-chrome-scrolled',deep&&page.scrollTop>2\)/);
 });
 
-test('The stationary light player uses its own mint safe-area color without the Android edge wash',()=>{
+test('The stationary light player uses the common pearl safe-area color without the Android edge wash',()=>{
  const ui=read('assets/seyveo-2030/interface.css');
- assert.match(html,/else if\(home&&s30Scene==='song'&&s30PlayerTheme==='light'\)color='#eaf5f2'/);
+ assert.match(html,/else if\(home&&s30Scene==='song'&&s30PlayerTheme==='light'\)color=pearl/);
  assert.match(ui,/html\[data-sv-android-system-bars\]\.s30-home\[data-s30-scene=song\]\[data-s30-player-theme=light\]:not\(\[data-s30-ocean\]\) #homePage\{\s*background:var\(--wash30\)!important;background-image:none!important/);
  assert.match(ui,/--s30-edge-wash:linear-gradient/);
 });

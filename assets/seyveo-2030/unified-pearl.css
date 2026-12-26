@@ -1,0 +1,133 @@
+/* SEYVEO: one light canvas, shared by every ordinary application workspace.
+   Declare this material layer first. Older named-layer !important paints
+   must not repaint the page. No content/geometry or individual media changes. */
+@layer svPearlFoundation {
+ :root { --sv-porcelain-page:#fbf6f4; --sv-porcelain-rgb:251,246,244; }
+ @media (forced-colors:none) {
+  .manage-theme-swatch-light {background:var(--sv-porcelain-page)!important;background-image:none!important}
+  :root[data-theme=light] {
+   --sv-mint:var(--sv-porcelain-page)!important;
+   --sv-surface:var(--sv-porcelain-page)!important;
+   --sv-edge:var(--sv-porcelain-page)!important;
+   --sv-paper-rgb:var(--sv-porcelain-rgb)!important;
+   --sv-paper-edge:var(--sv-porcelain-page)!important;
+   --sv-paper:var(--sv-porcelain-page)!important;
+   --sv-route:var(--sv-porcelain-page)!important;
+   --sv-route-edge:var(--sv-porcelain-page)!important;
+   --pearl-paper:var(--sv-porcelain-page)!important;
+   --sv-chrome-paper:var(--sv-porcelain-page)!important;
+   --sv-frost-header:var(--sv-porcelain-page)!important;
+   --sv-frost-dock:var(--sv-porcelain-page)!important;
+   --sv-frost-menu:var(--sv-porcelain-page)!important;
+   --sv-header-glass-face:var(--sv-porcelain-page)!important;
+   --sv-ui-sheet:var(--sv-porcelain-page)!important;
+   --bg:var(--sv-porcelain-page)!important;
+  }
+  /* Entry backing and ordinary routes. Special visual scenes own their
+     palette: clock night, ocean/karaoke player, health sleep, watch saver. */
+  html[data-theme=light]:not(.s30-home[data-s30-scene=night],.s30-home[data-s30-scene=song]:not([data-s30-player-theme=light]),.s30-home[data-s30-scene=song][data-s30-ocean],.sv-health-night,.sv-listening-ambient:has(#svWatchGallery.is-power-saver[open]),.sv-music-player-open:has(#sayviMusicPage.sv-karaoke-active),.sv-music-player-open[data-s30-player-theme=dark],.sv-music-player-open[data-s30-ocean]),
+  html[data-theme=light]:not(.s30-home[data-s30-scene=night],.s30-home[data-s30-scene=song]:not([data-s30-player-theme=light]),.s30-home[data-s30-scene=song][data-s30-ocean],.sv-health-night,.sv-listening-ambient:has(#svWatchGallery.is-power-saver[open]),.sv-music-player-open:has(#sayviMusicPage.sv-karaoke-active),.sv-music-player-open[data-s30-player-theme=dark],.sv-music-player-open[data-s30-ocean]) body {
+   background:var(--sv-porcelain-page)!important;
+   background-image:none!important;
+  }
+  html[data-theme=light]:not(.s30-home[data-s30-scene=night],.s30-home[data-s30-scene=song]:not([data-s30-player-theme=light]),.s30-home[data-s30-scene=song][data-s30-ocean],.sv-health-night,.sv-listening-ambient:has(#svWatchGallery.is-power-saver[open]),.sv-music-player-open:has(#sayviMusicPage.sv-karaoke-active),.sv-music-player-open[data-s30-player-theme=dark],.sv-music-player-open[data-s30-ocean]) body > .app {
+   background:var(--sv-porcelain-page)!important;background-image:none!important;
+  }
+  html[data-theme=light]:not(.s30-home[data-s30-scene=night],.s30-home[data-s30-scene=song]) body::before,
+  html[data-theme=light]:not(.s30-home[data-s30-scene=night],.s30-home[data-s30-scene=song]) body > .app::before {
+   background-image:none!important;opacity:0!important;
+  }
+
+  html.sv-health-night,html.sv-health-night body{background:#04203a!important;background-image:none!important}
+
+  /* Home/weather daylight keep the geometry of the signature relief,
+     but remove its old coloured wash. Day artwork is not a UI background. */
+  html.s30-home[data-theme=light][data-s30-scene=hello],
+  html.s30-home[data-s30-scene=day],
+  html.s30-world[data-theme=light] {--wash30:var(--sv-porcelain-page)!important;--s30-light-wash:var(--sv-porcelain-page)!important}
+  html.s30-home[data-theme=light][data-s30-scene=hello] #homePage,
+  html.s30-home[data-s30-scene=day] #homePage,
+  html.s30-world[data-theme=light] #lifePage {
+   --wash30:var(--sv-porcelain-page)!important;
+   --s30-home-pearl:var(--sv-porcelain-page)!important;
+   background:var(--sv-porcelain-page)!important;background-image:none!important;
+  }
+  html.s30-home[data-theme=light][data-s30-scene=hello] #homePage::before,
+  html.s30-home[data-s30-scene=day] #homePage::before,
+  html.s30-world[data-theme=light] #lifePage::before {filter:grayscale(1)!important;opacity:.16!important}
+  html.s30-home[data-theme=light][data-s30-scene=hello] #homePage>.s30-relief-light {filter:grayscale(1)!important}
+  html.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]),
+  html.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) body,
+  html.s30-home[data-s30-scene=song][data-s30-player-theme=light]:not([data-s30-ocean]) #homePage {
+   --wash30:var(--sv-porcelain-page)!important;--sv-chrome-paper:var(--sv-porcelain-page)!important;
+   background:var(--sv-porcelain-page)!important;background-image:none!important;
+  }
+
+  /* Actual workspaces and native modal panes, never a document page, photo,
+     website iframe, watch face, media art, or a full-screen editor's canvas. */
+  html[data-theme=light] body :is(
+   #svWorkShell,#tasksPage,#calendarPage,#notesDialog,#noteReviewDialog,#noteReadDialog,
+   #personalTaskDialog,#calendarSpaceDialog,#calendarEventDialog,#svCalendarImport,#svImportedEvent,
+   #managePage,#manageThemeScreen,#manageConnectionsDialog,#manageDataDialog,#manageRoadmapDialog,
+   #homeWidgetsManageDialog,#assistantChatHistoryDialog,#seyveoAccountDemo,#onboardDialog,
+   #seyveoContactsDialog,#seyveoSmartHomeDialog,#seyveoPayDialog,#seyveoCompanyDialog,
+   #seyveoQrCardDialog,#seyveoPulseDialog,#seyveoOfflineDialog,#seyveoStudioDialog,
+   #svWatchHub,#svReviewRoom,#svCabinetDialog,#svcpWorkChatScreen,#svStaffInvitePage,
+   #svRecruitDetail,#svcpManagerPeople,#picturePage,#sayviAnswerPage,#sayviSurfacePage,
+   #sayviVideoPage,#sypCurrencyScreen,#sypGoalsScreen,#sypReceiptsScreen,#sypPaymentsScreen,
+   #sypFamilyBudgetScreen,#sypDebtsScreen,#sypCalculatorScreen,#sypAnalyticsScreen
+  ) {
+   --sv-chrome-paper:var(--sv-porcelain-page)!important;
+   --sv-work-bar:var(--sv-porcelain-page)!important;
+   --sv-header-glass-face:var(--sv-porcelain-page)!important;
+   --sv-frost-header:var(--sv-porcelain-page)!important;
+   --bg:var(--sv-porcelain-page)!important;
+   --nb-paper:var(--sv-porcelain-page)!important;
+   --note-page:var(--sv-porcelain-page)!important;
+   --sv-agenda-background:var(--sv-porcelain-page)!important;
+   --sv-agenda-row-head:var(--sv-porcelain-page)!important;
+   background:var(--sv-porcelain-page)!important;background-image:none!important;
+  }
+  html[data-theme=light] body #sayviSurfacePage[data-sv-subject=contract],
+  html[data-theme=light] body:has(#sayviSurfacePage[data-sv-subject=contract]:not([hidden])) > .svdv-sheet-host {
+   --sv-doc-home-bg:var(--sv-porcelain-page)!important;
+   --sv-doc-polish-page:var(--sv-porcelain-page)!important;
+   --sv-doc-home-menu:var(--sv-porcelain-page)!important;
+   --sv-doc-polish-menu:var(--sv-porcelain-page)!important;
+  }
+  html[data-theme=light] body #seyveoContactsDialog {--sv-contact-paper:var(--sv-porcelain-page)!important}
+  html[data-theme=light] body #svMedicalOverlay {--med-paper:var(--sv-porcelain-page)!important}
+  html[data-theme=light] body #seyveoFamilyDialog:not([data-chat-wallpaper=sky],[data-chat-wallpaper=evening]),
+  html[data-theme=light] body #svcpConversation:is(:not([data-chat-wallpaper]),[data-chat-wallpaper=white]){
+   --svf-bg:var(--sv-porcelain-page)!important;background:var(--sv-porcelain-page)!important;background-image:none!important;
+  }
+
+  /* Music catalogue and light player use the same material; leave cover
+     gradients, album sleeves, now-playing ocean and karaoke untouched. */
+  html[data-theme=light] body #sayviMusicPage:not(.sv-karaoke-active):not([data-music-view=player]),
+  html[data-s30-player-theme=light]:not([data-s30-ocean]) body #sayviMusicPage[data-music-view=player]:not(.sv-karaoke-active):not([data-player-appearance=dark]) {
+   --vin-page:var(--sv-porcelain-page)!important;
+   --sv-chrome-paper:var(--sv-porcelain-page)!important;
+   background:var(--sv-porcelain-page)!important;background-image:none!important;
+  }
+  html[data-theme=light]:not(.s30-home[data-s30-scene=night],.s30-home[data-s30-scene=song]:not([data-s30-player-theme=light]),.s30-home[data-s30-scene=song][data-s30-ocean],.sv-music-player-open[data-s30-player-theme=dark],.sv-music-player-open[data-s30-ocean]) body :is(#svVinylNav,#svMailSignatureDock,#svAppDock,#svWorkNav){
+   --sv-chrome-paper:var(--sv-porcelain-page)!important;
+  }
+  /* Full search and bottom sheet interiors have the same canvas, but the
+     compact overlay itself remains clear so the page behind stays visible. */
+  html[data-theme=light] body #svGlobalSearch.sv-search-jade:not([hidden]),
+  html[data-theme=light] body #svGlobalSearch.sv-search-compact .sv-search-results-panel,
+  html[data-theme=light] body #seyveoBrowser.is-browser-home,
+  html[data-theme=light] body #seyveoBrowserManagerPanel,
+  html[data-theme=light] body :is(#sbCleanTabs,#sbCleanBookmarks) {
+   background:var(--sv-porcelain-page)!important;background-image:none!important;
+  }
+  html[data-theme=light] body #svBrowserIndependentDock:not([hidden]){--sv-chrome-paper:var(--sv-porcelain-page)!important}
+  html[data-theme=light] body #seyveoBrowser.is-browser-home::before,
+  html[data-theme=light] body #seyveoBrowser.is-browser-home::after {opacity:.12!important;filter:grayscale(1)!important}
+  html[data-theme=light] body #svGlobalSearch.sv-search-jade::before {opacity:0!important}
+
+  /* The chat can run inside the application or directly as its own page. */
+  html[data-theme=light] body main:has(>#pearlChatDock) {background:var(--sv-porcelain-page)!important;background-image:none!important;}
+ }
+}

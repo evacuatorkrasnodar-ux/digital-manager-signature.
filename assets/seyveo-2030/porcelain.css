@@ -212,7 +212,7 @@
 /* Match the reference material at the real search and journal entry points.
    Scope all overrides to the illustrated global search and offline article. */
 @layer svPorcelain {
- :root:not([data-theme=dark]) {--pearl-paper:#f8f3f2;--pearl-ink:#111b18;--pearl-muted:#626563;--pearl-jade:#005a38;--pearl-rule:#1f242025;}
+ :root:not([data-theme=dark]) {--pearl-paper:var(--sv-porcelain-page,#fbf6f4);--pearl-ink:#111b18;--pearl-muted:#626563;--pearl-jade:#005a38;--pearl-rule:#1f242025;}
  html:root[data-theme] body #svGlobalSearch.sv-search-jade[data-pearl-global]:not([hidden]) {
   background:var(--pearl-paper)!important;background-image:none!important;color:var(--pearl-ink)!important;
   padding-inline:max(16px,calc((100% - 500px)/2),env(safe-area-inset-left,0px))!important;

@@ -20,13 +20,13 @@ test('ambient system bars follow watch colors but restore the Home color on exit
  const root={dataset:{theme:'light'},classList:{contains:k=>classes.has(k)},hasAttribute:()=>true,style:{getPropertyValue:k=>writes[k]||'',setProperty:(k,v)=>writes[k]=v}};
  const classes=new Set(['s30-home','sv-listening-ambient']),saverClasses=new Set(['is-power-saver']),writes={};
  const saver={open:true,dataset:{watchTheme:'dark'},classList:{contains:k=>saverClasses.has(k)}};
- const meta={content:'',dataset:{androidLight:'#e1f3ee'}};
+ const meta={content:'',dataset:{androidLight:'#fbf6f4'}};
  const color={'--sw-night-edge':'#0c1321','--sw-saver-chameleon':'rgb(24,35,31)'};
- const ctx={document:{documentElement:root,querySelector:()=>meta,getElementById:()=>saver},getComputedStyle:e=>({getPropertyValue:k=>e===saver?color[k]||'':'#e1f3ee',backgroundColor:'#101418'})};
+ const ctx={document:{documentElement:root,querySelector:()=>meta,getElementById:()=>saver},getComputedStyle:e=>({getPropertyValue:k=>e===saver?color[k]||'':'#fbf6f4',backgroundColor:'#101418'})};
  const start=page.indexOf('function syncSeyveoSystemBars(){'),end=page.indexOf('/* Restore the selected appearance',start);
  vm.runInNewContext(page.slice(start,end),ctx);
  ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#0c1321');assert.equal(writes['--s30-edge-color'],'#0c1321');
  saverClasses.add('is-saver-chameleon');ctx.syncSeyveoSystemBars();assert.equal(meta.content,'rgb(24,35,31)');
  saverClasses.delete('is-saver-chameleon');saver.dataset.watchTheme='light';ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#e5ebe8');
- classes.delete('sv-listening-ambient');saver.open=false;ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#e1f3ee');
+ classes.delete('sv-listening-ambient');saver.open=false;ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#fbf6f4');
 });
