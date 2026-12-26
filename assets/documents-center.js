@@ -233,7 +233,11 @@ function draw(){
  const page=document.getElementById('sayviSurfacePage');
  // One Documents surface. Storage scope is retained internally; the old
  // separate personal/business tab bar is retired.
- if(page)page.dataset.svDocView=view==='flow'?'flow':'archive';
+ if(page){
+  page.dataset.svDocView=view==='flow'?'flow':'archive';
+  const title=page.querySelector('#sayviSurfaceTitle');
+  if(title)title.textContent=view==='flow'?'Согласования':'Документы';
+ }
  page?.querySelector(':scope > #svDocArchiveScope')?.remove();
 
  if(area==='business'&&!employeePreview()&&view!=='flow'){
@@ -266,7 +270,7 @@ function draw(){
   }
   const flow=el('section','sv-doc-workspace');
   host.append(flow);
-  if(!window.SEYVEO_DOCUMENT_FLOW?.mount?.(flow))flow.append(note('Согласования пока недоступны.'));
+  if(!window.SEYVEO_DOCUMENT_FLOW?.mount?.(flow,{headerTarget:page?.querySelector('header .sv-continuity-titlebar')}))flow.append(note('Согласования пока недоступны.'));
   if(!employeePreview())host.append(connectionsEntry());
   installSignatureDock();
   return;

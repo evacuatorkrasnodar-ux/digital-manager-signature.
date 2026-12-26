@@ -6,7 +6,7 @@ const studio=fs.readFileSync(path.join(__dirname,'../assets/seyveo-docs-studio.j
 const search=fs.readFileSync(path.join(__dirname,'../assets/seyveo-global-search.js'),'utf8');
 test('create reuses the shared search and existing template controls',()=>{
  assert.match(studio,/scope:'document-create',studioDialog:scannerSheet/);
- assert.match(studio,/searchContent\.replaceChildren\(sectionTitle,examples,templateEmpty,resume\)/);
+ assert.match(studio,/searchContent\.replaceChildren\(sectionTitle,examples,templateDots,templateEmpty,resume\)/);
  assert.match(studio,/library\(\)\.listTemplates\(area\)/);
  assert.match(studio,/library\(\)\.getTemplate\(area,item\.id\)/);
 });
@@ -49,4 +49,11 @@ test('thin document icons use actual enamel gradient and measured height transit
  assert.match(search,/screen\.style\.setProperty\('--sv-doc-search-fit-height','auto'\)/);
  assert.match(css,/height:var\(--sv-doc-search-fit-height,auto\)!important;\s*transition:height \.34s/);
  assert.match(css,/animation:svDocCreateSearchRise \.38s/);
+});
+
+test('template swipe hint tracks real pages and disappears from all/filter modes',()=>{
+ assert.match(studio,/pageCount=Math\.ceil\(\(cards\.length\+1\)\/4\)/);
+ assert.match(studio,/examples\.addEventListener\('scroll',syncTemplateDots,\{passive:true\}\)/);
+ assert.match(studio,/templateDots\.hidden=expanded\|\|pageCount<=1/);
+ assert.match(studio,/aria-current','page'/);
 });

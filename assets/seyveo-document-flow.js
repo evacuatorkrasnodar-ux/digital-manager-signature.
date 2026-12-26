@@ -395,8 +395,10 @@ function syncDetail(){
  if(!dialog.open)dialog.showModal();
  body.scrollTop=scroll;
 }
+let flowHeaderTarget=null,flowHeaderMenu=null;
 function draw(){
  if(!host||!host.isConnected)return;
+ flowHeaderMenu?.remove();flowHeaderMenu=null;
  main.replaceChildren();
  const lead=$('div','svdf-lead svdf-page-heading');
  lead.append($('h2','','Согласования'));
@@ -408,7 +410,10 @@ function draw(){
  },'svdf-heading-more');
  moreButton.setAttribute('aria-label','Дополнительно');moreButton.setAttribute('aria-expanded','false');
  const mark=$('span','svdf-more-mark');mark.setAttribute('aria-hidden','true');mark.innerHTML=window.SEYVEO_DOCUMENT_ICONS?.markup('more')||'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
- moreButton.append(mark);menu.append(moreButton);lead.append(menu);main.append(lead);
+ moreButton.append(mark);menu.append(moreButton);
+ if(flowHeaderTarget?.isConnected){
+  menu.classList.add('svdf-header-mounted');flowHeaderTarget.append(menu);flowHeaderMenu=menu;
+ }else{lead.append(menu);main.append(lead);}
  const safety=$('details','svdf-safety');
  safety.append($('summary','','Демо · без отправки'));
  safety.append($('p','','Согласования здесь учебные: данные хранятся в браузере без шифрования, не отправляются на сервер и не являются электронной подписью. Используйте только вымышленные документы.'));
@@ -486,8 +491,9 @@ function draw(){
  syncDetail();
  // The safety disclosure above is the single owner of demo/privacy warnings.
 }
-function mount(parent){
+function mount(parent,{headerTarget=null}={}){
  if(!parent)return false;
+ flowHeaderMenu?.remove();flowHeaderMenu=null;flowHeaderTarget=headerTarget;
  closeDetail();if(host&&host.parentNode)host.remove();
  // The current app preview determines the initial document inbox, not any
  // previous unverified role toggled inside this training screen.
@@ -495,7 +501,7 @@ function mount(parent){
  selected='';listFilter='active';returnDraft={id:'',text:''};revisionDraft={id:'',body:'',note:''};info='';
  host=$('div','svdf-root');main=$('div','svdf-main');host.append(main);parent.append(host);draw();return true;
 }
-function unmount(){closeDetail();host=null;main=null;}
+function unmount(){closeDetail();flowHeaderMenu?.remove();flowHeaderMenu=null;flowHeaderTarget=null;host=null;main=null;}
 window.addEventListener('storage',e=>{if(e.key!==KEY)return;records=read();draw();});
 window.addEventListener('seyveo:preview-role-changed',syncRole);
 window.SEYVEO_DOCUMENT_FLOW=Object.freeze({mount,unmount,select,get:get,getRecords:()=>records.slice(),setRole,reset});

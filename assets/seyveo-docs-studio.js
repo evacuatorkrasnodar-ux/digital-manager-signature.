@@ -1505,6 +1505,24 @@ function mount(target,{
     examples.id='svDocCreateTemplateLibrary';
     libraryToggle.setAttribute('aria-controls',examples.id);
     sectionTitle.insertBefore(libraryToggle,blank);
+    const templateDots=$('div','sv-doc-create-template-dots');
+    templateDots.setAttribute('role','group');templateDots.setAttribute('aria-label','Страницы шаблонов');
+    const pageCount=Math.ceil((cards.length+1)/4);
+    function pageOffset(index){
+     const first=examples.firstElementChild,card=examples.children[index*4];
+     return Math.max(0,Math.min(examples.scrollWidth-examples.clientWidth,card&&first?card.offsetLeft-first.offsetLeft:0));
+    }
+    function syncTemplateDots(){
+     if(templateDots.hidden||!examples.clientWidth)return;
+     let nearest=0;
+     for(let i=1;i<pageCount;i++)if(Math.abs(examples.scrollLeft-pageOffset(i))<Math.abs(examples.scrollLeft-pageOffset(nearest)))nearest=i;
+     [...templateDots.children].forEach((dot,i)=>{if(i===nearest)dot.setAttribute('aria-current','page');else dot.removeAttribute('aria-current');});
+    }
+    for(let i=0;i<pageCount;i++){
+     const dot=button('',()=>examples.scrollTo({left:pageOffset(i),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),'sv-doc-create-template-dot');
+     dot.setAttribute('aria-label','Страница '+(i+1)+' из '+pageCount);if(i===0)dot.setAttribute('aria-current','page');templateDots.append(dot);
+    }
+    examples.addEventListener('scroll',syncTemplateDots,{passive:true});
     function paintTemplateLayout(query){
      templateQuery=query;
      const filtering=Boolean(query.trim()),expanded=allTemplates||filtering;
@@ -1515,11 +1533,13 @@ function mount(target,{
      examples.dataset.templateLibrary=expanded?'all':'rail';
      examples.append(myCard,...(expanded?orderedCards:cards).map(item=>item.button));
      filterTemplates(query);
+     templateDots.hidden=expanded||pageCount<=1;
+     if(!templateDots.hidden)requestAnimationFrame(syncTemplateDots);
     }
     function paintSearch(container,query){
      const version=++renderVersion;
      paintTemplateLayout(query);
-     searchContent.replaceChildren(sectionTitle,examples,templateEmpty,resume);
+     searchContent.replaceChildren(sectionTitle,examples,templateDots,templateEmpty,resume);
      container.append(searchContent);
      // Saved templates stay in the current encrypted storage scope.
      if(!query.trim()||!library()?.listTemplates)return;
