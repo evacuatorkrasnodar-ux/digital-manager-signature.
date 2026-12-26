@@ -709,29 +709,45 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host #healthScreen[data-view=pressure] .health-period::before{display:none!important}
 :host #healthScreen[data-view=pressure] .health-period>button{padding:9px 3px!important;min-height:43px;border:none!important;border-radius:0!important;color:var(--muted)!important;background:none!important;box-shadow:none!important;font-size:clamp(15px,4.4vw,19px);font-weight:450}
 :host #healthScreen[data-view=pressure] .health-period>button[aria-pressed=true]{color:var(--green)!important;box-shadow:inset 0 -3px var(--green)!important;font-weight:650}
-#healthScreen[data-view=pressure] .pearl-pressure{margin:clamp(6px,1.8dvh,20px) auto 11px;gap:2px}
-#healthScreen[data-view=pressure] .pearl-pressure strong{font-size:clamp(38px,11vw,62px);color:var(--ink);font-weight:650}
+#healthScreen[data-view=pressure] .pressure-overview{margin:0 0 clamp(16px,3.3dvh,28px)}
+#healthScreen[data-view=pressure] .pearl-pressure{margin:clamp(7px,2dvh,21px) auto 10px;gap:2px}
+#healthScreen[data-view=pressure] .pearl-pressure strong{font-size:clamp(42px,12vw,64px);color:var(--green);font-weight:655}
+:host(:not([dark])) #healthScreen[data-view=pressure] .pearl-pressure strong{color:#073a29}
 #healthScreen[data-view=pressure] .pearl-pressure>span{font-size:clamp(13px,4vw,18px)}
-#healthScreen[data-view=pressure] .pearl-reading-date{font-size:10px;color:var(--muted)}
-#healthScreen[data-view=pressure] .pressure-chart{max-height:min(28dvh,224px)}
-#healthScreen[data-view=pressure] .pressure-chart .chart-pair{opacity:.08}
-#healthScreen[data-view=pressure] .pressure-chart .chart-grid{opacity:.14}
-#healthScreen[data-view=pressure] .pearl-series{stroke-width:2.1;stroke-linecap:round;opacity:.95}
-#healthScreen[data-view=pressure] .chart-systolic{fill:#128455;stroke:#005632;stroke-width:.7;filter:drop-shadow(0 1px 1px #00713d65)}
-#healthScreen[data-view=pressure] .chart-diastolic{fill:#f4d28a;stroke:#c3a05a;stroke-width:.85;filter:drop-shadow(0 1px 1px #9f772a65)}
-#healthScreen[data-view=pressure] .pearl-pressure-log{max-height:min(23dvh,230px);overflow-y:auto}
-#healthScreen[data-view=pressure] .pearl-pressure-log>.row{display:grid;grid-template-columns:1fr .65fr auto;gap:8px;align-items:center;padding:8px 0;min-height:43px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+#healthScreen[data-view=pressure] .pearl-reading-date{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#healthScreen[data-view=pressure] .pressure-overview:has(.health-chart-interactive.has-selection) .pearl-reading-date{position:static;width:auto;height:auto;clip-path:none;font-size:12px;color:var(--muted)}
+#healthScreen .pearl-pressure-chart{width:100%;height:auto;max-height:min(27dvh,220px);overflow:visible}
+#healthScreen .pearl-pressure-chart .pearl-axis-day{font-size:13px;font-weight:450;fill:var(--muted)}
+#healthScreen .pearl-pressure-chart .pearl-series{stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;opacity:1}
+#healthScreen .pearl-pressure-chart .series-s{stroke:url(#svBpEmeraldLine);filter:drop-shadow(0 2.5px 2px #006a3f4a)}
+#healthScreen .pearl-pressure-chart .series-d{stroke:url(#svBpGoldLine);filter:drop-shadow(0 2.5px 2px #946e3650)}
+#healthScreen .pearl-pressure-chart .pearl-series-glint{stroke-width:.7;stroke-linecap:round;stroke-linejoin:round;opacity:.72;transform:translateY(-.55px)}
+#healthScreen .pearl-pressure-chart .series-glint-s{stroke:#b0f3cb}
+#healthScreen .pearl-pressure-chart .series-glint-d{stroke:#fff4d8}
+#healthScreen .pearl-pressure-chart .chart-systolic{fill:url(#svBpEmeraldBead);stroke:#006c44;stroke-width:.65;filter:drop-shadow(0 3px 2.5px #006d414f)}
+#healthScreen .pearl-pressure-chart .chart-diastolic{fill:url(#svBpGoldBead);stroke:#ba985e;stroke-width:.65;filter:drop-shadow(0 3px 2.5px #94713754)}
+#healthScreen[data-view=pressure] .pearl-pressure-log{--pressure-row-h:clamp(44px,5.7dvh,49px);max-height:calc(3 * var(--pressure-row-h));overflow-y:auto;scrollbar-width:none}
+#healthScreen[data-view=pressure] .pearl-pressure-log>.row{display:grid;grid-template-columns:1fr .65fr auto;gap:8px;align-items:center;padding:8px 0;height:var(--pressure-row-h);min-height:var(--pressure-row-h);background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
 #healthScreen[data-view=pressure] .pearl-pressure-log>.row .info{text-align:end}
-#healthScreen[data-view=pressure] .pearl-pressure-log>.row .info strong{font-size:17px;font-weight:550}
+#healthScreen[data-view=pressure] .pearl-pressure-log>.row .info strong{font-size:clamp(16px,4.7vw,21px);font-weight:500;line-height:1.2}
 #healthScreen[data-view=pressure] .pearl-pressure-log>.row .info small{font-size:11px}
-#healthScreen[data-view=pressure] :is(.pearl-log-day,.pearl-log-time){font-variant-numeric:tabular-nums;font-size:14px}
-#healthScreen[data-view=pressure] .sectionHead{margin:12px 0 2px}
-#healthScreen[data-view=pressure] .sectionHead h3{font-size:clamp(18px,5vw,23px)}
-#healthScreen[data-view=pressure] .pearl-pressure-stats,#healthScreen[data-view=pressure] .pearl-more-periods{margin:8px 0;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
-#healthScreen[data-view=pressure] :is(.pearl-pressure-stats,.pearl-more-periods)>summary{min-height:40px;padding:10px 0;cursor:pointer}
-#healthScreen[data-view=pressure] .pearl-other-periods{display:flex;gap:4px}
+#healthScreen[data-view=pressure] :is(.pearl-log-day,.pearl-log-time){font-variant-numeric:tabular-nums;font-size:clamp(14px,4.4vw,19px)}
+#healthScreen[data-view=pressure] .pearl-log-time{font-size:clamp(13px,4vw,18px)}
+#healthScreen[data-view=pressure] .sectionHead{margin:12px 0 2px;position:relative}
+#healthScreen[data-view=pressure] .sectionHead h3{font-size:clamp(20px,5.4vw,25px)}
+#healthScreen[data-view=pressure] main>.action[data-go=measure]{font-size:clamp(17px,4.8vw,22px);min-height:46px;width:min(76%,330px)!important;min-width:0!important;margin:24px auto 16px;padding:10px 24px}
+#healthScreen[data-view=pressure] .action[data-go=measure]>svg{display:none}
+#healthScreen[data-view=pressure] .pearl-pressure-options{position:relative;margin:0;color:var(--muted)}
+#healthScreen[data-view=pressure] .pearl-pressure-options>summary{list-style:none;display:grid;place-items:center;cursor:pointer;width:44px;height:44px;color:var(--green);border-radius:50%}
+#healthScreen[data-view=pressure] .pearl-pressure-options>summary::-webkit-details-marker{display:none}
+#healthScreen[data-view=pressure] .pearl-pressure-options[open]>summary{background:var(--soft)}
+#healthScreen[data-view=pressure] .pearl-pressure-popover{position:absolute;z-index:5;right:0;top:44px;width:min(290px,calc(100vw - 48px));max-height:42dvh;overflow:auto;background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 26px #17252226;padding:12px;border-radius:20px;font-size:13px}
+#healthScreen[data-view=pressure] .pearl-pressure-stats{margin:0 0 10px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+#healthScreen[data-view=pressure] .pearl-pressure-stats>summary{min-height:38px;padding:8px 0;cursor:pointer}
+#healthScreen[data-view=pressure] .pearl-other-periods{display:flex;gap:4px;margin:6px 0}
 #healthScreen[data-view=pressure] .pearl-other-periods button{min-height:40px;flex:1;background:var(--soft);border-radius:10px}
 #healthScreen[data-view=pressure] .pearl-other-periods button[aria-pressed=true]{color:var(--green);font-weight:650}
+#healthScreen[data-view=pressure] .pearl-pressure-popover .action{margin:7px 0 0;background:none;color:var(--green);font-size:13px;box-shadow:none}
 #healthScreen[data-view=sleep-summary] .night-landscape{height:clamp(145px,32dvh,320px);background-size:cover;background-position:center top;mask-image:linear-gradient(transparent,#000 5%,#000 84%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 5%,#000 84%,transparent);margin-top:-9px}
 #healthScreen[data-view=sleep-summary] .night-value{font-size:clamp(28px,10vw,50px)}
 #healthScreen[data-view=sleep-summary] .night-column i.is-missing{background:none;box-shadow:none;border-bottom:1px solid var(--line)}
@@ -1016,23 +1032,36 @@ function attachHealthChart(svg,parent,points,options){
  wrap.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','End','Escape'].includes(e.key))return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'){reset();return}if(e.key==='Home')choose(0);else if(e.key==='End')choose(points.length-1);else choose(selected<0?points.length-1:selected+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1))});
  const clear=el('button','health-chart-reset','Сбросить выбор');clear.type='button';clear.setAttribute('aria-label','Вернуться к средним значениям за период');clear.addEventListener('click',reset);wrap.append(clear);
 }
+// Draw only recorded measurements. Smooth joins stay inside each adjacent
+// pair's value range; no artificial points, duplicate days or invented data.
 function pressurePlot(rows,parent){
  if(!rows.length)return;
  const end=Date.parse(day()+'T00:00:00Z'),begin=Date.parse((rangeStart()||rows.at(-1).date)+'T00:00:00Z');
  const span=Math.max(86400000,end-begin+86400000),min=Math.min(...rows.map(x=>x.d)),max=Math.max(...rows.map(x=>x.s)),step=max-min>160?40:20,lo=Math.max(0,Math.floor((min-8)/step)*step),hi=Math.max(lo+step*3,Math.ceil((max+8)/step)*step);
- const W=340,H=196,L=12,R=38,T=10,B=27,ww=W-L-R,hh=H-T-B;
+ const W=340,H=166,L=12,R=12,T=10,B=29,ww=W-L-R,hh=H-T-B;
  const yy=n=>T+(hi-n)*hh/(hi-lo);
  const xx=x=>{const base=Date.parse(x.date+'T00:00:00Z');let fraction=.5;if(x.recordedAt&&day(new Date(x.recordedAt))===x.date){const d=new Date(x.recordedAt);fraction=(d.getHours()*60+d.getMinutes())/1440}return L+Math.min(1,Math.max(0,(base-begin+fraction*86400000)/span))*ww};
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('role','img');svg.setAttribute('aria-label','Точечный график верхнего и нижнего давления');svg.classList.add('pressure-chart');
- function node(tag,attrs,label){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(label!==undefined)n.textContent=label;svg.append(n);return n}
- for(let v=lo;v<=hi;v+=step){const y=yy(v);node('line',{x1:L,x2:W-R,y1:y,y2:y,class:'chart-grid'});node('text',{x:W-R+5,y:y+4,class:'chart-tick'},String(v))}
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('role','img');svg.setAttribute('aria-label','Верхнее и нижнее давление. '+rows.length+' записей. Нажмите на точку, чтобы увидеть замер.');svg.classList.add('pressure-chart','pearl-pressure-chart');
+ function node(tag,attrs,label,into=svg){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(label!==undefined)n.textContent=label;into.append(n);return n}
+ const defs=node('defs',{}),dark=host.hasAttribute('dark');
+ // A single shaded emerald and champagne pearl per recorded value.
+ function gradient(id,tag,attrs,stops){const g=node(tag,{id,...attrs},undefined,defs);for(const [offset,color] of stops)node('stop',{offset,'stop-color':color},undefined,g)}
+ gradient('svBpEmeraldBead','radialGradient',{cx:'30%',cy:'21%',r:'83%'},[['0%','#f4ffed'],['25%','#7cf2b6'],['49%','#12a56f'],['77%','#006c44'],['100%','#00351f']]);
+ gradient('svBpGoldBead','radialGradient',{cx:'30%',cy:'21%',r:'83%'},[['0%','#fffef7'],['30%','#fff0d4'],['58%','#e0bf83'],['82%','#b18a46'],['100%','#8f682c']]);
+ gradient('svBpEmeraldLine','linearGradient',{gradientUnits:'userSpaceOnUse',x1:'0',y1:String(T),x2:'0',y2:String(H-B)},[['0%',dark?'#81dcb8':'#38b78a'],['50%','#008859'],['100%','#005b35']]);
+ gradient('svBpGoldLine','linearGradient',{gradientUnits:'userSpaceOnUse',x1:'0',y1:String(T),x2:'0',y2:String(H-B)},[['0%','#f8eaca'],['50%','#d4b277'],['100%','#a57c36']]);
  const ticks=period==='7'?7:5;
- for(let i=0;i<ticks;i++){const fraction=period==='7'?(i+.5)/7:i/(ticks-1),x=L+fraction*ww;const date=new Date(begin+Math.min(span-86400000,Math.floor(fraction*span/86400000)*86400000));const label=period==='1'?String(i*6).padStart(2,'0')+':00':period==='7'?date.toLocaleDateString('ru-RU',{weekday:'short',timeZone:'UTC'}):date.toLocaleDateString('ru-RU',{day:'numeric',month:'numeric',timeZone:'UTC'});node('line',{x1:x,x2:x,y1:T,y2:H-B,class:'chart-grid chart-vertical'});node('text',{x,y:H-10,'text-anchor':i===0&&period!=='7'?'start':i===ticks-1&&period!=='7'?'end':'middle',class:'chart-tick'},label)}
- if(rows.length>1){
-  const sorted=rows.slice().sort((a,b)=>xx(a)-xx(b));
-  for(const key of ['s','d'])node('polyline',{points:sorted.map(row=>xx(row)+','+yy(row[key])).join(' '),fill:'none',class:'pearl-series series-'+key});
+ for(let i=0;i<ticks;i++){const fraction=period==='7'?(i+.5)/7:i/(ticks-1),x=L+fraction*ww;const date=new Date(begin+Math.min(span-86400000,Math.floor(fraction*span/86400000)*86400000));const raw=period==='1'?String(i*6).padStart(2,'0')+':00':period==='7'?date.toLocaleDateString('ru-RU',{weekday:'short',timeZone:'UTC'}):date.toLocaleDateString('ru-RU',{day:'numeric',month:'numeric',timeZone:'UTC'});const label=raw.charAt(0).toUpperCase()+raw.slice(1);node('text',{x,y:H-8,'text-anchor':i===0&&period!=='7'?'start':i===ticks-1&&period!=='7'?'end':'middle',class:'chart-tick pearl-axis-day'},label)}
+ const sorted=rows.slice().sort((a,b)=>xx(a)-xx(b)||(a.recordedAt||0)-(b.recordedAt||0));
+ if(sorted.length>1){
+  for(const key of ['s','d']){
+   const pts=sorted.map(row=>[xx(row),yy(row[key])]);let d='M '+pts[0].join(' ');
+   for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],dx=(x1-x0)*.39;d+=' C '+[x0+dx,y0,x1-dx,y1,x1,y1].join(' ')}
+   node('path',{d,fill:'none',class:'pearl-series series-'+key,'data-measurement-count':pts.length});
+   node('path',{d,fill:'none',class:'pearl-series-glint series-glint-'+key,'aria-hidden':'true'});
+  }
  }
- for(const x of rows){const pos=xx(x),top=yy(x.s),bottom=yy(x.d);node('line',{x1:pos,x2:pos,y1:top,y2:bottom,class:'chart-pair'});const c=node('circle',{cx:pos,cy:top,r:4.7,class:'chart-systolic'});const title=document.createElementNS(ns,'title');title.textContent=x.s+'/'+x.d+' мм рт. ст. · '+dateText(x.date);c.append(title);node('circle',{cx:pos,cy:bottom,r:4.7,class:'chart-diastolic'})}
+ for(const x of sorted){const pos=xx(x),top=yy(x.s),bottom=yy(x.d);for(const [value,y,cls] of [[x.s,top,'chart-systolic'],[x.d,bottom,'chart-diastolic']]){const c=node('circle',{cx:pos,cy:y,r:5.15,class:cls});node('title',{},value+' мм рт. ст. · '+chartRecordDate(x),c)}}
  parent.append(svg);
  const nums=[...parent.querySelectorAll('.pressure-number')],caption=parent.querySelector('.pressure-date'),original=nums.map(n=>n.textContent),originalDate=caption.textContent,latest=parent.querySelector('.pearl-pressure strong'),latestDate=parent.querySelector('.pearl-reading-date'),originalLatest=latest?.textContent,originalLatestDate=latestDate?.textContent;
  const points=rows.map(row=>({row,x:xx(row),ys:[yy(row.s),yy(row.d)]})).sort((a,b)=>a.x-b.x||(a.row.recordedAt||0)-(b.row.recordedAt||0));
@@ -1051,8 +1080,18 @@ function pressureOverview(parent=main){const rows=selectedRows();periodControl(p
  if(rows.length){pressurePlot(rows,panel);const avg=k=>Math.round(rows.reduce((a,x)=>a+x[k],0)/rows.length);const foot=append('div','pressure-foot',undefined,stats);append('span','','Среднее '+avg('s')+'/'+avg('d'),foot);append('span','muted',rows.length+' измер.',foot)}else {const empty=append('div','pearl-pressure',undefined,panel);append('strong','','— / —',empty);append('span','','мм рт. ст.',empty);append('p','muted pressure-empty','Нет измерений за выбранный период.',panel);}
  panel.append(stats);return rows;
 }
-function pressure(){const rows=pressureOverview();section('История');pressureLog(rows);action('Добавить замер','measure');const extra=append('details','pearl-more-periods');extra.open=['1','180','all'].includes(period);append('summary','','Другие периоды и отчёт',extra);const buttons=append('div','pearl-other-periods',undefined,extra);for(const [v,label] of [['1','День'],['180','6 месяцев'],['all','Всё время']]){const b=append('button','',label,buttons);b.type='button';b.dataset.period=v;b.setAttribute('aria-pressed',String(period===v));}if(rows.length)action('Скачать отчёт CSV','export',extra,'share')}
-function pressureLog(rows){if(!rows.length){append('p','muted','Пока нет записей.');return}const log=append('div','log pearl-pressure-log');const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);for(const x of rows){const a=append('div','row',undefined,log),label=x.date===day()?'Сегодня':x.date===day(yesterday)?'Вчера':dateText(x.date);append('span','pearl-log-day',label,a);append('span','muted pearl-log-time',x.recordedAt?new Date(x.recordedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'—',a);const info=append('div','info',undefined,a);append('strong','',x.s+'/'+x.d,info);if(Number.isInteger(x.p))append('small','',x.p+' уд/мин',info)}}
+function pressure(){
+ const rows=pressureOverview(),head=section('История');
+ const extra=append('details','pearl-pressure-options',undefined,head);extra.open=['1','180','all'].includes(period);
+ const toggle=append('summary','','',extra);toggle.setAttribute('aria-label','Другие периоды, статистика и отчёт');toggle.title='Другие периоды, статистика и отчёт';
+ toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+ const pop=append('div','pearl-pressure-popover',undefined,extra),stats=main.querySelector('.pearl-pressure-stats');if(stats)pop.append(stats);
+ append('strong','','Другие периоды',pop);const buttons=append('div','pearl-other-periods',undefined,pop);
+ for(const [v,label] of [['1','День'],['180','6 месяцев'],['all','Всё время']]){const b=append('button','',label,buttons);b.type='button';b.dataset.period=v;b.setAttribute('aria-pressed',String(period===v));}
+ if(rows.length)action('Скачать отчёт CSV','export',pop,'share');
+ pressureLog(rows);action('Добавить замер','measure');
+}
+function pressureLog(rows){if(!rows.length){append('p','muted','Пока нет записей.');return}const log=append('div','log pearl-pressure-log');const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);for(const x of rows){const a=append('div','row',undefined,log),label=x.date===day()?'Сегодня':x.date===day(yesterday)?'Вчера':dateText(x.date);append('span','pearl-log-day',label,a);append('span','muted pearl-log-time',x.recordedAt?new Date(x.recordedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'—',a);const info=append('div','info',undefined,a);append('strong','',x.s+'/'+x.d,info);if(Number.isInteger(x.p)){if(view!=='pressure')append('small','',x.p+' уд/мин',info);else a.setAttribute('aria-label',label+' · '+x.s+'/'+x.d+' мм рт. ст. · '+x.p+' уд/мин')}}}
 // Use a real time axis and a padded, labelled value axis rather than sample index.
 function historyScale(values,isPulse){
  const min=Math.min(...values),max=Math.max(...values);

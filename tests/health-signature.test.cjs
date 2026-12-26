@@ -36,3 +36,17 @@ test('urgent guidance and unencrypted local storage disclosure remain visible',(
  assert.match(js,/Ручной ввод\. Записи хранятся в этом браузере без шифрования\. Сводка не заменяет консультацию врача\./);
  assert.match(js,/hero-guidance','При боли в груди/);
 });
+test('pressure is a clean emerald and pearl chart of recorded values only',()=>{
+ const graph=excerpt('function pressurePlot(rows,parent){','function pressureOverview(');
+ assert.match(graph,/if\(!rows.length\)return/);
+ assert.match(graph,/if\(sorted.length>1\)/);
+ assert.match(graph,/const pts=sorted.map\(row=>\[xx\(row\),yy\(row\[key\]\)\]\)/);
+ assert.match(graph,/\[x0\+dx,y0,x1-dx,y1,x1,y1\]/);
+ assert.match(graph,/svBpEmeraldBead/);assert.match(graph,/svBpGoldBead/);
+ assert.doesNotMatch(graph,/chart-grid|chart-pair|polyline/);
+ assert.doesNotMatch(graph,/localStorage\.(setItem|removeItem)/);
+ const view=excerpt('function pressure(){','function pressureLog(');
+ assert.match(view,/pearl-pressure-options/);assert.match(view,/pop.append\(stats\)/);
+ assert.match(view,/Скачать отчёт CSV/);assert.match(view,/Добавить замер/);
+ assert.match(read('index.html'),/seyveo-health-next\.js\?v=[^"]*pressure-pearl-v1/);
+});
