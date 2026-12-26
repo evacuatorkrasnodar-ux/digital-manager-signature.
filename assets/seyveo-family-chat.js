@@ -113,7 +113,7 @@ for(const emoji of ['😀','😂','❤️','👍','🙏','🥰','😘','😊','�
 const listMenu=dialog.querySelector('.svf-list-menu'),roomMenu=dialog.querySelector('.svf-info'),roomList=$('svfRoomList'),createForm=$('svfCreateRoom');
 /* Family roster is explicitly local. Only actual entered names/photos are
    shown; placeholders never masquerade as connected relatives. */
-const faces=dialog.querySelector('.svf-faces'),membersCard=$('svfMembersCard'),infoCard=roomMenu.querySelector('.svf-info-card'),memberForm=$('svfMemberForm'),memberName=$('svfMemberName'),memberPhoto=$('svfMemberPhoto');
+const faces=dialog.querySelector('.svf-faces'),rosterNames=$('svfRosterNames'),membersCard=$('svfMembersCard'),infoCard=roomMenu.querySelector('.svf-info-card'),memberForm=$('svfMemberForm'),memberName=$('svfMemberName'),memberPhoto=$('svfMemberPhoto');
 const MAX_MEMBERS=40,personMark='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M4.5 21v-2.5a7.5 7.5 0 0 1 15 0V21"/></svg>';
 let editMemberId=null,memberBusy=false;
 const rosterRoom=()=>dialog.dataset.familyView==='plans'?rooms.find(r=>r.id===defaultRoom.id):activeRoom;
@@ -129,9 +129,16 @@ function faceContent(node,member){
  }else if(member?.name&&member.name!=='Вы')node.textContent=Array.from(member.name.trim())[0]?.toUpperCase()||'•';
  else node.innerHTML=personMark;
 }
+function rosterCaption(members){
+ const names=members.slice(0,members.length>4?3:members.length).map(member=>member.name.trim());
+ if(members.length>4)return names.join(', ')+' и ещё '+(members.length-3);
+ return names.length>1?names.slice(0,-1).join(', ')+' и '+names.at(-1):names[0]||'';
+}
 function renderFaces(){
- faces.replaceChildren();if(!dialog.hasAttribute('data-family-group'))return;
+ faces.replaceChildren();rosterNames.hidden=true;rosterNames.textContent='';
+ if(!dialog.hasAttribute('data-family-group'))return;
  const members=rosterOf(rosterRoom()),visible=members.length>4?members.slice(0,3):members;
+ rosterNames.textContent=rosterCaption(members);rosterNames.title=rosterNames.textContent;rosterNames.hidden=false;
  faces.dataset.count=String(members.length>4?4:Math.max(2,visible.length));
  faces.setAttribute('aria-label','Участники: '+members.length+' · локальный список');
  visible.forEach(member=>{const face=button('',()=>openMembers(member.id),'svf-face');face.title=member.name;face.setAttribute('aria-label',member.name+' · изменить участника');faceContent(face,member);faces.append(face)});

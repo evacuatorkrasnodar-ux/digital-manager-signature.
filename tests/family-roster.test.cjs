@@ -62,3 +62,14 @@ test('family portrait uses a thin metallic gold rim without stretching or coveri
  assert.match(css,/border:2px solid transparent!important;\s*background:var\(--svf-medallion-fill\) padding-box,var\(--svf-medallion-gold\) border-box!important/);
  assert.match(css,/\.svf-face>img\{[^}]*object-fit:cover/s);
 });
+
+test('header caption uses saved member names and a compact count for large families',()=>{
+ const source=js.slice(js.indexOf('function rosterCaption(members){'),js.indexOf('function renderFaces(){'));
+ const context={};vm.createContext(context);vm.runInContext(source,context);const caption=names=>context.rosterCaption(names.map(name=>({name})));
+ assert.equal(caption(['Вы']),'Вы');
+ assert.equal(caption(['Роман','Анна','Миша']),'Роман, Анна и Миша');
+ assert.equal(caption(['Роман','Анна','Миша','Ольга']),'Роман, Анна, Миша и Ольга');
+ assert.equal(caption(['Роман','Анна','Миша','Ольга','Иван','Саша']),'Роман, Анна, Миша и ещё 3');
+ assert.match(js,/rosterNames\.textContent=rosterCaption\(members\)/);
+ assert.match(css,/#svfRosterNames\[hidden\]/);
+});
