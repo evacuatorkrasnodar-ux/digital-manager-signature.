@@ -372,3 +372,15 @@ test('Mail and Family share the approved light avatar face, gold ring and lower 
  assert.match(css,/--mail-avatar-ink:#29302b/);assert.match(css,/font:500 clamp\(17px,5vw,23px\)\/1 system-ui!important/);
  assert.match(read('index.html'),/seyveo-mail-signature\.css\?v=[^"]*family-avatar-v1/);
 });
+test('the initial Inbox previews only five recent letters, while bulk selection and search keep full results',()=>{
+ assert.match(js,/const MAIL_OVERVIEW_LIMIT=5/);
+ assert.match(js,/const compactOverview=mailFolder==='overview'&&orbitIndex===0&&!q&&!mailBulkSelecting/);
+ assert.match(js,/const compactLimit=compactOverview&&!mailOverviewExpanded\?MAIL_OVERVIEW_LIMIT:limit/);
+ assert.match(js,/renderMailBulkBar\(matched\)/);
+ assert.match(js,/matched.sort\(\(a,b\)=>\(orbitMailAge\(a,now\)\?\?Infinity\)-\(orbitMailAge\(b,now\)\?\?Infinity\)\|\|minutes\(b\)-minutes\(a\)\)/);
+ assert.match(js,/if\(compactOverview&&matched.length>MAIL_OVERVIEW_LIMIT\)/);
+ assert.match(js,/more.setAttribute\('aria-expanded',String\(mailOverviewExpanded\)\)/);
+ assert.match(js,/mailOverviewExpanded=expand;const prior=body.scrollTop;\s*paintList\(\)/);
+ assert.match(css,/\.sv-mail-show-all\{/);
+ assert.match(read('index.html'),/sayvi-surfaces\.js\?v=[^"]*compact-inbox-v1/);
+});

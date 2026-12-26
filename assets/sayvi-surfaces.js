@@ -560,6 +560,9 @@ function mailView(){
  // Native scroll belongs to the mail body, not the outer app.
  const scrollPositions=new Map();
  let scrollKey=null;
+ // A short overview is presentation state only; it never limits the mailbox or selection.
+ const MAIL_OVERVIEW_LIMIT=5;
+ let mailOverviewExpanded=false;
  // One native scrollport. The section controls follow the hero until
  // reaching the measured primary titlebar, then pin without reparenting.
  let mailScrollFrame=0;
@@ -712,7 +715,7 @@ function mailView(){
  }
  function setOrbitPeriod(index,repaint=true){
   const next=Math.max(0,Math.min(orbitPeriods.length-1,index)),changed=next!==orbitIndex;
-  orbitIndex=next;slideOrbitTo(next,repaint);
+  orbitIndex=next;if(changed)mailOverviewExpanded=false;slideOrbitTo(next,repaint);
   if(repaint&&changed&&mailFolder==='overview'&&!mailEditorOpen&&!mailCurrent){
    orbitListMotion?.cancel();paintList();syncScrollHeader();
    if(!orbitReduced()&&typeof content.animate==='function'){
@@ -1203,7 +1206,7 @@ function mailView(){
  function selectFolder(folder){
   setFolderPanel(false);
   if(folder!==mailFolder)rememberMailFolder();
-  setOrbitPeriod(0,false);
+  setOrbitPeriod(0,false);mailOverviewExpanded=false;
   // Choosing a folder is an explicit exit from a dock-initiated filter.
   mailSearch='';
   mailDraftSelecting=false;selectedDraftIds.clear();
@@ -1213,7 +1216,7 @@ function mailView(){
  }
  function selectScope(account){
   if(!['all','personal','business'].includes(account)||account===mailScope)return;
-  setFolderPanel(false);
+  mailOverviewExpanded=false;setFolderPanel(false);
   guardOpen=false;
   mailDraftSelecting=false;selectedDraftIds.clear();
   mailBulkSelecting=false;selectedMailIds.clear();
@@ -2110,9 +2113,11 @@ function mailView(){
  function drawExamples(limit=0){
   const q=mailSearch.trim();
   const matched=visibleSampleMail().filter(orbitMailMatch);
-  if(mailFolder==='overview'&&orbitIndex!==0){
-   const minutes=item=>{const m=String(item.when||'').match(/^(\d{1,2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):0;};
-   matched.sort((a,b)=>(orbitMailAge(a)??Infinity)-(orbitMailAge(b)??Infinity)||minutes(b)-minutes(a));
+  if(mailFolder==='overview'){
+   // Most recent across both accounts, not the sample's account grouping.
+   const now=new Date();
+   const minutes=item=>{const actual=item.receivedAt||item.date;if(actual){const d=new Date(actual);if(Number.isFinite(d.getTime()))return d.getHours()*60+d.getMinutes();}const m=String(item.when||'').match(/^(\d{1,2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):0;};
+   matched.sort((a,b)=>(orbitMailAge(a,now)??Infinity)-(orbitMailAge(b,now)??Infinity)||minutes(b)-minutes(a));
   }
   if(!matched.length){
    mailBulkSelecting=false;selectedMailIds.clear();folderMenu.hidden=false;
@@ -2121,9 +2126,13 @@ function mailView(){
    return;
   }
   renderMailBulkBar(matched);
-  const group=create('div','sv-mail-letter-group');content.append(group);
-  const shown=limit?matched.slice(0,limit):matched;
-  const showAccountTags=mailScope==='all'&&new Set(shown.map(m=>m.account)).size>1;
+  const group=create('div','sv-mail-letter-group');group.id='svMailLetterGroup';content.append(group);
+  // Only the ordinary initial overview is compact. Search, date filters,
+  // explicit folders and bulk selection always operate on all matching mail.
+  const compactOverview=mailFolder==='overview'&&orbitIndex===0&&!q&&!mailBulkSelecting;
+  const compactLimit=compactOverview&&!mailOverviewExpanded?MAIL_OVERVIEW_LIMIT:limit;
+  const shown=compactLimit?matched.slice(0,compactLimit):matched;
+  const showAccountTags=mailScope==='all'&&new Set(matched.map(m=>m.account)).size>1;
   for(const item of shown){
    const shell=create('div','sv-mail-swipe-shell');
    const swipeActions=create('div','sv-mail-swipe-actions');
@@ -2236,6 +2245,25 @@ function mailView(){
     event.preventDefault();if(event.pointerType==='touch'||touchStart)return;setActionsOpen(true);
    });
    shell.append(swipeActions,row);group.append(shell);
+  }
+  if(compactOverview&&matched.length>MAIL_OVERVIEW_LIMIT){
+   const more=create('button','sv-mail-show-all');more.type='button';
+   more.setAttribute('aria-controls',group.id);more.setAttribute('aria-expanded',String(mailOverviewExpanded));
+   const label=create('span','sv-mail-show-all-label',mailOverviewExpanded?'Свернуть':'Показать все письма');
+   const count=create('span','sv-mail-show-all-count',String(matched.length));count.setAttribute('aria-hidden','true');
+   more.setAttribute('aria-label',mailOverviewExpanded?'Свернуть список писем':'Показать все письма, '+matched.length);
+   more.append(label);if(!mailOverviewExpanded)more.append(count);
+   const arrow=mailIcon('back');arrow.classList.add('sv-mail-show-all-chevron');more.append(arrow);
+   more.addEventListener('click',()=>{
+    const expand=!mailOverviewExpanded;mailOverviewExpanded=expand;const prior=body.scrollTop;
+    paintList();
+    // Keep the viewport anchored to the previous list when showing more,
+    // and land keyboard focus on the newly revealed first letter.
+    if(expand){body.scrollTop=prior;content.querySelectorAll('.sv-mail-letter')[MAIL_OVERVIEW_LIMIT]?.focus({preventScroll:true});}
+    else {const again=content.querySelector('.sv-mail-show-all');again?.focus({preventScroll:true});if(again){const r=again.getBoundingClientRect(),port=body.getBoundingClientRect();if(r.top<port.top||r.bottom>port.bottom)again.scrollIntoView({block:'nearest'});}}
+    syncScrollHeader();
+   });
+   content.append(more);
   }
  }
 

@@ -328,6 +328,17 @@
  #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] :is(.sv-mail-list,.sv-mail-letter-group,.sv-mail-swipe-shell){
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin-inline:0!important;
  }
+ /* Initial inbox: one calm text action below the five most recent letters. */
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-show-all{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+  width:100%!important;min-height:44px!important;margin:5px 0 8px!important;padding:9px 0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  color:var(--mail-jade)!important;font:500 clamp(14px,4.2vw,17px)/1.25 system-ui!important;
+ }
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-show-all-count{font-size:.87em;color:var(--mail-sub);font-variant-numeric:tabular-nums}
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-show-all-count::before{content:'·';margin-right:5px}
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-show-all-chevron{width:17px!important;height:17px!important;stroke:currentColor!important;transform:rotate(-90deg)!important}
+ #sayviSurfacePage[data-sv-subject=mail][data-sv-mail-mode=overview] .sv-mail-show-all[aria-expanded=true] .sv-mail-show-all-chevron{transform:rotate(90deg)!important}
  /* The scrollport already reserves the dock/fade once. Remove the
     legacy extra 100px reservation on the inner list so the last letter
     stops at the start of the matte fade, rather than a second blank area. */
