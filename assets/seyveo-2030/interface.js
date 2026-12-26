@@ -287,6 +287,50 @@
  }
  const art=make(cluster,'span','s30-art','<span class="s30-weather-shell"><i class="s30-day"></i><i class="s30-night"></i></span><i class="s30-hello"></i><i class="s30-song"></i><span class="s30-song-record" aria-hidden="true"></span><span class="s30-song-cover"></span>');
  art.setAttribute('aria-hidden','true');
+ // The two clip paths were registered to the existing optical square.
+ // Weather is a separate, non-interactive optical layer: never replace
+ // the approved city, porcelain, emerald band, shadow, or golden orbit.
+ const cityWeather=make(art.querySelector('.s30-weather-shell'),'span','s30-city-weather',`<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+ <defs>
+  <clipPath id="s30-city-weather-day"><path d="M22 21.5 C28 25.5 36 28.5 46 29.5 C57 30.6 65 30.2 73 33 C83 36 93.4 41.7 97.2 47.6 C98.4 54 96.2 61 91 70.1 L80.0 67.8 C77.6 61.6 71.3 56.9 61.4 52.3 C50.1 46.7 35.1 40.9 25.7 34.0 C20.5 30.2 19.5 27.4 19.8 25.5 Q19.8 23.2 22 21.5Z M8.5 44.1 Q10 41.8 12.7 44.7 C18.3 49.5 29 52.3 40.4 55 C55.5 59 67.1 64 75.4 71.1 Q78.2 74.1 79.1 75 C82.1 73.5 86.5 71 90.8 70.8 C86.6 76.8 79.0 84.0 69.1 89.5 C63.2 93.0 58.5 94.9 55.8 95.1 C61.2 90.4 61.2 85.4 54.8 79.9 C44.2 74.4 31.2 69.7 20.8 63.7 C12.3 58.2 7.5 51.8 8.5 44.1Z"/></clipPath>
+  <clipPath id="s30-city-weather-night"><path d="M24 21.5 C30 25.7 41 28.4 56 29.8 C69.2 31.2 83 35 93 42.7 Q97 46.4 98 50.5 C97.8 57.4 94.6 64.8 90.4 71 L80.8 68.7 C78.0 62.3 71.2 57.9 61.3 52.7 C47.2 46.1 31.7 39.9 24.2 33.3 Q18.7 27.8 24 21.5Z M8.6 44 C10.2 42.2 12.8 43.8 16.3 47 C22.6 51.7 35.5 55.3 48.4 58.1 C62.5 61.7 73 68.3 78.9 74.6 C82 72.1 86.8 70.7 90.4 71.6 C85.9 77.5 78.6 84.3 69.3 89.7 C63.7 92.9 59.0 94.8 56.2 95.1 C61.7 90.5 62.3 85.4 55.8 79.9 C44.2 74.0 27.1 68.5 17.9 62.1 C11.2 57.1 7.7 51.6 8.6 44Z"/></clipPath>
+  <pattern id="s30-city-rain-far" patternUnits="userSpaceOnUse" width="12" height="18">
+   <path d="M3 1l-1.9 5.2 M10 9l-1.5 4.1 M6 14l-1.1 3" fill="none" stroke="var(--city-rain-ink)" stroke-width=".31" stroke-linecap="round" opacity=".76"/>
+  </pattern>
+  <pattern id="s30-city-rain-near" patternUnits="userSpaceOnUse" width="18" height="24">
+   <path d="M6 3l-2.5 6.6 M15 14l-2.1 5.5 M9 20l-1.2 3.4" fill="none" stroke="var(--city-rain-light)" stroke-width=".39" stroke-linecap="round" opacity=".89"/>
+  </pattern>
+  <radialGradient id="s30-city-flake"><stop stop-color="#fff" stop-opacity=".96"/><stop offset=".58" stop-color="#f8ffff" stop-opacity=".78"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></radialGradient>
+  <pattern id="s30-city-snow-far" patternUnits="userSpaceOnUse" width="16" height="20">
+   <g fill="#eaffff"><circle cx="2.8" cy="3.6" r=".4"/><circle cx="11" cy="10" r=".49"/><circle cx="5.6" cy="16.9" r=".34"/><circle cx="14.6" cy="17" r=".27"/></g>
+  </pattern>
+  <pattern id="s30-city-snow-near" patternUnits="userSpaceOnUse" width="22" height="24">
+   <g fill="url(#s30-city-flake)"><circle cx="5" cy="4" r=".85"/><circle cx="16" cy="13" r="1.03"/><circle cx="9" cy="20" r=".63"/></g>
+  </pattern>
+  <radialGradient id="s30-city-haze">
+   <stop stop-color="var(--city-haze)" stop-opacity=".69"/><stop offset=".48" stop-color="var(--city-haze)" stop-opacity=".38"/><stop offset="1" stop-color="var(--city-haze)" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="s30-city-cloud">
+   <stop stop-color="var(--city-cloud)" stop-opacity=".56"/><stop offset=".48" stop-color="var(--city-cloud)" stop-opacity=".3"/><stop offset="1" stop-color="var(--city-cloud)" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="s30-city-sun"><stop stop-color="#fff3ba" stop-opacity=".75"/><stop offset=".42" stop-color="#f6ce83" stop-opacity=".28"/><stop offset="1" stop-color="#ffc16b" stop-opacity="0"/></radialGradient>
+  <radialGradient id="s30-city-night-light"><stop stop-color="#b9e7ff" stop-opacity=".25"/><stop offset="1" stop-color="#9ad0ed" stop-opacity="0"/></radialGradient>
+  <radialGradient id="s30-city-rain-glint"><stop stop-color="#c1eef0" stop-opacity=".42"/><stop offset=".55" stop-color="#73c9c4" stop-opacity=".15"/><stop offset="1" stop-color="#73c9c4" stop-opacity="0"/></radialGradient>
+ </defs>
+ <g class="s30-city-weather-window">
+  <g class="s30-city-layer s30-city-clouds"><ellipse class="s30-city-cloud-a" cx="47" cy="31" rx="33" ry="7" fill="url(#s30-city-cloud)"/><ellipse class="s30-city-cloud-b" cx="82" cy="40" rx="27" ry="6" fill="url(#s30-city-cloud)"/></g>
+  <g class="s30-city-layer s30-city-rain"><rect class="s30-city-rain-far" x="-26" y="-25" width="152" height="150" fill="url(#s30-city-rain-far)"/><rect class="s30-city-rain-near" x="-36" y="-35" width="172" height="170" fill="url(#s30-city-rain-near)"/><ellipse class="s30-city-rain-shimmer" cx="67" cy="77" rx="18" ry="11" fill="url(#s30-city-rain-glint)"/></g>
+  <g class="s30-city-layer s30-city-snow"><rect class="s30-city-snow-far" x="-25" y="-25" width="150" height="150" fill="url(#s30-city-snow-far)"/><rect class="s30-city-snow-near" x="-32" y="-34" width="164" height="168" fill="url(#s30-city-snow-near)"/></g>
+  <g class="s30-city-layer s30-city-fog"><ellipse class="s30-city-fog-a" cx="56" cy="43" rx="52" ry="10" fill="url(#s30-city-haze)"/><ellipse class="s30-city-fog-b" cx="60" cy="65" rx="51" ry="9" fill="url(#s30-city-haze)"/><ellipse class="s30-city-fog-c" cx="30" cy="53" rx="30" ry="6" fill="url(#s30-city-haze)"/></g>
+  <g class="s30-city-layer s30-city-sunshine"><ellipse class="s30-city-sun-glow" cx="90" cy="38" rx="38" ry="36" fill="url(#s30-city-sun)"/></g>
+  <g class="s30-city-layer s30-city-clear-night"><ellipse cx="46" cy="30" rx="25" ry="11" fill="url(#s30-city-night-light)"/></g>
+  <g class="s30-city-layer s30-city-storm-glow"><ellipse cx="74" cy="33" rx="34" ry="16" fill="url(#s30-city-night-light)"/></g>
+ </g>
+</svg>`);
+ cityWeather.setAttribute('aria-hidden','true');
+ cityWeather.toggleAttribute('data-paused',document.hidden);
+ document.addEventListener('visibilitychange',()=>cityWeather.toggleAttribute('data-paused',document.hidden));
+
  // Match the porcelain rim of the 1122 by 1402 artwork. The original
  // orb and range input remain the only interactive surfaces here.
  const ocean=make(cluster,'span','s30-ocean',
@@ -523,7 +567,7 @@
  const hourPreview=()=>weatherOpen&&selectedHour?hourSlots.find(slot=>slot.key===selectedHour)||null:null;
  function endWeather(){
   weatherOpen=false;
-  selectedHour=null;dragTime=null;liveWeatherNight=null;timeDial.hidden=true;outlookDays.scrollLeft=0;outlook.hidden=true;
+  selectedHour=null;dragTime=null;liveWeatherNight=null;delete cityWeather.dataset.weatherEffect;timeDial.hidden=true;outlookDays.scrollLeft=0;outlook.hidden=true;
   timeDial.toggleAttribute('data-dragging',false);
   delete clock.dataset.timePreview;
   if(root.classList.contains('sv-home-weather-preview'))window.SEYVEO_WEATHER_PEEK?.close();
@@ -661,6 +705,24 @@
   if(!Object.hasOwn(commands,event.key))return;
   event.preventDefault();selectTime(commands[event.key]);
  });
+ // WMO codes are the same ones already shown beside the clock.
+ // No decorative rain or snow if the selected forecast is unavailable.
+ function cityWeatherEffect(code,night){
+  if(!Number.isFinite(code))return '';
+  if(code===0)return night?'clear-night':'sun';
+  if(code>=1&&code<=3)return 'cloud';
+  if(code===45||code===48)return 'fog';
+  if(code>=51&&code<=57)return 'drizzle';
+  if(code>=61&&code<=67||code>=80&&code<=82)return 'rain';
+  if(code>=71&&code<=77||code===85||code===86)return 'snow';
+  if(code>=95&&code<=99)return 'storm';
+  return '';
+ }
+ function syncCityWeather(code,night){
+  const next=weatherOpen?cityWeatherEffect(code,night):'';
+  if(next){if(cityWeather.dataset.weatherEffect!==next)cityWeather.dataset.weatherEffect=next}
+  else delete cityWeather.dataset.weatherEffect;
+ }
  const displayTemp=n=>String(Math.round(n)).replace('-','−')+'°';
  const shortWeekday=new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'});
  const weatherNumber=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
@@ -707,6 +769,7 @@
   const description=value=>!Number.isFinite(value)?'':value===0?'Ясно':value<=3?'Облачно':value<=48?'Туман':value<=67?'Дождь':value<=77?'Снег':value<=82?'Ливень':value<=86?'Снег':value>=95?'Гроза':'';
   const weatherText=(value,condition)=>Number.isFinite(value)?(displayTemp(value)+' '+description(condition)).trim():day?displayTemp(day.max)+' / '+displayTemp(day.min):'Прогноз';
   const missing=preview&&temp===null;
+  syncCityWeather(missing?null:code,isNight());
   const text=missing?'Нет прогноза':weatherText(temp,code);
   const city=source?.getLocation?.()?.name||'Погода';
   const sky=weather.firstElementChild, label=weather.lastElementChild;

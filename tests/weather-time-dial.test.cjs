@@ -15,14 +15,14 @@ function launch(){
  const node=()=>({dataset:{},attrs:{},events:{},focus(){},setPointerCapture(){},matches:()=>false,
   setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},
   toggleAttribute(k,v){this.attrs[k]=v},addEventListener(k,f){this.events[k]=f}});
- const timeDial=node(),timeHit=node(),timeKnob=node(),timeSolar=node(),clock=node(),weather=node(),compactWeather=node();
+ const timeDial=node(),timeHit=node(),timeKnob=node(),timeSolar=node(),cityWeather=node(),clock=node(),weather=node(),compactWeather=node();
  const sky=node(),label={firstChild:{},lastChild:{}};
  Object.assign(weather,{firstElementChild:sky,lastElementChild:label});
  Object.assign(compactWeather,{firstElementChild:node(),children:[{},{}],lastElementChild:{}});
  const parts={strong:{},span:{}},line={...node(),querySelector:key=>parts[key]};
  const outlook=node(),outlookTitle={},outlookButtons=Array.from({length:7},()=>({...node(),children:[{},{},{},{},{lastElementChild:{}},{lastElementChild:{}}]}));
  const app={now:new Date('2026-12-21T20:43:00Z'),feed:null,requests:0,plans:[]};
- const context={app,outlook,outlookTitle,outlookButtons,outlookDays:{scrollLeft:0},queueOutlookRange:()=>{},timeDial,timeHit,timeKnob,timeSolar,clock,weather,compactWeather,cityButton:node(),line,sky,
+ const context={app,outlook,outlookTitle,outlookButtons,outlookDays:{scrollLeft:0},queueOutlookRange:()=>{},timeDial,timeHit,timeKnob,timeSolar,cityWeather,clock,weather,compactWeather,cityButton:node(),line,sky,
   timeFace:{getBoundingClientRect:()=>({width:300,height:300,top:0,left:0})},
   window:{addEventListener(){},dispatchEvent(){},SEYVEO_CALENDAR_PICKER_DATA:{voiceSchedule:()=>app.plans},
    SAYVI_WEATHER:{getStationData:()=>app.feed,getForecast:key=>app.days?.[key],getDailyDetails:key=>app.details?.[key],refresh:()=>app.requests++}},
@@ -36,7 +36,7 @@ function launch(){
   "function refresh(){date=iso(app.now);mode='day';forecast(app.now);agenda(app.now)}",
   'Object.assign(app,{refresh,close:endWeather,selected:hourPreview,solar:()=>solarMarks,night:isNight})'
  ].join('\n'),context);
- return Object.assign(app,{outlook,outlookTitle,outlookButtons,open:compactWeather.onclick,clock,timeDial,timeHit,timeKnob,timeSolar,weather,sky,line,
+ return Object.assign(app,{outlook,outlookTitle,outlookButtons,open:compactWeather.onclick,clock,timeDial,timeHit,timeKnob,timeSolar,cityWeather,weather,sky,line,
   key:key=>timeDial.events.keydown({key,preventDefault(){}})});
 }
 
@@ -190,4 +190,13 @@ test('real sunrise and sunset mark exact forecast instants and determine illumin
  app.key('Home');app.now=new Date('2026-12-22T06:00:00Z');app.refresh();
  assert.equal(app.night(),false);assert.equal(app.solar()[0].kind,'sunset');assert.equal(app.solar()[1].time,'08:02');
  app.feed=null;app.refresh();assert.equal(app.solar().length,0);assert.equal(app.timeSolar.innerHTML,'');
+});
+
+test('city weather uses selected real WMO forecast and clears when unavailable or closed',()=>{
+ const app=launch();app.now=new Date('2026-12-22T06:00:00Z');
+ app.feed={hourly:{time:['2026-12-22T09:00','2026-12-22T10:00','2026-12-22T11:00','2026-12-22T12:00','2026-12-22T13:00','2026-12-22T14:00','2026-12-22T15:00'],temperature_2m:[3,4,0,3,7,5,4],weather_code:[3,61,73,45,0,95,51]},daily:{time:['2026-12-22'],sunrise:['2026-12-22T08:01'],sunset:['2026-12-22T16:48']}};
+ app.open();assert.equal(app.cityWeather.dataset.weatherEffect,'cloud');
+ for(const kind of ['rain','snow','fog','sun','storm','drizzle']){app.key('ArrowRight');assert.equal(app.cityWeather.dataset.weatherEffect,kind)}
+ app.key('ArrowRight');assert.equal(app.cityWeather.dataset.weatherEffect,undefined);
+ app.key('Home');assert.equal(app.cityWeather.dataset.weatherEffect,'cloud');app.close();assert.equal(app.cityWeather.dataset.weatherEffect,undefined);
 });

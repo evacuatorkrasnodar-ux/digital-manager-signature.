@@ -2336,3 +2336,69 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   .s30-outlook-day{min-height:108px;gap:2px}
  }
 }
+
+/* Living weather is projected only into the two city windows, not the
+   ceramic faces, the emerald band or the space around the sphere. The
+   masks are in the same 100x100 optical square as the stationary city. */
+@layer city2030 {
+ .s30-city-weather{display:none!important;pointer-events:none}
+ html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) .s30-weather-shell>.s30-city-weather[data-weather-effect]{
+  display:block!important;position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none;overflow:hidden;
+  --city-rain-ink:#527b82;--city-rain-light:#d9f9f6;--city-haze:#c6ddd9;--city-cloud:#b7c9c8;
+ }
+ html:root.s30-home[data-s30-scene=night] .s30-weather-shell>.s30-city-weather[data-weather-effect]{
+  --city-rain-ink:#a9d8e6;--city-rain-light:#efffff;--city-haze:#93b2c0;--city-cloud:#7f9caf;
+ }
+ .s30-city-weather>svg{display:block;width:100%;height:100%;overflow:hidden;pointer-events:none}
+ html:root.s30-home[data-s30-scene=day] .s30-city-weather-window{clip-path:url("#s30-city-weather-day")}
+ html:root.s30-home[data-s30-scene=night] .s30-city-weather-window{clip-path:url("#s30-city-weather-night")}
+ .s30-city-weather .s30-city-layer{display:none;pointer-events:none}
+ .s30-city-weather[data-weather-effect=cloud] .s30-city-clouds,
+ .s30-city-weather[data-weather-effect=drizzle] :is(.s30-city-clouds,.s30-city-rain),
+ .s30-city-weather[data-weather-effect=rain] :is(.s30-city-clouds,.s30-city-rain),
+ .s30-city-weather[data-weather-effect=storm] :is(.s30-city-clouds,.s30-city-rain,.s30-city-storm-glow),
+ .s30-city-weather[data-weather-effect=snow] :is(.s30-city-clouds,.s30-city-snow),
+ .s30-city-weather[data-weather-effect=fog] .s30-city-fog,
+ .s30-city-weather[data-weather-effect=sun] .s30-city-sunshine,
+ .s30-city-weather[data-weather-effect=clear-night] .s30-city-clear-night{display:inline}
+ .s30-city-weather .s30-city-clouds{opacity:.54}
+ html:root.s30-home[data-s30-scene=night] .s30-city-weather .s30-city-clouds{opacity:.62}
+ .s30-city-weather[data-weather-effect=drizzle] .s30-city-rain{opacity:.55}
+ .s30-city-weather[data-weather-effect=rain] .s30-city-rain{opacity:.84}
+ .s30-city-weather[data-weather-effect=storm] .s30-city-rain{opacity:1}
+ .s30-city-weather .s30-city-rain-far{opacity:.84}
+ .s30-city-weather .s30-city-rain-near{opacity:.97}
+ .s30-city-weather .s30-city-rain-shimmer{opacity:.35}
+ .s30-city-weather .s30-city-snow-far{opacity:.7}
+ .s30-city-weather .s30-city-snow-near{opacity:.95}
+ .s30-city-weather .s30-city-fog{opacity:.78}
+ .s30-city-weather .s30-city-sunshine{opacity:.53}
+ .s30-city-weather .s30-city-clear-night{opacity:.52}
+ .s30-city-weather .s30-city-storm-glow{opacity:.34}
+ /* Pattern translations repeat by a full tile. No JS frame loop,
+    particle canvas, animation outside the active weather scene, or flash. */
+ @media(prefers-reduced-motion:no-preference){
+  .s30-city-weather[data-weather-effect] .s30-city-cloud-a{animation:s30-city-cloud-drift 23s ease-in-out infinite alternate}
+  .s30-city-weather[data-weather-effect] .s30-city-cloud-b{animation:s30-city-cloud-drift 29s ease-in-out -9s infinite alternate-reverse}
+  .s30-city-weather[data-weather-effect] .s30-city-rain-far{animation:s30-city-rain-far .94s linear infinite}
+  .s30-city-weather[data-weather-effect] .s30-city-rain-near{animation:s30-city-rain-near .72s linear -.37s infinite}
+  .s30-city-weather[data-weather-effect] .s30-city-rain-shimmer{animation:s30-city-glint 5s ease-in-out infinite alternate}
+  .s30-city-weather[data-weather-effect] .s30-city-snow-far{animation:s30-city-snow-far 7.8s linear infinite}
+  .s30-city-weather[data-weather-effect] .s30-city-snow-near{animation:s30-city-snow-near 10.4s linear -4s infinite}
+  .s30-city-weather[data-weather-effect] .s30-city-fog-a{animation:s30-city-fog-drift 24s ease-in-out infinite alternate}
+  .s30-city-weather[data-weather-effect] .s30-city-fog-b{animation:s30-city-fog-drift 18s ease-in-out -7s infinite alternate-reverse}
+  .s30-city-weather[data-weather-effect] .s30-city-fog-c{animation:s30-city-fog-drift 21s ease-in-out -12s infinite alternate}
+  .s30-city-weather[data-weather-effect] .s30-city-sun-glow{animation:s30-city-sun-glow 12s ease-in-out infinite alternate}
+  .s30-city-weather[data-weather-effect] .s30-city-storm-glow{animation:s30-city-sun-glow 13s ease-in-out infinite alternate}
+ }
+ .s30-city-weather[data-paused] *{animation-play-state:paused!important}
+ @keyframes s30-city-rain-far{to{transform:translate(-12px,18px)}}
+ @keyframes s30-city-rain-near{to{transform:translate(-18px,24px)}}
+ @keyframes s30-city-snow-far{to{transform:translate(16px,20px)}}
+ @keyframes s30-city-snow-near{to{transform:translate(-22px,24px)}}
+ @keyframes s30-city-cloud-drift{from{transform:translateX(-11px);opacity:.62}to{transform:translateX(11px);opacity:.98}}
+ @keyframes s30-city-fog-drift{from{transform:translateX(-13px);opacity:.68}to{transform:translateX(13px);opacity:.96}}
+ @keyframes s30-city-glint{from{opacity:.24}to{opacity:.44}}
+ @keyframes s30-city-sun-glow{from{opacity:.58;transform:translateX(-3px)}to{opacity:.9;transform:translateX(2px)}}
+ @media(prefers-reduced-motion:reduce){.s30-city-weather *{animation:none!important}}
+}

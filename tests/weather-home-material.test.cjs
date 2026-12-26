@@ -37,7 +37,7 @@ test('day and night share the same stationary Home relief and backing instead of
  assert.match(css,/background:var\(--sv-midnight,#062529\);opacity:0;transition:opacity .4s ease/);
  assert.match(css,/\[data-s30-scene=night\],\[data-s30-scene=hello\]\[data-theme=dark\]\) #homePage>\.s30-weather-night-wash\{opacity:1\}/);
  assert.match(css,/\[data-s30-scene=hello\],\[data-s30-scene=day\],\[data-s30-scene=night\]\) #homePage::before\{transition:opacity .4s ease/);
- assert.match(page,/interface\.css\?v=[^"\s]*week-swipe-v1/);
+ assert.match(page,/interface\.css\?v=[^"\s]*living-city-v1/);
 });
 
 test('measured alpha bounds register each original image to the same optical square',()=>{
@@ -56,4 +56,14 @@ test('night weather launchers and dock use dark player porcelain without changin
  assert.match(page,/id="sv-weather-pearl-24" href="#sv-signature-control-pearl" gradientUnits="userSpaceOnUse"/);
  assert.match(page,/id="sv-weather-pearl-64" href="#sv-signature-control-pearl" gradientUnits="userSpaceOnUse"/);
  assert.match(page,/seyveo-world-axis\.css\?v=20261224-night-weather-pearl-v15/);
+});
+
+test('city effects are restricted to separately registered masks inside the unchanged sphere',()=>{
+ assert.match(js,/<clipPath id="s30-city-weather-day"><path d="M22/);
+ assert.match(js,/<clipPath id="s30-city-weather-night"><path d="M24/);
+ assert.match(css,/data-s30-scene=day\] \.s30-city-weather-window\{clip-path:url\("#s30-city-weather-day"\)/);
+ assert.match(css,/data-s30-scene=night\] \.s30-city-weather-window\{clip-path:url\("#s30-city-weather-night"\)/);
+ assert.match(css,/data-s30-scene=night\] \.s30-weather-shell>\.s30-city-weather\[data-weather-effect\]\{\s*--city-rain-ink:#a9d8e6/);
+ assert.match(css,/\.s30-city-weather\[data-paused\] \*\{animation-play-state:paused!important\}/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\.s30-city-weather \*\{animation:none!important\}/);
 });
