@@ -152,3 +152,35 @@ html:root body #seyveoFamilyDialog .svf-list-menu > summary{
 #seyveoFamilyDialog .svf-create-room > div{display:flex;justify-content:flex-end;gap:8px}
 #seyveoFamilyDialog .svf-create-room button{min-height:40px;padding:0 12px;border:0;border-radius:12px;background:var(--svf-material);color:var(--svf-ink);font:inherit;cursor:pointer}
 :root[data-theme="dark"] #seyveoFamilyDialog .svf-list-filters{background:#30363d;border-color:#454c54;box-shadow:none}
+
+/* Local participant editor lives in the existing menu, never another screen. */
+#seyveoFamilyDialog .svf-members-card{width:min(310px,calc(100vw - 32px));max-height:min(65dvh,520px);overflow:auto;overscroll-behavior:contain}
+#seyveoFamilyDialog .svf-members-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#seyveoFamilyDialog .svf-members-head .svf-menu-item{width:auto;color:var(--svf-ink);padding:0 4px;min-height:32px}
+#seyveoFamilyDialog .svf-member-list{margin:8px 0;max-height:210px;overflow:auto;overscroll-behavior:contain}
+#seyveoFamilyDialog .svf-member-row{display:flex;align-items:center;gap:8px;min-height:42px;border-bottom:1px solid var(--svf-rule)}
+#seyveoFamilyDialog .svf-member-thumb{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid #cfab69;border-radius:50%;overflow:hidden;color:var(--pearl-jade,#005f46);background:var(--pearl-face,#f7f3ef);font:500 14px system-ui}
+#seyveoFamilyDialog .svf-member-thumb>img{display:block;width:100%;height:100%;object-fit:cover}
+#seyveoFamilyDialog .svf-member-thumb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round}
+#seyveoFamilyDialog .svf-member-name,#seyveoFamilyDialog .svf-member-remove,#seyveoFamilyDialog .svf-member-actions button{border:0;background:none;color:var(--pearl-jade,#005f46);min-height:38px;cursor:pointer;font:500 13px system-ui;box-shadow:none}
+#seyveoFamilyDialog .svf-member-name{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--svf-ink)}
+#seyveoFamilyDialog .svf-member-remove{width:38px;font-size:21px}
+#seyveoFamilyDialog #svfMemberForm{display:grid;gap:6px;padding-top:4px}
+#seyveoFamilyDialog #svfMemberName{width:100%;box-sizing:border-box;min-height:38px;padding:8px 10px;border:1px solid var(--svf-rule);border-radius:12px;color:var(--svf-ink);background:var(--svf-bg);font:inherit}
+#seyveoFamilyDialog #svfMemberForm label{font-size:12px;color:var(--svf-muted)}
+#seyveoFamilyDialog #svfMemberPhoto{width:100%;max-width:100%;color:var(--svf-ink);font:400 12px system-ui}
+#seyveoFamilyDialog .svf-member-actions{display:flex;justify-content:flex-end;gap:6px}
+#seyveoFamilyDialog .svf-voice-row{display:flex;align-items:center;gap:8px;min-width:0;color:var(--svf-ink)}
+#seyveoFamilyDialog .svf-voice-native{width:100%;height:40px}
+#seyveoFamilyDialog .svf-voice-row:not(.svf-voice-ready) :is(.svf-voice-play,.svf-voice-wave,.svf-voice-duration),#seyveoFamilyDialog .svf-voice-ready .svf-voice-native{display:none!important}
+#seyveoFamilyDialog .svf-voice-play{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;padding:0;border-radius:50%;cursor:pointer}
+#seyveoFamilyDialog .svf-voice-play svg{width:21px;height:21px}
+#seyveoFamilyDialog .svf-voice-wave{position:relative;display:flex;align-items:center;height:32px;min-width:0;flex:1;background:linear-gradient(to right,var(--pearl-jade,#005f46) var(--svf-voice-progress,0%),var(--svf-rule) 0) center/100% 2px no-repeat}
+#seyveoFamilyDialog .svf-voice-measured .svf-voice-wave{background:none}
+#seyveoFamilyDialog .svf-voice-bars{display:flex;justify-content:space-between;align-items:center;gap:1px;width:100%;height:26px;pointer-events:none}
+#seyveoFamilyDialog .svf-voice-bars i{display:block;width:1.6px;max-width:2px;flex:1 1 1.6px;border-radius:999px;background:var(--pearl-jade,#005f46)}
+#seyveoFamilyDialog .svf-voice-seek{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+#seyveoFamilyDialog .svf-voice-wave:focus-within{outline:2px solid var(--pearl-jade,#005f46);outline-offset:2px;border-radius:4px}
+#seyveoFamilyDialog .svf-voice-duration{font:500 13px/1 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--svf-ink)}
+#seyveoFamilyDialog .svf-voice-bars i{opacity:.68}
+#seyveoFamilyDialog .svf-voice-bars i.is-played{opacity:1}

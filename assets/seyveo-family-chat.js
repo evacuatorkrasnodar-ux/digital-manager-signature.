@@ -111,6 +111,88 @@ for(const emoji of ['😀','😂','❤️','👍','🙏','🥰','😘','😊','�
 }
 
 const listMenu=dialog.querySelector('.svf-list-menu'),roomMenu=dialog.querySelector('.svf-info'),roomList=$('svfRoomList'),createForm=$('svfCreateRoom');
+/* Family roster is explicitly local. Only actual entered names/photos are
+   shown; placeholders never masquerade as connected relatives. */
+const faces=dialog.querySelector('.svf-faces'),membersCard=$('svfMembersCard'),infoCard=roomMenu.querySelector('.svf-info-card'),memberForm=$('svfMemberForm'),memberName=$('svfMemberName'),memberPhoto=$('svfMemberPhoto');
+const MAX_MEMBERS=40,personMark='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M4.5 21v-2.5a7.5 7.5 0 0 1 15 0V21"/></svg>';
+let editMemberId=null,memberBusy=false;
+const rosterRoom=()=>dialog.dataset.familyView==='plans'?rooms.find(r=>r.id===defaultRoom.id):activeRoom;
+function rosterOf(room){
+ const members=Array.isArray(room?.members)?room.members.filter(m=>m&&typeof m.id==='string'&&typeof m.name==='string'&&m.name.trim()):[];
+ const seen=new Set(),unique=members.filter(m=>{if(seen.has(m.id))return false;seen.add(m.id);return true});
+ const self=unique.find(m=>m.id==='me')||{id:'me',name:'Вы'};
+ return [self,...unique.filter(m=>m.id!=='me')].slice(0,MAX_MEMBERS);
+}
+function faceContent(node,member){
+ if(typeof member?.photo==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(member.photo)&&member.photo.length<100000){
+  const img=make('img');img.src=member.photo;img.alt='';img.addEventListener('error',()=>{img.remove();node.textContent=Array.from(member.name.trim())[0]?.toUpperCase()||'•'},{once:true});node.append(img);
+ }else if(member?.name&&member.name!=='Вы')node.textContent=Array.from(member.name.trim())[0]?.toUpperCase()||'•';
+ else node.innerHTML=personMark;
+}
+function renderFaces(){
+ faces.replaceChildren();if(!dialog.hasAttribute('data-family-group'))return;
+ const members=rosterOf(rosterRoom()),visible=members.length>4?members.slice(0,3):members;
+ faces.dataset.count=String(members.length>4?4:Math.max(2,visible.length));
+ faces.setAttribute('aria-label','Участники: '+members.length+' · локальный список');
+ visible.forEach(member=>{const face=button('',()=>openMembers(member.id),'svf-face');face.title=member.name;face.setAttribute('aria-label',member.name+' · изменить участника');faceContent(face,member);faces.append(face)});
+ if(members.length>4){const extra=button('+'+(members.length-3),()=>openMembers(),'svf-face svf-more-face');extra.setAttribute('aria-label','Показать всех участников: '+members.length);faces.append(extra)}
+ else if(members.length===1){const add=button('+',()=>openMembers(),'svf-face svf-add-face');add.setAttribute('aria-label','Добавить близкого');faces.append(add)}
+}
+function resetMemberForm(){
+ editMemberId=null;memberName.value='';memberPhoto.value='';$('svfMemberSave').textContent='Добавить';$('svfMemberCancel').hidden=true;
+}
+function editMember(id){
+ const member=rosterOf(rosterRoom()).find(m=>m.id===id);if(!member)return;
+ editMemberId=id;memberName.value=member.name;memberPhoto.value='';$('svfMemberSave').textContent='Сохранить';$('svfMemberCancel').hidden=false;memberName.focus();
+}
+function renderMembers(){
+ const list=$('svfMembersList');list.replaceChildren();
+ for(const member of rosterOf(rosterRoom())){
+  const row=make('div','svf-member-row'),face=make('span','svf-member-thumb');
+  faceContent(face,member);face.setAttribute('aria-hidden','true');
+  const label=button(member.name,()=>editMember(member.id),'svf-member-name');label.setAttribute('aria-label','Изменить '+member.name);
+  row.append(face,label);
+  // Remove only a user-selected local roster entry, never chat history.
+  if(member.id!=='me'){const remove=button('×',()=>{if(saveRoster(rosterOf(rosterRoom()).filter(m=>m.id!==member.id))){if(editMemberId===member.id)resetMemberForm();renderMembers();renderFaces()}},'svf-member-remove');remove.setAttribute('aria-label','Убрать '+member.name+' из локального списка');row.append(remove)}
+  list.append(row);
+ }
+}
+function saveRoster(members){
+ const room=rosterRoom();if(!room)return false;
+ const next=rooms.map(r=>r.id===room.id?{...r,members}:r);
+ if(!persist(ROOM_KEY,next))return false;rooms=next;activeRoom=rooms.find(r=>r.id===activeRoom.id);return true;
+}
+function openMembers(id){
+ if(!dialog.hasAttribute('data-family-group'))return;
+ roomMenu.open=true;infoCard.hidden=true;membersCard.hidden=false;resetMemberForm();renderMembers();if(id)editMember(id);
+ else $('svfMembersBack').focus({preventScroll:true});
+}
+function closeMembers(){membersCard.hidden=true;infoCard.hidden=false;resetMemberForm()}
+$('svfMembersOpen').addEventListener('click',()=>openMembers());
+$('svfMembersBack').addEventListener('click',()=>{closeMembers();$('svfMembersOpen').focus({preventScroll:true})});
+$('svfMemberCancel').addEventListener('click',resetMemberForm);
+roomMenu.addEventListener('toggle',()=>{if(!roomMenu.open)closeMembers()});
+async function memberImage(file){
+ if(!file||!/^image\/(?:jpeg|png|webp|gif)$/.test(file.type)||file.size>12*1024*1024)throw Error('photo');
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  const c=document.createElement('canvas');c.width=c.height=160;const ctx=c.getContext('2d');const side=Math.min(img.naturalWidth,img.naturalHeight);ctx.fillStyle='#fbf6f4';ctx.fillRect(0,0,160,160);ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,160,160);return c.toDataURL('image/jpeg',.84);
+ }finally{URL.revokeObjectURL(url)}
+}
+memberForm.addEventListener('submit',async e=>{
+ e.preventDefault();if(memberBusy)return;const name=memberName.value.trim(),members=rosterOf(rosterRoom()),id=editMemberId,roomId=rosterRoom()?.id,file=memberPhoto.files?.[0];
+ if(!name)return;if(!id&&members.length>=MAX_MEMBERS){status('В локальном списке до 40 участников.');return}
+ let photo=members.find(m=>m.id===id)?.photo;memberBusy=true;$('svfMemberSave').disabled=true;
+ try{
+  if(file)photo=await memberImage(file);
+  if(!dialog.open||membersCard.hidden||rosterRoom()?.id!==roomId)return;
+  const entry={id:id||'m-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name,...(photo?{photo}:{})};
+  if(saveRoster(id?members.map(m=>m.id===id?entry:m):members.concat(entry))){resetMemberForm();renderMembers();renderFaces()}
+ }catch{status('Не удалось прочитать фото. Выберите JPG, PNG или WebP до 12 МБ.')}
+ finally{memberBusy=false;$('svfMemberSave').disabled=false}
+});
+
 function renderRoomList(){
  roomList.replaceChildren();
  const entries=rooms.map(room=>({room,last:read(roomKey(room)).filter(validMessage).slice(-1)[0]})).filter(({room})=>filter==='all'||filter==='favorite'&&room.favorite||room.kind===filter).sort((a,b)=>(b.last?.at||0)-(a.last?.at||0));
@@ -129,7 +211,7 @@ function renderRoomList(){
  if(!entries.length)roomList.append(make('p','svf-list-empty',filter==='favorite'?'Нет избранных переписок':'Нет переписок'));
 }
 function updateFavorite(){ $('svfFavoriteRoom').textContent=activeRoom.favorite?'Убрать из избранного':'В избранное';}
-function stashDraft(){roomDrafts.set(activeRoom.id,familyDraft.value);discardVoice();discardFile();$('svfFile').value='';pendingSuggestion=null;closeFamilyAttachMenu();closeEmoji();familyPollEditor?.close?.();familyPollEditor=null;}
+function stashDraft(){pauseFamilyVoices();roomDrafts.set(activeRoom.id,familyDraft.value);discardVoice();discardFile();$('svfFile').value='';pendingSuggestion=null;closeFamilyAttachMenu();closeEmoji();familyPollEditor?.close?.();familyPollEditor=null;}
 function enterRoom(room){
  if(dialog.dataset.familyView==='chat')stashDraft();
  activeRoom=room;MSG_KEY=roomKey(room);messages=read(MSG_KEY).filter(validMessage).slice(-MAX_MSG);
@@ -155,12 +237,13 @@ function changeTab(which){
   const yes=tab.dataset.svfTab===which;tab.setAttribute('aria-selected',String(yes));tab.tabIndex=yes?0:-1;
  }
  for(const panel of dialog.querySelectorAll('[data-svf-panel]'))panel.hidden=panel.dataset.svfPanel!==which;
- roomMenu.open=false;listMenu.open=false;roomMenu.hidden=which==='list';listMenu.hidden=which!=='list';
+ roomMenu.open=false;closeMembers();listMenu.open=false;roomMenu.hidden=which==='list';listMenu.hidden=which!=='list';
  createForm.hidden=true;dialog.dataset.familyView=which;
  familyTabs.hidden=which==='list';
- dialog.toggleAttribute('data-family-group',which!=='list'&&activeRoom.id===defaultRoom.id);
+ dialog.toggleAttribute('data-family-group',which==='plans'||which==='chat'&&activeRoom.kind==='group');
+ $('svfMembersOpen').hidden=!dialog.hasAttribute('data-family-group');renderFaces();
  $('svfTitle').textContent=which==='list'?'Сообщения':which==='plans'?'Семья':activeRoom.name;
- $('svfIntroduction').textContent=which==='chat'?'Локальный чат':'';
+ $('svfIntroduction').textContent=which==='chat'?'Локальный чат. Сообщения не отправляются близким.':which==='plans'?'Локальные планы.':'';
  if(which==='chat'){updateFavorite();renderMessages();}else if(which==='plans')renderPlans();else renderRoomList();
  requestAnimationFrame(syncFamilyJump);
 }
@@ -168,9 +251,11 @@ let familyFullHeight=0, familyViewportTimer=0;
 function fitFamilyViewport(){
  if(!dialog.open)return;
  const vv=window.visualViewport,height=vv?.height||innerHeight;
- if(!dialog.contains(document.activeElement)||!document.activeElement.matches('textarea,input:not([type=checkbox],[type=file])'))familyFullHeight=Math.max(familyFullHeight,height);
+ const editing=dialog.contains(document.activeElement)&&document.activeElement.matches('textarea,input:not([type=checkbox],[type=file])');
+ // A resize/orientation change without an active editor is not a keyboard.
+ if(!editing)familyFullHeight=height;
  const touch=window.matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
- const keyboard=touch&&familyFullHeight-height>100;
+ const keyboard=touch&&editing&&familyFullHeight-height>100;
  dialog.toggleAttribute('data-family-keyboard',keyboard);
  if(keyboard){dialog.style.setProperty('--svf-viewport-height',height+'px');dialog.style.setProperty('--svf-viewport-top',(vv?.offsetTop||0)+'px')}
 }
@@ -264,8 +349,50 @@ function openFamilyPollEditor(){
  });
 }
 
+/* The illustrated voice bubble is only a view of the actual local recording.
+   One audio element owns playback; waveform is measured from the real voice. */
+let familyVoiceMeasureQueue=Promise.resolve();
+function pauseFamilyVoices(except){for(const audio of familyThread.querySelectorAll("audio")){if(audio!==except)audio.pause()}}
+function familyVoice(message){
+ const box=make('div','svf-voice-row'),audio=make('audio','svf-voice-native');
+ audio.controls=true;audio.preload='metadata';audio.src=message.voice;
+ const toggle=button('',()=>{if(audio.paused)audio.play().catch(()=>{audio.controls=true;box.classList.remove('svf-voice-ready')});else audio.pause()},'svf-voice-play');
+ const playMark='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7Z" fill="currentColor"/></svg>',pauseMark='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+ const wave=make('div','svf-voice-wave'),bars=make('div','svf-voice-bars'),seek=make('input','svf-voice-seek'),time=make('span','svf-voice-duration','0:00');
+ seek.type='range';seek.min='0';seek.max='1000';seek.value='0';seek.setAttribute('aria-label','Позиция голосового сообщения');seek.disabled=true;bars.setAttribute('aria-hidden','true');
+ wave.append(bars,seek);box.append(audio,toggle,wave,time);
+ const format=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+ function paint(){
+  const duration=Number.isFinite(audio.duration)?audio.duration:0,p=duration?audio.currentTime/duration:0;
+  if(!seek.matches(':active'))seek.value=String(Math.round(p*1000));seek.disabled=!duration;
+  wave.style.setProperty('--svf-voice-progress',Math.min(100,p*100)+'%');
+  [...bars.children].forEach((bar,i)=>bar.classList.toggle('is-played',(i+1)/bars.children.length<=p));
+  time.textContent=format(audio.paused&&!audio.currentTime?duration:audio.currentTime||0);
+  toggle.innerHTML=audio.paused?playMark:pauseMark;toggle.setAttribute('aria-label',audio.paused?'Прослушать голосовое сообщение':'Пауза');
+ }
+ seek.addEventListener('input',()=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*Number(seek.value)/1000;paint()});
+ for(const type of ['loadedmetadata','durationchange','timeupdate','play','pause','ended'])audio.addEventListener(type,paint);
+ audio.addEventListener('play',()=>pauseFamilyVoices(audio));
+ audio.addEventListener('error',()=>{box.classList.remove('svf-voice-ready');audio.controls=true});
+ audio.addEventListener('loadedmetadata',()=>{box.classList.add('svf-voice-ready');audio.controls=false;paint()},{once:true});
+ paint();
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(Audio)familyVoiceMeasureQueue=familyVoiceMeasureQueue.then(async()=>{
+  if(!box.isConnected)return;let ac;
+  try{
+   const encoded=message.voice.split(',')[1],raw=atob(encoded),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+   ac=new Audio();const buffer=await ac.decodeAudioData(bytes.buffer),data=buffer.getChannelData(0),count=40,peaks=[];
+   for(let i=0;i<count;i++){const start=Math.floor(i*data.length/count),end=Math.floor((i+1)*data.length/count);let peak=0;for(let j=start;j<end;j+=Math.max(1,Math.floor((end-start)/140)))peak=Math.max(peak,Math.abs(data[j]));peaks.push(peak)}
+   const max=Math.max(.001,...peaks);if(!box.isConnected)return;
+   for(const peak of peaks){const bar=make('i');bar.style.height=(3+22*peak/max)+'px';bars.append(bar)}
+   box.classList.add('svf-voice-measured');paint();
+  }catch{}finally{if(ac)await ac.close().catch(()=>{})}
+ });
+ return box;
+}
+
 function renderMessages(){
- const thread=$('svfMessages');thread.replaceChildren();
+ const thread=$('svfMessages');pauseFamilyVoices();thread.replaceChildren();
  if(!messages.length)thread.append(make('p','svf-empty','Здесь можно написать сообщение, записать голос или создать опрос.'));
  let previousDay='';
  if(messages.length){
@@ -277,7 +404,7 @@ function renderMessages(){
     bubble.classList.add('is-poll');
     const card=renderFamilyPoll(msg,index);if(card)bubble.append(card);
    }else{
-    if(msg.voice&&typeof msg.voice==='string'&&/^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?,/i.test(msg.voice)&&msg.voice.length<1400000){const audio=make('audio','svf-audio');audio.controls=true;audio.preload='metadata';audio.src=msg.voice;bubble.append(audio)}
+    if(msg.voice&&typeof msg.voice==='string'&&/^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?,/i.test(msg.voice)&&msg.voice.length<1400000){bubble.classList.add('svf-voice-bubble');bubble.append(familyVoice(msg))}
     if(value)bubble.append(make('span','svf-message-text',value));
    }
    const when=new Date(msg.at);
@@ -395,7 +522,7 @@ for(const tab of dialog.querySelectorAll('[data-svf-tab]')){
 }
 $('svfClose').addEventListener('click',close);
 dialog.addEventListener('click',event=>{if(event.target===dialog)close()});
-dialog.addEventListener('close',()=>{if(dialog.dataset.familyView==='chat')roomDrafts.set(activeRoom.id,familyDraft.value);discardVoice();fileInput.value='';discardFile();closeFamilyAttachMenu();closeEmoji();const info=dialog.querySelector('.svf-info');if(info)info.open=false;familyPollEditor?.close?.();familyPollEditor=null;});
+dialog.addEventListener('close',()=>{pauseFamilyVoices();if(dialog.dataset.familyView==='chat')roomDrafts.set(activeRoom.id,familyDraft.value);discardVoice();fileInput.value='';discardFile();closeFamilyAttachMenu();closeEmoji();const info=dialog.querySelector('.svf-info');if(info)info.open=false;familyPollEditor?.close?.();familyPollEditor=null;});
 window.addEventListener('pagehide',discardVoice);
 window.addEventListener('seyveo:family-open',open);
 window.SEYVEO_FAMILY_CHAT=Object.freeze({open,prepareSharedFile:file=>{if(!(file instanceof File)||file.size>12*1024*1024||!/\.(jpe?g|png|webp|gif|heic|heif|pdf|docx?|xlsx?|txt)$/i.test(file.name))return false;open();if(!dialog.open)return false;enterRoom(rooms.find(r=>r.id==='family'));return previewSharedFile(file);}});
