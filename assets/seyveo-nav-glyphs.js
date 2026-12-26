@@ -53,9 +53,12 @@
   const purePlus=svg.children.length===1&&svg.firstElementChild?.tagName.toLowerCase()==='path'&&plusPaths.has(compact(svg.firstElementChild.getAttribute('d')));
   if(purePlus){
    const p=svg.firstElementChild;
-   if(p.getAttribute('d')!==spec.plus.d)p.setAttribute('d',spec.plus.d);
-   for(const n of [svg,p])for(const [k,v] of Object.entries({'stroke-width':String(spec.plus.stroke),'stroke-linecap':'round','stroke-linejoin':'round'}))n.style.setProperty(k,v,'important');
-   if(!button.closest(excluded)&&!button.textContent.trim()){styleSvg(svg,'plus');}
+   // Documents' header uses the established full-sized Weather navigation
+   // plus. Keep compact attachment/editor plus signs on the smaller spec.
+   const kind=button.id==='svDocSignatureAdd'?'weatherPlus':'plus',shape=spec[kind];
+   if(p.getAttribute('d')!==shape.d)p.setAttribute('d',shape.d);
+   for(const n of [svg,p])for(const [k,v] of Object.entries({'stroke-width':String(shape.stroke),'stroke-linecap':'round','stroke-linejoin':'round'}))n.style.setProperty(k,v,'important');
+   if(!button.closest(excluded)&&!button.textContent.trim()){styleSvg(svg,kind);}
    return;
   }
   if(button.closest(excluded))return;

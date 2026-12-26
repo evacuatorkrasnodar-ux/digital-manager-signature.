@@ -279,7 +279,7 @@ function openFileActions(state,item,trigger=null){
  const dlg=el('dialog','sv-doc-simple-file-actions sv-doc-file-popover');dlg.setAttribute('aria-label','Действия с файлом');
  const content=el('div','sv-doc-file-popover-content');
  const feedback=el('p','sv-doc-my-template-note');feedback.setAttribute('role','status');
- const name=el('strong','sv-doc-simple-file-name',item.name);
+ const name=el('strong','sv-doc-simple-file-name',item.name);name.title=item.name;
  const list=el('div','sv-doc-simple-file-list');
  const action=(label,kind,fn,danger=false)=>{const b=el('button','sv-doc-simple-file-action'+(danger?' is-danger':''));b.type='button';b.append(actionIcon(kind),el('span','',label));b.addEventListener('click',async()=>{try{await fn();}catch(e){feedback.textContent=e.message||'Не удалось выполнить действие.';}});return b;};
  const position=()=>{
@@ -287,7 +287,7 @@ function openFileActions(state,item,trigger=null){
   const v=window.visualViewport,w=v?.width||window.innerWidth,h=v?.height||window.innerHeight,x=v?.offsetLeft||0,y=v?.offsetTop||0;
   const surface=document.getElementById('sayviSurfacePage')?.getBoundingClientRect();
   const left=Math.max(x+10,surface?.width>0?surface.left+10:x+10),right=Math.min(x+w-10,surface?.width>0?surface.right-10:x+w-10);
-  dlg.style.setProperty('--sv-file-menu-width',Math.max(0,Math.min(270,right-left))+'px');
+  dlg.style.setProperty('--sv-file-menu-width',Math.max(0,Math.min(224,right-left))+'px');
   dlg.style.setProperty('--sv-file-menu-height',Math.max(100,h-20)+'px');
   const r=trigger?.isConnected?trigger.getBoundingClientRect():null,box=dlg.getBoundingClientRect();
   const px=r?Math.max(left,Math.min(right-box.width,r.right-box.width)):Math.max(left,(left+right-box.width)/2);
