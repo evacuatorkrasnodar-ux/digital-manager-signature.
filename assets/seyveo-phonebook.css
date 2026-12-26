@@ -288,3 +288,180 @@ html body #seyveoContactsDialog #seyveoContactCancel[hidden],
 html body #seyveoContactsDialog #seyveoContactAdd[hidden]{
  display:none!important;
 }
+
+/* Contacts · SEYVEO pearl signature. Keep the existing native workspace
+   and original (ported) dock; only the phonebook is redesigned. */
+@layer svChromeStandard {
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog.personal-contacts-dialog[open]{
+  --sv-contact-paper:#f4f0ef;--sv-contact-ink:#172027;--sv-contact-muted:#64716f;--sv-contact-rule:#344c4924;
+  --sv-contact-jade:#124e32;--sv-contact-stroke:url("#sv-dock-glass-ink") #124e32;
+  position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;box-sizing:border-box!important;overflow:hidden!important;
+  padding:env(safe-area-inset-top,0px) 0 0!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:var(--sv-contact-paper)!important;background-image:none!important;color:var(--sv-contact-ink)!important;
+  font-family:var(--font30,-apple-system,BlinkMacSystemFont,system-ui)!important;
+ }
+ html:root[data-theme=dark] body dialog#seyveoContactsDialog#seyveoContactsDialog[open]{
+  --sv-contact-paper:#102b2c;--sv-contact-ink:#f2f7f4;--sv-contact-muted:#a8bdb8;--sv-contact-rule:#c9e8dd26;
+  --sv-contact-jade:#e9dfcc;--sv-contact-stroke:url("#sv-weather-pearl-24") #e9dfcc;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>.sv-phonebook-toolbar{
+  position:relative!important;z-index:6!important;flex:0 0 60px!important;height:60px!important;min-height:60px!important;
+  display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;column-gap:4px;
+  width:min(100%,840px)!important;margin:0 auto!important;padding:8px max(var(--sv-chrome-side,16px),env(safe-area-inset-right,0px)) 0 max(var(--sv-chrome-side,16px),env(safe-area-inset-left,0px))!important;
+  align-items:center!important;box-sizing:border-box!important;background:transparent!important;box-shadow:none!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>#seyveoContactsClose{
+  position:absolute!important;left:calc((100% - min(100%,840px))/2 + max(var(--sv-chrome-side,16px),env(safe-area-inset-left,0px)))!important;
+  top:calc(env(safe-area-inset-top,0px) + 8px)!important;z-index:10!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open] :is(#seyveoContactsClose,#seyveoContactAdd){
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;
+  border:0!important;background:none!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:var(--sv-contact-jade)!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open] :is(#seyveoContactsClose,#seyveoContactAdd)>svg{
+  width:26px!important;height:26px!important;fill:none!important;stroke:var(--sv-contact-stroke)!important;color:var(--sv-contact-jade)!important;
+  filter:var(--sv-chrome-icon-relief)!important;stroke-width:1.55!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open] :is(#seyveoContactsClose,#seyveoContactAdd)>svg path{stroke:var(--sv-contact-stroke)!important;fill:none!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open] #seyveoContactsTitle{
+  font:650 var(--sv-chrome-title-size,clamp(20px,5.8vw,27px))/1.2 var(--font30,system-ui)!important;
+  letter-spacing:-.03em!important;text-align:center!important;color:var(--sv-contact-ink)!important;
+  text-shadow:var(--sv-chrome-title-relief)!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open] > #seyveoContactsDialogScroll{
+  box-sizing:border-box!important;display:block!important;flex:1 1 auto!important;min-height:0!important;max-height:none!important;min-width:0!important;
+  width:min(100%,840px)!important;margin-inline:auto!important;padding-inline:max(16px,env(safe-area-inset-left,0px))!important;
+  padding-bottom:calc(var(--sv-chrome-bottom-depth,72px) + 22px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+  background:transparent!important;overscroll-behavior:contain;scroll-padding-bottom:94px;
+  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 94px),#000a calc(100% - 72px),#0001 calc(100% - 42px),transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 94px),#000a calc(100% - 72px),#0001 calc(100% - 42px),transparent 100%);
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>.sv-phonebook-toolbar>.sv-scroll-glass-material{
+  inset:calc(0px - env(safe-area-inset-top,0px)) 0 auto!important;height:calc(76px + env(safe-area-inset-top,0px))!important;
+  background:color-mix(in srgb,var(--sv-contact-paper) 94%,transparent)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  mask-image:linear-gradient(#000 0,#000 calc(100% - 16px),transparent 100%)!important;-webkit-mask-image:linear-gradient(#000 0,#000 calc(100% - 16px),transparent 100%)!important;
+  opacity:var(--sv-scroll-glass-opacity,0)!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>.sv-phonebook-toolbar>.sv-seamless-header-material{display:none!important}
+ html:root body #seyveoContactsDialog .sv-phonebook-section-title{font:630 18px/1.2 var(--font30,system-ui)!important;margin:0 0 8px!important;padding:0!important;color:var(--sv-contact-ink)!important;letter-spacing:-.025em}
+ html:root body #seyveoContactsDialog #seyveoContactFavorites:not([hidden]){display:block!important;margin:6px 0 8px!important}
+ #seyveoContactsDialog .sv-phonebook-favorite-rail{display:flex;align-items:flex-start;justify-content:center;gap:12px;min-width:0;padding:2px 6px 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ #seyveoContactsDialog .sv-phonebook-favorite-rail.has-many-favorites{justify-content:flex-start}
+ #seyveoContactsDialog .sv-phonebook-favorite-rail::-webkit-scrollbar{display:none}
+ html:root body #seyveoContactsDialog .sv-phonebook-favorite{
+  display:grid!important;justify-items:center;align-content:start;flex:0 0 clamp(98px,31vw,124px);width:clamp(98px,31vw,124px)!important;gap:7px;min-width:0;
+  padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--sv-contact-ink)!important;cursor:pointer;scroll-snap-align:start;
+ }
+ html:root body #seyveoContactsDialog .sv-phonebook-avatar{
+  box-sizing:border-box;display:grid!important;place-items:center;position:relative;overflow:hidden;flex:0 0 44px!important;width:44px!important;height:44px!important;
+  border-radius:50%!important;border:0!important;
+  background:radial-gradient(circle at 30% 20%,#ffffffe6,transparent 58%),linear-gradient(145deg,color-mix(in srgb,var(--sv-avatar-auto-bg,#dce4df) 78%,#fff),var(--sv-avatar-auto-bg,#dce4df))!important;
+  color:#344a43!important;font:600 16px/1 var(--font30,system-ui)!important;letter-spacing:-.045em;box-shadow:0 2px 4px #2c403320,inset 0 1px 1px #fff8!important;
+ }
+ html:root[data-theme=dark] body #seyveoContactsDialog .sv-phonebook-avatar{background:radial-gradient(circle at 30% 20%,#a2d0b845,transparent 65%),#284943!important;color:#e3f1e9!important;box-shadow:0 3px 6px #0005,inset 0 1px 1px #c7d7c222!important}
+ #seyveoContactsDialog .sv-phonebook-avatar>img{display:block!important;position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%;pointer-events:none}
+ html:root body #seyveoContactsDialog .sv-phonebook-avatar-large{
+  width:clamp(98px,31vw,124px)!important;height:clamp(98px,31vw,124px)!important;flex:0 0 auto!important;
+  font-size:clamp(30px,9vw,38px)!important;box-shadow:0 5px 9px -4px #473b2b50!important;
+ }
+ #seyveoContactsDialog .sv-phonebook-favorite .sv-phonebook-avatar-large::after{
+  content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;box-sizing:border-box;
+  background:linear-gradient(150deg,#e4cb93,#fff9d8 22%,#b38936 53%,#fdf0be 79%,#a87a31);
+  padding:1.35px;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+ }
+ #seyveoContactsDialog .sv-phonebook-favorite-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:520 15px/1.25 var(--font30,system-ui);color:var(--sv-contact-ink)}
+ html:root body #seyveoContactsDialog #seyveoContactsList.personal-contacts-list:not([hidden]){display:block!important;margin:0!important;padding:0!important;background:none!important}
+ html:root body #seyveoContactsDialog .sv-phonebook-row{
+  position:relative;box-sizing:border-box;display:flex!important;align-items:center!important;gap:0!important;width:100%!important;min-height:56px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+ }
+ #seyveoContactsDialog .sv-phonebook-row::after{content:'';position:absolute;bottom:0;left:54px;right:0;height:1px;background:var(--sv-contact-rule);pointer-events:none}
+ html:root body #seyveoContactsDialog .sv-phonebook-person{
+  display:flex!important;align-items:center!important;flex:1 1 auto;min-width:0;min-height:56px!important;width:auto!important;gap:12px!important;
+  padding:5px 0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--sv-contact-ink)!important;text-align:left!important;cursor:pointer;
+ }
+ #seyveoContactsDialog .sv-phonebook-person-copy{display:grid;align-content:center;min-width:0;flex:1}
+ #seyveoContactsDialog .sv-phonebook-person-copy strong{font:550 17.5px/1.24 var(--font30,system-ui)!important;letter-spacing:-.025em;color:var(--sv-contact-ink)!important;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ html:root body #seyveoContactsDialog .sv-phonebook-call{display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--sv-contact-jade)!important}
+ #seyveoContactsDialog .sv-phonebook-call svg{width:24px!important;height:24px!important;stroke:var(--sv-contact-stroke)!important;stroke-width:1.55!important;fill:none!important;filter:var(--sv-chrome-icon-relief)!important}
+ #seyveoContactsDialog .sv-phonebook-call svg path{stroke:var(--sv-contact-stroke)!important;fill:none!important}
+ #seyveoContactsDialog .sv-phonebook-privacy{margin:18px 0 10px!important;padding:0!important;border:0!important;color:var(--sv-contact-muted)!important;font:440 11.5px/1.42 var(--font30,system-ui)!important;max-width:none!important}
+ #seyveoContactsDialog .sv-phonebook-empty-icon{color:var(--sv-contact-jade)!important}
+ #seyveoContactsDialog .sv-phonebook-empty small{color:var(--sv-contact-muted)!important}
+ #seyveoContactsDialog #seyveoContactStatus{color:var(--sv-contact-muted)!important}
+ html:root body #seyveoContactsDialog #seyveoContactForm input:not([type=checkbox],[type=file]){
+  min-height:48px!important;padding:11px 14px!important;border:1px solid var(--sv-contact-rule)!important;border-radius:13px!important;
+  background:color-mix(in srgb,var(--sv-contact-jade) 4%,var(--sv-contact-paper))!important;color:var(--sv-contact-ink)!important;box-shadow:none!important;
+ }
+ #seyveoContactsDialog .sv-phonebook-editor-head{margin:4px 0 12px!important}
+ #seyveoContactsDialog .sv-phonebook-editor-head h3{color:var(--sv-contact-ink)!important;font:630 20px/1.25 var(--font30,system-ui)}
+ #seyveoContactsDialog #seyveoContactCancel{color:var(--sv-contact-jade)!important}
+ #seyveoContactsDialog .sv-phonebook-photo-editor{display:grid;justify-items:center;gap:4px;margin:0 0 6px}
+ #seyveoContactsDialog #seyveoContactPhotoPreview{display:block;margin-bottom:3px}
+ #seyveoContactsDialog :is(#seyveoContactPhotoPick,#seyveoContactPhotoRemove){min-height:40px;padding:4px 14px;border:0!important;background:none!important;box-shadow:none!important;color:var(--sv-contact-jade)!important;font:550 14px/1.2 var(--font30,system-ui)!important;cursor:pointer}
+ #seyveoContactsDialog #seyveoContactPhotoRemove{color:#bd4d50!important}
+ html:root body #seyveoContactsDialog .sv-phonebook-favorite-setting{
+  display:flex!important;align-items:center;justify-content:space-between;gap:8px;border-block:1px solid var(--sv-contact-rule);padding:10px 0;color:var(--sv-contact-ink)!important;min-height:44px
+ }
+ #seyveoContactsDialog .sv-phonebook-favorite-setting>span{display:flex;align-items:center;gap:9px;font:550 14px/1.2 var(--font30,system-ui)}
+ #seyveoContactsDialog .sv-phonebook-favorite-setting svg{width:22px;height:22px;color:#b38a45}
+ html:root body #seyveoContactsDialog #seyveoContactFavorite{appearance:auto!important;-webkit-appearance:checkbox!important;accent-color:#14694f!important;flex:0 0 22px;width:22px!important;height:22px!important;min-height:22px!important;margin:0 10px!important;padding:0!important;cursor:pointer}
+ html:root body #seyveoContactsDialog #seyveoContactSave{min-height:48px!important;border-radius:999px!important;background:linear-gradient(105deg,#207d69,#095541)!important;color:#fff!important;box-shadow:0 2px 6px #12473725!important}
+ html:root body #seyveoContactsDialog #seyveoContactSave:disabled{opacity:.52}
+ html:root body #seyveoContactsDialog #seyveoContactDeleteForm{color:#c9414b!important}
+ html:root[data-theme=dark] body #seyveoContactsDialog #seyveoContactDeleteForm{color:#f18a8f!important}
+ html:root body #seyveoContactsDialog :is(button,a,input):focus-visible{outline:2px solid var(--sv-contact-jade)!important;outline-offset:2px!important}
+ html:root body #svAppDock:not([data-contact-dock]) #navPicture>.sv-contact-grid-glyph{display:none!important}
+ /* The same portaled real dock, three visible controls, exactly aligned.
+    It cannot be hidden merely because My World is underneath the dialog. */
+ html:root:not(.sv-global-search-open) body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock#svAppDock.sv-shared-dock{
+  display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;
+  width:var(--sv-chrome-width,min(808px,calc(100% - 32px)))!important;max-width:808px!important;min-width:0!important;left:50%!important;right:auto!important;
+  top:auto!important;bottom:var(--sv-chrome-bottom,16px)!important;transform:translateX(-50%)!important;height:44px!important;min-height:44px!important;max-height:44px!important;
+  grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;align-items:center!important;justify-items:center!important;gap:0!important;
+  padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important;z-index:90!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock::before,html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock::after{display:none!important;content:none!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>:not(:is(#navPicture,#assistantButton,#navManage)){display:none!important}
+ html:root:not(.sv-global-search-open) body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>:is(#navPicture,#assistantButton,#navManage){
+  display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:relative!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;
+  inset:auto!important;transform:none!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;filter:none!important;grid-row:1!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>#navPicture{grid-column:1!important;justify-self:start!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>#assistantButton{grid-column:2!important;justify-self:center!important;overflow:visible!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>#navManage{grid-column:3!important;justify-self:end!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>#navPicture>svg:not(.sv-contact-grid-glyph){display:none!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)>svg{
+  display:block!important;width:26px!important;height:26px!important;fill:none!important;stroke:var(--sv-contact-stroke)!important;color:var(--sv-contact-jade)!important;filter:var(--sv-chrome-icon-relief)!important;stroke-width:1.55!important;opacity:1!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)>svg :is(path,rect,circle){stroke:var(--sv-contact-stroke)!important;fill:none!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)>span{display:none!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>#assistantButton>img{width:48px!important;height:48px!important;object-fit:contain!important}
+ html:root body #svGlobalSearch[data-contact-search] :is(#svGlobalSearchVoice,#svGlobalSearchVoiceStatus,.sv-jade-footer){display:none!important}
+ @media(prefers-reduced-transparency:reduce),(forced-colors:active){
+  html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>#seyveoContactsDialogScroll{mask-image:none!important;-webkit-mask-image:none!important}
+  html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>.sv-phonebook-toolbar>.sv-scroll-glass-material{background:var(--sv-contact-paper)!important;mask-image:none!important;-webkit-mask-image:none!important}
+ }
+}
+/* The 2030 Home/World chrome may be parked underneath this modal. */
+@layer city2030 {
+ html:root:not(.sv-global-search-open).s30-world body #seyveoContactsDialog[open]>#svAppDock#svAppDock{display:grid!important;visibility:visible!important;pointer-events:auto!important;opacity:1!important}
+}
+
+@layer svChromeStandard {
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open] #seyveoContactsTitle:focus{outline:none!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)::before,
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)::after{display:none!important;content:none!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open] #svGlobalSearch[data-contact-search]:not([hidden]){
+  background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;
+  color:var(--sv-contact-ink)!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open] #svGlobalSearch[data-contact-search] .sv-search-results-panel{
+  background:color-mix(in srgb,var(--sv-contact-paper) 97%,transparent)!important;
+  border:1px solid var(--sv-contact-rule)!important;border-radius:20px!important;
+  box-shadow:0 8px 26px #18352d20!important;
+ }
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open] #svGlobalSearch[data-contact-search] #svGlobalSearchInput:focus-visible{outline:none!important}
+ html:root body dialog#seyveoContactsDialog#seyveoContactsDialog[open] #svGlobalSearch[data-contact-search] .sv-search-bottom{background:transparent!important;background-image:none!important;box-shadow:none!important}
+}

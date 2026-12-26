@@ -18,6 +18,11 @@ const WORKSPACES=new Set([
  'pictureBreakdownDialog','assistantQuickSettings','onboardDialog','seyveoPayDialog'
 ]);
 const ROUTES=new Set(['navHome','navTasks','navPicture','navManage','assistantButton']);
+// Reuse the canonical four-square glyph on the existing My World button
+// when a full-screen phonebook is open. No second button or navigation.
+const worldButton=document.getElementById('navPicture');
+const gridGlyph=document.querySelector('#navControl>svg')?.cloneNode(true);
+if(worldButton&&gridGlyph){gridGlyph.classList.add('sv-contact-grid-glyph');gridGlyph.setAttribute('aria-hidden','true');worldButton.append(gridGlyph);}
 const origin=document.createComment('SEYVEO original dock location');
 dock.parentNode.insertBefore(origin,dock);
 let order=[];
@@ -39,6 +44,7 @@ function update(preferred){
  }
  if(current&&current!==next)current.classList.remove('seyveo-dock-host');
  current=next;
+ dock.toggleAttribute('data-contact-dock',next?.id==='seyveoContactsDialog');
 }
 const watch=new MutationObserver(records=>{
  for(const record of records){
@@ -57,6 +63,16 @@ dock.addEventListener('click',event=>{
  const button=event.target.closest?.('button');
  if(!button||!ROUTES.has(button.id))return;
  if(dock.classList.contains('seyveo-music-dock')&&button.dataset.svMusicAction)return;
+ // The original smart magnifier can search this real local directory
+ // without closing the native top-layer workspace or adding a second bar.
+ if(button.id==='navManage'&&current?.id==='seyveoContactsDialog'&&current.open){
+  event.preventDefault();event.stopImmediatePropagation();
+  const search=window.SEYVEO_GLOBAL_SEARCH;
+  if(search?.isOpen?.()){search.close({restoreFocus:true});return;}
+  if(window.SEYVEO_CONTACTS?.canSearch?.())search?.open?.({scope:'contacts',studioDialog:current,source:button});
+  else window.SEYVEO_CONTACTS?.searchBlocked?.();
+  return;
+ }
  const visible=order.filter(d=>d.open);
  if(!visible.length)return;
  for(const dialog of [...visible].reverse())if(dialog.open)dialog.close();

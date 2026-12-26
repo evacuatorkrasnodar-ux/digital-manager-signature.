@@ -223,21 +223,37 @@ function continuationPrompt(item,action){
    Private names/numbers remain in unencrypted localStorage: disclose this in UI.
    Only a native tel: link opened by the person's tap can initiate a call. */
 const CONTACT_KEY='seyveo-private-contacts-v1',CONTACT_MAX=500;
-let editingContact='',deleteContact='',callTargetName='',chosenContact='',returnToCall=false;
+let editingContact='',deleteContact='',callTargetName='',chosenContact='',returnToCall=false,contactPhoto='',contactPhotoEpoch=0;
 const contactName=$('seyveoContactName'),contactPhone=$('seyveoContactPhone');
 const contactStatus=$('seyveoContactStatus'),callStatus=$('seyveoCallStatus');
+// A PWA can briefly keep its old index with a fresh JS bundle. Install
+// the same controls if necessary, never a second search or contact list.
+if(!$('seyveoContactPhotoPreview'))$('seyveoContactForm').insertAdjacentHTML('afterbegin',"<div class=\"sv-phonebook-photo-editor\"><span id=\"seyveoContactPhotoPreview\"></span><button type=\"button\" id=\"seyveoContactPhotoPick\">Добавить фото</button><button type=\"button\" id=\"seyveoContactPhotoRemove\" hidden>Удалить фото</button><input id=\"seyveoContactPhotoFile\" type=\"file\" accept=\"image/*\" hidden></div>");
+if(!$('seyveoContactFavorite'))$('seyveoContactSave').closest('.personal-contacts-form-actions').insertAdjacentHTML('beforebegin',"<label class=\"sv-phonebook-favorite-setting\"><span><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9Z\"/></svg>В избранное</span><input id=\"seyveoContactFavorite\" type=\"checkbox\"></label>");
+if(!$('seyveoContactFavorites'))$('seyveoContactsList').insertAdjacentHTML('beforebegin',"<section id=\"seyveoContactFavorites\" class=\"sv-phonebook-favorites\" hidden aria-labelledby=\"seyveoContactFavoritesTitle\"><h3 id=\"seyveoContactFavoritesTitle\" class=\"sv-phonebook-section-title\">Избранные</h3><div id=\"seyveoContactFavoriteRail\" class=\"sv-phonebook-favorite-rail\"></div></section>");
+$('seyveoContactSearchWrap')?.remove();$('seyveoContactCount')?.remove();
+const contactPrivacy=$('seyveoContactsPrivacy');if(contactPrivacy)contactPrivacy.innerHTML='Номера и фотографии остаются в этом браузере <strong>без шифрования</strong> и не попадают в контакты телефона. Добавляйте их с согласия владельцев.';
+
 function cleanPhone(raw){
  const value=String(raw||'').replace(/[\s().\-\u2010-\u2015]/g,'');
  return /^\+?\d{7,15}$/.test(value)?value:'';
 }
 function cleanName(raw){return String(raw||'').trim().replace(/\s+/g,' ').slice(0,70);}
 function contactKey(value){return cleanName(value).toLocaleLowerCase('ru-RU');}
+function safeContactPhoto(value){return typeof value==='string'&&value.length<=60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value)?value:'';}
+function searchContacts(query){
+ const term=contactKey(query).replace(/ё/g,'е');
+ if(!term)return [];
+ const numeric=/^[+\d\s().\-]+$/.test(term)?term.replace(/\D/g,''):'';
+ return readContacts().filter(c=>numeric?c.phone.replace(/\D/g,'').includes(numeric):contactKey(c.name).replace(/ё/g,'е').includes(term))
+  .sort((a,b)=>a.name.localeCompare(b.name,'ru',{sensitivity:'base'})).slice(0,40);
+}
 function readContacts(){
  try{
   const raw=JSON.parse(localStorage.getItem(CONTACT_KEY)||'[]');
   return Array.isArray(raw)?raw.filter(x=>x&&typeof x.id==='string'&&
    typeof x.name==='string'&&typeof x.phone==='string'&&cleanName(x.name)&&cleanPhone(x.phone))
-   .slice(0,CONTACT_MAX).map(x=>({id:x.id,name:cleanName(x.name),phone:cleanPhone(x.phone)})):[];
+   .slice(0,CONTACT_MAX).map(x=>({id:x.id,name:cleanName(x.name),phone:cleanPhone(x.phone),favorite:x.favorite===true,photo:safeContactPhoto(x.photo)})):[];
  }catch{return []}
 }
 function writeContacts(list){
@@ -278,79 +294,114 @@ function phonebookCount(n){
  const tail=n%10===1&&n%100!==11?'контакт':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'контакта':'контактов';
  return n+' '+tail;
 }
+function contactAvatar(c,large=false){
+ const initials=cleanName(c.name).split(/\s+/).slice(0,2).map(x=>x.charAt(0).toLocaleUpperCase('ru-RU')).join('')||'＋';
+ const avatar=element('span','sv-phonebook-avatar'+(large?' sv-phonebook-avatar-large':''),initials);
+ if(window.SEYVEO_AVATAR_COLORS)avatar.style.setProperty('--sv-avatar-auto-bg',window.SEYVEO_AVATAR_COLORS.tint(initials));
+ if(safeContactPhoto(c.photo)){
+  const image=document.createElement('img');image.alt='';image.src=c.photo;image.decoding='async';image.loading='lazy';
+  avatar.replaceChildren(image);avatar.classList.add('has-photo');
+ }
+ avatar.setAttribute('aria-hidden','true');
+ return avatar;
+}
 function renderContacts(){
  const all=readContacts().slice().sort((a,b)=>a.name.localeCompare(b.name,'ru',{sensitivity:'base'}));
- const search=String($('seyveoContactSearch')?.value||'').trim().toLocaleLowerCase('ru-RU');
- const numeric=search.replace(/\D/g,'');
- const rows=all.filter(c=>!search||contactKey(c.name).includes(search)||(numeric&&c.phone.replace(/\D/g,'').includes(numeric)));
- const target=$('seyveoContactsList');target.replaceChildren();
- $('seyveoContactCount').textContent=search?rows.length+' из '+phonebookCount(all.length):phonebookCount(all.length);
- // Empty directory: the magnifier and zero count only add clutter.
- $('seyveoContactSearchWrap').hidden=all.length===0;
- $('seyveoContactCount').hidden=all.length===0;
- if(!rows.length){
+ const target=$('seyveoContactsList'),favorites=$('seyveoContactFavorites'),rail=$('seyveoContactFavoriteRail');
+ target.replaceChildren();rail.replaceChildren();
+ const pinned=all.filter(c=>c.favorite);
+ favorites.hidden=!pinned.length;
+ rail.classList.toggle('has-many-favorites',pinned.length>2);
+ for(const c of pinned){
+  const button=element('button','sv-phonebook-favorite');button.type='button';button.dataset.contactEdit=c.id;
+  button.setAttribute('aria-label','Открыть избранный контакт '+c.name);
+  button.append(contactAvatar(c,true),element('span','sv-phonebook-favorite-name',c.name));rail.append(button);
+ }
+ target.setAttribute('aria-label',phonebookCount(all.length));
+ if(!all.length){
   const empty=element('div','sv-phonebook-empty');
-  const symbol=element('span','sv-phonebook-empty-icon');
-  symbol.append(phonebookIcon('person'));
-  empty.append(symbol,element('strong','',search?'Ничего не найдено':'Контактов пока нет'),
-    element('small','',search?'Попробуйте другое имя или номер.':'Нажмите «+», чтобы добавить первый контакт.'));
+  const symbol=element('span','sv-phonebook-empty-icon');symbol.append(phonebookIcon('person'));
+  empty.append(symbol,element('strong','','Контактов пока нет'),element('small','','Нажмите «+», чтобы добавить первый контакт.'));
   target.append(empty);return;
  }
- let previousLetter='';
- for(const c of rows){
-  const first=c.name.charAt(0).toLocaleUpperCase('ru-RU');
-  const letter=/^[А-ЯЁA-Z]$/u.test(first)?first:'#';
-  if(letter!==previousLetter){
-   const heading=element('div','sv-phonebook-letter',letter);
-   target.append(heading);previousLetter=letter;
-  }
+ target.append(element('h3','sv-phonebook-section-title','Все контакты'));
+ for(const c of all){
   const row=element('div','sv-phonebook-row');
-  const dial=element('a','sv-phonebook-person');
-  dial.href='tel:'+c.phone;dial.setAttribute('aria-label','Позвонить: '+c.name+', '+c.phone);
-  const avatar=element('span','sv-phonebook-avatar',
-   c.name.split(/\s+/).slice(0,2).map(x=>x.charAt(0).toLocaleUpperCase('ru-RU')).join(''));
-  if(window.SEYVEO_AVATAR_COLORS)avatar.style.setProperty('--sv-avatar-auto-bg',window.SEYVEO_AVATAR_COLORS.tint(avatar.textContent));
-  const copy=element('span','sv-phonebook-person-copy');
-  copy.append(element('strong','',c.name),element('small','',c.phone));
-  const callIcon=element('span','sv-phonebook-call');callIcon.append(phonebookIcon('call'));
-  dial.append(avatar,copy,callIcon);
-  const edit=element('button','sv-phonebook-edit');
-  edit.type='button';edit.dataset.contactEdit=c.id;
-  edit.setAttribute('aria-label','Изменить контакт '+c.name);
-  edit.append(phonebookIcon('edit'));
-  row.append(dial,edit);target.append(row);
+  const person=element('button','sv-phonebook-person');person.type='button';person.dataset.contactEdit=c.id;
+  person.setAttribute('aria-label','Открыть контакт '+c.name);
+  const copy=element('span','sv-phonebook-person-copy');copy.append(element('strong','',c.name));
+  person.append(contactAvatar(c),copy);
+  // Only an explicit tap on the handset hands the number to the system.
+  // Tapping the actual name/portrait opens the contact, never dials it.
+  const call=element('a','sv-phonebook-call');call.href='tel:'+c.phone;
+  call.setAttribute('aria-label','Позвонить: '+c.name+', '+c.phone);
+  call.append(phonebookIcon('call'));row.append(person,call);target.append(row);
  }
+}
+function paintContactEditorAvatar(){
+ const preview=$('seyveoContactPhotoPreview');
+ if(preview)preview.replaceChildren(contactAvatar({name:contactName.value,photo:contactPhoto},true));
+ $('seyveoContactPhotoRemove').hidden=!contactPhoto;
+ $('seyveoContactPhotoPick').textContent=contactPhoto?'Заменить фото':'Добавить фото';
 }
 function setContactEditor(show){
  const editor=$('seyveoContactEditor');editor.hidden=!show;
- for(const id of ['seyveoContactSearchWrap','seyveoContactCount','seyveoContactsList','seyveoContactsPrivacy']){
-  const node=$(id);
-  if(node)node.hidden=show||(!readContacts().length&&
-   (id==='seyveoContactSearchWrap'||id==='seyveoContactCount'));
+ for(const id of ['seyveoContactFavorites','seyveoContactsList','seyveoContactsPrivacy']){
+  const node=$(id);if(node)node.hidden=show||(id==='seyveoContactFavorites'&&!readContacts().some(c=>c.favorite));
  }
+ contactsDialog.toggleAttribute('data-contact-editing',show);
  $('seyveoContactAdd').hidden=show;
  $('seyveoContactCancel').hidden=!show;
  $('seyveoContactDeleteForm').hidden=!show||!editingContact;
  $('seyveoContactEditorTitle').textContent=editingContact?'Редактировать контакт':'Новый контакт';
  $('seyveoContactDeleteForm').textContent='Удалить контакт';
- if(show)contactName.focus({preventScroll:true});
+ if(show){paintContactEditorAvatar();contactName.focus({preventScroll:true});}
 }
 function resetContactForm(){
- editingContact='';deleteContact='';
+ editingContact='';deleteContact='';contactPhoto='';contactPhotoEpoch++;
  $('seyveoContactForm').reset();
+ $('seyveoContactSave').disabled=false;
  $('seyveoContactSave').textContent='Сохранить контакт';
  $('seyveoContactCancel').hidden=true;
+ paintContactEditorAvatar();
+}
+function editContact(id){
+ const c=readContacts().find(x=>x.id===id);if(!c)return false;
+ if(!contactsDialog.open)openContacts();
+ if(!$('seyveoContactEditor').hidden)return false;
+ resetContactForm();editingContact=c.id;
+ contactName.value=c.name;contactPhone.value=c.phone;contactPhoto=c.photo;
+ $('seyveoContactFavorite').checked=c.favorite;
+ $('seyveoContactSave').textContent='Сохранить изменения';
+ showContactStatus('');setContactEditor(true);return true;
+}
+async function prepareContactPhoto(file){
+ if(!file||file.size>12*1024*1024||!(/^image\/(?:jpeg|png|webp|gif|bmp|heic|heif|avif)$/i.test(file.type)||(!file.type&&/\.(?:jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(file.name))))throw Error('Выберите обычное фото до 12 МБ.');
+ const url=URL.createObjectURL(file);
+ try{
+  const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Не удалось открыть фото.'));img.src=url;});
+  const w=image.naturalWidth,h=image.naturalHeight,side=Math.min(w,h);
+  if(!side||w*h>42000000)throw Error('Фото слишком большое.');
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('Обработка фото недоступна.');
+  for(const [size,quality] of [[192,.84],[192,.68],[144,.78],[128,.7]]){
+   canvas.width=canvas.height=size;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   ctx.fillStyle='#f4f1ef';ctx.fillRect(0,0,size,size);
+   ctx.drawImage(image,(w-side)/2,(h-side)/2,side,side,0,0,size,size);
+   const result=canvas.toDataURL('image/jpeg',quality);if(safeContactPhoto(result))return result;
+  }
+  throw Error('Фото не помещается в хранилище.');
+ }finally{URL.revokeObjectURL(url);}
 }
 function openContacts(fromCall=false){
  if(callDialog.open)callDialog.close();
  returnToCall=Boolean(fromCall);
  resetContactForm();showContactStatus('');
- $('seyveoContactSearch').value='';
  renderContacts();
  if(!contactsDialog.open)contactsDialog.showModal();
  setContactEditor(Boolean(fromCall));
+ if(!fromCall){const title=$('seyveoContactsTitle');title.tabIndex=-1;title.focus({preventScroll:true});}
  if(fromCall&&callTargetName){
-  contactName.value=callIntent?.isJuliaAlias(callTargetName)?'Юльчик':callTargetName;
+  contactName.value=callIntent?.isJuliaAlias(callTargetName)?'Юльчик':callTargetName;paintContactEditorAvatar();
  }
 }
 function renderCallList(){
@@ -423,7 +474,11 @@ window.SEYVEO_CONTACTS=Object.freeze({
   const matches=matchingContacts(cleanName(target),readContacts());
   return Object.freeze({matches:matches.length,name:matches.length===1?matches[0].name:''});
  },
- state:()=>({count:readContacts().length})
+ state:()=>({count:readContacts().length}),
+ search:query=>searchContacts(query).map(({id,name,phone})=>({id,name,phone})),
+ openContact:editContact,
+ canSearch:()=>contactsDialog.open&&$('seyveoContactEditor').hidden,
+ searchBlocked:()=>showContactStatus('Сначала сохраните или отмените редактирование контакта.')
 });
 window.addEventListener('seyveo:call-request',event=>{
  const target=typeof event.detail?.target==='string'?event.detail.target:'';
@@ -435,7 +490,7 @@ window.addEventListener('seyveo:contacts-open',()=>{
  callTargetName='';openContacts();
 });
 window.addEventListener('seyveo:contacts-read',event=>{
- if(event.detail)event.detail.items=readContacts();
+ if(event.detail)event.detail.items=readContacts().map(({id,name,phone})=>({id,name,phone}));
 });
 window.addEventListener('seyveo:contact-call',event=>{
  const entry=readContacts().find(c=>c.id===event.detail?.id);
@@ -449,7 +504,18 @@ function contactsChanged(){
  window.dispatchEvent(new Event('seyveo:contacts-changed'));
 }
 /* Header close controls use the shared SEYVEO dialog handler. */
-$('seyveoContactSearch').addEventListener('input',renderContacts);
+contactName.addEventListener('input',paintContactEditorAvatar);
+$('seyveoContactPhotoPick').addEventListener('click',()=>$('seyveoContactPhotoFile').click());
+$('seyveoContactPhotoRemove').addEventListener('click',()=>{
+ contactPhotoEpoch++;contactPhoto='';$('seyveoContactSave').disabled=false;paintContactEditorAvatar();
+});
+$('seyveoContactPhotoFile').addEventListener('change',async event=>{
+ const file=event.target.files?.[0];event.target.value='';if(!file)return;
+ const token=++contactPhotoEpoch;$('seyveoContactSave').disabled=true;showContactStatus('Подготавливаю фото…');
+ try{const img=await prepareContactPhoto(file);if(token===contactPhotoEpoch&&!$('seyveoContactEditor').hidden&&contactsDialog.open){contactPhoto=img;paintContactEditorAvatar();showContactStatus('');}}
+ catch(error){if(token===contactPhotoEpoch)showContactStatus(error?.message||'Не удалось открыть фото.');}
+ finally{if(token===contactPhotoEpoch)$('seyveoContactSave').disabled=false;}
+});
 $('seyveoContactAdd').addEventListener('click',()=>{
  resetContactForm();showContactStatus('');setContactEditor(true);
 });
@@ -467,26 +533,21 @@ $('seyveoContactForm').addEventListener('submit',event=>{
  if(!editingContact&&existing.length>=CONTACT_MAX){
   showContactStatus('В справочнике не больше '+CONTACT_MAX+' контактов.');return;
  }
+ const favorite=$('seyveoContactFavorite').checked,photo=safeContactPhoto(contactPhoto);
  const updated=editingContact
-  ?existing.map(c=>c.id===editingContact?{...c,name,phone}:c)
-  :[...existing,{id:'contact-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),name,phone}];
+  ?existing.map(c=>c.id===editingContact?{...c,name,phone,favorite,photo}:c)
+  :[...existing,{id:'contact-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),name,phone,favorite,photo}];
  if(!writeContacts(updated)){showContactStatus('Не удалось сохранить контакт. Проверьте память устройства.');return;}
  const resume=returnToCall;
  resetContactForm();
- $('seyveoContactSearch').value='';
  setContactEditor(false);renderContacts();
  showContactStatus('Контакт сохранён на этом устройстве.');
  contactsChanged();
  if(resume){returnToCall=false;contactsDialog.close();openCall(callTargetName);}
 });
-$('seyveoContactsList').addEventListener('click',event=>{
+for(const host of [$('seyveoContactsList'),$('seyveoContactFavoriteRail')])host.addEventListener('click',event=>{
  const edit=event.target.closest('button[data-contact-edit]');
- if(!edit)return;
- const c=readContacts().find(x=>x.id===edit.dataset.contactEdit);if(!c)return;
- resetContactForm();editingContact=c.id;
- contactName.value=c.name;contactPhone.value=c.phone;
- $('seyveoContactSave').textContent='Сохранить изменения';
- showContactStatus('');setContactEditor(true);
+ if(edit)editContact(edit.dataset.contactEdit);
 });
 $('seyveoContactDeleteForm').addEventListener('click',()=>{
  if(!editingContact)return;
@@ -556,7 +617,7 @@ $('seyveoCallDial').addEventListener('click',event=>{
 });
 window.addEventListener('storage',event=>{
  if(event.key===CONTACT_KEY){
-  if(contactsDialog.open)renderContacts();
+  if(contactsDialog.open&&$('seyveoContactEditor').hidden)renderContacts();
   if(callDialog.open)chooseCallContact(chosenContact);
   contactsChanged();
  }

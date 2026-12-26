@@ -220,7 +220,7 @@ function dockAvailable(){
  if(active)return true;
  if(trigger.hidden||trigger.disabled||trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction||!trigger.getClientRects().length)return false;
  const style=getComputedStyle(trigger),dock=trigger.closest('footer.dock');
- if(!dock||!dock.getClientRects().length||dock.closest('dialog[open]'))return false;
+ if(!dock||!dock.getClientRects().length||(dock.closest('dialog[open]')&&!dock.closest('#seyveoContactsDialog[open]')))return false;
  const ds=getComputedStyle(dock),r=trigger.getBoundingClientRect();
  return style.visibility==='visible'&&style.pointerEvents!=='none'&&ds.visibility==='visible'&&ds.pointerEvents!=='none'&&Number(ds.opacity)>0&&r.bottom>0&&r.top<window.innerHeight&&r.right>0&&r.left<window.innerWidth;
 }
@@ -457,7 +457,7 @@ function itemRow(entry,kind){
  button.setAttribute('aria-label',entry.title+' · '+(entry.meta||'Открыть раздел'));
  const icon=document.createElement('span');icon.className='sv-search-result-symbol';
  icon.setAttribute('aria-hidden','true');
- const glyph=entry.action==='public-search'||entry.action==='document-create-web-focus'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':(entry.action.startsWith('docs:')||entry.action.startsWith('docs-local:'))?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':(entry.action==='space:notes'||entry.action.startsWith('note:'))?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
+ const glyph=entry.action==='public-search'||entry.action==='document-create-web-focus'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':(entry.action.startsWith('music-suggest:')||entry.action.startsWith('contact-local:'))?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':(entry.action.startsWith('docs:')||entry.action.startsWith('docs-local:'))?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':(entry.action==='space:notes'||entry.action.startsWith('note:'))?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
  if(entry.action==='ask'||entry.action==='ask-artist'||entry.action==='document-create-ask'){
   const mark=document.createElement(entry.action==='document-create-ask'?'img':'span');
   if(entry.action==='document-create-ask'){
@@ -506,6 +506,7 @@ const documentWords=/(?:документ|договор|архив|файл|по
 const mailWords=/(?:письм|писем|почт|email|емейл|черновик|входящ|корреспонденц)/iu;
 const songWords=/(?:песн|трек|музык|мелоди|композици|плейлист)/iu;
 function searchContext(){
+ if(contactsScope)return {kind:'contacts'};
  if(musicPickerSelection)return {kind:'music'};
  if(taskLookup)return {kind:'global'};
  const route=String(location.hash||'');
@@ -1248,6 +1249,18 @@ function render(){
  screen.classList.toggle('sv-search-idle-state',!raw);
  if(!raw)resultPanel?.style.removeProperty('--sv-search-panel-fit');
  results.replaceChildren();liveMatches=[];
+ if(contactsScope){
+  // Contact terms and phone numbers never fall through to web, AI,
+  // knowledge, music or remote indexing. Only this local address book.
+  preparedPlan=null;
+  if(raw){
+   liveMatches=(window.SEYVEO_CONTACTS?.search?.(raw)||[]).map(c=>({title:c.name,meta:c.phone,action:'contact-local:'+encodeURIComponent(c.id)}));
+   results.append(heading('Контакты'));
+   if(liveMatches.length)for(const entry of liveMatches)results.append(itemRow(entry,'record'));
+   else results.append(note('Контакты не найдены.'));
+  }
+  return;
+ }
  if(documentCreatePicker){
   preparedPlan=null;
   screen.classList.remove('sv-search-idle-state');
@@ -1358,6 +1371,10 @@ function render(){
 async function submitSearch(){
  const raw=field.value.trim();
  if(!raw)return;
+ if(contactsScope){
+  if(liveMatches.length===1){visit(liveMatches[0].action);return;}
+  results.querySelector('button[data-search-action^="contact-local:"]')?.focus({preventScroll:true});return;
+ }
  if(documentCreatePicker){field.blur();results.querySelector('.sv-doc-template-card:not([hidden]),.sv-doc-create-saved-row,[data-search-action="public-search"]')?.focus({preventScroll:true});return;}
  if(musicPickerSelection){
   // Enter/voice submission must not start a song while building a list.
@@ -1440,6 +1457,7 @@ function stopSearchVoice(){
  if(voiceStatus){voiceStatus.textContent='';voiceStatus.hidden=true;}
 }
 function startSearchVoice(){
+ if(contactsScope)return;
  if(!active||!SpeechInput)return;
  if(searchRecognition){stopSearchVoice();return;}
  if(medicalScope){if(!window.confirm('Разрешить голосовой поиск? Браузер может передавать звук своему сервису. Не диктуйте личные данные.'))return;}else if(!consentFor('seyveo-search-voice-consent-v1','Разрешить голосовой поиск? Для распознавания речи браузер может передавать звук своему сервису.'))return;
@@ -1464,15 +1482,16 @@ function startSearchVoice(){
  field.blur();
  try{rec.start()}catch{stopSearchVoice();if(voiceStatus){voiceStatus.hidden=false;voiceStatus.textContent='Голосовой поиск недоступен.';}}
 }
-let studioSearchDialog=null,studioSearchOrigin=null,medicalScope=false,taskLookup=false,searchOwner=null,searchOnClose=null,searchLeaveTask=null,documentCreatePicker=null;
+let studioSearchDialog=null,studioSearchOrigin=null,medicalScope=false,contactsScope=false,taskLookup=false,searchOwner=null,searchOnClose=null,searchLeaveTask=null,documentCreatePicker=null;
 function leaveSearch(kind='section'){
  const suspend=taskLookup?searchLeaveTask:null;
  close();
  suspend?.(kind);
 }
 function open(options={}){
- if(active){if(options.scope==='health'&&!medicalScope)close();else return true;}
+ if(active){if(options.scope==='health'&&!medicalScope||options.scope==='contacts'&&!contactsScope)close();else return true;}
  const studio=options.studioDialog;
+ contactsScope=options.scope==='contacts'&&studio?.id==='seyveoContactsDialog'&&studio.open;
  documentCreatePicker=options.scope==='document-create'&&studio?.open&&typeof options.documentCreate?.render==='function'?options.documentCreate:null;
  taskLookup=options.scope==='task-editor'&&studio?.id==='personalTaskDialog'&&studio.open;
  medicalScope=options.scope==='health'&&!!studio?.open;searchLeaveTask=typeof options.onNavigate==='function'?options.onNavigate:null;searchOwner=options.source||null;searchOnClose=typeof options.onClose==='function'?options.onClose:null;
@@ -1497,7 +1516,8 @@ function open(options={}){
  document.body.style.overflow='hidden';
  field.value='';
  screen.toggleAttribute('data-task-search',!!taskLookup);
- const radio=!taskLookup&&!medicalScope&&radioContext(),podcast=!taskLookup&&!medicalScope&&podcastContext(),music=!taskLookup&&!medicalScope&&(!!musicPickerSelection||location.hash==='#sayvi-music')&&!radio;
+ screen.toggleAttribute('data-contact-search',!!contactsScope);
+ const radio=!taskLookup&&!medicalScope&&!contactsScope&&radioContext(),podcast=!taskLookup&&!medicalScope&&!contactsScope&&podcastContext(),music=!taskLookup&&!medicalScope&&!contactsScope&&(!!musicPickerSelection||location.hash==='#sayvi-music')&&!radio;
  setJade(!!documentCreatePicker||taskLookup||(!studio?.open&&!radio&&!podcast));
  screen.toggleAttribute('data-document-create-search',!!documentCreatePicker);
  documentFitHeight=0;screen.style.removeProperty('--sv-doc-search-fit-height');
@@ -1512,6 +1532,7 @@ function open(options={}){
  // The same bottom capsule always names the active search scope.
  const placeholder=radio?'Станции, частоты, жанры':podcast?'Подкасты, авторы, темы':({
   music:'Поиск музыки',
+  contacts:'Имя или номер телефона',
   documents:'Документы, файлы, названия',
   mail:'Письма, отправители, темы',
   tasks:'Дела, задачи, поручения',
@@ -1532,7 +1553,7 @@ function open(options={}){
  const back=screen.classList.contains('sv-search-jade')?'m14.5 5.5-6.5 6.5 6.5 6.5':'m6 6 12 12M18 6 6 18';
  closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+back+'"/></svg>';
  closeButton.setAttribute('aria-label',taskLookup?'Вернуться к делу':'Закрыть поиск');
- if(searchVoice)searchVoice.hidden=!SpeechInput&&!screen.classList.contains('sv-search-jade');
+ if(searchVoice)searchVoice.hidden=contactsScope||(!SpeechInput&&!screen.classList.contains('sv-search-jade'));
  screen.classList.toggle('sv-search-medical',medicalScope);
  syncSearchViewport();
  render();
@@ -1563,9 +1584,16 @@ function close({restoreFocus=false}={}){
  trigger.setAttribute('aria-expanded','false');
  trigger.setAttribute('aria-label','Умный поиск SEYVEO');
  const focusBack=restoreFocus?previousFocus:null;
- previousFocus=null;const notify=searchOnClose;searchOnClose=null;searchOwner=null;searchLeaveTask=null;medicalScope=false;taskLookup=false;musicPickerSelection=null;documentCreatePicker=null;screen.removeAttribute('data-document-create-search');jadeTitle.textContent='Поиск';screen.removeAttribute('data-music-picker-search');screen.removeAttribute('data-task-search');screen.classList.remove('sv-search-medical');setJade(false);notify?.();if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
+ previousFocus=null;const notify=searchOnClose;searchOnClose=null;searchOwner=null;searchLeaveTask=null;medicalScope=false;contactsScope=false;taskLookup=false;musicPickerSelection=null;documentCreatePicker=null;screen.removeAttribute('data-document-create-search');jadeTitle.textContent='Поиск';screen.removeAttribute('data-music-picker-search');screen.removeAttribute('data-task-search');screen.removeAttribute('data-contact-search');screen.classList.remove('sv-search-medical');setJade(false);notify?.();if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
 }
 function visit(action,{reveal=false}={}){
+ if(contactsScope){
+  if(action.startsWith('contact-local:')){
+   const entry=liveMatches.find(c=>c.action===action);if(!entry)return;
+   const id=decodeURIComponent(action.slice('contact-local:'.length));close();window.SEYVEO_CONTACTS?.openContact?.(id);
+  }
+  return;
+ }
  if(documentCreatePicker&&action==='document-create-web-focus'){field.focus({preventScroll:true});return;}
  if(documentCreatePicker&&action==='document-create-web-browser'){
   const picker=documentCreatePicker,query=publicQuery(field.value.trim());
@@ -1814,6 +1842,7 @@ document.addEventListener('pointerdown',event=>{if(documentCreatePicker&&studioS
  }if(active&&!screen.contains(event.target)&&!event.composedPath().includes(screen)&&!event.composedPath().includes(trigger)&&!event.composedPath().includes(searchOwner))close();},{capture:true});
 clearSearch?.addEventListener('click',()=>{stopSearchVoice();field.value='';render();field.focus({preventScroll:true});});
 searchVoice?.addEventListener('click',()=>{
+ if(contactsScope)return;
  if(SpeechInput){startSearchVoice();return;}
  if(documentCreatePicker){if(voiceStatus){voiceStatus.hidden=false;voiceStatus.textContent='Голосовой поиск недоступен в этом браузере.';}return;}
  if(!active||!screen.classList.contains('sv-search-jade'))return;
@@ -1860,7 +1889,8 @@ results.addEventListener('click',event=>{
  }
  visit(btn.dataset.searchAction,{reveal:btn.dataset.searchAction.startsWith('docs:')});
 });
-document.addEventListener('seyveo:music-library',()=>{if(active)refreshMusicResults()});
+document.addEventListener('seyveo:music-library',()=>{if(active&&!contactsScope)refreshMusicResults()});
+window.addEventListener('seyveo:contacts-changed',()=>{if(active&&contactsScope)render()});
 window.addEventListener('hashchange',()=>{if(active)close()});
 window.addEventListener('seyveo:route-changed',()=>{if(active)close()});
 document.addEventListener('seyveo:browser-open',()=>{if(active)close()});
