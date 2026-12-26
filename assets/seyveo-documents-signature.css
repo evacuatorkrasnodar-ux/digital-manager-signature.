@@ -705,15 +705,32 @@
  html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] .svdf-root .svdf-heading-menu .svdf-optional-actions > .svdf-reset :is(.svdf-menu-icon,svg,path,rect,circle){color:var(--sv-doc-polish-danger)!important;stroke:currentColor!important;filter:none!important;}
 }
 
-/* Document creation uses the shared full-screen jade search, not a second query box.
+/* Document creation uses the shared jade search in an adaptive bottom sheet.
    The original modal remains the top-layer owner for safe nested Word/official forms. */
 @layer svRoutePaint{
  html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]:not([hidden]){
-  position:fixed!important;inset:0!important;margin:0 auto!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;
-  padding:0!important;border:0!important;border-radius:0!important;transform:none!important;overflow:visible!important;background:transparent!important;box-shadow:none!important;
+  position:fixed!important;inset:auto 0 var(--sv-doc-search-bottom,0px)!important;margin:0 auto!important;width:100%!important;max-width:var(--sv-sheet-max-width,680px)!important;height:auto!important;min-height:0!important;max-height:none!important;
+  display:block!important;padding:0!important;border:0!important;border-radius:28px 28px 0 0!important;transform:none!important;overflow:visible!important;background:transparent!important;box-shadow:0 -10px 38px #082c2529!important;
  }
- html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]>:is(.sv-doc-scanner-head,.sv-doc-tool-panel>.sv-doc-template-search-wrap){visibility:hidden!important}
- html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]>.sv-doc-tool-panel>:is(.sv-doc-create-sayvi,.sv-doc-tool-status){visibility:hidden!important}
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]> .sv-doc-scanner-head{display:none!important}
+ /* The inactive legacy chooser stays mounted for nested top-layer editors,
+    but must never contribute any height or receive focus. */
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]>.sv-doc-tool-panel{position:absolute!important;inset:0 auto auto 0!important;width:0!important;height:0!important;min-height:0!important;max-height:0!important;overflow:visible!important;padding:0!important;margin:0!important}
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]>.sv-doc-tool-panel>:not(dialog){display:none!important}
+ html:root[data-theme] body #svGlobalSearch.sv-search-jade[data-document-create-search]:not([hidden]){
+  position:relative!important;inset:auto!important;margin:0!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;
+  max-height:calc(var(--sv-search-visible-height,100dvh) - 16px)!important;
+  padding:12px max(18px,calc((100% - 520px)/2)) max(8px,env(safe-area-inset-bottom,0px))!important;
+  border-radius:28px 28px 0 0!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;overflow:hidden!important;
+ }
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-jade-head{min-height:44px!important;margin:0 0 3px!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-search-results-panel{min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-search-results{flex:1 1 auto!important;min-height:0!important;max-height:none!important;padding:3px 0 3px!important;overflow-y:auto!important;overscroll-behavior:contain}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-jade-footer{margin:0!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search].sv-search-keyboard{grid-template-rows:auto auto minmax(0,1fr) 0!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-jade-footer:empty{display:none!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-template-card:not([hidden]){height:84px!important;max-height:84px!important}
+
  html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-jade-head h2{font-size:clamp(20px,5.4vw,27px)!important;white-space:nowrap!important}
  html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-search-content{display:grid;gap:12px;padding:8px 0 12px}
  html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0!important}
@@ -738,7 +755,9 @@
 }
 
 @layer svRoutePaint{
- html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]{animation:none!important;translate:none!important}
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search][open]{animation:svDocCreateSearchRise .28s cubic-bezier(.22,.7,.25,1) both!important;will-change:translate}
+ @keyframes svDocCreateSearchRise{from{translate:0 100%}to{translate:0 0}}
+ @media(prefers-reduced-motion:reduce){html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search][open]{animation:none!important}}
  html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-search-content>[hidden]{display:none!important}
  html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-tool-templates{height:auto!important;min-height:0!important;max-height:none!important;align-items:start!important}
  html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-saved-results:empty{display:none!important}

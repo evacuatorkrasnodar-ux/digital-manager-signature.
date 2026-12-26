@@ -1396,6 +1396,9 @@ function syncSearchViewport(){
  const top=viewport?.offsetTop||0;
  if(height>0)screen.style.setProperty('--sv-search-visible-height',Math.round(height)+'px');
  screen.style.setProperty('--sv-search-visible-top',Math.round(top)+'px');
+ if(documentCreatePicker&&studioSearchDialog){
+  studioSearchDialog.style.setProperty('--sv-doc-search-bottom',Math.max(0,Math.round(window.innerHeight-top-height))+'px');
+ }
  screen.classList.toggle('sv-search-keyboard',window.innerHeight-height>100);
  scheduleSearchFit();
 }
@@ -1520,7 +1523,7 @@ function close({restoreFocus=false}={}){
  screen.hidden=true;screen.classList.remove('sv-search-radio-mode','sv-search-music-mode');closeButton.textContent='Отмена';closeButton.removeAttribute('aria-label');
  document.documentElement.classList.remove('sv-global-search-open');
  if(!studioSearchDialog||studioSearchDialog.open||taskLookup)document.body.style.overflow=previousOverflow;
- if(studioSearchDialog){studioSearchDialog.removeEventListener('close',closeStudioSearch);studioSearchOrigin?.replaceWith(screen);studioSearchDialog=null;studioSearchOrigin=null;}
+ if(studioSearchDialog){studioSearchDialog.style.removeProperty('--sv-doc-search-bottom');studioSearchDialog.removeEventListener('close',closeStudioSearch);studioSearchOrigin?.replaceWith(screen);studioSearchDialog=null;studioSearchOrigin=null;}
  trigger.setAttribute('aria-expanded','false');
  trigger.setAttribute('aria-label','Умный поиск SEYVEO');
  const focusBack=restoreFocus?previousFocus:null;
@@ -1769,7 +1772,10 @@ searchBottom?.addEventListener('touchend',event=>{
 },{passive:false});
 searchBottom?.addEventListener('touchcancel',()=>{dismissTouch=null},{passive:true});
 // Dismiss the small sheet on a tap outside, without changing the existing route.
-document.addEventListener('pointerdown',event=>{if(documentCreatePicker&&studioSearchDialog?.contains(event.target))return;if(active&&!screen.contains(event.target)&&!event.composedPath().includes(screen)&&!event.composedPath().includes(trigger)&&!event.composedPath().includes(searchOwner))close();},{capture:true});
+document.addEventListener('pointerdown',event=>{if(documentCreatePicker&&studioSearchDialog?.contains(event.target)){
+ if(event.target===studioSearchDialog){const rect=studioSearchDialog.getBoundingClientRect();if(event.clientY<rect.top||event.clientY>rect.bottom||event.clientX<rect.left||event.clientX>rect.right)close();}
+ return;
+ }if(active&&!screen.contains(event.target)&&!event.composedPath().includes(screen)&&!event.composedPath().includes(trigger)&&!event.composedPath().includes(searchOwner))close();},{capture:true});
 clearSearch?.addEventListener('click',()=>{stopSearchVoice();field.value='';render();field.focus({preventScroll:true});});
 searchVoice?.addEventListener('click',()=>{
  if(SpeechInput){startSearchVoice();return;}

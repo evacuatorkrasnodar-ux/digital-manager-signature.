@@ -16,3 +16,11 @@ test('document create search deliberately separates private templates and intern
  assert.match(search,/if\(await picker\.leave\(\)\)\{if\(active\)close\(\);openSayvi\(query\?'Создай документ: '\+query:/);
  assert.match(search,/documentCreatePicker&&studioSearchDialog\?\.contains\(event\.target\)/);
 });
+
+test('create search uses a content-sized bottom sheet bounded by the visual viewport',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../assets/seyveo-documents-signature.css'),'utf8');
+ assert.match(css,/inset:auto 0 var\(--sv-doc-search-bottom,0px\)!important/);
+ assert.match(css,/height:auto!important;min-height:0!important;\s*max-height:calc\(var\(--sv-search-visible-height,100dvh\) - 16px\)!important/);
+ assert.match(css,/@keyframes svDocCreateSearchRise\{from\{translate:0 100%\}to\{translate:0 0\}\}/);
+ assert.match(search,/studioSearchDialog\.style\.setProperty\('--sv-doc-search-bottom',Math\.max\(0,Math\.round\(window\.innerHeight-top-height\)\)/);
+});
