@@ -32,3 +32,11 @@ test('document creation has one inline microphone and a sorted complete template
  assert.match(studio,/examples\.dataset\.templateLibrary=expanded\?'all':'rail'/);
  assert.match(studio,/examples\.append\(myCard,\.\.\.\(expanded\?orderedCards:cards\)/);
 });
+
+test('document create uses native pearl material and fixed-width centered icon tracks',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../assets/seyveo-documents-signature.css'),'utf8');
+ assert.match(css,/background:var\(--sv-doc-polish-page,#f3efed\)!important;background-image:none!important/);
+ assert.match(css,/data-document-create-search\]::before\{display:none!important;content:none!important/);
+ assert.match(css,/data-template-library=rail\] \.sv-doc-template-card:not\(\[hidden\]\)\{\s*display:grid!important;grid-template-columns:minmax\(0,1fr\)!important/);
+ assert.match(css,/stroke-width:1\.2px!important;filter:var\(--sv-doc-search-relief\)!important/);
+});
