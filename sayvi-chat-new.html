@@ -3,11 +3,11 @@
 <head>
 <link rel="stylesheet" href="assets/seyveo-2030/unified-pearl.css?v=20261226-unified-pearl-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/porcelain.css?v=20261226-rooms-1-porcelain-repair-v2-unified-pearl-v1-mail-dock-sync-v1">
-<link rel="stylesheet" href="assets/seyveo-live-sayvi-docks.css?v=20261225-shared-ground-v27-all-docks-mail-v1-satin-edge-v1">
+<link rel="stylesheet" href="assets/seyveo-live-sayvi-docks.css?v=20261225-shared-ground-v27-all-docks-mail-v1-satin-edge-v2">
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261220-mint-frost-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/conversation.css?v=2030.1">
 <link rel="stylesheet" href="assets/seyveo-capsule-contrast.css?v=20261211-capsules-only-v2">
-<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1-satin-edge-v1">
+<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1-satin-edge-v2">
 
 <link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261211-slim-capsules-original-mic-v2">
 <meta charset="utf-8">
@@ -2395,7 +2395,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 </div>
 <nav id="pearlChatDock" aria-label="Разделы SEYVEO">
  <button type="button" aria-label="Мой мир" data-pearl-action="world"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></button>
- <button type="button" aria-label="На главную" data-pearl-action="close" data-sv-special-dock><img width="48" height="48" alt="" src="assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v1"></button>
+ <button type="button" aria-label="На главную" data-pearl-action="close" data-sv-special-dock><img width="48" height="48" alt="" src="assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v2"></button>
  <button type="button" aria-label="Поиск" data-pearl-action="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>
 </nav>
 <div id="sayviMenu" role="group" aria-label="Действия чата" hidden>
@@ -5709,7 +5709,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 </script>
 <style id="svSignatureChatR162">
 #sayviTopActions > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:38px!important;height:38px!important;display:block!important;pointer-events:none!important}
-</style><script src="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1-satin-edge-v1"></script><script>
+</style><script src="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1-satin-edge-v2"></script><script>
 (()=>{const bar=document.getElementById('sayviSpeechBar'),stop=document.getElementById('sayviStopReply');let listening=false,thinking=false;
 function sync(){const l=!!bar&&!bar.hidden,t=!!stop&&!stop.hidden;if(l!==listening){listening=l;window.SEYVEO_SIGNATURE?.presence(l?'listening':'listening-end')}if(t!==thinking){thinking=t;window.SEYVEO_SIGNATURE?.presence(t?'thinking':'end')}}
 const o=new MutationObserver(sync);for(const n of [bar,stop])if(n)o.observe(n,{attributes:true,attributeFilter:['hidden']});sync();

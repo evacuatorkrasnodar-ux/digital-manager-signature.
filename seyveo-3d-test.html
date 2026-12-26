@@ -1420,6 +1420,19 @@ try {
   coat*=1.-svDockMatte*.18*turningLobe*interior;
   coat+=svDockMatte*vec3(.48,.46,.43)*litLobe*interior;
   coat+=svDockMatte*(dockLight+vec3(.085,.090,.079)*floorReturn)*mix(.56,1.,smoothstep(.0,.072,inset));
+  // Restore three-dimensional lobe shading after removing the narrow lip.
+  // This broad, continuous light field depends on the sphere normal and
+  // view coordinates, never on a seam distance. No secondary rim or ridge.
+  float lowerTurnField=smoothstep(-.62,.31,screen.x)*smoothstep(.15,.83,-screen.y);
+  float lowerGroundForm=smoothstep(.43,.92,-screen.y);
+  float upperTurnField=smoothstep(.23,.91,screen.x)*(.54+.46*(1.-smoothstep(-.28,.53,screen.y)));
+  float formShade=mix(.47*lowerTurnField+.14*lowerGroundForm,.40*upperTurnField,upper);
+  float diffuseNormal=smoothstep(.08,.50,optN.z);
+  coat*=1.-svDockMatte*formShade*(.70+.30*diffuseNormal);
+  vec2 upperSoftbox=(screen-vec2(.12,.62))/vec2(.39,.30);
+  vec2 lowerSoftbox=(screen-vec2(-.49,-.25))/vec2(.35,.34);
+  float softField=mix(exp(-dot(lowerSoftbox,lowerSoftbox)),exp(-dot(upperSoftbox,upperSoftbox)),upper);
+  coat+=svDockMatte*vec3(.46,.45,.43)*softField*diffuseNormal;
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.

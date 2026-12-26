@@ -373,7 +373,7 @@
   link.rel='stylesheet';link.href='assets/seyveo-2030/music-studio.css?v=20261224-studio-one-screen-v1-dock-size-v19-mail-glass-v1-studio-shared-v1';
   root.append(link);
   const dockStyle=document.createElement('link');
-  dockStyle.rel='stylesheet';dockStyle.href='assets/seyveo-live-sayvi-docks.css?v=20261225-shared-ground-v27-all-docks-mail-v1-satin-edge-v1';
+  dockStyle.rel='stylesheet';dockStyle.href='assets/seyveo-live-sayvi-docks.css?v=20261225-shared-ground-v27-all-docks-mail-v1-satin-edge-v2';
   root.append(dockStyle);
   wave.setAttribute('viewBox','0 0 480 255');
   wave.setAttribute('preserveAspectRatio','xMidYMid meet');

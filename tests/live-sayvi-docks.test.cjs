@@ -209,8 +209,19 @@ test('satin wing lip is an optical adjustment shared by Home and every dock',()=
  assert.match(engine,/float satinLipLight=1\.-\.72\*svDockMatte/);
  assert.match(engine,/svReferenceRadiance\(basePos,upper>\.5\?1:2,svDockMatte\)/);
  assert.match(engine,/glazeLip\*shoulderLight\*mix\(\.85,\.55,upper\)\*satinLipLight/);
- assert.match(bridge,/seyveo-3d-test\.html\?embed=signature&v=[^']*satin-edge-v1/);
- assert.match(bridge,/sayvi-dock-matte\.png\?v=[^']*satin-edge-v1/);
- assert.match(css,/sayvi-home-dock-matte\.webp\?v=[^"]*satin-edge-v1/);
+ assert.match(bridge,/seyveo-3d-test\.html\?embed=signature&v=[^']*satin-edge-v2/);
+ assert.match(bridge,/sayvi-dock-matte\.png\?v=[^']*satin-edge-v2/);
+ assert.match(css,/sayvi-home-dock-matte\.webp\?v=[^"]*satin-edge-v2/);
  assert.match(css,/sayvi-home-dock-glossy\.webp\?v=home-dock-appearance-v1"/);
+});
+
+test('satin volume comes from a continuous lobe light rather than a seam highlight',()=>{
+ const engine=read('seyveo-3d-test.html');
+ const start=engine.indexOf('// Restore three-dimensional lobe shading');
+ assert.ok(start>0);
+ const form=engine.slice(start,engine.indexOf('return coat;',start));
+ assert.match(form,/float formShade=mix/);
+ assert.match(form,/coat\*=1\.-svDockMatte\*formShade/);
+ assert.match(form,/softField\*diffuseNormal/);
+ assert.doesNotMatch(form,/float .*=(?:gap|inset|seam)/);
 });

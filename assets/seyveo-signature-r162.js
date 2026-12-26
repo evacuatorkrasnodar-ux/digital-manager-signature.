@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-velvet-emerald-v17-independent-glass-v1-satin-edge-v1',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=20261225-velvet-emerald-v17-independent-glass-v1-satin-edge-v2',ownScript.src).href;
 const SEYVEO_POLISH_MODE=false; // Home uses normal breathing, turns and audio reactions.
 const surfaceCap=matchMedia('(pointer:coarse)').matches?1024:1440;
 function surfaceDensity(w,h,dpr){return Math.min(Math.max(1,dpr||1),surfaceCap/Math.max(1,w,h));}
@@ -196,7 +196,7 @@ function reconcileLiveDocks(active){
 /* Home and each route own a single stationary presentation of the same
    shared engine. No flying canvas or cloned porcelain artwork. */
 let homeMode=null,homeStyle=null,dockMotion=null,dockOwner=null,dockPresentation=null,parkedDockMini=null;
-const dockMatteURL=new URL('seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v1',ownScript.src).href;
+const dockMatteURL=new URL('seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v2',ownScript.src).href;
 const dockGlossyURL=new URL('seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1',ownScript.src).href;
 const dockFallbackURL=()=>document.documentElement.dataset.svDockMaterial==='matte'?dockMatteURL:dockGlossyURL;
 function syncDockSceneMaterial(){

@@ -79,7 +79,7 @@ overlay.innerHTML=[
  '</form>',
  '<nav class="sv-med-pearl-dock" aria-label="Навигация">',
  '<button type="button" data-med-nav="world" aria-label="Мой мир"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></button>',
- '<button type="button" data-med-nav="sayvi" data-sv-special-dock aria-label="Чат Сэйви"><img src="assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v1" width="48" height="48" alt=""></button>',
+ '<button type="button" data-med-nav="sayvi" data-sv-special-dock aria-label="Чат Сэйви"><img src="assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v2" width="48" height="48" alt=""></button>',
  '<button type="button" data-med-nav="search" aria-label="Поиск о здоровье"><svg viewBox="0 0 24 24" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>',
  '</nav>',
  '</div>'
