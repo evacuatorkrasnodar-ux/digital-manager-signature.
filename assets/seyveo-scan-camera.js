@@ -74,7 +74,7 @@
   function resetStability(){last=null;stable=0;stableSince=0}
   function release(candidate){for(const track of candidate?.getTracks?.()||[])try{track.stop()}catch{}}
   function stop(hide=true){
-   delete stage.dataset.shutterFlash;
+   delete stage.dataset.shutterFlash;delete stage.dataset.shutterPressed;
    ++epoch;clearTimeout(timer);timer=0;capturing=false;resetStability();shown=observed=null;observedAt=0;lastVideoTime=-1;frameKey='';
    release(stream);stream=null;video.srcObject=null;shutter.disabled=true;
    torchOn=false;torch.hidden=true;torch.setAttribute('aria-pressed','false');
@@ -140,7 +140,7 @@
     const current=()=>token===epoch&&active&&dialog.open;
     // Keep the visual acknowledgement perceptible on fast devices. Capture
     // occurs immediately above; only the transition may wait a few frames.
-    const finish=async(file,corners)=>{if(manual){const remaining=160-(performance.now()-flashStarted);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));}if(!current())return;stop();onCapture(file,corners);};
+    const finish=async(file,corners)=>{if(manual){const remaining=220-(performance.now()-flashStarted);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));}if(!current())return;stop();onCapture(file,corners);};
     const still=await highResolutionStill(stream?.getVideoTracks()[0],canvas,!!bounds,current,source,bounds);
     if(!current())return;
     if(still){const ext=still.photo.type==='image/png'?'png':still.photo.type==='image/webp'?'webp':'jpg';
@@ -235,7 +235,11 @@
     failed(error?.name==='NotAllowedError'?'Нет доступа к камере. Откройте камеру телефона или галерею.':'Камера не найдена. Можно выбрать фото из галереи.');
    }
   }
-  shutter.addEventListener('click',()=>void take(true));
+  // Touch browsers do not always apply :active for a camera button.
+  // Show the white light from actual contact, and carry it through capture.
+  shutter.addEventListener('pointerdown',event=>{if(!shutter.disabled&&event.isPrimary&&event.button===0)stage.dataset.shutterPressed='true';});
+  for(const name of ['pointerup','pointercancel','pointerleave','lostpointercapture'])shutter.addEventListener(name,()=>{delete stage.dataset.shutterPressed;});
+  shutter.addEventListener('click',()=>{delete stage.dataset.shutterPressed;void take(true);});
   stage.querySelector('[data-sv-live-retry]').addEventListener('click',()=>void start());
   stage.querySelector('[data-sv-live-native]').addEventListener('click',()=>{stop();onNative()});
   stage.querySelector('[data-sv-live-gallery]').addEventListener('click',()=>{stop();onGallery()});

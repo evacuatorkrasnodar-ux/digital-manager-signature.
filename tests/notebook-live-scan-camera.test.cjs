@@ -75,12 +75,16 @@ test('Android horizontal stream on an upright phone uses the same center frame f
 });
 
 test('manual shutter lights locally without changing automatic capture',()=>{
- assert.match(source,/shutter\.addEventListener\('click',\(\)=>void take\(true\)\)/);
+ assert.match(source,/shutter\.addEventListener\('click',\(\)=>\{delete stage\.dataset\.shutterPressed;void take\(true\);\}\)/);
+ assert.match(source,/shutter\.addEventListener\('pointerdown'/);
+ assert.match(source,/stage\.dataset\.shutterPressed='true'/);
  assert.match(source,/if\(manual\)stage\.dataset\.shutterFlash='true'/);
- assert.match(source,/const remaining=160-\(performance.now\(\)-flashStarted\)/);
+ assert.match(source,/const remaining=220-\(performance.now\(\)-flashStarted\)/);
  assert.match(source,/delete stage\.dataset\.shutterFlash/);
  assert.match(source,/stable>=4&&now-stableSince>=620\)void take\(\)/);
  const css=fs.readFileSync(path.join(__dirname,'../assets/seyveo-notebook-signature.css'),'utf8');
  assert.match(css,/svShutterLight \.48s ease-out both/);
  assert.match(css,/stroke:#fff!important;filter:none!important/);
+ assert.match(css,/radial-gradient\(circle at 50% 49%,#fff 0%,#fff 72%/);
+ assert.match(css,/data-shutter-pressed=true/);
 });

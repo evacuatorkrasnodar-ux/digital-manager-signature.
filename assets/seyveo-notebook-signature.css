@@ -1874,29 +1874,31 @@
  @media(orientation:portrait){#noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-live-scan-preview-area{justify-content:center!important;gap:12px!important;}}
 }
 
-/* SEYVEO emerald shutter: a white engraving and a short local light ring. */
+/* SEYVEO emerald shutter: a white engraving at rest, fingerprint-white light on touch. */
 @layer svNotebookSignature{
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]{position:relative!important;overflow:visible!important;border-color:#176654!important;isolation:isolate;}
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]{position:relative!important;overflow:visible!important;border-color:#176654!important;isolation:isolate;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent;}
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter] > span{
   background:linear-gradient(145deg,#197a63 0%,#075344 62%,#043e35 100%)!important;
   border:1px solid rgba(226,255,244,.28)!important;
   box-shadow:inset 0 1px 2px #e6fff063,0 2px 6px #06483d36!important;
-  transform:none!important;transition:background .12s,box-shadow .12s!important;
+  transform:none!important;transition:box-shadow .07s!important;
  }
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-scan-shutter-camera,
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera .sv-scan-shutter-camera :is(path,circle){color:#fff!important;stroke:#fff!important;filter:none!important;}
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]:not(:disabled):active > span,
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera[data-shutter-flash=true] [data-sv-live-shutter] > span{
-  background:radial-gradient(circle at 50% 49%,#37b58d 0%,#137c62 44%,#075344 81%)!important;
-  border-color:#c5ffe8!important;box-shadow:inset 0 0 15px #8af3cb60,0 0 10px #5fe4b5c7,0 0 20px #37b58d59!important;
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera:is([data-shutter-pressed=true],[data-shutter-flash=true]) [data-sv-live-shutter] > span{
+  background:radial-gradient(circle at 50% 49%,#fff 0%,#fff 72%,#f7fffc 100%)!important;
+  border-color:#fff!important;box-shadow:inset 0 0 12px #fff,0 0 6px #fff,0 0 15px 3px #ffffffed,0 0 26px 5px #ffffff99!important;
  }
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]:not(:disabled):active .sv-scan-shutter-camera :is(path,circle),
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera:is([data-shutter-pressed=true],[data-shutter-flash=true]) .sv-scan-shutter-camera :is(path,circle){stroke:#0a5d4b!important;color:#0a5d4b!important;}
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera[data-shutter-flash=true] [data-sv-live-shutter]:disabled{opacity:1!important;}
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]::after{
-  content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid #b5ffe5;box-shadow:0 0 8px #61eabd,0 0 15px #61eabd78;
+  content:"";position:absolute;inset:-1px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 9px #fff,0 0 20px #ffffffbf;
   opacity:0;pointer-events:none;z-index:-1;
  }
  #noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]:not(:disabled):active::after,
- #noteScanDialog[open][data-step=camera] #svLiveScanCamera[data-shutter-flash=true] [data-sv-live-shutter]::after{animation:svShutterLight .48s ease-out both;}
- @keyframes svShutterLight{0%{opacity:.9;transform:scale(.97)}45%{opacity:.68;transform:scale(1.09)}100%{opacity:0;transform:scale(1.24)}}
- @media(prefers-reduced-motion:reduce){#noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]:not(:disabled):active::after,#noteScanDialog[open][data-step=camera] #svLiveScanCamera[data-shutter-flash=true] [data-sv-live-shutter]::after{animation:none;opacity:.5;}}
+ #noteScanDialog[open][data-step=camera] #svLiveScanCamera:is([data-shutter-pressed=true],[data-shutter-flash=true]) [data-sv-live-shutter]::after{animation:svShutterLight .48s ease-out both;}
+ @keyframes svShutterLight{0%{opacity:1;transform:scale(.97)}45%{opacity:.83;transform:scale(1.09)}100%{opacity:0;transform:scale(1.24)}}
+ @media(prefers-reduced-motion:reduce){#noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]:not(:disabled):active::after,#noteScanDialog[open][data-step=camera] #svLiveScanCamera:is([data-shutter-pressed=true],[data-shutter-flash=true]) [data-sv-live-shutter]::after{animation:none;opacity:.65;}}
 }
