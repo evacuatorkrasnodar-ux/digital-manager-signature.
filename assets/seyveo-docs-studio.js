@@ -1265,6 +1265,12 @@ function mount(target,{
     const next=$('span','sv-doc-export-chevron');next.setAttribute('aria-hidden','true');
     choice.append(art,copy,next);content.append(choice);
    }
+   if(allowTemplate&&fromScan&&area==='personal'){
+    const notebook=button('',()=>{if(!dlg.open)return;dlg.close();void saveEditedToNotebook();},'sv-doc-export-option');
+    const art=$('span','sv-doc-export-art');art.setAttribute('aria-hidden','true');art.append(actionIcon('original'),$('span','sv-doc-export-art-label','Б'));
+    const copy=$('span','sv-doc-export-copy');copy.append($('strong','','В Блокнот'),$('small','','Сохранить текст как запись'));
+    notebook.append(art,copy,$('span','sv-doc-export-chevron'));content.append(notebook);
+   }
    if(allowTemplate){
     const template=button('',()=>{
      if(!dlg.open)return;dlg.close();
@@ -1302,7 +1308,18 @@ function mount(target,{
    }
   }
   let exportSaving=false;
-  async function saveSelected(format){
+   async function saveEditedToNotebook(){
+    if(exportSaving||area!=='personal'||!fromScan)return;
+    const value=body.value;if(!value.trim()||value.length>8000){message('Для Блокнота доступно до 8 000 знаков. Сохраните весь документ в Word или PDF.');return;}
+    exportSaving=true;
+    try{
+     const result=window.SEYVEO_NOTES_API?.saveImportedNote?.({id:String(Date.now())+'-'+Math.random().toString(36).slice(2),title:safeDocumentName(),text:value});
+     if(!result?.ok)throw Error(result?.reason==='limit'?'В Блокноте уже 100 записей.':'Не удалось сохранить запись.');
+     message('Текст сохранён в Блокноте.');
+    }catch(error){message(error.message||'Не удалось сохранить запись.');}
+    finally{exportSaving=false;}
+   }
+   async function saveSelected(format){
    if(exportSaving)return;
    const ready=preparedFile(format);if(!ready)return;
    exportSaving=true;
@@ -1805,9 +1822,10 @@ function mount(target,{
    await persistDraft();return !saveFailed;
   }
   if(payload.kind==='word'){
-   const value=String(payload.text||'');
+    if(payload.isActive?.()===false)return false;
+    const value=String(payload.text||'');
    if(!value.trim()||value.length>12000)return false;
-   await persistDraft();if(saveFailed||!panel.isConnected)return false;newDraft();draftEdited=true;documentDraft=value;documentFormat=payload.format==='pdf'?'pdf':'docx';documentTemplate='';fromScan=true;wordStyle={size:12,alignment:'left',heading:false};
+   await persistDraft();if(saveFailed||!panel.isConnected||payload.isActive?.()===false)return false;newDraft();draftEdited=true;documentDraft=value;documentFormat=payload.format==='pdf'?'pdf':'docx';documentTemplate='';fromScan=true;wordStyle={size:12,alignment:'left',heading:false};
    documentName=String(payload.title||'Документ').slice(0,100);
    operationEpoch++;mode='create';panel.dataset.mode=mode;panel.hidden=false;render();syncToolSelection();void persistDraft();
    panel.querySelector('.sv-doc-edit-resume')?.click();return true;

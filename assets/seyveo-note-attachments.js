@@ -525,6 +525,18 @@
     tx.onabort=()=>reject(tx.error||new Error('Voice search aborted'));
    });
   },
+  async saveNewScannedPDF(file,{canSave=()=>true,title='Скан документа',text=title}={}){
+   if(!file?.size||file.size>MAX_FILE||file.type!=='application/pdf'||canSave()!==true)throw Error('Не удалось подготовить PDF для Блокнота.');
+   const api=window.SEYVEO_NOTES_API;if(!api?.saveImportedNote)throw Error('Блокнот недоступен.');
+   const id=String(Date.now())+'-'+Math.random().toString(36).slice(2);
+   const item=await addAttachment(id,file);
+   try{
+    if(canSave()!==true)throw Error('Рабочее пространство изменилось.');
+    const result=api.saveImportedNote({id,title,text,attachmentsCount:1});
+    if(!result?.ok)throw Error(result?.reason==='limit'?'В Блокноте уже 100 записей. Сохраните PDF в Документы.':'Не удалось сохранить запись.');
+    return result;
+   }catch(error){await removeAttachment(id,item.id).catch(()=>{});throw error;}
+  },
   async saveScannedPDF(file){
    if(!editor.open)throw new Error('Заметка закрыта.');
    if(!file?.size||file.size>MAX_FILE||file.type!=='application/pdf')throw new Error('Не удалось подготовить PDF до 10 МБ.');

@@ -478,7 +478,21 @@ function importFromChat(file){
  }
  return true;
 }
-function openScanWork(payload){
+function openScannerWord(payload,{scope='personal',canOpen=()=>true}={}){
+  if(!['personal','business'].includes(scope)||canOpen()!==true||scope==='business'&&employeePreview()||!String(payload?.text||'').trim()||String(payload.text).length>12000)return Promise.resolve(false);
+  const work={kind:'word',text:String(payload.text),format:'docx',title:String(payload.title||'Скан документа').slice(0,100),isActive:canOpen};
+  if(location.hash==='#sayvi-documents'&&host?.isConnected){
+   if(area!==scope||view==='flow')return Promise.resolve(false);
+   return Promise.resolve(window.SEYVEO_DOCS_STUDIO?.openScanWork?.(work));
+  }
+  if(scope!=='personal')return Promise.resolve(false);
+  return new Promise(resolve=>{
+   let settled=false;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);resolve(ok===true);};
+   const timer=setTimeout(()=>finish(false),12000);
+   if(!openScanWork({...work,isActive:()=>!settled&&canOpen(),onOpened:finish}))finish(false);
+  });
+ }
+ function openScanWork(payload){
  if(!payload||!['word','pages','sign','archive'].includes(payload.kind))return false;
  if(payload.kind==='word'&&!String(payload.text||'').trim())return false;
  if(payload.kind!=='word'&&(!(payload.file instanceof File)||payload.file.size<1||payload.file.size>MAX_FILE||!allowed.test(payload.file.name)))return false;
@@ -519,10 +533,11 @@ function mount(parent){
 
  if(work&&work.kind!=='archive'){
   const target=host;
-  requestAnimationFrame(()=>{if(host!==target||!host.isConnected)return;
+  requestAnimationFrame(()=>{if(host!==target||!host.isConnected){work.onOpened?.(false);return;}
    Promise.resolve(window.SEYVEO_DOCS_STUDIO?.openScanWork?.(work)).then(ok=>{
+    work.onOpened?.(ok===true);
     if(!ok&&host===target)host.prepend(note('Не удалось открыть редактор. Исходный скан не изменён.'));
-   }).catch(()=>{if(host===target)host.prepend(note('Не удалось открыть редактор.'));});
+   }).catch(()=>{work.onOpened?.(false);if(host===target)host.prepend(note('Не удалось открыть редактор.'));});
   });
  }
  return true;
@@ -568,5 +583,5 @@ function destroy(){
  window.SEYVEO_DOCUMENT_VAULT?.lock?.();
  reset();host=null;
 }
-window.SEYVEO_DOCUMENT_CENTER=Object.freeze({mount,destroy,setArea,openApprovals,backFromNested,importFromChat,openScanWork,revealArchiveForSearch,getSearchContext,searchInCurrentDocuments});
+window.SEYVEO_DOCUMENT_CENTER=Object.freeze({mount,destroy,setArea,openApprovals,backFromNested,importFromChat,openScanWork,openScannerWord,revealArchiveForSearch,getSearchContext,searchInCurrentDocuments});
 })();
