@@ -219,19 +219,26 @@ test('Ocean track metadata aligns to the waveform and reserves the favorite targ
  assert.match(css,/\[data-s30-ocean\] #svHomeMusicWheel \.sv-mw-meta\{[^}]*padding:0 50px 0 5px!important;text-align:left!important/s);
  assert.match(css,/\.sv-mw-favorite:not\(\[hidden\]\)\{[^}]*width:44px;height:44px/s);
 });
-test('karaoke has a self-contained high contrast Ocean surface and does not change the stored player theme',()=>{
+test('karaoke follows the high contrast Ocean and Pearl player appearances without changing their preference',()=>{
  const css=read('assets/seyveo-2030/music-karaoke.css');
  assert.match(css,/@layer svSurfaces/);
  assert.match(css,/\.sv-karaoke-active\{[^}]*#032426!important;color:var\(--karaoke-ink\)/s);
- assert.match(css,/\.sv-smart-lyric\.is-current\{\s*color:#fffefa!important/);
+ assert.match(css,/\[data-player-appearance=light\]\.sv-karaoke-active\{[^}]*background:var\(--sv-porcelain-page,#fbf6f4\)!important/s);
+ assert.match(css,/\.sv-smart-lyric\.is-current\{\s*color:var\(--karaoke-current\)!important/);
+ assert.match(css,/--karaoke-current:#06583f/);
+ assert.match(css,/\.is-current \.sv-lyric-word\{\s*background-image:linear-gradient\(90deg,var\(--karaoke-current\) var\(--sv-sung,0%\)/);
  assert.match(css,/#sayviMusicSeek::-webkit-slider-runnable-track\{\s*height:3px!important/);
  const root=node(),meta={dataset:{androidLight:'#eaf2ef'}};
  root.classList={contains:name=>name==='sv-music-player-open'};root.dataset={theme:'light',s30PlayerTheme:'light'};
  let karaoke=true;
- const env={document:{documentElement:root,querySelector:()=>meta,getElementById:()=>({classList:{contains:name=>name==='sv-karaoke-active'&&karaoke}})}};
+ const playerPage={dataset:{playerAppearance:'light'},classList:{contains:name=>name==='sv-karaoke-active'&&karaoke}};
+ const env={location:{hash:'#sayvi-music'},document:{documentElement:root,querySelector:()=>meta,getElementById:id=>id==='sayviMusicPage'?playerPage:null},getComputedStyle:()=>({getPropertyValue:()=> '#fbf6f4'})};
  vm.runInNewContext(extract(page,'function syncSeyveoSystemBars()','/* Restore the selected appearance'),env);
+ env.syncSeyveoSystemBars();assert.equal(meta.content,'#fbf6f4');
+ playerPage.dataset.playerAppearance='dark';root.dataset.s30PlayerTheme='dark';
  env.syncSeyveoSystemBars();assert.equal(meta.content,'#032426');
- karaoke=false;env.syncSeyveoSystemBars();assert.equal(meta.content,'#ffffff');
+ playerPage.dataset.playerAppearance='light';root.dataset.s30PlayerTheme='light';
+ karaoke=false;env.syncSeyveoSystemBars();assert.equal(meta.content,'#fbf6f4');
  assert.equal(root.dataset.s30PlayerTheme,'light');
 });
 test('karaoke reuses the native seek and cached Ocean waveform, then restores the native layout',()=>{
