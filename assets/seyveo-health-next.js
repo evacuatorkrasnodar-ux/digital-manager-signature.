@@ -20,8 +20,8 @@ html:root body > dialog#svHealthNewDialog#svHealthNewDialog[data-health-night]::
 let priorThemeColor=null;
 function paintHealthViewport(on){
  const html=document.documentElement,meta=document.querySelector('meta[name="theme-color"]');
- if(on){const night=view==='sleep-summary';html.classList.add('sv-health-fullscreen');html.classList.toggle('sv-health-night',night);dialog.toggleAttribute('data-health-night',night);const color=night?'#04203a':host.hasAttribute('dark')?'#102b2c':(getComputedStyle(document.documentElement).getPropertyValue('--sv-porcelain-page').trim()||'#fbf6f4');dialog.style.setProperty('background',color,'important');if(meta){if(priorThemeColor===null)priorThemeColor=meta.getAttribute('content')||'';meta.setAttribute('content',color);}}
- else{html.classList.remove('sv-health-fullscreen','sv-health-night');dialog.removeAttribute('data-health-night');if(meta&&priorThemeColor!==null)meta.setAttribute('content',priorThemeColor);priorThemeColor=null;}
+ if(on){const night=view==='sleep-summary';html.classList.add('sv-health-fullscreen');html.classList.toggle('sv-health-night',night);dialog.toggleAttribute('data-health-night',night);const nextMaterial=night||host.hasAttribute('dark')?'dark':'matte';if(host.dataset.svDockMaterial!==nextMaterial){host.dataset.svDockMaterial=nextMaterial;host.shadowRoot?.querySelector('.pearl-assistant')?.removeAttribute('data-sv-live-dock-ready');}window.SEYVEO_SIGNATURE?.wake?.();const color=night?'#04203a':host.hasAttribute('dark')?'#102b2c':(getComputedStyle(document.documentElement).getPropertyValue('--sv-porcelain-page').trim()||'#fbf6f4');dialog.style.setProperty('background',color,'important');if(meta){if(priorThemeColor===null)priorThemeColor=meta.getAttribute('content')||'';meta.setAttribute('content',color);}}
+ else{html.classList.remove('sv-health-fullscreen','sv-health-night');dialog.removeAttribute('data-health-night');if(meta&&priorThemeColor!==null)meta.setAttribute('content',priorThemeColor);priorThemeColor=null;window.SEYVEO_SIGNATURE?.wake?.();}
 }
 dialog.append(host);document.body.append(dialog);
 const root=host.attachShadow({mode:'open'});
@@ -496,7 +496,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 
 /* SEYVEO Signature Health: a calm clinical reading surface, not a stack
    of bordered tiles. The records, warnings and measured chart paths stay intact. */
-#healthScreen[data-view] .shell{position:relative;--health-nav-top:calc(10px + env(safe-area-inset-top,0px));--dock-size:48px;--dock-bottom:max(8px,env(safe-area-inset-bottom,0px));--dock-total:192px}
+#healthScreen[data-view] .shell{position:relative;--health-nav-top:calc(10px + env(safe-area-inset-top,0px));--dock-size:48px;--dock-bottom:max(14px,calc(env(safe-area-inset-bottom,0px) + 6px));--dock-total:192px}
 #healthScreen[data-view] header h1{font-size:clamp(19px,5vw,22px);font-weight:650;line-height:1.15;letter-spacing:-.025em}
 #healthScreen[data-view] header>.circle[data-go=back],
 #healthScreen[data-view] header>.circle[data-go=back]:active{
@@ -594,7 +594,8 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen .pearl-add svg{width:26px;height:26px}
 #healthScreen .pearl-add[hidden],:host([search-open]) #healthScreen :is(.pearl-world,.pearl-assistant){display:none}
 #healthScreen .pearl-assistant,#healthScreen .pearl-world{position:absolute;bottom:var(--dock-bottom);z-index:4;left:50%;transform:translateX(-50%)}
-#healthScreen .pearl-assistant img{filter:drop-shadow(0 4px 3px #162b2338);object-fit:contain}
+#healthScreen .pearl-assistant img{filter:contrast(1) brightness(.995) sepia(.035) saturate(1.035) drop-shadow(0 8.2px 4.4px #646b687b);object-fit:contain}
+:host([dark]) #healthScreen .pearl-assistant img,#healthScreen[data-view=sleep-summary] .pearl-assistant img{content:url("assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1");filter:contrast(1.035) saturate(1.06) drop-shadow(0 1.8px 1.05px #0009) drop-shadow(0 5.2px 3.8px #0006)}
 #healthScreen .pearl-world{left:16%}
 #healthScreen[data-view] .health-search-trigger{right:calc(16% - 24px)}
 #healthScreen[data-view=summary] .summary-date{text-align:center;color:var(--green);font-size:clamp(15px,4.35vw,19px);margin:0;text-transform:capitalize}
@@ -666,7 +667,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 }
 #healthScreen[data-view] .shell{--gutter:clamp(20px,5.5vw,36px);max-width:620px}
 #healthScreen[data-view] header h1{font-size:clamp(20px,5.5vw,26px);font-weight:550;letter-spacing:-.025em}
-#healthScreen[data-view] .pearl-assistant img{width:53px;height:53px}
+#healthScreen[data-view] .pearl-assistant img{width:48px;height:48px}
 #healthScreen[data-view] .pearl-world svg{width:26px;height:26px}
 #healthScreen[data-view=summary] .summary-date{font-size:clamp(15px,4.4vw,20px);font-weight:600;line-height:1.35;margin:0 0 7px;text-align:center;color:var(--green)}
 #healthScreen[data-view=summary] .pearl-pulse{
@@ -796,7 +797,8 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-item{padding:7px 0}
 #healthScreen[data-view=meds] .med-item-info strong{font-weight:550}
 
-</style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1 tabindex="-1">Здоровье</h1><button type="button" class="pearl-add" hidden>${ico('plus')}</button></header><main></main><button type="button" class="pearl-world" data-go="world" aria-label="Мой мир"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></button><button type="button" class="pearl-assistant" data-go="sayvi" aria-label="Чат Сэйви"><img src="assets/seyveo-2030/sayvi-dock-glossy.png" width="50" height="50" alt=""></button><nav class="health-tabs"  aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="passport">${ico('file')}Медпаспорт</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
+</style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1 tabindex="-1">Здоровье</h1><button type="button" class="pearl-add" hidden>${ico('plus')}</button></header><main></main><button type="button" class="pearl-world" data-go="world" aria-label="Мой мир"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></button><button type="button" class="pearl-assistant" data-sv-special-dock data-go="sayvi" aria-label="Чат Сэйви"><img src="assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8" width="48" height="48" alt=""></button><nav class="health-tabs"  aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="passport">${ico('file')}Медпаспорт</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
+const dockMaterialStyles=document.createElement('link');dockMaterialStyles.rel='stylesheet';dockMaterialStyles.href=new URL('assets/seyveo-live-sayvi-docks.css?v=20261225-shared-ground-v27-all-docks-mail-v1',document.baseURI).href;root.append(dockMaterialStyles);
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
 const syncHealthScroll=()=>root.querySelector('#healthScreen').toggleAttribute('data-scrolled',main.scrollTop>1);main.addEventListener('scroll',syncHealthScroll,{passive:true});
 host.dataset.healthBuild='document-modal-v26';

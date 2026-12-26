@@ -496,5 +496,5 @@ html:root body #svMedicalOverlay .sv-med-actions button:active{box-shadow:0 3px 
  html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-pair-caption{flex:1 1 auto;min-width:0;justify-content:flex-start!important;text-align:start!important}
  html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-pair-caption .sv-med-pair-icon{flex:0 0 26px}
  html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-pair>strong{display:block;flex:0 1 auto;max-width:48%;text-align:right!important;font-weight:450!important;line-height:1.35}
- html:root body #svMedicalOverlay .sv-med-pearl-dock{position:relative;flex:0 0 calc(68px + env(safe-area-inset-bottom,0px));inset:auto;width:100%;max-width:620px;background:var(--med-paper);padding:4px 0 env(safe-area-inset-bottom,0px)}
+ html:root body #svMedicalOverlay .sv-med-pearl-dock{position:relative;flex:0 0 calc(68px + env(safe-area-inset-bottom,0px));inset:auto;width:100%;max-width:620px;background:var(--med-paper);padding:4px 0 max(calc(12px - env(safe-area-inset-bottom,0px)),calc(env(safe-area-inset-bottom,0px) - 4px))}
 }

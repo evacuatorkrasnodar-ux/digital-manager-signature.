@@ -23,23 +23,38 @@ function mount(parent,kind){
  mountedCanvasCache.set(parent,c);
  return c;
 }
+// The same physical fallback, floor and canvas are reused by every dock,
+ // including the chat iframe and Health's isolated shadow tree.
+function prepareNavigationMini(button){
+ if(!button)return null;
+ button.dataset.svLiveDock='1';button.dataset.svMiniDock='1';
+ if(!button.querySelector(':scope > .sv-mini-dock-porcelain')){
+  const fallback=button.ownerDocument.createElement('span');fallback.className='sv-mini-dock-porcelain';fallback.setAttribute('aria-hidden','true');button.append(fallback);
+ }
+ mountDockFloor(button);
+ if(button.style.getPropertyValue('--sv-live-dock-side'))button.style.removeProperty('--sv-live-dock-side');
+ return mount(button,'dock-live');
+}
 if(isEmbeddedChat){
- let childCanvas=null,connected=false,childTimer=0,childPhase='';
+ let childCanvas=null,childDock=null,connected=false,childTimer=0,childPhase='';
  function parentEngine(){try{return parent.location.origin===location.origin?parent.SEYVEO_SIGNATURE:null}catch{return null}}
  function connect(){
   clearTimeout(childTimer);childTimer=0;
   childCanvas=mount(document.getElementById('sayviTopActions'),'chat');
+  childDock=prepareNavigationMini(document.querySelector('#pearlChatDock [data-pearl-action=close]'));
+  document.documentElement.dataset.svDockMaterial=document.documentElement.dataset.theme==='dark'?'dark':'matte';
   const p=parentEngine();
-  if(p?.attachChat&&childCanvas){connected=p.attachChat(childCanvas)!==false;if(connected&&childPhase)p.chatPresence(childCanvas,childPhase);}
+  if(p?.attachChat&&childCanvas){connected=p.attachChat(childCanvas,childDock)!==false;if(connected&&childPhase)p.chatPresence(childCanvas,childPhase);}
   if(!connected&&!document.hidden)childTimer=setTimeout(connect,250);
  }
  function relay(p){childPhase=['listening','thinking','speaking'].includes(p)?p:'';if(connected)parentEngine()?.chatPresence?.(childCanvas,p);}
- function detach(){clearTimeout(childTimer);childTimer=0;parentEngine()?.detachChat?.(childCanvas);connected=false;}
+ function detach(){clearTimeout(childTimer);childTimer=0;parentEngine()?.detachChat?.(childCanvas);childDock?.parentElement?.removeAttribute('data-sv-live-dock-ready');connected=false;}
  // This branch must never construct its own WebGL iframe.
  window.SEYVEO_SIGNATURE=Object.freeze({presence:relay,pulse:()=>relay('ack'),wake:connect,mount,paint:()=>false,paintLab:()=>true,hdrPaint:noop,qualityContext,getGraphicsInfo:()=>({mode:'r162-embedded-chat',scenes:0,connected})});
  document.documentElement.dataset.signatureEngine='r162-embedded-chat';
  document.addEventListener('seyveo:assistant-presence',e=>relay(e.detail?.phase));
  window.addEventListener('pagehide',detach);window.addEventListener('pageshow',connect);
+ new MutationObserver(()=>{document.documentElement.dataset.svDockMaterial=document.documentElement.dataset.theme==='dark'?'dark':'matte';parentEngine()?.wake?.();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)detach();else connect();});
  connect();return;
 }
@@ -87,7 +102,7 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
   window.addEventListener('pagehide',()=>{if(timer)clearTimeout(timer);timer=0;subscribers.clear()});
  })();
 let frame=null,ready=false,first=false,failed=false,retries=0,loadTimer=0,timer=0,queued=0,engineSize=0;
-let snapshot=null,spareSnapshot=null,largeSnapshot=null,largeSerial=0,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatPhase='',chatUntil=0;
+let snapshot=null,spareSnapshot=null,largeSnapshot=null,largeSerial=0,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatDockCanvas=null,chatPhase='',chatUntil=0;
 let carePresentation=false,closedCareFrame=null,stillWatchPresentation=false;
 let garageHoldUntil=0,desktopLabLast=false;
 function garageHoldDeadline(now,active,previous){return active?now+1200:previous;}
@@ -95,12 +110,13 @@ let lastState='',suspended=false,largestPixels=0,paintSerial=0,pulseUntil=0,last
 const painted=new WeakMap(),bands=new Float32Array(8);
 const setMode=m=>{document.documentElement.dataset.signatureEngine=m;};
 const api=()=>{try{return frame?.contentWindow?.SEYVEO_SIGNATURE_ENGINE||null}catch{return null}};
-function attachChat(c){
- try{if(!c||c.ownerDocument.defaultView.parent!==window||c.ownerDocument.defaultView.location.origin!==location.origin)return false;}catch{return false;}
+function attachChat(c,dock=null){
+ try{if(!c||c.ownerDocument.defaultView.parent!==window||c.ownerDocument.defaultView.location.origin!==location.origin||dock&&dock.ownerDocument!==c.ownerDocument)return false;}catch{return false;}
  if(chatCanvas!==c){chatCanvas=c;chatPhase='';chatUntil=0;}
+ chatDockCanvas=dock;
  wake();return true;
 }
-function detachChat(c){if(c!==chatCanvas)return;chatCanvas=null;chatPhase='';chatUntil=0;wake();}
+function detachChat(c){if(c!==chatCanvas)return;chatDockCanvas?.parentElement?.removeAttribute('data-sv-live-dock-ready');chatDockCanvas=null;chatCanvas=null;chatPhase='';chatUntil=0;wake();}
 function chatPresence(c,p){if(c!==chatCanvas)return;
  if(['listening','thinking','speaking'].includes(p)){chatPhase=p;chatUntil=performance.now()+72000;}else if(['end','stop','listening-end'].includes(p)){chatPhase='';chatUntil=0;}else if(p==='ack'||p==='text')pulse();
  wake();
@@ -112,6 +128,7 @@ function visibleRect(el){
  for(let n=el;n;){if(n.hidden)return false;const c=w.getComputedStyle(n);if(c.display==='none'||c.visibility==='hidden'||(Number(c.opacity)===0&&!(n===el&&el.tagName==='CANVAS'&&(!el.hasAttribute('data-signature-painted')||el.dataset.seyveoSignature==='dock-live'))))return false;const root=n.getRootNode();n=n.parentElement||(root.host||null);}
  return b;
 }
+function getHealthRoot(){const d=document.getElementById('svHealthNewDialog');return d?.open?d.querySelector('#svHealthNewHost')?.shadowRoot||null:null;}
 function getLab(){const d=document.getElementById('svSoundLabDialog');return d?.querySelector('#svSoundLabFrame')?.shadowRoot||null;}
 // Quick Studio lives inside the professional Lab's shadow tree. Its visible
 // bottom button is a navigation dock, not the covered laboratory hero.
@@ -140,7 +157,7 @@ function mountAll(){
 // The existing dock buttons remain the only controls. Mount a small 2D
 // presentation canvas only on an actually visible Sayvi slot, fed by the
 // single shared 3D engine. The original porcelain stays as a fallback.
-const LIVE_DOCK_SELECTORS=['#svVinylNav [data-vkey=sayvi]','.vin-studio-dock .vin-studio-sayvi','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#svMailSignatureDock [data-mail-dock=sayvi]','#svDocSignatureDock [data-doc-dock=sayvi]','body>.sv-mail-compose-tools-portal .sv-mail-polish-trigger'];
+const LIVE_DOCK_SELECTORS=['#svVinylNav [data-vkey=sayvi]','.vin-studio-dock .vin-studio-sayvi','#svCalSayvi','#svNotebookDockSayvi','#svAgendaFlatDock [data-agenda-dock-action=sayvi]','#svNewTaskVoice','#notePaperSayvi','.s30-nav>.s30-mini','#svMailSignatureDock [data-mail-dock=sayvi]','#svDocSignatureDock [data-doc-dock=sayvi]','body>.sv-mail-compose-tools-portal .sv-mail-polish-trigger','#svGlobalSearch .pearl-nav [data-sv-special-dock]','#svMedicalOverlay [data-med-nav=sayvi]','#pearlChatDock [data-pearl-action=close]'];
 // The browser landing-page sphere is content, not a navigation icon.
 const BROWSER_HERO_SELECTOR='#seyveoBrowser .browser-sayvi-avatar';
 function mountDockFloor(button){
@@ -150,7 +167,7 @@ function mountDockFloor(button){
  button.prepend(floor);
 }
 function mountVisibleDockTargets(){
- const buttons=[...document.querySelectorAll([...LIVE_DOCK_SELECTORS,BROWSER_HERO_SELECTOR].join(',')),...(getLab()?.querySelectorAll('.vin-studio-dock .vin-studio-sayvi')||[])];
+ const buttons=[...document.querySelectorAll([...LIVE_DOCK_SELECTORS,BROWSER_HERO_SELECTOR].join(',')),...(getLab()?.querySelectorAll('.vin-studio-dock .vin-studio-sayvi')||[]),...(getHealthRoot()?.querySelectorAll('.pearl-assistant')||[])];
  for(const button of buttons){
   const rect=visibleRect(button);if(!rect)continue;
   const existing=button.querySelector(':scope > canvas[data-seyveo-signature]');
@@ -165,14 +182,7 @@ function mountVisibleDockTargets(){
   }else{
    // Every navigation face uses the same CSS optical envelope, not the
    // route-specific button or image bounds (54px in the Music dock).
-   if(!button.querySelector(':scope > .sv-mini-dock-porcelain')){
-    const fallback=button.ownerDocument.createElement('span');
-    fallback.className='sv-mini-dock-porcelain';fallback.setAttribute('aria-hidden','true');
-    button.append(fallback);
-   }
-   button.dataset.svMiniDock='1';
-   mountDockFloor(button);
-   if(button.style.getPropertyValue('--sv-live-dock-side'))button.style.removeProperty('--sv-live-dock-side');
+   prepareNavigationMini(button);
   }
   if(!existing)mount(button,'dock-live');
   reconcileDockPaint(existing||button.querySelector(':scope > canvas[data-seyveo-signature]'));
@@ -180,7 +190,7 @@ function mountVisibleDockTargets(){
 }
 function reconcileLiveDocks(active){
  const visible=new Set(active.filter(t=>t.c.dataset.seyveoSignature==='dock-live').map(t=>t.c.parentElement));
- for(const b of [...document.querySelectorAll('[data-sv-live-dock-ready]'),...(getLab()?.querySelectorAll('[data-sv-live-dock-ready]')||[])])if(!visible.has(b))b.removeAttribute('data-sv-live-dock-ready');
+ for(const b of [...document.querySelectorAll('[data-sv-live-dock-ready]'),...(getLab()?.querySelectorAll('[data-sv-live-dock-ready]')||[]),...(getHealthRoot()?.querySelectorAll('[data-sv-live-dock-ready]')||[]),...(chatDockCanvas?.parentElement?[chatDockCanvas.parentElement]:[])])if(!visible.has(b))b.removeAttribute('data-sv-live-dock-ready');
 }
 
 /* Home and each route own a single stationary presentation of the same
@@ -193,11 +203,23 @@ function syncDockSceneMaterial(){
  const root=document.documentElement;
  const quick=getQuickStudio();
  if(quick){
-  const material=quick.dataset.theme==='dark'?'dark':'glossy';
+  const material=quick.dataset.theme==='dark'?'dark':'matte';
   if(root.dataset.svDockMaterial!==material)root.dataset.svDockMaterial=material;
   return material;
  }
- const dark=root.dataset.theme==='dark'||root.matches('.s30-home[data-s30-scene=night]');
+ const passport=document.getElementById('svMedicalOverlay');
+ const healthDialog=document.getElementById('svHealthNewDialog');
+ const search=document.getElementById('svGlobalSearch');
+ const chatOpen=document.getElementById('seyveoPersistentChat')?.open;
+ const embeddedTheme=chatOpen?chatCanvas?.ownerDocument.documentElement.dataset.theme:null;
+ const healthNight=healthDialog?.open&&!passport?.open&&search?.hidden!==false&&healthDialog.hasAttribute('data-health-night');
+ const playerPage=document.getElementById('sayviMusicPage');
+ const fullSearch=!!search&&!search.hidden&&!!search.querySelector('.pearl-nav:not([hidden])');
+ const homeSong=root.matches('.s30-home[data-s30-scene=song]');
+ const pageSong=playerPage&&!playerPage.hidden&&playerPage.dataset.musicView==='player';
+ const playerTheme=(!passport?.open&&!healthDialog?.open&&!fullSearch&&!chatOpen&&(homeSong||pageSong))?(root.hasAttribute('data-s30-ocean')||playerPage?.classList.contains('sv-karaoke-active')?'dark':root.dataset.s30PlayerTheme||playerPage?.dataset.playerAppearance):null;
+ const dark=embeddedTheme?embeddedTheme==='dark':healthNight||(!passport?.open&&!healthDialog?.open&&!fullSearch&&root.matches('.s30-home[data-s30-scene=night]'))|| (playerTheme?playerTheme==='dark':root.dataset.theme==='dark');
+
  const edge=getComputedStyle(root).getPropertyValue('--sv-route-edge').trim();
  const hex=edge.match(/^#([0-9a-f]{6})$/i),rgb=edge.match(/^rgba?\(\s*(\d+)\s*[, ]\s*(\d+)\s*[, ]\s*(\d+)/i);
  const channels=hex?[0,2,4].map(i=>parseInt(hex[1].slice(i,i+2),16)):rgb?rgb.slice(1,4).map(Number):null;
@@ -205,8 +227,10 @@ function syncDockSceneMaterial(){
  // white or dark canvas keeps the original glossy white ceramic.
  const pearlEntry=/^#(?:tasks|agenda|calendar|work|notes|sayvi-mail|sayvi-documents)(?:$|[/?])/.test(location.hash);
  const warm=pearlEntry||!!channels&&channels[0]>channels[1]+1&&channels[0]>channels[2]+1&&channels[1]>200;
- const material=dark?'dark':warm?'matte':'glossy';
+ const material=dark?'dark':warm||embeddedTheme==='light'||playerTheme==='light'?'matte':'glossy';
  if(root.dataset.svDockMaterial!==material)root.dataset.svDockMaterial=material;
+ const hr=getHealthRoot();if(hr&&hr.host.dataset.svDockMaterial!==material)hr.host.dataset.svDockMaterial=material;
+ if(chatOpen&&chatDockCanvas?.ownerDocument.documentElement.dataset.svDockMaterial!==material&&chatDockCanvas)chatDockCanvas.ownerDocument.documentElement.dataset.svDockMaterial=material;
  return material;
 }
 // Physically remove the miniature from the document while Home owns the model.
@@ -258,7 +282,7 @@ function dockFaceMaterial(c){
  const kind=c.dataset.seyveoSignature;
  // The large, closed Home sphere uses the *same* porcelain and emerald
  // preset as the current dock, rendered at its own native resolution.
- if(homeGlassTarget(c))return homeRoot.dataset.svDockMaterial==='matte';
+ if(homeGlassTarget(c)||kind==='chat')return homeRoot.dataset.svDockMaterial==='matte';
  if(kind!=='dock'&&!(kind==='dock-live'&&c.parentElement?.hasAttribute('data-sv-mini-dock')))return null;
  return homeRoot.dataset.svDockMaterial==='matte';
 }
@@ -420,11 +444,18 @@ function collect(){
  syncHomeContinuity();
  mountVisibleDockTargets();
  const labDialog=document.getElementById('svSoundLabDialog'),lab=getLab(),chatOpen=document.getElementById('seyveoPersistentChat')?.open;
- if(chatCanvas&&!chatCanvas.isConnected){chatCanvas=null;chatPhase='';chatUntil=0;}
+ if(chatCanvas&&!chatCanvas.isConnected){chatCanvas=null;chatDockCanvas=null;chatPhase='';chatUntil=0;}
  let canvases=[];
  const watchCanvas=document.querySelector('#svWatchGallery[open] .sw-stage > canvas.sw-native-signature');
+ const searchMini=document.querySelector('#svGlobalSearch:not([hidden]) .pearl-nav:not([hidden]) [data-sv-special-dock]>canvas');
+ const passportMini=document.querySelector('#svMedicalOverlay[open] .sv-med-pearl-dock:not([hidden]) [data-med-nav=sayvi]>canvas');
+ const health=getHealthRoot(),healthMini=health?.querySelector('.pearl-assistant>canvas');
+ const specialActive=!!(chatOpen||searchMini||passportMini||health);
  if(watchCanvas)canvases.push(watchCanvas);
- else if(chatOpen){if(chatCanvas)canvases.push(chatCanvas);}
+ else if(chatOpen){if(chatCanvas)canvases.push(chatCanvas);if(chatDockCanvas)canvases.push(chatDockCanvas);}
+ else if(searchMini)canvases.push(searchMini);
+ else if(passportMini)canvases.push(passportMini);
+ else if(health){if(healthMini)canvases.push(healthMini);}
  else if(labDialog?.open&&lab){
   const quick=getQuickStudio();
   if(quick){
@@ -438,7 +469,7 @@ function collect(){
  else canvases.push(...document.querySelectorAll('canvas[data-seyveo-signature]'));
  // The dock is its own presentation target even when the route owns a separate dialog.
  const dockMini=dockPresentation?.mode==='dock'?dockPresentation.mini:null;
- if(dockMini&&!getQuickStudio())canvases.push(dockMini);
+ if(dockMini&&!getQuickStudio()&&!specialActive)canvases.push(dockMini);
  const result=[];
  for(const c of new Set(canvases)){
   if(homeMode&&c.dataset.seyveoSignature==='dock')continue;
@@ -630,7 +661,7 @@ function tick(){
  const e=api();const studio=getLab(),labOpen=document.getElementById('svSoundLabDialog')?.open&&!getQuickStudio(),desktop=matchMedia('(pointer: fine)').matches,budget=Number(studio?.host?.dataset.svVisualBudget)||33;
  const dockOnly=targets.length>0&&targets.every(t=>{
   const kind=t.c.dataset.seyveoSignature;
-  return kind==='dock'||(kind==='dock-live'&&t.c.parentElement?.hasAttribute('data-sv-mini-dock'));
+  return kind==='dock'||kind==='chat'||(kind==='dock-live'&&t.c.parentElement?.hasAttribute('data-sv-mini-dock'));
  });
  const homeGlass=targets.some(t=>homeGlassTarget(t.c));
  const dockAppearance=dockOnly||homeGlass;

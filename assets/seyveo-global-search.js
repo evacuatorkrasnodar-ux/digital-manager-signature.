@@ -1247,7 +1247,7 @@ pearlNav.className='pearl-nav';pearlNav.hidden=true;
 pearlNav.setAttribute('aria-label','Переходы из поиска');
 pearlNav.innerHTML=`
  <button type="button" aria-label="Мой мир"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
- <button type="button" aria-label="Чат с Сэйви"><img src="assets/seyveo-2030/sayvi-dock-glossy.png" width="50" height="50" alt=""></button>
+ <button type="button" data-sv-special-dock aria-label="Чат с Сэйви"><img src="assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8" width="48" height="48" alt=""></button>
  <button type="button" aria-label="Ввести запрос"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg></button>`;
 const [toWorld,toSayvi,toField]=pearlNav.querySelectorAll('button');
 toWorld.onclick=()=>{close();$('navPicture')?.click()};

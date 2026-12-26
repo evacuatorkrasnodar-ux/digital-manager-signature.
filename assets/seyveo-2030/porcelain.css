@@ -368,3 +368,44 @@
  :root[data-theme=light] body main:has(>#pearlChatDock) :is(#sayviTopActions>.sv-top-action,#sayviPlus,#sayviMic) svg,
  :root[data-theme=light] body main:has(>#pearlChatDock) :is(#sayviTopActions>.sv-top-action,#sayviPlus,#sayviMic) svg :is(path,rect,circle,line,g){stroke:#005a38!important;color:#005a38!important}
 }
+
+/* Smart Home uses the already-mounted, genuine common dock. */
+@layer svPorcelain {
+ html:root:not(.sv-global-search-open) body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock#svAppDock.sv-shared-dock{
+  display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;
+  width:min(808px,calc(100% - 32px))!important;max-width:808px!important;min-width:0!important;left:50%!important;right:auto!important;
+  top:auto!important;bottom:var(--sv-chrome-bottom,16px)!important;transform:translateX(-50%)!important;height:44px!important;min-height:44px!important;max-height:44px!important;
+  grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;align-items:center!important;justify-items:center!important;gap:0!important;
+  padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important;z-index:90!important;
+ }
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock::before,html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock::after{display:none!important;content:none!important}
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>:not(:is(#navPicture,#assistantButton,#navManage)){display:none!important}
+ html:root:not(.sv-global-search-open) body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>:is(#navPicture,#assistantButton,#navManage){
+  display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:relative!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;
+  inset:auto!important;transform:none!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;filter:none!important;grid-row:1!important;
+ }
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>#navPicture{grid-column:1!important;justify-self:start!important}
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>#assistantButton{grid-column:2!important;justify-self:center!important;overflow:visible!important}
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>#navManage{grid-column:3!important;justify-self:end!important}
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>#navPicture>svg:not(.sv-contact-grid-glyph){display:none!important}
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)>svg{
+  display:block!important;width:26px!important;height:26px!important;fill:none!important;stroke:var(--pearl-jade)!important;color:var(--pearl-jade)!important;stroke-width:1.55!important;opacity:1!important;
+ }
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)>svg :is(path,rect,circle){stroke:var(--pearl-jade)!important;fill:none!important}
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)>span,
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)::before,
+ html:root body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)::after{display:none!important;content:none!important}
+ @media(max-width:720px){#seyveoSmartHomeDialog[open] #seyveoSmartHomeStandalone{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}}
+ @media(min-width:721px){
+  html:root:not(.sv-global-search-open) body dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog[open]>footer#svAppDock#svAppDock.sv-shared-dock{
+   position:sticky!important;bottom:0!important;left:auto!important;right:auto!important;transform:none!important;
+   width:100%!important;max-width:808px!important;margin:12px auto 0!important;background:transparent!important;
+  }
+ }
+ /* Match the centre of Mail's 44px navigation axis without changing the tap
+    targets or allowing the keyboard to overlap the chat composer. */
+ #pearlChatDock{box-sizing:border-box!important;padding-bottom:max(0px,calc(14px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-bottom,0px)))!important}
+ html:root[data-theme] body #svGlobalSearch.sv-search-jade[data-pearl-global]:not([hidden]){padding-bottom:max(10px,calc(env(safe-area-inset-bottom,0px) + 2px))!important}
+ #svGlobalSearch[data-pearl-global] .pearl-nav:not([hidden]){height:56px!important;box-sizing:border-box!important}
+}
