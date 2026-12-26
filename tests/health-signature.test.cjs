@@ -50,3 +50,16 @@ test('pressure is a clean emerald and pearl chart of recorded values only',()=>{
  assert.match(view,/Скачать отчёт CSV/);assert.match(view,/Добавить замер/);
  assert.match(read('index.html'),/seyveo-health-next\.js\?v=[^"]*pressure-pearl-v1/);
 });
+test('the reference summary uses five dedicated outline icons without changing the cycle icon',()=>{
+ const env={paths:{heart:'M3 3L7 7'}};vm.createContext(env);
+ vm.runInContext(excerpt('const summaryReferencePaths={','root.innerHTML')+'\nthis.icon=ico;',env);
+ for(const key of ['summary-pressure','summary-sleep','summary-meds','summary-mood','summary-passport']){
+  const svg=env.icon(key);assert.match(svg,new RegExp('data-summary-icon="'+key+'"'));assert.match(svg,/stroke="currentColor"/);assert.doesNotMatch(svg,/linearGradient/);
+ }
+ assert.match(env.icon('heart'),/linearGradient/);
+ const summary=excerpt('function summary(){','function form(');
+ assert.match(summary,/'summary-pressure','pressure'/);assert.match(summary,/'summary-sleep','sleep-summary'/);assert.match(summary,/'summary-meds','meds'/);
+ assert.match(summary,/moodIcon.innerHTML=ico\('summary-mood'\)/);assert.match(summary,/'summary-passport','passport'/);
+ assert.match(summary,/'Личный календарь','cycle','cycle'/);
+ assert.match(read('index.html'),/seyveo-health-next\.js\?v=[^"]*summary-icons-v1/);
+});

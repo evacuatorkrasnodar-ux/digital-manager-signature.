@@ -38,8 +38,17 @@ function writeBP(s,d,p){const rows=read(BP,[]);if(!Array.isArray(rows)||rows.len
 const paths={mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6',send:'M12 19V5m-6 6 6-6 6 6',search:'M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z',back:'m14.5 5-7 7 7 7',plus:'M12 5v14M5 12h14',heart:'M20 8c0 4-8 10-8 10S4 12 4 8a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 8Z',pressure:'M3 12h4l3-6 4 12 3-6h4',moon:'M20 15a8.5 8.5 0 0 1-11-11 8.5 8.5 0 1 0 11 11Z',pill:'M5 12l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7Zm4-4 7 7',file:'M7 3h7l4 4v14H7zM14 3v5h4M10 12h5m-5 4h5',chevron:'m9 6 6 6-6 6',chart:'M4 19V5m0 14h16M8 15l4-5 4 3 4-6',share:'M12 15V3m-4 4 4-4 4 4M5 13v7h14v-7',lock:'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z'};
 paths.pulseHeart=paths.heart+' M6.8 11.6h2.4l1.5-3.1 2.2 6 1.4-2.9h2.8';
 paths.cycle='M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4m8-4v4M12 17s-3-2-3-4a1.7 1.7 0 0 1 3-.8 1.7 1.7 0 0 1 3 .8c0 2-3 4-3 4Z';
+// The five approved summary icons use the same thin green outline as the
+// reference. Keep the existing gradients/icons on all other health views.
+const summaryReferencePaths={
+ 'summary-pressure':'M12 21.3C9.4 19 2 13.5 2 8.3 2 3.8 7.3 1.7 10.6 5L12 6.5 13.4 5C16.7 1.7 22 3.8 22 8.3c0 5.2-7.4 10.7-10 13ZM5.2 11.6h4l2-4.1 2.8 7.8 1.8-3.7h3',
+ 'summary-sleep':'M12.1 2.2a9.9 9.9 0 1 0 9.7 13.5A8.1 8.1 0 0 1 12.1 2.2Z',
+ 'summary-meds':'M5.05 13.15a4.5 4.5 0 0 0 6.36 6.36l8.1-8.1a4.5 4.5 0 0 0-6.36-6.36ZM9.1 9.1l6.36 6.36',
+ 'summary-mood':'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20ZM8.3 9.2h.1m7.2 0h.1M7.6 13.6c1 2 2.6 3.1 4.4 3.1s3.4-1.1 4.4-3.1',
+ 'summary-passport':'M8 5.9V3.8c0-.7.6-1.3 1.3-1.3h5.4c.7 0 1.3.6 1.3 1.3v2.1M3.3 5.9h17.4c.9 0 1.6.7 1.6 1.6v12.4c0 .9-.7 1.6-1.6 1.6H3.3c-.9 0-1.6-.7-1.6-1.6V7.5c0-.9.7-1.6 1.6-1.6ZM12 10v7.4M8.3 13.7h7.4'
+};
 let glyphId=0;
-const ico=n=>{const id='sv-health-jade-'+(++glyphId);return '<svg class="health-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop class="glyph-lit" offset="0"/><stop class="glyph-mid" offset=".46"/><stop class="glyph-deep" offset="1"/></linearGradient></defs><path stroke="url(#'+id+')" d="'+paths[n]+'"/></svg>'};
+const ico=n=>{if(typeof summaryReferencePaths!=='undefined'&&summaryReferencePaths[n])return '<svg class="health-glyph health-reference-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-summary-icon="'+n+'"><path d="'+summaryReferencePaths[n]+'"/></svg>';const id='sv-health-jade-'+(++glyphId);return '<svg class="health-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop class="glyph-lit" offset="0"/><stop class="glyph-mid" offset=".46"/><stop class="glyph-deep" offset="1"/></linearGradient></defs><path stroke="url(#'+id+')" d="'+paths[n]+'"/></svg>'};
 root.innerHTML=`<style>
 :host{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
 *,*::before,*::after{box-sizing:border-box}
@@ -696,6 +705,10 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=summary] .summary-surface .row .info strong{font-size:clamp(14px,4.05vw,19px);font-weight:510}
 #healthScreen[data-view=summary] .summary-surface .row .symbol{width:26px;height:26px;background:none;color:var(--green)}
 #healthScreen[data-view=summary] .summary-surface .row .symbol svg{width:26px;height:26px}
+/* Only these five outline glyphs use the approved uniform emerald line. */
+#healthScreen[data-view=summary] .summary-surface .health-reference-glyph{color:#00572f!important}
+:host([dark]) #healthScreen[data-view=summary] .summary-surface .health-reference-glyph{color:#a4e5d0!important}
+#healthScreen[data-view=summary] .summary-surface .health-reference-glyph>path{stroke:currentColor;stroke-width:1.55;filter:none}
 #healthScreen[data-view=summary] .pearl-row-value{font-size:clamp(13px,3.9vw,18px);font-weight:500;text-align:end;max-width:48%}
 #healthScreen[data-view=summary] .hero[data-level=none]{margin:14px 0 0;padding:7px 0;border-bottom:none}
 #healthScreen[data-view=summary] .hero[data-level=none] .orb{width:36px;height:36px;flex-basis:36px}
@@ -933,12 +946,12 @@ function summary(){const bp=bpRows(),w=wellness(),last=bp[0],sleep=w.sleep.filte
  const hero=append('div','hero'),orb=append('div','orb',undefined,hero);orb.setAttribute('aria-hidden','true');const portrait=append('img','health-sayvi',undefined,orb);portrait.src='assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1';portrait.alt='';portrait.decoding='async';const text=append('div','',undefined,hero);const insight=pressureInsight(last);hero.dataset.level=insight.level;append('h3','','Сэйви рядом',text);if(insight.level==='urgent'){append('p','urgent-heading',insight.label+' · '+last.s+'/'+last.d+(last.date===day()?'':' · '+dateText(last.date)),text);append('p','hero-guidance','При боли в груди, одышке, внезапной слабости, онемении, нарушении речи или зрения — немедленно вызовите экстренную помощь. Без симптомов повторите замер в покое. Если давление остаётся таким высоким, срочно свяжитесь с врачом.',hero);const details=append('details','health-details',undefined,hero);append('summary','','Подробнее',details);const source=append('a','health-source','Рекомендации Американской кардиологической ассоциации',details);source.href='https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure';source.target='_blank';source.rel='noopener noreferrer';}else append('p','',insight.message,text);
  const pulse=pulseRows()[0];pulseDial(pulse);
  const surface=append('div','summary-surface'),g=append('div','grid summary-grid',undefined,surface);
- metric(g,'Давление',last?last.s+'/'+last.d:'—','мм рт. ст.','pressure','pressure',bp.slice(0,12).reverse().map(x=>[x.s,x.d]),{date:last?.date,level:insight.level});
- metric(g,'Сон',sleep?sleepDuration(sleep.hours):'—','','moon','sleep-summary',[],{date:sleep?.date});
- metric(g,'Лекарства',scheduledMeds.length?done+' / '+scheduledMeds.length:'—','приёмов сегодня','pill','meds',[],{date:day(),emptyLabel:meds.some(x=>medActive(x,day()))?'Нет плановых приёмов':'Нет назначений',progress:scheduledMeds.length?done/scheduledMeds.length:-1});
- const mood=moodRows()[0],moodRow=el('button','row mood-shortcut');moodRow.type='button';moodRow.dataset.go='mood';const moodIcon=append('span','symbol',undefined,moodRow);moodIcon.innerHTML=ico('heart');const moodCopy=append('span','info',undefined,moodRow);append('strong','','Самочувствие',moodCopy);const moodReading=append('span','pearl-row-value',mood?moodNames[mood.level-1]:'Нет записи',moodRow);if(mood)moodReading.title=dateText(mood.date);surface.append(moodRow);
+ metric(g,'Давление',last?last.s+'/'+last.d:'—','мм рт. ст.','summary-pressure','pressure',bp.slice(0,12).reverse().map(x=>[x.s,x.d]),{date:last?.date,level:insight.level});
+ metric(g,'Сон',sleep?sleepDuration(sleep.hours):'—','','summary-sleep','sleep-summary',[],{date:sleep?.date});
+ metric(g,'Лекарства',scheduledMeds.length?done+' / '+scheduledMeds.length:'—','приёмов сегодня','summary-meds','meds',[],{date:day(),emptyLabel:meds.some(x=>medActive(x,day()))?'Нет плановых приёмов':'Нет назначений',progress:scheduledMeds.length?done/scheduledMeds.length:-1});
+ const mood=moodRows()[0],moodRow=el('button','row mood-shortcut');moodRow.type='button';moodRow.dataset.go='mood';const moodIcon=append('span','symbol',undefined,moodRow);moodIcon.innerHTML=ico('summary-mood');const moodCopy=append('span','info',undefined,moodRow);append('strong','','Самочувствие',moodCopy);const moodReading=append('span','pearl-row-value',mood?moodNames[mood.level-1]:'Нет записи',moodRow);if(mood)moodReading.title=dateText(mood.date);surface.append(moodRow);
  if(w.cycleEnabled===true){row('Отслеживание цикла','Личный календарь','cycle','cycle',surface);surface.lastElementChild.classList.add('cycle-shortcut');}
- row('Медпаспорт','','file','passport',surface);
+ row('Медпаспорт','','summary-passport','passport',surface);
  if(insight.level==='none'){const advice=append('details','summary-advice');append('summary','','Сэйви рядом',advice);advice.append(hero);}
  append('p','privacy','Ручной ввод. Записи хранятся в этом браузере без шифрования. Сводка не заменяет консультацию врача.');
 }
