@@ -409,3 +409,46 @@ html:root body #svMedicalOverlay .sv-med-actions{margin-top:10px;gap:8px}
 html:root body #svMedicalOverlay .sv-med-actions button{min-height:44px;padding:6px 9px;font-size:13px;font-weight:550;box-shadow:0 3px 10px #1725220d!important}
 html:root body #svMedicalOverlay .sv-med-actions button:active{box-shadow:0 3px 10px #1725220d!important}
 }
+
+/* Signature Health continuation: emergency card uses the same native pearl
+   and jade header. Printed emergency reports retain their existing styles. */
+@media screen{
+ html:root body dialog#svMedicalOverlay{
+  --med-paper:#102b2c;--med-ink:#f3f8f5;--med-muted:#b5cbc3;--med-soft:#183736;--med-line:#34514d;--med-accent:#a4e5d0;
+ }
+ html:root[data-theme="light"] body dialog#svMedicalOverlay{
+  --med-paper:#f3f5f2;--med-ink:#172522;--med-muted:#53655e;--med-soft:#e9efea;--med-line:#d3dcd6;--med-accent:#145b4c;
+ }
+ html:root body #svMedicalOverlay .sv-med-header{
+  height:calc(60px + env(safe-area-inset-top,0px));min-height:calc(60px + env(safe-area-inset-top,0px));padding:calc(10px + env(safe-area-inset-top,0px)) 0 6px;
+ }
+ html:root body #svMedicalOverlay .sv-med-header h2{font-size:clamp(19px,5vw,22px);font-weight:650}
+ html:root body #svMedicalOverlay .sv-med-header::before,
+ html:root[data-theme="light"] body #svMedicalOverlay .sv-med-header::before{
+  inset:0 calc(-1 * clamp(16px,4vw,36px)) -16px;background:color-mix(in srgb,var(--med-paper) 94%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none;
+  mask-image:linear-gradient(#000 0,#000 calc(100% - 16px),transparent);-webkit-mask-image:linear-gradient(#000 0,#000 calc(100% - 16px),transparent);
+ }
+ html:root body dialog#svMedicalOverlay#svMedicalOverlay[open] .sv-med-header > :is(#svMedicalBack,#svMedicalEdit){
+  background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:var(--med-accent)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html:root body #svMedicalOverlay .sv-med-header :is(#svMedicalBack,#svMedicalEdit) svg{
+  width:25px;height:25px;stroke:currentColor;stroke-width:1.55;filter:drop-shadow(0 .55px .3px #183e3435);
+ }
+ html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-block,
+ html:root body #svMedicalOverlay .sv-med-history{background:var(--med-soft);box-shadow:none}
+ html:root body #svMedicalOverlay .sv-med-pair-emphasis strong{color:#ffb4a9}
+ html:root[data-theme="light"] body #svMedicalOverlay .sv-med-pair-emphasis strong{color:#a63b30}
+ @media(prefers-reduced-transparency:reduce),(forced-colors:active){
+  html:root body #svMedicalOverlay .sv-med-header::before{background:var(--med-paper);mask-image:none;-webkit-mask-image:none}
+ }
+}
+
+/* Screen glyph optics override the generic silver navigation material only here. */
+@layer svRoutePaint{
+ @media screen{
+  html:root body dialog#svMedicalOverlay#svMedicalOverlay[open] .sv-med-header > :is(#svMedicalBack,#svMedicalEdit) svg,
+  html:root body dialog#svMedicalOverlay#svMedicalOverlay[open] .sv-med-header > :is(#svMedicalBack,#svMedicalEdit) svg path{color:var(--med-accent)!important;stroke:var(--med-accent)!important;stroke-width:1.55!important;filter:drop-shadow(0 .55px .3px #183e3435)!important}
+  html:root[data-theme=light] body dialog#svMedicalOverlay#svMedicalOverlay[open] .sv-med-header > :is(#svMedicalBack,#svMedicalEdit) svg path{stroke:url("#sv-dock-glass-ink") #145b4c!important}
+ }
+}

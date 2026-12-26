@@ -5,20 +5,20 @@ if(window.SEYVEO_HEALTH)return;
 // The native modal must live in the document, not inside the isolated tree.
 const dialog=document.createElement('dialog');dialog.id='svHealthNewDialog';dialog.setAttribute('aria-label','Здоровье SEYVEO');dialog.hidden=true;
 const host=document.createElement('div');host.id='svHealthNewHost';
-for(const [k,v] of Object.entries({'position':'fixed','inset':'0','width':'100%','height':'100%','max-width':'none','max-height':'none','margin':'0','padding':'0','border':'0','border-radius':'0','outline':'none','clip-path':'none','mask':'none','-webkit-mask':'none','filter':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','animation':'none','transition':'none','overflow':'hidden','background':'#fff','box-shadow':'none','box-sizing':'border-box','min-width':'0','min-height':'0','transform':'none','translate':'none','scale':'1','opacity':'1','visibility':'visible','pointer-events':'auto','display':'none'}))dialog.style.setProperty(k,v,'important');
+for(const [k,v] of Object.entries({'position':'fixed','inset':'0','width':'100%','height':'100%','max-width':'none','max-height':'none','margin':'0','padding':'0','border':'0','border-radius':'0','outline':'none','clip-path':'none','mask':'none','-webkit-mask':'none','filter':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','animation':'none','transition':'none','overflow':'hidden','background':'#f3f5f2','box-shadow':'none','box-sizing':'border-box','min-width':'0','min-height':'0','transform':'none','translate':'none','scale':'1','opacity':'1','visibility':'visible','pointer-events':'auto','display':'none'}))dialog.style.setProperty(k,v,'important');
 host.style.cssText='display:block!important;position:relative!important;width:100%!important;height:100%!important;box-sizing:border-box!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;outline:none!important;box-shadow:none!important;pointer-events:auto!important;visibility:visible!important;';
 const modalSkin=document.createElement('style');modalSkin.id='svHealthEdgeToEdge';modalSkin.textContent=`
-html.sv-health-fullscreen,html.sv-health-fullscreen body{background:#fff!important;background-image:none!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important}
-html.sv-health-fullscreen[data-theme="dark"],html.sv-health-fullscreen[data-theme="dark"] body{background:#181b1c!important}
+html.sv-health-fullscreen,html.sv-health-fullscreen body{background:#f3f5f2!important;background-image:none!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important}
+html.sv-health-fullscreen[data-theme="dark"],html.sv-health-fullscreen[data-theme="dark"] body{background:#102b2c!important}
 html:root body > dialog#svHealthNewDialog#svHealthNewDialog[open]{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important;animation:none!important;transition:none!important}
 html:root body > dialog#svHealthNewDialog#svHealthNewDialog::before,html:root body > dialog#svHealthNewDialog#svHealthNewDialog::after{content:none!important;display:none!important}
-html:root body > dialog#svHealthNewDialog#svHealthNewDialog::backdrop{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html:root body > dialog#svHealthNewDialog#svHealthNewDialog[data-health-dark]::backdrop{background:#181b1c!important}
+html:root body > dialog#svHealthNewDialog#svHealthNewDialog::backdrop{background:#f3f5f2!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:root body > dialog#svHealthNewDialog#svHealthNewDialog[data-health-dark]::backdrop{background:#102b2c!important}
 `;document.head.append(modalSkin);
 let priorThemeColor=null;
 function paintHealthViewport(on){
  const html=document.documentElement,meta=document.querySelector('meta[name="theme-color"]');
- if(on){html.classList.add('sv-health-fullscreen');if(meta){if(priorThemeColor===null)priorThemeColor=meta.getAttribute('content')||'';meta.setAttribute('content',host.hasAttribute('dark')?'#181b1c':'#ffffff');}}
+ if(on){html.classList.add('sv-health-fullscreen');if(meta){if(priorThemeColor===null)priorThemeColor=meta.getAttribute('content')||'';meta.setAttribute('content',host.hasAttribute('dark')?'#102b2c':'#f3f5f2');}}
  else{html.classList.remove('sv-health-fullscreen');if(meta&&priorThemeColor!==null)meta.setAttribute('content',priorThemeColor);priorThemeColor=null;}
 }
 dialog.append(host);document.body.append(dialog);
@@ -35,12 +35,13 @@ function pulseRows(){const manual=wellness().pulse.filter(x=>x?.date&&Number.isI
 function writeBP(s,d,p){const rows=read(BP,[]);if(!Array.isArray(rows)||rows.length>=240)throw Error('limit');rows.push({id:uid('space'),space:'health',kind:'Давление',title:s+'/'+d,date:day(),detail:'',bpPulse:p,recordedAt:Date.now(),repeatOf:'',yearless:false});localStorage.setItem(BP,JSON.stringify(rows));window.dispatchEvent(new Event('seyveo:spaces-changed'))}
 const paths={mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6',send:'M12 19V5m-6 6 6-6 6 6',search:'M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z',back:'m14.5 5-7 7 7 7',plus:'M12 5v14M5 12h14',heart:'M20 8c0 4-8 10-8 10S4 12 4 8a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 8Z',pressure:'M3 12h4l3-6 4 12 3-6h4',moon:'M20 15a8.5 8.5 0 0 1-11-11 8.5 8.5 0 1 0 11 11Z',pill:'M5 12l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7Zm4-4 7 7',file:'M7 3h7l4 4v14H7zM14 3v5h4M10 12h5m-5 4h5',chevron:'m9 6 6 6-6 6',chart:'M4 19V5m0 14h16M8 15l4-5 4 3 4-6',share:'M12 15V3m-4 4 4-4 4 4M5 13v7h14v-7',lock:'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z'};
 paths.cycle='M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4m8-4v4M12 17s-3-2-3-4a1.7 1.7 0 0 1 3-.8 1.7 1.7 0 0 1 3 .8c0 2-3 4-3 4Z';
-const ico=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[n]+'"/></svg>';
+let glyphId=0;
+const ico=n=>{const id='sv-health-jade-'+(++glyphId);return '<svg class="health-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop class="glyph-lit" offset="0"/><stop class="glyph-mid" offset=".46"/><stop class="glyph-deep" offset="1"/></linearGradient></defs><path stroke="url(#'+id+')" d="'+paths[n]+'"/></svg>'};
 root.innerHTML=`<style>
 :host{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
 *,*::before,*::after{box-sizing:border-box}
-#healthScreen{--ink:#172522;--muted:#4e5e59;--green:#216d68;--paper:#fff;--soft:#f4f7f6;--line:#e4e9e7;--face:var(--sv-volume-card-face,#f7f8fa);--edge:var(--sv-volume-card-edge,1px solid #d5d9de);--shadow:var(--sv-volume-card-shadow,0 8px 24px #17252212);position:relative;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--ink);font:inherit;overflow:hidden;pointer-events:auto;border-radius:0;outline:0;box-shadow:none}
-:host([dark]) #healthScreen{--paper:#181b1c;--soft:#242a29;--line:#35403d;--ink:#f2f6f4;--muted:#b3c1bb;--green:#8ed2c3;--face:#282e2e;--edge:1px solid #414a47;--shadow:0 6px 20px #0002}
+#healthScreen{--ink:#172522;--muted:#53655e;--green:#145b4c;--paper:#f3f5f2;--soft:#e9efea;--line:#d3dcd6;--face:var(--sv-volume-card-face,#f7f8fa);--edge:var(--sv-volume-card-edge,1px solid #d5d9de);--shadow:var(--sv-volume-card-shadow,0 8px 24px #17252212);position:relative;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--ink);font:inherit;overflow:hidden;pointer-events:auto;border-radius:0;outline:0;box-shadow:none}
+:host([dark]) #healthScreen{--paper:#102b2c;--soft:#183736;--line:#34514d;--ink:#f3f8f5;--muted:#b5cbc3;--green:#a4e5d0;--face:#203c3a;--edge:1px solid #3c5752;--shadow:0 6px 20px #0002}
 /* Full-bleed page, with the original content inset and a single fixed matte header. */
 .shell{--gutter:clamp(16px,4vw,36px);--health-nav-top:calc(6px + env(safe-area-inset-top,0px));--head-height:calc(var(--health-nav-top) + var(--sv-header-slot,44px) + 6px);height:100%;display:flex;flex-direction:column;max-width:920px;margin:auto;padding:0 var(--gutter);border:0;border-radius:0;box-shadow:none}
 header{position:relative;z-index:3;display:grid;grid-template-columns:var(--sv-header-symmetric-grid,44px minmax(0,1fr) 44px);align-items:center;gap:var(--sv-header-gap,8px);height:var(--head-height);padding:var(--health-nav-top) 0 6px;margin-left:var(--health-nav-left,0px);margin-right:var(--health-nav-right,0px);flex:0 0 var(--head-height);border:0;box-shadow:none;background:transparent}
@@ -178,9 +179,9 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .health-search-trigger{position:absolute;bottom:var(--dock-bottom);right:var(--health-dock-right);z-index:4}
 :host([search-open]) .health-tabs,:host([search-open]) .health-search-trigger{visibility:hidden;opacity:0;pointer-events:none}
 /* Single continuous surface; no enclosing card group or extra backdrop layer. */
-:host(:not([dark])) #healthScreen[data-view=summary]{background:#fff}
+:host(:not([dark])) #healthScreen[data-view=summary]{background:var(--paper)}
 #healthScreen[data-view=summary] .health-header-glass{display:none}
-#healthScreen[data-view=summary] header{background:var(--paper)}
+#healthScreen[data-view=summary] header{background:transparent}
 #healthScreen[data-view=summary] main{margin-top:0;padding-top:2px;scroll-padding-top:2px}
 #healthScreen[data-view=summary] .summary-date{font-size:12px;font-weight:500;line-height:1.4;margin:0 0 6px}
 :host(:not([dark])) #healthScreen[data-view=summary] .summary-date{color:#394943}
@@ -433,7 +434,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen header>.circle svg{width:var(--sv-header-action-icon,20px);height:var(--sv-header-action-icon,20px);stroke-width:var(--sv-header-action-weight,1.85)}
 #healthScreen header>.circle[data-go=back] svg{width:var(--sv-header-back-icon,22px);height:var(--sv-header-back-icon,22px);stroke-width:var(--sv-header-back-weight,1.45)}
 :host(:not([dark])) #healthScreen[data-view=summary] :is(.metric,.summary-surface :is(.mood-shortcut,.cycle-shortcut)){
- background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:none;
+ background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;
 }
 /* Compact cycle editor: white canvas and the existing shared calendar renderer. */
 #healthScreen[data-view=cycle] .intro h2{font-size:23px;font-weight:590}
@@ -489,8 +490,100 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host(:not([dark])) #healthScreen .health-period>button{position:relative;z-index:1;flex:1 1 0;min-width:0;box-sizing:border-box;background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:#30363a!important;transform:none!important;transition:color .22s ease}
 :host(:not([dark])) #healthScreen .health-period>button[aria-pressed=true]{color:white!important}
 @media(prefers-reduced-motion:reduce){:host(:not([dark])) #healthScreen .health-period::before,:host(:not([dark])) #healthScreen .health-period>button{transition:none!important}}
+
+/* SEYVEO Signature Health: a calm clinical reading surface, not a stack
+   of bordered tiles. The records, warnings and measured chart paths stay intact. */
+#healthScreen[data-view] .shell{position:relative;--health-nav-top:calc(10px + env(safe-area-inset-top,0px));--dock-size:48px;--dock-bottom:max(8px,env(safe-area-inset-bottom,0px));--dock-total:192px}
+#healthScreen[data-view] header h1{font-size:clamp(19px,5vw,22px);font-weight:650;line-height:1.15;letter-spacing:-.025em}
+#healthScreen[data-view] header>.circle[data-go=back],
+#healthScreen[data-view] header>.circle[data-go=back]:active{
+ width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
+ background:transparent!important;background-image:none!important;border:0!important;
+ box-shadow:none!important;border-radius:0;color:var(--green)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none;
+}
+#healthScreen[data-view] header>.circle[data-go=back] svg{width:26px;height:26px;stroke-width:1.55}
+#healthScreen[data-view] header>.circle[data-go=back]:focus-visible{outline:1px solid var(--green);outline-offset:-3px;border-radius:12px}
+#healthScreen[data-view] header>.circle[data-go=back]:not(:focus-visible){outline:none}
+#healthScreen[data-view] .health-header-glass{display:block;position:absolute;inset:0 calc(-1 * var(--gutter)) -16px;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none;opacity:0;pointer-events:none;transition:opacity .18s ease;mask-image:linear-gradient(#000 0,#000 calc(100% - 16px),transparent);-webkit-mask-image:linear-gradient(#000 0,#000 calc(100% - 16px),transparent)}
+#healthScreen[data-view][data-scrolled] .health-header-glass{opacity:1}
+#healthScreen[data-view] main{
+ margin-top:calc(-1 * var(--head-height));padding-top:calc(var(--head-height) + 10px);scroll-padding-top:calc(var(--head-height) + 10px);
+ padding-bottom:calc(var(--dock-size) + var(--dock-bottom) + 30px);scroll-padding-bottom:calc(var(--dock-size) + var(--dock-bottom) + 30px);
+ mask-image:linear-gradient(#000 0,#000 calc(100% - 78px),#000a calc(100% - 56px),#0001 calc(100% - 28px),transparent 100%);
+ -webkit-mask-image:linear-gradient(#000 0,#000 calc(100% - 78px),#000a calc(100% - 56px),#0001 calc(100% - 28px),transparent 100%);
+}
+.health-glyph .glyph-lit{stop-color:color-mix(in srgb,currentColor 56%,#fff)}
+.health-glyph .glyph-mid{stop-color:currentColor}
+.health-glyph .glyph-deep{stop-color:color-mix(in srgb,currentColor 76%,#003b30)}
+.health-glyph>path{filter:drop-shadow(0 .55px .3px #183e3435);stroke-width:1.55}
+:host([dark]) .health-glyph .glyph-deep{stop-color:color-mix(in srgb,currentColor 72%,#71998d)}
+:host([dark]) .health-glyph>path{filter:drop-shadow(0 .6px .35px #001c2180)}
+#healthScreen[data-view=summary] .summary-date{font-size:12px;line-height:1.4;font-weight:550;margin:0 0 10px;text-transform:none;color:var(--muted)}
+#healthScreen[data-view=summary] .hero{margin:0 0 13px;padding:3px 0 12px;border-bottom:1px solid var(--line);align-items:flex-start;gap:12px}
+#healthScreen[data-view=summary] .hero .orb{width:48px;height:48px;flex:0 0 48px;background:none;border:0;border-radius:0;overflow:visible;display:grid;place-items:center}
+#healthScreen[data-view=summary] .health-sayvi{display:block;width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 5px 3px #244c3c35)}
+#healthScreen[data-view=summary] .hero h3{font-size:16px;line-height:1.3;color:var(--green);margin:1px 0 4px;letter-spacing:-.2px;font-weight:650}
+#healthScreen[data-view=summary] .hero p{line-height:1.48;font-size:13px;font-weight:420}
+#healthScreen[data-view=summary] .hero[data-level=urgent]{grid-template-columns:48px minmax(0,1fr);row-gap:7px;column-gap:12px;padding:4px 0 12px}
+#healthScreen[data-view=summary] .hero[data-level=urgent] .urgent-heading{font-size:13px;font-weight:650}
+#healthScreen[data-view=summary] .hero .health-details summary{min-height:44px}
+#healthScreen[data-view=summary] .sectionHead{margin:10px 0 5px}
+#healthScreen[data-view=summary] .sectionHead h3{font-size:18px;font-weight:650;letter-spacing:-.35px}
+#healthScreen[data-view=summary] .summary-grid{gap:0}
+#healthScreen[data-view=summary] .summary-surface{padding:0;background:transparent;border:0;border-radius:0}
+#healthScreen[data-view=summary] .metric,
+:host(:not([dark])) #healthScreen[data-view=summary] .metric,
+#healthScreen[data-view=summary] .summary-surface :is(.mood-shortcut,.cycle-shortcut),
+:host(:not([dark])) #healthScreen[data-view=summary] .summary-surface :is(.mood-shortcut,.cycle-shortcut){
+ background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;margin:0;padding:10px 2px;
+}
+#healthScreen[data-view=summary] .metric{min-height:75px;grid-template-columns:minmax(0,1fr) minmax(80px,29%);gap:4px 6px}
+#healthScreen[data-view=summary] .metric .top{font-size:15px;gap:10px;font-weight:600;line-height:1.25}
+#healthScreen[data-view=summary] .metric .top svg{width:23px;height:23px;stroke-width:1.55}
+#healthScreen[data-view=summary] .metric-reading{padding-left:33px;gap:5px;flex-wrap:wrap}
+#healthScreen[data-view=summary] .metric .value{font-size:clamp(23px,6.2vw,29px);font-weight:660;letter-spacing:-.7px}
+#healthScreen[data-view=summary] .metric[data-empty] .value{font-size:13px;letter-spacing:0;font-weight:500;line-height:1.4}
+#healthScreen[data-view=summary] .metric[data-empty]{min-height:66px}
+#healthScreen[data-view=summary] .metric-spark{max-width:100px;margin-right:2px}
+#healthScreen[data-view=summary] .metric .metric-time{font-size:11px;padding-right:19px}
+#healthScreen[data-view=summary] .metric .arrow{color:var(--green)}
+#healthScreen[data-view=summary] .metric .arrow svg{width:16px;height:16px}
+#healthScreen[data-view=summary] .summary-surface :is(.mood-shortcut,.cycle-shortcut){min-height:58px;gap:10px}
+#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut) .symbol{width:23px;height:23px;background:transparent;color:var(--green)}
+#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut) .symbol svg{width:23px;height:23px}
+#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut)>svg{width:16px;height:16px;color:var(--green)}
+#healthScreen[data-view=summary] .privacy{font-size:11.5px;line-height:1.55;color:var(--muted);margin:14px 0 4px}
+#healthScreen[data-view] :is(.health-tabs,.health-search-trigger),
+:host(:not([dark])) #healthScreen[data-view] :is(.health-tabs,.health-search-trigger){
+ background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#healthScreen[data-view] .health-tabs{width:150px;gap:10px;padding:0;min-height:48px}
+#healthScreen[data-view] .health-tabs .tab{height:48px;min-height:44px;gap:2px;padding:0 2px;border-radius:0;font-size:10px;line-height:1.15;color:var(--muted)}
+#healthScreen[data-view] .health-tabs .tab svg{width:24px;height:24px}
+#healthScreen[data-view] .health-tabs .tab[aria-pressed=true],
+:host(:not([dark])) #healthScreen[data-view] .health-tabs .tab[aria-pressed=true]{background:none;box-shadow:none;color:var(--green);font-weight:650}
+#healthScreen[data-view] .tab[aria-pressed=true]::after{content:'';position:absolute;bottom:0;width:4px;height:4px;border-radius:50%;background:var(--green)}
+#healthScreen[data-view] .tab{position:relative}
+#healthScreen[data-view] .health-search-trigger{width:48px;height:48px;color:var(--green);border-radius:0}
+#healthScreen[data-view] .health-search-trigger svg{width:26px;height:26px}
+#healthScreen[data-view] :is(form .action[type=submit],.action[data-go=measure],.action[data-go=pulse-measure]){background:linear-gradient(155deg,#247d68,#07513e)!important;color:#fff!important;border:1px solid #236f5d!important;box-shadow:0 3px 8px #183e3423!important}
+#healthScreen[data-view] form .action[type=submit]:disabled{opacity:.48;box-shadow:none!important}
+#healthScreen[data-view=meds] .med-empty{background:var(--soft);border:0;border-bottom:1px solid var(--line);border-radius:16px}
+:host([dark]) #healthScreen[data-view=meds] .med-empty{background:var(--soft)}
+#healthScreen[data-view=meds] .med-empty-icon{background:transparent;color:var(--green)}
+#healthScreen[data-view=meds] .med-empty-icon svg{width:24px;height:24px}
+#healthScreen[data-view=meds] .med-day-number.is-complete{background:#216d68}
+#healthScreen[data-view=meds] .med-day-number.is-partial{background:conic-gradient(#4caa8e var(--med-fraction),var(--soft) 0)}
+#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true] .med-day-number{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--green)}
+#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true] .med-day-number:not(.is-complete):not(.is-partial){background:var(--soft);color:var(--green)}
+@media(max-width:350px){#healthScreen[data-view=summary] .metric-reading{padding-left:0}#healthScreen[data-view=summary] .metric .value{font-size:24px}#healthScreen[data-view=summary] .metric .unit{font-size:11px}#healthScreen[data-view=summary] .metric{grid-template-columns:minmax(0,1fr) minmax(72px,28%)}}
+@media(prefers-reduced-motion:reduce){#healthScreen[data-view] .health-header-glass{transition:none}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){#healthScreen[data-view] main{mask-image:none;-webkit-mask-image:none}#healthScreen[data-view] .health-header-glass{opacity:1;background:var(--paper);mask-image:none;-webkit-mask-image:none}}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><span aria-hidden="true"></span></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="passport">${ico('file')}Медпаспорт</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
+const syncHealthScroll=()=>root.querySelector('#healthScreen').toggleAttribute('data-scrolled',main.scrollTop>1);main.addEventListener('scroll',syncHealthScroll,{passive:true});
 host.dataset.healthBuild='document-modal-v26';
 let view='summary',dockView='summary',period='7',historyKind='pressure',origin=null,medDay=day(),medAdding=false,medEditing=null;
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
@@ -547,7 +640,7 @@ function pressureInsight(last){
 }
 function summary(){const bp=bpRows(),w=wellness(),last=bp[0],sleep=w.sleep.filter(x=>x?.date&&Number.isFinite(Number(x.hours))).slice().sort((a,b)=>b.date.localeCompare(a.date))[0],meds=w.medications.filter(x=>x?.id&&x.name),scheduledMeds=medSlots(meds,day()),done=scheduledMeds.filter(x=>w.medLogs[x.logKey]==='taken').length;
  append('p','muted summary-date',new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));
- const hero=append('div','hero'),orb=append('div','orb',undefined,hero);orb.setAttribute('aria-hidden','true');const original=document.querySelector('.sv-sayvi-symbol');if(original){const bg=getComputedStyle(original).backgroundImage;if(bg&&bg!=='none')orb.style.backgroundImage=bg;orb.style.backgroundSize='cover'}const text=append('div','',undefined,hero);const insight=pressureInsight(last);hero.dataset.level=insight.level;append('h3','','Сэйви рядом',text);if(insight.level==='urgent'){append('p','urgent-heading',insight.label+' · '+last.s+'/'+last.d+(last.date===day()?'':' · '+dateText(last.date)),text);append('p','hero-guidance','При боли в груди, одышке, внезапной слабости, онемении, нарушении речи или зрения — немедленно вызовите экстренную помощь. Без симптомов повторите замер в покое. Если давление остаётся таким высоким, срочно свяжитесь с врачом.',hero);const details=append('details','health-details',undefined,hero);append('summary','','Подробнее',details);const source=append('a','health-source','Рекомендации Американской кардиологической ассоциации',details);source.href='https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure';source.target='_blank';source.rel='noopener noreferrer';}else append('p','',insight.message,text);
+ const hero=append('div','hero'),orb=append('div','orb',undefined,hero);orb.setAttribute('aria-hidden','true');const portrait=append('img','health-sayvi',undefined,orb);portrait.src='assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1';portrait.alt='';portrait.decoding='async';const text=append('div','',undefined,hero);const insight=pressureInsight(last);hero.dataset.level=insight.level;append('h3','','Сэйви рядом',text);if(insight.level==='urgent'){append('p','urgent-heading',insight.label+' · '+last.s+'/'+last.d+(last.date===day()?'':' · '+dateText(last.date)),text);append('p','hero-guidance','При боли в груди, одышке, внезапной слабости, онемении, нарушении речи или зрения — немедленно вызовите экстренную помощь. Без симптомов повторите замер в покое. Если давление остаётся таким высоким, срочно свяжитесь с врачом.',hero);const details=append('details','health-details',undefined,hero);append('summary','','Подробнее',details);const source=append('a','health-source','Рекомендации Американской кардиологической ассоциации',details);source.href='https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure';source.target='_blank';source.rel='noopener noreferrer';}else append('p','',insight.message,text);
  section('Показатели');const surface=append('div','summary-surface'),g=append('div','grid summary-grid',undefined,surface);
  metric(g,'Давление',last?last.s+'/'+last.d:'—','мм рт. ст.','pressure','pressure',bp.slice(0,12).reverse().map(x=>[x.s,x.d]),{date:last?.date,level:insight.level});
  const pulses=pulseRows(),pulse=pulses[0];metric(g,'Пульс',pulse?String(pulse.p):'—','уд/мин','heart','pulse',pulses.slice(0,12).reverse().map(x=>x.p),{date:pulse?.date});
@@ -930,7 +1023,7 @@ function cycle(){
 
 function resetSearch(){if(window.SEYVEO_GLOBAL_SEARCH?.isMedicalOpen?.())window.SEYVEO_GLOBAL_SEARCH.close();host.removeAttribute('search-open');searchTrigger.setAttribute('aria-expanded','false')}
 function openHealthSearch(){const api=window.SEYVEO_GLOBAL_SEARCH;if(!api?.open){append('p','status error','Поиск недоступен. Обновите страницу.');return}if(api.isMedicalOpen?.()){resetSearch();return}const ok=api.open({studioDialog:dialog,scope:'health',source:searchTrigger,onClose:()=>{host.removeAttribute('search-open');searchTrigger.setAttribute('aria-expanded','false')}});if(ok&&api.isMedicalOpen?.()){host.setAttribute('search-open','');searchTrigger.setAttribute('aria-expanded','true')}}
-function render(next=view){resetSearch();if(next==='med-add'){medEditing=null;medAdding=true;medDay=day();next='meds'}else if(next==='med-edit'){medAdding=true;medDay=day();next='meds'}else if(next==='med-list'){medEditing=null;medAdding=false;next='meds'}else if(next==='meds'&&view!=='meds'){medEditing=null;medAdding=false;medDay=day()}if(next==='pulse'||next==='sleep-history'){historyKind=next==='pulse'?'pulse':'sleep';next='history'}view=next;root.querySelector('#healthScreen').dataset.view=view;dockView='summary';main.replaceChildren();root.querySelector('h1').textContent=view==='meds'&&medAdding?(medEditing?'Изменить лекарство':'Новое лекарство'):({summary:'Здоровье',pressure:'Давление',measure:'Измерение давления',mood:'Самочувствие',pulse:'Пульс','pulse-measure':'Измерение пульса',history:historyKind==='pulse'?'Пульс':historyKind==='sleep'?'История сна':'Давление',sleep:'Сон',meds:'Лекарства',access:'Настройки здоровья',cycle:'Отслеживание цикла'})[view]||'Здоровье';root.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===dockView)));main.scrollTop=0;try{({summary,pressure,measure,'pulse-measure':pulseMeasure,history,sleep,meds,mood,access,cycle}[view]||summary)()}catch(e){title('Записи недоступны','Не удалось прочитать локальное хранилище. Данные не изменены.');action('Повторить','summary',main,'heart')}}
+function render(next=view){resetSearch();if(next==='med-add'){medEditing=null;medAdding=true;medDay=day();next='meds'}else if(next==='med-edit'){medAdding=true;medDay=day();next='meds'}else if(next==='med-list'){medEditing=null;medAdding=false;next='meds'}else if(next==='meds'&&view!=='meds'){medEditing=null;medAdding=false;medDay=day()}if(next==='pulse'||next==='sleep-history'){historyKind=next==='pulse'?'pulse':'sleep';next='history'}view=next;root.querySelector('#healthScreen').dataset.view=view;dockView='summary';main.replaceChildren();root.querySelector('h1').textContent=view==='meds'&&medAdding?(medEditing?'Изменить лекарство':'Новое лекарство'):({summary:'Здоровье',pressure:'Давление',measure:'Измерение давления',mood:'Самочувствие',pulse:'Пульс','pulse-measure':'Измерение пульса',history:historyKind==='pulse'?'Пульс':historyKind==='sleep'?'История сна':'Давление',sleep:'Сон',meds:'Лекарства',access:'Настройки здоровья',cycle:'Отслеживание цикла'})[view]||'Здоровье';root.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===dockView)));main.scrollTop=0;syncHealthScroll();try{({summary,pressure,measure,'pulse-measure':pulseMeasure,history,sleep,meds,mood,access,cycle}[view]||summary)()}catch(e){title('Записи недоступны','Не удалось прочитать локальное хранилище. Данные не изменены.');action('Повторить','summary',main,'heart')}}
 /* Use the actual parent-route axis, not another independently guessed gutter.
    Only the header moves; Health content and dock keep their own layout. */
 const healthShell=root.querySelector('.shell');
@@ -954,7 +1047,7 @@ function syncHealthHeaderAxis(axis){
  healthShell.style.setProperty('--health-nav-top',Math.max(0,axis.top-rect.top)+'px');
 }
 window.addEventListener('resize',()=>{if(dialog.open)syncHealthHeaderAxis(worldHeaderAxis())});
-function open(){if(dialog.open)return;const parentAxis=worldHeaderAxis();origin=document.activeElement;window.SEYVEO_CLOSE_WORLD_MENU?.();host.toggleAttribute('dark',document.documentElement.dataset.theme==='dark');dialog.toggleAttribute('data-health-dark',host.hasAttribute('dark'));dialog.style.setProperty('background',host.hasAttribute('dark')?'#181b1c':'#fff','important');render('summary');paintHealthViewport(true);dialog.hidden=false;dialog.style.setProperty('display','block','important');try{dialog.showModal()}catch(error){paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important');console.error('SEYVEO Health: open failed',error);return;}syncHealthHeaderAxis(parentAxis);root.querySelector('[data-go=back]')?.focus({preventScroll:true});}
+function open(){if(dialog.open)return;const parentAxis=worldHeaderAxis();origin=document.activeElement;window.SEYVEO_CLOSE_WORLD_MENU?.();host.toggleAttribute('dark',document.documentElement.dataset.theme==='dark');dialog.toggleAttribute('data-health-dark',host.hasAttribute('dark'));dialog.style.setProperty('background',host.hasAttribute('dark')?'#102b2c':'#f3f5f2','important');render('summary');paintHealthViewport(true);dialog.hidden=false;dialog.style.setProperty('display','block','important');try{dialog.showModal()}catch(error){paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important');console.error('SEYVEO Health: open failed',error);return;}syncHealthHeaderAxis(parentAxis);root.querySelector('[data-go=back]')?.focus({preventScroll:true});}
 function close(){resetSearch();if(dialog.open)dialog.close();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important');if(origin?.isConnected)origin.focus({preventScroll:true})}
 function exportCSV(){const rows=selectedRows();const csv='\uFEFFДата;Верхнее;Нижнее;Пульс\n'+rows.map(x=>[x.date,x.s,x.d,x.p??''].join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='SEYVEO-health-pressure.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 root.addEventListener('click',e=>{const b=e.composedPath().find(n=>n instanceof HTMLButtonElement&&root.contains(n));if(!b)return;e.stopPropagation();if(b.dataset.period){previousPeriod=period;period=b.dataset.period;render(view==='pressure'?'pressure':'history');return}if(b.dataset.medDay){if(b.dataset.medDay<=day()){medDay=b.dataset.medDay;render('meds')}return}if(b.dataset.medShift){const d=new Date(medDay+'T12:00:00');d.setDate(d.getDate()+Number(b.dataset.medShift));medDay=day(d)>day()?day():day(d);render('meds');return}if(b.dataset.medEdit){medEditing=b.dataset.medEdit;render('med-edit');return}
@@ -1004,5 +1097,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,openSettings(){if(!dialog.open)open();if(dialog.open)render('access')},build:'health-summary-clean-v56'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,openSettings(){if(!dialog.open)open();if(dialog.open)render('access')},build:'health-signature-pearl-v1'});
 })();
