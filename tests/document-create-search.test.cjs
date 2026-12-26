@@ -24,3 +24,11 @@ test('create search uses a content-sized bottom sheet bounded by the visual view
  assert.match(css,/@keyframes svDocCreateSearchRise\{from\{translate:0 100%\}to\{translate:0 0\}\}/);
  assert.match(search,/studioSearchDialog\.style\.setProperty\('--sv-doc-search-bottom',Math\.max\(0,Math\.round\(window\.innerHeight-top-height\)\)/);
 });
+
+test('document creation has one inline microphone and a sorted complete template library',()=>{
+ assert.match(search,/if\(documentCreatePicker\)\{[\s\S]*?field\.parentElement\.append\(searchVoice\)/);
+ assert.match(search,/mark\.src='assets\/seyveo-2030\/sayvi-dock-glossy\.png/);
+ assert.match(studio,/new Intl\.Collator\('ru',\{sensitivity:'base',numeric:true\}\)/);
+ assert.match(studio,/examples\.dataset\.templateLibrary=expanded\?'all':'rail'/);
+ assert.match(studio,/examples\.append\(myCard,\.\.\.\(expanded\?orderedCards:cards\)/);
+});

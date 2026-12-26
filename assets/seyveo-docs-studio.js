@@ -1498,10 +1498,27 @@ function mount(target,{
    const chooser=window.SEYVEO_GLOBAL_SEARCH;
    if(chooser?.open&&!chooser.isOpen()){
     const searchContent=$('section','sv-doc-create-search-content');
-    let renderVersion=0;
+    let renderVersion=0,allTemplates=false,templateQuery='';
+    const byName=new Intl.Collator('ru',{sensitivity:'base',numeric:true});
+    const orderedCards=cards.slice().sort((a,b)=>byName.compare(templates.find(t=>t.id===a.id).name,templates.find(t=>t.id===b.id).name));
+    const libraryToggle=button('',()=>{allTemplates=!allTemplates;paintTemplateLayout(templateQuery);},'sv-doc-create-library-toggle');
+    examples.id='svDocCreateTemplateLibrary';
+    libraryToggle.setAttribute('aria-controls',examples.id);
+    sectionTitle.insertBefore(libraryToggle,blank);
+    function paintTemplateLayout(query){
+     templateQuery=query;
+     const filtering=Boolean(query.trim()),expanded=allTemplates||filtering;
+     libraryToggle.hidden=filtering;
+     libraryToggle.setAttribute('aria-expanded',String(allTemplates));
+     libraryToggle.setAttribute('aria-label',allTemplates?'Свернуть все шаблоны':'Показать все шаблоны по алфавиту');
+     libraryToggle.textContent=allTemplates?'Свернуть':'Все ›';
+     examples.dataset.templateLibrary=expanded?'all':'rail';
+     examples.append(myCard,...(expanded?orderedCards:cards).map(item=>item.button));
+     filterTemplates(query);
+    }
     function paintSearch(container,query){
      const version=++renderVersion;
-     filterTemplates(query);
+     paintTemplateLayout(query);
      searchContent.replaceChildren(sectionTitle,examples,templateEmpty,resume);
      container.append(searchContent);
      // Saved templates stay in the current encrypted storage scope.
@@ -1511,7 +1528,7 @@ function mount(target,{
      const normalized=query.toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
      library().listTemplates(area).then(items=>{
       if(version!==renderVersion||!savedList.isConnected||mode!=='create')return;
-      const matches=items.filter(item=>String(item.name).toLocaleLowerCase('ru-RU').replace(/ё/g,'е').includes(normalized));
+      const matches=items.filter(item=>String(item.name).toLocaleLowerCase('ru-RU').replace(/ё/g,'е').includes(normalized)).sort((a,b)=>byName.compare(a.name,b.name));
       if(!matches.length)return;
       savedList.append($('strong','sv-doc-create-saved-heading','Мои шаблоны'));
       for(const item of matches.slice(0,20)){
@@ -1534,7 +1551,7 @@ function mount(target,{
      scannerSheet.removeAttribute('data-document-create-search');
      if(panel.isConnected&&mode==='create'){
       panel.insertBefore(sectionTitle,searchWrap);panel.insertBefore(examples,sayvi);panel.insertBefore(templateEmpty,sayvi);
-      panel.insertBefore(resume,sayvi);searchWrap.hidden=false;filterTemplates('');
+      panel.insertBefore(resume,sayvi);libraryToggle.remove();delete examples.dataset.templateLibrary;examples.append(myCard,...cards.map(item=>item.button));searchWrap.hidden=false;filterTemplates('');
       if(wasSearch&&scannerSheet.open&&!createLeaving)void requestCreateExit();
      }
     };

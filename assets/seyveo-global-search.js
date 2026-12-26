@@ -432,9 +432,10 @@ function itemRow(entry,kind){
  icon.setAttribute('aria-hidden','true');
  const glyph=entry.action==='public-search'||entry.action==='document-create-web-focus'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':(entry.action.startsWith('docs:')||entry.action.startsWith('docs-local:'))?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':(entry.action==='space:notes'||entry.action.startsWith('note:'))?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
  if(entry.action==='ask'||entry.action==='ask-artist'||entry.action==='document-create-ask'){
-  const mark=document.createElement('span');
-  mark.className='sv-sayvi-symbol';
-  mark.style.width='26px';mark.style.height='26px';
+  const mark=document.createElement(entry.action==='document-create-ask'?'img':'span');
+  if(entry.action==='document-create-ask'){
+   mark.className='sv-doc-search-sayvi';mark.src='assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1';mark.alt='';
+  }else{mark.className='sv-sayvi-symbol';mark.style.width='26px';mark.style.height='26px';}
   icon.style.opacity='1';
   icon.append(mark);
  }else{
@@ -1472,6 +1473,12 @@ function open(options={}){
  const radio=!taskLookup&&!medicalScope&&radioContext(),podcast=!taskLookup&&!medicalScope&&podcastContext(),music=!taskLookup&&!medicalScope&&(!!musicPickerSelection||location.hash==='#sayvi-music')&&!radio;
  setJade(!!documentCreatePicker||taskLookup||(!studio?.open&&!radio&&!podcast));
  screen.toggleAttribute('data-document-create-search',!!documentCreatePicker);
+ if(documentCreatePicker){
+  // Use the very same voice recognizer and consent flow as ordinary search,
+  // but place its existing microphone in the single document query row.
+  if(searchVoice)field.parentElement.append(searchVoice);
+  jadeVoiceGlyph.hidden=jadeVoiceLabel.hidden=true;
+ }
  jadeTitle.textContent=documentCreatePicker?'Создать документ':'Поиск';
  const scope=medicalScope?'health':searchContext().kind;
  // The same bottom capsule always names the active search scope.
@@ -1779,7 +1786,7 @@ document.addEventListener('pointerdown',event=>{if(documentCreatePicker&&studioS
 clearSearch?.addEventListener('click',()=>{stopSearchVoice();field.value='';render();field.focus({preventScroll:true});});
 searchVoice?.addEventListener('click',()=>{
  if(SpeechInput){startSearchVoice();return;}
- if(documentCreatePicker){visit('document-create-ask');return;}
+ if(documentCreatePicker){if(voiceStatus){voiceStatus.hidden=false;voiceStatus.textContent='Голосовой поиск недоступен в этом браузере.';}return;}
  if(!active||!screen.classList.contains('sv-search-jade'))return;
  const query=field.value.trim();
  leaveSearch();
