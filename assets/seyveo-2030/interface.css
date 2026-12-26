@@ -2271,14 +2271,14 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
 }
 
 /* Weather is a separate destination: one clock, a larger stationary city
-   sphere, the existing calendar strip, and seven real forecast dates. */
+   sphere, the existing calendar strip, and three detailed forecast dates. */
 @layer city2030 {
  .s30-outlook{display:none!important}
  html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]){
   --s30-hero-side:min(74vw,calc(var(--room30)*.38),calc((var(--room30) - 320px)*.82));
  }
  html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage{
-  grid-template-rows:clamp(48px,calc(var(--room30)*.07),76px) clamp(55px,calc(var(--room30)*.10),102px) minmax(0,1fr) 44px clamp(115px,calc(var(--room30)*.165),170px) max(76px,calc(var(--room30)*.10))!important;
+  grid-template-rows:clamp(48px,calc(var(--room30)*.07),76px) clamp(55px,calc(var(--room30)*.10),102px) minmax(0,1fr) 44px clamp(148px,calc(var(--room30)*.195),190px) max(76px,calc(var(--room30)*.10))!important;
  }
  html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage :is(#svHomeFavorites,#svHomeLivingLine,.s30-headline){display:none!important}
  html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage .s30-top{grid-area:2/1!important}
@@ -2294,20 +2294,24 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   width:calc(100% - 24px);max-width:560px;min-width:0;box-sizing:border-box;color:var(--text30);font-family:var(--font30);z-index:4;
  }
  .s30-outlook h2{color:inherit;font:580 clamp(13px,3.7vw,18px)/1.2 var(--font30);margin:0 2px;padding:0;letter-spacing:-.02em;text-align:left}
- .s30-outlook-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;border-top:1px solid var(--seam30);padding-top:7px}
- .s30-outlook-day{appearance:none;display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:84px;box-sizing:border-box;padding:3px 0;border:0;border-radius:12px;background:none;color:inherit;font:500 clamp(12px,3.3vw,16px)/1.1 var(--font30);cursor:pointer;touch-action:manipulation;box-shadow:none;text-align:center;white-space:nowrap;transition:opacity .2s,background .2s}
+ .s30-outlook-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-top:1px solid var(--seam30);padding-top:7px}
+ .s30-outlook-day{appearance:none;display:grid;justify-items:center;align-content:center;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px;min-width:0;min-height:116px;box-sizing:border-box;padding:3px 0;border:0;border-radius:12px;background:none;color:inherit;font:500 clamp(15px,4.2vw,20px)/1.1 var(--font30);cursor:pointer;touch-action:manipulation;box-shadow:none;text-align:center;white-space:nowrap;transition:opacity .2s,background .2s}
  .s30-outlook-day[data-today]{background:color-mix(in srgb,var(--leaf30) 7%,transparent)}
  .s30-outlook-day[data-today] .s30-outlook-date{color:var(--leaf30);font-weight:620}
  .s30-outlook-day:focus-visible{outline:2px solid var(--leaf30);outline-offset:1px}
  .s30-outlook-day:not(:disabled):active{opacity:.6}
  .s30-outlook-day:disabled{opacity:.56;cursor:default}
- .s30-outlook-date{font:500 clamp(9px,2.7vw,13px)/1.15 var(--font30);max-width:100%;text-transform:capitalize}
- .s30-outlook-icon{display:grid;place-items:center;width:clamp(22px,6.6vw,32px);height:clamp(22px,6.6vw,32px);color:var(--leaf30);margin:1px 0}
+ .s30-outlook-date{grid-column:1/-1;font:550 clamp(11px,3.3vw,15px)/1.15 var(--font30);max-width:100%;text-transform:capitalize}
+ .s30-outlook-icon{grid-column:1/-1;display:grid;place-items:center;width:clamp(27px,8vw,40px);height:clamp(22px,6.6vw,32px);color:var(--leaf30);margin:1px 0}
  .s30-outlook-icon svg{display:block;width:100%!important;height:100%!important;stroke:currentColor!important;filter:drop-shadow(0 .75px .45px #12473748);overflow:visible}
  html:root.s30-home[data-s30-scene=day] .s30-outlook-icon svg{stroke:url("#sv-dock-glass-ink") currentColor!important}
  html:root.s30-home[data-s30-scene=night] .s30-outlook-icon svg{stroke:url("#sv-weather-pearl-24") currentColor!important}
- .s30-outlook-day strong{font-weight:630;line-height:1.15}
- .s30-outlook-low{opacity:.62;font-weight:450;line-height:1.1}
+ .s30-outlook-day strong{justify-self:end;font-weight:630;line-height:1.15}
+ .s30-outlook-low{justify-self:start;align-self:center;opacity:.62;font-weight:450;line-height:1.1;font-size:.86em}
+ .s30-outlook-detail{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;color:var(--text30);font:500 clamp(9px,2.65vw,12px)/1.2 var(--font30);white-space:nowrap;letter-spacing:-.025em}
+ .s30-outlook-detail svg{width:13px!important;height:13px!important;color:var(--leaf30);stroke:currentColor!important;flex:0 0 13px}
+ .s30-outlook-detail span{min-width:0}
+ .s30-outlook-wind{opacity:.83}
  @media(max-height:520px) and (orientation:landscape){
   html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]){--s30-hero-side:min(30vw,calc(var(--room30)*.58))}
   html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage{
@@ -2318,7 +2322,7 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage .s30-top{grid-area:2/2!important}
   html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage .s30-agenda{grid-area:3/2!important}
   html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]) #homePage #stage .s30-outlook:not([hidden]){grid-area:4/2!important;width:calc(100% - 12px);gap:4px}
-  .s30-outlook-icon{width:24px;height:24px}
-  .s30-outlook-day{min-height:78px;gap:2px}
+  .s30-outlook-icon{width:28px;height:28px}
+  .s30-outlook-day{min-height:108px;gap:2px}
  }
 }

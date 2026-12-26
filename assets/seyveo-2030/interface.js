@@ -401,12 +401,12 @@
  const glow=make(cluster,'span','s30-glow','<i></i>');
  glow.setAttribute('aria-hidden','true');
  const line=make(stage,'button','s30-agenda',svg('agendaCalendar')+'<strong></strong><span></span>'+svg('next'));
- const outlook=make(stage,'section','s30-outlook','<h2>Прогноз на 7 дней</h2><div class="s30-outlook-days"></div>');
+ const outlook=make(stage,'section','s30-outlook','<h2>Прогноз на 3 дня</h2><div class="s30-outlook-days"></div>');
  outlook.hidden=true;
- outlook.setAttribute('aria-label','Прогноз на 7 дней');
+ outlook.setAttribute('aria-label','Прогноз на 3 дня');
  const outlookDays=outlook.querySelector('.s30-outlook-days'),outlookTitle=outlook.querySelector('h2');
- const outlookButtons=Array.from({length:7},()=>{
-  const button=make(outlookDays,'button','s30-outlook-day','<span class="s30-outlook-date"></span><span class="s30-outlook-icon" aria-hidden="true"></span><strong></strong><span class="s30-outlook-low"></span>');
+ const outlookButtons=Array.from({length:3},()=>{
+  const button=make(outlookDays,'button','s30-outlook-day','<span class="s30-outlook-date"></span><span class="s30-outlook-icon" aria-hidden="true"></span><strong title="Максимальная температура за день"></strong><span class="s30-outlook-low" title="Минимальная температура за день"></span><span class="s30-outlook-detail s30-outlook-rain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3C10 6 6 10 6 14a6 6 0 0 0 12 0c0-4-4-8-6-11Z"/></svg><span></span></span><span class="s30-outlook-detail s30-outlook-wind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M3 12h16a2 2 0 1 1-2 2M3 16h9a2.5 2.5 0 1 1-2.5 2.5"/></svg><span></span></span>');
   button.onclick=()=>window.SEYVEO_WEATHER_PEEK?.open({anchor:button,date:button.dataset.date,origin:'home'});
   return button;
  });
@@ -546,6 +546,9 @@
  });
  const displayTemp=n=>String(Math.round(n)).replace('-','−')+'°';
  const shortWeekday=new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'});
+ const weatherNumber=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
+ const windDirections=['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'];
+ const windNames=['северный','северо-восточный','восточный','юго-восточный','южный','юго-западный','западный','северо-западный'];
  const fullWeekDate=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
  function renderOutlook(source,today,describe){
   const base=Date.parse(today+'T12:00:00Z');
@@ -556,7 +559,8 @@
    const valid=!!day&&Number.isFinite(day.max)&&Number.isFinite(day.min)&&Number.isFinite(day.code);
    if(valid)available++;
    const label=index===0?'Сегодня':shortWeekday.format(dayDate).replace('.','')+', '+dayDate.getUTCDate();
-   const full=fullWeekDate.format(dayDate),signature=[key,valid?day.code:'',valid?day.max:'',valid?day.min:''].join('|');
+   const details=source?.getDailyDetails?.(key)||{},rain=valid&&Number.isFinite(details.rain)?Math.round(details.rain):null,wind=valid&&Number.isFinite(details.wind)?weatherNumber.format(details.wind):null,direction=Number.isInteger(details.direction)&&details.direction>=0&&details.direction<8?details.direction:null;
+   const full=fullWeekDate.format(dayDate),signature=[key,valid?day.code:'',valid?day.max:'',valid?day.min:'',rain,wind,direction].join('|');
    if(button.dataset.signature===signature)return;
    button.dataset.signature=signature;button.dataset.date=key;button.dataset.dayLabel=full;
    button.toggleAttribute('data-today',index===0);button.disabled=!valid;
@@ -564,9 +568,13 @@
    button.children[1].innerHTML=valid?(day.code>=95?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 15h12.3a3.5 3.5 0 0 0 .2-7 5.8 5.8 0 0 0-11.2-.7A3.9 3.9 0 0 0 5.4 15Z"/><path d="m13 14-4 5h4l-2 4"/></svg>':window.SEYVEO_WEATHER_BRIEF?.weatherGlyph?.(day.code)||svg(day.code===0?'sun':'cloud')):'';
    button.children[2].textContent=valid?displayTemp(day.max):'—';
    button.children[3].textContent=valid?displayTemp(day.min):'—';
-   button.setAttribute('aria-label',full+(valid?', '+describe(day.code)+', максимум '+displayTemp(day.max)+', минимум '+displayTemp(day.min)+'. Подробный прогноз':', прогноз недоступен'));
+   const rainText=rain===null?'—':'до '+rain+'%';
+   const windText=wind===null?'—':'до '+wind+' м/с'+(direction===null?'':' · '+windDirections[direction]);
+   button.children[4].lastElementChild.textContent=rainText;button.children[4].title='Вероятность осадков за день: '+rainText;
+   button.children[5].lastElementChild.textContent=windText;button.children[5].title='Максимальная скорость ветра: '+windText+(direction===null?'':' ('+windNames[direction]+')');
+   button.setAttribute('aria-label',full+(valid?', '+describe(day.code)+', максимум '+displayTemp(day.max)+', минимум '+displayTemp(day.min)+', вероятность осадков '+rainText+', ветер '+(wind===null?'нет данных':'до '+wind+' м/с'+(direction===null?'':', '+windNames[direction]))+'. Подробный прогноз':', прогноз недоступен'));
   });
-  outlookTitle.textContent=available?'Прогноз на 7 дней':'Прогноз пока недоступен';outlook.hidden=!weatherOpen;
+  outlookTitle.textContent=available?'Прогноз на 3 дня':'Прогноз пока недоступен';outlook.hidden=!weatherOpen;
  }
  function forecast(now){
   const source=window.SAYVI_WEATHER;

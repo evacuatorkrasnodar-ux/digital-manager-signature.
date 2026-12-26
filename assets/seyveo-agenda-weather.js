@@ -275,6 +275,32 @@
  function getStationDataSafe(){
   return station&&updatedAt&&Date.now()-updatedAt<STALE_MS?station:null;
  }
+ // The day's maximum precipitation probability is not the chance of
+ // rain all day. Pair wind direction only with a real strongest forecast hour.
+ function dailyDetails(date){
+  const data=getStationDataSafe();
+  const day=data?.daily,index=day?.time?.indexOf(date)??-1,hours=data?.hourly;
+  const probability=value=>Number.isFinite(value)&&value>=0&&value<=100?value:null;
+  const speed=(value,unit)=>Number.isFinite(value)&&value>=0?unit==='km/h'?value/3.6:unit==='m/s'?value:null:null;
+  let rain=index>=0?probability(day.precipitation_probability_max?.[index]):null;
+  const dailyWind=index>=0?speed(day.wind_speed_10m_max?.[index],data.daily_units?.wind_speed_10m_max||'km/h'):null;
+  let hourlyRain=null,peak=null,direction=null;
+  for(let n=0;n<(hours?.time?.length||0);n++){
+   if(!hours.time[n]?.startsWith(date+'T'))continue;
+   const chance=probability(hours.precipitation_probability?.[n]),rate=speed(hours.wind_speed_10m?.[n],data.hourly_units?.wind_speed_10m||'km/h');
+   if(chance!==null&&(hourlyRain===null||chance>hourlyRain))hourlyRain=chance;
+   if(rate!==null&&(peak===null||rate>peak)){
+    peak=rate;const bearing=hours.wind_direction_10m?.[n];
+    direction=Number.isFinite(bearing)&&bearing>=0&&bearing<=360?Math.round(bearing/45)%8:null;
+   }
+  }
+  if(rain===null)rain=hourlyRain;
+  const wind=dailyWind??peak;
+  // Do not assign a direction to a calm wind or a daily maximum that
+  // cannot be associated with the available hourly samples.
+  if(wind===null||wind<.05||peak===null||Math.abs(wind-peak)>.2)direction=null;
+  return {rain,wind,direction};
+ }
  function paint(){
   const list=document.querySelector('#tasksPage #personalTaskList');
   if(!list)return;
@@ -323,7 +349,7 @@
     next.set(date,{max,min,code});
   }
   if(!next.size)throw Error('Empty daily forecast');
-  const details={current:json?.current||null,hourly:json?.hourly||null,daily:json?.daily||null};
+  const details={current:json?.current||null,hourly:json?.hourly||null,daily:json?.daily||null,current_units:json?.current_units||null,hourly_units:json?.hourly_units||null,daily_units:json?.daily_units||null};
   return {days:next,station:validStation(details)?details:null,
    geomagnetic:validGeomagnetic(json?.geomagnetic)?json.geomagnetic:null};
  }
@@ -401,6 +427,7 @@
   getLocation:()=>({...location}),
   getUpdatedAt:()=>updatedAt,
   getForecast:date=>days.has(date)?{...days.get(date)}:null,
+  getDailyDetails:dailyDetails,
   syncRail:paintDayRail,
   getStationData:()=>station&&updatedAt&&Date.now()-updatedAt<STALE_MS?JSON.parse(JSON.stringify(station)):null,
   getGeomagnetic:date=>geomagnetic?.days.find(item=>item.date===date)?{...geomagnetic.days.find(item=>item.date===date)}:null,
