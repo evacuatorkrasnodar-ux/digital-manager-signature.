@@ -371,7 +371,10 @@ function draw(){
  })===true;
  if(studioReady&&shelfReady)installSignatureHome(page,tools,shelf,openPicker);
  // Document folders precede connection settings on both areas.
- const services=el('details','sv-doc-signature-services');const servicesSummary=el('summary','');servicesSummary.append(signatureIcon('storage'),el('span','','Хранилище и помощь'),signatureIcon('chevron'));services.append(servicesSummary,connectionsEntry());host.append(services);
+ if(area==='business'){
+   // Optional 1С/ЭДО integrations are not the future automatic account sync.
+   const services=el('details','sv-doc-signature-services');const servicesSummary=el('summary','');servicesSummary.append(signatureIcon('storage'),el('span','','Интеграции'),signatureIcon('chevron'));services.append(servicesSummary,connectionsEntry());host.append(services);
+  }
 
  const archive=el('dialog','sv-doc-archive-sheet');
  const archiveLabel=area==='personal'?'Архив':'Архив компании';
@@ -422,21 +425,7 @@ function draw(){
    }
   });
  }
- const assistant=el('section','sv-doc-assistant');
- // The compact assistant row already names Sayvi. No extra heading.
- const hero=el('details','sv-doc-assistant-hero');
- const intro=el('summary','sv-doc-assistant-summary');
- const copy=el('span','sv-doc-assistant-hero-copy');
- copy.append(el('strong','','Сэйви поможет'),el('small','','Создать или проверить документ'));
- intro.setAttribute('aria-label','Сэйви: создать или проверить документ');
- const chevron=el('span','sv-doc-chat-chevron');
- chevron.setAttribute('aria-hidden','true');
- intro.append(copy,chevron);
- const actions=el('div','sv-doc-assistant-actions');
- actions.append(
-  button('Создать с Сэйви',()=>goSayvi('create'),'sv-doc-assistant-action'),
-  button('Проверить с Сэйви',()=>goSayvi('review'),'sv-doc-assistant-action'));
- hero.append(intro,actions);assistant.append(hero);services.append(assistant);
+ // Sayvi's creation and review actions are available inside the editor/viewer.
  if(!shelfReady){const entry=button(archiveLabel,openArchiveSheet,'sv-doc-archive-fallback');host.append(entry);}
  host.append(archive);
  const safety=el('details','sv-doc-safety');
