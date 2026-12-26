@@ -72,9 +72,6 @@
  #seyveoFamilyDialog .svf-personas{flex-direction:column-reverse!important;gap:4px!important}
  #seyveoFamilyDialog .svf-personas h2{color:var(--pearl-ink)!important;font:550 clamp(19px,5.4vw,25px)/1.15 system-ui!important;background:none!important;box-shadow:none!important;border:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55vw}
  #seyveoFamilyDialog .svf-personas p{color:var(--pearl-muted)!important}
- #seyveoFamilyDialog[data-family-group] .svf-faces{padding:0!important;display:block!important;width:min(52vw,22dvh,210px)!important;height:auto!important;aspect-ratio:272/123;background:url("porcelain/family.webp") center/contain no-repeat;mix-blend-mode:multiply}
- #seyveoFamilyDialog[data-family-group] .svf-face{display:none!important}
- :root[data-theme=dark] #seyveoFamilyDialog[data-family-group] .svf-faces{mix-blend-mode:normal;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);border-radius:60px}
  #seyveoFamilyDialog .svf-shell>.svf-tabs:not([hidden]){flex:none;display:grid!important;grid-template-columns:1fr 1fr;gap:14px;margin:0 20px 6px;border-bottom:1px solid var(--pearl-rule)}
  #seyveoFamilyDialog .svf-tabs .svf-tab{border-radius:0!important;background:none!important;text-align:center!important;box-shadow:none!important;color:var(--pearl-muted)!important;font:450 17px/1.2 system-ui!important;min-height:46px}
  #seyveoFamilyDialog .svf-tab[aria-selected=true]{font-weight:620!important;color:var(--pearl-jade)!important;box-shadow:inset 0 -3px var(--pearl-jade)!important}
@@ -498,5 +495,41 @@
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-voice-play{
   background:linear-gradient(145deg,#2c966c,#08734e)!important;color:white!important;border:1px solid #fff9!important;box-shadow:0 2px 6px #164c3b25!important;
+ }
+}
+
+/* Family owns one uninterrupted canvas. Do not mount the older shared
+   frosted header, recessed dock plate, or composer backplate here.
+   The scrolling thread is still clipped, but its composer shadow must
+   not be cut at the 68px navigation reservation (a visible horizontal seam). */
+@layer svPorcelain {
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]:not([data-chat-wallpaper=sky],[data-chat-wallpaper=evening]) :is(.svf-head,.svf-personas,.svf-faces,.svf-composer-wrap,#svfChatPanel,.svf-editor),
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] > footer#svAppDock#svAppDock.sv-shared-dock{
+  background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+  -webkit-mask-image:none!important;mask-image:none!important;clip-path:none!important;
+ }
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] :is(.svf-head,.svf-personas,.svf-faces,.svf-composer-wrap,.svf-editor)::before,
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] :is(.svf-head,.svf-personas,.svf-faces,.svf-composer-wrap,.svf-editor)::after,
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock#svAppDock>#assistantButton::before,
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock#svAppDock>#assistantButton::after{
+  content:none!important;display:none!important;background:none!important;box-shadow:none!important;border:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ /* Keep the scrollport, not its containing panel, as the clip boundary.
+    Composer, menus and shadow retain their positions and original material. */
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] #svfChatPanel{
+  overflow:visible!important;
+ }
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] #svfMessages{
+  overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important;
+ }
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-head :is(#svfClose,.svf-family-more){
+  background:transparent!important;box-shadow:none!important;border:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-head :is(#svfClose,.svf-family-more)::before,
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-head :is(#svfClose,.svf-family-more)::after{
+  display:none!important;content:none!important;
  }
 }

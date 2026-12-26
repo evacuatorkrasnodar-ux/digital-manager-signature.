@@ -33,3 +33,20 @@ test('voice bubble reuses a real local recording and has native fallback',()=>{
  assert.match(js,/audio\.controls=true/);
  assert.match(js,/familyVoiceMeasureQueue/);
 });
+test('family chrome is one canvas; the scrollport clips but the composer shadow does not',()=>{
+ assert.doesNotMatch(css,/porcelain\/family\.webp/);
+ assert.match(css,/#svfChatPanel\{\s*overflow:visible!important/);
+ assert.match(css,/#svfMessages\{\s*overflow-y:auto!important;overflow-x:hidden!important/);
+ assert.match(css,/#assistantButton::before,[^}]*#assistantButton::after\{\s*content:none!important;display:none!important/);
+ assert.match(css,/\.svf-head,\.svf-personas,\.svf-faces,\.svf-composer-wrap,#svfChatPanel,\.svf-editor\)/);
+});
+test('family system edges match the visible Pearl or Sapphire canvas and restore on close',()=>{
+ const page=read('index.html'),start=page.indexOf('function syncSeyveoSystemBars(){'),end=page.indexOf('/* Restore the selected appearance',start);
+ const style=new Map(),root={dataset:{theme:'dark'},classList:{contains:()=>false},hasAttribute:n=>n==='data-sv-android-system-bars',style:{getPropertyValue:k=>style.get(k),setProperty:(k,v)=>style.set(k,v)}};
+ const family={open:true},meta={content:''};
+ const ctx={location:{hash:'#home'},document:{documentElement:root,querySelector:()=>meta,getElementById:id=>id==='seyveoFamilyDialog'?family:null},getComputedStyle:()=>({getPropertyValue:k=>k==='--sv-porcelain-page'?'#fbf6f4':''})};
+ vm.createContext(ctx);vm.runInContext(page.slice(start,end),ctx);
+ ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#092338');assert.equal(style.get('--s30-edge-color'),'#092338');
+ root.dataset.theme='light';ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#fbf6f4');
+ family.open=false;root.dataset.theme='dark';ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#062529');
+});

@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
 <link rel="stylesheet" href="assets/seyveo-2030/unified-pearl.css?v=20261226-unified-pearl-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/porcelain.css?v=20261226-rooms-1-porcelain-repair-v2-unified-pearl-v1-mail-dock-sync-v1-family-roster-v1-portrait-medallions-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/porcelain.css?v=20261226-rooms-1-porcelain-repair-v2-unified-pearl-v1-mail-dock-sync-v1-family-roster-v1-portrait-medallions-v1-family-clear-chrome-v1">
 <style id="sv-header-material-order">@layer svPearlFoundation,svPorcelain,svHomeChooser,svChromeStandard,svHeaderBlend,svRoutePaint,svNotebookSignature,svMailSignature;</style>
 <link rel="stylesheet" href="assets/seyveo-chrome-standard.css?v=20261225-mail-reference-v1-deep-v2-sticky-list-v1-compose-gold-v1-flat-v2-shared-unclipped-v1-selection-standard-v1-music-native-palette-v1-mail-scroll-glass-v1">
 <style id="svRecognitionGlyphOptics">@layer svRecognitionIcon { html body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #0e4b3b40)!important} html[data-theme=dark] body svg.sv-recognition-glyph{filter:drop-shadow(0 .45px .25px #001c2088)!important} }</style>
@@ -387,9 +387,11 @@ function syncSeyveoSystemBars(){
     (mail&&!mail.hidden&&mail.dataset.svSubject==='mail'&&mail.dataset.svMailMode==='overview');
   const pearl=getComputedStyle(root).getPropertyValue('--sv-porcelain-page').trim()||'#fbf6f4';
   const edge=theme==='dark'?'#062529':pearl;
+  const family=document.getElementById?.('seyveoFamilyDialog');
   let color=edge;
   if(!search){
     if(root.classList.contains('sv-health-night'))color='#04203a';
+    else if(family?.open)color=theme==='dark'?'#092338':pearl;
     else if(mailOverview)color=theme==='dark'?'#0b2d31':pearl;
     else if(home&&s30Scene==='song'&&root.hasAttribute('data-s30-ocean'))color='#032426';
     else if(player&&document.getElementById?.('sayviMusicPage')?.classList?.contains('sv-karaoke-active'))color=document.getElementById('sayviMusicPage').dataset.playerAppearance==='light'?pearl:'#032426';
@@ -444,7 +446,7 @@ function syncSeyveoSystemBars(){
   const bars=new MutationObserver(syncSeyveoSystemBars);
   bars.observe(root,{attributes:true,attributeFilter:['class','data-theme','data-s30-scene','data-s30-player-theme','data-s30-ocean']});
   window.addEventListener('DOMContentLoaded',()=>{
-    for(const node of document.querySelectorAll('#svWorkShell,#calendarPage,#tasksPage,#sayviSurfacePage,#notesDialog,#noteReviewDialog,#noteReadDialog,#personalTaskDialog,#calendarSpaceDialog,#calendarEventDialog,#svCalendarImport,#svImportedEvent')){
+    for(const node of document.querySelectorAll('#seyveoFamilyDialog,#svWorkShell,#calendarPage,#tasksPage,#sayviSurfacePage,#notesDialog,#noteReviewDialog,#noteReadDialog,#personalTaskDialog,#calendarSpaceDialog,#calendarEventDialog,#svCalendarImport,#svImportedEvent')){
       bars.observe(node,{attributes:true,attributeFilter:['open','hidden','data-active','data-work-view','data-sv-subject','data-sv-mail-mode']});
     }
     const musicPage=document.getElementById('sayviMusicPage');
