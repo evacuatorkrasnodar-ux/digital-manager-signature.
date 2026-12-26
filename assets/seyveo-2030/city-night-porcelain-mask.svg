@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254">
+ <defs><filter id="feather" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="17"/></filter></defs>
+ <g fill="#fff" filter="url(#feather)">
+  <path d="M624 85 C820 77 1030 198 1108 423 C1127 472 1140 505 1141 539
+   C1042 436 896 383 745 341 C603 302 454 273 431 220 C412 160 503 105 624 85Z"/>
+  <path d="M106 566 C130 657 295 772 473 839 C601 889 695 946 705 1017
+   C708 1084 642 1145 552 1154 C349 1156 133 974 96 773 C81 699 79 632 106 566Z"/>
+ </g>
+</svg>

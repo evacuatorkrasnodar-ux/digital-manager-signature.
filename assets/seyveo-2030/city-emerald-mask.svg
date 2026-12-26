@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="450" viewBox="0 0 512 450" preserveAspectRatio="none">
+ <defs><filter id="feather" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+ <!-- Only the two surfaces of the original emerald S. Leave the narrow
+      highlights, porcelain rims and the city openings untouched. -->
+ <g fill="#fff" filter="url(#feather)">
+  <path d="M253 17 C192 24 141 56 113 99 C92 131 93 151 110 169
+           C135 193 175 205 214 220 C269 240 325 258 363 286
+           C334 256 279 230 226 208 C178 188 130 169 125 142
+           C113 100 161 46 253 17Z"/>
+  <path d="M174 51 C156 74 157 93 179 110
+           C208 130 266 137 316 136
+           C274 124 220 113 194 97 C176 87 169 68 174 51Z"/>
+ </g>
+</svg>

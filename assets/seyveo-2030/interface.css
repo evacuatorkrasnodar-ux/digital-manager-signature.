@@ -1089,17 +1089,38 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
   -webkit-mask:url("city-sphere-day-mask.svg") center/100% 100% no-repeat;
   mask:url("city-sphere-day-mask.svg") center/100% 100% no-repeat;
  }
- /* Restore the exact approved Home ceramic texture from 6a558b6338.
-    Its actual rectangular studio reflection is preserved, rather than
-    approximated with radial highlights or lightened night pixels.
-    The original city, emerald glass, silhouette and shared weather
-    envelope remain unchanged. The mask feathers the porcelain only. */
+ /* Use the approved native Home material on the weather shell only.
+    The city's windows, original rim, silhouette and orbit stay registered.
+    Map the 839px render's optical alpha envelope to the daytime city atlas,
+    not its padded image boundary. Keep feathered margins at the openings. */
  .s30-art .s30-day::after{
   content:"";position:absolute;inset:-2.222% 8.0078% 2.222%;pointer-events:none;
-  background:url("sayvi-porcelain.webp?v=balanced-light-v6") center/100% 100% no-repeat;
+  background:url("sayvi-home-dock-matte.webp?v=home-dock-appearance-v1") 50% 50%/97.75% 99% no-repeat;
   -webkit-mask:url("city-porcelain-mask.svg") center/100% 100% no-repeat;
   mask:url("city-porcelain-mask.svg") center/100% 100% no-repeat;
-  mix-blend-mode:normal;opacity:.96;
+  mix-blend-mode:normal;opacity:.97;
+ }
+ /* The same green family is softly diffused over the original glass only.
+    Let the city atlas keep its reflections and narrow rim highlights. */
+ .s30-art .s30-day::before,.s30-art .s30-night::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 32% 21%,#71c6a9 0%,#238a6f 20%,#075d50 42%,#0a594b 60%,#003b32 100%);
+  -webkit-mask:url("city-emerald-mask.svg") center/100% 100% no-repeat;
+  mask:url("city-emerald-mask.svg") center/100% 100% no-repeat;
+  opacity:.40;
+ }
+ .s30-art .s30-night::before{
+  -webkit-mask-image:url("city-night-emerald-mask.svg");mask-image:url("city-night-emerald-mask.svg");
+  opacity:.26;
+ }
+ /* At night borrow the matching Home glossy texture, but retain the blue
+    and gold illumination of the night city. Luminosity preserves its hues. */
+ .s30-art .s30-night::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:url("sayvi-home-dock-glossy.webp?v=home-dock-appearance-v1") 50% 50%/97.75% 99.9% no-repeat;
+  -webkit-mask:url("city-night-porcelain-mask.svg") center/100% 100% no-repeat;
+  mask:url("city-night-porcelain-mask.svg") center/100% 100% no-repeat;
+  mix-blend-mode:luminosity;opacity:.38;
  }
  @media(prefers-reduced-motion:reduce){
   .s30-art :is(.s30-day,.s30-night){transition:none}
