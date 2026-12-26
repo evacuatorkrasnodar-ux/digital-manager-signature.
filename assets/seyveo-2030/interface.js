@@ -657,7 +657,7 @@
   if(day&&day.textContent!==String(displayed.getDate()))day.textContent=String(displayed.getDate());
   const month=words.formatToParts(displayed).find(part=>part.type==='month')?.value||words.format(displayed).replace(/^\d+\s+/,'');
   const reminderTime=reminder?(discreet()?'Напоминание':(reminder.when<=now.getTime()?'Сейчас · ':'В ')+(reminder.time||'')):'';
-  const time=reminder?reminderTime:asked?asked.short:item?(item.time||'Сегодня'):month;
+  const time=reminder?reminderTime:asked?asked.short:item?(item.time||'Сегодня'):mode==='hello'?words.format(displayed):month;
   const title=reminder?(discreet()?'Запланированное дело':reminder.title):asked?asked.description:item?item.title:weekday.format(displayed);
   const label=asked||item||reminder?time+' · '+title:'Открыть календарь, '+words.format(displayed)+', '+title;
   if(line.title!==label||line.querySelector('strong').textContent!==time){

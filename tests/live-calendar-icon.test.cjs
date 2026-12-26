@@ -21,14 +21,17 @@ test('calendar app icon contains local day and updates its existing copies at mi
  assert.equal((globe.match(/<circle/g)||[]).length,1);assert.match(globe,/<circle cx="32" cy="32" r="24"/);
 });
 
-test('home date shows the day inside the calendar and the month alone beside it',()=>{
+test('home date is plain text while weather keeps the miniature calendar',()=>{
  const js=read('assets/seyveo-2030/interface.js'),start=js.indexOf(' function renderAgenda(now){'),end=js.indexOf(' if(setting)',start);
  const day={textContent:''},strong={textContent:''},span={textContent:''};
  const line={title:'',querySelector:s=>({'[data-day]':day,strong,span})[s],toggleAttribute(){},setAttribute(name,value){this[name]=value}};
- const env={line,mode:'day',root:{classList:{contains:()=>true}},document:{hidden:false},hourPreview:()=>null,upcoming:[],discreet:()=>false,clearTimeout(){},agendaTimer:0,entryIndex:-1,showingEvent:false,askedAgenda:null,date:'2026-12-23',weekday:new Intl.DateTimeFormat('ru-RU',{weekday:'long'}),words:new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}),matchMedia:()=>({matches:true}),pad:n=>String(n).padStart(2,'0'),iso:d=>d.toISOString().slice(0,10)};
+ const env={line,mode:'day',root:{classList:{contains:()=>true}},document:{hidden:false},hourPreview:()=>null,upcoming:[],discreet:()=>false,clearTimeout(){},agendaTimer:0,entryIndex:-1,showingEvent:false,askedAgenda:null,activeReminder:null,homeAgendaScene:()=>env.mode==='hello',date:'2026-12-23',weekday:new Intl.DateTimeFormat('ru-RU',{weekday:'long'}),words:new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}),matchMedia:()=>({matches:true}),pad:n=>String(n).padStart(2,'0'),iso:d=>d.toISOString().slice(0,10)};
  vm.runInNewContext(js.slice(start,end),env);
  env.renderAgenda(new Date(2026,11,23,12));assert.equal(day.textContent,'23');assert.equal(strong.textContent,'декабря');assert.equal(span.textContent,'среда');assert.match(line['aria-label'],/23 декабря/);
  env.renderAgenda(new Date(2027,0,1,12));assert.equal(day.textContent,'1');assert.equal(strong.textContent,'января');
+ env.mode='hello';env.renderAgenda(new Date(2026,11,26,12));assert.equal(strong.textContent,'26 декабря');assert.equal(span.textContent,'суббота');assert.match(line['aria-label'],/26 декабря/);
+ env.renderAgenda(new Date(2027,0,1,12));assert.equal(strong.textContent,'1 января');
+ const css=read('assets/seyveo-2030/interface.css');assert.match(css,/data-s30-scene=hello\] #stage \.s30-agenda>svg:has\(\[data-day\]\)\{display:none!important\}/);
 });
 
 test('all calendar navigation glyphs show today, including the personal-tasks dock',()=>{

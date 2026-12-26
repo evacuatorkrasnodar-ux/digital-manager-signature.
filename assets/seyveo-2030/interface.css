@@ -2227,25 +2227,25 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
    card over the greeting or the shortcuts. Its grid area and height stay fixed. */
 @layer city2030 {
  html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:is([data-reminder],[data-asked-agenda]){
-  display:grid!important;grid-template-columns:30px minmax(0,1fr) 22px!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) 22px!important;
   grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important;gap:0 10px!important;
   width:min(90%,420px)!important;max-width:90%!important;min-height:44px!important;height:44px!important;
   align-items:center!important;text-align:start!important;box-sizing:border-box!important;
  }
  html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:is([data-reminder],[data-asked-agenda])>svg:first-child{
-  grid-column:1;grid-row:1/3;align-self:center;justify-self:center;
+  display:none!important;
  }
  html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:is([data-reminder],[data-asked-agenda])>strong{
-  grid-column:2;grid-row:1;align-self:end;font:550 clamp(11.5px,3.3vw,14px)/1.2 var(--font30,system-ui)!important;
+  grid-column:1;grid-row:1;align-self:end;font:550 clamp(11.5px,3.3vw,14px)/1.2 var(--font30,system-ui)!important;
   color:var(--leaf30)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  }
  html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:is([data-reminder],[data-asked-agenda])>span{
-  grid-column:2;grid-row:2;align-self:start;padding:0!important;border:0!important;
+  grid-column:1;grid-row:2;align-self:start;padding:0!important;border:0!important;
   font:500 clamp(13px,3.7vw,17px)/1.25 var(--font30,system-ui)!important;color:var(--ink30)!important;opacity:1!important;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  }
  html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:is([data-reminder],[data-asked-agenda])>svg:last-child{
-  grid-column:3;grid-row:1/3;align-self:center;justify-self:end;width:20px!important;height:20px!important;
+  grid-column:2;grid-row:1/3;align-self:center;justify-self:end;width:20px!important;height:20px!important;
  }
 }
 
@@ -2253,4 +2253,19 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  /* Even while routing, a former non-Home notification cannot paint above
     the Home composition. The scheduler transfers it to the calendar strip. */
  html[data-sv-route-target=home] body>.seyveo-reminder{display:none!important;visibility:hidden!important;pointer-events:none!important}
+}
+
+/* Home is a date, not another app icon. Weather and the calendar launcher
+   keep their existing day glyphs and the strip still opens the chosen date. */
+@layer city2030 {
+ html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda>svg:has([data-day]){display:none!important}
+ html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:not([data-event]){
+  gap:clamp(7px,2.2vw,13px)!important;
+ }
+ html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:not([data-event])>span{
+  border-left:0!important;padding-left:0!important;
+ }
+ html:root.s30-home[data-s30-scene=hello] #stage .s30-agenda:not([data-event])>span::before{
+  content:"·";display:inline-block;margin-right:clamp(7px,2vw,11px);color:var(--text30);
+ }
 }
