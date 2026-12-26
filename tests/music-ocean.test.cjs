@@ -379,3 +379,22 @@ test('Ocean menus share the exact podcast frost independently of the selected ap
  assert.match(css,/s30-song-actions\{[\s\S]*?background:var\(--sv-ocean-menu-face\)!important/);
  assert.match(css,/box-shadow:var\(--sv-ocean-menu-shadow\)!important/);
 });
+
+test('both dark scenes use the bottom-aligned original art plane and one calibrated live orbit',()=>{
+ const css=read('assets/seyveo-2030/music-sleeves.css'),dock=read('assets/seyveo-live-sayvi-docks.css');
+ assert.match(css,/\.vin-landscape\{[^}]*inset:auto 0 0;width:100%;aspect-ratio:1122\/1402/);
+ assert.match(css,/\.s30-ocean\[data-prints\]\{--sv-ocean-orbit-scale:1\.045\}/);
+ assert.match(css,/data-dark-print=lake\]\)\{--sv-ocean-orbit-scale:\.80\}/);
+ assert.match(css,/transform-box:view-box;transform-origin:49\.019608% 50\.927247%;transform:scale\(var\(--sv-ocean-orbit-scale\)\)/);
+ assert.match(css,/width:calc\(79\.322638% \* var\(--sv-ocean-orbit-scale\)\)!important/);
+ assert.match(dock,/\.s30-home\[data-s30-scene=song\] body>\.s30-nav>\.s30-mini\[data-sv-live-dock\]\{\s*position:absolute!important;left:50%!important;right:auto!important;transform:translateX\(-50%\)!important/);
+ const env={};
+ vm.runInNewContext(extract(player,'function oceanFraction(','const boundOcean='),env);
+ const rect={left:35,top:70,width:390,height:487.3125};
+ for(const scale of [1.045,.80])for(const [angle,fraction] of [[-131.4,0],[-65.7,.25],[0,.5],[65.7,.75],[131.4,1]]){
+  const rad=angle*Math.PI/180;
+  const x=rect.left+(550+445*scale*Math.sin(rad))/1122*rect.width;
+  const y=rect.top+(714-445*scale*Math.cos(rad))/1402*rect.height;
+  assert.ok(Math.abs(env.oceanFraction(rect,x,y)-fraction)<1e-8);
+ }
+});

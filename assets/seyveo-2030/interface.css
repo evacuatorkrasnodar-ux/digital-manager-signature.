@@ -200,7 +200,7 @@ html.s30-home .s30-nav .s30-fold[data-action="music"] > .s30-glyph :is(path,elli
 html.s30-home .s30-nav .s30-fold[data-action="music"]:focus-visible{outline-color:var(--leaf30)!important}
 html.s30 .s30-nav button[hidden]{display:none!important}
 html.s30-home .s30-nav :is(.s30-fold,.s30-mini){position:absolute!important;left:50%!important;transform:translateX(-50%)!important}
-html.s30-home .s30-nav .s30-fold:not([hidden])~.s30-mini{left:calc(100% - var(--size30)*1.6 - min(1.3vw,12px))!important}
+html.s30-home:not([data-s30-scene=song]) .s30-nav .s30-fold:not([hidden])~.s30-mini{left:calc(100% - var(--size30)*1.6 - min(1.3vw,12px))!important}
 html.s30-home[data-s30-scene=song] .s30-nav > div:first-child{display:none!important}
 html.s30-home[data-s30-scene=song] .s30-nav .s30-mini{left:50%!important}
 html.s30-home[data-s30-scene=song] .s30-nav > .s30-nav-search{margin-left:auto!important}

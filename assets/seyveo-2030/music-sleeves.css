@@ -107,7 +107,7 @@
 
  /* Preserve the original time orbit, touch surface and portrait/landscape fit. */
  #orbCluster .s30-ocean[data-prints]{background:none!important}
- #orbCluster .vin-landscape{position:absolute;display:block;inset:0;z-index:0}
+ #orbCluster .vin-landscape{position:absolute;display:block;inset:auto 0 0;width:100%;aspect-ratio:1122/1402;z-index:0}
  #orbCluster .s30-ocean[data-prints]>svg{position:relative;z-index:1}
  #orbCluster .s30-ocean[data-prints]>.s30-ocean-orbit{z-index:2}
  #orbCluster .vin-landscape .vin-print:not([data-print=ocean]){
@@ -133,7 +133,9 @@
  #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print][data-current]:not([data-cut]){transition:opacity .32s ease-out}
  #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print=ocean]{
   inset:0;aspect-ratio:auto;background:url("player-ocean.webp") center/100% 100% no-repeat;
-  -webkit-mask-image:none;mask-image:none;
+  /* Both the picture and its SVG are anchored to the same native 1122:1402 plane.
+     The portrait extension is background only; it must not stretch the sphere. */
+  -webkit-mask-image:linear-gradient(transparent,#000 6%);mask-image:linear-gradient(transparent,#000 6%);
  }
  #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print=lake]{
   inset:13.4% 0 auto;aspect-ratio:512/430;
@@ -141,6 +143,19 @@
   background:url("sound.webp") 99.65% 30.4%/304% auto no-repeat;
   --fade:linear-gradient(transparent,#000 13%,#000 85%,transparent);
   -webkit-mask-image:var(--fade);mask-image:var(--fade);
+ }
+ /* A circle is calibrated separately for the smaller lake porcelain.
+    The path and the live bead share the very same scale and centre. */
+ #orbCluster .s30-ocean[data-prints]{--sv-ocean-orbit-scale:1.045}
+ #orbCluster .s30-ocean[data-prints]:has(.vin-print[data-current][data-dark-print=lake]){--sv-ocean-orbit-scale:.80}
+ #orbCluster .s30-ocean[data-prints]>svg>path{
+  transform-box:view-box;transform-origin:49.019608% 50.927247%;transform:scale(var(--sv-ocean-orbit-scale));
+ }
+ #orbCluster .s30-ocean[data-prints]>.s30-ocean-orbit{
+  width:calc(79.322638% * var(--sv-ocean-orbit-scale))!important;
+ }
+ #orbCluster .s30-ocean[data-prints]>.s30-ocean-orbit::after{
+  width:calc(var(--ocean-art) * .0258)!important;
  }
  #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print]::before,
  #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print]::after{content:none!important;display:none!important}

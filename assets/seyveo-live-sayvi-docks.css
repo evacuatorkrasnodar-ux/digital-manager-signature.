@@ -70,6 +70,11 @@
   filter:drop-shadow(0 8.2px 4.4px #646b687b)!important;
  }
  html:root body [data-sv-live-dock],:host .vin-studio-sayvi[data-sv-mini-dock]{position:relative!important}
+ /* The player dock is a three-point navigation bar, not a flex item row for the sphere.
+    Absolute still provides the containing block for the shared live canvas. */
+ html:root.s30-home[data-s30-scene=song] body>.s30-nav>.s30-mini[data-sv-live-dock]{
+  position:absolute!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ }
  html:root body :is([data-sv-live-dock],#assistantButton#assistantButton),:host .vin-studio-sayvi[data-sv-mini-dock]{overflow:visible!important}
  html:root body :is([data-sv-live-dock],#assistantButton#assistantButton)>:is(img,.sv-sayvi-symbol,.sv-r162-dock-porcelain){
   filter:var(--sv-mini-sayvi-rest)!important;
