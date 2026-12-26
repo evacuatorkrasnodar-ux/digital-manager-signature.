@@ -47,7 +47,7 @@ test('The torch uses the shared header and status no longer overlays the documen
  assert.match(css,/#svLiveScanCamera \.sv-live-scan-preview-area > \.sv-live-scan-status\{[\s\S]*?position:relative!important/);
 });
 
-test('Actual video and overlay occupy the same uncropped aspect ratio in portrait and landscape',()=>{
+test('The viewport fits its source region without stretching in portrait and landscape',()=>{
  const fit=window.SEYVEO_SCAN_CAMERA.fitFrame;
  for(const [w,h,W,H] of [[1440,1080,360,600],[1080,1440,360,600],[1080,1920,360,500],[1920,1080,720,280]]){
   const box=fit(w,h,W,H);assert.ok(Math.abs(box.width/box.height-w/h)<.00001);
@@ -58,4 +58,18 @@ test('Actual video and overlay occupy the same uncropped aspect ratio in portrai
  assert.match(source,/video\.addEventListener\('resize',scheduleFit\)/);
  assert.match(source,/fitFrame\(upright\?210:297,upright\?297:210,w\*\.86,h\*\.86\)/);
  assert.match(source,/aspectRatio:\{ideal:portrait \? \.75 : 4\/3\}/);
+});
+
+test('Android horizontal stream on an upright phone uses the same center frame for preview and capture',()=>{
+ const crop=window.SEYVEO_SCAN_CAMERA.visibleFrame;
+ const wide=crop(1440,1080,true);
+ assert.equal(wide.x,315);assert.equal(wide.y,0);assert.equal(wide.width,810);assert.equal(wide.height,1080);assert.equal(wide.cropped,true);
+ const upright=crop(1080,1440,true);assert.equal(upright.width,1080);assert.equal(upright.height,1440);assert.equal(upright.cropped,false);
+ const landscape=crop(1440,1080,false);assert.equal(landscape.x,0);assert.equal(landscape.width,1440);assert.equal(landscape.cropped,false);
+ assert.equal(crop(0,0,true),null);
+ assert.match(source,/ctx\.drawImage\(video,source\.x,source\.y,W,H,0,0,w,h\)/);
+ assert.match(source,/qualityCtx\.drawImage\(video,source\.x,source\.y,W,H/);
+ assert.match(source,/canvas\.getContext\('2d'\)\.drawImage\(video,source\.x,source\.y,source\.width,source\.height/);
+ assert.match(source,/frameKey===keyOf\(source\)&&observed/);
+ assert.match(source,/stableCorners\(liveBounds,boundaries,\.12\)/);
 });

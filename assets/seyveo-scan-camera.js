@@ -10,12 +10,23 @@
   if(!previous||!current||!stableCorners(previous,current,.12))return current;
   return current.map((p,i)=>({x:previous[i].x*.24+p.x*.76,y:previous[i].y*.24+p.y*.76}));
  }
- // Size the actual viewfinder, not a letterboxed portrait container.
- // The SVG and video use this same box; no unseen part of the frame is cropped.
+ // The displayed, sampled and captured frame always shares one aspect ratio.
  function fitFrame(width,height,maxWidth,maxHeight){
   if(!(width>0&&height>0&&maxWidth>0&&maxHeight>0))return null;
   const scale=Math.min(maxWidth/width,maxHeight/height);
   return {width:width*scale,height:height*scale};
+ }
+ // Some Android cameras return a horizontal stream on an upright phone.
+ // Use the center portrait region, not stretched pixels. Detection, quality
+ // checks, overlay and captured JPEG all use exactly this visible region.
+ function centerFrame(width,height,ratio){
+  const w=Math.min(width,height*ratio),h=Math.min(height,width/ratio);
+  return {x:(width-w)/2,y:(height-h)/2,width:w,height:h,cropped:w<width-.5||h<height-.5};
+ }
+ function visibleFrame(width,height,upright){
+  if(!(width>0&&height>0))return null;
+  if(upright&&width>height)return centerFrame(width,height,3/4);
+  return {x:0,y:0,width,height,cropped:false};
  }
  const available=()=>!!(root.isSecureContext&&navigator.mediaDevices?.getUserMedia);
  function create({dialog,onCapture,onNative,onGallery,getAuto,setAuto}){
@@ -38,7 +49,9 @@
    const box=previewArea.getBoundingClientRect();
    const hint=status.getBoundingClientRect();
    const portrait=root.matchMedia?.('(orientation: portrait)')?.matches===true;
-   const fit=fitFrame(video.videoWidth||(portrait?3:4),video.videoHeight||(portrait?4:3),box.width,Math.max(1,box.height-hint.height-12));
+   const source=visibleFrame(video.videoWidth||(portrait?3:4),video.videoHeight||(portrait?4:3),portrait);
+   const fit=fitFrame(source.width,source.height,box.width,Math.max(1,box.height-hint.height-12));
+   stage.dataset.frameCrop=source.cropped?'center':'full';
    if(!fit)return;
    view.style.setProperty('--sv-camera-frame-w',fit.width.toFixed(2)+'px');
    view.style.setProperty('--sv-camera-frame-h',fit.height.toFixed(2)+'px');
@@ -54,12 +67,14 @@
 
   const sample=document.createElement('canvas'),ctx=sample.getContext('2d',{willReadFrequently:true});
   const qualityFrame=document.createElement('canvas'),qualityCtx=qualityFrame.getContext('2d',{willReadFrequently:true});
-  let stream=null,epoch=0,timer=0,capturing=false,last=null,stable=0,stableSince=0,torchOn=false,active=false,shown=null,observed=null,observedAt=0,lastVideoTime=-1;
+  let stream=null,epoch=0,timer=0,capturing=false,last=null,stable=0,stableSince=0,torchOn=false,active=false,shown=null,observed=null,observedAt=0,lastVideoTime=-1,frameKey='';
+  const currentFrame=()=>visibleFrame(video.videoWidth,video.videoHeight,root.matchMedia?.('(orientation: portrait)')?.matches===true);
+  const keyOf=f=>[video.videoWidth,video.videoHeight,f.x,f.y,f.width,f.height].join(':');
   const say=value=>{if(status.textContent!==value)status.textContent=value};
   function resetStability(){last=null;stable=0;stableSince=0}
   function release(candidate){for(const track of candidate?.getTracks?.()||[])try{track.stop()}catch{}}
   function stop(hide=true){
-   ++epoch;clearTimeout(timer);timer=0;capturing=false;resetStability();shown=observed=null;observedAt=0;lastVideoTime=-1;
+   ++epoch;clearTimeout(timer);timer=0;capturing=false;resetStability();shown=observed=null;observedAt=0;lastVideoTime=-1;frameKey='';
    release(stream);stream=null;video.srcObject=null;shutter.disabled=true;
    torchOn=false;torch.hidden=true;torch.setAttribute('aria-pressed','false');
    outline.setAttribute('hidden','');markers.setAttribute('hidden','');frame.removeAttribute('hidden');stage.removeAttribute('data-detected');stage.removeAttribute('data-quality');stage.removeAttribute('data-tracking');
@@ -73,7 +88,8 @@
   // A real still photo can contain much more detail than the live stream.
   // Never reuse live-frame coordinates for a still exposure: its field of
   // view, EXIF orientation and aspect ratio may differ.
-  async function highResolutionStill(track,fallbackCanvas,hasLiveBounds,current){
+  async function highResolutionStill(track,fallbackCanvas,hasLiveBounds,current,source,liveBounds){
+   if(source?.cropped&&!liveBounds)return null;
    if(typeof root.ImageCapture!=='function'||!track||track.readyState!=='live')return null;
    let timeout=0,bitmap=null;
    try{
@@ -82,32 +98,46 @@
     clearTimeout(timeout);
     if(!current()||!photo?.size||photo.size>15*1024*1024||!/^image\/(jpeg|png|webp)$/i.test(photo.type))return null;
     bitmap=await createImageBitmap(photo,{imageOrientation:'from-image'});
-    if(!current()||bitmap.width*bitmap.height<fallbackCanvas.width*fallbackCanvas.height*1.15)return null;
-    const boundaries=root.SEYVEO_SCAN_AUTO?.estimate?.(bitmap,480)||null;
+    if(!current())return null;
+    // In a portrait crop, accept only an independently detected matching page
+    // inside its own center crop; otherwise use the exact live JPEG.
+    let stillSource=bitmap,stillPhoto=photo;
+    if(source?.cropped){
+     const roi=centerFrame(bitmap.width,bitmap.height,source.width/source.height);
+     if(roi.width*roi.height<fallbackCanvas.width*fallbackCanvas.height*1.15)return null;
+     const scale=Math.min(1,2800/Math.max(roi.width,roi.height),Math.sqrt(5_600_000/(roi.width*roi.height)));
+     const cropped=document.createElement('canvas');cropped.width=Math.max(1,Math.round(roi.width*scale));cropped.height=Math.max(1,Math.round(roi.height*scale));
+     cropped.getContext('2d').drawImage(bitmap,roi.x,roi.y,roi.width,roi.height,0,0,cropped.width,cropped.height);
+     stillSource=cropped;
+     stillPhoto=await new Promise(resolve=>cropped.toBlob(resolve,'image/jpeg',.95));if(!current()||!stillPhoto)return null;
+    }else if(bitmap.width*bitmap.height<fallbackCanvas.width*fallbackCanvas.height*1.15)return null;
+    const boundaries=root.SEYVEO_SCAN_AUTO?.estimate?.(stillSource,480)||null;
+    if(source?.cropped&&!stableCorners(liveBounds,boundaries,.12))return null;
     if(hasLiveBounds&&!boundaries)return null;
     // Do not exchange a sharp video frame for a blurred/dark still.
     if(root.SEYVEO_SCAN_QUALITY){
-     const f=Math.min(1,640/Math.max(bitmap.width,bitmap.height)),c=document.createElement('canvas');
-     c.width=Math.round(bitmap.width*f);c.height=Math.round(bitmap.height*f);
-     const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(bitmap,0,0,c.width,c.height);
+     const f=Math.min(1,640/Math.max(stillSource.width,stillSource.height)),c=document.createElement('canvas');
+     c.width=Math.round(stillSource.width*f);c.height=Math.round(stillSource.height*f);
+     const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(stillSource,0,0,c.width,c.height);
      const q=root.SEYVEO_SCAN_QUALITY.measure(cx.getImageData(0,0,c.width,c.height).data,c.width,c.height,boundaries);
      if(!q.ok&&q.reason!=='unknown')return null;
     }
-    return {photo,boundaries};
+    return {photo:stillPhoto,boundaries};
    }catch{return null;}finally{clearTimeout(timeout);bitmap?.close?.();}
   }
   async function take(){
    if(capturing||!active||!stream||!video.videoWidth||!video.videoHeight)return;
-   capturing=true;shutter.disabled=true;const token=epoch,bounds=observed&&stable>=2&&performance.now()-observedAt<220?observed.map(p=>({...p})):null;if(bounds&&observed?.edgeFit)bounds.edgeFit=true;say('Снимаем документ…');
+   const source=currentFrame();if(!source)return;
+   capturing=true;shutter.disabled=true;const token=epoch,bounds=frameKey===keyOf(source)&&observed&&stable>=2&&performance.now()-observedAt<220?observed.map(p=>({...p})):null;if(bounds&&observed?.edgeFit)bounds.edgeFit=true;say('Снимаем документ…');
    try{
-    const factor=Math.min(1,2800/Math.max(video.videoWidth,video.videoHeight),Math.sqrt(5_600_000/(video.videoWidth*video.videoHeight))),canvas=document.createElement('canvas');
-    canvas.width=Math.max(1,Math.round(video.videoWidth*factor));canvas.height=Math.max(1,Math.round(video.videoHeight*factor));
-    canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+    const factor=Math.min(1,2800/Math.max(source.width,source.height),Math.sqrt(5_600_000/(source.width*source.height))),canvas=document.createElement('canvas');
+     canvas.width=Math.max(1,Math.round(source.width*factor));canvas.height=Math.max(1,Math.round(source.height*factor));
+     canvas.getContext('2d').drawImage(video,source.x,source.y,source.width,source.height,0,0,canvas.width,canvas.height);
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
     if(token!==epoch||!active||!dialog.open)return;
     if(!blob){capturing=false;shutter.disabled=false;resetStability();say('Не удалось снять. Попробуйте ещё раз.');return}
     const current=()=>token===epoch&&active&&dialog.open;
-    const still=await highResolutionStill(stream?.getVideoTracks()[0],canvas,!!bounds,current);
+    const still=await highResolutionStill(stream?.getVideoTracks()[0],canvas,!!bounds,current,source,bounds);
     if(!current())return;
     if(still){const ext=still.photo.type==='image/png'?'png':still.photo.type==='image/webp'?'webp':'jpg';
      const file=new File([still.photo],'scan-'+Date.now()+'.'+ext,{type:still.photo.type});
@@ -121,14 +151,16 @@
   }
   function detectFrame(){
    if(!active||!stream||capturing||!dialog.open)return;
-   const W=video.videoWidth,H=video.videoHeight;
-   if(!W||!H||video.readyState<2){shutter.disabled=true;return}
+   const source=currentFrame();
+   if(!source||video.readyState<2){shutter.disabled=true;return}
+   const key=keyOf(source);if(key!==frameKey){frameKey=key;shown=observed=null;observedAt=0;lastVideoTime=-1;resetStability();outline.setAttribute('hidden','');markers.setAttribute('hidden','');frame.removeAttribute('hidden');scheduleFit();}
+   const W=source.width,H=source.height;
    shutter.disabled=false;
    if(video.currentTime===lastVideoTime){if(performance.now()-observedAt>350)resetStability();return;}lastVideoTime=video.currentTime;
    const factor=Math.min(1,300/Math.max(W,H)),w=Math.max(40,Math.round(W*factor)),h=Math.max(40,Math.round(H*factor));
    if(sample.width!==w||sample.height!==h){sample.width=w;sample.height=h;shown=observed=null;resetStability();}
    try{
-    ctx.drawImage(video,0,0,w,h);
+    ctx.drawImage(video,source.x,source.y,W,H,0,0,w,h);
     svg.setAttribute('viewBox','0 0 '+w+' '+h);
     // The waiting guide is a paper outline, not the sensor's aspect ratio.
     // In particular a horizontal Android stream on an upright phone must
@@ -143,9 +175,9 @@
      observed=null;resetStability();
      // One briefly missed frame does not make the outline flicker. It is
      // visibly dimmed and never used for automatic capture.
-     if(shown&&now-observedAt<240){stage.dataset.tracking='hold';say('Удерживайте весь лист в кадре');return;}
+     if(shown&&now-observedAt<240){stage.dataset.tracking='hold';say('Удерживайте лист в кадре');return;}
      shown=null;outline.setAttribute('hidden','');markers.setAttribute('hidden','');frame.removeAttribute('hidden');stage.removeAttribute('data-detected');stage.removeAttribute('data-quality');stage.removeAttribute('data-tracking');
-     say('Отодвиньте телефон: все четыре угла должны быть в кадре');return;
+     say('Поместите документ целиком в кадр');return;
     }
     const normalized=corners.map(p=>({x:p.x/(w-1),y:p.y/(h-1)}));
     if(corners.edgeFit)normalized.edgeFit=true;
@@ -159,7 +191,7 @@
     if(root.SEYVEO_SCAN_QUALITY&&qualityCtx){
      const f=Math.min(1,640/Math.max(W,H));
      const qw=Math.max(40,Math.round(W*f)),qh=Math.max(40,Math.round(H*f));if(qualityFrame.width!==qw||qualityFrame.height!==qh){qualityFrame.width=qw;qualityFrame.height=qh;}
-     qualityCtx.drawImage(video,0,0,qualityFrame.width,qualityFrame.height);
+     qualityCtx.drawImage(video,source.x,source.y,W,H,0,0,qualityFrame.width,qualityFrame.height);
      quality=root.SEYVEO_SCAN_QUALITY.measure(qualityCtx.getImageData(0,0,qualityFrame.width,qualityFrame.height).data,qualityFrame.width,qualityFrame.height,normalized);
     }
     stage.dataset.quality=quality.reason;
@@ -189,7 +221,7 @@
     stream=candidate;video.srcObject=stream;await video.play();
     if(token!==epoch||!active)return;
     const track=stream.getVideoTracks()[0],caps=track?.getCapabilities?.()||{};torch.hidden=!caps.torch;
-    stage.dataset.cameraState='live';say('Держите весь документ в кадре');scheduleFit();
+    stage.dataset.cameraState='live';say('Поместите документ целиком в кадр');scheduleFit();
     schedule(token);
     // Overlay detection starts as soon as the video is playing. Autofocus
     // is a best-effort camera constraint, never a blocker for the viewfinder.
@@ -212,5 +244,5 @@
   dialog.addEventListener('close',()=>stop());
   return Object.freeze({start,stop,stage,updateAuto});
  }
- root.SEYVEO_SCAN_CAMERA=Object.freeze({available,stableCorners,smoothCorners,fitFrame,create});
+ root.SEYVEO_SCAN_CAMERA=Object.freeze({available,stableCorners,smoothCorners,fitFrame,visibleFrame,create});
 })(window);
