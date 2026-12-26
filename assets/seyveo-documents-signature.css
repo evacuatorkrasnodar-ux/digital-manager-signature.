@@ -704,3 +704,43 @@
  html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] .svdf-root .svdf-heading-menu .svdf-optional-actions > .svdf-reset,
  html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] .svdf-root .svdf-heading-menu .svdf-optional-actions > .svdf-reset :is(.svdf-menu-icon,svg,path,rect,circle){color:var(--sv-doc-polish-danger)!important;stroke:currentColor!important;filter:none!important;}
 }
+
+/* Document creation uses the shared full-screen jade search, not a second query box.
+   The original modal remains the top-layer owner for safe nested Word/official forms. */
+@layer svRoutePaint{
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]:not([hidden]){
+  position:fixed!important;inset:0!important;margin:0 auto!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;
+  padding:0!important;border:0!important;border-radius:0!important;transform:none!important;overflow:visible!important;background:transparent!important;box-shadow:none!important;
+ }
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]>:is(.sv-doc-scanner-head,.sv-doc-tool-panel>.sv-doc-template-search-wrap){visibility:hidden!important}
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]>.sv-doc-tool-panel>:is(.sv-doc-create-sayvi,.sv-doc-tool-status){visibility:hidden!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-jade-head h2{font-size:clamp(20px,5.4vw,27px)!important;white-space:nowrap!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-search-content{display:grid;gap:12px;padding:8px 0 12px}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-subhead>strong{font:600 16px system-ui;color:var(--search-ink)}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-blank{min-height:44px!important;margin:0!important;background:transparent!important;color:var(--search-jade)!important;border:1px solid var(--search-rule)!important;border-radius:999px!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-tool-templates{display:flex!important;overflow:auto!important;gap:12px!important;margin:0!important;padding:4px 0 8px!important;scrollbar-width:none}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-template-card:not([hidden]){flex:0 0 76px!important;min-width:76px!important;max-width:76px!important;color:var(--search-ink)!important;background:none!important;border:0!important;box-shadow:none!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] :is(.sv-doc-template-glyph svg,.sv-search-result-symbol svg,.sv-doc-create-saved-row svg,.sv-jade-head svg){color:var(--search-jade)!important;stroke:currentColor!important;filter:drop-shadow(0 -.65px .22px #ffffff90) drop-shadow(0 1.15px .65px #0e4b3b64)!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] :is(.sv-doc-template-empty,.sv-doc-create-saved-heading){color:var(--search-muted)!important;font-size:13px!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-saved-results{display:grid;gap:3px}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-saved-row{display:flex;align-items:center;gap:12px;min-height:44px;background:transparent;border:0;border-bottom:1px solid var(--search-rule);text-align:left;color:var(--search-ink)}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-saved-row svg{width:24px;height:24px}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-template-card[hidden]{display:none!important}
+}
+
+@layer svRoutePaint{
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-template-card:not([hidden]){display:grid!important;grid-template-rows:40px auto!important;justify-items:center!important;align-content:start!important;gap:6px!important;padding:5px 0!important;min-height:84px!important;text-align:center!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-template-glyph{display:grid!important;place-items:center!important;width:36px!important;height:40px!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-template-glyph svg{display:block!important;width:31px!important;height:31px!important;stroke-width:1.55!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-template-card .sv-doc-template-name{white-space:normal!important;text-align:center!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-search-content{gap:7px!important}
+}
+
+@layer svRoutePaint{
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search]{animation:none!important;translate:none!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-search-content>[hidden]{display:none!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-tool-templates{height:auto!important;min-height:0!important;max-height:none!important;align-items:start!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-doc-create-saved-results:empty{display:none!important}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] .sv-search-result-symbol .sv-sayvi-symbol{width:30px!important;height:30px!important}
+}

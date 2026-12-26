@@ -209,8 +209,8 @@ function mount(target,{
   try{
    await persistDraft();
    if(mode!=='create'||!panel.isConnected)return;
-   if(saveFailed){message(draftError);return;}
-   closePanel();newDraft();
+   if(saveFailed){message(draftError);return false;}
+   closePanel();newDraft();return true;
   }finally{createLeaving=false;scannerBack.disabled=false;}
  }
  function requestWorkspaceBack(){
@@ -391,6 +391,7 @@ function mount(target,{
  activeDraftRefresh=scope=>{if(scope===area&&editor.isConnected)void refreshDrafts();};
  requestAnimationFrame(()=>void refreshDrafts());
  const clear=()=>{
+  if(scannerSheet.hasAttribute('data-document-create-search')){scannerSheet.removeAttribute('data-document-create-search');window.SEYVEO_GLOBAL_SEARCH?.close?.();}
   activeScanViewer?.destroy();activeScanViewer=null;delete panel.dataset.photoMode;scannerDone.hidden=true;
   const sheet=panel.querySelector('dialog.sv-doc-edit-sheet[open]');
   if(sheet)sheet.close();
@@ -1038,13 +1039,15 @@ function mount(target,{
   clearSearch.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>';
   searchWrap.append(templateSearch,clearSearch);
   const templateEmpty=$('small','sv-doc-template-empty','Ничего не найдено');templateEmpty.hidden=true;
-  templateSearch.addEventListener('input',()=>{
-   const query=templateSearch.value.trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+  function filterTemplates(value){
+   const query=String(value||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
    myCard.hidden=Boolean(query);clearSearch.hidden=!templateSearch.value;
    let count=0;
    cards.forEach(({id,button})=>{const item=templates.find(t=>t.id===id);const match=(!query||[item.name,item.content?.split('\n')[0],item.url?'официальная декларация отчётность налоги':''].join(' ').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').includes(query));button.hidden=!match;if(match)count++;});
    examples.scrollLeft=0;templateEmpty.hidden=count>0;
-  });
+   return count;
+  }
+  templateSearch.addEventListener('input',()=>filterTemplates(templateSearch.value));
   body.addEventListener('input',()=>{
    if(documentDraft===body.value)return;
    draftEdited=true;documentDraft=body.value;
@@ -1489,6 +1492,59 @@ function mount(target,{
   }
   panel.append(resume,sayvi,status(''),sheet);
   if(fromScan&&documentDraft.trim()&&sheet.isConnected){revealEditor();void persistDraft();}
+  else if(!fromScan){
+   // The existing search screen owns the only query field. Reuse the
+   // original editable/official template controls and their long-press actions.
+   const chooser=window.SEYVEO_GLOBAL_SEARCH;
+   if(chooser?.open&&!chooser.isOpen()){
+    const searchContent=$('section','sv-doc-create-search-content');
+    let renderVersion=0;
+    function paintSearch(container,query){
+     const version=++renderVersion;
+     filterTemplates(query);
+     searchContent.replaceChildren(sectionTitle,examples,templateEmpty,resume);
+     container.append(searchContent);
+     // Saved templates stay in the current encrypted storage scope.
+     if(!query.trim()||!library()?.listTemplates)return;
+     const savedList=$('div','sv-doc-create-saved-results');
+     searchContent.append(savedList);
+     const normalized=query.toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+     library().listTemplates(area).then(items=>{
+      if(version!==renderVersion||!savedList.isConnected||mode!=='create')return;
+      const matches=items.filter(item=>String(item.name).toLocaleLowerCase('ru-RU').replace(/ё/g,'е').includes(normalized));
+      if(!matches.length)return;
+      savedList.append($('strong','sv-doc-create-saved-heading','Мои шаблоны'));
+      for(const item of matches.slice(0,20)){
+       const row=button('',async()=>{
+        try{
+         const saved=await library().getTemplate(area,item.id);
+         if(!savedList.isConnected||mode!=='create')return;
+         if(saved.officialId){const form=official.find(x=>x.id===saved.officialId);if(form)openOfficial(form);else message('Форма больше недоступна.');}
+         else await beginNew(saved.text,'saved:'+item.id,saved.format);
+        }catch(e){message(e.message||'Не удалось открыть шаблон');}
+       },'sv-doc-create-saved-row');
+       row.append(toolArt('file'),$('span','',item.name));savedList.append(row);
+      }
+      templateEmpty.hidden=true;
+     }).catch(()=>{});
+    }
+    const restore=()=>{
+     renderVersion++;
+     const wasSearch=scannerSheet.hasAttribute('data-document-create-search');
+     scannerSheet.removeAttribute('data-document-create-search');
+     if(panel.isConnected&&mode==='create'){
+      panel.insertBefore(sectionTitle,searchWrap);panel.insertBefore(examples,sayvi);panel.insertBefore(templateEmpty,sayvi);
+      panel.insertBefore(resume,sayvi);searchWrap.hidden=false;filterTemplates('');
+      if(wasSearch&&scannerSheet.open&&!createLeaving)void requestCreateExit();
+     }
+    };
+    scannerSheet.setAttribute('data-document-create-search','');
+    searchWrap.hidden=true;
+    const opened=chooser.open({scope:'document-create',studioDialog:scannerSheet,focus:false,
+     documentCreate:{render:paintSearch,leave:()=>requestCreateExit()},onClose:restore});
+    if(!opened){scannerSheet.removeAttribute('data-document-create-search');searchWrap.hidden=false;}
+   }
+  }
 
  }
  function renderSign(){

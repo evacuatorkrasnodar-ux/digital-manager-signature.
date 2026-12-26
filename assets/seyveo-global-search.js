@@ -430,8 +430,8 @@ function itemRow(entry,kind){
  button.setAttribute('aria-label',entry.title+' · '+(entry.meta||'Открыть раздел'));
  const icon=document.createElement('span');icon.className='sv-search-result-symbol';
  icon.setAttribute('aria-hidden','true');
- const glyph=entry.action==='public-search'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':(entry.action.startsWith('docs:')||entry.action.startsWith('docs-local:'))?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':(entry.action==='space:notes'||entry.action.startsWith('note:'))?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
- if(entry.action==='ask'||entry.action==='ask-artist'){
+ const glyph=entry.action==='public-search'||entry.action==='document-create-web-focus'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':(entry.action.startsWith('docs:')||entry.action.startsWith('docs-local:'))?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':(entry.action==='space:notes'||entry.action.startsWith('note:'))?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
+ if(entry.action==='ask'||entry.action==='ask-artist'||entry.action==='document-create-ask'){
   const mark=document.createElement('span');
   mark.className='sv-sayvi-symbol';
   mark.style.width='26px';mark.style.height='26px';
@@ -628,6 +628,12 @@ function radioResults(found,raw,online=false){
  else results.append(note(online?'Станции не найдены.':'Введите название радиостанции.'));
  if(raw&&raw.length>=2&&!online)results.append(actionButton('Искать в каталоге радио','radio-search','Поиск радиостанций'));
  if(raw&&raw.length>=2)results.append(actionButton('Спросить Сэйви','ask','Другие вопросы в чате'));
+}
+// In the explicit create-document search, generic legal template names
+// are public topics; no private file content or identifiers are transmitted.
+function isDocumentPublicLookup(value){
+ const q=String(value||'').trim();
+ return q.length>=2&&q.length<=200&&!/(?:парол|секрет|токен|снилс|паспорт|номер карты|адрес|банковск|зарплат|переписк|личн|клиент|сотрудник|реквизит|инн|(?:^|\s)(?:мой|моя|моё|мои|наши|наш|нашего)(?:\s|$)|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\d[\s()+-]*){7,})/iu.test(q);
 }
 function isPublicLookup(value){
  const q=String(value||'').trim();
@@ -1146,7 +1152,11 @@ async function searchMedicalHere(){
 }
 async function searchPublicHere(){
  const raw=field.value.trim(),query=publicQuery(raw);
- if(!isPublicLookup(query))return;
+ const documentTopic=!!documentCreatePicker;
+ if(documentTopic){
+  if(!isDocumentPublicLookup(query))return;
+  if(!window.confirm('Найти публичные образцы по запросу «'+query+'»? В интернет передаётся только этот запрос. Не отправляйте имена, реквизиты или содержание личных документов.'))return;
+ }else if(!isPublicLookup(query))return;
  cancelPublicSearch();
  const controller=new AbortController();publicRequest=controller;
  const epoch=searchEpoch;
@@ -1168,6 +1178,7 @@ async function searchPublicHere(){
   }
   if(!current())return;
   if(payload?.status!=='results'){
+   if(documentTopic){status.textContent='Живой поиск недоступен. Можно открыть поиск образцов в браузере.';group.append(actionButton('Открыть интернет-поиск','document-create-web-browser','Поиск открытых образцов'));return;}
    if(!consentFor('seyveo-encyclopedia-search-consent-v1','Общий интернет-поиск недоступен. Разрешить поиск этого публичного запроса в Википедии?')){
     status.textContent='Интернет-поиск не выполнен. Можно открыть поиск в браузере.';
     group.append(knowledgeLink('Открыть интернет-поиск','https://www.google.com/search?q='+encodeURIComponent(query),'sv-search-external'));return;
@@ -1209,6 +1220,18 @@ function render(){
  screen.classList.toggle('sv-search-idle-state',!raw);
  if(!raw)resultPanel?.style.removeProperty('--sv-search-panel-fit');
  results.replaceChildren();liveMatches=[];
+ if(documentCreatePicker){
+  preparedPlan=null;
+  screen.classList.remove('sv-search-idle-state');
+  documentCreatePicker.render(results,raw);
+  const actions=document.createElement('section');actions.id='svSearchActions';
+  if(!raw||raw.length<2)actions.append(actionButton('Найти в интернете','document-create-web-focus','Введите название образца'));
+  else if(isDocumentPublicLookup(publicQuery(raw)))actions.append(actionButton('Найти в интернете','public-search','Открытые образцы и официальные источники'));
+  else actions.append(note('Для интернет-поиска введите название образца без личных данных.'));
+  actions.append(actionButton('Создать с Сэйви','document-create-ask',raw?'По вашему запросу':'Опишите нужный документ'));
+  results.append(actions);
+  return;
+ }
  if(!raw){
   preparedPlan=null;
   const empty=document.createElement('div');empty.className='sv-search-idle';
@@ -1307,6 +1330,7 @@ function render(){
 async function submitSearch(){
  const raw=field.value.trim();
  if(!raw)return;
+ if(documentCreatePicker){field.blur();results.querySelector('.sv-doc-template-card:not([hidden]),.sv-doc-create-saved-row,[data-search-action="public-search"]')?.focus({preventScroll:true});return;}
  if(musicPickerSelection){
   // Enter/voice submission must not start a song while building a list.
   const exact=liveMatches.filter(x=>x.action.startsWith('music-index:')&&normalize(x.title)===normalize(raw));
@@ -1409,7 +1433,7 @@ function startSearchVoice(){
  field.blur();
  try{rec.start()}catch{stopSearchVoice();if(voiceStatus){voiceStatus.hidden=false;voiceStatus.textContent='Голосовой поиск недоступен.';}}
 }
-let studioSearchDialog=null,studioSearchOrigin=null,medicalScope=false,taskLookup=false,searchOwner=null,searchOnClose=null,searchLeaveTask=null;
+let studioSearchDialog=null,studioSearchOrigin=null,medicalScope=false,taskLookup=false,searchOwner=null,searchOnClose=null,searchLeaveTask=null,documentCreatePicker=null;
 function leaveSearch(kind='section'){
  const suspend=taskLookup?searchLeaveTask:null;
  close();
@@ -1418,6 +1442,7 @@ function leaveSearch(kind='section'){
 function open(options={}){
  if(active){if(options.scope==='health'&&!medicalScope)close();else return true;}
  const studio=options.studioDialog;
+ documentCreatePicker=options.scope==='document-create'&&studio?.open&&typeof options.documentCreate?.render==='function'?options.documentCreate:null;
  taskLookup=options.scope==='task-editor'&&studio?.id==='personalTaskDialog'&&studio.open;
  medicalScope=options.scope==='health'&&!!studio?.open;searchLeaveTask=typeof options.onNavigate==='function'?options.onNavigate:null;searchOwner=options.source||null;searchOnClose=typeof options.onClose==='function'?options.onClose:null;
  const pick=options.scope==='music-picker'&&typeof options.onMusicSelect==='function'?options.onMusicSelect:null;
@@ -1442,7 +1467,9 @@ function open(options={}){
  field.value='';
  screen.toggleAttribute('data-task-search',!!taskLookup);
  const radio=!taskLookup&&!medicalScope&&radioContext(),podcast=!taskLookup&&!medicalScope&&podcastContext(),music=!taskLookup&&!medicalScope&&(!!musicPickerSelection||location.hash==='#sayvi-music')&&!radio;
- setJade(taskLookup||(!studio?.open&&!radio&&!podcast));
+ setJade(!!documentCreatePicker||taskLookup||(!studio?.open&&!radio&&!podcast));
+ screen.toggleAttribute('data-document-create-search',!!documentCreatePicker);
+ jadeTitle.textContent=documentCreatePicker?'Создать документ':'Поиск';
  const scope=medicalScope?'health':searchContext().kind;
  // The same bottom capsule always names the active search scope.
  const placeholder=radio?'Станции, частоты, жанры':podcast?'Подкасты, авторы, темы':({
@@ -1458,8 +1485,8 @@ function open(options={}){
   manage:'Настройки, разделы',
   global:'Спроси или найди…'
  })[scope]||'Поиск в разделе';
- field.placeholder=placeholder;
- field.setAttribute('aria-label',placeholder);
+ field.placeholder=documentCreatePicker?'Какой документ нужен?':placeholder;
+ field.setAttribute('aria-label',field.placeholder);
  screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
  screen.toggleAttribute('data-music-picker-search',!!musicPickerSelection);
 
@@ -1497,9 +1524,26 @@ function close({restoreFocus=false}={}){
  trigger.setAttribute('aria-expanded','false');
  trigger.setAttribute('aria-label','Умный поиск SEYVEO');
  const focusBack=restoreFocus?previousFocus:null;
- previousFocus=null;const notify=searchOnClose;searchOnClose=null;searchOwner=null;searchLeaveTask=null;medicalScope=false;taskLookup=false;musicPickerSelection=null;screen.removeAttribute('data-music-picker-search');screen.removeAttribute('data-task-search');screen.classList.remove('sv-search-medical');setJade(false);notify?.();if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
+ previousFocus=null;const notify=searchOnClose;searchOnClose=null;searchOwner=null;searchLeaveTask=null;medicalScope=false;taskLookup=false;musicPickerSelection=null;documentCreatePicker=null;screen.removeAttribute('data-document-create-search');jadeTitle.textContent='Поиск';screen.removeAttribute('data-music-picker-search');screen.removeAttribute('data-task-search');screen.classList.remove('sv-search-medical');setJade(false);notify?.();if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
 }
 function visit(action,{reveal=false}={}){
+ if(documentCreatePicker&&action==='document-create-web-focus'){field.focus({preventScroll:true});return;}
+ if(documentCreatePicker&&action==='document-create-web-browser'){
+  const picker=documentCreatePicker,query=publicQuery(field.value.trim());
+  if(!isDocumentPublicLookup(query))return;
+  const url='https://www.google.com/search?q='+encodeURIComponent(query+' образец документа');
+  void (async()=>{if(await picker.leave()){if(active)close();if(typeof window.SEYVEO_BROWSER?.open==='function')window.SEYVEO_BROWSER.open(url);else location.assign(url);}})();return;
+ }
+ if(documentCreatePicker&&action==='document-create-ask'){
+  const picker=documentCreatePicker,query=field.value.trim();
+  void (async()=>{if(await picker.leave()){if(active)close();openSayvi(query?'Создай документ: '+query:'Помоги создать документ.',{submit:false});}})();return;
+ }
+ if(documentCreatePicker&&action.startsWith('public-source:')){
+  const entry=publicSources[Number(action.slice(14))],picker=documentCreatePicker;
+  if(entry&&typeof window.SEYVEO_BROWSER?.open==='function')void (async()=>{if(await picker.leave()){if(active)close();window.SEYVEO_BROWSER.open(entry.url);}})();
+  else if(entry)results.append(note('Браузер пока недоступен. Источник: '+entry.url));
+  return;
+ }
  if(musicPickerSelection&&action.startsWith('music-index:')){
   const track=(window.SEYVEO_MUSIC?.browseTracks?.()||[]).find(t=>t.index===Number(action.slice(12)));
   if(track&&musicPickerSelection(track)===true)close({restoreFocus:true});
@@ -1681,6 +1725,7 @@ function openSayvi(query,{submit=true}={}){
 }
 // Also allow the familiar desktop search shortcut without duplicating controls.
 document.addEventListener('keydown',event=>{
+ if(active&&documentCreatePicker&&studioSearchDialog?.querySelector('dialog[open]'))return;
  if(active&&event.key==='Escape'){event.preventDefault();close({restoreFocus:true});return;}
  if(active&&event.key==='Tab'&&screen.classList.contains('sv-search-jade')){
   const controls=[...screen.querySelectorAll('button:not(:disabled),input,a[href],summary')]
@@ -1724,10 +1769,11 @@ searchBottom?.addEventListener('touchend',event=>{
 },{passive:false});
 searchBottom?.addEventListener('touchcancel',()=>{dismissTouch=null},{passive:true});
 // Dismiss the small sheet on a tap outside, without changing the existing route.
-document.addEventListener('pointerdown',event=>{if(active&&!screen.contains(event.target)&&!event.composedPath().includes(screen)&&!event.composedPath().includes(trigger)&&!event.composedPath().includes(searchOwner))close();},{capture:true});
+document.addEventListener('pointerdown',event=>{if(documentCreatePicker&&studioSearchDialog?.contains(event.target))return;if(active&&!screen.contains(event.target)&&!event.composedPath().includes(screen)&&!event.composedPath().includes(trigger)&&!event.composedPath().includes(searchOwner))close();},{capture:true});
 clearSearch?.addEventListener('click',()=>{stopSearchVoice();field.value='';render();field.focus({preventScroll:true});});
 searchVoice?.addEventListener('click',()=>{
  if(SpeechInput){startSearchVoice();return;}
+ if(documentCreatePicker){visit('document-create-ask');return;}
  if(!active||!screen.classList.contains('sv-search-jade'))return;
  const query=field.value.trim();
  leaveSearch();
