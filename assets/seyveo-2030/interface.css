@@ -1095,7 +1095,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
     not its padded image boundary. Keep feathered margins at the openings. */
  .s30-art .s30-day::after{
   content:"";position:absolute;inset:-2.222% 8.0078% 2.222%;pointer-events:none;
-  background:url("sayvi-home-dock-matte.webp?v=home-dock-appearance-v1") 50% 50%/97.75% 99% no-repeat;
+  background:url("sayvi-home-dock-matte.webp?v=home-dock-appearance-v1-satin-edge-v1") 50% 50%/97.75% 99% no-repeat;
   -webkit-mask:url("city-porcelain-mask.svg") center/100% 100% no-repeat;
   mask:url("city-porcelain-mask.svg") center/100% 100% no-repeat;
   mix-blend-mode:normal;opacity:.97;
@@ -2433,6 +2433,6 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   background-image:url("sayvi-home-dock-glossy.webp?v=home-dock-appearance-v1")!important;
  }
  html.s30-home[data-s30-scene=hello][data-theme=light] #orbCluster:not([data-home-care]) .s30-art .s30-hello{
-  background-image:url("sayvi-home-dock-matte.webp?v=home-dock-appearance-v1")!important;
+  background-image:url("sayvi-home-dock-matte.webp?v=home-dock-appearance-v1-satin-edge-v1")!important;
  }
 }

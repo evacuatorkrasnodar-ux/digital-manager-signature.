@@ -818,7 +818,7 @@ function mailView(){
  const worldDock=create('button','sv-mail-signature-icon');worldDock.type='button';worldDock.setAttribute('aria-label','Мой мир');worldDock.title='Мой мир';
  worldDock.append(mailSignatureIcon('folders'));
  const sayviDock=create('button','sv-mail-signature-icon sv-mail-signature-sayvi');sayviDock.type='button';sayviDock.dataset.mailDock='sayvi';sayviDock.setAttribute('aria-label','Говорить с Сэйви');
- const sayviImg=create('img','');sayviImg.src=document.documentElement.dataset.theme==='dark'?'assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1':'assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8';sayviImg.alt='';sayviDock.append(sayviImg);
+ const sayviImg=create('img','');sayviImg.src=document.documentElement.dataset.theme==='dark'?'assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1':'assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v1';sayviImg.alt='';sayviDock.append(sayviImg);
  const globalSearch=create('button','sv-mail-signature-icon');globalSearch.type='button';globalSearch.setAttribute('aria-label','Умный поиск');globalSearch.append(mailSignatureIcon('search'));
  signatureDock.append(worldDock,sayviDock,globalSearch);
  let folderPanelOpen=false,folderMenuAnchor=folderMenu;

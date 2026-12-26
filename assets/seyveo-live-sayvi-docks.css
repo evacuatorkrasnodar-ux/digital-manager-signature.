@@ -47,7 +47,7 @@
   object-fit:contain!important;
  }
  html:root[data-theme=light] body :is(#svCalSayvi,#svNotebookDockSayvi,#svWorkShell[data-work-dock]:not([data-work-dock=""]) > #svAgendaFlatDock > [data-agenda-dock-action=sayvi],#svNewTaskVoice,#notePaperSayvi,#svMailSignatureDock [data-mail-dock=sayvi]):not([data-sv-mini-dock])>img{
-  content:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8")!important;
+  content:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v1")!important;
   filter:contrast(1) brightness(.995) sepia(.035) saturate(1.035) drop-shadow(0 8.2px 4.4px #646b687b)!important;
  }
  /* All light docks: one diffuse circular cast, shifted downward by 40% of
@@ -126,7 +126,7 @@
   background:transparent url("seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1") center/contain no-repeat!important;
  }
  html:root[data-sv-dock-material=matte] body [data-sv-mini-dock]>span.sv-mini-dock-porcelain{
-  background-image:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8")!important;
+  background-image:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v1")!important;
  }
  html:root body :is([data-sv-mini-dock][data-sv-live-dock-ready]>span.sv-mini-dock-porcelain,
   #assistantButton:has(>canvas[data-seyveo-signature="dock"][data-signature-painted]):not([data-r162-porcelain-rest])>img.sv-r162-dock-porcelain),
@@ -150,7 +150,7 @@
    hit targets and coordinates. Health's shadow tree adopts this same sheet. */
 @layer svRoutePaint {
  html:root body [data-sv-special-dock]:not([data-sv-mini-dock])>img {
-  content:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8")!important;
+  content:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v1")!important;
   width:48px!important;height:48px!important;object-fit:contain!important;
   filter:contrast(1) brightness(.995) sepia(.035) saturate(1.035) drop-shadow(0 8.2px 4.4px #646b687b)!important;
  }
@@ -164,7 +164,7 @@
   --sv-mini-sayvi-rest:var(--sv-mini-sayvi-live);
  }
  :host .sv-quick-studio[data-theme=light] .vin-studio-sayvi[data-sv-mini-dock]>span.sv-mini-dock-porcelain{
-  background-image:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8")!important;
+  background-image:url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v1")!important;
  }
  :host .pearl-assistant[data-sv-mini-dock]{
   --sv-dock-face-side:48px;--sv-mini-sayvi-shadow:none;
@@ -185,7 +185,7 @@
   pointer-events:none!important;visibility:visible!important;filter:var(--sv-mini-sayvi-live)!important;
  }
  :host .pearl-assistant[data-sv-mini-dock]>.sv-mini-dock-porcelain{
-  background:transparent url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8") center/contain no-repeat!important;opacity:1!important;z-index:1!important;
+  background:transparent url("seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8-satin-edge-v1") center/contain no-repeat!important;opacity:1!important;z-index:1!important;
  }
  :host .pearl-assistant[data-sv-mini-dock]>canvas[data-seyveo-signature=dock-live]{opacity:0!important;z-index:2!important}
  :host .pearl-assistant[data-sv-live-dock-ready]>canvas[data-seyveo-signature=dock-live][data-signature-painted]{opacity:1!important;transition:none!important}

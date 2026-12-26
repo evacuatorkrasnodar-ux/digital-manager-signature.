@@ -1040,7 +1040,7 @@ try {
   vec3 hdr=(-bb+sqrt(max(bb*bb-4.0*aa*cc,vec3(0.0))))/(2.0*aa);
   return max(mat3(1.76474097,-.14702785,-.03633683,-.67577768,1.16025151,-.16243644,-.08896329,-.01322366,1.19877327)*hdr*(.6/1.04),vec3(0.0));
  }
- vec3 svReferenceRadiance(vec3 localPos,int regionId){
+ vec3 svReferenceRadiance(vec3 localPos,int regionId,float satin){
   float y=clamp(localPos.y,-.999,.999);
   float span=sqrt(max(1.0-y*y,.000001));
   vec2 actual=clamp(svVelvetSeams(y),vec2(-span),vec2(span));
@@ -1060,6 +1060,9 @@ try {
   float z=sqrt(max(0.0,1.0-x*x-y*y));
   float d1=regionId==0?max(0.0,x-target.x):regionId==1?max(0.0,x-target.y):max(0.0,target.x-x);
   float d2=regionId==0?max(0.0,target.y-x):4.0;
+  // The fitted original has a sharp light/dark lip. Sample the diffuse
+  // shoulder for matte porcelain instead, keeping the true seam geometry.
+  if(regionId!=0)d1+=satin*.075*exp(-d1/.080);
   vec3 rgb=svFitModel(x,y,z,d1,d2,regionId);
   rgb=regionId==0?clamp(rgb,vec3(.018,.19,.16),vec3(.68,.85,.82)):clamp(rgb,vec3(.52,.56,.56),vec3(.974));
   return svFitToRadiance(rgb);
@@ -1210,6 +1213,9 @@ try {
  }
  vec3 svPearlCoat(vec3 localPos,vec3 basePos,float upper,vec3 physical,float edge,vec2 viewXY){
   vec3 n=normalize(localPos);
+  // Satin wings have a soft optical turnover instead of a bright raised bead.
+  // The mesh, seam distance and physical contact shadow are unchanged.
+  float satinLipLight=1.-.72*svDockMatte;
   float key=pow(max(dot(n,normalize(vec3(-.34,.59,.78))),0.0),3.7);
   float fill=pow(max(dot(n,normalize(vec3(-.55,.02,.84))),0.0),2.1);
   float lowerKey=pow(max(dot(n,normalize(vec3(-.66,-.10,.75))),0.0),3.1);
@@ -1224,9 +1230,9 @@ try {
   vec3 top=vec3(.41,.50,.53)+vec3(1.40,1.43,1.46)*key+vec3(.17,.21,.23)*fill;
   vec3 bottom=vec3(.34,.45,.46)+vec3(.94,1.04,1.06)*lowerKey+vec3(.18,.22,.24)*fill;
   vec3 pearl=mix(bottom,top,upper);
-  pearl+=vec3(.30,.36,.38)*rim+vec3(.08,.095,.105)*shoulder;
-  vec3 fallback=mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge;
-  vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2),physical,.19);
+  pearl+=vec3(.30,.36,.38)*rim*satinLipLight+vec3(.08,.095,.105)*shoulder;
+  vec3 fallback=mix(pearl,physical,.33)+vec3(.12,.14,.15)*edge*satinLipLight;
+  vec3 calibrated=mix(svReferenceRadiance(basePos,upper>.5?1:2,svDockMatte),physical,.19);
   // A rounded porcelain shoulder, not a painted white outline.
   vec4 rig=svStudioRig(viewXY/max(.001,length(localPos)),.20);
   float upperRoll=mix(.021,.039,smoothstep(-.30,.42,basePos.y));
@@ -1238,16 +1244,16 @@ try {
   // middle of the S; this is a shaded ceramic shoulder, not a dark outline.
   float upperTurn=upper*smoothstep(-.65,-.35,n.y)*(1.0-smoothstep(.40,.63,n.y));
   float lowerTurn=(1.0-upper)*smoothstep(-.65,-.30,n.y);
-  calibrated*=1.0-(.13+.15*upper*smoothstep(-.55,.25,basePos.y))*exp(-gap/mix(.008,.013,upper))*rimFade;
-  calibrated+=vec3(.29,.31,.32)*(mix(.68,1.0,upper+lowerTurn)+.40*upper-.85*upperTurn+.16*lowerTurn)*roll+vec3(.045,.050,.055)*edge*rimFade;
+  calibrated*=1.0-(.13+.15*upper*smoothstep(-.55,.25,basePos.y))*exp(-gap/mix(.008,.013,upper))*rimFade*(1.-.55*svDockMatte);
+  calibrated+=vec3(.29,.31,.32)*(mix(.68,1.0,upper+lowerTurn)+.40*upper-.85*upperTurn+.16*lowerTurn)*roll*satinLipLight+vec3(.045,.050,.055)*edge*rimFade*satinLipLight;
   // Smooth seam-following turnover, without the V15 horizontal band.
   // Local contrast follows the existing rounded edge and its normal distance.
   // Deepen the actual seam only. A smooth latitude envelope avoids a stripe across the crown.
   float lipLatitude=1.0-smoothstep(.22,.70,abs(basePos.y-.20));
   float shadeWeight=mix(.23,1.0,smoothstep(-.45,.30,basePos.y));
-  calibrated*=1.0-(.27+.25*upperTurn+.32*lipLatitude)*upper*shadeWeight*exp(-gap/.028)*rimFade;
-  calibrated*=1.0-.23*upper*edge*rimFade*shadeWeight;
-  calibrated+=vec3(.19,.21,.22)*upper*roll*rimFade;
+  calibrated*=1.0-(.27+.25*upperTurn+.32*lipLatitude)*upper*shadeWeight*exp(-gap/.028)*rimFade*(1.-.65*svDockMatte);
+  calibrated*=1.0-.23*upper*edge*rimFade*shadeWeight*(1.-.65*svDockMatte);
+  calibrated+=vec3(.19,.21,.22)*upper*roll*rimFade*satinLipLight;
   // Grazing reflection on the outer ceramic, tapered before the silhouette.
   float sideLight=exp(-pow(abs(n.z-.38)/.086,2.0));
   float sideKey=upper*smoothstep(.57,.90,n.x)+(1.0-upper)*smoothstep(.38,.78,-n.y);
@@ -1256,9 +1262,9 @@ try {
   // Slim the reflection where the lower pearl rolls away from the key.
   float lowerLip=(1.0-upper)*rimFade;
   float turn=exp(-pow(abs(basePos.y+.535)/.156,2.0));
-  calibrated*=1.0-.20*turn*lowerLip*exp(-pow(gap/.058,2.0));
+  calibrated*=1.0-.20*turn*lowerLip*exp(-pow(gap/.058,2.0))*(1.-.70*svDockMatte);
   float grazing=exp(-pow(abs(basePos.y+.194)/.12,2.0));
-  calibrated+=vec3(.55,.57,.60)*lowerLip*grazing*exp(-pow(gap/.032,2.0));
+  calibrated+=vec3(.55,.57,.60)*lowerLip*grazing*exp(-pow(gap/.032,2.0))*satinLipLight;
   // V92: carry the ceramic reflection around the bend, including the
   // exposed sidewall. Signed distance keeps the glint on the front face.
   float lipGap=upper>.5?basePos.x-seam.y:seam.x-basePos.x;
@@ -1282,18 +1288,18 @@ try {
   float gloss=mix(.060+.191*leftKey-.038*bend,
                   .046+.022*topKey+.068*bottomKey,upper);
   float lift=mix(.139,mix(.162,.067,max(topKey,bottomKey)),upper);
-  float level=rimTone+gloss*pearly+lift*(1.0-exp(-inset/.018));
+  float level=rimTone+gloss*pearly*satinLipLight+lift*(1.0-exp(-inset/.018));
   vec3 ceramic=svFitToRadiance(vec3(level-.026,level,level+.003));
   float weight=mix(max(leftKey,.57*bend),1.0,upper);
   float width=mix(.059,.068,upper);
   float coverage=(1.0-smoothstep(.006,width,inset))*rimFade;
-  calibrated=mix(calibrated,ceramic,coverage*weight*.94);
+  calibrated=mix(calibrated,ceramic,coverage*weight*.94*(1.-.85*svDockMatte));
   // Let the reflected strip disappear into the narrowing ends.
   calibrated*=1.0-.24*upper*bottomKey*rimFade*smoothstep(.025,.048,inset)*(1.0-smoothstep(.05,.104,inset));
   vec3 coat=mix(fallback,calibrated,.96*smoothstep(.025,.16,abs(normalize(basePos).z)));
   // Neutral porcelain under a broad white light, preserving contact contrast.
   float face=smoothstep(.03,.69,abs(n.z));
-  float daylight=mix(.08,1.,face*face)*mix(.40,1.,smoothstep(.0,.075,inset));
+  float daylight=mix(.08,1.,face*face)*mix(mix(.40,.80,svDockMatte),1.,smoothstep(.0,.075,inset));
   coat*=vec3(1.10,1.05,1.055);
   coat+=vec3(.40,.40,.43)*daylight*mix(1.15,.85,upper);
   float softbox=1.88*rig.x+5.25*rig.x*rig.x;
@@ -1304,13 +1310,13 @@ try {
   float reflectedMint=exp(-inset/.046)*rimFade*(1.-.6*upper);
   coat*=mix(vec3(1.),vec3(.85,1.02,1.),reflectedMint);
   float crest=exp(-pow(abs(inset-.024)/.016,2.))*rimFade;
-  coat+=vec3(.29,.32,.32)*crest*(.24+.76*abs(n.y))*svStudioPower*(1.-.22*svDockMatte);
+  coat+=vec3(.29,.32,.32)*crest*(.24+.76*abs(n.y))*svStudioPower*satinLipLight;
   // Shape the reflected softbox and let the bottom roll into the contact shadow.
   float ground=smoothstep(.55,1.,-n.y);
   coat*=vec3(1.-.43*ground,1.-.42*ground,1.-.41*ground);
   coat*=1.-.22*smoothstep(.87,.998,-n.y);
   coat+=svStudioPower*(vec3(2.5,2.55,2.58)*rig.x*rig.x*rig.x*(1.-.24*svDockMatte)+
-   vec3(.42,.48,.48)*crest*rimFade*(1.-ground));
+   vec3(.42,.48,.48)*crest*rimFade*(1.-ground)*satinLipLight);
   // White glazed ceramic: a neutral softbox with only a trace of warm
   // bounce in the unlit shoulder. Retain the falloff at the ground contact.
   float bounce=smoothstep(-.85,.88,-n.x*.68+n.y*.55+n.z*.45);
@@ -1325,7 +1331,7 @@ try {
   // A small bevel return, fading with the actual light-facing lip.
   float shoulderLight=smoothstep(-.40,.63,dot(n,normalize(vec3(-.57,.22,.79))));
   float glazeLip=exp(-pow((inset-.024)/.010,2.))*rimFade;
-  coat+=vec3(.51,.48,.44)*glazeLip*shoulderLight*mix(.85,.55,upper);
+  coat+=vec3(.51,.48,.44)*glazeLip*shoulderLight*mix(.85,.55,upper)*satinLipLight;
   // Neutral floor and side bounce support the white at grazing angles
   // without flattening the contact shadows or competing with the window.
   float sideBounce=(upper*smoothstep(.33,.86,n.x)*(1.-smoothstep(.31,.67,n.y))+
@@ -1410,10 +1416,10 @@ try {
   vec2 lowerKeyField=(screen-vec2(-.48,-.17))/vec2(.38,.28);
   float litLobe=mix(exp(-dot(lowerKeyField,lowerKeyField)),exp(-dot(upperKeyField,upperKeyField)),upper);
   float turningLobe=mix(smoothstep(.15,.83,-screen.y),smoothstep(.20,.76,screen.x),upper);
-  float interior=smoothstep(.14,.55,optN.z)*smoothstep(.023,.105,inset);
+  float interior=smoothstep(.14,.55,optN.z)*mix(smoothstep(.023,.105,inset),mix(.56,1.,smoothstep(.0,.072,inset)),svDockMatte);
   coat*=1.-svDockMatte*.18*turningLobe*interior;
   coat+=svDockMatte*vec3(.48,.46,.43)*litLobe*interior;
-  coat+=svDockMatte*(dockLight+vec3(.085,.090,.079)*floorReturn)*smoothstep(.021,.088,inset);
+  coat+=svDockMatte*(dockLight+vec3(.085,.090,.079)*floorReturn)*mix(.56,1.,smoothstep(.0,.072,inset));
   return coat;
  }
  // Shared optical current: the entire visible S receives one light field.
