@@ -107,11 +107,11 @@ test('Mail avatar initials are neutral dark, not button green',()=>{
  assert.match(css,/box-shadow:var\(--mail-avatar-shadow\)!important;color:var\(--mail-avatar-ink\)!important/);
 });
 
-test('Mail preserves the gold-rim geometry and uses the sampled reference porcelain',()=>{
- assert.match(css,/--mail-avatar:linear-gradient\(78deg,#eee5e1 0%,#ebe3de 45%,#e1d8d1 100%\)/);
- assert.match(css,/--mail-avatar-rim:linear-gradient\(155deg,#fffdfa 0%,#fff8e9 23%,#ebd9b8 43%,#e0c79c 65%,#d6bd93 100%\)/);
- assert.match(css,/box-sizing:border-box!important;border:\.7px solid transparent!important;border-radius:50%!important;/);
- assert.match(css,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
+test('Mail preserves avatar size and uses the Family porcelain',()=>{
+ assert.match(css,/--mail-avatar:linear-gradient\(140deg,#fffdfa,#e5ddd4\)/);
+ assert.match(css,/--mail-avatar-rim:#cfab69/);
+ assert.match(css,/box-sizing:border-box!important;border:1\.3px solid var\(--mail-avatar-rim\)!important;border-radius:50%!important;/);
+ assert.match(css,/background:var\(--mail-avatar\)!important/);
 });
 
 test('scrolled Mail header has a 94 percent dense glass face with a feathered lower edge',()=>{
@@ -124,19 +124,19 @@ test('scrolled Mail header has a 94 percent dense glass face with a feathered lo
  assert.doesNotMatch(css,/background:color-mix\(in srgb,var\(--mail-pearl\) 97%,transparent\)/);
 });
 
-test('Gold-rim avatars are face-on with a slightly recessed porcelain insert',()=>{
+test('Gold-rim avatars remain face-on with the Family porcelain material',()=>{
  const rule=css.match(/\.sv-mail-avatar:not\(\.sv-mail-bulk-avatar\)\{([^}]+)\}/)[1];
  assert.match(rule,/width:clamp\(39px,12vw,50px\)!important;height:clamp\(39px,12vw,50px\)!important/);
  assert.match(rule,/transform:none!important/);
  assert.doesNotMatch(rule,/rotateX|perspective/);
- assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b20,inset 0 -\.65px \.9px #ffffff4d/);
- assert.match(rule,/background:var\(--mail-avatar\) padding-box,var\(--mail-avatar-rim\) border-box!important/);
+ assert.match(css,/--mail-avatar-shadow:0 3px 6px #49351e24/);
+ assert.match(rule,/background:var\(--mail-avatar\)!important/);
 });
 
 test('The reference avatar uses a directional face, fine gold rim and restrained lower contact shadow',()=>{
- assert.match(css,/--mail-avatar:linear-gradient\(78deg,#eee5e1 0%,#ebe3de 45%,#e1d8d1 100%\)/);
- assert.match(css,/--mail-avatar-shadow:inset 0 \.9px 1\.25px #80694b20,inset 0 -\.65px \.9px #ffffff4d,0 2\.2px 3\.2px #5b453438,0 5px 8px -1px #5b453440;/);
- assert.match(css,/--mail-avatar-shadow:inset 0 1px 1\.4px #00151230,inset 0 -\.65px \.9px #d4eee51e;/);
+ assert.match(css,/--mail-avatar:linear-gradient\(140deg,#fffdfa,#e5ddd4\)/);
+ assert.match(css,/--mail-avatar-shadow:0 3px 6px #49351e24;/);
+ assert.match(css,/--mail-avatar:#26433f;/);
 });
 
  test('Mail reuses Notebook pencil and Music star contours and one menu trigger',()=>{
@@ -362,4 +362,13 @@ test('Desktop Mail rows support mouse drag and long hold without a synthetic cli
  assert.match(js,/stopImmediatePropagation\(\)/);
  assert.match(js,/bindMailMouseGestures\(row,/);
  assert.match(js,/bindMailMouseGestures\(edit,/);
+});
+
+test('Mail and Family share the approved light avatar face, gold ring and lower shadow',()=>{
+ const family=read('assets/seyveo-2030/porcelain.css');
+ assert.match(family,/background:linear-gradient\(140deg,#fffdfa,#e5ddd4\)!important;border:1\.3px solid #cfab69!important;box-shadow:0 3px 6px #49351e24!important/);
+ assert.equal((css.match(/--mail-avatar:linear-gradient\(140deg,#fffdfa,#e5ddd4\)/g)||[]).length,2);
+ assert.equal((css.match(/--mail-avatar-shadow:0 3px 6px #49351e24/g)||[]).length,4);
+ assert.match(css,/--mail-avatar-ink:#29302b/);assert.match(css,/font:500 clamp\(17px,5vw,23px\)\/1 system-ui!important/);
+ assert.match(read('index.html'),/seyveo-mail-signature\.css\?v=[^"]*family-avatar-v1/);
 });
