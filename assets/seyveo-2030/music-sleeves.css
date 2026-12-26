@@ -125,7 +125,27 @@
  }
  #orbCluster .vin-landscape .vin-print[data-print=small]::before{width:75%}
  #orbCluster .vin-landscape .vin-print[data-print=small]::after{width:min(42%,160px)}
+ /* In the dark Signature player use only its two approved original scenes.
+    The shared gallery/embedded artwork metadata is still available to the
+    ordinary light player and library, but cannot paint over these scenes. */
+ /* Fade in over the dark background, never through the previous sphere. */
+ #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print]:not([data-current]){opacity:0;transition:none}
+ #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print][data-current]:not([data-cut]){transition:opacity .32s ease-out}
+ #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print=ocean]{
+  inset:0;aspect-ratio:auto;background:url("player-ocean.webp") center/100% 100% no-repeat;
+  -webkit-mask-image:none;mask-image:none;
+ }
+ #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print=lake]{
+  inset:13.4% 0 auto;aspect-ratio:512/430;
+  /* Clean artwork-only crop from the original right panel of Sound Signature. */
+  background:url("sound.webp") 99.65% 30.4%/304% auto no-repeat;
+  --fade:linear-gradient(transparent,#000 13%,#000 85%,transparent);
+  -webkit-mask-image:var(--fade);mask-image:var(--fade);
+ }
+ #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print]::before,
+ #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print]::after{content:none!important;display:none!important}
  @media(prefers-reduced-motion:reduce){
+  #orbCluster .s30-ocean[data-prints] .vin-landscape .vin-print[data-dark-print],
   #svVinyl .vin-record,#svVinyl .vin-front .vin-record,#svVinyl .vin-record::before,:is(#svVinyl,#orbCluster) .vin-print{
    transition:none!important;animation:none!important;
   }

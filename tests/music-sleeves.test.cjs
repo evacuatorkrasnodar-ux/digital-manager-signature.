@@ -488,3 +488,28 @@ test('a Pause transition stays silent even while the old deck fades, an audible 
  const h=carousel();h.state.playing=false;h.sync();h.player.diagnostics=()=>({mixPhase:'handoff',activeDecks:1});
  h.swipe(-90);h.frame(500);assert.deepEqual(h.calls,[['play','b']]);assert.equal(h.state.trackId,'b');
 });
+
+test('the dark Signature scene alternates only two original pictures independently of the library',()=>{
+ const s=setup(true);
+ const sequence=['a','b','c','d','e','f','g','h','i','a'];
+ for(let i=0;i<sequence.length;i++){
+  s.state.trackId=sequence[i];s.sync();
+  const expected=i%2?'lake':'ocean';
+  assert.equal(s.hero().dataset.darkPrint,expected);
+  assert.equal(s.front().dataset.darkPrint,undefined);
+  assert.equal(s.hero().dataset.svGallery,s.front().dataset.svGallery);
+  // Neither repeated state events nor pause nor an elapsed clock changes it.
+  s.state.playing=false;s.sync();s.advance(60000);s.sync();
+  assert.equal(s.hero().dataset.darkPrint,expected);
+ }
+ s.full.style.backgroundImage='url("data:image/png;base64,QUJD")';s.full.changed();
+ assert.equal(s.hero().dataset.darkPrint,'lake');
+ assert.equal(s.front().dataset.print,'album');
+ assert.equal(s.hero().style.get('--sleeve-image'),s.front().style.get('--sleeve-image'));
+ s.state.loaded=0;s.sync();
+ assert.equal(s.hero().dataset.darkPrint,'ocean');
+ const css=read('assets/seyveo-2030/music-sleeves.css');
+ assert.match(css,/\.vin-print\[data-dark-print=ocean\]\{[^}]*url\("player-ocean\.webp"\)/s);
+ assert.match(css,/\.vin-print\[data-dark-print=lake\]\{[^}]*url\("sound\.webp"\)/s);
+ assert.match(css,/\.vin-print\[data-dark-print\]::after\{content:none!important;display:none!important\}/);
+});

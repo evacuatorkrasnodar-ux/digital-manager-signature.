@@ -31,26 +31,30 @@
  for(const target of [...slots.map(s=>s.face),hero].filter(Boolean)){
   views.set(target,{layers:[element(target,'vin-print'),element(target,'vin-print')],which:0,name:'',art:''});
  }
- function show(target,name,art='',cut=false){
+ function show(target,name,art='',cut=false,darkPrint=''){
   const view=views.get(target);
-  if(!view||view.name===name&&view.art===art)return;
+  if(!view||view.name===name&&view.art===art&&view.darkPrint===darkPrint)return;
   const old=view.layers[view.which],next=view.layers[1-view.which];
   next.dataset.print=name;gallery?.apply(next,name);
+  if(darkPrint)next.dataset.darkPrint=darkPrint;
   if(art)next.style.setProperty('--sleeve-image',art);
   else next.style.removeProperty('--sleeve-image');
-  next.toggleAttribute('data-cut',cut||!view.name||!!view.art||!!art);
+  next.toggleAttribute('data-cut',cut||!view.name||(!darkPrint&&(!!view.art||!!art)));
   next.toggleAttribute('data-current',true);
   old.toggleAttribute('data-current',false);
   if(view.art){
    old.style.removeProperty('--sleeve-image');delete old.dataset.print;
   }
-  view.name=name;view.art=art;view.which=1-view.which;
+  view.name=name;view.art=art;view.darkPrint=darkPrint;view.which=1-view.which;
  }
  function safeImage(src){
   return src&&src.length<=2450000&&/^url\("data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}"\)$/i.test(src)?src:'';
  }
  function safeSurface(node){return node&&!node.hidden?safeImage(node.style.backgroundImage):''}
  let approved='',preview='',identity='',lastFile=null,scene=0,emptyScene=3,hasTrack=false,real='',playing=false,canSkip=false;
+ // The dark Signature scene alternates only on actual track changes.
+ // It never replaces the gallery or an embedded cover elsewhere.
+ let darkPrint='ocean';
  let local=false,selected=null,selectedScene=0,selectedMeta=null;
  let drag=null,settling=null,suppressUntil=0,travel=0;
  const browsing=()=>!document.hidden&&!page.hidden&&page.dataset.musicView==='home'&&location.hash==='#sayvi-music';
@@ -157,7 +161,7 @@
    if(!offset)show(face,name,frontArt,cut);
    else show(face,art?'album':prints[index(base+offset)],art,cut);
   }
-  show(hero,actualName,real);
+  show(hero,actualName,real,false,hasTrack?darkPrint:'ocean');
   if(thumb?.classList.contains('sv-track-fallback')&&hasTrack)gallery?.apply(thumb,prints[scene]);
  }
  function updateVisibility(){
@@ -237,6 +241,8 @@
   local=!!(hasTrack||selected)&&!live&&!remote;
   const id=hasTrack?s.source+':'+(s.trackId||s.stationId||track.title):'';
   if(id!==identity){
+   if(id&&identity)darkPrint=darkPrint==='ocean'?'lake':'ocean';
+   else if(!id)darkPrint='ocean';
    if(matchedSelection&&id)scene=selectedScene;
    else if(gallery&&id&&actual){
     const from=order.indexOf(resolveFile(order,lastFile)),to=order.indexOf(actual);
