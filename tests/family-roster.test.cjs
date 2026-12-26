@@ -50,3 +50,15 @@ test('family system edges match the visible Pearl or Sapphire canvas and restore
  root.dataset.theme='light';ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#fbf6f4');
  family.open=false;root.dataset.theme='dark';ctx.syncSeyveoSystemBars();assert.equal(meta.content,'#062529');
 });
+
+test('a three-person stack angles the outer portraits symmetrically and keeps the central face upright',()=>{
+ assert.match(css,/\.svf-faces\[data-count="3"\] \.svf-face:first-child\{transform:rotate\(8deg\)!important/);
+ assert.match(css,/\.svf-faces\[data-count="3"\] \.svf-face:last-child\{transform:rotate\(-8deg\)!important/);
+ assert.match(css,/\.svf-faces\[data-count="3"\] \.svf-face:nth-child\(2\)\{[^}]*transform:none!important/);
+});
+
+test('family portrait uses a thin metallic gold rim without stretching or covering the photo',()=>{
+ assert.match(css,/--svf-medallion-gold:conic-gradient\(from 25deg/);
+ assert.match(css,/border:2px solid transparent!important;\s*background:var\(--svf-medallion-fill\) padding-box,var\(--svf-medallion-gold\) border-box!important/);
+ assert.match(css,/\.svf-face>img\{[^}]*object-fit:cover/s);
+});

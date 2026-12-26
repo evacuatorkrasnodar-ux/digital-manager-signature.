@@ -436,6 +436,15 @@
   flex:0 0 var(--svf-face-size)!important;margin:0 0 0 calc(-1 * var(--svf-overlap))!important;padding:0!important;overflow:hidden!important;
   border-radius:50%!important;font:550 clamp(19px,5.6vw,27px)/1 system-ui!important;transform:none!important;cursor:pointer;
  }
+ /* Polished gold, not a solid yellow outline: two clipped layers give
+    the existing portrait its metallic rim without painting over the photo. */
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face{
+  --svf-medallion-fill:linear-gradient(140deg,#fffdfa,#e5ddd4);
+  --svf-medallion-gold:conic-gradient(from 25deg,#f9e3aa 0deg,#fffdfa 29deg,#f4d28a 55deg,#bd882e 104deg,#f9dfa2 145deg,#b48027 185deg,#eac36f 221deg,#fef1cb 265deg,#fff9e8 288deg,#c59a46 330deg,#f9e3aa 360deg);
+  border:2px solid transparent!important;
+  background:var(--svf-medallion-fill) padding-box,var(--svf-medallion-gold) border-box!important;
+  box-shadow:0 1px 1.4px #8f69152e,0 3px 6px #49351e24!important;
+ }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face:first-child{margin-left:0!important}
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face>img{
   width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:inherit;
@@ -445,7 +454,14 @@
   font-size:clamp(15px,4.7vw,21px)!important;font-weight:620!important;
  }
  html:root[data-theme=dark] body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face{
-  background:#26433f!important;color:var(--pearl-jade)!important;box-shadow:0 3px 6px #0005!important;
+  --svf-medallion-fill:linear-gradient(140deg,#294b46,#213b39);
+  background:var(--svf-medallion-fill) padding-box,var(--svf-medallion-gold) border-box!important;
+  color:var(--pearl-jade)!important;box-shadow:0 1px 1.4px #9a712d38,0 3px 6px #0005!important;
+ }
+ @media(forced-colors:active){
+  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face{
+   border:2px solid CanvasText!important;background:Canvas!important;box-shadow:none!important;
+  }
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs:not([hidden]){
   margin:0 21px 5px!important;gap:12px!important;
@@ -484,8 +500,10 @@
 @layer svPorcelain {
  /* Portrait medallions: a portrait-shaped vertical oval, no transform-scaling of
     the photograph. The middle of three sits a little lower, in front. */
- html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces[data-count="3"] .svf-face:is(:first-child,:last-child){position:relative;top:-4px}
- html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces[data-count="3"] .svf-face:nth-child(2){position:relative;top:6px;z-index:2}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces[data-count="3"] .svf-face:is(:first-child,:last-child){position:relative;top:-4px;transform-origin:center!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces[data-count="3"] .svf-face:first-child{transform:rotate(8deg)!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces[data-count="3"] .svf-face:last-child{transform:rotate(-8deg)!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces[data-count="3"] .svf-face:nth-child(2){position:relative;top:6px;z-index:2;transform:none!important}
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs .svf-tab[aria-selected=true]{
   box-shadow:none!important;background:linear-gradient(var(--pearl-jade),var(--pearl-jade)) left bottom/100% 3px no-repeat!important;
  }
