@@ -401,14 +401,83 @@
  const glow=make(cluster,'span','s30-glow','<i></i>');
  glow.setAttribute('aria-hidden','true');
  const line=make(stage,'button','s30-agenda',svg('agendaCalendar')+'<strong></strong><span></span>'+svg('next'));
- const outlook=make(stage,'section','s30-outlook','<h2>Прогноз на 3 дня</h2><div class="s30-outlook-days"></div>');
+ const outlook=make(stage,'section','s30-outlook','<div class="s30-outlook-heading"><h2>Прогноз на 7 дней</h2><span class="s30-outlook-range" aria-hidden="true">1–3 из 7</span></div><div class="s30-outlook-days" aria-label="Листайте, чтобы увидеть остальные дни"></div>');
  outlook.hidden=true;
- outlook.setAttribute('aria-label','Прогноз на 3 дня');
+ outlook.setAttribute('aria-label','Прогноз на 7 дней');
  const outlookDays=outlook.querySelector('.s30-outlook-days'),outlookTitle=outlook.querySelector('h2');
- const outlookButtons=Array.from({length:3},()=>{
+ const outlookButtons=Array.from({length:7},()=>{
   const button=make(outlookDays,'button','s30-outlook-day','<span class="s30-outlook-date"></span><span class="s30-outlook-icon" aria-hidden="true"></span><strong title="Максимальная температура за день"></strong><span class="s30-outlook-low" title="Минимальная температура за день"></span><span class="s30-outlook-detail s30-outlook-rain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3C10 6 6 10 6 14a6 6 0 0 0 12 0c0-4-4-8-6-11Z"/></svg><span></span></span><span class="s30-outlook-detail s30-outlook-wind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M3 12h16a2 2 0 1 1-2 2M3 16h9a2.5 2.5 0 1 1-2.5 2.5"/></svg><span></span></span>');
   button.onclick=()=>window.SEYVEO_WEATHER_PEEK?.open({anchor:button,date:button.dataset.date,origin:'home'});
   return button;
+ });
+
+ // Seven dates occupy three equal columns in one native horizontal rail.
+ // Touch uses browser scrolling/snap. Mouse dragging is only an equivalent
+ // gesture: a drag must never activate the day underneath it.
+ const outlookRange=outlook.querySelector('.s30-outlook-range');
+ let outlookFrame=0,outlookDrag=null,outlookBlockClick=0;
+ function outlookCardStep(){
+  const a=outlookButtons[0]?.getBoundingClientRect(),b=outlookButtons[1]?.getBoundingClientRect();
+  return a&&b?Math.abs(b.left-a.left):0;
+ }
+ function queueOutlookRange(){
+  if(outlookFrame)return;
+  outlookFrame=requestAnimationFrame(()=>{
+   outlookFrame=0;const step=outlookCardStep();
+   if(step<=0)return;
+   const start=Math.max(0,Math.min(outlookButtons.length-3,Math.round(outlookDays.scrollLeft/step)));
+   outlookRange.textContent=(start+1)+'–'+Math.min(start+3,outlookButtons.length)+' из '+outlookButtons.length;
+  });
+ }
+ outlookDays.addEventListener('scroll',queueOutlookRange,{passive:true});
+ window.addEventListener('resize',queueOutlookRange,{passive:true});
+ outlookDays.addEventListener('pointerdown',event=>{
+  if(event.isPrimary&&!outlookDrag)outlookBlockClick=0;
+  if(event.pointerType!=='mouse'||!event.isPrimary||event.button!==0||outlookDrag)return;
+  outlookDrag={id:event.pointerId,x:event.clientX,y:event.clientY,left:outlookDays.scrollLeft,moved:false};
+ });
+ outlookDays.addEventListener('pointermove',event=>{
+  if(outlookDrag?.id!==event.pointerId)return;
+  const delta=event.clientX-outlookDrag.x;
+  if(!outlookDrag.moved){
+   if(Math.abs(delta)<7||Math.abs(delta)<Math.abs(event.clientY-outlookDrag.y))return;
+   outlookDrag.moved=true;outlookDays.setAttribute('data-dragging','');
+   outlookDays.setPointerCapture?.(event.pointerId);
+  }
+  event.preventDefault();outlookDays.scrollLeft=outlookDrag.left-delta;
+ });
+ function finishOutlookDrag(event){
+  if(outlookDrag?.id!==event.pointerId)return;
+  if(event.type==='lostpointercapture'&&event.target!==outlookDays)return;
+  const moved=outlookDrag.moved;outlookDrag=null;
+  outlookDays.removeAttribute('data-dragging');
+  if(moved){
+   outlookBlockClick=performance.now()+400;
+   const step=outlookCardStep();
+   if(step>0)outlookDays.scrollTo({left:Math.max(0,Math.min(outlookDays.scrollWidth-outlookDays.clientWidth,Math.round(outlookDays.scrollLeft/step)*step)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }
+  queueOutlookRange();
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])outlookDays.addEventListener(type,finishOutlookDrag);
+ outlookDays.addEventListener('pointerleave',event=>{if(outlookDrag&&!outlookDrag.moved)finishOutlookDrag(event);});
+ outlookDays.addEventListener('click',event=>{if(performance.now()<outlookBlockClick){event.preventDefault();event.stopImmediatePropagation();outlookBlockClick=0;}},true);
+ // Maintain access for keyboards and assistive input, without adding visual
+ // arrows. The swipe rail is the only visible paging affordance.
+ outlookDays.addEventListener('keydown',event=>{
+  const direction=event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0;
+  if(!direction)return;
+  const index=outlookButtons.indexOf(document.activeElement);
+  if(index<0)return;
+  const step=outlookCardStep();
+  let next=index+direction;
+  while(next>=0&&next<outlookButtons.length&&outlookButtons[next].disabled)next+=direction;
+  if(next<0||next>=outlookButtons.length)return;
+  event.preventDefault();outlookButtons[next].focus({preventScroll:true});
+  if(step>0){
+   const start=Math.round(outlookDays.scrollLeft/step);
+   const target=next<start?next:next>start+2?next-2:start;
+   outlookDays.scrollTo({left:Math.max(0,target*step),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }
  });
  const wave='<span class="s30-speech" aria-hidden="true">'+Array.from({length:15},(_,i)=>
   '<i style="--delay:-'+((i*143)%760)+'ms;--amplitude:'+(.17+.82*Math.pow(Math.sin(i*Math.PI/14),2))+ '"></i>').join('')+'</span>';
@@ -458,7 +527,7 @@
  const hourPreview=()=>weatherOpen&&selectedHour?hourSlots.find(slot=>slot.key===selectedHour)||null:null;
  function endWeather(){
   weatherOpen=false;
-  selectedHour=null;dragTime=null;timeDial.hidden=true;outlook.hidden=true;
+  selectedHour=null;dragTime=null;timeDial.hidden=true;outlookDays.scrollLeft=0;outlook.hidden=true;
   timeDial.toggleAttribute('data-dragging',false);
   delete clock.dataset.timePreview;
   if(root.classList.contains('sv-home-weather-preview'))window.SEYVEO_WEATHER_PEEK?.close();
@@ -564,6 +633,7 @@
    if(button.dataset.signature===signature)return;
    button.dataset.signature=signature;button.dataset.date=key;button.dataset.dayLabel=full;
    button.toggleAttribute('data-today',index===0);button.disabled=!valid;
+   if(index>=3)button.title='Предварительный прогноз · '+full;else button.removeAttribute?.('title');
    button.children[0].textContent=label;
    button.children[1].innerHTML=valid?(day.code>=95?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 15h12.3a3.5 3.5 0 0 0 .2-7 5.8 5.8 0 0 0-11.2-.7A3.9 3.9 0 0 0 5.4 15Z"/><path d="m13 14-4 5h4l-2 4"/></svg>':window.SEYVEO_WEATHER_BRIEF?.weatherGlyph?.(day.code)||svg(day.code===0?'sun':'cloud')):'';
    button.children[2].textContent=valid?displayTemp(day.max):'—';
@@ -572,9 +642,9 @@
    const windText=wind===null?'—':'до '+wind+' м/с'+(direction===null?'':' · '+windDirections[direction]);
    button.children[4].lastElementChild.textContent=rainText;button.children[4].title='Вероятность осадков за день: '+rainText;
    button.children[5].lastElementChild.textContent=windText;button.children[5].title='Максимальная скорость ветра: '+windText+(direction===null?'':' ('+windNames[direction]+')');
-   button.setAttribute('aria-label',full+(valid?', '+describe(day.code)+', максимум '+displayTemp(day.max)+', минимум '+displayTemp(day.min)+', вероятность осадков '+rainText+', ветер '+(wind===null?'нет данных':'до '+wind+' м/с'+(direction===null?'':', '+windNames[direction]))+'. Подробный прогноз':', прогноз недоступен'));
+   button.setAttribute('aria-label',full+(index>=3?', предварительный прогноз':'')+(valid?', '+describe(day.code)+', максимум '+displayTemp(day.max)+', минимум '+displayTemp(day.min)+', вероятность осадков '+rainText+', ветер '+(wind===null?'нет данных':'до '+wind+' м/с'+(direction===null?'':', '+windNames[direction]))+'. Подробный прогноз':', прогноз недоступен'));
   });
-  outlookTitle.textContent=available?'Прогноз на 3 дня':'Прогноз пока недоступен';outlook.hidden=!weatherOpen;
+  outlookTitle.textContent=available?'Прогноз на 7 дней':'Прогноз пока недоступен';outlook.hidden=!weatherOpen;queueOutlookRange();
  }
  function forecast(now){
   const source=window.SAYVI_WEATHER;

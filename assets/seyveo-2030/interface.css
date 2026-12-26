@@ -2271,7 +2271,7 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
 }
 
 /* Weather is a separate destination: one clock, a larger stationary city
-   sphere, the existing calendar strip, and three detailed forecast dates. */
+   sphere, the existing calendar strip, and seven detailed dates in a swipe rail. */
 @layer city2030 {
  .s30-outlook{display:none!important}
  html:root.s30-home:is([data-s30-scene=day],[data-s30-scene=night]){
@@ -2293,12 +2293,17 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
   display:grid!important;grid-area:5/1!important;align-self:stretch;align-content:center;gap:clamp(5px,1.1vh,12px);
   width:calc(100% - 24px);max-width:560px;min-width:0;box-sizing:border-box;color:var(--text30);font-family:var(--font30);z-index:4;
  }
+ .s30-outlook-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0}
+ .s30-outlook-range{font:500 clamp(10px,2.7vw,12px)/1.2 var(--font30);color:var(--text30);opacity:.62;white-space:nowrap;flex:none;margin-right:2px;font-variant-numeric:tabular-nums}
  .s30-outlook h2{color:inherit;font:580 clamp(13px,3.7vw,18px)/1.2 var(--font30);margin:0 2px;padding:0;letter-spacing:-.02em;text-align:left}
- .s30-outlook-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-top:1px solid var(--seam30);padding-top:7px}
- .s30-outlook-day{appearance:none;display:grid;justify-items:center;align-content:center;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px;min-width:0;min-height:116px;box-sizing:border-box;padding:3px 0;border:0;border-radius:12px;background:none;color:inherit;font:500 clamp(15px,4.2vw,20px)/1.1 var(--font30);cursor:pointer;touch-action:manipulation;box-shadow:none;text-align:center;white-space:nowrap;transition:opacity .2s,background .2s}
+ .s30-outlook-days{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 8px)/3);gap:4px;border-top:1px solid var(--seam30);padding-top:7px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+ .s30-outlook-days::-webkit-scrollbar{display:none}
+ .s30-outlook-days[data-dragging]{scroll-snap-type:none;cursor:grabbing;user-select:none;-webkit-user-select:none}
+ .s30-outlook-days[data-dragging] .s30-outlook-day{cursor:grabbing;opacity:1!important}
+ .s30-outlook-day{appearance:none;display:grid;justify-items:center;align-content:center;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px;min-width:0;min-height:116px;scroll-snap-align:start;box-sizing:border-box;padding:3px 0;border:0;border-radius:12px;background:none;color:inherit;font:500 clamp(15px,4.2vw,20px)/1.1 var(--font30);cursor:pointer;touch-action:manipulation;box-shadow:none;text-align:center;white-space:nowrap;transition:opacity .2s,background .2s}
  .s30-outlook-day[data-today]{background:color-mix(in srgb,var(--leaf30) 7%,transparent)}
  .s30-outlook-day[data-today] .s30-outlook-date{color:var(--leaf30);font-weight:620}
- .s30-outlook-day:focus-visible{outline:2px solid var(--leaf30);outline-offset:1px}
+ .s30-outlook-day:focus-visible{outline:2px solid var(--leaf30);outline-offset:-2px}
  .s30-outlook-day:not(:disabled):active{opacity:.6}
  .s30-outlook-day:disabled{opacity:.56;cursor:default}
  .s30-outlook-date{grid-column:1/-1;font:550 clamp(11px,3.3vw,15px)/1.15 var(--font30);max-width:100%;text-transform:capitalize}

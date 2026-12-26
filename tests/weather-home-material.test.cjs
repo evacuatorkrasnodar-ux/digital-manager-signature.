@@ -27,7 +27,9 @@ test('one optical diameter and a separate forecast grid apply to both weather sc
  assert.equal(css.match(/grid-template-rows:calc\(8\.5% \+ var\(--s30-composition-drop\)\) 7\.5% 5\.5% 35% 9% 22\.5% calc\(12% - var\(--s30-composition-drop\)\)\!important/g).length,2);
  assert.match(css,/\[data-s30-scene=day\],\[data-s30-scene=night\]\) #homePage #stage #orbCluster\{grid-area:2\/1\/6\/2!important/);
  assert.match(css,/--s30-hero-side:min\(74vw/);
- assert.match(css,/\.s30-outlook-days\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.s30-outlook-days\{display:grid;grid-auto-flow:column;grid-auto-columns:calc\(\(100% - 8px\)\/3\)/);
+ assert.match(css,/scroll-snap-type:x mandatory/);
+ assert.match(js,/Array\.from\(\{length:7\},\(\)=>\{/);
  assert.doesNotMatch(css,/\.s30-art\{\s*transform:translate\(-50%,-50%\) scale\(1\.11,1\.05\)/);
 });
 test('day and night share the same stationary Home relief and backing instead of moving a separate background',()=>{
@@ -35,7 +37,7 @@ test('day and night share the same stationary Home relief and backing instead of
  assert.match(css,/background:var\(--sv-midnight,#062529\);opacity:0;transition:opacity .4s ease/);
  assert.match(css,/\[data-s30-scene=night\],\[data-s30-scene=hello\]\[data-theme=dark\]\) #homePage>\.s30-weather-night-wash\{opacity:1\}/);
  assert.match(css,/\[data-s30-scene=hello\],\[data-s30-scene=day\],\[data-s30-scene=night\]\) #homePage::before\{transition:opacity .4s ease/);
- assert.match(page,/interface\.css\?v=[^"\s]*three-day-detail-v1/);
+ assert.match(page,/interface\.css\?v=[^"\s]*week-swipe-v1/);
 });
 
 test('measured alpha bounds register each original image to the same optical square',()=>{

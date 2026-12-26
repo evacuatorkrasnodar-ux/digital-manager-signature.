@@ -20,9 +20,9 @@ function launch(){
  Object.assign(weather,{firstElementChild:sky,lastElementChild:label});
  Object.assign(compactWeather,{firstElementChild:node(),children:[{},{}],lastElementChild:{}});
  const parts={strong:{},span:{}},line={...node(),querySelector:key=>parts[key]};
- const outlook=node(),outlookTitle={},outlookButtons=Array.from({length:3},()=>({...node(),children:[{},{},{},{},{lastElementChild:{}},{lastElementChild:{}}]}));
+ const outlook=node(),outlookTitle={},outlookButtons=Array.from({length:7},()=>({...node(),children:[{},{},{},{},{lastElementChild:{}},{lastElementChild:{}}]}));
  const app={now:new Date('2026-12-21T20:43:00Z'),feed:null,requests:0,plans:[]};
- const context={app,outlook,outlookTitle,outlookButtons,timeDial,timeHit,timeKnob,clock,weather,compactWeather,cityButton:node(),line,sky,
+ const context={app,outlook,outlookTitle,outlookButtons,outlookDays:{scrollLeft:0},queueOutlookRange:()=>{},timeDial,timeHit,timeKnob,clock,weather,compactWeather,cityButton:node(),line,sky,
   timeFace:{getBoundingClientRect:()=>({width:300,height:300,top:0,left:0})},
   window:{addEventListener(){},dispatchEvent(){},SEYVEO_CALENDAR_PICKER_DATA:{voiceSchedule:()=>app.plans},
    SAYVI_WEATHER:{getStationData:()=>app.feed,getForecast:key=>app.days?.[key],getDailyDetails:key=>app.details?.[key],refresh:()=>app.requests++}},
@@ -162,10 +162,10 @@ test('each weather scene has a contrasting, non-scaling rim and a separate wide 
 });
 
 
-test('three-day outlook uses real dates and detailed forecast values, never invented',()=>{
+test('seven-day swipe outlook uses real dates and detailed forecast values, never invented',()=>{
  const app=launch();app.days={'2026-12-21':{max:5,min:-2,code:0},'2026-12-23':{max:3,min:0,code:95}};app.details={'2026-12-21':{rain:58,wind:3,direction:1},'2026-12-23':{rain:0,wind:0,direction:null}};app.open();
- assert.equal(app.outlook.hidden,false);assert.equal(app.outlookButtons.length,3);
- assert.equal(app.outlookButtons[0].dataset.date,'2026-12-21');assert.equal(app.outlookButtons[2].dataset.date,'2026-12-23');
+ assert.equal(app.outlook.hidden,false);assert.equal(app.outlookButtons.length,7);
+ assert.equal(app.outlookButtons[0].dataset.date,'2026-12-21');assert.equal(app.outlookButtons[2].dataset.date,'2026-12-23');assert.equal(app.outlookButtons[6].dataset.date,'2026-12-27');assert.match(app.outlookButtons[6].attrs['aria-label'],/предварительный/);
  assert.equal(app.outlookButtons[0].children[2].textContent,'5°');assert.equal(app.outlookButtons[0].children[3].textContent,'−2°');
  assert.equal(app.outlookButtons[0].children[4].lastElementChild.textContent,'до 58%');assert.equal(app.outlookButtons[0].children[5].lastElementChild.textContent,'до 3 м/с · СВ');
  assert.equal(app.outlookButtons[2].children[4].lastElementChild.textContent,'до 0%');assert.equal(app.outlookButtons[2].children[5].lastElementChild.textContent,'до 0 м/с');
