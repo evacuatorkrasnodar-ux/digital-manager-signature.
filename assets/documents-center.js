@@ -248,7 +248,8 @@ function draw(){
    el('small','','Маршрут документа'));
   const flowStats=el('span','sv-doc-flow-stats',
    working+' в работе'+(onSignature?' · '+onSignature+' на подпись':''));
-  const arrow=el('span','sv-doc-flow-chevron','›');arrow.setAttribute('aria-hidden','true');
+  flowStats.dataset.active=String(working+onSignature>0);
+   const arrow=signatureIcon('chevron');arrow.classList.add('sv-doc-flow-chevron');arrow.setAttribute('aria-hidden','true');
   flowCard.append(makeIcon('approval'),flowCopy,flowStats,arrow);
   host.append(flowCard);
  }

@@ -118,7 +118,7 @@ function signaturePaper(type,format){
  const page=el('span','sv-doc-preview-page');
  const face=el('span','sv-doc-preview-face');
  face.append(documentArt(type,format));
- page.append(face,el('span','sv-doc-preview-corner'));surface.append(page);
+ page.append(face);surface.append(page);
  return surface;
 }
 function scheduleSignaturePreview(state,item,card,art,detail){
@@ -677,7 +677,7 @@ function paint(state){
  const subset=previewMode?filtered.slice(0,3):filtered;
  const welcome=previewMode&&!subset.length;
  state.recentGrid.dataset.signatureLayout=previewMode?'previews':'list';
- state.recent.closest('.sv-doc-center')?.classList.toggle('sv-doc-empty-welcome',welcome);
+ const center=state.recent.closest('.sv-doc-center');center?.classList.toggle('sv-doc-empty-welcome',welcome);center?.classList.toggle('sv-doc-has-files',signature&&all.length>0);
  const heading=state.recentTitle.parentElement;if(welcome)heading.style.setProperty('display','none','important');else heading.style.removeProperty('display');
  const recentScroll=state.recentGrid.scrollLeft;
  state.recentGrid.replaceChildren();
