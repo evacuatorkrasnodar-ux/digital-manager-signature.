@@ -73,3 +73,7 @@ test('header caption uses saved member names and a compact count for large famil
  assert.match(js,/rosterNames\.textContent=rosterCaption\(members\)/);
  assert.match(css,/#svfRosterNames\[hidden\]/);
 });
+
+test('family heading does not inherit negative tracking or cut off the final glyph',()=>{
+ assert.match(css,/\.svf-head \.svf-personas h2\{\s*padding:3px 2px 0!important;[^}]*letter-spacing:normal!important;[^}]*text-shadow:none!important/);
+});

@@ -414,7 +414,7 @@
   padding: max(7px,env(safe-area-inset-top,0px)) 12px 4px!important;
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]:not([data-family-view=list]) .svf-head .svf-personas h2{
-  padding:3px 0 0!important;font-size:clamp(21px,5.9vw,25px)!important;font-weight:620!important;text-shadow:none!important;filter:none!important;transform:none!important;
+  padding:3px 2px 0!important;font-size:clamp(21px,5.9vw,25px)!important;font-weight:620!important;letter-spacing:normal!important;text-shadow:none!important;filter:none!important;transform:none!important;
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] #svfIntroduction{
   position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;padding:0!important;margin:0!important;
