@@ -1128,7 +1128,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home[data-s30-scene=night] #orbCluster .s30-time-track{
   stroke:url(#sv-weather-time-gold-rim);stroke-width:1.06px;
  }
- html.s30-home[data-s30-scene=night] #orbCluster :is(.s30-time-accent,.s30-time-hours){
+ html.s30-home[data-s30-scene=night] #orbCluster .s30-time-hours{
   stroke:url(#sv-weather-time-gold-rim);
  }
  /* Mobile Chrome resolves the gesture on the SVG's containing box, not
@@ -1144,13 +1144,18 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  html.s30-home[data-s30-scene=day] #orbCluster .s30-time-polish{opacity:.34}
  .s30-time-bead{pointer-events:none;filter:drop-shadow(0 .75px 1.1px #21170ca8)}
 
- .s30-time-accent,.s30-time-hours{stroke:var(--time-rim);stroke-width:1px;opacity:.88}
+ .s30-time-hours{stroke:var(--time-rim);stroke-width:1px;opacity:.88}
  .s30-time-hours{opacity:0}
+ .s30-time-solar{pointer-events:none}
+ .s30-time-solar-tick{stroke:var(--time-rim);stroke-width:1.05px;opacity:.96;filter:drop-shadow(0 .45px .35px #58391f45)}
+ .s30-time-solar-label{fill:var(--time-gold);font:560 2.7px/1 var(--font30,system-ui);letter-spacing:-.05px;paint-order:stroke;stroke:var(--time-contrast);stroke-width:.35px;stroke-linejoin:round;opacity:.94;pointer-events:none;font-variant-numeric:tabular-nums}
+ html.s30-home[data-s30-scene=night] #orbCluster .s30-time-solar-tick{stroke:#d9b477}
+ @media(max-width:350px){.s30-time-solar-label{font-size:2.9px;stroke-width:.25px}}
+
  .s30-time-knob{stroke:#9b6b2e;vector-effect:non-scaling-stroke;stroke-width:.58px}
  /* Show the hourly marks only while selecting. Keep the invisible touch
     target independent of the bead size, including on compact screens. */
  .s30-time-dial:is([data-dragging],:focus-visible) .s30-time-hours{opacity:1;stroke-width:1.25px}
- .s30-time-dial:is([data-dragging],:focus-visible) .s30-time-accent{opacity:0}
  .s30-time-dial:is([data-dragging],:focus-visible) .s30-time-track{opacity:1}
  .s30-time-dial:focus-visible{outline:none}
  .s30-time-dial:focus-visible .s30-time-knob{stroke:var(--time-gold);stroke-width:1.75px}

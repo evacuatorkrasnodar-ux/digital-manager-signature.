@@ -353,10 +353,6 @@
  const arcPath=sweepArc(0,1);
  const rimPath=sweepArc((-94-arcStart)/arcSweep,1);
  const tick=(fraction,inner,outer)=>'M'+xy(fraction,inner)+' L'+xy(fraction,outer);
- const accents=[-61,132].map(angle=>Array.from({length:7},(_,i)=>{
-  const major=i===0||i===6;
-  return tick((angle+i*2.15-arcStart)/arcSweep,major?40.1:40.7,major?42.4:41.7);
- }).join(' ')).join(' ');
  const hourMarks=Array.from({length:25},(_,i)=>tick(i/24,41.45,i%6===0?43.4:42.4)).join(' ');
  const timeDial=make(cluster,'div','s30-time-dial',
   '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
@@ -386,7 +382,7 @@
   '</defs>'+
   '<path class="s30-time-contrast" d="'+rimPath+'"/><path class="s30-time-track" d="'+rimPath+'"/>'+
   '<path class="s30-time-polish" d="'+rimPath+'"/>'+
-  '<path class="s30-time-accent" d="'+accents+'"/><path class="s30-time-hours" d="'+hourMarks+'"/>'+
+  '<path class="s30-time-hours" d="'+hourMarks+'"/><g class="s30-time-solar" pointer-events="none"></g>'+
   '<g class="s30-time-bead"><circle class="s30-time-knob" r="1.32" fill="url(#sv-weather-time-gold) #efc775"/>'+
    '<ellipse cx="-.38" cy="-.48" rx=".36" ry=".19" transform="rotate(-28 -.38 -.48)" fill="#fffdf3" opacity=".91"/>'+
    '<ellipse cx=".27" cy=".88" rx=".31" ry=".10" transform="rotate(-13 .27 .88)" fill="#ffdb8d" opacity=".56"/>'+
@@ -397,7 +393,7 @@
  timeDial.setAttribute('role','slider');
  timeDial.setAttribute('aria-label','Шкала времени, погода и дела на ближайшие сутки');
  timeDial.setAttribute('aria-valuemin','0');
- const timeFace=timeDial.firstElementChild,timeKnob=timeFace.querySelector('.s30-time-bead'),timeHit=timeFace.lastElementChild;
+ const timeFace=timeDial.firstElementChild,timeKnob=timeFace.querySelector('.s30-time-bead'),timeSolar=timeFace.querySelector('.s30-time-solar'),timeHit=timeFace.lastElementChild;
  const glow=make(cluster,'span','s30-glow','<i></i>');
  glow.setAttribute('aria-hidden','true');
  const line=make(stage,'button','s30-agenda',svg('agendaCalendar')+'<strong></strong><span></span>'+svg('next'));
@@ -523,11 +519,11 @@
  const visibility='seyveo-home-agenda-visible-v1', setting=$('svHomeAgendaSwitch');
  let weatherOpen=false, mode='', date='', stationDay='', upcoming=[],entryIndex=-1,agendaTimer=0, timeOverride=null;
  let playingVoice=false;
- let hourSlots=[],selectedHour=null,weatherPlan=[],dragTime=null;
+ let hourSlots=[],selectedHour=null,weatherPlan=[],dragTime=null,solarMarks=[],solarSignature='',liveWeatherNight=null;
  const hourPreview=()=>weatherOpen&&selectedHour?hourSlots.find(slot=>slot.key===selectedHour)||null:null;
  function endWeather(){
   weatherOpen=false;
-  selectedHour=null;dragTime=null;timeDial.hidden=true;outlookDays.scrollLeft=0;outlook.hidden=true;
+  selectedHour=null;dragTime=null;liveWeatherNight=null;timeDial.hidden=true;outlookDays.scrollLeft=0;outlook.hidden=true;
   timeDial.toggleAttribute('data-dragging',false);
   delete clock.dataset.timePreview;
   if(root.classList.contains('sv-home-weather-preview'))window.SEYVEO_WEATHER_PEEK?.close();
@@ -541,12 +537,62 @@
   const preview=hourPreview();
   if(preview)return preview.night;
   const hour=new Date().getHours();
-  return timeOverride??(hour>=22||hour<6);
+  return timeOverride??(weatherOpen&&liveWeatherNight!==null?liveWeatherNight:hour>=22||hour<6);
  }
  const hourLabel=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long'});
  const stationTime=key=>typeof key==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(key)?Date.parse(key+'+03:00'):NaN;
  const currentHourKey=parts=>[parts.year,parts.month,parts.day].join('-')+'T'+parts.hour+':00';
- function updateHourSlots(station,parts){
+
+ // The first arc interval runs from the actual current minute to the next
+ // whole-hour forecast, then each interval is exactly one hour.
+ // Map each solar event onto that same timeline. Never invent sunrise/set
+ // or attach an event outside the forecast displayed on this dial.
+ function getSolarMarks(daily,nowMs,slots){
+  const marks=[];
+  if(!Number.isFinite(nowMs)||!slots.length)return marks;
+  const last=slots[slots.length-1].ms;
+  for(let dayIndex=0;dayIndex<(daily?.time?.length||0);dayIndex++){
+   const dateKey=daily.time[dayIndex];
+   const sunrise=daily.sunrise?.[dayIndex],sunset=daily.sunset?.[dayIndex];
+   const rise=stationTime(sunrise),set=stationTime(sunset);
+   if(Number.isFinite(rise)&&Number.isFinite(set)&&set<=rise)continue;
+   for(const [kind,key] of [['sunrise',sunrise],['sunset',sunset]]){
+    const ms=stationTime(key);
+    if(!Number.isFinite(ms)||key.slice(0,10)!==dateKey||ms<nowMs||ms>last)continue;
+    const index=slots.findIndex(slot=>slot.ms>=ms);
+    if(index<0)continue;
+    const prior=index===0?nowMs:slots[index-1].ms,duration=slots[index].ms-prior;
+    if(duration<=0)continue;
+    const fraction=(index+(ms-prior)/duration)/slots.length;
+    marks.push({kind,key,ms,fraction,time:key.slice(11,16)});
+   }
+  }
+  return marks.sort((a,b)=>a.ms-b.ms);
+ }
+ function solarMarkup(marks){
+  const point=(fraction,radius)=>arcPoint(fraction,radius).map(n=>n.toFixed(3)).join(' ');
+  const stroke=(f,inner,outer)=>'M'+point(f,inner)+' L'+point(f,outer);
+  return marks.map(mark=>{
+   const f=mark.fraction;
+   const mini=[f-.0065,f+.0065].filter(n=>n>=0&&n<=1).map(n=>stroke(n,41.05,42.85)).join(' ');
+   const [labelX,labelY]=arcPoint(f,46.6);
+   const x=Math.max(7.5,Math.min(92.5,labelX)),y=Math.max(4,Math.min(97,labelY+1));
+   const prefix=mark.kind==='sunrise'?'↑':'↓',title=mark.kind==='sunrise'?'Восход':'Закат';
+   return '<g data-solar="'+mark.kind+'" data-solar-time="'+mark.time+'" data-solar-fraction="'+f.toFixed(6)+'"><title>'+title+' '+mark.time+'</title><path class="s30-time-solar-tick" d="'+stroke(f,39.75,44.1)+' '+mini+'"/><text class="s30-time-solar-label" x="'+x.toFixed(3)+'" y="'+y.toFixed(3)+'" text-anchor="middle">'+prefix+' '+mark.time+'</text></g>';
+  }).join('');
+ }
+ function syncSolarMarks(daily,now,slots){
+  solarMarks=getSolarMarks(daily,now.getTime(),slots);
+  // Positions change at the actual minute and when the feed changes.
+  const signature=solarMarks.map(m=>m.kind+'|'+m.key+'|'+m.fraction.toFixed(5)).join(';');
+  if(signature!==solarSignature){
+   timeSolar.innerHTML=solarMarkup(solarMarks);solarSignature=signature;
+  }
+  const stationKey=slots[0]?.key?new Date(now.getTime()+3*3600000).toISOString().slice(0,10):'';
+  const index=daily?.time?.indexOf(stationKey)??-1,rise=index>=0?stationTime(daily.sunrise?.[index]):NaN,set=index>=0?stationTime(daily.sunset?.[index]):NaN;
+  liveWeatherNight=Number.isFinite(rise)&&Number.isFinite(set)&&rise<set?(now.getTime()<rise||now.getTime()>=set):null;
+ }
+ function updateHourSlots(station,parts,now){
   const hourly=station?.hourly,daily=station?.daily;
   // The dial is a clock first. Keep each tick fixed, including gaps in the feed.
   // Advance station wall-clock labels independently of the phone's time zone.
@@ -564,12 +610,14 @@
    return {key,ms,day,time,night,temp:available?temp:null,code:available?code:null};
   });
   if(selectedHour&&!hourSlots.some(slot=>slot.key===selectedHour))selectedHour=null;
+  syncSolarMarks(daily,now,hourSlots);
   timeDial.hidden=!weatherOpen;
  }
  function syncTimeDial(){
   const item=hourPreview(),index=item?hourSlots.indexOf(item)+1:0,max=hourSlots.length;
   const [x,y]=arcPoint(max?index/max:0);
   timeKnob.setAttribute('transform','translate('+x.toFixed(3)+' '+y.toFixed(3)+')');
+  timeDial.setAttribute('aria-label','Шкала времени, погода и дела на ближайшие сутки'+solarMarks.map(m=>', '+(m.kind==='sunrise'?'восход':'закат')+' '+hourLabel.format(m.ms)+', '+m.time).join(''));
   timeDial.setAttribute('aria-valuemax',String(max));
   timeDial.setAttribute('aria-valuenow',String(index));
   timeDial.setAttribute('aria-valuetext',item?hourLabel.format(item.ms)+', '+item.time+', '+(item.temp===null?'Нет прогноза':displayTemp(item.temp)):'Сейчас');
@@ -651,7 +699,7 @@
   const parts=Object.fromEntries(moscow.formatToParts(now).map(p=>[p.type,p.value]));
   stationDay=[parts.year,parts.month,parts.day].join('-');
   const day=source?.getForecast?.(stationDay),station=source?.getStationData?.(),hours=station?.hourly;
-  if(weatherOpen)updateHourSlots(station,parts);
+  if(weatherOpen)updateHourSlots(station,parts,now);
   const i=hours?.time?.indexOf(currentHourKey(parts))??-1;
   const nowTemp=i>=0?hours?.temperature_2m?.[i]:null;
   const nowCode=(i>=0?hours?.weather_code?.[i]:null)??day?.code;
