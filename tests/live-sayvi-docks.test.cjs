@@ -62,7 +62,7 @@ test('all small navigation faces share one 48px square with one fallback, indepe
 test('The reference dock uses a softer light coat without touching full-size geometry or dark presentation',()=>{
  const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css'),engine=read('seyveo-3d-test.html');
  assert.match(js,/targets\.every\(t=>\{[\s\S]*?kind==='dock-live'&&t\.c\.parentElement\?\.hasAttribute\('data-sv-mini-dock'\)/);
- assert.match(js,/setDockPorcelain\?\.\(dockOnly&&document\.documentElement\.dataset\.svDockMaterial==='matte'/);
+ assert.match(js,/setDockPorcelain\?\.\(dockAppearance&&document\.documentElement\.dataset\.svDockMaterial==='matte'/);
  assert.match(engine,/dockPorcelain=next;dockEmeraldMail=nextGlass/);
  assert.match(engine,/dockMatte\.value=next\?1:0;dockEmerald\.value=nextGlass\?1:0;syncCoatPower\(\)/);
  assert.match(engine,/releaseFastCache\(\);clearPresentationStamp\(\);invalidate\(\)/);
@@ -154,13 +154,15 @@ test('Pearl navigation starts with its actual local matte frame before WebGL or 
  assert.match(work,/button\.innerHTML='<img src=".*sayvi-dock-matte\.png/);
 });
 
-test('Glossy white docks and Home take the same Mail emerald independently of ceramic',()=>{
+test('Closed Home borrows the complete native dock optical preset',()=>{
  const js=read('assets/seyveo-signature-r162.js'),engine=read('seyveo-3d-test.html');
- assert.match(js,/setDockPorcelain\?\.\(dockOnly&&document\.documentElement\.dataset\.svDockMaterial==='matte',dockOnly\|\|homeGlass\)/);
+ assert.match(js,/setDockPorcelain\?\.\(dockAppearance&&document\.documentElement\.dataset\.svDockMaterial==='matte',dockAppearance\)/);
  assert.match(engine,/studioPower\.value=dockMatte\.value\?\.84:studioBasePower/);
  assert.match(engine,/emeraldStudioPower\.value=dockEmerald\.value\?\.84:studioBasePower/);
  assert.match(js,/function homeGlassTarget\(c\)\{[^}]*c\.dataset\.seyveoSignature==='home'[^}]*c\.parentElement\?\.id==='orb'[^}]*\.s30-home\[data-s30-scene=hello\][^}]*!c\.closest\('#orbCluster\[data-home-care\]'\)/s);
- assert.match(js,/if\(!!lastInfo\?\.dockEmeraldMail!==homeGlass\|\|homeGlass&&lastInfo\?\.dockPorcelain\)return/);
+ assert.match(js,/if\(homeGlassTarget\(c\)\)return homeRoot\.dataset\.svDockMaterial==='matte'/);
+ assert.match(js,/const dockAppearance=dockOnly\|\|homeGlass/);
+ assert.match(js,/if\(wanted===null&&\(lastInfo\?\.dockEmeraldMail\|\|lastInfo\?\.dockPorcelain\)\)return/);
  assert.match(js,/lastInfo\.dockEmeraldMail!==!!info\?\.dockEmeraldMail\)\)\{largeSnapshot=null;largeSerial=0;/);
 });
 
@@ -171,4 +173,18 @@ test('Quick Studio mounts the canonical live mini and soft floor inside its shad
  assert.match(css,/:host \.sv-quick-studio\[data-theme=light\] \.vin-studio-sayvi\[data-sv-mini-dock\]>.sv-dock-floor\{\s*display:block!important/);
  assert.match(vinyl,/dockStyle\.href='assets\/seyveo-live-sayvi-docks\.css/);
  assert.match(vinyl,/data-sv-mini-dock="1" aria-label="Говорить с Сэйви"><span class="sv-dock-floor"/);
+});
+
+test('Startup uses native-resolution stills of the same two Home dock presets',()=>{
+ const css=read('assets/seyveo-2030/interface.css');
+ for(const name of ['sayvi-home-dock-matte.webp','sayvi-home-dock-glossy.webp']){
+  const data=fs.readFileSync(path.join(__dirname,'../assets/seyveo-2030',name));
+  assert.equal(data.toString('ascii',0,4),'RIFF');assert.equal(data.toString('ascii',8,12),'WEBP');
+  assert.equal(data.readUInt32LE(4)+8,data.length);assert.ok(data.length>100000);
+  assert.ok(css.includes(name+'?v=home-dock-appearance-v1'));
+  const size=data.indexOf(Buffer.from('VP8L'));assert.ok(size>=0);
+  const packed=data.readUInt32LE(size+9);
+  assert.equal((packed&0x3fff)+1,839);assert.equal(((packed>>>14)&0x3fff)+1,839);
+ }
+ assert.match(css,/data-s30-scene=hello[^\n]*#orbCluster:not\(\[data-home-care\]\) \.s30-art \.s30-hello/);
 });

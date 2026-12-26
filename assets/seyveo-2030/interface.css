@@ -2402,3 +2402,16 @@ html.s30.sv-dock-search-available:not(.sv-music-screen)
  @keyframes s30-city-sun-glow{from{opacity:.58;transform:translateX(-3px)}to{opacity:.9;transform:translateX(2px)}}
  @media(prefers-reduced-motion:reduce){.s30-city-weather *{animation:none!important}}
 }
+
+/* Closed Home uses the very same two native dock materials, including before
+   WebGL presents its first frame. Both stills were captured at 839px from
+   the existing live model at its resting pose, not enlarged thumbnails.
+   Keep the established hero size, contact shadow, relief and motion. */
+@layer city2030 {
+ html.s30-home[data-s30-scene=hello] #orbCluster:not([data-home-care]) .s30-art .s30-hello{
+  background-image:url("sayvi-home-dock-glossy.webp?v=home-dock-appearance-v1")!important;
+ }
+ html.s30-home[data-s30-scene=hello][data-theme=light] #orbCluster:not([data-home-care]) .s30-art .s30-hello{
+  background-image:url("sayvi-home-dock-matte.webp?v=home-dock-appearance-v1")!important;
+ }
+}

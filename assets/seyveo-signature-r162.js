@@ -256,10 +256,13 @@ html:root[data-theme][data-theme].sv-home-empty-arrived:not(.sv-home-greeting-ex
    A workspace may reparent the original dock into a top-layer dialog. */
 function dockFaceMaterial(c){
  const kind=c.dataset.seyveoSignature;
+ // The large, closed Home sphere uses the *same* porcelain and emerald
+ // preset as the current dock, rendered at its own native resolution.
+ if(homeGlassTarget(c))return homeRoot.dataset.svDockMaterial==='matte';
  if(kind!=='dock'&&!(kind==='dock-live'&&c.parentElement?.hasAttribute('data-sv-mini-dock')))return null;
  return homeRoot.dataset.svDockMaterial==='matte';
 }
-/* Home's live sphere borrows only the emerald optical material from the dock.
+/* Home's live sphere borrows the complete optical appearance of the dock.
    Weather, Care, Studio and the watch keep their original full-size palettes. */
 function homeGlassTarget(c){
  return c.dataset.seyveoSignature==='home'&&c.parentElement?.id==='orb'&&
@@ -460,10 +463,7 @@ function drawTarget(t,source,serial){
  if(!c.isConnected||!source?.width)return;
  const wanted=dockFaceMaterial(c);
  if(wanted!==null&&(!!lastInfo?.dockPorcelain!==wanted||!lastInfo?.dockEmeraldMail))return;
- if(wanted===null){
-  const homeGlass=homeGlassTarget(c);
-  if(!!lastInfo?.dockEmeraldMail!==homeGlass||homeGlass&&lastInfo?.dockPorcelain)return;
- }
+ if(wanted===null&&(lastInfo?.dockEmeraldMail||lastInfo?.dockPorcelain))return;
  // Do not copy a cached frame into a lab canvas that still has startup geometry.
  if(c.id==='orb'&&c.getRootNode()!==document){
   const host=c.getRootNode().host;if(host?.hasAttribute('data-sv-initializing'))return;
@@ -633,7 +633,8 @@ function tick(){
   return kind==='dock'||(kind==='dock-live'&&t.c.parentElement?.hasAttribute('data-sv-mini-dock'));
  });
  const homeGlass=targets.some(t=>homeGlassTarget(t.c));
- e?.setDockPorcelain?.(dockOnly&&document.documentElement.dataset.svDockMaterial==='matte',dockOnly||homeGlass);
+ const dockAppearance=dockOnly||homeGlass;
+ e?.setDockPorcelain?.(dockAppearance&&document.documentElement.dataset.svDockMaterial==='matte',dockAppearance);
 
  const desktopLab=!!(labOpen&&desktop),nowClock=performance.now();
  if(desktopLab!==desktopLabLast){desktopLabLast=desktopLab;garageHoldUntil=0;}

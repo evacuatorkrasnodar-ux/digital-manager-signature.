@@ -142,7 +142,7 @@
 <link rel="stylesheet" href="assets/seyveo-2030/music-switches.css?v=20261222-pearl-switch-v1">
 <script src="assets/seyveo-2030/music-gallery.js?v=20261222-gallery-v1"></script>
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261224-seamless-headers-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261224-weather-home-ceramic-v3-home-plan-v1-home-calendar-line-v1-stationary-player-edge-v1-player-axis-v1-home-date-text-v1-weather-week-v1-three-day-detail-v1-weather-sheet-geo-v1-week-swipe-v1-solar-orbit-v1-living-city-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/interface.css?v=20261224-weather-home-ceramic-v3-home-plan-v1-home-calendar-line-v1-stationary-player-edge-v1-player-axis-v1-home-date-text-v1-weather-week-v1-three-day-detail-v1-weather-sheet-geo-v1-week-swipe-v1-solar-orbit-v1-living-city-v1-home-dock-appearance-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/music-headers.css?v=20261224-nav-relief-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/radio-design.css?v=20261223-radio-favorites-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/podcasts-design.css?v=20261224-podcast-library-shelves-v1">
@@ -161,7 +161,7 @@ html.sv-calendar-route body #svAppDock,html:root body:has(#calendarPage:not([hid
 </style>
 
 <link rel="stylesheet" href="assets/seyveo-capsule-contrast.css?v=20261211-flat-selection-v4">
-<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-compose-gold-v1-mail-glass-v1-studio-shared-v1-documents-signature-v1-home-emerald-v1">
+<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-compose-gold-v1-mail-glass-v1-studio-shared-v1-documents-signature-v1-home-emerald-v1-home-dock-appearance-v1">
 <style id="svNoteRoundConfirmV1">
 /* One real glyph per state, served locally; no combining mark or CDN. */
 @font-face{font-family:"SEYVEO Note Marks";src:url("assets/seyveo-note-marks-v1.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+2610-2611}
@@ -428,7 +428,7 @@ function syncSeyveoSystemBars(){
   document.documentElement.dataset.theme=isLight?'light':'dark';
   document.documentElement.dataset.palette=isLight?'white':resolved==='graphite'?'graphite':resolved==='sapphire'?'sapphire':resolved==='plum'?'plum':'emerald';
   // The actual dock material must exist before any route markup paints.
-  const pearlEntry=/^#(?:tasks|agenda|calendar|work|notes|sayvi-mail|sayvi-documents)(?:$|[/?])/.test(location.hash);
+  const pearlEntry=!location.hash||/^#(?:home|tasks|agenda|calendar|work|notes|sayvi-mail|sayvi-documents)(?:$|[/?])/.test(location.hash);
   root.dataset.svDockMaterial=isLight?(pearlEntry?'matte':'glossy'):'dark';
 
   syncSeyveoSystemBars();
@@ -11483,7 +11483,7 @@ html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{
  animation:none!important;transition:none!important;image-rendering:auto;mix-blend-mode:normal!important;
 }
 </style>
-<script src="assets/seyveo-signature-r162.js?v=20261224-dock-optical-size-v10-mail-signature-v1-compose-gold-v1-mail-glass-v1-studio-shared-v1-documents-signature-v1-home-emerald-v1"></script>
+<script src="assets/seyveo-signature-r162.js?v=20261224-dock-optical-size-v10-mail-signature-v1-compose-gold-v1-mail-glass-v1-studio-shared-v1-documents-signature-v1-home-emerald-v1-home-dock-appearance-v1"></script>
 <style id="svDockSelectionV335">
 @layer svDockSelection {
 /* One light recessed material, only for navigation and note docks.
