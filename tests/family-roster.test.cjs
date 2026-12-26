@@ -16,7 +16,8 @@ test('large groups keep three visible faces and an accessible overflow count',()
  assert.match(js,/members\.length>4\?members\.slice\(0,3\):members/);
  assert.match(js,/button\('\+'\+\(members\.length-3\)/);
  assert.match(js,/Показать всех участников: /);
- assert.match(css,/--svf-face-size:clamp\(49px,calc\(\(100vw - 124px \+ 36px\)\/4\),72px\)/);
+ assert.match(css,/--svf-face-size:clamp\(49px,calc\(\(100vw - 124px \+ 36px\)\/4\),66px\)/);
+ assert.match(css,/--svf-face-height:calc\(var\(--svf-face-size\) \* 1\.24\)/);
  assert.match(css,/\.svf-face>img\{[^}]*object-fit:cover/s);
 });
 test('portrait editor persists only in the existing local room storage',()=>{

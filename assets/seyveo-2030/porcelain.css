@@ -414,10 +414,10 @@
    pearl/mint bubbles. Member count determines the stack, never a fake photo. */
 @layer svPorcelain {
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-head{
-  padding: max(10px,env(safe-area-inset-top,0px)) 12px 4px!important;
+  padding: max(7px,env(safe-area-inset-top,0px)) 12px 4px!important;
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]:not([data-family-view=list]) .svf-head .svf-personas h2{
-  padding:3px 0 0!important;font-size:clamp(21px,5.9vw,25px)!important;font-weight:620!important;
+  padding:3px 0 0!important;font-size:clamp(21px,5.9vw,25px)!important;font-weight:620!important;text-shadow:none!important;filter:none!important;transform:none!important;
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] #svfIntroduction{
   position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;padding:0!important;margin:0!important;
@@ -427,21 +427,21 @@
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-family-more>svg circle{stroke:none!important;fill:currentColor!important}
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group]:not([data-family-keyboard]) .svf-faces{
-  --svf-face-size:clamp(60px,19vw,72px);--svf-overlap:12px;
-  height:calc(var(--svf-face-size) + 10px)!important;margin:3px 0 0!important;
+  --svf-face-size:clamp(56px,17.7vw,66px);--svf-face-height:calc(var(--svf-face-size) * 1.24);--svf-overlap:12px;
+  height:calc(var(--svf-face-height) + 12px)!important;margin:2px 0 0!important;
   width:max-content!important;max-width:100%!important;padding:0!important;
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces[data-count="4"]{
-  --svf-face-size:clamp(49px,calc((100vw - 124px + 36px)/4),72px);
+  --svf-face-size:clamp(49px,calc((100vw - 124px + 36px)/4),66px);
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face{
-  width:var(--svf-face-size)!important;height:var(--svf-face-size)!important;min-width:0!important;min-height:0!important;max-width:none!important;
+  box-sizing:border-box!important;width:var(--svf-face-size)!important;height:var(--svf-face-height)!important;min-width:var(--svf-face-size)!important;min-height:var(--svf-face-height)!important;max-width:var(--svf-face-size)!important;max-height:var(--svf-face-height)!important;
   flex:0 0 var(--svf-face-size)!important;margin:0 0 0 calc(-1 * var(--svf-overlap))!important;padding:0!important;overflow:hidden!important;
   border-radius:50%!important;font:550 clamp(19px,5.6vw,27px)/1 system-ui!important;transform:none!important;cursor:pointer;
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face:first-child{margin-left:0!important}
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face>img{
-  width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit;
+  width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:inherit;
  }
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face>svg{width:24px;height:24px}
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face.svf-more-face{
@@ -478,14 +478,17 @@
   background:var(--pearl-paper)!important;border-color:var(--pearl-rule)!important;color:var(--pearl-ink)!important;
  }
  @media(max-height:560px){
-  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group]:not([data-family-keyboard]) .svf-faces{--svf-face-size:48px;height:56px!important}
+  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group]:not([data-family-keyboard]) .svf-faces{--svf-face-size:48px;height:calc(var(--svf-face-height) + 6px)!important}
  }
 }
 @layer svPorcelain {
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs .svf-tab{border:0!important;border-inline:0!important}
 }
 @layer svPorcelain {
- html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces[data-count="3"] .svf-face:nth-child(2){position:relative;z-index:2}
+ /* Portrait medallions: a portrait-shaped vertical oval, no transform-scaling of
+    the photograph. The middle of three sits a little lower, in front. */
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces[data-count="3"] .svf-face:is(:first-child,:last-child){position:relative;top:-4px}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces[data-count="3"] .svf-face:nth-child(2){position:relative;top:6px;z-index:2}
  html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs .svf-tab[aria-selected=true]{
   box-shadow:none!important;background:linear-gradient(var(--pearl-jade),var(--pearl-jade)) left bottom/100% 3px no-repeat!important;
  }
