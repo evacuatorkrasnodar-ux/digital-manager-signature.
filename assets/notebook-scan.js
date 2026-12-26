@@ -412,7 +412,7 @@ const toPaperButton=$('noteScanToPaper'),toTextButton=$('noteScanToText'),
  manualButton=$('noteScanManual');
  const saveRow=document.createElement('div');saveRow.id='svScanSaveRow';saveRow.hidden=true;manualButton.before(saveRow);
  const saveImageButton=document.createElement('button');saveImageButton.id='svScanSaveImage';saveImageButton.type='button';saveImageButton.hidden=true;saveImageButton.textContent='В Блокнот';saveRow.append(saveImageButton);saveImageButton.addEventListener('click',()=>void saveScanImage());
- const savePdfButton=document.createElement('button');savePdfButton.id='svScanSavePDF';savePdfButton.type='button';savePdfButton.hidden=true;savePdfButton.textContent='Сохранить PDF';saveRow.append(savePdfButton);savePdfButton.addEventListener('click',()=>void saveDocumentPDF());
+ const savePdfButton=document.createElement('button');savePdfButton.id='svScanSavePDF';savePdfButton.type='button';savePdfButton.hidden=true;const savePdfCaption=document.createElement('span'),savePdfLabel=document.createElement('span'),savePdfMeta=document.createElement('small');savePdfCaption.className='sv-scan-save-caption';savePdfMeta.className='sv-scan-save-meta';savePdfCaption.append(savePdfLabel,savePdfMeta);savePdfButton.append(savePdfCaption);saveRow.append(savePdfButton);savePdfButton.addEventListener('click',()=>void saveDocumentPDF());
 // Saved scan actions reuse the original OCR and annotation handlers.
 const more=document.createElement('button');
 more.id='svScanMore';more.type='button';more.hidden=true;
@@ -436,7 +436,8 @@ const shareIcon='<path d="M12 15V3m-4 4 4-4 4 4M7 9H4v12h16V9h-3"/>';
 
 const menuRetry=menuButton('Распознать текст','<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 9h8M8 12h8M8 15h5"/>');
 const menuEdit=menuButton('Редактировать текст',docIcon);
- const menuWord=menuButton('Редактировать в Word',docIcon);menuWord.addEventListener('click',()=>void editScanInWord());
+ const wordIcon='<path d="M5 3h10l4 4v14H5zM15 3v5h4"/><path d="m7.8 11 1.7 6 2.5-4.3 2.5 4.3 1.7-6"/>';
+ const menuWord=menuButton('Редактировать в Word',wordIcon);menuWord.addEventListener('click',()=>void editScanInWord());
 const menuSaveImage=menuButton('Сохранить скан',docIcon);
 const menuSource=menuButton('К снимку',imageIcon);menuSource.addEventListener('click',()=>{closeMenu();const low=dialog.dataset.ocrLow==='true';setStep('photo');showDocument(false);if(low)dialog.dataset.ocrLow='true';syncActions();message('Проверьте границы и качество снимка.');});
 const menuMarkup=menuButton('Разметка','<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>');
@@ -935,7 +936,7 @@ function syncMenu(){
   menuSource.hidden=!(selected&&inEdit);menuSaveImage.hidden=!(selected&&!savedScan&&inEdit);menuSaveImage.disabled=blocked||scanPreparing||busy;
   menuEdit.hidden=!(savedScan&&typeof readableText()==='string');
   menuMarkup.hidden=!(selected&&!intoOpenNote)||batchMode();menuWord.hidden=!selected||!!intoOpenNote;menuWord.disabled=blocked;
-   if(documentTarget){menuMarkup.hidden=true;menuEdit.hidden=!text.value.trim();menuSaveImage.hidden=true;}
+   if(documentTarget){menuMarkup.hidden=true;menuEdit.hidden=true;menuSaveImage.hidden=true;}
   menuDelete.querySelector('span').textContent=batchMode()?'Удалить страницу':'Удалить скан';
   menuRetry.querySelector('span').textContent=dialog.dataset.ocrFailed==='true'||dialog.dataset.ocrLow==='true'?'Повторить распознавание':'Распознать текст';
  }
@@ -996,11 +997,11 @@ function syncActions(){
  const photoLabel=$('svScanLiveLaunch')?.querySelector('span'),galleryLabel=dialog.querySelector('label[for="noteScanGallery"] > span');
  if(photoLabel)photoLabel.textContent=selected&&!savedScan?'Переснять':'Сканировать';if(galleryLabel)galleryLabel.textContent=selected&&!savedScan?'Заменить фото':'Из галереи';
  saveRow.hidden=!showSave;
- savePdfButton.hidden=!showSave||intoOpenNote;savePdfButton.disabled=pdfIsSaved()||running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft||!!scanView?.pending();savePdfButton.textContent=pdfIsSaved()?'PDF сохранён':batchMode()?'В Документы · '+scanPages.length+' стр.':'В Документы · PDF';savePdfButton.title='Сохранить PDF · '+pageFormats[pageFormat].label;
+ savePdfButton.hidden=!showSave||intoOpenNote;savePdfButton.disabled=pdfIsSaved()||running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft||!!scanView?.pending();savePdfLabel.textContent=pdfIsSaved()?'PDF сохранён':'В Документы · PDF';savePdfMeta.textContent=pdfIsSaved()?'':batchMode()?scanPages.length+' стр.':pageFormats[pageFormat].label;savePdfMeta.hidden=pdfIsSaved();savePdfButton.title='Сохранить PDF · '+pageFormats[pageFormat].label;
  saveImageButton.hidden=documentTarget?.area==='business'||!showSave||!!savedScan;saveImageButton.textContent=intoOpenNote?(batchMode()?'Прикрепить PDF · '+scanPages.length+' стр.':'Прикрепить скан'):'В Блокнот';
  saveImageButton.disabled=running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft||!!scanView?.pending();
  button.disabled=!selected||running||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft||!!scanView?.pending();
- button.querySelector('span').textContent=backgroundRunning?'Распознаём текст…':backgroundReady?(batchMode()?'Текст страницы':'Проверить текст'):(dialog.dataset.ocrFailed==='true'||dialog.dataset.ocrLow==='true')?'Повторить распознавание':'Распознать текст';
+ button.querySelector('span').textContent=backgroundRunning?'Распознаём текст…':(backgroundReady||documentTarget&&!savedScan&&text.value.trim())?(batchMode()?'Текст страницы':'Проверить текст'):(dialog.dataset.ocrFailed==='true'||dialog.dataset.ocrLow==='true')?'Повторить распознавание':'Распознать текст';
  originalToggle.hidden=!(scanSource&&scanCorrected&&!savedScan&&!running&&!scanPreparing&&dialog.dataset.step==='photo'&&!editingScanText);
  if(toPaperButton){toPaperButton.hidden=!!documentTarget;toPaperButton.disabled=!selected||running;}
   if(toTextButton){toTextButton.hidden=!!documentTarget;toTextButton.disabled=!text.value.trim()||running;}
@@ -1464,7 +1465,8 @@ manualButton?.addEventListener('click',()=>{
 });
 button.addEventListener('click',()=>{
  if(running||scanPreparing||busy||!selected||scanView?.pending())return;
- if(backgroundReady){backgroundReady=false;if(batchMode()){activateTextEditor();message('Проверьте текст этой страницы.');}else if(intoOpenNote){setStep('edit');syncActions();message('Проверьте текст перед добавлением.');}else{activateTextEditor();message('Проверьте текст перед сохранением.');}return;}
+ if(documentTarget&&!savedScan&&text.value.trim()){activateTextEditor();message('Проверьте текст перед сохранением.');return;}
+  if(backgroundReady){backgroundReady=false;if(batchMode()){activateTextEditor();message('Проверьте текст этой страницы.');}else if(intoOpenNote){setStep('edit');syncActions();message('Проверьте текст перед добавлением.');}else{activateTextEditor();message('Проверьте текст перед сохранением.');}return;}
  if(!consented){
   consentBox.hidden=false;
   $('noteScanConsentYes').focus({preventScroll:true});

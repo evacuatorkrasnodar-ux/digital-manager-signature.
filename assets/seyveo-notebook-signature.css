@@ -1854,3 +1854,15 @@
   scroll-snap-type:x proximity!important;touch-action:pan-x!important;
  }
 }
+
+/* Finish the shared scanner's own pearl popover; do not recolor Notebook or Music. */
+@layer svNotebookSignature{
+ html:root:not([data-theme=dark]) #noteScanDialog[open] > #svScanMenu:not([hidden]){
+  background:rgba(249,246,241,.96)!important;border-color:rgba(137,122,104,.16)!important;
+  box-shadow:0 12px 30px rgba(58,46,34,.13),0 1px 5px rgba(58,46,34,.04)!important;
+ }
+ #noteScanDialog[open] #svScanSavePDF .sv-scan-save-caption{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;column-gap:3px;row-gap:0;line-height:1.15;text-align:center;}
+ #noteScanDialog[open] #svScanSavePDF .sv-scan-save-meta{font-size:.77em;font-weight:550;white-space:nowrap;opacity:.76;}
+ #noteScanDialog[open] #svScanSavePDF .sv-scan-save-meta[hidden]{display:none!important;}
+ @media(prefers-reduced-transparency:reduce){html:root:not([data-theme=dark]) #noteScanDialog[open] > #svScanMenu:not([hidden]){background:#f9f6f1!important;backdrop-filter:none!important;}}
+}
