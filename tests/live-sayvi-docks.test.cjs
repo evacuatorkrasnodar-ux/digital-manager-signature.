@@ -154,12 +154,14 @@ test('Pearl navigation starts with its actual local matte frame before WebGL or 
  assert.match(work,/button\.innerHTML='<img src=".*sayvi-dock-matte\.png/);
 });
 
-test('Glossy white docks take the Mail emerald independently of the ceramic and large Home sphere',()=>{
+test('Glossy white docks and Home take the same Mail emerald independently of ceramic',()=>{
  const js=read('assets/seyveo-signature-r162.js'),engine=read('seyveo-3d-test.html');
- assert.match(js,/setDockPorcelain\?\.\(dockOnly&&document\.documentElement\.dataset\.svDockMaterial==='matte',dockOnly\)/);
+ assert.match(js,/setDockPorcelain\?\.\(dockOnly&&document\.documentElement\.dataset\.svDockMaterial==='matte',dockOnly\|\|homeGlass\)/);
  assert.match(engine,/studioPower\.value=dockMatte\.value\?\.84:studioBasePower/);
  assert.match(engine,/emeraldStudioPower\.value=dockEmerald\.value\?\.84:studioBasePower/);
- assert.match(js,/wanted===null&&lastInfo\?\.dockEmeraldMail/);
+ assert.match(js,/function homeGlassTarget\(c\)\{[^}]*c\.dataset\.seyveoSignature==='home'[^}]*c\.parentElement\?\.id==='orb'[^}]*\.s30-home\[data-s30-scene=hello\][^}]*!c\.closest\('#orbCluster\[data-home-care\]'\)/s);
+ assert.match(js,/if\(!!lastInfo\?\.dockEmeraldMail!==homeGlass\|\|homeGlass&&lastInfo\?\.dockPorcelain\)return/);
+ assert.match(js,/lastInfo\.dockEmeraldMail!==!!info\?\.dockEmeraldMail\)\)\{largeSnapshot=null;largeSerial=0;/);
 });
 
 test('Quick Studio mounts the canonical live mini and soft floor inside its shadow tree',()=>{

@@ -259,6 +259,12 @@ function dockFaceMaterial(c){
  if(kind!=='dock'&&!(kind==='dock-live'&&c.parentElement?.hasAttribute('data-sv-mini-dock')))return null;
  return homeRoot.dataset.svDockMaterial==='matte';
 }
+/* Home's live sphere borrows only the emerald optical material from the dock.
+   Weather, Care, Studio and the watch keep their original full-size palettes. */
+function homeGlassTarget(c){
+ return c.dataset.seyveoSignature==='home'&&c.parentElement?.id==='orb'&&
+  homeRoot.matches('.s30-home[data-s30-scene=hello]')&&!c.closest('#orbCluster[data-home-care]');
+}
 function reconcileDockPaint(c){
  if(!c)return;
  const wanted=dockFaceMaterial(c),old=painted.get(c);
@@ -454,7 +460,10 @@ function drawTarget(t,source,serial){
  if(!c.isConnected||!source?.width)return;
  const wanted=dockFaceMaterial(c);
  if(wanted!==null&&(!!lastInfo?.dockPorcelain!==wanted||!lastInfo?.dockEmeraldMail))return;
- if(wanted===null&&lastInfo?.dockEmeraldMail)return;
+ if(wanted===null){
+  const homeGlass=homeGlassTarget(c);
+  if(!!lastInfo?.dockEmeraldMail!==homeGlass||homeGlass&&lastInfo?.dockPorcelain)return;
+ }
  // Do not copy a cached frame into a lab canvas that still has startup geometry.
  if(c.id==='orb'&&c.getRootNode()!==document){
   const host=c.getRootNode().host;if(host?.hasAttribute('data-sv-initializing'))return;
@@ -505,6 +514,8 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
   if(w!==frame?.contentWindow||!source?.width||document.hidden||suspended||!!info?.care!==carePresentation)return;
   if(stillWatchPresentation!==(info?.careMode==='watch-still'))return;
   try{
+   // A previous full-size still must never stand in for the new glass material.
+   if(lastInfo&&(!!lastInfo.dockPorcelain!==!!info?.dockPorcelain||!!lastInfo.dockEmeraldMail!==!!info?.dockEmeraldMail)){largeSnapshot=null;largeSerial=0;}
    if(!snapshot||snapshot===largeSnapshot){snapshot=spareSnapshot||document.createElement('canvas');spareSnapshot=null;}
    // Cache the actual incoming frame at its native resolution. Never shrink it
    // to the current dock thumbnail before painting a larger destination.
@@ -621,7 +632,8 @@ function tick(){
   const kind=t.c.dataset.seyveoSignature;
   return kind==='dock'||(kind==='dock-live'&&t.c.parentElement?.hasAttribute('data-sv-mini-dock'));
  });
- e?.setDockPorcelain?.(dockOnly&&document.documentElement.dataset.svDockMaterial==='matte',dockOnly);
+ const homeGlass=targets.some(t=>homeGlassTarget(t.c));
+ e?.setDockPorcelain?.(dockOnly&&document.documentElement.dataset.svDockMaterial==='matte',dockOnly||homeGlass);
 
  const desktopLab=!!(labOpen&&desktop),nowClock=performance.now();
  if(desktopLab!==desktopLabLast){desktopLabLast=desktopLab;garageHoldUntil=0;}
