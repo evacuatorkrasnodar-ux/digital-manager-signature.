@@ -225,7 +225,8 @@ function editFolderName(state,category=null){
   finally{saving=false;field.readOnly=false;back.disabled=false;sync();}
  });
  form.append(field,save,feedback);dlg.append(head,form);
- state.foldersGrid.parentElement.append(dlg);
+ // The header plus must also open the sheet when the folders disclosure is closed.
+ state.recent.parentElement.append(dlg);
  dlg.addEventListener('close',()=>{if(state.folderEditor===dlg)state.folderEditor=null;dlg.remove();},{once:true});
  sync();dlg.showModal();field.focus();if(category)field.select();
 }

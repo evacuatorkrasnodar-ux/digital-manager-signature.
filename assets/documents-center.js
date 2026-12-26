@@ -182,6 +182,15 @@ function signatureIcon(name){
 function signatureButton(label,icon,fn,cls=''){
  const b=el('button',cls);b.type='button';b.setAttribute('aria-label',label);if(icon)b.append(signatureIcon(icon));b.addEventListener('click',fn);return b;
 }
+function installSignatureDock(){
+ if(!document.body||document.getElementById('svDocSignatureDock'))return;
+ const dock=el('nav','sv-doc-signature-dock');dock.id='svDocSignatureDock';dock.setAttribute('aria-label','Панель документов');
+ const world=signatureButton('Мой мир','world',()=>document.getElementById('navPicture')?.click());
+ const sayvi=signatureButton('Говорить с Сэйви',null,()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.());sayvi.dataset.docDock='sayvi';
+ const img=el('img','');img.src=document.documentElement.dataset.theme==='dark'?'assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1':'assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8';img.alt='';sayvi.append(img);
+ const search=signatureButton('Умный поиск','search',()=>document.getElementById('navManage')?.click());
+ dock.append(world,sayvi,search);document.body.append(dock);
+}
 function installSignatureHome(page,tools,shelf,openPicker){
  if(!page)return;
  signatureAbort=new AbortController();const signal=signatureAbort.signal;
@@ -201,12 +210,7 @@ function installSignatureHome(page,tools,shelf,openPicker){
  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!add.contains(e.target))toggleMenu(true);},{capture:true,signal});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();toggleMenu(true);add.focus();}},{signal});
  page.querySelector('#sayviSurfaceBody')?.addEventListener('scroll',()=>toggleMenu(true),{passive:true,signal});
- const dock=el('nav','sv-doc-signature-dock');dock.id='svDocSignatureDock';dock.setAttribute('aria-label','Панель документов');
- const world=signatureButton('Мой мир','world',()=>document.getElementById('navPicture')?.click());
- const sayvi=signatureButton('Говорить с Сэйви',null,()=>window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.());sayvi.dataset.docDock='sayvi';
- const img=el('img','');img.src=document.documentElement.dataset.theme==='dark'?'assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1':'assets/seyveo-2030/sayvi-dock-matte.png?v=20261225-velvet-emerald-v8';img.alt='';sayvi.append(img);
- const search=signatureButton('Умный поиск','search',()=>document.getElementById('navManage')?.click());
- dock.append(world,sayvi,search);document.body.append(dock);
+ installSignatureDock();
  const hero=el('div','sv-doc-signature-hero');hero.setAttribute('aria-hidden','true');const art=el('img','');art.src='assets/seyveo-2030/documents-folder-signature.svg';art.alt='';hero.append(art);
  host.prepend(hero);
  const scan=signatureButton('Сканировать','scan',()=>tools.querySelector('[data-action="scan"]')?.click(),'sv-doc-signature-scan');scan.append(el('span','','Сканировать'),signatureIcon('chevron'));
@@ -264,6 +268,7 @@ function draw(){
   host.append(flow);
   if(!window.SEYVEO_DOCUMENT_FLOW?.mount?.(flow))flow.append(note('Согласования пока недоступны.'));
   if(!employeePreview())host.append(connectionsEntry());
+  installSignatureDock();
   return;
  }
  // One real archive row replaces the duplicate "protected documents"

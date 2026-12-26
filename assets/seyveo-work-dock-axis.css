@@ -26,7 +26,7 @@
  ){
   display:none!important;visibility:hidden!important;pointer-events:none!important;
  }
- html:root body:has(#sayviSurfacePage[data-sv-subject=contract][data-sv-doc-view=archive]:not([hidden])) > #svDocSignatureDock:not([hidden]),
+ html:root body:has(#sayviSurfacePage[data-sv-subject=contract]:is([data-sv-doc-view=archive],[data-sv-doc-view=flow]):not([hidden])) > #svDocSignatureDock:not([hidden]),
  html:root body:has(#sayviSurfacePage[data-sv-subject=mail]:is([data-sv-mail-mode=overview],[data-sv-mail-mode=detail]):not([hidden])) > #svMailSignatureDock:not([hidden]),
  html:root body #svWorkShell[data-work-dock]:not([data-work-dock=""],[hidden]) > #svAgendaFlatDock:not([hidden]){
   box-sizing:border-box!important;position:fixed!important;inset:auto!important;left:50%!important;bottom:var(--sv-work-dock-bottom)!important;
