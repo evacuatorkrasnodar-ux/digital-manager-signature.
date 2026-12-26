@@ -300,6 +300,12 @@ function draw(){
   getCurrentFile:()=>files[area]||null,
   onPick:()=>openPicker(),
   onSayvi:goSayvi,
+  onOpenScanner:()=>{
+   const scope=area,container=host,role=previewRole();
+   const canSave=()=>area===scope&&host===container&&container?.isConnected&&location.hash==='#sayvi-documents'&&previewRole()===role&&!(scope==='business'&&employeePreview());
+   const opened=window.SEYVEO_NOTE_SCANNER?.openForDocuments?.({area:scope,canSave,onSaved:()=>{if(canSave())void window.SEYVEO_DOCUMENT_SHELF?.refresh?.();}});
+   if(!opened){const feedback=host?.querySelector('.sv-doc-selection-status');if(feedback)feedback.textContent='Сканер недоступен. Обновите SEYVEO.';}
+  },
   onScanSaved:async id=>{
    const scope=area,container=host;
    const file=await window.SEYVEO_DOCUMENT_FILES.get(scope,id);

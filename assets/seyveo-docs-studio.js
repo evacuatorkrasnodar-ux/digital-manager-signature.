@@ -149,14 +149,14 @@ function controls(...actions){
 }
 function mount(target,{
  area='personal',getCurrentFile=()=>null,onPick=()=>{},onImport=()=>{},
- onSayvi=()=>{},onScanSaved=null
+ onSayvi=()=>{},onScanSaved=null,onOpenScanner=null
 }={}){
  if(!target)return false;
  const editor=$('section','sv-doc-tools');
  editor.append($('h2','sv-doc-tools-heading','Быстрые действия'));
  // Three primary document actions; contextual actions live with the document.
  const grid=$('div','sv-doc-tool-grid');
- const scan=button('Сканер',()=>open('scan'),'sv-doc-tool-scan');
+ const scan=button('Сканер',()=>{if(typeof onOpenScanner==='function')onOpenScanner();else open('scan');},'sv-doc-tool-scan');
  scan.dataset.action='scan';
  scan.setAttribute('aria-label','Сканировать документ: сфотографировать страницы и сохранить PDF');
  scan.append(toolArt('scan'));grid.append(scan);

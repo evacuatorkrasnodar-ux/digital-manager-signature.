@@ -10,7 +10,8 @@ const dialog=$('noteScanDialog');if(!dialog)return;
 const preview=$('noteScanPreview'),status=$('noteScanStatus'),text=$('noteScanText'),
  button=$('noteScanRecognize');
 let selected=null,localURL='',running=false,session=0,loading=null,consented=false,intoOpenNote=false;
-let leavingForDocs=false,editingScanText=false,pendingScanEdit=false,autoReadExisting=false,markPreviewURL='';
+let documentTarget=null;
+ let leavingForDocs=false,editingScanText=false,pendingScanEdit=false,autoReadExisting=false,markPreviewURL='';
 let scanSource=null,scanCorrected=null,scanPreparing=false,backgroundRunning=false,backgroundReady=false,pdfSavedSource=null,layoutKind='lines';
 const originalToggle=document.createElement('button');originalToggle.type='button';originalToggle.className='sv-note-scan-original';originalToggle.hidden=true;originalToggle.textContent='Оригинал';button.before(originalToggle);
 
@@ -442,7 +443,7 @@ const lineSetting=keepLines?.closest('label');
 if(lineSetting)lineSetting.remove();
 const caption=dialog.querySelector('.paper-scan-caption');const layoutRow=document.createElement('div');layoutRow.id='svScanLayoutRow';layoutRow.hidden=true;if(caption){caption.before(layoutRow);layoutRow.append(caption);}
 menuRetry.addEventListener('click',()=>{closeMenu();button.click()});
-menuEdit.addEventListener('click',()=>{closeMenu();openSharedEditor(null)});
+menuEdit.addEventListener('click',()=>{closeMenu();if(documentTarget)openTextEditor();else openSharedEditor(null)});
 menuSaveImage.addEventListener('click',()=>{closeMenu();void saveScanImage()});
 menuMarkup.addEventListener('click',()=>{closeMenu();toPaper()});
 const menuShare=menuButton('Поделиться',shareIcon);
@@ -492,7 +493,7 @@ function showShareDestinations(){
  preparedDestinations.hidden=!internal;preparedDownload.hidden=!internal&&nativeShare;preparedArchive.hidden=!internal;preparedFormats.hidden=!internal;
  preparedAction.hidden=internal||!nativeShare;
  workChoice.hidden=!window.SEYVEO_BUSINESS_COMMAND?.prepareSharedFile||!(window.SEYVEO_BUSINESS_COMMAND.listRooms?.()||[]).some(r=>r.id!=='dm-sayvi');
- familyChoice.hidden=!window.SEYVEO_FAMILY_CHAT?.prepareSharedFile;
+ familyChoice.hidden=documentTarget?.area==='business'||!window.SEYVEO_FAMILY_CHAT?.prepareSharedFile;
  mailChoice.hidden=!window.SEYVEO_SAYVI_SURFACES?.prepareSharedMail;
 }
 function chooseWorkRoom(){
@@ -683,26 +684,45 @@ function handoffToDocs(payload){
  if(!center?.openScanWork?.(payload)){message('Не удалось открыть Документы. Скан остаётся здесь.');return false;}
  leavingForDocs=true;dialog.close();return true;
 }
-preparedArchive.addEventListener('click',()=>{if(preparedFile)handoffToDocs({kind:'archive',file:preparedFile});});
+preparedArchive.addEventListener('click',()=>{if(!preparedFile)return;if(documentTarget){void savePreparedToDocuments();return;}handoffToDocs({kind:'archive',file:preparedFile});});
+ // A scanner opened from Documents never writes a Notebook record or silently
+ // changes storage scope. The source screen supplies a fresh role/scope guard.
+ function validDocumentTarget(target=documentTarget){
+  try{return !!target&&target===documentTarget&&target.canSave()===true&&!(target.area==='business'&&window.SEYVEO_PREVIEW?.isEmployee?.()===true);}catch{return false;}
+ }
+ async function savePreparedToDocuments(){
+  const target=documentTarget,file=preparedFile,token=session;
+  if(!file||exportBusy||!validDocumentTarget(target)){message('Рабочее пространство изменилось. Файл остаётся здесь.');return;}
+  exportBusy=true;syncActions();
+  try{
+   const id=await window.SEYVEO_DOCUMENT_FILES?.save(target.area,file,'scan',{text:batchPageSnapshot().map(p=>p.text).filter(Boolean).join('\n\n')});
+   if(!id)throw Error('Не удалось сохранить файл.');
+   if(dialog.open&&session===token&&target===documentTarget){target.onSaved?.(id);dialog.close();}
+  }catch(error){if(dialog.open&&session===token)message(error?.message||'Файл не сохранён.');}
+  finally{exportBusy=false;syncActions();}
+ }
 async function saveDocumentPDF(){
  if(!selected||scanPreparing||busy||exportBusy||pdfIsSaved()||running&&!backgroundRunning)return;
  const files=window.SEYVEO_DOCUMENT_FILES,exporter=window.SEYVEO_DOCS_EXPORT;
  if(!files?.save||!exporter?.pdfFromJpegs){message('Документы недоступны. Снимок остаётся здесь.');return;}
- const token=session,source=selected,scan=savedScan,revision=batchRevision,pages=batchPageSnapshot();
+ const token=session,source=selected,scan=savedScan,revision=batchRevision,pages=batchPageSnapshot(),target=documentTarget;
+  if(target&&!validDocumentTarget(target)){message('Рабочее пространство изменилось. Снимок остаётся здесь.');return;}
  exportBusy=true;syncActions();message(pages.length>1?'Собираем '+pages.length+' страниц в PDF…':'Создаём документ PDF…');
  try{
   const blob=await combinedPDF(pages,{withMarks:!!scan});
   if(!dialog.open||session!==token||source!==selected||revision!==batchRevision)return;
   const date=new Date(),dateName=date.toLocaleDateString('ru-RU').replaceAll('.','-'),clock=date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}).replace(':','-');
   const file=new File([blob],'Скан '+dateName+' '+clock+'.pdf',{type:'application/pdf'});
-  const id=await files.save('personal',file,'scan',{text:pages.map(p=>p.text).filter(Boolean).join('\n\n')});
+  if(target&&!validDocumentTarget(target))throw Error('Рабочее пространство изменилось. Снимок остаётся здесь.');
+   const id=await files.save(target?target.area:'personal',file,'scan',{text:pages.map(p=>p.text).filter(Boolean).join('\n\n')});
   if(!id)throw Error('Документ не сохранился.');
-  if(dialog.open&&source===selected&&revision===batchRevision){pdfSavedSource=source;batchSavedRevision=revision;message('PDF сохранён в разделе «Документы»'+(pages.length>1?' · '+pages.length+' стр.':'')+'.');}
+  if(dialog.open&&source===selected&&revision===batchRevision){pdfSavedSource=source;batchSavedRevision=revision;message('PDF сохранён в разделе «Документы»'+(pages.length>1?' · '+pages.length+' стр.':'')+'.');if(target&&target===documentTarget){target.onSaved?.(id);dialog.close();}}
  }catch(error){if(dialog.open&&source===selected)message(error?.message||'Не удалось создать PDF. Снимок сохраняется в редакторе.');}
  finally{exportBusy=false;syncActions();}
 }
 async function saveScanImage(){
- if(!selected||savedScan||running&&!backgroundRunning||scanPreparing||busy||exportBusy)return;
+  if(documentTarget){void saveDocumentPDF();return;}
+  if(!selected||savedScan||running&&!backgroundRunning||scanPreparing||busy||exportBusy)return;
  if(batchMode()){if(!intoOpenNote){void saveDocumentPDF();return;}const attachments=window.SEYVEO_NOTE_ATTACHMENTS;if(!attachments?.saveScannedPDF){message('Прикрепление PDF недоступно. Страницы остаются здесь.');return;}interruptBackground();const pages=batchPageSnapshot(),token=session;exportBusy=true;syncActions();message('Собираем страницы в PDF…');try{const blob=await combinedPDF(pages,{maxBytes:9.6*1024*1024});if(!dialog.open||token!==session)return;await attachments.saveScannedPDF(new File([blob],'Скан документа · '+pages.length+' стр.pdf',{type:'application/pdf'}));if(dialog.open&&token===session)dialog.close();}catch(e){if(dialog.open&&token===session)message(e?.message||'Не удалось прикрепить PDF. Страницы остаются здесь.');}finally{exportBusy=false;if(dialog.open)syncActions();}return;}
  if(backgroundRunning){session++;backgroundReady=false;}
  closeMenu();closeScanTools();
@@ -718,7 +738,13 @@ async function saveScanImage(){
  finally{exportBusy=false;if(dialog.open)syncActions();}
 }
 async function saveScanText(openEditor=false,{imageOnly=false}={}){
- if(batchMode()){if(editingScanText)finishPageText(true);else if(imageOnly)void saveScanImage();return;}
+  if(documentTarget){
+   if(imageOnly){void saveDocumentPDF();return;}
+   if(editingScanText){if(batchMode()){finishPageText(true);return;}text.blur();editingScanText=false;delete dialog.dataset.editScanText;outputIntent='';backgroundReady=false;dirtyBatch();setStep('photo');showDocument(false);syncActions();message('Текст проверен. Сохраните PDF или выберите формат отправки.');}
+   else openTextEditor();
+   return;
+  }
+  if(batchMode()){if(editingScanText)finishPageText(true);else if(imageOnly)void saveScanImage();return;}
  if((!editingScanText&&!openEditor&&!imageOnly)||!selected||(running&&!(imageOnly&&backgroundRunning))||exportBusy)return;
  const api=window.SEYVEO_NOTES_API;
  if(!api?.getNotes||!api?.putNotes){message('Блокнот недоступен.');return;}
@@ -872,6 +898,7 @@ function syncMenu(){
   menuSource.hidden=!(selected&&inEdit);menuSaveImage.hidden=!(selected&&!savedScan&&inEdit);menuSaveImage.disabled=blocked||scanPreparing||busy;
   menuEdit.hidden=!(savedScan&&typeof readableText()==='string');
   menuMarkup.hidden=!(selected&&!intoOpenNote)||batchMode();
+   if(documentTarget){menuMarkup.hidden=true;menuEdit.hidden=!text.value.trim();menuSaveImage.hidden=true;}
   menuDelete.querySelector('span').textContent=batchMode()?'Удалить страницу':'Удалить скан';
   menuRetry.querySelector('span').textContent=dialog.dataset.ocrFailed==='true'||dialog.dataset.ocrLow==='true'?'Повторить распознавание':'Распознать текст';
  }
@@ -933,13 +960,13 @@ function syncActions(){
  if(photoLabel)photoLabel.textContent=selected&&!savedScan?'Переснять':'Сканировать';if(galleryLabel)galleryLabel.textContent=selected&&!savedScan?'Заменить фото':'Из галереи';
  saveRow.hidden=!showSave;
  savePdfButton.hidden=!showSave||intoOpenNote;savePdfButton.disabled=pdfIsSaved()||running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft||!!scanView?.pending();savePdfButton.textContent=pdfIsSaved()?'PDF сохранён':batchMode()?'PDF · '+scanPages.length+' стр.':'PDF · '+pageFormats[pageFormat].label;
- saveImageButton.hidden=!showSave||!!savedScan||batchMode()&&!intoOpenNote;saveImageButton.textContent=intoOpenNote?(batchMode()?'Прикрепить PDF · '+scanPages.length+' стр.':'Прикрепить скан'):'В Блокнот';
+ saveImageButton.hidden=!!documentTarget||!showSave||!!savedScan||batchMode()&&!intoOpenNote;saveImageButton.textContent=intoOpenNote?(batchMode()?'Прикрепить PDF · '+scanPages.length+' стр.':'Прикрепить скан'):'В Блокнот';
  saveImageButton.disabled=running&&!backgroundRunning||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft||!!scanView?.pending();
  button.disabled=!selected||running||scanPreparing||busy||exportBusy||!!quad||!!angleDraft||brightnessDraft||!!scanView?.pending();
  button.querySelector('span').textContent=backgroundRunning?'Распознаём текст…':backgroundReady?(batchMode()?'Текст страницы':'Проверить текст'):(dialog.dataset.ocrFailed==='true'||dialog.dataset.ocrLow==='true')?'Повторить распознавание':'Распознать текст';
  originalToggle.hidden=!(scanSource&&scanCorrected&&!savedScan&&!running&&!scanPreparing&&dialog.dataset.step==='photo'&&!editingScanText);
- if(toPaperButton)toPaperButton.disabled=!selected||running;
- if(toTextButton)toTextButton.disabled=!text.value.trim()||running;
+ if(toPaperButton){toPaperButton.hidden=!!documentTarget;toPaperButton.disabled=!selected||running;}
+  if(toTextButton){toTextButton.hidden=!!documentTarget;toTextButton.disabled=!text.value.trim()||running;}
  syncMenu();syncTools();refreshPageStrip();
 }
 /* Preserve OCR's real line breaks. Reject ONLY short, symbol-heavy phone
@@ -1041,7 +1068,13 @@ function reset(){
  text.value='';text.wrap='soft';button.disabled=true;
  setStep('pick');syncActions();message('');
 }
-function open(){if(dialog.open)return;intoOpenNote=false;reset();dialog.showModal()}
+function open(){if(dialog.open)return;documentTarget=null;delete dialog.dataset.scanDestination;intoOpenNote=false;reset();dialog.showModal()}
+ function openForDocuments({area,canSave,onSaved}={}){
+  if(dialog.open||!['personal','business'].includes(area)||typeof canSave!=='function')return false;
+  const target={area,canSave,onSaved};documentTarget=target;
+  if(!validDocumentTarget(target)){documentTarget=null;return false;}
+  intoOpenNote=false;dialog.dataset.scanDestination='documents';reset();dialog.showModal();return true;
+ }
 function openSaved(note,options={}){
  if(dialog.open||!note?.paper?.photo)return false;
  try{
@@ -1247,7 +1280,8 @@ async function recognize({background=false}={}){
    else message('');
    return;
   }
-  if(batchMode()){const uncertain=quality?.low||(quality?.needsRetry&&quality.confidence<70);activateTextEditor();if(uncertain){dialog.dataset.ocrLow='true';if(batchEditFlags)batchEditFlags.low=true;}message(uncertain?'Есть сомнительные места. Проверьте текст страницы.':'Проверьте текст этой страницы.');return;}
+  if(documentTarget&&!outputIntent&&!batchMode()){activateTextEditor();if(quality?.low||(quality?.needsRetry&&quality.confidence<70))dialog.dataset.ocrLow='true';message('Проверьте текст перед сохранением.');return;}
+   if(batchMode()){const uncertain=quality?.low||(quality?.needsRetry&&quality.confidence<70);activateTextEditor();if(uncertain){dialog.dataset.ocrLow='true';if(batchEditFlags)batchEditFlags.low=true;}message(uncertain?'Есть сомнительные места. Проверьте текст страницы.':'Проверьте текст этой страницы.');return;}
   if(quality?.low||(quality?.needsRetry&&quality.confidence<70)){
    autoReadExisting=false;pendingScanEdit=false;setStep('edit');dialog.dataset.ocrLow='true';syncActions();
    message('Сэйви не уверена в распознавании. Переснимите документ при ровном освещении или повторите попытку. Проверьте текст перед сохранением.');return;
@@ -1265,8 +1299,8 @@ async function recognize({background=false}={}){
    }
    activateTextEditor();message('Проверьте текст и сохраните документ.');return;
   }
-  if(!intoOpenNote&&!outputIntent){
-   sendToNotebook=true;pendingScanEdit=false;
+  if(!documentTarget&&!intoOpenNote&&!outputIntent){
+    sendToNotebook=true;pendingScanEdit=false;
    message('Сохраняю в Блокнот…');return;
   }
   if(pendingScanEdit)activateTextEditor();else setStep('edit');syncActions();
@@ -1288,7 +1322,8 @@ async function recognize({background=false}={}){
 }
 function cancel(){if(dialog.dataset.step==='camera'){restoreCameraStep();return;}if(scanView?.pending()){scanView.reset();return;}if(quad||angleDraft||brightnessDraft){closeScanTools();return;}if(exportBusy)return;if(!prepared.hidden){clearPrepared();return;}if(!consentBox.hidden){consentBox.hidden=true;pendingScanEdit=false;return;}if(running&&backgroundRunning&&batchMode())interruptBackground();if(running){session++;pendingScanEdit=false;autoReadExisting=false;const worker=activeOcrWorker;activeOcrWorker=null;activeOcrRun=0;running=false;backgroundRunning=false;void stopOcrWorker(worker);button.disabled=!selected;message('Распознавание отменено.');offerManual();syncActions();return;}if(editingScanText){if(finishPageText(false))return;if((!savedScan?.id||text.value!==editStartText)&&!window.confirm('Выйти без сохранения документа?'))return;if(!savedScan?.id){dialog.close();return;}text.blur();text.value=readableText()||'';editingScanText=false;delete dialog.dataset.editScanText;setStep('photo');showDocument(true);message('');return;}if(batchMode()&&!pdfIsSaved()&&!window.confirm('Закрыть несохранённый документ из '+scanPages.length+' страниц?'))return;dialog.close()}
 function toNote(){
- if(batchMode()){finishPageText(true);return;}
+  if(documentTarget){openTextEditor();return;}
+  if(batchMode()){finishPageText(true);return;}
  const value=text.value.replace(/^\n+|\n+$/g,'');
  if(!value.trim()){message('Сначала распознайте текст или введите его вручную.');return}
  const appendToEditor=intoOpenNote&&$('noteReviewDialog')?.open;
@@ -1307,7 +1342,8 @@ function toNote(){
  window.SEYVEO_NOTES_API?.reviewText(value.slice(0,8000),{preserveLines:true,scanOrigin:true});
 }
 function toPaper(mode){
- if(running||exportBusy)return;
+  if(documentTarget){message('Сохраните PDF, затем откройте разметку в Документах.');return;}
+  if(running||exportBusy)return;
  if(batchMode()){message('Сначала сохраните многостраничный PDF.');return;}
  if(!selected){message('Сначала выберите изображение.');return}
  const file=selected,existing=savedScan;
@@ -1348,7 +1384,8 @@ for(const id of ['noteScanCamera','noteScanGallery']){
 // Formatted line and paragraph breaks are preserved in all three modes.
 // Use the actual Notebook editor, including its existing keyboard accessory.
 function openSharedEditor(event,options={}){
- if(!selected||running||exportBusy||!consentBox.hidden||intoOpenNote)return;
+  if(documentTarget){openTextEditor();return;}
+  if(!selected||running||exportBusy||!consentBox.hidden||intoOpenNote)return;
  const editor=window.SEYVEO_NOTES_EDITOR,api=window.SEYVEO_NOTES_API;
  if(!editor?.openScan||!api){message('Редактор Блокнота недоступен.');return;}
  const value=readableText();
@@ -1383,7 +1420,8 @@ text.addEventListener('input',syncActions);
 manualButton?.addEventListener('click',()=>{
  if(!selected||running)return;
  if(batchMode()){activateTextEditor();message('Введите текст этой страницы.');text.focus();return;}
- if(!intoOpenNote&&!outputIntent){autoReadExisting=false;void saveScanText(true);return;}
+ if(documentTarget){activateTextEditor();message('Введите текст вручную.');text.focus();return;}
+  if(!intoOpenNote&&!outputIntent){autoReadExisting=false;void saveScanText(true);return;}
  setStep('edit');syncActions();message('Введите текст вручную.');text.focus();
 });
 button.addEventListener('click',()=>{
@@ -1398,7 +1436,7 @@ button.addEventListener('click',()=>{
 });
 $('noteScanConsentNo').addEventListener('click',()=>{
  consentBox.hidden=true;pendingScanEdit=false;autoReadExisting=false;
- if(selected&&!intoOpenNote&&!savedScan){pendingScanEdit=true;offerManual();message('Можно сохранить снимок и дополнить текст в Блокноте.');}
+ if(selected&&!intoOpenNote&&!savedScan){pendingScanEdit=true;offerManual();message(documentTarget?'Можно сохранить PDF без текста или ввести текст вручную.':'Можно сохранить снимок и дополнить текст в Блокноте.');}
  (more.hidden?button:more).focus({preventScroll:true});
 });
 $('noteScanConsentYes').addEventListener('click',()=>{
@@ -1414,12 +1452,12 @@ $('noteScanBack').addEventListener('click',cancel);
 dialog.addEventListener('cancel',event=>{if(dialog.dataset.step==='camera'||quad||!prepared.hidden||editingScanText||running||exportBusy||!consentBox.hidden){event.preventDefault();cancel();}});
 dialog.addEventListener('close',()=>{
  liveCamera?.stop();priorCameraState=null;
- const handoff=leavingForDocs;leavingForDocs=false;
+ const handoff=leavingForDocs||!!documentTarget;leavingForDocs=false;documentTarget=null;delete dialog.dataset.scanDestination;
  session++;reset();intoOpenNote=false;
  if(!handoff&&!$('noteReviewDialog').open&&!$('notePaperDialog').open)
   window.SEYVEO_NOTES_API?.openNotes();
 });
-window.SEYVEO_NOTE_SCANNER=Object.freeze({open,openCamera,openSaved,scanIntoNote,refreshSaved:(note,position)=>{
+window.SEYVEO_NOTE_SCANNER=Object.freeze({open,openCamera,openSaved,scanIntoNote,openForDocuments,refreshSaved:(note,position)=>{
  if(!dialog.open||savedScan?.id!==note?.id)return false;
  savedScan=note;shareCache=null;showDocument(true);syncActions();message('');void warmSharePDF();
  const surface=formattedRead.hidden?text:formattedRead;
