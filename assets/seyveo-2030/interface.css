@@ -543,7 +543,7 @@ html.s30-home .sv-weather-peek[data-origin=home]{
  z-index:9999!important;background:#f8fbfa!important;box-shadow:0 12px 40px -10px #032f3440!important;color:#163c34!important;overflow-y:auto!important;
 }
 html.s30-home .sv-weather-peek[data-origin=home] .sv-weather-peek-glyph{color:#005943!important}
-html.s30-home.sv-home-weather-preview #stage #orbCluster{opacity:.16!important}
+html.s30-home.sv-home-weather-preview:not(.sv-home-weather-sheet-open) #stage #orbCluster{opacity:.16!important}
 html.s30 #pwHarmonyFlower.is-intro:not(:has([data-signature-painted])) #pwHarmonyWelcome{
  background:transparent url(../seyveo-watch/signature.webp) center/92% auto no-repeat!important;
  filter:drop-shadow(0 11px 8px #06352824)!important;opacity:1!important;visibility:visible!important;
@@ -1113,7 +1113,7 @@ html.s30-home .s30-top .s30-weather[aria-expanded=true]{opacity:.85}
  }
  /* Separate forecast control; the reactive voice rings remain Home-only. */
  .s30-time-dial{display:none!important}
- html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]):not(.sv-home-weather-preview) #orbCluster .s30-time-dial:not([hidden]){
+ html.s30-home:is([data-s30-scene=day],[data-s30-scene=night]):is(:not(.sv-home-weather-preview),.sv-home-weather-sheet-open) #orbCluster .s30-time-dial:not([hidden]){
   display:block!important;position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);
   width:min(calc(var(--s30-hero-side)*1.37),calc(100vw - 24px));aspect-ratio:1;pointer-events:none;
  }

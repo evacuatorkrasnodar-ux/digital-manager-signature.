@@ -8,12 +8,12 @@
  const HIDE_AFTER=30000;
  const getSource=()=>window.SAYVI_WEATHER;
  let panel=null,activeAnchor=null,activeDate='',timer=0,requestedRefresh=false,agendaMode=false,homeMode=false;
- let homeLayoutObserver=null,homeLayoutFrame=0;
+ let homeLayoutObserver=null,homeLayoutFrame=0,backdrop=null;
  function scheduleHomePosition(){
   if(!panel||!homeMode||homeLayoutFrame)return;
   homeLayoutFrame=requestAnimationFrame(()=>{homeLayoutFrame=0;if(panel&&homeMode)position();});
  }
- function resetTimer(){clearTimeout(timer);if(panel)timer=setTimeout(()=>close(),HIDE_AFTER);}
+ function resetTimer(){clearTimeout(timer);if(panel&&!homeMode)timer=setTimeout(()=>close(),HIDE_AFTER);}
  function setCalendarWeatherMode(on){
   agendaMode=!!on;
   if(agendaMode)document.documentElement.dataset.svWeatherMode='true';
@@ -64,22 +64,34 @@
   clearTimeout(timer);timer=0;
   homeLayoutObserver?.disconnect();homeLayoutObserver=null;
   if(homeLayoutFrame){cancelAnimationFrame(homeLayoutFrame);homeLayoutFrame=0;}
+  const focused=panel?.contains(document.activeElement);
+  const oldAnchor=activeAnchor;
   if(activeAnchor)activeAnchor.setAttribute('aria-expanded','false');
   activeAnchor=null;activeDate='';requestedRefresh=false;
   setCalendarWeatherMode(false);
   if(homeMode){
    homeMode=false;
    window.SEYVEO_WEATHER_BRIEF?.stopHomeWeek?.();
-   document.documentElement.classList.remove('sv-home-weather-preview');
+   document.documentElement.classList.remove('sv-home-weather-preview','sv-home-weather-sheet-open');
   }
   if(!panel)return;
-  const old=panel;panel=null;
-  if(immediate){old.remove();return;}
-  old.classList.add('sv-weather-peek-leaving');
-  setTimeout(()=>old.remove(),210);
+  const old=panel,shade=backdrop;panel=null;backdrop=null;
+  if(focused&&!immediate&&oldAnchor?.isConnected)oldAnchor.focus({preventScroll:true});
+  if(immediate){old.remove();shade?.remove();return;}
+  old.classList.add('sv-weather-peek-leaving');shade?.classList.add('sv-weather-sheet-fading');
+  setTimeout(()=>{old.remove();shade?.remove();},old.classList.contains('sv-weather-sheet')?350:210);
  }
  function position(){
   if(!panel||!activeAnchor||!activeAnchor.isConnected){close(true);return;}
+  // The Home replacement sits at the visual viewport bottom and sizes
+  // itself to content; never put the sheet over the centre as a circle.
+  if(homeMode&&panel.classList.contains('sv-weather-sheet')){
+   const viewport=window.visualViewport;
+   const height=viewport?.height||window.innerHeight,offset=viewport?.offsetTop||0;
+   panel.style.setProperty('--sv-weather-sheet-room',Math.max(120,Math.floor(height-12))+'px');
+   panel.style.bottom=Math.max(0,window.innerHeight-height-offset)+'px';
+   return;
+  }
   const align=activeAnchor.closest('.s30-outlook')?document.querySelector('#stage .s30-top'):null;
   const rect=(align||activeAnchor).getBoundingClientRect();
   const bounds=panel.getBoundingClientRect();
@@ -239,7 +251,7 @@
   glyph.innerHTML=icon(isPossible?61:2);
   text.append(glyph);
   const detailLabel=document.createElement('span');
-  detailLabel.textContent=isPossible?'Возможное время':'Вероятность осадков';
+  detailLabel.textContent=isPossible?(homeMode?'Первое возможное окно':'Возможное время'):'Вероятность осадков';
   text.append(detailLabel);
   detail.append(text);
   const detailValue=add('sv-weather-peek-rain-detail-value','',detail,'strong');
@@ -258,35 +270,79 @@
    state.textContent+=' · до '+maximum+'%';
   }else detailValue.textContent='до '+maximum+'%';
   section.append(detail);
+  if(homeMode)addHourlyRain(section,chances,currentHour);
   section.setAttribute('aria-label','Осадки: '+state.textContent+
    (timeWindow?', возможное время '+timeWindow:'')+'.');
   parent.append(section);
  }
- function open({anchor,date,origin}={}){
+ function addHourlyRain(parent,chances,start){
+  const graph=document.createElement('div');graph.className='sv-weather-sheet-hourly';
+  graph.setAttribute('role','group');graph.setAttribute('aria-label','Почасовая вероятность осадков');
+  graph.style.setProperty('--sv-weather-hour-count',String(24-start));
+  for(let hour=start;hour<24;hour++){
+   const probability=chances[hour],label=String(hour).padStart(2,'0')+':00';
+   const cell=document.createElement('div');cell.className='sv-weather-sheet-hour';
+   cell.setAttribute('role','img');cell.setAttribute('aria-label',label+': '+(probability===null?'нет данных':probability+'%'));cell.title=cell.getAttribute('aria-label');
+   if(probability===null)cell.dataset.missing='true';
+   const column=add('sv-weather-sheet-hour-track','',cell);
+   const bar=add('sv-weather-sheet-hour-bar','',column);
+   if(probability!==null)bar.style.setProperty('--sv-hour-rain',probability+'%');
+   add('sv-weather-sheet-hour-label',(hour===start||hour%4===0||hour===23)?String(hour).padStart(2,'0'):'',cell);
+   graph.append(cell);
+  }
+  parent.append(graph);
+ }
+ // NOAA SWPC planetary Kp: G1 starts at 5, G2 at 6, G3 at 7,
+ // G4 at 8 and G5 at 9. These are geophysical levels, not health risks.
+ function magneticLevel(kp){
+  if(!Number.isFinite(kp)||kp<0||kp>9)return {level:'unknown',label:'Нет данных',description:'нет прогноза Kp'};
+  if(kp<4)return {level:'quiet',label:'Спокойно',description:'спокойная активность'};
+  if(kp<5)return {level:'active',label:'Повышена',description:'повышенная активность, без бури'};
+  const g=Math.min(5,Math.floor(kp)-4);
+  const names=['','Слабая','Умеренная','Сильная','Очень сильная','Экстремальная'];
+  return {level:'storm',label:'G'+g+' · '+names[g],description:'геомагнитная буря G'+g+', '+names[g].toLowerCase()};
+ }
+ function open({anchor,date,origin,rebuild=false}={}){
   if(!(anchor instanceof Element)||!anchor.isConnected||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date||''))return;
   if(origin==='agenda'&&!anchor.closest('.sv-agenda-section-heading[data-today="true"]'))return;
-  if(panel&&activeAnchor===anchor&&activeDate===date){close();return;}
+  if(!rebuild&&panel&&activeAnchor===anchor&&activeDate===date){close();return;}
   close(true);
   activeAnchor=anchor;activeDate=date;
   homeMode=origin==='home'&&!!anchor.closest('#homePage');
   setCalendarWeatherMode(origin==='agenda');
   if(homeMode){
-   document.documentElement.classList.add('sv-home-weather-preview');
+   document.documentElement.classList.add('sv-home-weather-preview','sv-home-weather-sheet-open');
    window.dispatchEvent(new Event('seyveo:home-weather-opened'));
    window.SEYVEO_WEATHER_BRIEF?.startHomeWeek?.();
   }
   anchor.setAttribute('aria-expanded','true');
   const src=getSource(),day=getDay(date),city=src?.getLocation?.()?.name||'Ваш город';
   panel=document.createElement('aside');
-  panel.className='sv-weather-peek';
+  panel.className=homeMode?'sv-weather-sheet':'sv-weather-peek';
   panel.dataset.origin=homeMode?'home':'agenda';
   // No nested action buttons: the whole minimal forecast card is a
   // single accessible entry point to Sayvi's detailed meteo station.
-  panel.setAttribute('role','button');
-  panel.setAttribute('tabindex','0');
-  panel.setAttribute('aria-label','Открыть подробный прогноз погоды от Сэйви');
+  panel.setAttribute('role',homeMode?'dialog':'button');
+  panel.setAttribute('tabindex',homeMode?'-1':'0');
+  panel.setAttribute('aria-label',homeMode?'Подробный прогноз погоды':'Открыть подробный прогноз погоды от Сэйви');
+  if(homeMode)panel.setAttribute('aria-modal','true');
+  panel.dataset.updatedAt=String(src?.getUpdatedAt?.()||0);
+  if(rebuild)panel.dataset.rebuild='true';
   panel.dataset.weatherReady=day?'true':'false';
-  {
+  if(homeMode){
+   const head=add('sv-weather-sheet-header','',panel,'header');
+   const handle=add('sv-weather-sheet-handle','',head);
+   handle.setAttribute('aria-hidden','true');
+   let start=null;
+   handle.addEventListener('pointerdown',event=>{if(event.isPrimary&&event.button===0){start=event.clientY;handle.setPointerCapture?.(event.pointerId)}});
+   handle.addEventListener('pointerup',event=>{if(start!==null&&event.clientY-start>55)close();start=null});
+   handle.addEventListener('pointercancel',()=>start=null);
+   add('sv-weather-sheet-title','Погода',head,'h2');
+   const closeButton=add('sv-weather-sheet-close','',head,'button');closeButton.type='button';
+   closeButton.setAttribute('aria-label','Закрыть прогноз');
+   closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+   closeButton.addEventListener('click',()=>close());
+  }else{
    const eyebrow=add('sv-weather-peek-eyebrow','',panel);
    const brand=document.createElement('span');brand.className='sv-weather-peek-brand';
    const mark=document.createElement('img');mark.className='sv-weather-peek-brand-mark';
@@ -313,31 +369,41 @@
    main.append(info);
    panel.append(main);
    addRainTimeline(panel,date,src);
-   // The Kp rings are readings, NOT controls and NOT a health-risk
-   // percentage. Their numbers are the validated NOAA planetary index.
+  }else{
+   add('sv-weather-peek-city',city,main,'strong');
+   add('sv-weather-peek-condition','Прогноз обновляется',main);
+   panel.append(main);
+   add('sv-weather-peek-empty-copy','Сэйви покажет данные после обновления прогноза.',panel,'p');
+  }
+  // Space weather has an independent feed: available Kp must not vanish
+  // if the selected local weather day is temporarily unavailable.
+  if(day||homeMode){
+   // The Kp rings are readings, NOT controls and NOT a health-risk percentage.
    const geo=document.createElement('section');
    geo.className='sv-weather-peek-geo';
    geo.setAttribute('aria-label','Геомагнитная активность по дням');
    const heading=document.createElement('div');
    heading.className='sv-weather-peek-geo-heading';
-   add('sv-weather-peek-geo-title','Магнитная активность',heading,'h3');
-   add('sv-weather-peek-geo-scale','Kp · 0–9',heading);
+   add('sv-weather-peek-geo-title',homeMode?'Магнитные бури':'Магнитная активность',heading,'h3');
+   if(homeMode){
+    const sourceLink=add('sv-weather-peek-geo-scale','NOAA · Kp 0–9',heading,'a');sourceLink.href='https://www.swpc.noaa.gov/noaa-scales-explanation';sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';
+   }else add('sv-weather-peek-geo-scale','Kp · 0–9',heading);
    geo.append(heading);
    const meters=document.createElement('div');meters.className='sv-weather-peek-geo-grid';
    const today=moscowDate(),tomorrow=nextDate(today,1);
-   const from=dayLabel?today:date;
+   const from=homeMode?today:date;
    for(let index=0;index<3;index++){
     const key=nextDate(from,index),reading=src?.getGeomagnetic?.(key);
-    const kp=Number.isFinite(reading?.kp)?reading.kp:null;
-    const level=kp===null?'unknown':kp>=5?'storm':kp>=4?'active':'quiet';
+    const kp=Number.isFinite(reading?.kp)&&reading.kp>=0&&reading.kp<=9?reading.kp:null;
+    const {level,label,description}=magneticLevel(kp);
+    const kind=kp===null?'':reading.status==='predicted'?'Прогноз':reading.status==='estimated'?'Оценка':reading.status==='observed'?'Набл.':'';
     const name=key===today?'Сегодня':key===tomorrow?'Завтра':weekday(key);
-    const status=kp===null?'нет прогноза':kp>=5?'геомагнитная буря':
-     kp>=4?'повышенная активность':'спокойная активность';
+
     const item=document.createElement('div');
     item.className='sv-weather-peek-geo-figure';
     item.setAttribute('role','img');
     item.setAttribute('aria-label',name+': '+(kp===null?'нет прогноза Kp':
-     'Kp '+kp.toFixed(1)+' из 9, '+status));
+     'Kp '+kp.toFixed(1)+' из 9, '+description+(kind?', '+kind:'')));
     const ring=document.createElement('span');
     ring.className='sv-weather-peek-geo-meter';
     ring.dataset.level=level;
@@ -357,18 +423,17 @@
     dot.setAttribute('aria-hidden','true');
     state.append(dot);
     add('sv-weather-peek-geo-status-label',
-     level==='quiet'?'Спокойно':level==='active'?'Повышена':
+     homeMode?label:level==='quiet'?'Спокойно':level==='active'?'Повышена':
      level==='storm'?'Буря':'Нет данных',state);
     item.append(state);
+    if(homeMode&&kind)add('sv-weather-sheet-geo-kind',kind,item);
     meters.append(item);
    }
    geo.append(meters);
+   if(homeMode){
+    add('sv-weather-sheet-geo-note','Максимум из доступных 3-часовых значений. Kp не является медицинским показателем и не предсказывает самочувствие.',geo,'p');
+   }
    panel.append(geo);
-  }else{
-   add('sv-weather-peek-city',city,main,'strong');
-   add('sv-weather-peek-condition','Прогноз обновляется',main);
-   panel.append(main);
-   add('sv-weather-peek-empty-copy','Сэйви покажет данные после обновления прогноза.',panel,'p');
   }
   const openDetails=()=>{
    if(!panel)return;
@@ -381,29 +446,31 @@
    }
    close(true);
   };
-  panel.addEventListener('click',openDetails);
-  panel.addEventListener('keydown',event=>{
-   if(event.key!=='Enter'&&event.key!==' ')return;
-   event.preventDefault();event.stopPropagation();
-   openDetails();
-  });
+  if(homeMode){
+   const details=add('sv-weather-sheet-more','Подробная метеостанция ›',panel,'button');details.type='button';details.addEventListener('click',openDetails);
+   panel.addEventListener('keydown',event=>{
+    if(event.key!=='Tab')return;
+    const items=[...panel.querySelectorAll('button:not([disabled]),a[href]')];
+    const first=items[0],last=items.at(-1),current=document.activeElement;
+    if(!first)return;
+    if(event.shiftKey&&(current===first||current===panel)){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&current===last){event.preventDefault();first.focus();}
+   });
+  }else{
+   panel.addEventListener('click',openDetails);
+   panel.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'&&event.key!==' ')return;
+    event.preventDefault();event.stopPropagation();openDetails();
+   });
+  }
   // Keep source credits inside the detailed Sayvi station, not on
   // this small glanceable weather preview.
   if(homeMode){
    // Wait for the weekly row to settle before painting the card. Do not
    // render first at a stale coordinate and then visibly jump.
-   const openedPanel=panel;
-   panel.style.visibility='hidden';
-   document.body.append(panel);
-   if(typeof ResizeObserver==='function'){
-    homeLayoutObserver=new ResizeObserver(scheduleHomePosition);
-    homeLayoutObserver.observe(activeAnchor);
-   }
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    if(panel!==openedPanel||!homeMode)return;
-    position();
-    if(panel===openedPanel)panel.style.visibility='';
-   }));
+   backdrop=document.createElement('div');backdrop.className='sv-weather-sheet-backdrop';backdrop.setAttribute('aria-hidden','true');
+   if(rebuild)backdrop.dataset.rebuild='true';
+   document.body.append(backdrop,panel);position();panel.focus({preventScroll:true});
   }else{
    document.body.append(panel);
    position();
@@ -411,7 +478,7 @@
   if(!panel)return;
   resetTimer();
   panel.addEventListener('pointerdown',resetTimer,{passive:true});
-  if(!day&&!requestedRefresh){requestedRefresh=true;src?.refresh?.();}
+  if(!day&&!requestedRefresh&&!rebuild){requestedRefresh=true;src?.refresh?.();}
  }
  window.SEYVEO_WEATHER_PEEK=Object.freeze({open,close:()=>close()});
  document.addEventListener('pointerdown',event=>{
@@ -436,9 +503,13 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden)close(true);});
  window.addEventListener('seyveo:route-changed',()=>close(true));
  window.addEventListener('seyveo:weather-updated',()=>{
-  if(panel&&activeAnchor&&activeDate&&panel.dataset.weatherReady!=='true'){
-   const anchor=activeAnchor,date=activeDate;
-   if(getDay(date))open({anchor,date,origin:agendaMode?'agenda':homeMode?'home':'agenda'});
+  if(panel&&activeAnchor&&activeDate){
+   const anchor=activeAnchor,date=activeDate,changed=String(getSource()?.getUpdatedAt?.()||0)!==panel.dataset.updatedAt;
+   if((homeMode&&changed)||(panel.dataset.weatherReady!=='true'&&getDay(date))){
+    const oldScroll=panel.scrollTop;
+    open({anchor,date,origin:agendaMode?'agenda':homeMode?'home':'agenda',rebuild:true});
+    if(panel)panel.scrollTop=oldScroll;
+   }
   }
   if(panel&&homeMode)requestAnimationFrame(()=>{if(panel&&homeMode)position();});
  });
