@@ -1239,6 +1239,43 @@ async function searchPublicHere(){
  }
 }
 function refreshMusicResults(){if(artistView)visit('music-suggest:'+artistView);else render()}
+// Only navigation destinations live in this in-memory list. Never retain search terms.
+let recentSections=[];
+const pearlNav=document.createElement('nav');
+pearlNav.className='pearl-nav';pearlNav.hidden=true;
+pearlNav.setAttribute('aria-label','Переходы из поиска');
+pearlNav.innerHTML=`
+ <button type="button" aria-label="Мой мир"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+ <button type="button" aria-label="Чат с Сэйви"><img src="assets/seyveo-2030/sayvi-dock-glossy.png" width="50" height="50" alt=""></button>
+ <button type="button" aria-label="Ввести запрос"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg></button>`;
+const [toWorld,toSayvi,toField]=pearlNav.querySelectorAll('button');
+toWorld.onclick=()=>{close();$('navPicture')?.click()};
+toSayvi.onclick=()=>{close();window.SEYVEO_CONVERSATION?.open?.()};
+toField.onclick=()=>field.focus({preventScroll:true});
+jadeFooter.append(pearlNav);
+const pearlMic=document.createElement('button');
+pearlMic.type='button';pearlMic.hidden=true;pearlMic.className='pearl-mic';
+pearlMic.setAttribute('aria-label','Голосовой поиск');
+pearlMic.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/></svg>';
+pearlMic.onclick=()=>searchVoice?.click();
+field.parentElement.append(pearlMic);
+function journalResult(preview){
+ if(!window.SEYVEO_BROWSER?.openJournal)return;
+ const link=document.createElement('button');
+ link.type='button';link.className='pearl-story'+(preview?' with-photo':'');
+ link.innerHTML='<strong>Зима в Красной Поляне</strong><small>Горный журнал · В SEYVEO</small><span aria-hidden="true">↗</span>';
+ link.onclick=()=>{close();window.SEYVEO_BROWSER.openJournal()};
+ if(preview)results.append(heading('Для чтения'));
+ results.append(link);
+}
+function discover(){
+ const illustration=document.createElement('div');
+ illustration.className='pearl-lens';illustration.setAttribute('aria-hidden','true');
+ results.append(illustration,heading(recentSections.length?'Недавние':'Быстрый доступ'));
+ const choices=recentSections.length?recentSections:sections.filter(s=>['Блокнот','Календарь','Музыка'].includes(s.name));
+ for(const item of choices.slice(0,3))results.append(itemRow({...item,title:item.name},'section'));
+ journalResult(false);
+}
 function render(){
  if(medicalScope)stopMedicalVoice();
  artistView='';
@@ -1247,6 +1284,12 @@ function render(){
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
  const query=normalize(field.value),raw=field.value.trim();
  screen.classList.toggle('sv-search-idle-state',!raw);
+ const general=!medicalScope&&!taskLookup&&!contactsScope&&!documentCreatePicker&&!musicPickerSelection&&
+  screen.classList.contains('sv-search-jade')&&searchContext().kind==='global'&&!radioContext()&&!podcastContext();
+ screen.toggleAttribute('data-pearl-global',general);
+ pearlMic.hidden=!general||!!field.value||!SpeechInput||!searchVoice;
+ pearlNav.hidden=!general;
+ if(general)jadeFooter.append(pearlNav);
  if(!raw)resultPanel?.style.removeProperty('--sv-search-panel-fit');
  results.replaceChildren();liveMatches=[];
  if(contactsScope){
@@ -1275,6 +1318,7 @@ function render(){
  }
  if(!raw){
   preparedPlan=null;
+  if(general){discover();return}
   const empty=document.createElement('div');empty.className='sv-search-idle';
   // A quiet vector illustration, not a second control or a heavy image.
   empty.innerHTML='<svg class="sv-search-idle-art" viewBox="0 0 112 112" fill="none" aria-hidden="true"><circle cx="49" cy="48" r="32" fill="currentColor" opacity=".045"/><circle cx="49" cy="48" r="32" stroke="currentColor" stroke-width="1.5" opacity=".7"/><circle cx="49" cy="48" r="25" stroke="currentColor" stroke-width="1" opacity=".12"/><path d="M72 71l23 23" stroke="currentColor" stroke-width="9" stroke-linecap="round" opacity=".10"/><path d="M72 71l23 23" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".75"/><path d="M35 42c2-7 8-11 15-12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".3"/><path d="M88 17v12m-6-6h12M16 79v8m-4-4h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".35"/></svg>';
@@ -1338,6 +1382,7 @@ function render(){
   for(const entry of liveMatches.slice(0,10))results.append(itemRow(entry,
   records.includes(entry)||trackRecords.includes(entry)||artistRecords.includes(entry)?'record':'section'));
  }
+ if(general&&/красн.*полян|гор(?:ы|ах|ный)|полян|путешеств|журнал|зима|облаков/i.test(query))journalResult(true);
  const routeLabel=detected?.action==='tasks'?'Проверяю текущие и выполненные дела в этом устройстве. Нажми найденное дело, чтобы открыть раздел.':
   detected?.action?.startsWith('docs:')
   ?(searchContext().kind==='documents'
@@ -1587,6 +1632,10 @@ function close({restoreFocus=false}={}){
  previousFocus=null;const notify=searchOnClose;searchOnClose=null;searchOwner=null;searchLeaveTask=null;medicalScope=false;contactsScope=false;taskLookup=false;musicPickerSelection=null;documentCreatePicker=null;screen.removeAttribute('data-document-create-search');jadeTitle.textContent='Поиск';screen.removeAttribute('data-music-picker-search');screen.removeAttribute('data-task-search');screen.removeAttribute('data-contact-search');screen.classList.remove('sv-search-medical');setJade(false);notify?.();if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
 }
 function visit(action,{reveal=false}={}){
+ if(screen.hasAttribute('data-pearl-global')){
+  const entry=sections.find(s=>s.action===action);
+  if(entry)recentSections=[entry,...recentSections.filter(s=>s.action!==action)].slice(0,3);
+ }
  if(contactsScope){
   if(action.startsWith('contact-local:')){
    const entry=liveMatches.find(c=>c.action===action);if(!entry)return;
@@ -1809,7 +1858,7 @@ document.addEventListener('keydown',event=>{
  }
 });
 trigger.addEventListener('click',()=>{
- if(active)close({restoreFocus:false});else open();
+ if(active)close({restoreFocus:false});else open({focus:searchContext().kind!=='global'});
 });
 document.getElementById('svRadioSearchOpen')?.addEventListener('click',()=>{if(!radioContext())return;if(active)close({restoreFocus:true});else open();});
 closeButton.addEventListener('click',()=>close({restoreFocus:true}));

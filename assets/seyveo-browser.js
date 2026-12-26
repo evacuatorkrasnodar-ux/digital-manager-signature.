@@ -208,7 +208,7 @@ function showOwnSearch(query){
  }
  root.classList.add('is-site-view','is-own-search');root.classList.remove('is-browser-home');
  $('.seyveo-browser-start').hidden=true;$('.seyveo-browser-content').hidden=false;
- frame.hidden=true;notice.hidden=true;$('[data-browser-demo]').hidden=true;
+ frame.hidden=true;notice.hidden=true;$('[data-browser-demo]').hidden=true;showJournal(false);
  $('.seyveo-browser-frame-note').hidden=true;
  $('.seyveo-browser-content').classList.remove('is-embed-unavailable');
  sitebar.hidden=false;$('[data-site-title]').textContent='SEYVEO Search';
@@ -873,6 +873,59 @@ function mountBrowserDemo(){
 `;
  demoMounted=true;
 }
+// An offline edition. Never hand this reserved URL to a webview or iframe.
+const journalUrl='https://gory.example/krasnaya-polyana';
+let journal=null;
+function showJournal(visible){
+ root.toggleAttribute('data-journal-open',visible);
+ if(!visible){if(journal)journal.hidden=true;return}
+ if(!journal){
+  journal=document.createElement('section');
+  journal.className='pearl-journal';journal.tabIndex=0;
+  journal.setAttribute('aria-label','Горный журнал — встроенная статья SEYVEO');
+  journal.innerHTML=`
+   <article>
+    <header><span>Горный журнал</span><button type="button" class="pearl-reader" aria-pressed="false" aria-label="Режим чтения">Аа</button></header>
+    <div class="pearl-headline"><h1>Зима в Красной Поляне</h1><small>Путешествия  ·  1 мин</small></div>
+    <div class="pearl-mountain" role="img"></div>
+    <p class="pearl-lead">Утром вершины первыми встречают солнце. Внизу ещё спит посёлок, а над лесом уже плывут красные кабинки.</p>
+    <h2>Выше облаков</h2>
+    <p>Мы вышли из дома до рассвета. Снег скрипел под ногами, а лес ещё стоял в тени.</p>
+    <p>На перевале открылось море облаков. Из него, как острова, выступали вершины.</p>
+    <p>У крайней ели мы остановились. Ветер сдул с ветки снег, и на мгновение весь воздух вокруг стал золотым.</p>
+    <button class="pearl-save" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-5-7 5z"/></svg><span></span></button>
+    <small role="status"></small>
+   </article>`;
+  $('[data-browser-demo]').after(journal);
+  const reader=journal.querySelector('.pearl-reader');
+  reader.addEventListener('click',()=>{
+   const on=journal.classList.toggle('is-reading');
+   reader.setAttribute('aria-pressed',String(on));
+   reader.setAttribute('aria-label',on?'Вернуться к статье':'Режим чтения');
+   reader.textContent=on?'К статье':'Аа';
+   journal.querySelector('.pearl-mountain').setAttribute('aria-label',on?'Дом у заснеженного леса':'Канатная дорога над горами');
+   journal.scrollTop=0;
+  });
+  journal.querySelector('.pearl-save').addEventListener('click',()=>{
+   const saved=window.SEYVEO_BROWSER_DOCK?.saveReading?.(journalUrl);
+   journal.querySelector('[role=status]').textContent=saved?'Статья сохранена':'Не удалось сохранить статью';
+   syncJournalBookmark();
+  });
+  journal.querySelector('.pearl-mountain').setAttribute('aria-label','Канатная дорога над горами');
+ }
+ const returning=journal.hidden;
+ journal.hidden=false;
+ if(returning)journal.scrollTop=0;
+ syncJournalBookmark();
+}
+function syncJournalBookmark(){
+ if(!journal||journal.hidden)return;
+ const saved=window.SEYVEO_BROWSER_DOCK?.hasReading?.(journalUrl);
+ const button=journal.querySelector('.pearl-save');
+ button.disabled=!!saved;
+ button.querySelector('span').textContent=saved?'В списке для чтения':'В список для чтения';
+}
+document.addEventListener('seyveo:reading-changed',syncJournalBookmark);
 function render(){
  persistSession();
  // Session metadata may change while closed, but never start a hidden page load.
@@ -892,7 +945,9 @@ function render(){
  // Sites that fail in the user's preview get a compact explanation, never a
  // full-height grey error iframe; a native app will require WebView integration.
  const embedHost=url?new URL(url).hostname.toLowerCase():'';
- const nativeSite=showNativeSite(url);
+ const journalPage=url===journalUrl||url==='https://gory.example/';
+ showJournal(journalPage);
+ const nativeSite=showNativeSite(journalPage?null:url);
  const unsupportedEmbeds=new Set(['youtube.com','www.youtube.com','m.youtube.com','youtu.be','ya.ru','www.ya.ru','yandex.ru','www.yandex.ru']);
  // The Habr reference is demo-only on the web; native apps show the live page.
  const isDemo=!!url&&!nativeSite&&['habr.com','www.habr.com'].includes(embedHost)&&new URL(url).pathname.replace(/\/$/,'')==='/ru/company/design';
@@ -902,10 +957,10 @@ function render(){
  if(isDemo)mountBrowserDemo();
  $('[data-browser-demo]').hidden=!isDemo;
  notice.hidden=!blocked;
- $('.seyveo-browser-frame-note').hidden=home||blocked||isDemo||nativeSite;
+ $('.seyveo-browser-frame-note').hidden=home||blocked||isDemo||nativeSite||journalPage;
  $('.seyveo-browser-content').classList.toggle('is-embed-unavailable',blocked);
- frame.hidden=home||blocked||isDemo||nativeSite;
- if(nativeSite||isDemo){if(frame.hasAttribute('src'))frame.removeAttribute('src');displayedTab=null}
+ frame.hidden=home||blocked||isDemo||nativeSite||journalPage;
+ if(nativeSite||isDemo||journalPage){if(frame.hasAttribute('src'))frame.removeAttribute('src');displayedTab=null}
  else if(blocked){
   embedExplanation.textContent='Сайт '+embedHost+' не открывается внутри веб-демоверсии SEYVEO. Для полноценного встроенного просмотра потребуется нативный браузер приложения.';
   if(frame.hasAttribute('src'))frame.removeAttribute('src');displayedTab=null;
@@ -1200,6 +1255,7 @@ function browserForward(){const t=current();if(t.position<t.entries.length-1){t.
 /* Reload a real page without adding duplicate history entries. */
 function browserReload(){
  if(ownSearch)return showOwnSearch(ownSearch.query);
+ if(!root.hidden&&currentUrl()===journalUrl&&journal)journal.scrollTop=0;
  const url=currentUrl();
  if(root.hidden||!url)return false;
  if(managerOpen)tabManager(false);
@@ -1288,7 +1344,7 @@ searchForm.addEventListener('submit',e=>{e.preventDefault();if(!submitSearch(inp
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!root.hidden){if(!searchForm.hidden)closeBrowserSearch(true);else if(managerOpen)tabManager(false);else close()}});
 document.addEventListener('click',e=>{const tile=e.target.closest?.('[data-calendar-space="browser"],[data-world-space="browser"]');if(tile){e.preventDefault();open()}});
 document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.('a[href]');if(!a||root.contains(a)||!a.closest('.seyveo-conversation'))return;const u=secureUrl(a.href);if(u){e.preventDefault();open(u)}});
-window.SEYVEO_BROWSER=Object.freeze({open,close,measurePerformance,askSayvi,nativeNavigation,voiceCommand:browserVoiceCommand,voiceUnavailable:browserVoiceUnavailable,back:browserBack,forward:browserForward,navigationHistory:()=>({entries:current().entries.slice(),position:current().position}),goToHistory:index=>{const t=current();if(Number.isInteger(index)&&index>=0&&index<t.entries.length){t.position=index;render()}},home:goToSeyveoHome,reload:browserReload,bookmarkData:()=>({urls:saved(),folders:getCollections()}),saveBookmark:(url)=>{url=secureUrl(url);if(url&&!saved().includes(url))store([url,...saved()])},removeBookmark:url=>{store(saved().filter(x=>x!==url));putCollections(getCollections().map(f=>({...f,urls:f.urls.filter(x=>x!==url)})))},addFolder:name=>{if(name.trim())putCollections([...getCollections(),{id:String(Date.now()),name:name.trim(),urls:[]}])},moveBookmark:(url,id)=>putCollections(getCollections().map(f=>f.id===id?({...f,urls:[...new Set([...f.urls,url])]}):f)),historyData:()=>{const times=historyTimes();return historyItems().map(url=>({url,when:times[url]}))},removeHistory,clearHistory,listTabs:()=>tabs.map(t=>({id:t.id,url:t.entries[t.position]||null,active:t.id===active})),selectTab:id=>{if(tabs.some(t=>t.id===id)){active=id;tabManager(false,false);render()}},closeTab,recentlyClosed:()=>recentlyClosed.map(x=>({...x})),restoreClosed:url=>{if(!recentlyClosed.some(x=>x.url===url))return;recentlyClosed=recentlyClosed.filter(x=>x.url!==url);const t={id:nextId++,entries:[url],position:0};tabs.push(t);active=t.id;tabManager(false,false);render()},newTab:()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false,false);render()},tabs:()=>tabManager(!managerOpen),bookmarks,search:openBrowserSearch,submitAddress:submitSearch,submitExternalSearch,showOwnSearch,state:()=>({open:!root.hidden,searchQuery:ownSearch?.query||null,canBack:!!ownSearch||current().position>0,canForward:current().position<current().entries.length-1,url:ownSearch?null:currentUrl(),canReload:!!ownSearch||!!currentUrl()})});window.addEventListener('resize',()=>{if(root.hidden)return;balanceBrowserVerticalRhythm();positionSeamlessMenu()},{passive:true});
+window.SEYVEO_BROWSER=Object.freeze({open,openJournal:()=>open(journalUrl),journalUrl,close,measurePerformance,askSayvi,nativeNavigation,voiceCommand:browserVoiceCommand,voiceUnavailable:browserVoiceUnavailable,back:browserBack,forward:browserForward,navigationHistory:()=>({entries:current().entries.slice(),position:current().position}),goToHistory:index=>{const t=current();if(Number.isInteger(index)&&index>=0&&index<t.entries.length){t.position=index;render()}},home:goToSeyveoHome,reload:browserReload,bookmarkData:()=>({urls:saved(),folders:getCollections()}),saveBookmark:(url)=>{url=secureUrl(url);if(url&&!saved().includes(url))store([url,...saved()])},removeBookmark:url=>{store(saved().filter(x=>x!==url));putCollections(getCollections().map(f=>({...f,urls:f.urls.filter(x=>x!==url)})))},addFolder:name=>{if(name.trim())putCollections([...getCollections(),{id:String(Date.now()),name:name.trim(),urls:[]}])},moveBookmark:(url,id)=>putCollections(getCollections().map(f=>f.id===id?({...f,urls:[...new Set([...f.urls,url])]}):f)),historyData:()=>{const times=historyTimes();return historyItems().map(url=>({url,when:times[url]}))},removeHistory,clearHistory,listTabs:()=>tabs.map(t=>({id:t.id,url:t.entries[t.position]||null,active:t.id===active})),selectTab:id=>{if(tabs.some(t=>t.id===id)){active=id;tabManager(false,false);render()}},closeTab,recentlyClosed:()=>recentlyClosed.map(x=>({...x})),restoreClosed:url=>{if(!recentlyClosed.some(x=>x.url===url))return;recentlyClosed=recentlyClosed.filter(x=>x.url!==url);const t={id:nextId++,entries:[url],position:0};tabs.push(t);active=t.id;tabManager(false,false);render()},newTab:()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false,false);render()},tabs:()=>tabManager(!managerOpen),bookmarks,search:openBrowserSearch,submitAddress:submitSearch,submitExternalSearch,showOwnSearch,state:()=>({open:!root.hidden,searchQuery:ownSearch?.query||null,canBack:!!ownSearch||current().position>0,canForward:current().position<current().entries.length-1,url:ownSearch?null:currentUrl(),canReload:!!ownSearch||!!currentUrl()})});window.addEventListener('resize',()=>{if(root.hidden)return;balanceBrowserVerticalRhythm();positionSeamlessMenu()},{passive:true});
 // Session data is available immediately to voice commands and shared search;
 // the first visible render performs page layout and persistence on demand.
 restoreSession();

@@ -135,6 +135,17 @@ function enterRoom(room){
  activeRoom=room;MSG_KEY=roomKey(room);messages=read(MSG_KEY).filter(validMessage).slice(-MAX_MSG);
  familyDraft.value=roomDrafts.get(room.id)||'';resizeFamilyDraft();changeTab('chat');
 }
+// Move the existing tabs out of the closed information menu; retain their listeners.
+const familyTabs=dialog.querySelector('.svf-tabs');
+dialog.querySelector('.svf-head').after(familyTabs);
+familyTabs.addEventListener('keydown',e=>{
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ e.preventDefault();
+ const selected=familyTabs.querySelector('[aria-selected=true]');
+ const next=e.key==='Home'?'chat':e.key==='End'?'plans':selected?.dataset.svfTab==='chat'?'plans':'chat';
+ changeTab(next);
+ familyTabs.querySelector('[aria-selected=true]').focus();
+});
 function changeTab(which){
  if(!['list','chat','plans'].includes(which))return;
  const prev=dialog.dataset.familyView;
@@ -146,7 +157,9 @@ function changeTab(which){
  for(const panel of dialog.querySelectorAll('[data-svf-panel]'))panel.hidden=panel.dataset.svfPanel!==which;
  roomMenu.open=false;listMenu.open=false;roomMenu.hidden=which==='list';listMenu.hidden=which!=='list';
  createForm.hidden=true;dialog.dataset.familyView=which;
- $('svfTitle').textContent=which==='list'?'Сообщения':which==='plans'?'Наши планы':activeRoom.name;
+ familyTabs.hidden=which==='list';
+ dialog.toggleAttribute('data-family-group',which!=='list'&&activeRoom.id===defaultRoom.id);
+ $('svfTitle').textContent=which==='list'?'Сообщения':which==='plans'?'Семья':activeRoom.name;
  $('svfIntroduction').textContent=which==='chat'?'Локальный чат':'';
  if(which==='chat'){updateFavorite();renderMessages();}else if(which==='plans')renderPlans();else renderRoomList();
  requestAnimationFrame(syncFamilyJump);
@@ -209,6 +222,14 @@ function renderFamilyPoll(msg,index){
    status(next.closed?'Опрос завершён.':'Голос учтён.');
   }
  });
+ const counts=msg.poll.options.map(opt=>Array.isArray(opt.voters)?opt.voters.length:0);
+ const total=counts.reduce((sum,n)=>sum+n,0);
+ view?.querySelectorAll('.sv-poll-choice').forEach((choice,i)=>{
+  const votes=make('span','pearl-votes',String(counts[i]));
+  votes.setAttribute('aria-hidden','true');
+  choice.querySelector('.sv-poll-choice-side')?.prepend(votes);
+  choice.style.setProperty('--family-votes',(total?counts[i]*100/total:0)+'%');
+ });
  return view;
 }
 let familyPollEditor=null;
@@ -229,6 +250,8 @@ function openFamilyPollEditor(){
 
 function renderMessages(){
  const thread=$('svfMessages');thread.replaceChildren();
+ if(!messages.length)thread.append(make('p','svf-empty','Здесь можно написать сообщение, записать голос или создать опрос.'));
+ let previousDay='';
  if(messages.length){
   for(const [index,msg] of messages.entries()){
    const value=msg.text.slice(0,1150),bubble=make('div','svf-msg');
@@ -243,6 +266,11 @@ function renderMessages(){
    }
    const when=new Date(msg.at);
    if(Number.isFinite(when.getTime())){
+    const date=when.toLocaleDateString('ru-RU',{year:'numeric',month:'long',day:'numeric'});
+    if(date!==previousDay){
+     const isToday=new Date().toDateString()===when.toDateString();
+     thread.append(make('time','pearl-chat-date',isToday?'Сегодня':date));previousDay=date;
+    }
     const stamp=make('span','svf-message-stamp');
     const time=make('time','svf-message-time',when.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
     time.dateTime=when.toISOString();

@@ -46,6 +46,8 @@ window.addEventListener('message',event=>{
  const data=event.data;if(!data||data.channel!=='seyveo-chat-player')return;
  if(data.type==='ready'){ready=true;clearTimeout(readyTimer);overlay?.querySelector('button')?.remove();sendToday();return}
  if(data.type==='close'){close();return}
+ if(data.type==='world'){close(()=>document.getElementById('navPicture')?.click());return}
+ if(data.type==='search'){close(()=>window.SEYVEO_GLOBAL_SEARCH?.open({focus:false}));return}
  if(data.type!=='navigate'||typeof data.url!=='string')return;
  let url;try{url=new URL(data.url,location.href)}catch{return}
  if(url.origin!==origin||!url.pathname.endsWith('/index.html'))return;

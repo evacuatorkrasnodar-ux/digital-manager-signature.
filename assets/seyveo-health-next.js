@@ -581,7 +581,83 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 @media(max-width:350px){#healthScreen[data-view=summary] .metric-reading{padding-left:0}#healthScreen[data-view=summary] .metric .value{font-size:24px}#healthScreen[data-view=summary] .metric .unit{font-size:11px}#healthScreen[data-view=summary] .metric{grid-template-columns:minmax(0,1fr) minmax(72px,28%)}}
 @media(prefers-reduced-motion:reduce){#healthScreen[data-view] .health-header-glass{transition:none}}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){#healthScreen[data-view] main{mask-image:none;-webkit-mask-image:none}#healthScreen[data-view] .health-header-glass{opacity:1;background:var(--paper);mask-image:none;-webkit-mask-image:none}}
-</style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><span aria-hidden="true"></span></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="passport">${ico('file')}Медпаспорт</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
+/* Porcelain journal. The three persistent actions remain in the modal's focus scope. */
+:host(:not([dark])) #healthScreen[data-view]:not([data-view=sleep-summary]){--paper:#faf7f5;--green:#006045;--ink:#111f1c;--soft:#efece8;--line:#243d3420}
+#healthScreen[data-view] .shell{max-width:620px}
+#healthScreen[data-view] header h1{font-size:clamp(19px,5.6vw,25px);font-weight:550}
+#healthScreen[data-view] .health-tabs{display:none!important}
+#healthScreen .pearl-add,#healthScreen .pearl-world,#healthScreen .pearl-assistant{border:0;background:transparent;color:var(--green);box-shadow:none;padding:0;width:48px;height:48px;display:grid;place-items:center}
+#healthScreen .pearl-add{position:relative;z-index:1;width:44px;height:44px}
+#healthScreen .pearl-add svg{width:26px;height:26px}
+#healthScreen .pearl-add[hidden],:host([search-open]) #healthScreen :is(.pearl-world,.pearl-assistant){display:none}
+#healthScreen .pearl-assistant,#healthScreen .pearl-world{position:absolute;bottom:var(--dock-bottom);z-index:4;left:50%;transform:translateX(-50%)}
+#healthScreen .pearl-assistant img{filter:drop-shadow(0 4px 3px #162b2338);object-fit:contain}
+#healthScreen .pearl-world{left:16%}
+#healthScreen[data-view] .health-search-trigger{right:calc(16% - 24px)}
+#healthScreen[data-view=summary] .summary-date{text-align:center;color:var(--green);font-size:clamp(15px,4.35vw,19px);margin:0;text-transform:capitalize}
+#healthScreen .pearl-pulse{display:flex;position:relative;isolation:isolate;flex-direction:column;justify-content:center;align-items:center;width:min(99%,40dvh,370px);min-width:min(208px,98%);aspect-ratio:1;margin:0 auto;border:0;border-radius:50%;box-shadow:none;background:none;padding:0 0 5%;font:inherit;color:#003d2d;line-height:1.13}
+#healthScreen .pearl-pulse:before{content:'';position:absolute;inset:0;z-index:-1;background:url('assets/seyveo-2030/porcelain/pulse.webp') center/contain no-repeat;mask-image:radial-gradient(closest-side,black 82%,transparent 100%);-webkit-mask-image:radial-gradient(closest-side,black 82%,transparent 100%)}
+#healthScreen .pearl-pulse svg{width:14%;height:auto}
+:host([dark]) #healthScreen .pearl-pulse{color:#102d25}
+:host([dark]) #healthScreen .pearl-pulse:before{mask-image:radial-gradient(closest-side,black 83%,transparent);-webkit-mask-image:radial-gradient(closest-side,black 83%,transparent)}
+#healthScreen[data-view=summary] .summary-surface .row[data-go=passport]{min-height:54px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 2px;box-shadow:none}
+#healthScreen[data-view=summary] .row[data-go=passport] .symbol{background:none;color:var(--green);width:23px}
+#healthScreen[data-view=summary] .summary-surface .metric .metric-time{padding-right:0}
+#healthScreen .pearl-world,#healthScreen .pearl-assistant{min-width:48px;min-height:48px}
+#healthScreen .pearl-pulse strong{font-size:clamp(31px,min(12vw,6.6dvh),59px);letter-spacing:-.04em}
+#healthScreen .pearl-pulse span{font-size:15px}
+#healthScreen .pearl-pulse small{font-size:11px;margin-top:3px}
+#healthScreen[data-view=summary] .summary-grid{display:block}
+#healthScreen[data-view=summary] .summary-surface .metric{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:2px;align-items:center;min-height:clamp(49px,6.6dvh,66px);width:100%;padding:7px 0}
+#healthScreen[data-view=summary] .metric .top{grid-area:1/1/3/2;font-size:16px;font-weight:450}
+#healthScreen[data-view=summary] .metric .metric-reading{grid-area:1/2;justify-content:flex-end;align-items:baseline;padding:0}
+#healthScreen[data-view=summary] .metric .metric-time{grid-area:2/2;position:static;padding:0;text-align:right}
+#healthScreen[data-view=summary] .metric .metric-reading .value{font-size:16px;font-weight:500;letter-spacing:0}
+#healthScreen[data-view=summary] .metric .unit{font-size:11px}
+#healthScreen[data-view=summary] .metric:is([data-empty],[data-go=meds]) .unit,
+#healthScreen[data-view=summary] .metric :is(.arrow,.metric-spark,.metric-progress){display:none}
+#healthScreen[data-view=summary] .metric[data-empty] .metric-reading .value{font-size:13px;color:var(--muted)}
+#healthScreen[data-view=summary] .hero[data-level=none]{margin:14px 0}
+#healthScreen .pearl-pressure{text-align:center;display:grid;gap:4px;margin:12px auto;color:var(--muted);font-size:13px}
+#healthScreen .pearl-pressure strong{font:600 clamp(32px,10vw,50px)/1.04 system-ui;letter-spacing:-.045em;color:var(--ink)}
+#healthScreen .pressure-overview{--sys:var(--green);--dia:#a47936}
+:host([dark]) #healthScreen .pressure-overview{--dia:#f6d69d}
+#healthScreen .pearl-series{stroke:var(--sys);stroke-width:1.65;stroke-linejoin:round;opacity:.78}
+#healthScreen .series-d{stroke:var(--dia)}
+#healthScreen .chart-systolic{fill:var(--sys)}
+#healthScreen .chart-diastolic{fill:var(--dia)}
+#healthScreen .pressure-label i.systolic{background:var(--sys)}
+#healthScreen .pressure-label i.diastolic{background:var(--dia)}
+#healthScreen .pressure-chart .chart-grid{opacity:.42}
+#healthScreen .pressure-chart .chart-pair{opacity:.12}
+#healthScreen .log{max-height:min(28dvh,265px);overflow-y:auto}
+:host #healthScreen[data-view=sleep-summary]{background:#04203a!important;--paper:#04203a;--ink:#fffefa;--muted:#cedee6;--green:#c0f9e3;--line:#eff9ff38;color:var(--ink)}
+#healthScreen[data-view=sleep-summary] .night-landscape{margin:0 calc(-1 * var(--gutter));height:clamp(142px,31dvh,338px);background:url('assets/seyveo-2030/porcelain/night.webp') center/contain no-repeat;-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 85%,transparent)}
+#healthScreen .night-value{font-size:clamp(31px,9vw,48px);font-weight:430;text-align:center;letter-spacing:-.03em}
+#healthScreen .night-day{margin:6px auto 12px;text-align:center;color:var(--muted)}
+#healthScreen .night-week{display:grid;grid-template-columns:repeat(7,1fr);height:clamp(85px,15dvh,165px);margin:0 auto 15px}
+#healthScreen .night-column{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;text-transform:capitalize}
+#healthScreen .night-column i{width:min(60%,31px);border-radius:8px 8px 2px 2px;background:linear-gradient(#79ceb9,#144459 53%,#308b88);box-shadow:inset 0 1px 2px #effffbea,inset 0 -7px 6px #74edcf42}
+#healthScreen .night-column:last-child i{background:linear-gradient(#caffcf,#228e7d 54%,#92eed6);box-shadow:0 0 13px #40ffc946}
+#healthScreen[data-view=sleep-summary] button.row{background:none;color:var(--ink);border:0;border-radius:0;box-shadow:none;border-top:1px solid var(--line);min-height:52px}
+#healthScreen[data-view=sleep-summary] button.row *{color:inherit}
+#healthScreen .pearl-meds{text-align:center;margin:0 auto 16px}
+#healthScreen .pearl-meds strong{display:block;font-size:clamp(28px,8.4vw,47px);letter-spacing:-.04em;line-height:1.1}
+#healthScreen .pearl-meds span{color:var(--muted);font-size:14px}
+#healthScreen .pearl-track{height:9px;border-radius:20px;background:#a591711f;box-shadow:inset 0 1px 3px #362a1f33;margin:16px 9px}
+#healthScreen .pearl-track i{height:100%;background:linear-gradient(#55be9d,#008361 45%,#004837);border-radius:inherit;position:relative;display:block}
+#healthScreen .pearl-track i:after{content:'';width:18px;height:18px;border-radius:50%;position:absolute;right:-9px;top:-5px;background:radial-gradient(circle at 34% 26%,#fff 10%,#eee5d7 45%,#bdab91 78%,#fff);box-shadow:0 3px 6px #51371745}
+#healthScreen .pearl-capsules{height:clamp(122px,24dvh,234px);background:url('assets/seyveo-2030/porcelain/medicine.webp') center/contain no-repeat}
+#healthScreen .pearl-capsules,#healthScreen .mood-orb:before{mask-image:radial-gradient(ellipse 52% 56%,black 78%,transparent);-webkit-mask-image:radial-gradient(ellipse 52% 56%,black 78%,transparent)}
+:host(:not([dark])) #healthScreen[data-view=mood]{background:var(--paper)!important}
+#healthScreen[data-view=mood] .mood-orb{position:relative;width:min(100%,47dvh,445px);aspect-ratio:1.5;min-width:0}
+#healthScreen[data-view=mood] .mood-orb:before{content:'';position:absolute;inset:0;background:url('assets/seyveo-2030/porcelain/bloom.webp') center/contain no-repeat;filter:hue-rotate(var(--mood-warmth));transform:scale(var(--mood-bloom))}
+#healthScreen[data-view=mood] .mood-orb svg{display:none}
+#healthScreen .mood-range::-webkit-slider-thumb{background:radial-gradient(circle at 34% 26%,#fff 10%,#eee5d7 45%,#bdab91 78%,#fff);border:0;box-shadow:0 3px 7px #51371745}
+#healthScreen[data-view] :is(.mood-panel>.action[type=submit],.action[data-go=measure]){width:fit-content;min-width:min(65%,320px);max-width:100%;padding-inline:24px;margin:18px auto;border-radius:999px;background:linear-gradient(#1dae85,#007858 55%,#005239)!important;box-shadow:inset 0 1px 2px #fff9,0 6px 12px #164c3c33!important}
+@media(max-height:500px){#healthScreen .pearl-pulse{min-width:165px}#healthScreen .pearl-capsules{height:105px}#healthScreen[data-view=mood] .mood-orb{width:210px}}
+
+</style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button type="button" class="pearl-add" hidden>${ico('plus')}</button></header><main></main><button type="button" class="pearl-world" data-go="world" aria-label="Мой мир"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></button><button type="button" class="pearl-assistant" data-go="sayvi" aria-label="Чат Сэйви"><img src="assets/seyveo-2030/sayvi-dock-glossy.png" width="50" height="50" alt=""></button><nav class="health-tabs"  aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="passport">${ico('file')}Медпаспорт</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
 const syncHealthScroll=()=>root.querySelector('#healthScreen').toggleAttribute('data-scrolled',main.scrollTop>1);main.addEventListener('scroll',syncHealthScroll,{passive:true});
 host.dataset.healthBuild='document-modal-v26';
@@ -638,16 +714,75 @@ function pressureInsight(last){
  if(last.s<90||last.d<60)return {level:'attention',label:'Низкий показатель',message:'Последняя запись: '+last.s+'/'+last.d+'. При выраженной слабости, обмороке или других тревожных симптомах обратитесь за медицинской помощью.'};
  return {level:'none',label:'',message:'Последнее измерение: '+last.s+'/'+last.d+'. Сравните записи в истории; одно измерение не определяет состояние здоровья.'};
 }
-function summary(){const bp=bpRows(),w=wellness(),last=bp[0],sleep=w.sleep.filter(x=>x?.date&&Number.isFinite(Number(x.hours))).slice().sort((a,b)=>b.date.localeCompare(a.date))[0],meds=w.medications.filter(x=>x?.id&&x.name),scheduledMeds=medSlots(meds,day()),done=scheduledMeds.filter(x=>w.medLogs[x.logKey]==='taken').length;
+// A value on the dial always comes from a journal entry. The artwork contains no digits.
+function sleepDuration(value){
+ const minutes=Math.round(Number(value)*60);
+ return Math.floor(minutes/60)+' ч'+(minutes%60?' '+minutes%60+' мин':'');
+}
+function sleepSeries(entries,now=new Date()){
+ const byDate=new Map(entries.filter(r=>r?.date&&Number(r.hours)>0&&Number(r.hours)<=24).map(r=>[r.date,Number(r.hours)]));
+ return Array.from({length:7},(_,i)=>{
+  const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i-6,12);
+  return {date:day(d),label:d.toLocaleDateString('ru-RU',{weekday:'short'}),hours:byDate.get(day(d))};
+ });
+}
+function sleepSummary(){
+ const entries=wellness().sleep;
+ const week=sleepSeries(entries),last=entries.filter(x=>x?.date&&x.date<=day()&&Number(x.hours)>0&&Number(x.hours)<=24).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const art=append('div','night-landscape');art.setAttribute('aria-hidden','true');
+ append('div','night-value',last?sleepDuration(last.hours):'Нет записей');
+ append('p','night-day',last?(last.date===day()?'Сегодня':dateText(last.date)):'Добавьте первую запись о сне');
+ const peak=Math.max(10,...week.map(d=>d.hours||0));
+ const bars=append('div','night-week');
+ bars.setAttribute('role','list');bars.setAttribute('aria-label','Сон за последние семь дней');
+ for(const item of week){
+  const column=append('div','night-column',undefined,bars);
+  const info=dateText(item.date)+' · '+(item.hours?sleepDuration(item.hours):'Нет записи');
+  column.setAttribute('role','listitem');column.setAttribute('aria-label',info);column.title=info;
+  const bar=append('i','',undefined,column);bar.style.height=item.hours?(item.hours/peak*100)+'%':'2px';
+  append('span','',item.label,column);
+ }
+ row('История сна','','chart','sleep-history');
+ row('Добавить запись','','plus','sleep');
+}
+function pulseDial(pulse){
+ const button=append('button','pearl-pulse');button.type='button';
+ button.dataset.go=pulse?'pulse':'pulse-measure';
+ button.innerHTML=ico('heart');
+ append('strong','',pulse?String(pulse.p):'Пульс',button);
+ append('span','',pulse?'уд/мин':'Добавить',button);
+ if(pulse)append('small','',pulse.date===day()?'Сегодня':dateText(pulse.date),button);
+ button.setAttribute('aria-label',pulse?'Пульс · '+pulse.p+' уд/мин · '+dateText(pulse.date):'Добавить пульс');
+}
+function medicineSummary(w,slots){
+ const strip=append('div','pearl-meds');
+ append('div','pearl-capsules',undefined,strip).setAttribute('aria-hidden','true');
+ if(!slots.length)return;
+ const count=slots.filter(x=>w.medLogs[x.logKey]==='taken').length;
+ append('strong','',count+' из '+slots.length,strip);
+ append('span','',medDay===day()?'приёмов сегодня':'приёмов · '+dateText(medDay),strip);
+ const bar=append('div','pearl-track',undefined,strip);
+ append('i','',undefined,bar).style.width=(count/slots.length*100)+'%';
+}
+function updateHealthAction(){
+ const plus=root.querySelector('.pearl-add');
+ const target=({summary:'measure',pressure:'measure','sleep-summary':'sleep',meds:medAdding?'':'med-add'})[view];
+ plus.hidden=!target;plus.dataset.go=target||'';
+ plus.setAttribute('aria-label',target==='sleep'?'Добавить запись сна':target==='med-add'?'Добавить лекарство':'Добавить измерение давления');
+}
+
+function summary(){const bp=bpRows(),w=wellness(),last=bp[0],sleep=w.sleep.filter(x=>x?.date&&x.date<=day()&&Number(x.hours)>0&&Number(x.hours)<=24).slice().sort((a,b)=>b.date.localeCompare(a.date))[0],meds=w.medications.filter(x=>x?.id&&x.name),scheduledMeds=medSlots(meds,day()),done=scheduledMeds.filter(x=>w.medLogs[x.logKey]==='taken').length;
  append('p','muted summary-date',new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));
  const hero=append('div','hero'),orb=append('div','orb',undefined,hero);orb.setAttribute('aria-hidden','true');const portrait=append('img','health-sayvi',undefined,orb);portrait.src='assets/seyveo-2030/sayvi-dock-glossy.png?v=20261225-original-shape-v4-mail-glass-v1';portrait.alt='';portrait.decoding='async';const text=append('div','',undefined,hero);const insight=pressureInsight(last);hero.dataset.level=insight.level;append('h3','','Сэйви рядом',text);if(insight.level==='urgent'){append('p','urgent-heading',insight.label+' · '+last.s+'/'+last.d+(last.date===day()?'':' · '+dateText(last.date)),text);append('p','hero-guidance','При боли в груди, одышке, внезапной слабости, онемении, нарушении речи или зрения — немедленно вызовите экстренную помощь. Без симптомов повторите замер в покое. Если давление остаётся таким высоким, срочно свяжитесь с врачом.',hero);const details=append('details','health-details',undefined,hero);append('summary','','Подробнее',details);const source=append('a','health-source','Рекомендации Американской кардиологической ассоциации',details);source.href='https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure';source.target='_blank';source.rel='noopener noreferrer';}else append('p','',insight.message,text);
- section('Показатели');const surface=append('div','summary-surface'),g=append('div','grid summary-grid',undefined,surface);
+ const pulse=pulseRows()[0];pulseDial(pulse);
+ const surface=append('div','summary-surface'),g=append('div','grid summary-grid',undefined,surface);
  metric(g,'Давление',last?last.s+'/'+last.d:'—','мм рт. ст.','pressure','pressure',bp.slice(0,12).reverse().map(x=>[x.s,x.d]),{date:last?.date,level:insight.level});
- const pulses=pulseRows(),pulse=pulses[0];metric(g,'Пульс',pulse?String(pulse.p):'—','уд/мин','heart','pulse',pulses.slice(0,12).reverse().map(x=>x.p),{date:pulse?.date});
- if(sleep)metric(g,'Сон',String(sleep.hours).replace('.',','),'часов','moon','sleep-history',w.sleep.filter(x=>x?.date&&Number.isFinite(Number(x.hours))).slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-12).map(x=>Number(x.hours)),{date:sleep.date});
+ metric(g,'Сон',sleep?sleepDuration(sleep.hours):'—','','moon','sleep-summary',[],{date:sleep?.date});
  metric(g,'Лекарства',scheduledMeds.length?done+' / '+scheduledMeds.length:'—','приёмов сегодня','pill','meds',[],{date:day(),emptyLabel:meds.some(x=>medActive(x,day()))?'Нет плановых приёмов':'Нет назначений',progress:scheduledMeds.length?done/scheduledMeds.length:-1});
  const mood=moodRows()[0];row('Самочувствие',mood?moodNames[mood.level-1]+' · '+dateText(mood.date):'Как вы себя чувствуете сейчас?','heart','mood',surface);surface.lastElementChild.classList.add('mood-shortcut');
  if(w.cycleEnabled===true){row('Отслеживание цикла','Личный календарь','cycle','cycle',surface);surface.lastElementChild.classList.add('cycle-shortcut');}
+ row('Медпаспорт','','file','passport',surface);
+ if(insight.level==='none')main.append(hero);
  append('p','privacy','Ручной ввод. Записи хранятся в этом браузере без шифрования. Сводка не заменяет консультацию врача.');
 }
 function form(type,html,label){const f=append('form','panel');f.dataset.form=type;f.innerHTML=html;const b=el('button','action',label);b.type='submit';f.append(b);const s=append('p','status','',f);s.setAttribute('role','status');return f}
@@ -752,6 +887,10 @@ function pressurePlot(rows,parent){
  for(let v=lo;v<=hi;v+=step){const y=yy(v);node('line',{x1:L,x2:W-R,y1:y,y2:y,class:'chart-grid'});node('text',{x:W-R+5,y:y+4,class:'chart-tick'},String(v))}
  const ticks=period==='7'?7:5;
  for(let i=0;i<ticks;i++){const fraction=period==='7'?(i+.5)/7:i/(ticks-1),x=L+fraction*ww;const date=new Date(begin+Math.min(span-86400000,Math.floor(fraction*span/86400000)*86400000));const label=period==='1'?String(i*6).padStart(2,'0')+':00':period==='7'?date.toLocaleDateString('ru-RU',{weekday:'short',timeZone:'UTC'}):date.toLocaleDateString('ru-RU',{day:'numeric',month:'numeric',timeZone:'UTC'});node('line',{x1:x,x2:x,y1:T,y2:H-B,class:'chart-grid chart-vertical'});node('text',{x,y:H-10,'text-anchor':i===0&&period!=='7'?'start':i===ticks-1&&period!=='7'?'end':'middle',class:'chart-tick'},label)}
+ if(rows.length>1){
+  const sorted=rows.slice().sort((a,b)=>xx(a)-xx(b));
+  for(const key of ['s','d'])node('polyline',{points:sorted.map(row=>xx(row)+','+yy(row[key])).join(' '),fill:'none',class:'pearl-series series-'+key});
+ }
  for(const x of rows){const pos=xx(x),top=yy(x.s),bottom=yy(x.d);node('line',{x1:pos,x2:pos,y1:top,y2:bottom,class:'chart-pair'});const c=node('circle',{cx:pos,cy:top,r:4.1,class:'chart-systolic'});const title=document.createElementNS(ns,'title');title.textContent=x.s+'/'+x.d+' мм рт. ст. · '+dateText(x.date);c.append(title);node('path',{d:'M'+pos+' '+(bottom-4.5)+'l4.5 4.5 -4.5 4.5 -4.5 -4.5Z',class:'chart-diastolic'})}
  parent.append(svg);
  const nums=[...parent.querySelectorAll('.pressure-number')],caption=parent.querySelector('.pressure-date'),original=nums.map(n=>n.textContent),originalDate=caption.textContent;
@@ -759,13 +898,18 @@ function pressurePlot(rows,parent){
  attachHealthChart(svg,parent,points,{top:T,bottom:H-B,describe:row=>row.s+'/'+row.d+' мм рт. ст.',show:row=>{nums[0].textContent=String(row.s);nums[1].textContent=String(row.d);caption.textContent=chartRecordDate(row)},restore:()=>{nums.forEach((n,i)=>n.textContent=original[i]);caption.textContent=originalDate}});
 }
 function pressureOverview(parent=main){const rows=selectedRows();periodControl(parent);const panel=append('div','pressure-overview',undefined,parent);
+ if(rows.length){
+  const latest=append('div','pearl-pressure',undefined,panel);
+  append('strong','',rows[0].s+'/'+rows[0].d,latest);
+  append('span','', 'мм рт. ст. · '+chartRecordDate(rows[0]),latest);
+ }
  const values=append('div','pressure-values',undefined,panel);const range=k=>{if(!rows.length)return '—';const v=rows.map(x=>x[k]),low=Math.min(...v),high=Math.max(...v);return low===high?String(low):low+'—'+high};
  for(const [k,label,cls] of [['s','Верхнее','systolic'],['d','Нижнее','diastolic']]){const group=append('div','pressure-stat',undefined,values);const caption=append('div','pressure-label',undefined,group);append('i',cls,undefined,caption);append('span','',label,caption);append('strong','pressure-number',range(k),group);append('small','muted','мм рт. ст.',group)}
  append('p','muted pressure-date',rangeCaption(rows),panel);
  if(rows.length){pressurePlot(rows,panel);const avg=k=>Math.round(rows.reduce((a,x)=>a+x[k],0)/rows.length);const foot=append('div','pressure-foot',undefined,panel);append('span','','Среднее '+avg('s')+'/'+avg('d'),foot);append('span','muted',rows.length+' измер.',foot)}else append('p','muted pressure-empty','Нет измерений за выбранный период.',panel);
  return rows;
 }
-function pressure(){const rows=pressureOverview();action('Добавить измерение','measure');section('Журнал давления');pressureLog(rows);if(rows.length)action('Скачать отчёт CSV','export',main,'share')}
+function pressure(){const rows=pressureOverview();section('История');pressureLog(rows);action('Добавить замер','measure');if(rows.length)action('Скачать отчёт CSV','export',main,'share')}
 function pressureLog(rows){if(!rows.length){append('p','muted','Пока нет записей.');return}const log=append('div','log');for(const x of rows){const a=append('div','row',undefined,log),info=append('div','info',undefined,a);append('strong','',x.s+'/'+x.d+' мм рт. ст.',info);append('small','',dateText(x.date)+(x.recordedAt?' · '+new Date(x.recordedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''),info);append('span','muted',x.p===null?'—':x.p+' уд/мин',a)}}
 // Use a real time axis and a padded, labelled value axis rather than sample index.
 function historyScale(values,isPulse){
@@ -873,13 +1017,13 @@ function moodOutline(level,layer){
 }
 function moodCurve(p){const n=p.length,f=x=>x.toFixed(2);let d='M'+p[0].map(f).join(' ');for(let i=0;i<n;i++){const a=p[(i+n-1)%n],b=p[i],c=p[(i+1)%n],e=p[(i+2)%n];d+=' C'+f(b[0]+(c[0]-a[0])/6)+' '+f(b[1]+(c[1]-a[1])/6)+' '+f(c[0]-(e[0]-b[0])/6)+' '+f(c[1]-(e[1]-b[1])/6)+' '+c.map(f).join(' ')}return d+' Z'}
 function mood(){
- const f=form('mood','<div class="mood-body"><h2 class="mood-question">Как вы себя чувствуете сейчас?</h2><div class="mood-orb" aria-hidden="true"></div><h2 class="mood-name">Нейтрально</h2><input class="mood-range" type="range" min="1" max="7" step="1" value="4" name="level" aria-label="Самочувствие"><div class="mood-labels"><span>Очень плохо</span><span>Очень хорошо</span></div><label class="mood-note">Заметка (необязательно)<textarea name="note" rows="2" maxlength="500" placeholder="Что повлияло на ваше самочувствие?"></textarea></label></div>','Сохранить самочувствие');f.classList.add('mood-panel');
+ const f=form('mood','<div class="mood-body"><h2 class="mood-question">Как вы себя чувствуете сейчас?</h2><div class="mood-orb" aria-hidden="true"></div><h2 class="mood-name">Нейтрально</h2><input class="mood-range" type="range" min="1" max="7" step="1" value="4" name="level" aria-label="Самочувствие"><div class="mood-labels"><span>Очень плохо</span><span>Очень хорошо</span></div><label class="mood-note">Заметка (необязательно)<textarea name="note" rows="2" maxlength="500" placeholder="Что повлияло на ваше самочувствие?"></textarea></label></div>','Сохранить');f.classList.add('mood-panel');
  const range=f.querySelector('.mood-range'),orb=f.querySelector('.mood-orb'),name=f.querySelector('.mood-name'),screen=root.querySelector('#healthScreen');
  const id='svMoodPaint',gradients=[0,1,2,3,4].map(i=>'<radialGradient id="'+id+i+'" cx="36%" cy="28%" r="82%"><stop offset="0%" stop-color="#fff" stop-opacity="'+(.83-i*.11)+'"/><stop data-mood-mid="'+i+'" offset="43%" stop-color="#b8d2ac" stop-opacity="'+(.29+i*.14)+'"/><stop data-mood-deep="'+i+'" offset="80%" stop-color="#86ac7e" stop-opacity="'+(.19+i*.16)+'"/><stop data-mood-edge="'+i+'" offset="100%" stop-color="#fff" stop-opacity="'+(.30+i*.085)+'"/></radialGradient>').join('');
  orb.innerHTML='<svg viewBox="0 0 240 240" aria-hidden="true" focusable="false"><defs>'+gradients+'<radialGradient id="svMoodAura"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop data-mood-aura offset="55%" stop-color="#b8d2ac" stop-opacity=".32"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="svMoodRim" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0%" stop-color="#fff" stop-opacity=".98"/><stop data-mood-rim offset="45%" stop-color="#86ac7e" stop-opacity=".46"/><stop offset="72%" stop-color="#fff" stop-opacity=".86"/><stop offset="100%" stop-color="#fff" stop-opacity=".45"/></linearGradient><radialGradient id="svMoodCore"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="120" cy="120" r="118" fill="url(#svMoodAura)"/>'+[0,1,2,3,4].map(i=>'<path data-mood-layer="'+i+'" fill="url(#'+id+i+')" stroke="url(#svMoodRim)" stroke-width="'+(i===0?1.25:1.05)+'"/>').join('')+'<circle cx="120" cy="120" r="13" fill="url(#svMoodCore)" opacity=".55"/><circle cx="120" cy="120" r="2.7" fill="#fff" opacity=".92"/></svg>';
  const layers=[...orb.querySelectorAll('[data-mood-layer]')];let current=null,frame=0;
  function paint(animate=false){
-  const v=Number(range.value),palette=moodPalettes[v-1],target=layers.map((_,i)=>moodOutline(v,i));
+  const v=Number(range.value);orb.style.setProperty('--mood-bloom',String(.81+.032*v));orb.style.setProperty('--mood-warmth',String((v-6)*11)+'deg');const palette=moodPalettes[v-1],target=layers.map((_,i)=>moodOutline(v,i));
   screen.style.setProperty('--mood-bg',palette[0]);screen.style.setProperty('--mood-glow',palette[1]);screen.style.setProperty('--mood-control-tint',palette[0]+'55');f.style.setProperty('--mood-track',palette[6]);range.style.setProperty('--mood-progress',((v-1)/6*100)+'%');range.style.setProperty('--mood-control-color',palette[5]);
   orb.querySelectorAll('[data-mood-mid]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[2]:palette[3]));
   orb.querySelectorAll('[data-mood-deep]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[3]:i<4?palette[4]:palette[5]));
@@ -940,7 +1084,8 @@ function medAddLink(parent,label='Добавить'){
  const b=append('button','med-add-inline',undefined,parent);b.type='button';b.dataset.go='med-add';b.innerHTML=ico('plus');b.append(document.createTextNode(label));return b
 }
 function medSchedule(w,list){
- medCalendar(w,list);const today=medDay===day(),active=list.filter(m=>medActive(m,day())),slots=medSlots(list,medDay),taken=medTaken(w,list,medDay),due=today?slots.filter(m=>w.medLogs[m.logKey]!=='taken'):[];
+ const today=medDay===day(),active=list.filter(m=>medActive(m,day())),slots=medSlots(list,medDay),taken=medTaken(w,list,medDay),due=today?slots.filter(m=>w.medLogs[m.logKey]!=='taken'):[];
+ medicineSummary(w,slots);medCalendar(w,list);
  section('Журнал приёма');
  if(!active.length&&!taken.length&&today){const empty=append('div','med-empty'),symbol=append('span','med-empty-icon',undefined,empty);symbol.innerHTML=ico('pill');const copy=append('div','med-empty-copy',undefined,empty);append('h3','','Добавить лекарство',copy);append('p','muted','По назначению врача',copy);const add=medAddLink(empty,'');add.setAttribute('aria-label','Добавить лекарство');}
  if(today&&due.length){append('p','med-group-label','Предстоит принять');for(const x of due)medItem(x,false,true)}
@@ -1023,7 +1168,7 @@ function cycle(){
 
 function resetSearch(){if(window.SEYVEO_GLOBAL_SEARCH?.isMedicalOpen?.())window.SEYVEO_GLOBAL_SEARCH.close();host.removeAttribute('search-open');searchTrigger.setAttribute('aria-expanded','false')}
 function openHealthSearch(){const api=window.SEYVEO_GLOBAL_SEARCH;if(!api?.open){append('p','status error','Поиск недоступен. Обновите страницу.');return}if(api.isMedicalOpen?.()){resetSearch();return}const ok=api.open({studioDialog:dialog,scope:'health',source:searchTrigger,onClose:()=>{host.removeAttribute('search-open');searchTrigger.setAttribute('aria-expanded','false')}});if(ok&&api.isMedicalOpen?.()){host.setAttribute('search-open','');searchTrigger.setAttribute('aria-expanded','true')}}
-function render(next=view){resetSearch();if(next==='med-add'){medEditing=null;medAdding=true;medDay=day();next='meds'}else if(next==='med-edit'){medAdding=true;medDay=day();next='meds'}else if(next==='med-list'){medEditing=null;medAdding=false;next='meds'}else if(next==='meds'&&view!=='meds'){medEditing=null;medAdding=false;medDay=day()}if(next==='pulse'||next==='sleep-history'){historyKind=next==='pulse'?'pulse':'sleep';next='history'}view=next;root.querySelector('#healthScreen').dataset.view=view;dockView='summary';main.replaceChildren();root.querySelector('h1').textContent=view==='meds'&&medAdding?(medEditing?'Изменить лекарство':'Новое лекарство'):({summary:'Здоровье',pressure:'Давление',measure:'Измерение давления',mood:'Самочувствие',pulse:'Пульс','pulse-measure':'Измерение пульса',history:historyKind==='pulse'?'Пульс':historyKind==='sleep'?'История сна':'Давление',sleep:'Сон',meds:'Лекарства',access:'Настройки здоровья',cycle:'Отслеживание цикла'})[view]||'Здоровье';root.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===dockView)));main.scrollTop=0;syncHealthScroll();try{({summary,pressure,measure,'pulse-measure':pulseMeasure,history,sleep,meds,mood,access,cycle}[view]||summary)()}catch(e){title('Записи недоступны','Не удалось прочитать локальное хранилище. Данные не изменены.');action('Повторить','summary',main,'heart')}}
+function render(next=view){resetSearch();if(next==='med-add'){medEditing=null;medAdding=true;medDay=day();next='meds'}else if(next==='med-edit'){medAdding=true;medDay=day();next='meds'}else if(next==='med-list'){medEditing=null;medAdding=false;next='meds'}else if(next==='meds'&&view!=='meds'){medEditing=null;medAdding=false;medDay=day()}if(next==='pulse'||next==='sleep-history'){historyKind=next==='pulse'?'pulse':'sleep';next='history'}view=next;root.querySelector('#healthScreen').dataset.view=view;dockView='summary';main.replaceChildren();root.querySelector('h1').textContent=view==='meds'&&medAdding?(medEditing?'Изменить лекарство':'Новое лекарство'):({summary:'Здоровье',pressure:'Давление',measure:'Измерение давления',mood:'Самочувствие',pulse:'Пульс','pulse-measure':'Измерение пульса',history:historyKind==='pulse'?'Пульс':historyKind==='sleep'?'История сна':'Давление','sleep-summary':'Сон',sleep:'Запись сна',meds:'Лекарства',access:'Настройки здоровья',cycle:'Отслеживание цикла'})[view]||'Здоровье';root.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===dockView)));main.scrollTop=0;syncHealthScroll();updateHealthAction();try{({summary,pressure,measure,'pulse-measure':pulseMeasure,history,'sleep-summary':sleepSummary,sleep,meds,mood,access,cycle}[view]||summary)()}catch(e){title('Записи недоступны','Не удалось прочитать локальное хранилище. Данные не изменены.');action('Повторить','summary',main,'heart')}}
 /* Use the actual parent-route axis, not another independently guessed gutter.
    Only the header moves; Health content and dock keep their own layout. */
 const healthShell=root.querySelector('.shell');
@@ -1053,7 +1198,10 @@ function exportCSV(){const rows=selectedRows();const csv='\uFEFFДата;Вер�
 root.addEventListener('click',e=>{const b=e.composedPath().find(n=>n instanceof HTMLButtonElement&&root.contains(n));if(!b)return;e.stopPropagation();if(b.dataset.period){previousPeriod=period;period=b.dataset.period;render(view==='pressure'?'pressure':'history');return}if(b.dataset.medDay){if(b.dataset.medDay<=day()){medDay=b.dataset.medDay;render('meds')}return}if(b.dataset.medShift){const d=new Date(medDay+'T12:00:00');d.setDate(d.getDate()+Number(b.dataset.medShift));medDay=day(d)>day()?day():day(d);render('meds');return}if(b.dataset.medEdit){medEditing=b.dataset.medEdit;render('med-edit');return}
  if(b.dataset.medArchive){if(!window.confirm('Удалить назначение из расписания? История приёма сохранится.'))return;try{writeWell(w=>{const m=w.medications.find(x=>x.id===b.dataset.medArchive);if(m)m.inactiveFrom=day()});render('med-list')}catch{append('p','status error','Не удалось изменить назначение.')}return}
  if(b.dataset.medPrn){if(medDay!==day()||!window.confirm('Подтвердить уже состоявшийся приём по назначению врача?'))return;try{writeWell(w=>{const m=w.medications.find(x=>x.id===b.dataset.medPrn);if(!m||m.frequency!=='prn'||!medActive(m,day()))return;const k=m.id+'|'+day()+'|prn-'+uid('log');w.medLogs[k]='taken';w.medTakenAt[k]=Date.now()});render('meds')}catch{append('p','status error','Не удалось сохранить отметку.')}return}
- if(b.dataset.med){if(medDay!==day())return;try{writeWell(w=>{const k=b.dataset.med;if(w.medLogs[k]==='taken'){if(!window.confirm('Отменить отметку о приёме?'))return;delete w.medLogs[k];delete w.medTakenAt[k]}else if(medSlots(w.medications,day()).some(x=>x.logKey===k)){w.medLogs[k]='taken';w.medTakenAt[k]=Date.now()}});render('meds')}catch{append('p','status error','Не удалось сохранить отметку.')}return}if(b.dataset.cycleDelete){if(!confirm('Удалить дату цикла?'))return;try{writeWell(w=>{w.cycles=(Array.isArray(w.cycles)?w.cycles:[]).filter(x=>x?.date!==b.dataset.cycleDelete)});render('cycle')}catch{append('p','status error','Не удалось удалить дату.')}return}const go=b.dataset.go;if(go==='cycle-disable'||go==='cycle-erase'){if(go==='cycle-erase'&&!confirm('Удалить все даты цикла на этом устройстве? Без резервной копии восстановить их не получится.'))return;try{writeWell(w=>{w.cycleEnabled=false;if(go==='cycle-erase')w.cycles=[]});render('access')}catch{append('p','status error','Не удалось изменить календарь.')}return}if(go==='search'){openHealthSearch()}else if(go==='back'){view==='summary'?close():view==='measure'?render('pressure'):view==='pulse-measure'?render('pulse'):view==='history'&&historyKind==='sleep'?render('sleep'):view==='meds'&&medAdding?render('med-list'):render('summary')}else if(go==='passport'){const entry=document.getElementById('svMedicalEntry');if(entry)entry.click();else append('p','status error','Медпаспорт недоступен.')}else if(go==='export'){try{exportCSV()}catch{append('p','status error','Не удалось создать отчёт.')}}else if(go)render(go)});
+ if(b.dataset.med){if(medDay!==day())return;try{writeWell(w=>{const k=b.dataset.med;if(w.medLogs[k]==='taken'){if(!window.confirm('Отменить отметку о приёме?'))return;delete w.medLogs[k];delete w.medTakenAt[k]}else if(medSlots(w.medications,day()).some(x=>x.logKey===k)){w.medLogs[k]='taken';w.medTakenAt[k]=Date.now()}});render('meds')}catch{append('p','status error','Не удалось сохранить отметку.')}return}if(b.dataset.cycleDelete){if(!confirm('Удалить дату цикла?'))return;try{writeWell(w=>{w.cycles=(Array.isArray(w.cycles)?w.cycles:[]).filter(x=>x?.date!==b.dataset.cycleDelete)});render('cycle')}catch{append('p','status error','Не удалось удалить дату.')}return}const go=b.dataset.go;
+ if(go==='sayvi'){if(window.SEYVEO_CONVERSATION?.open){close();window.SEYVEO_CONVERSATION.open()}return}
+ if(go==='world'){const nav=document.getElementById('navPicture');if(nav){close();nav.click()}return}
+ if(go==='cycle-disable'||go==='cycle-erase'){if(go==='cycle-erase'&&!confirm('Удалить все даты цикла на этом устройстве? Без резервной копии восстановить их не получится.'))return;try{writeWell(w=>{w.cycleEnabled=false;if(go==='cycle-erase')w.cycles=[]});render('access')}catch{append('p','status error','Не удалось изменить календарь.')}return}if(go==='search'){openHealthSearch()}else if(go==='back'){view==='summary'?close():view==='measure'?render('pressure'):view==='pulse-measure'?render('pulse'):(view==='sleep'||view==='history'&&historyKind==='sleep')?render('sleep-summary'):view==='meds'&&medAdding?render('med-list'):render('summary')}else if(go==='passport'){const entry=document.getElementById('svMedicalEntry');if(entry)entry.click();else append('p','status error','Медпаспорт недоступен.')}else if(go==='export'){try{exportCSV()}catch{append('p','status error','Не удалось создать отчёт.')}}else if(go)render(go)});
 root.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const d=new FormData(f),status=f.querySelector('.status');const fail=msg=>{status.classList.add('error');status.textContent=msg};try{if(f.dataset.form==='pulse'){
  const p=Number(d.get('p'));
  if(!Number.isInteger(p)||p<30||p>240)return fail('Проверьте значение пульса.');
@@ -1062,7 +1210,7 @@ root.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.
  }if(f.dataset.form==='cycle-enable'){if(d.get('consent')!=='on')return fail('Подтвердите согласие.');writeWell(w=>{w.cycleEnabled=true;if(!Array.isArray(w.cycles))w.cycles=[]});render('cycle');return}if(f.dataset.form==='cycle-record'){const date=String(d.get('date')),length=Number(d.get('length'));if(!cycleDateValid(date)||date>day()||!Number.isInteger(length)||length<21||length>45)return fail('Проверьте дату и длину цикла.');writeWell(w=>{if(w.cycleEnabled!==true)throw Error('disabled');w.cycleLength=length;if(!Array.isArray(w.cycles))w.cycles=[];if(!w.cycles.some(x=>x?.date===date)){if(w.cycles.length>=180)throw Error('limit');w.cycles.push({id:uid('cycle'),date})}});render('cycle');return}if(f.dataset.form==='bp'){const s=Number(d.get('s')),di=Number(d.get('d')),p=Number(d.get('p'));if(![s,di,p].every(Number.isInteger)||s<50||s>300||di<30||di>200||s<=di||p<30||p>240)return fail('Проверьте три числа: верхнее должно быть выше нижнего.');writeBP(s,di,p);f.querySelector('button[type=submit]').disabled=true;status.textContent='Измерение сохранено.';status.classList.remove('error');const warning=f.querySelector('.alert');warning.hidden=!(s>=180||di>=120);warning.textContent=warning.hidden?'':'Очень высокие показатели. При боли в груди, одышке, нарушении речи, зрения, слабости или онемении немедленно вызовите экстренную помощь. Если симптомов нет, повторите измерение после короткого отдыха; при сохраняющихся очень высоких значениях срочно обратитесь за медицинской помощью.';return}
 
  if(f.dataset.form==='mood'){const level=Number(d.get('level')),note=String(d.get('note')||'').trim().slice(0,500);if(!Number.isInteger(level)||level<1||level>7)return fail('Выберите самочувствие.');writeWell(w=>{if(w.mood.length>=3000)throw Error('limit');w.mood.push({id:uid('mood'),date:day(),level,note,recordedAt:Date.now()})});render('mood');const saved=main.querySelector('.mood-panel .status');if(saved)saved.textContent='Самочувствие сохранено.';const diary=main.querySelector('.mood-diary');if(diary)diary.open=true;return}
- if(f.dataset.form==='sleep'){const date=String(d.get('date')),hours=Number(d.get('hours')),quality=String(d.get('quality'));if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>day()||!Number.isFinite(hours)||hours<.5||hours>24||hours*2%1||!['normal','good','poor'].includes(quality))return fail('Проверьте дату и часы сна.');writeWell(w=>{const x=w.sleep.find(x=>x.date===date);if(x){x.hours=hours;x.quality=quality}else w.sleep.push({id:uid('sleep'),date,hours,quality})});render('sleep');return}
+ if(f.dataset.form==='sleep'){const date=String(d.get('date')),hours=Number(d.get('hours')),quality=String(d.get('quality'));if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>day()||!Number.isFinite(hours)||hours<.5||hours>24||hours*2%1||!['normal','good','poor'].includes(quality))return fail('Проверьте дату и часы сна.');writeWell(w=>{const x=w.sleep.find(x=>x.date===date);if(x){x.hours=hours;x.quality=quality}else w.sleep.push({id:uid('sleep'),date,hours,quality})});render('sleep-summary');return}
  if(f.dataset.form==='med'){
  const name=String(d.get('name')).trim(),dose=String(d.get('dose')).trim(),frequency=String(d.get('frequency')||''),weekdays=[...new Set(d.getAll('weekday').map(Number))].filter(n=>Number.isInteger(n)&&n>=0&&n<=6),endDate=String(d.get('endDate')||'');
  let times=JSON.parse(String(d.get('times')||'[]'));if(!Array.isArray(times)||times.length>12||times.some(t=>!MED_TIME.test(t)))return fail('Проверьте время приёма.');times=[...new Set(times)].sort();
@@ -1075,7 +1223,7 @@ root.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.
  writeWell(w=>{if(w.medications.length>=300||(!old&&w.medications.filter(x=>!x.inactiveFrom&&(!x.endDate||x.endDate>=day())).length>=60))throw Error('limit');if(old){const prior=w.medications.find(x=>x.id===old.id);if(prior)prior.inactiveFrom=start}w.medications.push({id:uid('med'),name,dose,time:frequency==='prn'?'':times[0],times:frequency==='prn'?[]:times,frequency,weekdays:frequency==='weekdays'?weekdays:[],endDate,remind:frequency!=='prn'&&d.get('remind')==='on',createdDate:start})});
  medEditing=null;medAdding=false;medDay=day();render('meds');return}
  }catch{fail('Не удалось сохранить запись. Проверьте доступ к хранилищу и количество записей.')}});
-dialog.addEventListener('cancel',e=>{e.preventDefault();const calendar=root.querySelector('.med-date-picker:not([hidden])');if(calendar){calendar.querySelector('.med-course-dismiss')?.click();return}if(window.SEYVEO_GLOBAL_SEARCH?.isMedicalOpen?.()){resetSearch();return}view==='summary'?close():view==='measure'?render('pressure'):view==='pulse-measure'?render('pulse'):view==='history'&&historyKind==='sleep'?render('sleep'):view==='meds'&&medAdding?render('med-list'):render('summary')});
+dialog.addEventListener('cancel',e=>{e.preventDefault();const calendar=root.querySelector('.med-date-picker:not([hidden])');if(calendar){calendar.querySelector('.med-course-dismiss')?.click();return}if(window.SEYVEO_GLOBAL_SEARCH?.isMedicalOpen?.()){resetSearch();return}view==='summary'?close():view==='measure'?render('pressure'):view==='pulse-measure'?render('pulse'):(view==='sleep'||view==='history'&&historyKind==='sleep')?render('sleep-summary'):view==='meds'&&medAdding?render('med-list'):render('summary')});
 dialog.addEventListener('close',()=>{if(dialog.open)return;resetSearch();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important')});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
@@ -1097,5 +1245,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,openSettings(){if(!dialog.open)open();if(dialog.open)render('access')},build:'health-signature-pearl-v1'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,openSettings(){if(!dialog.open)open();if(dialog.open)render('access')},build:'health-signature-pearl-v2'});
 })();

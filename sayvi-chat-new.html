@@ -2363,10 +2363,12 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 <script src="assets/seyveo-voice-ready-tone.js?v=1"></script>
 <script src="assets/seyveo-today-brief.js?v=20261220-today-brief-v1"></script>
 <link rel="stylesheet" href="assets/seyveo-today-brief.css?v=20261220-today-brief-v1">
+<link rel="stylesheet" href="assets/seyveo-2030/porcelain.css?v=20261226-rooms-1">
 </head>
 <body>
 <main>
 <nav id="sayviTopActions" aria-label="Навигация чата">
+ <span class="sv-top-name">Сэйви</span>
  <a class="sv-top-action" id="sayviBack" href="./index.html" aria-label="Назад на Главную"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></a>
  <button class="sv-top-action" id="sayviHistoryTop" type="button" aria-label="История чатов" aria-controls="sayviHistory" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 11.4a8.2 8.2 0 1 1 2.4 6M3.8 6.6v4.8h4.8M12 7.3V12l3.2 2"/></svg></button>
 </nav>
@@ -2383,11 +2385,16 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 <div id="sayviComposer">
 <div id="sayviAttachmentTray" aria-label="Выбранные вложения" hidden></div>
 <button id="sayviPlus" type="button" aria-label="Дополнительные действия" aria-expanded="false" aria-controls="sayviMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
-<div id="sayviField"><textarea id="sayviInput" rows="1" aria-label="Сообщение Сэйви" placeholder="Напиши Сэйви…"></textarea>
+<div id="sayviField"><textarea id="sayviInput" rows="1" aria-label="Сообщение Сэйви" placeholder="Напишите Сэйви…"></textarea>
 <button id="sayviMic" type="button" aria-label="Начать голосовой ввод"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.25" y="2.75" width="5.5" height="12.5" rx="2.75"/><path d="M5.75 11.4v.95a6.25 6.25 0 0 0 12.5 0v-.95M12 18.6v2.55M9.15 21.25h5.7"/></svg></button>
 <button id="sayviSend" type="button" aria-label="Отправить сообщение" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></button>
 <button id="sayviStopReply" type="button" aria-label="Остановить ответ Сэйви" hidden><span class="sv-stop-symbol" aria-hidden="true"></span></button></div>
 </div>
+<nav id="pearlChatDock" aria-label="Разделы SEYVEO">
+ <button type="button" aria-label="Мой мир" data-pearl-action="world"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></button>
+ <button type="button" aria-label="На главную" data-pearl-action="close"><img width="50" height="50" alt="" src="assets/seyveo-2030/sayvi-dock-glossy.png"></button>
+ <button type="button" aria-label="Поиск" data-pearl-action="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>
+</nav>
 <div id="sayviMenu" role="group" aria-label="Действия чата" hidden>
  <button type="button" id="sayviNewChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Новый разговор</span></button>
  <button type="button" id="sayviAttachScan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4m0 8v4h-4M4 16v4h4M8 9h8M8 13h8M8 17h5"/></svg><span>Сканировать документ</span></button>
@@ -2461,6 +2468,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
   viewportFrame=requestAnimationFrame(()=>{
    viewportFrame=0;
    const vv=window.visualViewport;
+   scene.toggleAttribute('data-small-viewport',(vv?.height||innerHeight)<510);
    if(vv){
     scene.style.setProperty('--sayvi-viewport-top',vv.offsetTop+'px');
     scene.style.setProperty('--sayvi-viewport-height',vv.height+'px');
@@ -5679,6 +5687,14 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 (function(){
  const embedded=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
  const send=(type,url)=>{if(!embedded)return false;window.parent.postMessage({channel:'seyveo-chat-player',type,url},location.origin);return true};
+ document.getElementById('pearlChatDock').addEventListener('click',event=>{
+  const action=event.target.closest('button')?.dataset.pearlAction;
+  if(!action||send(action))return;
+  if(action==='search'){
+   document.getElementById('sayviHistoryTop').click();
+   document.getElementById('sayviHistoryFind').click();
+  }else location.assign('./index.html'+(action==='world'?'#life':'#home'));
+ });
  window.SEYVEO_CHAT_NAVIGATE=url=>{if(!send('navigate',url))location.assign(url)};
  if(!embedded)return;
  document.getElementById('sayviBack')?.addEventListener('click',e=>{e.preventDefault();send('close')});
