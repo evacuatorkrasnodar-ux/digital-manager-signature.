@@ -208,7 +208,7 @@ function showOwnSearch(query){
  }
  root.classList.add('is-site-view','is-own-search');root.classList.remove('is-browser-home');
  $('.seyveo-browser-start').hidden=true;$('.seyveo-browser-content').hidden=false;
- frame.hidden=true;notice.hidden=true;$('[data-browser-demo]').hidden=true;showJournal(false);
+ frame.hidden=true;notice.hidden=true;$('[data-browser-demo]').hidden=true;showJournal(false);root.removeAttribute('data-pearl-live');const liveHeader=root.querySelector('.pearl-live-head');if(liveHeader)liveHeader.hidden=true;
  $('.seyveo-browser-frame-note').hidden=true;
  $('.seyveo-browser-content').classList.remove('is-embed-unavailable');
  sitebar.hidden=false;$('[data-site-title]').textContent='SEYVEO Search';
@@ -878,12 +878,13 @@ const journalUrl='https://gory.example/krasnaya-polyana';
 let journal=null;
 function showJournal(visible){
  root.toggleAttribute('data-journal-open',visible);
- if(!visible){if(journal)journal.hidden=true;return}
+ if(!visible){root.toggleAttribute('data-journal-reader',false);if(journal)journal.hidden=true;return}
  if(!journal){
   journal=document.createElement('section');
   journal.className='pearl-journal';journal.tabIndex=0;
   journal.setAttribute('aria-label','Горный журнал — встроенная статья SEYVEO');
   journal.innerHTML=`
+   <div class="pearl-browser-head"><button type="button" class="pearl-browser-back" aria-label="Закрыть браузер"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><h2>Браузер</h2><button type="button" class="pearl-browser-tabs" aria-label="Вкладки"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"/></svg></button></div>
    <article>
     <header><span>Горный журнал</span><button type="button" class="pearl-reader" aria-pressed="false" aria-label="Режим чтения">Аа</button></header>
     <div class="pearl-headline"><h1>Зима в Красной Поляне</h1><small>Путешествия  ·  1 мин</small></div>
@@ -897,9 +898,13 @@ function showJournal(visible){
     <small role="status"></small>
    </article>`;
   $('[data-browser-demo]').after(journal);
+  journal.querySelector('.pearl-browser-back').addEventListener('click',()=>window.SEYVEO_BROWSER?.close());
+  journal.querySelector('.pearl-browser-tabs').addEventListener('click',()=>window.SEYVEO_BROWSER_DOCK?.showTabs());
   const reader=journal.querySelector('.pearl-reader');
   reader.addEventListener('click',()=>{
    const on=journal.classList.toggle('is-reading');
+   root.toggleAttribute('data-journal-reader',on);
+   document.dispatchEvent(new Event('seyveo:browser-state'));
    reader.setAttribute('aria-pressed',String(on));
    reader.setAttribute('aria-label',on?'Вернуться к статье':'Режим чтения');
    reader.textContent=on?'К статье':'Аа';
@@ -915,6 +920,7 @@ function showJournal(visible){
  }
  const returning=journal.hidden;
  journal.hidden=false;
+ root.toggleAttribute('data-journal-reader',journal.classList.contains?.('is-reading')||false);
  if(returning)journal.scrollTop=0;
  syncJournalBookmark();
 }
@@ -948,6 +954,21 @@ function render(){
  const journalPage=url===journalUrl||url==='https://gory.example/';
  showJournal(journalPage);
  const nativeSite=showNativeSite(journalPage?null:url);
+ // Standard chrome around actual embedded pages also uses the reference dock.
+ // Do not resize a platform-native WebView; its own bridge owns geometry.
+ const livePage=!home&&!journalPage&&!nativeSite;
+ root.toggleAttribute('data-pearl-live',livePage);
+ let liveHeader=root.querySelector('.pearl-live-head');
+ if(livePage&&!liveHeader){
+  liveHeader=document.createElement('header');
+  liveHeader.className='pearl-browser-head pearl-live-head';
+  liveHeader.innerHTML='<button type="button" aria-label="Закрыть браузер"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><h2>Браузер</h2><button type="button" aria-label="Вкладки"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"/></svg></button>';
+  const [backButton,tabsButton]=liveHeader.querySelectorAll('button');
+  backButton.onclick=()=>close();tabsButton.onclick=()=>window.SEYVEO_BROWSER_DOCK?.showTabs();
+  $('.seyveo-browser-content').prepend(liveHeader);
+ }
+ if(liveHeader)liveHeader.hidden=!livePage;
+
  const unsupportedEmbeds=new Set(['youtube.com','www.youtube.com','m.youtube.com','youtu.be','ya.ru','www.ya.ru','yandex.ru','www.yandex.ru']);
  // The Habr reference is demo-only on the web; native apps show the live page.
  const isDemo=!!url&&!nativeSite&&['habr.com','www.habr.com'].includes(embedHost)&&new URL(url).pathname.replace(/\/$/,'')==='/ru/company/design';

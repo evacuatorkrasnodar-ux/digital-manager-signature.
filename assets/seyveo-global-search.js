@@ -133,7 +133,8 @@ screen.prepend(jadeHead);screen.append(jadeFooter);
 const jadeVoiceLabel=document.createElement('span');
 jadeVoiceLabel.className='sv-jade-voice-label';jadeVoiceLabel.textContent='Спросить Сэйви';
 const jadeVoiceGlyph=document.createElementNS('http://www.w3.org/2000/svg','svg');
-jadeVoiceGlyph.setAttribute('class','sv-jade-voice-glyph');jadeVoiceGlyph.setAttribute('viewBox','0 0 180 38');jadeVoiceGlyph.setAttribute('aria-hidden','true');
+jadeVoiceGlyph.setAttribute('class','sv-jade-voice-glyph');jadeVoiceGlyph.setAttribute('viewBox','0 0 180 38');
+jadeVoiceGlyph.setAttribute('preserveAspectRatio','none');jadeVoiceGlyph.setAttribute('aria-hidden','true');
 jadeVoiceGlyph.innerHTML='<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 17v4m9-5v6m9-7v8m9-10v12m9-8v4m9-12v20m9-15v10m9-17v24m9-16v8m9-21v34m9-29v24m9-18v12m9-8v4m9-11v18m9-13v8m9-12v16m9-11v6m9-7v8m9-6v4m9-3v2"/>';
 searchVoice?.append(jadeVoiceGlyph,jadeVoiceLabel);
 function setJade(on){
@@ -457,7 +458,7 @@ function itemRow(entry,kind){
  button.setAttribute('aria-label',entry.title+' · '+(entry.meta||'Открыть раздел'));
  const icon=document.createElement('span');icon.className='sv-search-result-symbol';
  icon.setAttribute('aria-hidden','true');
- const glyph=entry.action==='public-search'||entry.action==='document-create-web-focus'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':(entry.action.startsWith('music-suggest:')||entry.action.startsWith('contact-local:'))?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':(entry.action.startsWith('docs:')||entry.action.startsWith('docs-local:'))?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':(entry.action==='space:notes'||entry.action.startsWith('note:'))?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
+ const glyph=entry.action==='public-search'||entry.action==='document-create-web-focus'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':(entry.action.startsWith('music-suggest:')||entry.action.startsWith('contact-local:'))?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':(entry.action==='space:music'||entry.action.startsWith('music-index:'))?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':(entry.action.startsWith('docs:')||entry.action.startsWith('docs-local:'))?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':(entry.action==='calendar'||entry.action.startsWith('date:'))?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':(entry.action==='space:notes'||entry.action.startsWith('note:'))?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
  if(entry.action==='ask'||entry.action==='ask-artist'||entry.action==='document-create-ask'){
   const mark=document.createElement(entry.action==='document-create-ask'?'img':'span');
   if(entry.action==='document-create-ask'){
@@ -1263,9 +1264,9 @@ function journalResult(preview){
  if(!window.SEYVEO_BROWSER?.openJournal)return;
  const link=document.createElement('button');
  link.type='button';link.className='pearl-story'+(preview?' with-photo':'');
- link.innerHTML='<strong>Зима в Красной Поляне</strong><small>Горный журнал · В SEYVEO</small><span aria-hidden="true">↗</span>';
+ link.innerHTML='<strong>Зима в Красной Поляне</strong><small>Горный журнал · Встроенная статья</small><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10"/></svg></span>';
  link.onclick=()=>{close();window.SEYVEO_BROWSER.openJournal()};
- if(preview)results.append(heading('Для чтения'));
+ if(preview)results.append(heading('В журнале SEYVEO'));
  results.append(link);
 }
 function discover(){
@@ -1274,7 +1275,7 @@ function discover(){
  results.append(illustration,heading(recentSections.length?'Недавние':'Быстрый доступ'));
  const choices=recentSections.length?recentSections:sections.filter(s=>['Блокнот','Календарь','Музыка'].includes(s.name));
  for(const item of choices.slice(0,3))results.append(itemRow({...item,title:item.name},'section'));
- journalResult(false);
+ // The offline article is a real local reading sample, not a recent search.
 }
 function render(){
  if(medicalScope)stopMedicalVoice();
@@ -1287,7 +1288,8 @@ function render(){
  const general=!medicalScope&&!taskLookup&&!contactsScope&&!documentCreatePicker&&!musicPickerSelection&&
   screen.classList.contains('sv-search-jade')&&searchContext().kind==='global'&&!radioContext()&&!podcastContext();
  screen.toggleAttribute('data-pearl-global',general);
- pearlMic.hidden=!general||!!field.value||!SpeechInput||!searchVoice;
+ pearlMic.hidden=!general||!!field.value||!searchVoice;
+ pearlMic.setAttribute('aria-label',SpeechInput?'Голосовой поиск':'Открыть Сэйви для голосового ввода');
  pearlNav.hidden=!general;
  if(general)jadeFooter.append(pearlNav);
  if(!raw)resultPanel?.style.removeProperty('--sv-search-panel-fit');

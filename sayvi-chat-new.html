@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+<link rel="stylesheet" href="assets/seyveo-2030/porcelain.css?v=20261226-rooms-1-porcelain-repair-v2">
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261220-mint-frost-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/conversation.css?v=2030.1">
 <link rel="stylesheet" href="assets/seyveo-capsule-contrast.css?v=20261211-capsules-only-v2">
@@ -2363,7 +2364,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 <script src="assets/seyveo-voice-ready-tone.js?v=1"></script>
 <script src="assets/seyveo-today-brief.js?v=20261220-today-brief-v1"></script>
 <link rel="stylesheet" href="assets/seyveo-today-brief.css?v=20261220-today-brief-v1">
-<link rel="stylesheet" href="assets/seyveo-2030/porcelain.css?v=20261226-rooms-1">
+
 </head>
 <body>
 <main>
@@ -2462,13 +2463,16 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
  // Keep the full-screen scene aligned to the visible viewport on iOS Safari.
  // Only the messages scroll; composer/menu remain anchored to the scene.
  const scene=document.querySelector('main');
- let viewportFrame=0;
+ let viewportFrame=0, fullViewportHeight=window.visualViewport?.height||innerHeight;
  function fitVisibleViewport(){
   if(viewportFrame)return;
   viewportFrame=requestAnimationFrame(()=>{
    viewportFrame=0;
    const vv=window.visualViewport;
-   scene.toggleAttribute('data-small-viewport',(vv?.height||innerHeight)<510);
+   const visibleHeight=vv?.height||innerHeight;
+   if(document.activeElement!==input)fullViewportHeight=Math.max(fullViewportHeight,visibleHeight);
+   scene.toggleAttribute('data-sayvi-keyboard',(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)&&fullViewportHeight-visibleHeight>100);
+   scene.toggleAttribute('data-small-viewport',visibleHeight<510);
    if(vv){
     scene.style.setProperty('--sayvi-viewport-top',vv.offsetTop+'px');
     scene.style.setProperty('--sayvi-viewport-height',vv.height+'px');

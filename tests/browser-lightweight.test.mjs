@@ -21,7 +21,7 @@ test('hidden browser persists metadata without rendering',()=>{
 });
 test('demo mounts only on demand and once',()=>{
  let writes=0,markup='';const target={set innerHTML(v){writes++;markup=v}};
- const mount=new Function('$',slice(browser,'let demoMounted=false;','function render(){')+'\nreturn mountBrowserDemo;')(()=>target);
+ const mount=new Function('$',slice(browser,'let demoMounted=false;','const journalUrl=')+'\nreturn mountBrowserDemo;')(()=>target);
  assert.equal(writes,0);mount();mount();assert.equal(writes,1);assert.match(markup,/sbDemoWall/);
  assert.match(browser,/if\(isDemo\)mountBrowserDemo\(\)/);
 });

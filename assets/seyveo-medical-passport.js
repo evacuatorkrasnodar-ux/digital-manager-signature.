@@ -46,6 +46,7 @@ overlay.innerHTML=[
  '<div id="svMedicalView">',
  '<div class="sv-med-brand">Экстренная медицинская карта</div>',
  '<h3 id="svMedicalPerson"></h3>',
+ '<p class="sv-med-profile-caption">Личные данные</p>',
  '<p id="svMedicalUpdated" class="sv-med-muted"></p>',
  '<div id="svMedicalEssentials"></div>',
  '<details id="svMedicalHistory" class="sv-med-history">',
@@ -76,6 +77,11 @@ overlay.innerHTML=[
  '<div class="sv-med-actions"><button type="submit">Сохранить</button><button type="button" id="svMedicalCancel">Отмена</button></div>',
  '<p id="svMedicalFormStatus" role="status"></p>',
  '</form>',
+ '<nav class="sv-med-pearl-dock" aria-label="Навигация">',
+ '<button type="button" data-med-nav="world" aria-label="Мой мир"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></button>',
+ '<button type="button" data-med-nav="sayvi" aria-label="Чат Сэйви"><img src="assets/seyveo-2030/sayvi-dock-glossy.png" width="53" height="53" alt=""></button>',
+ '<button type="button" data-med-nav="search" aria-label="Поиск о здоровье"><svg viewBox="0 0 24 24" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>',
+ '</nav>',
  '</div>'
 ].join('');
 document.body.append(overlay);
@@ -126,9 +132,17 @@ function getSnapshot(){
  const profile=readProfile(),{meds,confirmed}=readMeds(),pressure=readPressure();
  return {profile,meds,confirmed,pressure,age:ageText()};
 }
+const pearlMedGlyphs={
+ 'Аллергии':'M12 12C3 9 5 3 10 5C12 1 17 2 17 7C22 7 23 12 18 13C23 16 19 21 14 18C12 23 7 21 7 16C1 17 1 11 7 11Z',
+ 'Лекарства':'M5 12l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7Zm4-4 7 7',
+ 'Сердце':'M20 8c0 4-8 10-8 10S4 12 4 8a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 8Z',
+ 'Другие заболевания':'M6 3H3v7a6 6 0 1 0 12 0V3h-3M9 16v2a4 4 0 0 0 8 0v-3m0 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+ 'Экстренный контакт':'M12 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8ZM3 21v-2a7 7 0 0 1 7-7h4a7 7 0 0 1 7 7v2Z',
+};
 function addPair(target,label,value,urgent=false){
  const row=document.createElement('div');row.className='sv-med-pair'+(urgent?' sv-med-pair-emphasis':'');
- row.append(txt('span',label),txt('strong',value));target.append(row);
+ const caption=txt('span',label,'sv-med-pair-caption'),glyph=pearlMedGlyphs[label];if(glyph){const mark=document.createElement('span');mark.className='sv-med-pair-icon';mark.setAttribute('aria-hidden','true');mark.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyph+'"/></svg>';caption.prepend(mark);}
+ row.append(caption,txt('strong',value));target.append(row);return row;
 }
 function addSection(container,title,items,emptyLabel){
  const section=document.createElement('section');section.className='sv-med-block';
@@ -140,24 +154,25 @@ function addSection(container,title,items,emptyLabel){
 function render(){
  const d=getSnapshot(),p=d.profile;
  const hasName=!!p.name;
- $('svMedicalPerson').textContent=hasName?p.name:'';
- $('svMedicalPerson').hidden=!hasName;
+ $('svMedicalPerson').textContent=hasName?p.name:'Имя не указано';
+ $('svMedicalPerson').hidden=false;
  $('svMedicalPerson').classList.toggle('sv-med-person-empty',!hasName);
  $('svMedicalUpdated').textContent='Возраст: '+d.age+
    (hasName?'': ' · Имя не указано')+
    (p.updatedAt?' · Обновлено '+timeText(p.updatedAt):'');
  const essentials=$('svMedicalEssentials');essentials.replaceChildren();
  const block=document.createElement('section');block.className='sv-med-block';
- block.append(txt('h4','Важное для скорой'));
+ block.append(txt('h4','Важное для скорой','sv-med-pearl-print-title'));
  addPair(block,'Аллергии',selectStatus(p.allergies,p.allergyDetails),p.allergies==='yes');
  addPair(block,'Сердце',selectStatus(p.heart,p.heartDetails),p.heart==='yes');
- if(p.conditions)addPair(block,'Другие заболевания',p.conditions);
+ addPair(block,'Другие заболевания',p.conditions||'Не указаны');
  if(p.operations)addPair(block,'Операции и импланты',p.operations);
  const currentMeds=d.meds.map(x=>[safeString(x.name,90),safeString(x.dose,80)].filter(Boolean).join(' · '));
  const shownMeds=currentMeds.slice(0,2);
- addPair(block,'Лекарства',currentMeds.length?
+ const medRow=addPair(block,'Лекарства',currentMeds.length?
    shownMeds.join('; ')+(currentMeds.length>shownMeds.length?' · +'+(currentMeds.length-shownMeds.length)+' ещё':'')
-   :'Нет записей о лекарствах');
+   :'Нет записей');
+ if(window.SEYVEO_HEALTH?.openMedicationSchedule){const btn=txt('button','›','sv-med-med-link');btn.type='button';btn.setAttribute('aria-label','Открыть лекарства');btn.addEventListener('click',()=>{closePassport();window.SEYVEO_HEALTH.openMedicationSchedule()});medRow.append(btn);}
  const last=d.confirmed[0];
  if(last)addPair(block,'Последний отмеченный приём',
   last.name+' · '+(last.dose||'доза не указана')+' · '+dateText(last.date)+
@@ -172,10 +187,12 @@ function render(){
   vital.append(pressure,pulse,txt('p','Измерено: '+(latestBp.time?timeText(latestBp.time):dateText(latestBp.date)),'sv-med-vital-date'));
   block.append(vital);
  }else addPair(block,'Давление','Нет измерений');
- if(p.contactName||p.contactPhone)addPair(block,'Экстренный контакт',
-  [p.contactName,p.contactPhone].filter(Boolean).join(' · '));
  if(p.note)addPair(block,'Дополнительно',p.note);
  essentials.append(block);
+ const contactBlock=txt('section','','sv-med-block sv-med-contact-block');contactBlock.append(txt('h4','Экстренный контакт'));
+ const contactPair=addPair(contactBlock,'Экстренный контакт',[p.contactName,p.contactPhone].filter(Boolean).join(' · ')||'Не указан');
+ if(validPhone(p.contactPhone)){const call=txt('a','','sv-med-call');call.href='tel:'+p.contactPhone.replace(/[^+0-9]/g,'');call.setAttribute('aria-label','Позвонить экстренному контакту');call.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 3 5c-1 5 9 15 14 16l3-3-5-4-2 2c-3-1-5-3-6-6l2-2Z"/></svg>';contactPair.append(call);}
+ essentials.append(contactBlock);
  const medRows=d.meds.map(x=>[safeString(x.name,90),safeString(x.dose,80),safeString(x.time,5)].filter(Boolean).join(' · '));
  addSection($('svMedicalMedications'),'Лекарства',medRows,'Лекарства не записаны');
  const intakes=d.confirmed.map(x=>x.name+' · '+(x.dose||'доза не указана')+' · '+dateText(x.date)+
@@ -469,9 +486,10 @@ function formDisplay(edit){
  wizard.hidden=!edit;
  $('svMedicalEdit').hidden=edit;
  $('svMedicalHeading').textContent='Медпаспорт';
+ overlay.querySelector('.sv-med-pearl-dock').hidden=edit;
  if(edit)wBegin();
  else render();
- overlay.scrollTop=0;
+ overlay.scrollTop=0;for(const id of ['svMedicalView','svMedicalForm','svMedicalWizard']){const panel=$(id);if(panel)panel.scrollTop=0;}
 }
 function fillForm(){
  const d=readProfile(),form=$('svMedicalForm');
@@ -494,7 +512,7 @@ function openPassport(){
  overlay.hidden=false;
  formDisplay(false);
  if(!overlay.open)overlay.showModal();
- $('svMedicalBack').focus({preventScroll:true});
+ $('svMedicalHeading').setAttribute('tabindex','-1');$('svMedicalHeading').focus({preventScroll:true});
 }
 function closePassport(){
  if(isEditing){formDisplay(false);return}
@@ -503,6 +521,13 @@ function closePassport(){
  if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
 }
 entry.addEventListener('click',openPassport);
+overlay.querySelector('.sv-med-pearl-dock').addEventListener('click',event=>{
+ const go=event.target.closest('button')?.dataset.medNav;if(!go)return;
+ const health=window.SEYVEO_HEALTH;closePassport();
+ if(go==='search'){health?.openSearch?.();return;}
+ if(go==='world'){health?.close?.();document.getElementById('navPicture')?.click();return;}
+ if(go==='sayvi'){health?.close?.();window.SEYVEO_CONVERSATION?.open?.();}
+});
 $('svMedicalHealthSettings').addEventListener('click',()=>{
  const health=window.SEYVEO_HEALTH;
  if(!health?.openSettings){$('svMedicalShareMessage').textContent='Настройки недоступны. Обновите страницу.';return;}

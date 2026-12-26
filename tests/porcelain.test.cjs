@@ -74,7 +74,7 @@ test('Switching the family tabs stashes a draft and only shows the active panel'
   stashDraft(){stashed++},activeRoom:{id:'family',name:'Семья'},defaultRoom:{id:'family'},roomMenu:{},
   listMenu:{},createForm:{},familyTabs:{},$:()=>({}),renderPlans(){},renderMessages(){},updateFavorite(){},
   requestAnimationFrame(){},syncFamilyJump(){},renderRoomList(){},plansBack:'list'};
- const change=vm.runInNewContext(slice(family,'function changeTab(','function open(){')+'changeTab',env);
+ const change=vm.runInNewContext(slice(family,'function changeTab(','let familyFullHeight=')+'changeTab',env);
  change('plans');assert.equal(stashed,1);assert.equal(env.plansBack,'chat');
  assert.deepEqual(panels.map(p=>p.hidden),[true,true,false]);
  assert.equal(tabs[1]['aria-selected'],'true');
@@ -97,7 +97,7 @@ test('Reading mode toggles in place and saving the offline article stays idempot
   dock.split('\n').find(line=>line.includes('function saveReading('))+
   '\n({saveReading,hasReading:url=>readingItems().includes(url)})',{localStorage:storage,document:{dispatchEvent(){}},Event});
  const api=vm.runInNewContext(slice(browser,'const journalUrl=','function render(){')+
-  '({showJournal,journalUrl})',{window:{SEYVEO_BROWSER_DOCK:controller},document:{createElement:element,addEventListener(){}},
+  '({showJournal,journalUrl})',{window:{SEYVEO_BROWSER_DOCK:controller},document:{createElement:element,addEventListener(){},dispatchEvent(){}},Event,
    root:{toggleAttribute(){}},$:()=>({after:n=>{mounted=n}})});
  api.showJournal(true);
  const reader=nodes.get('.pearl-reader');reader.events.click();

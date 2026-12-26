@@ -208,3 +208,163 @@
  #seyveoBrowser .pearl-save:disabled svg{fill:currentColor}
  @media(max-height:650px){#svGlobalSearch[data-pearl-global] .pearl-lens{height:125px}#svGlobalSearch[data-pearl-global] .pearl-nav:not([hidden]){height:51px}}
 }
+
+/* Match the reference material at the real search and journal entry points.
+   Scope all overrides to the illustrated global search and offline article. */
+@layer svPorcelain {
+ :root:not([data-theme=dark]) {--pearl-paper:#f8f3f2;--pearl-ink:#111b18;--pearl-muted:#626563;--pearl-jade:#005a38;--pearl-rule:#1f242025;}
+ html:root[data-theme] body #svGlobalSearch.sv-search-jade[data-pearl-global]:not([hidden]) {
+  background:var(--pearl-paper)!important;background-image:none!important;color:var(--pearl-ink)!important;
+  padding-inline:max(16px,calc((100% - 500px)/2),env(safe-area-inset-left,0px))!important;
+ }
+ html:root body #svGlobalSearch.sv-search-jade[data-pearl-global]::before {display:none!important;content:none!important;}
+ html:root body #svGlobalSearch[data-pearl-global] .sv-jade-head {margin-bottom:13px!important;}
+ html:root body #svGlobalSearch[data-pearl-global] .sv-jade-head h2 {font:560 23px/1.2 system-ui!important;letter-spacing:-.02em!important;}
+ html:root body #svGlobalSearch[data-pearl-global] #svSearchEntry {grid-template-columns:27px minmax(0,1fr) 44px!important;gap:8px!important;min-height:48px!important;height:48px!important;padding-left:13px!important;border:1px solid #fff9!important;}
+ html:root body #svGlobalSearch[data-pearl-global] #svSearchEntry > :is(.pearl-mic,#svGlobalSearchClear):not([hidden]) {grid-column:3!important;grid-row:1!important;}
+ html:root body #svGlobalSearch[data-pearl-global] .pearl-mic:not([hidden]) {width:44px!important;height:44px!important;border-radius:0 24px 24px 0!important;}
+ #svGlobalSearch[data-pearl-global] .pearl-lens {height:clamp(170px,33dvh,350px);mix-blend-mode:multiply;margin-bottom:8px;-webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 7%,#000 91%,transparent);mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 7%,#000 91%,transparent);mask-composite:intersect;}
+ :root[data-theme=dark] #svGlobalSearch[data-pearl-global] .pearl-lens {mix-blend-mode:normal;}
+ #svGlobalSearch[data-pearl-global] .sv-search-result-copy strong {font:500 17px/1.25 system-ui!important;}
+ #svGlobalSearch[data-pearl-global] .sv-search-result-copy small {font:400 14px/1.25 system-ui!important;}
+ #svGlobalSearch[data-pearl-global] .pearl-story span svg {width:21px;height:21px;display:block;margin:auto;}
+ #svGlobalSearch[data-pearl-global] .pearl-nav {height:60px!important;}
+ #svGlobalSearch[data-pearl-global] .pearl-nav img {width:49px;height:49px;object-fit:contain;}
+ #svGlobalSearch[data-pearl-global] .sv-jade-voice-glyph {width:60px!important;height:32px!important;transform:none!important;}
+ #svGlobalSearch[data-pearl-global] #svGlobalSearchVoice:not([hidden]) {gap:9px!important;min-height:44px!important;}
+ @media(max-height:650px){#svGlobalSearch[data-pearl-global] .pearl-lens {height:150px;}}
+ #seyveoBrowser[data-journal-open] .pearl-journal {padding:0 0 calc(120px + env(safe-area-inset-bottom,0px))!important;}
+ #seyveoBrowser:is([data-journal-open],[data-pearl-live]) .pearl-browser-head {box-sizing:border-box;position:sticky;top:0;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin:auto;max-width:680px;background:var(--pearl-paper);padding:env(safe-area-inset-top,0px) 9px 0;min-height:56px;}
+ #seyveoBrowser:is([data-journal-open],[data-pearl-live]) .pearl-browser-head h2 {margin:0!important;text-align:center!important;font:560 23px/1.2 system-ui!important;letter-spacing:-.02em;}
+ #seyveoBrowser:is([data-journal-open],[data-pearl-live]) .pearl-browser-head button {display:grid!important;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;color:var(--pearl-jade)!important;border:0!important;box-shadow:none!important;background:none!important;cursor:pointer;}
+ #seyveoBrowser:is([data-journal-open],[data-pearl-live]) .pearl-browser-head svg {width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;}
+ #seyveoBrowser .pearl-journal.is-reading .pearl-browser-head {display:none!important;}
+ #seyveoBrowser[data-journal-open] .pearl-journal article {padding-top:2px;}
+ #seyveoBrowser[data-journal-open] .pearl-journal.is-reading article {padding-top:0;}
+ #seyveoBrowser[data-journal-open] .pearl-journal.is-reading header {display:none!important;}
+ #seyveoBrowser[data-journal-open] .pearl-journal .pearl-mountain {margin-top:12px;}
+ #seyveoBrowser[data-journal-open] .pearl-journal.is-reading .pearl-mountain {margin-top:0;}
+ #seyveoBrowser:is([data-journal-open],[data-pearl-live]) > .sb-browser-grab {display:none!important;}
+ html:root body #svBrowserIndependentDock[data-pearl-journal]:not([hidden]) {display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:48px 45px!important;gap:6px!important;align-content:center!important;bottom:env(safe-area-inset-bottom,0px)!important;width:min(620px,calc(100vw - 32px))!important;padding:6px 0 7px!important;color:var(--pearl-jade)!important;background:linear-gradient(transparent,var(--pearl-paper) 10%)!important;}
+ html:root body #svBrowserIndependentDock[data-pearl-journal] .sb-dock-top {grid-row:1!important;grid-template-columns:48px minmax(0,1fr) 48px!important;grid-template-rows:46px!important;min-height:48px!important;border-radius:26px!important;border:1px solid #fff9!important;background:var(--pearl-face)!important;box-shadow:var(--pearl-shadow)!important;}
+ #svBrowserIndependentDock[data-pearl-journal] .sb-independent-capsule {grid-row:2;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;gap:0;}
+ #svBrowserIndependentDock[data-pearl-journal] .sb-independent-capsule button {width:44px!important;height:44px!important;color:var(--pearl-jade)!important;background:none!important;border:0!important;box-shadow:none!important;}
+ #svBrowserIndependentDock[data-pearl-journal] .sb-independent-capsule button:disabled {opacity:.38!important;}
+ #svBrowserIndependentDock[data-pearl-journal] button svg {width:25px!important;height:25px!important;stroke-width:1.5!important;}
+ #svBrowserIndependentDock[data-pearl-journal] > button[hidden] {display:none!important;}
+ #svBrowserIndependentDock[data-pearl-reader] .sb-page-menu-button svg {display:none!important;}
+ #svBrowserIndependentDock[data-pearl-reader] .sb-page-menu-button::after {content:'Аа';font:520 18px system-ui;}
+}
+
+@layer svPorcelain {
+ #seyveoBrowser[data-pearl-live] .seyveo-browser-content:not([hidden]){background:var(--pearl-paper)!important;padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box;}
+ #seyveoBrowser[data-pearl-live] .pearl-live-head:not([hidden]){width:100%;flex:0 0 auto;}
+ #seyveoBrowser .pearl-live-head[hidden]{display:none!important;}
+ #seyveoBrowser[data-pearl-live] .seyveo-browser-content>iframe:not([hidden]){background:#fff;}
+}
+/* Chat/family repair: one material and one reserved navigation dock. */
+@layer svPorcelain {
+ :root[data-theme=light] body main:has(>#pearlChatDock),
+ :root[data-theme=light] body main:has(>#pearlChatDock)::before{background:var(--pearl-paper)!important;background-image:none!important}
+ :root[data-theme=dark] body main:has(>#pearlChatDock){background:var(--pearl-paper)!important}
+ body main:has(>#pearlChatDock) #sayviTopActions{left:12px!important;right:12px!important;background:none!important;box-shadow:none!important}
+ body main:has(>#pearlChatDock) #sayviTopActions>.sv-top-action{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;color:var(--pearl-jade)!important}
+ body main:has(>#pearlChatDock) #sayviTopActions>.sv-top-action svg{stroke:currentColor!important}
+ body main:has(>#pearlChatDock) #sayviTopActions .sv-top-name{font:600 clamp(21px,5.6vw,25px)/1.2 system-ui!important;color:var(--pearl-ink)!important}
+ body main:has(>#pearlChatDock):has(#sayviMessages:empty) #sayviTopActions>canvas[data-seyveo-signature]{display:none!important}
+ body main:has(>#pearlChatDock) #sayviMessages{background:transparent!important;padding-bottom:calc(var(--sayvi-visible-composer-height,54px) + env(safe-area-inset-bottom,0px) + var(--pearl-dock) + 32px)!important}
+ body main:has(>#pearlChatDock) #sayviMessages:empty::after{content:"На связи"}
+ body main:has(>#pearlChatDock) #sayviMessages:not(:empty)::before{display:none!important}
+ body main:has(>#pearlChatDock) #sayviComposer:not(.sayvi-compose-expanded):not(.sayvi-has-attachments){background:var(--pearl-face)!important;background-image:var(--pearl-face)!important;border:1px solid #fff9!important;box-shadow:var(--pearl-shadow)!important;gap:4px!important;padding:0 6px!important}
+ body main:has(>#pearlChatDock) #sayviComposer:not(.sayvi-compose-expanded):not(.sayvi-has-attachments) :is(#sayviField,#sayviPlus,#sayviMic,#sayviInput){background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ body main:has(>#pearlChatDock) #sayviComposer:not(.sayvi-compose-expanded):not(.sayvi-has-attachments) :is(#sayviField,#sayviPlus,#sayviMic)::before,
+ body main:has(>#pearlChatDock) #sayviComposer:not(.sayvi-compose-expanded):not(.sayvi-has-attachments) :is(#sayviField,#sayviPlus,#sayviMic)::after{content:none!important;display:none!important}
+ body main:has(>#pearlChatDock) #sayviComposer :is(#sayviPlus,#sayviMic) svg{stroke:var(--pearl-jade)!important;color:var(--pearl-jade)!important}
+ body main:has(>#pearlChatDock) #sayviComposer #sayviSend:not([hidden]){background:linear-gradient(#0b966f,#00543d)!important;background-image:linear-gradient(#0b966f,#00543d)!important;color:white!important}
+ body main:has(>#pearlChatDock) #sayviMessages .turn[data-role=user] .sv-turn-bubble-wrap>.bubble:not(:empty){background:var(--pearl-send)!important;background-image:var(--pearl-send)!important}
+ #pearlChatDock{width:min(808px,calc(100% - 32px))!important;max-width:808px!important;grid-template-columns:44px minmax(0,1fr) 44px!important;justify-items:center!important;align-items:center!important;display:grid!important}
+ #pearlChatDock button{width:44px!important;height:44px!important}
+ #pearlChatDock button img{width:48px!important;height:48px!important}
+ main:is(:has(#sayviInput:focus),[data-small-viewport],:has(#sayviSpeechBar:not([hidden])),:has(#sayviMenu:not([hidden])),:has(.sayvi-compose-expanded),:has(.sayvi-has-attachments)) #pearlChatDock{display:none!important}
+ @media(pointer:fine) and (min-height:511px) {
+  main:has(#sayviInput:focus):not([data-small-viewport],:has(#sayviSpeechBar:not([hidden])),:has(#sayviMenu:not([hidden])),:has(.sayvi-compose-expanded),:has(.sayvi-has-attachments)){--pearl-dock:62px!important}
+  main:has(#sayviInput:focus):not([data-small-viewport],:has(#sayviSpeechBar:not([hidden])),:has(#sayviMenu:not([hidden])),:has(.sayvi-compose-expanded),:has(.sayvi-has-attachments)) #pearlChatDock{display:grid!important}
+ }
+ /* Family: retain the actual local rooms, messages and plans, never mock people. */
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]{--svf-bg:var(--pearl-paper)!important;--svf-ink:var(--pearl-ink)!important;--svf-muted:var(--pearl-muted)!important;--svf-rule:var(--pearl-rule)!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]:not([data-chat-wallpaper=sky],[data-chat-wallpaper=evening]) :is(.svf-shell,.svf-head,.svf-panel,.svf-thread,.svf-composer-wrap){background:transparent!important;background-image:none!important;box-shadow:none!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-head{padding:7px 12px 4px!important;gap:6px!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-head .svf-personas h2{padding:8px 0 0!important;font-size:clamp(21px,5.6vw,25px)!important;line-height:1.15!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-faces{display:flex!important;justify-content:center!important;gap:0!important;width:auto!important;height:clamp(58px,13vw,74px)!important;aspect-ratio:auto!important;background:none!important;mix-blend-mode:normal!important;margin:3px 0 0!important;clip-path:none!important;overflow:visible!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group] .svf-face{display:grid!important;width:clamp(54px,12.5vw,70px)!important;height:clamp(54px,12.5vw,70px)!important;margin:0 -3px!important;color:var(--pearl-jade)!important;background:linear-gradient(140deg,#fffdfa,#e5ddd4)!important;border:1.3px solid #cfab69!important;box-shadow:0 3px 6px #49351e24!important}
+ html:root[data-theme=dark] body dialog#seyveoFamilyDialog[open][data-family-group] .svf-face{background:#26433f!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-personas p{margin:3px 0 1px!important;font-size:11px!important;color:var(--pearl-muted)!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs:not([hidden]){width:auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;padding:0!important;margin:0 18px 4px!important;background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;border-bottom:1px solid var(--pearl-rule)!important;box-shadow:none!important;min-height:42px!important;overflow:visible!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs .svf-tab{background:transparent!important;background-image:none!important;border-radius:0!important;box-shadow:none!important;min-height:43px!important;font-size:17px!important;color:var(--pearl-muted)!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs .svf-tab[aria-selected=true]{color:var(--pearl-jade)!important;font-weight:620!important;box-shadow:inset 0 -3px var(--pearl-jade)!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs .svf-tab::before,
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs .svf-tab::after{display:none!important;content:none!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-thread{padding:10px 16px!important;gap:10px!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-composer-wrap{padding:6px 12px 3px!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] #svfChatForm{width:100%!important;max-width:620px!important;background:var(--pearl-face)!important;background-image:var(--pearl-face)!important;border:1px solid #fff9!important;border-radius:28px!important;box-shadow:var(--pearl-shadow)!important;margin:0 auto!important;gap:2px!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] #svfChatForm :is(#svfAttachButton,#svfVoice,.svf-editor){background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;color:var(--pearl-jade)!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] #svfChatForm .svf-send[type=submit]{background:linear-gradient(#0b966f,#00543d)!important;color:white!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-plans{padding:12px 18px 18px!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-plans:before{display:none!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-plan-entry label span{font-size:clamp(15px,4.2vw,17px)!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-plan-entry input{appearance:none!important;-webkit-appearance:none!important;width:25px!important;height:25px!important;border:1.6px solid var(--pearl-jade)!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:none!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-plan-entry input:checked{background:#157757!important}
+ html:root:not(.sv-global-search-open) body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock#svAppDock.sv-shared-dock{
+  display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;
+  width:min(588px,calc(100% - 32px))!important;max-width:588px!important;min-width:0!important;left:50%!important;right:auto!important;
+  top:auto!important;bottom:var(--sv-chrome-bottom,16px)!important;transform:translateX(-50%)!important;height:44px!important;min-height:44px!important;max-height:44px!important;
+  grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;align-items:center!important;justify-items:center!important;gap:0!important;
+  padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important;z-index:90!important;
+ }
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock::before,html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock::after{display:none!important;content:none!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>:not(:is(#navPicture,#assistantButton,#navManage)){display:none!important}
+ html:root:not(.sv-global-search-open) body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>:is(#navPicture,#assistantButton,#navManage){
+  display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:relative!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;
+  inset:auto!important;transform:none!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;filter:none!important;grid-row:1!important;
+ }
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>#navPicture{grid-column:1!important;justify-self:start!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>#assistantButton{grid-column:2!important;justify-self:center!important;overflow:visible!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>#navManage{grid-column:3!important;justify-self:end!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>#navPicture>svg:not(.sv-contact-grid-glyph){display:none!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)>svg{
+  display:block!important;width:26px!important;height:26px!important;fill:none!important;stroke:var(--pearl-jade)!important;color:var(--pearl-jade)!important;stroke-width:1.55!important;opacity:1!important;
+ }
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)>svg :is(path,rect,circle){stroke:var(--pearl-jade)!important;fill:none!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)>span,
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)::before,
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]>footer#svAppDock>:is(#navPicture,#navManage)::after{display:none!important;content:none!important}
+
+}
+
+@layer svPorcelain {
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs::before,
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-shell>.svf-tabs::after{display:none!important;content:none!important}
+ /* Only actual viewport reduction hides the dock; focus alone must never reflow the composer on pointerdown. */
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]:not([data-family-keyboard]) .svf-shell{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
+ html:root:not(.sv-global-search-open) body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open]:not([data-family-keyboard])>footer#svAppDock#svAppDock.sv-shared-dock{display:grid!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-group]:not([data-family-keyboard]) .svf-faces{display:flex!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-keyboard]{height:var(--svf-viewport-height)!important;max-height:var(--svf-viewport-height)!important;top:var(--svf-viewport-top,0px)!important;bottom:auto!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-keyboard] .svf-shell{padding-bottom:0!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-keyboard] .svf-faces,
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-keyboard]>footer#svAppDock#svAppDock.sv-shared-dock{display:none!important}
+ body main:has(>#pearlChatDock):not([data-small-viewport],[data-sayvi-keyboard],:has(#sayviSpeechBar:not([hidden])),:has(#sayviMenu:not([hidden])),:has(.sayvi-compose-expanded),:has(.sayvi-has-attachments)){--pearl-dock:62px!important}
+ body main:has(>#pearlChatDock):not([data-small-viewport],[data-sayvi-keyboard],:has(#sayviSpeechBar:not([hidden])),:has(#sayviMenu:not([hidden])),:has(.sayvi-compose-expanded),:has(.sayvi-has-attachments)) #pearlChatDock{display:grid!important}
+ body main:has(>#pearlChatDock)[data-sayvi-keyboard]{--pearl-dock:0px!important}
+ body main:has(>#pearlChatDock)[data-sayvi-keyboard] #pearlChatDock{display:none!important}
+}
+
+@layer svPorcelain {
+ /* Feedback stays above the composer, never over the two navigation tabs. */
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open] .svf-status:not(:empty){top:auto!important;bottom:calc(138px + env(safe-area-inset-bottom,0px))!important;background:var(--pearl-paper)!important;border-color:var(--pearl-rule)!important}
+ html:root body dialog#seyveoFamilyDialog#seyveoFamilyDialog[open][data-family-keyboard] .svf-status:not(:empty){bottom:72px!important}
+ :root[data-theme=light] body main:has(>#pearlChatDock) :is(#sayviTopActions>.sv-top-action,#sayviPlus,#sayviMic){color:#005a38!important}
+ :root[data-theme=light] body main:has(>#pearlChatDock) :is(#sayviTopActions>.sv-top-action,#sayviPlus,#sayviMic) svg,
+ :root[data-theme=light] body main:has(>#pearlChatDock) :is(#sayviTopActions>.sv-top-action,#sayviPlus,#sayviMic) svg :is(path,rect,circle,line,g){stroke:#005a38!important;color:#005a38!important}
+}

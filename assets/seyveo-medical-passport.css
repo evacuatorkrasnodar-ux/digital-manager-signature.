@@ -452,3 +452,49 @@ html:root body #svMedicalOverlay .sv-med-actions button:active{box-shadow:0 3px 
   html:root[data-theme=light] body dialog#svMedicalOverlay#svMedicalOverlay[open] .sv-med-header > :is(#svMedicalBack,#svMedicalEdit) svg path{stroke:url("#sv-dock-glass-ink") #145b4c!important}
  }
 }
+
+/* Porcelain V2. Same reference paper, flush emergency facts and navigation. */
+@media screen{
+ html:root body dialog#svMedicalOverlay#svMedicalOverlay[open]{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+ html:root[data-theme=light] body dialog#svMedicalOverlay{--med-paper:#f8f3f2!important;--med-ink:#131f1b!important;--med-muted:#59615e!important;--med-soft:#efece8!important;--med-line:#243d342b!important;--med-accent:#006045!important}
+ html:root body #svMedicalOverlay .sv-med-shell{max-width:620px!important}
+ html:root body #svMedicalOverlay .sv-med-header h2{font-size:clamp(20px,5.5vw,26px);font-weight:550}
+ html:root body #svMedicalOverlay #svMedicalView:not([hidden]):before{content:"";display:block;width:100%;height:clamp(132px,29dvh,290px);margin:-7px auto 8px;background:url("seyveo-2030/porcelain/medical.webp") center/contain no-repeat;mask-image:radial-gradient(ellipse 56% 61%,#000 73%,transparent);-webkit-mask-image:radial-gradient(ellipse 56% 61%,#000 73%,transparent)}
+ html:root[data-theme=light] body #svMedicalOverlay #svMedicalView:not([hidden]):before{mix-blend-mode:multiply}
+ html:root body #svMedicalOverlay .sv-med-brand{font-size:11px;font-weight:450;color:var(--med-muted);margin:0 0 6px}
+ html:root body #svMedicalOverlay #svMedicalPerson{font-size:clamp(24px,6.6vw,32px);font-weight:650;margin-bottom:1px}
+ html:root body #svMedicalOverlay #svMedicalPerson.sv-med-person-empty{font-size:clamp(18px,5vw,25px)}
+ html:root body #svMedicalOverlay .sv-med-profile-caption{margin:0 0 4px;color:var(--med-muted);font-size:15px}
+ html:root body #svMedicalOverlay #svMedicalUpdated{font-size:11px;margin:0 0 8px}
+ html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-block{background:none;border:0;border-radius:0;padding:0;margin:0 0 12px}
+ html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-pair{display:flex;align-items:center;gap:7px;min-height:44px;padding:8px 0!important;border-bottom:1px solid var(--med-line);font-size:14px!important}
+ html:root body #svMedicalOverlay .sv-med-pair-caption{display:flex;align-items:center;gap:11px;font-size:clamp(14px,4vw,18px);font-weight:490;color:var(--med-ink)!important}
+ html:root body #svMedicalOverlay .sv-med-pair-icon{width:26px;height:26px;flex-shrink:0;display:grid;place-items:center;color:var(--med-accent)!important}
+ html:root body #svMedicalOverlay .sv-med-pair-icon svg{width:26px;height:26px}
+ html:root body #svMedicalOverlay .sv-med-pair strong{margin-left:auto;text-align:end;font-size:clamp(12px,3.8vw,16px);font-weight:450;white-space:normal;overflow-wrap:anywhere;max-width:50%}
+ html:root body #svMedicalOverlay .sv-med-contact-block h4{font-size:clamp(18px,5vw,22px);font-weight:650;color:var(--med-ink);padding:4px 0;margin:0}
+ html:root body #svMedicalOverlay .sv-med-pearl-print-title{display:none}
+ html:root body #svMedicalOverlay :is(.sv-med-med-link,.sv-med-call){min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--med-accent)!important;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;text-decoration:none}
+ html:root body #svMedicalOverlay .sv-med-med-link{font-size:26px}
+ html:root body #svMedicalOverlay .sv-med-call svg{width:27px;height:27px}
+ html:root body #svMedicalOverlay .sv-med-pearl-dock{position:fixed;inset:auto 0 0;z-index:10;max-width:620px;margin:auto;height:calc(68px + env(safe-area-inset-bottom,0px));padding:6px clamp(14px,4vw,25px) env(safe-area-inset-bottom,0px);display:flex;justify-content:space-around;align-items:center;background:linear-gradient(transparent,var(--med-paper) 25%);pointer-events:auto}
+ html:root body #svMedicalOverlay .sv-med-pearl-dock button{width:54px;height:54px;padding:0;border:0;background:none;color:var(--med-accent);display:grid;place-items:center;box-shadow:none}
+ html:root body #svMedicalOverlay .sv-med-pearl-dock svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+ html:root body #svMedicalOverlay .sv-med-pearl-dock img{width:53px;height:53px;filter:drop-shadow(0 4px 3px #162b2338)}
+}
+@media print{#svMedicalOverlay .sv-med-pearl-dock,#svMedicalOverlay .sv-med-pair-icon,#svMedicalOverlay .sv-med-med-link,#svMedicalOverlay .sv-med-call{display:none!important}}
+
+/* Passport's view and editor scroll separately from the native header and dock. */
+@media screen{
+ html:root body dialog#svMedicalOverlay#svMedicalOverlay[open]{overflow:hidden!important;padding-bottom:0!important}
+ html:root body #svMedicalOverlay .sv-med-shell{height:100%;min-height:0;display:flex;flex-direction:column}
+ html:root body #svMedicalOverlay .sv-med-header{flex:0 0 auto;position:relative;top:auto}
+ html:root body #svMedicalOverlay #svMedicalHeading:focus{outline:none}
+ html:root body #svMedicalOverlay :is(#svMedicalView,#svMedicalForm,#svMedicalWizard):not([hidden]){flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:14px;scroll-padding-bottom:14px}
+ html:root body #svMedicalOverlay :is(#svMedicalView,#svMedicalForm,#svMedicalWizard)::-webkit-scrollbar{display:none}
+ html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-pair{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:7px!important;text-align:start!important;min-height:44px}
+ html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-pair-caption{flex:1 1 auto;min-width:0;justify-content:flex-start!important;text-align:start!important}
+ html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-pair-caption .sv-med-pair-icon{flex:0 0 26px}
+ html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-pair>strong{display:block;flex:0 1 auto;max-width:48%;text-align:right!important;font-weight:450!important;line-height:1.35}
+ html:root body #svMedicalOverlay .sv-med-pearl-dock{position:relative;flex:0 0 calc(68px + env(safe-area-inset-bottom,0px));inset:auto;width:100%;max-width:620px;background:var(--med-paper);padding:4px 0 env(safe-area-inset-bottom,0px)}
+}

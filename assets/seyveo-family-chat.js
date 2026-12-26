@@ -164,8 +164,24 @@ function changeTab(which){
  if(which==='chat'){updateFavorite();renderMessages();}else if(which==='plans')renderPlans();else renderRoomList();
  requestAnimationFrame(syncFamilyJump);
 }
+let familyFullHeight=0, familyViewportTimer=0;
+function fitFamilyViewport(){
+ if(!dialog.open)return;
+ const vv=window.visualViewport,height=vv?.height||innerHeight;
+ if(!dialog.contains(document.activeElement)||!document.activeElement.matches('textarea,input:not([type=checkbox],[type=file])'))familyFullHeight=Math.max(familyFullHeight,height);
+ const touch=window.matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+ const keyboard=touch&&familyFullHeight-height>100;
+ dialog.toggleAttribute('data-family-keyboard',keyboard);
+ if(keyboard){dialog.style.setProperty('--svf-viewport-height',height+'px');dialog.style.setProperty('--svf-viewport-top',(vv?.offsetTop||0)+'px')}
+}
+function scheduleFamilyViewport(){clearTimeout(familyViewportTimer);familyViewportTimer=setTimeout(fitFamilyViewport,60)}
+window.visualViewport?.addEventListener('resize',scheduleFamilyViewport,{passive:true});
+window.addEventListener('resize',scheduleFamilyViewport,{passive:true});
+dialog.addEventListener('focusin',scheduleFamilyViewport);
+dialog.addEventListener('focusout',scheduleFamilyViewport);
+dialog.addEventListener('close',()=>{dialog.removeAttribute('data-family-keyboard');clearTimeout(familyViewportTimer)});
 function open(){
- if(!dialog.open){changeTab('list');if(typeof dialog.showModal==='function')dialog.showModal();else status('Ваш браузер не поддерживает окно семейного чата.');}
+ if(!dialog.open){familyFullHeight=window.visualViewport?.height||innerHeight;changeTab('list');if(typeof dialog.showModal==='function')dialog.showModal();else status('Ваш браузер не поддерживает окно семейного чата.');}
 }
 function close(){if(dialog.dataset.familyView==='plans'){changeTab(plansBack);return}if(dialog.dataset.familyView==='chat'){changeTab('list');return}if(dialog.open)dialog.close()}
 for(const item of dialog.querySelectorAll('[data-svf-filter]'))item.addEventListener('click',()=>{filter=item.dataset.svfFilter;for(const b of dialog.querySelectorAll('[data-svf-filter]'))b.setAttribute('aria-pressed',String(b===item));renderRoomList()});
