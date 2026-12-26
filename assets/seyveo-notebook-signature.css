@@ -1902,3 +1902,29 @@
  @keyframes svShutterLight{0%{opacity:1;transform:scale(.97)}45%{opacity:.83;transform:scale(1.09)}100%{opacity:0;transform:scale(1.24)}}
  @media(prefers-reduced-motion:reduce){#noteScanDialog[open][data-step=camera] #svLiveScanCamera [data-sv-live-shutter]:not(:disabled):active::after,#noteScanDialog[open][data-step=camera] #svLiveScanCamera:is([data-shutter-pressed=true],[data-shutter-flash=true]) [data-sv-live-shutter]::after{animation:none;opacity:.65;}}
 }
+
+/* Scanner entry illustration: crisp emerald relief and a white sample page.
+   Decorative only: live camera, source pixels and recognition never use it. */
+@layer svRoutePaint{
+ html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] .sv-scan-guide-frame{
+  --sv-scan-corner-high:#82bfa5;--sv-scan-corner-mid:#27806c;--sv-scan-corner-low:#0a5445;--sv-scan-corner-edge:#075545;
+ }
+ html:root[data-theme=dark] body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] .sv-scan-guide-frame{
+  --sv-scan-corner-high:#e4ffec;--sv-scan-corner-mid:#a4e1c9;--sv-scan-corner-low:#4da48e;--sv-scan-corner-edge:#33745f;
+ }
+ html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] .sv-scan-guide-frame>.sv-scan-guide-corners{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;overflow:visible!important;
+  fill:none!important;stroke:none!important;filter:drop-shadow(0 -.65px .22px #ffffffa6) drop-shadow(0 1.1px .62px #0e4b3b64)!important;pointer-events:none!important;
+ }
+ html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] .sv-scan-guide-corners path{
+  fill:none!important;vector-effect:non-scaling-stroke;stroke-linecap:round!important;stroke-linejoin:round!important;
+ }
+ html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] .sv-scan-corner-edge{stroke:var(--sv-scan-corner-edge)!important;stroke-width:3.2px!important}
+ html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] .sv-scan-corner-face{stroke:url(#svScanGuideJade)!important;stroke-width:1.75px!important}
+ html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] .sv-scan-guide-frame>.sv-scan-guide-paper{
+  display:block!important;position:relative!important;inset:auto!important;grid-area:1/1!important;
+  width:61%!important;height:auto!important;max-width:154px!important;max-height:68%!important;
+  overflow:visible!important;fill:none!important;stroke:none!important;pointer-events:none!important;
+ }
+ html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open]:not([data-step="pick"])>.sv-scan-entry-guide{display:none!important}
+}
