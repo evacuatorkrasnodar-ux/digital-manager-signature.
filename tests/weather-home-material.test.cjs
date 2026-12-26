@@ -17,7 +17,7 @@ test('day and night use original city renders, with the actual Home porcelain pa
  assert.match(css,/\.s30-art \.s30-day::after\{[\s\S]*?city-porcelain-mask\.svg[\s\S]*?mix-blend-mode:normal;opacity:\.96/);
  assert.doesNotMatch(css,/\.s30-art \.s30-day::before\{/);
 });
-test('one Home optical diameter and stationary content grid apply to both weather scenes',()=>{
+test('one optical diameter and a separate forecast grid apply to both weather scenes',()=>{
  assert.match(css,/--s30-weather-optic:calc\(var\(--s30-hero-side\)\*\.905\)/);
  assert.match(css,/width:112\.871287%;height:110\.290237%/);
  assert.match(css,/width:134\.031414%;height:111\.386139%/);
@@ -26,6 +26,8 @@ test('one Home optical diameter and stationary content grid apply to both weathe
  assert.match(css,/prefers-reduced-motion:no-preference\)[\s\S]*?animation:s30-weather-look 32s/);
  assert.equal(css.match(/grid-template-rows:calc\(8\.5% \+ var\(--s30-composition-drop\)\) 7\.5% 5\.5% 35% 9% 22\.5% calc\(12% - var\(--s30-composition-drop\)\)\!important/g).length,2);
  assert.match(css,/\[data-s30-scene=day\],\[data-s30-scene=night\]\) #homePage #stage #orbCluster\{grid-area:2\/1\/6\/2!important/);
+ assert.match(css,/--s30-hero-side:min\(74vw/);
+ assert.match(css,/\.s30-outlook-days\{display:grid;grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
  assert.doesNotMatch(css,/\.s30-art\{\s*transform:translate\(-50%,-50%\) scale\(1\.11,1\.05\)/);
 });
 test('day and night share the same stationary Home relief and backing instead of moving a separate background',()=>{
@@ -33,7 +35,7 @@ test('day and night share the same stationary Home relief and backing instead of
  assert.match(css,/background:var\(--sv-midnight,#062529\);opacity:0;transition:opacity .4s ease/);
  assert.match(css,/\[data-s30-scene=night\],\[data-s30-scene=hello\]\[data-theme=dark\]\) #homePage>\.s30-weather-night-wash\{opacity:1\}/);
  assert.match(css,/\[data-s30-scene=hello\],\[data-s30-scene=day\],\[data-s30-scene=night\]\) #homePage::before\{transition:opacity .4s ease/);
- assert.match(page,/interface\.css\?v=20261224-weather-home-ceramic-v3/);
+ assert.match(page,/interface\.css\?v=[^"\s]*weather-week-v1/);
 });
 
 test('measured alpha bounds register each original image to the same optical square',()=>{

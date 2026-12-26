@@ -20,11 +20,12 @@ function launch(){
  Object.assign(weather,{firstElementChild:sky,lastElementChild:label});
  Object.assign(compactWeather,{firstElementChild:node(),children:[{},{}],lastElementChild:{}});
  const parts={strong:{},span:{}},line={...node(),querySelector:key=>parts[key]};
+ const outlook=node(),outlookTitle={},outlookButtons=Array.from({length:7},()=>({...node(),children:[{},{},{},{}]}));
  const app={now:new Date('2026-12-21T20:43:00Z'),feed:null,requests:0,plans:[]};
- const context={app,timeDial,timeHit,timeKnob,clock,weather,compactWeather,cityButton:node(),line,sky,
+ const context={app,outlook,outlookTitle,outlookButtons,timeDial,timeHit,timeKnob,clock,weather,compactWeather,cityButton:node(),line,sky,
   timeFace:{getBoundingClientRect:()=>({width:300,height:300,top:0,left:0})},
   window:{addEventListener(){},dispatchEvent(){},SEYVEO_CALENDAR_PICKER_DATA:{voiceSchedule:()=>app.plans},
-   SAYVI_WEATHER:{getStationData:()=>app.feed,refresh:()=>app.requests++}},
+   SAYVI_WEATHER:{getStationData:()=>app.feed,getForecast:key=>app.days?.[key],refresh:()=>app.requests++}},
   root:{classList:{contains:s=>s==='s30-home'},dataset:{}},document:{},Event,
   svg:kind=>kind,setting:null,discreet:()=>app.private,read:()=>null,visibility:'enabled',
   setTimeout:()=>1,clearTimeout(){},matchMedia:()=>({matches:true})};
@@ -35,7 +36,7 @@ function launch(){
   "function refresh(){date=iso(app.now);mode='day';forecast(app.now);agenda(app.now)}",
   'Object.assign(app,{refresh,close:endWeather,selected:hourPreview})'
  ].join('\n'),context);
- return Object.assign(app,{open:compactWeather.onclick,clock,timeDial,timeHit,timeKnob,weather,sky,line,
+ return Object.assign(app,{outlook,outlookTitle,outlookButtons,open:compactWeather.onclick,clock,timeDial,timeHit,timeKnob,weather,sky,line,
   key:key=>timeDial.events.keydown({key,preventDefault(){}})});
 }
 
@@ -158,4 +159,15 @@ test('each weather scene has a contrasting, non-scaling rim and a separate wide 
  assert.match(css,/\.s30-time-track\{stroke:var\(--time-rim\);stroke-width:[1-9][.\d]*px/);
  assert.match(css,/\.s30-time-hit\{[^}]*stroke-width:44px[^}]*pointer-events:stroke/);
  assert.match(css,/\.s30-time-dial\{touch-action:none\}/);
+});
+
+
+test('seven-day weather outlook uses real dates and missing data is not invented',()=>{
+ const app=launch();app.days={'2026-12-21':{max:5,min:-2,code:0},'2026-12-27':{max:3,min:0,code:95}};app.open();
+ assert.equal(app.outlook.hidden,false);assert.equal(app.outlookButtons.length,7);
+ assert.equal(app.outlookButtons[0].dataset.date,'2026-12-21');assert.equal(app.outlookButtons[6].dataset.date,'2026-12-27');
+ assert.equal(app.outlookButtons[0].children[2].textContent,'5°');assert.equal(app.outlookButtons[0].children[3].textContent,'−2°');
+ assert.equal(app.outlookButtons[1].disabled,true);assert.equal(app.outlookButtons[1].children[2].textContent,'—');
+ assert.equal(app.outlookButtons[6].disabled,false);app.days={};app.refresh();
+ assert.equal(app.outlookTitle.textContent,'Прогноз пока недоступен');app.close();assert.equal(app.outlook.hidden,true);
 });

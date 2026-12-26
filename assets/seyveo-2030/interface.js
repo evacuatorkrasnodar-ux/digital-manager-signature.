@@ -401,6 +401,15 @@
  const glow=make(cluster,'span','s30-glow','<i></i>');
  glow.setAttribute('aria-hidden','true');
  const line=make(stage,'button','s30-agenda',svg('agendaCalendar')+'<strong></strong><span></span>'+svg('next'));
+ const outlook=make(stage,'section','s30-outlook','<h2>Прогноз на 7 дней</h2><div class="s30-outlook-days"></div>');
+ outlook.hidden=true;
+ outlook.setAttribute('aria-label','Прогноз на 7 дней');
+ const outlookDays=outlook.querySelector('.s30-outlook-days'),outlookTitle=outlook.querySelector('h2');
+ const outlookButtons=Array.from({length:7},()=>{
+  const button=make(outlookDays,'button','s30-outlook-day','<span class="s30-outlook-date"></span><span class="s30-outlook-icon" aria-hidden="true"></span><strong></strong><span class="s30-outlook-low"></span>');
+  button.onclick=()=>window.SEYVEO_WEATHER_PEEK?.open({anchor:button,date:button.dataset.date,origin:'home'});
+  return button;
+ });
  const wave='<span class="s30-speech" aria-hidden="true">'+Array.from({length:15},(_,i)=>
   '<i style="--delay:-'+((i*143)%760)+'ms;--amplitude:'+(.17+.82*Math.pow(Math.sin(i*Math.PI/14),2))+ '"></i>').join('')+'</span>';
  const nav=make(document.body,'nav','s30-nav','<div><button type="button">'+svg('grid')+'</button><button type="button" aria-label="Управление">'+svg('settings')+'</button></div><button type="button" aria-label="Свернуть" class="s30-fold">'+svg('close')+'</button><button type="button" class="s30-nav-search" aria-label="Поиск">'+svg('search')+'</button>');
@@ -449,7 +458,7 @@
  const hourPreview=()=>weatherOpen&&selectedHour?hourSlots.find(slot=>slot.key===selectedHour)||null:null;
  function endWeather(){
   weatherOpen=false;
-  selectedHour=null;dragTime=null;timeDial.hidden=true;
+  selectedHour=null;dragTime=null;timeDial.hidden=true;outlook.hidden=true;
   timeDial.toggleAttribute('data-dragging',false);
   delete clock.dataset.timePreview;
   if(root.classList.contains('sv-home-weather-preview'))window.SEYVEO_WEATHER_PEEK?.close();
@@ -536,6 +545,29 @@
   event.preventDefault();selectTime(commands[event.key]);
  });
  const displayTemp=n=>String(Math.round(n)).replace('-','−')+'°';
+ const shortWeekday=new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'});
+ const fullWeekDate=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+ function renderOutlook(source,today,describe){
+  const base=Date.parse(today+'T12:00:00Z');
+  if(!Number.isFinite(base))return;
+  let available=0;
+  outlookButtons.forEach((button,index)=>{
+   const dayDate=new Date(base+index*86400000),key=dayDate.toISOString().slice(0,10),day=source?.getForecast?.(key);
+   const valid=!!day&&Number.isFinite(day.max)&&Number.isFinite(day.min)&&Number.isFinite(day.code);
+   if(valid)available++;
+   const label=index===0?'Сегодня':shortWeekday.format(dayDate).replace('.','')+', '+dayDate.getUTCDate();
+   const full=fullWeekDate.format(dayDate),signature=[key,valid?day.code:'',valid?day.max:'',valid?day.min:''].join('|');
+   if(button.dataset.signature===signature)return;
+   button.dataset.signature=signature;button.dataset.date=key;button.dataset.dayLabel=full;
+   button.toggleAttribute('data-today',index===0);button.disabled=!valid;
+   button.children[0].textContent=label;
+   button.children[1].innerHTML=valid?(day.code>=95?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 15h12.3a3.5 3.5 0 0 0 .2-7 5.8 5.8 0 0 0-11.2-.7A3.9 3.9 0 0 0 5.4 15Z"/><path d="m13 14-4 5h4l-2 4"/></svg>':window.SEYVEO_WEATHER_BRIEF?.weatherGlyph?.(day.code)||svg(day.code===0?'sun':'cloud')):'';
+   button.children[2].textContent=valid?displayTemp(day.max):'—';
+   button.children[3].textContent=valid?displayTemp(day.min):'—';
+   button.setAttribute('aria-label',full+(valid?', '+describe(day.code)+', максимум '+displayTemp(day.max)+', минимум '+displayTemp(day.min)+'. Подробный прогноз':', прогноз недоступен'));
+  });
+  outlookTitle.textContent=available?'Прогноз на 7 дней':'Прогноз пока недоступен';outlook.hidden=!weatherOpen;
+ }
  function forecast(now){
   const source=window.SAYVI_WEATHER;
   const parts=Object.fromEntries(moscow.formatToParts(now).map(p=>[p.type,p.value]));
@@ -572,7 +604,7 @@
   if(preview)clock.dataset.timePreview=preview.day===stationDay?'Сегодня':hourLabel.format(preview.ms);
   else delete clock.dataset.timePreview;
   clock.setAttribute('aria-label',preview?clock.dataset.timePreview+', '+preview.time+' · Вернуться к текущей погоде':clock.textContent+' · '+(isNight()?'Включить дневной вид':'Включить ночной вид'));
-  if(weatherOpen)syncTimeDial();
+  if(weatherOpen){syncTimeDial();renderOutlook(source,stationDay,description);}
  }
  compactWeather.onclick=()=>{
   const keyboard=compactWeather.matches(':focus-visible');
@@ -655,9 +687,8 @@
   line.toggleAttribute('data-reminder',!!reminder);
   const displayed=selected||now,day=line.querySelector('[data-day]');
   if(day&&day.textContent!==String(displayed.getDate()))day.textContent=String(displayed.getDate());
-  const month=words.formatToParts(displayed).find(part=>part.type==='month')?.value||words.format(displayed).replace(/^\d+\s+/,'');
   const reminderTime=reminder?(discreet()?'Напоминание':(reminder.when<=now.getTime()?'Сейчас · ':'В ')+(reminder.time||'')):'';
-  const time=reminder?reminderTime:asked?asked.short:item?(item.time||'Сегодня'):mode==='hello'?words.format(displayed):month;
+  const time=reminder?reminderTime:asked?asked.short:item?(item.time||'Сегодня'):words.format(displayed);
   const title=reminder?(discreet()?'Запланированное дело':reminder.title):asked?asked.description:item?item.title:weekday.format(displayed);
   const label=asked||item||reminder?time+' · '+title:'Открыть календарь, '+words.format(displayed)+', '+title;
   if(line.title!==label||line.querySelector('strong').textContent!==time){
