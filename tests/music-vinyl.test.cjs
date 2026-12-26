@@ -196,10 +196,14 @@ test('music-only dock uses the note with three dots, not the My World grid',()=>
  assert.ok(index.includes('id="navPicture"'));
 });
 
-test('compact player uses the extracted original materials, with live controls',()=>{
+test('compact player uses the Family input material on the established silhouette, with live controls',()=>{
  const css=read('assets/seyveo-2030/music-vinyl.css');
  assert.doesNotMatch(css,/\.vin-strip::after\s*\{/);
- assert.match(css,/border-image:url\("mini-porcelain-reference-clean\.svg"\) 82 94 100 77 fill/);
+ assert.match(css,/\.vin-strip::before\{[\s\S]*?inset:\.3px -\.3px 1px 6\.7px/);
+ assert.match(css,/border:1px solid #fff9;border-radius:22px \/ 26\.5px/);
+ assert.match(css,/background:var\(--pearl-face,linear-gradient\(167deg,#fffdfaeb,#f5f2ef\)\)/);
+ assert.match(css,/box-shadow:var\(--pearl-shadow,inset 0 1px 2px #fff,0 1px 2px #30261412,0 5px 13px #3a241018\)/);
+ assert.match(read('assets/seyveo-2030/porcelain.css'),/#svfChatForm\{[^}]*background:var\(--pearl-face\)!important[^}]*box-shadow:var\(--pearl-shadow\)!important/);
  assert.match(css,/\.vin-strip::before\{[\s\S]*?filter:none;/);
  assert.match(css,/background:transparent url\("mini-jade-reference\.webp"\) center\/100% 100% no-repeat/);
  assert.match(css,/url\("mini-jade-reference\.webp"\)[^}]*box-shadow:inset 0 1px 1\.4px #effff7bc[^}]*0 3px 6px #164c3940!important;/s);
