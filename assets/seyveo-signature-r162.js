@@ -227,7 +227,8 @@ function syncDockSceneMaterial(){
  // white or dark canvas keeps the original glossy white ceramic.
  const pearlEntry=/^#(?:tasks|agenda|calendar|work|notes|sayvi-mail|sayvi-documents)(?:$|[/?])/.test(location.hash);
  const warm=pearlEntry||!!channels&&channels[0]>channels[1]+1&&channels[0]>channels[2]+1&&channels[1]>200;
- const material=dark?'dark':warm||embeddedTheme==='light'||playerTheme==='light'?'matte':'glossy';
+ const plainHome=closedHomeMaterialScene(root)&&!passport?.open&&!healthDialog?.open&&!fullSearch&&!chatOpen&&!playerTheme;
+ const material=dark?'dark':plainHome||warm||embeddedTheme==='light'||playerTheme==='light'?'matte':'glossy';
  if(root.dataset.svDockMaterial!==material)root.dataset.svDockMaterial=material;
  const hr=getHealthRoot();if(hr&&hr.host.dataset.svDockMaterial!==material)hr.host.dataset.svDockMaterial=material;
  if(chatOpen&&chatDockCanvas?.ownerDocument.documentElement.dataset.svDockMaterial!==material&&chatDockCanvas)chatDockCanvas.ownerDocument.documentElement.dataset.svDockMaterial=material;
@@ -282,15 +283,25 @@ function dockFaceMaterial(c){
  const kind=c.dataset.seyveoSignature;
  // The large, closed Home sphere uses the *same* porcelain and emerald
  // preset as the current dock, rendered at its own native resolution.
- if(homeGlassTarget(c)||kind==='chat')return homeRoot.dataset.svDockMaterial==='matte';
+ if(homeGlassTarget(c))return homeRoot.dataset.theme!=='dark';
+ if(kind==='chat')return homeRoot.dataset.svDockMaterial==='matte';
  if(kind!=='dock'&&!(kind==='dock-live'&&c.parentElement?.hasAttribute('data-sv-mini-dock')))return null;
  return homeRoot.dataset.svDockMaterial==='matte';
 }
-/* Home's live sphere borrows the complete optical appearance of the dock.
-   Weather, Care, Studio and the watch keep their original full-size palettes. */
+/* Select the Home material before the deferred interface has installed
+   s30-home/hello. The prior default studio frame was visible on reload.
+   Weather, Care, music, Studio and the watch retain their own materials. */
+function closedHomeMaterialScene(root=document.documentElement){
+ if(root.matches('.s30-home[data-s30-scene=hello]'))return true;
+ const home=document.getElementById('homePage');
+ return root.classList.contains('sv-home-dock-first-paint')&&!root.dataset.s30Scene&&
+  (!location.hash||location.hash==='#home')&&!!home&&!home.hidden&&
+  !root.matches('.sv-home-care-active,.seyveo-conversation,.sv-broadcast-onboarding,.sv-global-search-open,.sv-music-screen')&&
+  !document.querySelector('dialog[open]');
+}
 function homeGlassTarget(c){
  return c.dataset.seyveoSignature==='home'&&c.parentElement?.id==='orb'&&
-  homeRoot.matches('.s30-home[data-s30-scene=hello]')&&!c.closest('#orbCluster[data-home-care]');
+  closedHomeMaterialScene(homeRoot)&&!c.closest('#orbCluster[data-home-care]');
 }
 function reconcileDockPaint(c){
  if(!c)return;
@@ -665,7 +676,7 @@ function tick(){
  });
  const homeGlass=targets.some(t=>homeGlassTarget(t.c));
  const dockAppearance=dockOnly||homeGlass;
- e?.setDockPorcelain?.(dockAppearance&&document.documentElement.dataset.svDockMaterial==='matte',dockAppearance);
+ e?.setDockPorcelain?.(dockAppearance&&(homeGlass?homeRoot.dataset.theme!=='dark':document.documentElement.dataset.svDockMaterial==='matte'),dockAppearance);
 
  const desktopLab=!!(labOpen&&desktop),nowClock=performance.now();
  if(desktopLab!==desktopLabLast){desktopLabLast=desktopLab;garageHoldUntil=0;}

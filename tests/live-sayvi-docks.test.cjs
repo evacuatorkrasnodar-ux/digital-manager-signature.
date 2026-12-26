@@ -62,7 +62,7 @@ test('all small navigation faces share one 48px square with one fallback, indepe
 test('The reference dock uses a softer light coat without touching full-size geometry or dark presentation',()=>{
  const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css'),engine=read('seyveo-3d-test.html');
  assert.match(js,/targets\.every\(t=>\{[\s\S]*?kind==='dock-live'&&t\.c\.parentElement\?\.hasAttribute\('data-sv-mini-dock'\)/);
- assert.match(js,/setDockPorcelain\?\.\(dockAppearance&&document\.documentElement\.dataset\.svDockMaterial==='matte'/);
+ assert.match(js,/setDockPorcelain\?\.\(dockAppearance&&\(homeGlass\?homeRoot\.dataset\.theme!=='dark':document\.documentElement\.dataset\.svDockMaterial==='matte'\)/);
  assert.match(engine,/dockPorcelain=next;dockEmeraldMail=nextGlass/);
  assert.match(engine,/dockMatte\.value=next\?1:0;dockEmerald\.value=nextGlass\?1:0;syncCoatPower\(\)/);
  assert.match(engine,/releaseFastCache\(\);clearPresentationStamp\(\);invalidate\(\)/);
@@ -107,7 +107,7 @@ test('The small and large sphere use the original contour, with material-only ad
 test('Warm page edges use satin, mint and white use glossy, and both use matched original-shape stills',()=>{
  const js=read('assets/seyveo-signature-r162.js'),css=read('assets/seyveo-live-sayvi-docks.css');
  assert.match(js,/getPropertyValue\('--sv-route-edge'\)/);
- assert.match(js,/material=dark\?'dark':warm\|\|embeddedTheme==='light'\|\|playerTheme==='light'\?'matte':'glossy'/);
+ assert.match(js,/material=dark\?'dark':plainHome\|\|warm\|\|embeddedTheme==='light'\|\|playerTheme==='light'\?'matte':'glossy'/);
  assert.match(css,/data-sv-dock-material=matte/);
  for(const name of ['sayvi-dock-matte.png','sayvi-dock-glossy.png']){
   const png=fs.readFileSync(path.join(__dirname,'../assets/seyveo-2030/',name));
@@ -156,11 +156,11 @@ test('Pearl navigation starts with its actual local matte frame before WebGL or 
 
 test('Closed Home borrows the complete native dock optical preset',()=>{
  const js=read('assets/seyveo-signature-r162.js'),engine=read('seyveo-3d-test.html');
- assert.match(js,/setDockPorcelain\?\.\(dockAppearance&&document\.documentElement\.dataset\.svDockMaterial==='matte',dockAppearance\)/);
+ assert.match(js,/setDockPorcelain\?\.\(dockAppearance&&\(homeGlass\?homeRoot\.dataset\.theme!=='dark':document\.documentElement\.dataset\.svDockMaterial==='matte'\),dockAppearance\)/);
  assert.match(engine,/studioPower\.value=dockMatte\.value\?\.84:studioBasePower/);
  assert.match(engine,/emeraldStudioPower\.value=dockEmerald\.value\?\.84:studioBasePower/);
- assert.match(js,/function homeGlassTarget\(c\)\{[^}]*c\.dataset\.seyveoSignature==='home'[^}]*c\.parentElement\?\.id==='orb'[^}]*\.s30-home\[data-s30-scene=hello\][^}]*!c\.closest\('#orbCluster\[data-home-care\]'\)/s);
- assert.match(js,/if\(homeGlassTarget\(c\)\|\|kind==='chat'\)return homeRoot\.dataset\.svDockMaterial==='matte'/);
+ assert.match(js,/function homeGlassTarget\(c\)\{[^}]*c\.dataset\.seyveoSignature==='home'[^}]*c\.parentElement\?\.id==='orb'[^}]*closedHomeMaterialScene\(homeRoot\)[^}]*!c\.closest\('#orbCluster\[data-home-care\]'\)/s);
+ assert.match(js,/if\(homeGlassTarget\(c\)\)return homeRoot\.dataset\.theme!=='dark'/);
  assert.match(js,/const dockAppearance=dockOnly\|\|homeGlass/);
  assert.match(js,/if\(wanted===null&&\(lastInfo\?\.dockEmeraldMail\|\|lastInfo\?\.dockPorcelain\)\)return/);
  assert.match(js,/lastInfo\.dockEmeraldMail!==!!info\?\.dockEmeraldMail\)\)\{largeSnapshot=null;largeSerial=0;/);
@@ -202,4 +202,13 @@ test('The new reference pages mount the same native miniature, not independent p
  assert.match(health,/dockMaterialStyles.href=new URL\('assets\/seyveo-live-sayvi-docks\.css/);
  assert.match(chat,/data-pearl-action="close" data-sv-special-dock/);
  assert.match(read('assets/seyveo-2030/porcelain.css'),/dialog#seyveoSmartHomeDialog#seyveoSmartHomeDialog\[open\]>footer#svAppDock/);
+});
+
+test('cold Home accepts only the selected native dock material before the deferred interface',()=>{
+ const js=read('assets/seyveo-signature-r162.js'),html=read('index.html');
+ assert.match(js,/function closedHomeMaterialScene\(root=document.documentElement\)/);
+ assert.match(js,/root.classList.contains\('sv-home-dock-first-paint'\)&&!root.dataset.s30Scene/);
+ assert.match(js,/if\(wanted!==null&&\(!!lastInfo\?\.dockPorcelain!==wanted\|\|!lastInfo\?\.dockEmeraldMail\)\)return/);
+ assert.match(html,/rest.href='assets\/seyveo-2030\/sayvi-home-dock-'\+\(isLight\?'matte':'glossy'\)/);
+ assert.match(html,/seyveo-signature-r162\.js\?v=[^"]*home-first-material-v1/);
 });

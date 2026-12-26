@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="assets/seyveo-mint-frost.css?v=20261220-mint-frost-v1">
 <link rel="stylesheet" href="assets/seyveo-2030/conversation.css?v=2030.1">
 <link rel="stylesheet" href="assets/seyveo-capsule-contrast.css?v=20261211-capsules-only-v2">
-<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1">
+<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1-home-first-material-v1">
 
 <link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261211-slim-capsules-original-mic-v2">
 <meta charset="utf-8">
@@ -5709,7 +5709,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 </script>
 <style id="svSignatureChatR162">
 #sayviTopActions > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:38px!important;height:38px!important;display:block!important;pointer-events:none!important}
-</style><script src="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1"></script><script>
+</style><script src="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1-home-first-material-v1"></script><script>
 (()=>{const bar=document.getElementById('sayviSpeechBar'),stop=document.getElementById('sayviStopReply');let listening=false,thinking=false;
 function sync(){const l=!!bar&&!bar.hidden,t=!!stop&&!stop.hidden;if(l!==listening){listening=l;window.SEYVEO_SIGNATURE?.presence(l?'listening':'listening-end')}if(t!==thinking){thinking=t;window.SEYVEO_SIGNATURE?.presence(t?'thinking':'end')}}
 const o=new MutationObserver(sync);for(const n of [bar,stop])if(n)o.observe(n,{attributes:true,attributeFilter:['hidden']});sync();

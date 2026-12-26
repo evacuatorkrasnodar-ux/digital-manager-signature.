@@ -161,7 +161,7 @@ html.sv-calendar-route body #svAppDock,html:root body:has(#calendarPage:not([hid
 </style>
 
 <link rel="stylesheet" href="assets/seyveo-capsule-contrast.css?v=20261211-flat-selection-v4">
-<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1">
+<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1-home-first-material-v1">
 <style id="svNoteRoundConfirmV1">
 /* One real glyph per state, served locally; no combining mark or CDN. */
 @font-face{font-family:"SEYVEO Note Marks";src:url("assets/seyveo-note-marks-v1.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+2610-2611}
@@ -429,6 +429,15 @@ function syncSeyveoSystemBars(){
   document.documentElement.dataset.palette=isLight?'white':resolved==='graphite'?'graphite':resolved==='sapphire'?'sapphire':resolved==='plum'?'plum':'emerald';
   // The actual dock material must exist before any route markup paints.
   root.dataset.svDockMaterial=isLight?'matte':'dark';
+  // Preload the same native resting Home frame before the deferred interface
+  // or WebGL is ready. Never fetch the obsolete glossy studio cover on light Home.
+  if(!location.hash||location.hash==='#home'){
+    const rest=document.createElement('link');
+    rest.rel='preload';rest.as='image';
+    rest.href='assets/seyveo-2030/sayvi-home-dock-'+(isLight?'matte':'glossy')+'.webp?v=home-dock-appearance-v1';
+    document.head.append(rest);
+  }
+
 
   syncSeyveoSystemBars();
   // Observe only route inputs, never the style or meta attributes we write.
@@ -11482,7 +11491,7 @@ html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{
  animation:none!important;transition:none!important;image-rendering:auto;mix-blend-mode:normal!important;
 }
 </style>
-<script src="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1"></script>
+<script src="assets/seyveo-signature-r162.js?v=20261225-boot-material-v22-all-docks-mail-v1-home-first-material-v1"></script>
 <style id="svDockSelectionV335">
 @layer svDockSelection {
 /* One light recessed material, only for navigation and note docks.
