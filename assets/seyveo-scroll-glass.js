@@ -235,6 +235,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(el===record.root)break;
   }
   if(record.port&&overlapping(record,record.port))return record.port;
+  // Documents deliberately retired its duplicate scope capsule. Its existing
+  // content port now scrolls under the canonical header, just as in Mail.
+  if(record.root.id==='sayviSurfacePage'&&record.root.dataset.svSubject==='contract'){
+   const documentsPort=record.root.querySelector(':scope > #sayviSurfaceBody');
+   if(overlapping(record,documentsPort))return documentsPort;
+  }
   // Only inspect native measured/scroller nodes, not every artwork tile.
   for(const port of record.root.querySelectorAll('.sv-page-scroll,[data-sv-full-glass-port],.sv-queue-picker-results,#svMusicLibraryTracks,#svMusicHistoryTracks,#svMusicReplayResults,#svMusicPodcasts')){
    if(overlapping(record,port))return port;

@@ -10,8 +10,8 @@ test('Documents header uses full-sized shared plus without changing other naviga
 });
 test('Document context menus are narrow, but preserve comfortable mobile touch rows',()=>{
  const css=src('seyveo-documents-signature.css'),js=src('documents-shelf.js');
- assert.match(js,/Math\.min\(224,right-left\)/);
- assert.match(css,/width:min\(224px,calc\(100% - 24px\)\)!important/);
- assert.match(css,/min-height:44px!important;height:44px!important;max-height:none!important;margin:0!important;padding:4px 8px!important/);
- assert.match(css,/@media\(hover:hover\) and \(pointer:fine\)\{[\s\S]*?min-height:38px!important;height:38px!important/);
+ assert.match(js,/Math\.min\(202,right-left\)/);
+ assert.match(css,/width:min\(202px,calc\(100% - 24px\)\)!important/);
+ assert.match(css,/min-height:42px!important;height:42px!important;padding:3px 7px!important/);
+ assert.match(css,/@media\(hover:hover\) and \(pointer:fine\)\{[\s\S]*?min-height:34px!important;height:34px!important/);
 });

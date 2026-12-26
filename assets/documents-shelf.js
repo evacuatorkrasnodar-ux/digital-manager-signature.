@@ -287,7 +287,7 @@ function openFileActions(state,item,trigger=null){
   const v=window.visualViewport,w=v?.width||window.innerWidth,h=v?.height||window.innerHeight,x=v?.offsetLeft||0,y=v?.offsetTop||0;
   const surface=document.getElementById('sayviSurfacePage')?.getBoundingClientRect();
   const left=Math.max(x+10,surface?.width>0?surface.left+10:x+10),right=Math.min(x+w-10,surface?.width>0?surface.right-10:x+w-10);
-  dlg.style.setProperty('--sv-file-menu-width',Math.max(0,Math.min(224,right-left))+'px');
+  dlg.style.setProperty('--sv-file-menu-width',Math.max(0,Math.min(202,right-left))+'px');
   dlg.style.setProperty('--sv-file-menu-height',Math.max(100,h-20)+'px');
   const r=trigger?.isConnected?trigger.getBoundingClientRect():null,box=dlg.getBoundingClientRect();
   const px=r?Math.max(left,Math.min(right-box.width,r.right-box.width)):Math.max(left,(left+right-box.width)/2);
