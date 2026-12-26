@@ -26,7 +26,7 @@ test('The outline tracks new actual frames and holds briefly without permitting 
  assert.equal(smooth(null,b),b);
  assert.match(source,/observed=null;resetStability\(\)/);
  assert.match(source,/stage\.dataset\.tracking='hold'/);
- assert.match(source,/onCapture\(file,bounds\)/);
+ assert.match(source,/await finish\(file,bounds\)/);
 });
 test('Actual camera entry is an explicit button and native capture is only a fallback',()=>{
  const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
@@ -72,4 +72,15 @@ test('Android horizontal stream on an upright phone uses the same center frame f
  assert.match(source,/canvas\.getContext\('2d'\)\.drawImage\(video,source\.x,source\.y,source\.width,source\.height/);
  assert.match(source,/frameKey===keyOf\(source\)&&observed/);
  assert.match(source,/stableCorners\(liveBounds,boundaries,\.12\)/);
+});
+
+test('manual shutter lights locally without changing automatic capture',()=>{
+ assert.match(source,/shutter\.addEventListener\('click',\(\)=>void take\(true\)\)/);
+ assert.match(source,/if\(manual\)stage\.dataset\.shutterFlash='true'/);
+ assert.match(source,/const remaining=160-\(performance.now\(\)-flashStarted\)/);
+ assert.match(source,/delete stage\.dataset\.shutterFlash/);
+ assert.match(source,/stable>=4&&now-stableSince>=620\)void take\(\)/);
+ const css=fs.readFileSync(path.join(__dirname,'../assets/seyveo-notebook-signature.css'),'utf8');
+ assert.match(css,/svShutterLight \.48s ease-out both/);
+ assert.match(css,/stroke:#fff!important;filter:none!important/);
 });

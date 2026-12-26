@@ -74,6 +74,7 @@
   function resetStability(){last=null;stable=0;stableSince=0}
   function release(candidate){for(const track of candidate?.getTracks?.()||[])try{track.stop()}catch{}}
   function stop(hide=true){
+   delete stage.dataset.shutterFlash;
    ++epoch;clearTimeout(timer);timer=0;capturing=false;resetStability();shown=observed=null;observedAt=0;lastVideoTime=-1;frameKey='';
    release(stream);stream=null;video.srcObject=null;shutter.disabled=true;
    torchOn=false;torch.hidden=true;torch.setAttribute('aria-pressed','false');
@@ -125,28 +126,31 @@
     return {photo:stillPhoto,boundaries};
    }catch{return null;}finally{clearTimeout(timeout);bitmap?.close?.();}
   }
-  async function take(){
+  async function take(manual=false){
    if(capturing||!active||!stream||!video.videoWidth||!video.videoHeight)return;
    const source=currentFrame();if(!source)return;
-   capturing=true;shutter.disabled=true;const token=epoch,bounds=frameKey===keyOf(source)&&observed&&stable>=2&&performance.now()-observedAt<220?observed.map(p=>({...p})):null;if(bounds&&observed?.edgeFit)bounds.edgeFit=true;say('Снимаем документ…');
+   capturing=true;const flashStarted=performance.now();if(manual)stage.dataset.shutterFlash='true';shutter.disabled=true;const token=epoch,bounds=frameKey===keyOf(source)&&observed&&stable>=2&&performance.now()-observedAt<220?observed.map(p=>({...p})):null;if(bounds&&observed?.edgeFit)bounds.edgeFit=true;say('Снимаем документ…');
    try{
     const factor=Math.min(1,2800/Math.max(source.width,source.height),Math.sqrt(5_600_000/(source.width*source.height))),canvas=document.createElement('canvas');
      canvas.width=Math.max(1,Math.round(source.width*factor));canvas.height=Math.max(1,Math.round(source.height*factor));
      canvas.getContext('2d').drawImage(video,source.x,source.y,source.width,source.height,0,0,canvas.width,canvas.height);
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
     if(token!==epoch||!active||!dialog.open)return;
-    if(!blob){capturing=false;shutter.disabled=false;resetStability();say('Не удалось снять. Попробуйте ещё раз.');return}
+    if(!blob){capturing=false;delete stage.dataset.shutterFlash;shutter.disabled=false;resetStability();say('Не удалось снять. Попробуйте ещё раз.');return}
     const current=()=>token===epoch&&active&&dialog.open;
+    // Keep the visual acknowledgement perceptible on fast devices. Capture
+    // occurs immediately above; only the transition may wait a few frames.
+    const finish=async(file,corners)=>{if(manual){const remaining=160-(performance.now()-flashStarted);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));}if(!current())return;stop();onCapture(file,corners);};
     const still=await highResolutionStill(stream?.getVideoTracks()[0],canvas,!!bounds,current,source,bounds);
     if(!current())return;
     if(still){const ext=still.photo.type==='image/png'?'png':still.photo.type==='image/webp'?'webp':'jpg';
      const file=new File([still.photo],'scan-'+Date.now()+'.'+ext,{type:still.photo.type});
-     stop();onCapture(file,still.boundaries);return;
+     await finish(file,still.boundaries);return;
     }
     const file=new File([blob],'scan-'+Date.now()+'.jpg',{type:'image/jpeg'});
-    stop();onCapture(file,bounds);
+    await finish(file,bounds);
    }catch{
-    if(token===epoch&&active){capturing=false;shutter.disabled=false;resetStability();say('Не удалось снять. Попробуйте ещё раз.');}
+    if(token===epoch&&active){capturing=false;delete stage.dataset.shutterFlash;shutter.disabled=false;resetStability();say('Не удалось снять. Попробуйте ещё раз.');}
    }
   }
   function detectFrame(){
@@ -231,7 +235,7 @@
     failed(error?.name==='NotAllowedError'?'Нет доступа к камере. Откройте камеру телефона или галерею.':'Камера не найдена. Можно выбрать фото из галереи.');
    }
   }
-  shutter.addEventListener('click',()=>void take());
+  shutter.addEventListener('click',()=>void take(true));
   stage.querySelector('[data-sv-live-retry]').addEventListener('click',()=>void start());
   stage.querySelector('[data-sv-live-native]').addEventListener('click',()=>{stop();onNative()});
   stage.querySelector('[data-sv-live-gallery]').addEventListener('click',()=>{stop();onGallery()});
