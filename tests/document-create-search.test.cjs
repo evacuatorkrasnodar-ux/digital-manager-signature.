@@ -40,3 +40,13 @@ test('document create uses native pearl material and fixed-width centered icon t
  assert.match(css,/data-template-library=rail\] \.sv-doc-template-card:not\(\[hidden\]\)\{\s*display:grid!important;grid-template-columns:minmax\(0,1fr\)!important/);
  assert.match(css,/stroke-width:1\.2px!important;filter:var\(--sv-doc-search-relief\)!important/);
 });
+
+test('thin document icons use actual enamel gradient and measured height transition',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../assets/seyveo-documents-signature.css'),'utf8');
+ assert.match(search,/linearGradient id="svDocSearchJade" gradientUnits="userSpaceOnUse"/);
+ assert.match(css,/stroke:url\(#svDocSearchJade\)!important;stroke-width:1\.2px!important/);
+ assert.match(search,/function fitDocumentSearch\(\)\{/);
+ assert.match(search,/screen\.style\.setProperty\('--sv-doc-search-fit-height','auto'\)/);
+ assert.match(css,/height:var\(--sv-doc-search-fit-height,auto\)!important;\s*transition:height \.34s/);
+ assert.match(css,/animation:svDocCreateSearchRise \.38s/);
+});

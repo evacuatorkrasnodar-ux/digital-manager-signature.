@@ -154,11 +154,37 @@ function setJade(on){
 // Measure actual content, including asynchronously arriving artist cards and
 // expanded albums. Keep the bottom input anchored; only the panel grows.
 const resultPanel=screen.querySelector('.sv-search-results-panel');
+// A single material definition for the document panel's thin vector strokes.
+// User-space gradient also works on individual horizontal and vertical paths.
+const docReliefDefs=document.createElementNS('http://www.w3.org/2000/svg','svg');
+docReliefDefs.setAttribute('class','sv-doc-search-relief-defs');docReliefDefs.setAttribute('aria-hidden','true');docReliefDefs.setAttribute('width','0');docReliefDefs.setAttribute('height','0');
+docReliefDefs.innerHTML='<defs><linearGradient id="svDocSearchJade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="24"><stop class="sv-doc-glyph-highlight" offset="0"/><stop class="sv-doc-glyph-mid" offset=".44"/><stop class="sv-doc-glyph-low" offset="1"/></linearGradient></defs>';
+screen.append(docReliefDefs);
 setJade(false);
-let fitFrame=0;
+let fitFrame=0,documentFitHeight=0;
+// Keep the panel's bottom anchored while smoothly measuring the real content.
+// Pin the old height before applying the new measured height; the viewport cap
+// and the independently scrolling result list still apply during resize.
+function fitDocumentSearch(){
+ const before=screen.getBoundingClientRect().height,scroll=results.scrollTop;
+ screen.style.setProperty('transition','none','important');
+ screen.style.setProperty('--sv-doc-search-fit-height','auto');
+ const target=Math.ceil(screen.getBoundingClientRect().height);
+ if(!target){screen.style.removeProperty('transition');return;}
+ if(documentFitHeight&&Math.abs(before-target)>1&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  screen.style.setProperty('--sv-doc-search-fit-height',Math.round(before)+'px');
+  void screen.offsetHeight;
+ }
+ screen.style.removeProperty('transition');
+ screen.style.setProperty('--sv-doc-search-fit-height',target+'px');
+ documentFitHeight=target;
+ results.scrollTop=scroll;
+}
 function fitSearchPanel(){
  fitFrame=0;
- if(!active||!resultPanel||screen.hidden||screen.classList.contains('sv-search-jade'))return;
+ if(!active||!resultPanel||screen.hidden)return;
+ if(documentCreatePicker){fitDocumentSearch();return;}
+ if(screen.classList.contains('sv-search-jade'))return;
  if(screen.classList.contains('sv-search-idle-state')){resultPanel.style.removeProperty('--sv-search-panel-fit');return;}
  const before=resultPanel.getBoundingClientRect().height;
  const previousScroll=results.scrollTop;
@@ -179,6 +205,7 @@ if(resultPanel){
  new MutationObserver(scheduleSearchFit).observe(results,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['open','hidden']});
  results.addEventListener('load',scheduleSearchFit,true);
  results.addEventListener('toggle',scheduleSearchFit,true);
+ new MutationObserver(()=>{if(documentCreatePicker)scheduleSearchFit();}).observe(jadeFooter,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
 }
 
 let preparedPlan=null,vaultSearchTimer=null,radioRequest=null,publicRequest=null;
@@ -1473,6 +1500,7 @@ function open(options={}){
  const radio=!taskLookup&&!medicalScope&&radioContext(),podcast=!taskLookup&&!medicalScope&&podcastContext(),music=!taskLookup&&!medicalScope&&(!!musicPickerSelection||location.hash==='#sayvi-music')&&!radio;
  setJade(!!documentCreatePicker||taskLookup||(!studio?.open&&!radio&&!podcast));
  screen.toggleAttribute('data-document-create-search',!!documentCreatePicker);
+ documentFitHeight=0;screen.style.removeProperty('--sv-doc-search-fit-height');
  if(documentCreatePicker){
   // Use the very same voice recognizer and consent flow as ordinary search,
   // but place its existing microphone in the single document query row.
@@ -1520,6 +1548,7 @@ function close({restoreFocus=false}={}){
  active=false;artistView='';
  if(fitFrame)cancelAnimationFrame(fitFrame);fitFrame=0;
  resultPanel?.style.removeProperty('--sv-search-panel-fit');
+ documentFitHeight=0;screen.style.removeProperty('--sv-doc-search-fit-height');screen.style.removeProperty('transition');
  stopSearchVoice();
  if(viewportFrame)cancelAnimationFrame(viewportFrame);viewportFrame=0;
  screen.style.removeProperty('--sv-search-visible-height');screen.style.removeProperty('--sv-search-visible-top');screen.classList.remove('sv-search-keyboard');

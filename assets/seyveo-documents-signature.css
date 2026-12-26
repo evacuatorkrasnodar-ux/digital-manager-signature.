@@ -853,3 +853,36 @@
  }
  html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] :is(.sv-doc-template-glyph svg,.sv-search-result-symbol svg,.sv-doc-create-saved-row svg,.sv-jade-head svg,#svSearchEntry .sv-search-entry-glyph,#svSearchEntry #svGlobalSearchVoice svg:not(.sv-jade-voice-glyph)) :is(path,circle,rect,line,polyline,polygon){stroke-width:1.2px!important}
 }
+
+/* Thin but dimensional enamel strokes: the color itself changes across the
+   glyph, rather than widening its geometry or stacking heavy shadows. */
+@layer svRoutePaint{
+ html:root[data-theme] body #svGlobalSearch.sv-search-jade[data-document-create-search]:not([hidden]){
+  --sv-doc-glyph-top:#65ad96;--sv-doc-glyph-mid:#1e765f;--sv-doc-glyph-bottom:#084739;
+  --sv-doc-search-relief:drop-shadow(0 -.55px .16px #ffffffbb) drop-shadow(0 .82px .32px #0e4b3b73);
+  height:var(--sv-doc-search-fit-height,auto)!important;
+  transition:height .34s cubic-bezier(.22,.72,.24,1)!important;
+ }
+ html:root[data-theme=dark] body #svGlobalSearch.sv-search-jade[data-document-create-search]:not([hidden]){
+  --sv-doc-glyph-top:#fff9e9;--sv-doc-glyph-mid:#d9d8c6;--sv-doc-glyph-bottom:#86b1a3;
+  --sv-doc-search-relief:drop-shadow(0 -.45px .16px #fff9ee66) drop-shadow(0 .85px .34px #001c1a99);
+ }
+ html:root body #svGlobalSearch .sv-doc-search-relief-defs{position:absolute!important;width:0!important;height:0!important;overflow:hidden!important;pointer-events:none!important}
+ #svGlobalSearch .sv-doc-glyph-highlight{stop-color:var(--sv-doc-glyph-top,#65ad96)}
+ #svGlobalSearch .sv-doc-glyph-mid{stop-color:var(--sv-doc-glyph-mid,#1e765f)}
+ #svGlobalSearch .sv-doc-glyph-low{stop-color:var(--sv-doc-glyph-bottom,#084739)}
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] :is(.sv-doc-template-glyph svg,.sv-search-result-symbol svg,.sv-doc-create-saved-row svg,.sv-jade-head svg,#svSearchEntry .sv-search-entry-glyph,#svSearchEntry #svGlobalSearchVoice svg:not(.sv-jade-voice-glyph)){
+  stroke:url(#svDocSearchJade)!important;stroke-width:1.2px!important;filter:var(--sv-doc-search-relief)!important;
+ }
+ html:root body #svGlobalSearch.sv-search-jade[data-document-create-search] :is(.sv-doc-template-glyph svg,.sv-search-result-symbol svg,.sv-doc-create-saved-row svg,.sv-jade-head svg,#svSearchEntry .sv-search-entry-glyph,#svSearchEntry #svGlobalSearchVoice svg:not(.sv-jade-voice-glyph)) [stroke="currentColor"]{stroke:url(#svDocSearchJade)!important}
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search][open]{
+  animation:svDocCreateSearchRise .38s cubic-bezier(.19,.8,.24,1) both!important;
+ }
+ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search][open]::backdrop{animation:svDocSearchBackdrop .32s ease-out both}
+ @keyframes svDocSearchBackdrop{from{opacity:0}to{opacity:1}}
+ @media(prefers-reduced-motion:reduce){
+  html:root[data-theme] body #svGlobalSearch.sv-search-jade[data-document-create-search]:not([hidden]){transition:none!important}
+  html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search][open],
+  html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject=contract] dialog.sv-doc-create-sheet[data-document-create-search][open]::backdrop{animation:none!important}
+ }
+}
