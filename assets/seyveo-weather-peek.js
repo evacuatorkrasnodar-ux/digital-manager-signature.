@@ -208,7 +208,7 @@
   section.className='sv-weather-peek-rain';
   const header=document.createElement('div');
   header.className='sv-weather-peek-rain-heading';
-  add('sv-weather-peek-rain-title',date===moscowDate()?'Осадки до конца дня':'Осадки · '+weekday(date),header,'h3');
+  add('sv-weather-peek-rain-title',date===moscowDate()?'Осадки до конца дня':homeMode?'Осадки по часам':'Осадки · '+weekday(date),header,'h3');
   const state=add('sv-weather-peek-rain-state','',header,'strong');
   section.append(header);
   const hourly=source?.getStationData?.()?.hourly;
@@ -302,6 +302,70 @@
   const names=['','Слабая','Умеренная','Сильная','Очень сильная','Экстремальная'];
   return {level:'storm',label:'G'+g+' · '+names[g],description:'геомагнитная буря G'+g+', '+names[g].toLowerCase()};
  }
+
+ const weatherMetricNumber=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
+ function extraWeatherReadings(station,date,preferCurrent){
+  const current=station?.current,daily=station?.daily,hourly=station?.hourly;
+  const valid=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
+  const fmt=n=>weatherMetricNumber.format(Math.round(n)).replace('-','−');
+  const range=(values,min,max,convert=x=>x)=>{
+   const usable=values.filter(n=>valid(n,min,max)).map(convert);
+   if(!usable.length)return '—';
+   const low=fmt(Math.min(...usable)),high=fmt(Math.max(...usable));
+   return low===high?low:low+'–'+high;
+  };
+  const index=daily?.time?.indexOf(date)??-1;
+  const live=!!preferCurrent&&typeof current?.time==='string'&&current.time.startsWith(date+'T');
+  const indices=(hourly?.time||[]).flatMap((key,i)=>typeof key==='string'&&key.startsWith(date+'T')?[i]:[]);
+  const at=key=>indices.map(i=>hourly?.[key]?.[i]);
+  const apparent=live?[current.apparent_temperature]:index<0?[]:[daily.apparent_temperature_min?.[index],daily.apparent_temperature_max?.[index]];
+  const humidity=live?[current.relative_humidity_2m]:at('relative_humidity_2m');
+  // Same reference level for current and daily forecast. Convert hPa to
+  // conventional mmHg; never mix ground and mean-sea-level pressure.
+  const pressure=live?[current.pressure_msl]:at('pressure_msl');
+  const unit=(live?station?.current_units:station?.hourly_units)?.pressure_msl||'hPa';
+  return {mode:live?'На '+current.time.slice(11,16):'За день',
+   feels:range(apparent,-100,80),humidity:range(humidity,0,100),
+   pressure:unit==='hPa'?range(pressure,800,1150,value=>value*.75006156):unit==='mmHg'?range(pressure,600,863):'—',
+   rise:index>=0?daily.sunrise?.[index]:null,set:index>=0?daily.sunset?.[index]:null};
+ }
+ let solarSerial=0;
+ function addWeatherExtras(parent,date,source,preferCurrent){
+  const station=source?.getStationData?.(),data=extraWeatherReadings(station,date,preferCurrent);
+  const section=add('sv-weather-sheet-extras','',parent,'section');section.setAttribute('aria-label','Дополнительные показатели погоды');
+  const heading=add('sv-weather-sheet-extra-heading','',section,'div');
+  add('sv-weather-sheet-extra-title','Условия',heading,'h3');add('sv-weather-sheet-reading-kind',data.mode,heading);
+  const tray=add('sv-weather-sheet-metrics','',section,'div');
+  const glyphs={
+   feels:'<path d="M10 14.8V5a2 2 0 0 1 4 0v9.8a4.5 4.5 0 1 1-4 0Z"/><path d="M12 9v8"/><circle cx="12" cy="18.5" r="1.25" fill="currentColor" stroke="none"/><path d="M16.5 6H19m-2.5 4H19"/>',
+   humidity:'<path d="M12 2.8C9.2 6.6 5.3 10.1 5.3 14.2a6.7 6.7 0 1 0 13.4 0C18.7 10.1 14.8 6.6 12 2.8Z"/><path d="M8.2 14.6a3.7 3.7 0 0 0 3.8 3.7"/>',
+   pressure:'<path d="M5 19.3a9 9 0 1 1 14 0"/><path d="M5.5 12h1.8m4.7-6.1v1.8m6.5 4.3h-1.8M12 14l4.3-4.1"/><circle cx="12" cy="14" r="1.2"/><path d="M8 20h8"/>'
+  };
+  for(const [key,label,unit,title] of [['feels','Ощущается','°','Ощущаемая температура'],['humidity','Влажность','%','Относительная влажность воздуха'],['pressure','Давление','мм рт. ст.','Атмосферное давление, приведённое к уровню моря']]){
+   const value=add('sv-weather-sheet-metric','',tray,'div');value.title=title;value.setAttribute('aria-label',title+': '+(data[key]==='—'?'нет данных':data[key]+' '+unit));
+   const mark=add('sv-weather-sheet-metric-icon','',value);mark.setAttribute('aria-hidden','true');
+   mark.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">'+glyphs[key]+'</svg>';
+   add('sv-weather-sheet-metric-value',data[key]+(key!=='pressure'&&data[key]!=='—'?unit:''),value,'strong');
+   add('sv-weather-sheet-metric-label',label,value);
+   if(key==='pressure')add('sv-weather-sheet-metric-unit','мм рт. ст. · ур. моря',value);
+  }
+  const timeValue=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)&&value.startsWith(date+'T')?Date.parse(value+'Z'):NaN;
+  const rise=timeValue(data.rise),set=timeValue(data.set);
+  if(!Number.isFinite(rise)||!Number.isFinite(set)||set<=rise||set-rise>86400000)return;
+  const minutes=Math.round((set-rise)/60000),solar=add('sv-weather-sheet-solar','',section,'div');
+  const left=add('sv-weather-sheet-solar-edge','',solar),center=add('sv-weather-sheet-solar-center','',solar),right=add('sv-weather-sheet-solar-edge','',solar);
+  add('sv-weather-sheet-solar-time',data.rise.slice(11,16),left,'strong');add('sv-weather-sheet-solar-label','Восход',left);
+  const id='sv-weather-solar-gold-'+(++solarSerial),now=new Date();
+  const wall=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now).replace(' ','T');
+  const epoch=Date.parse(wall+'Z'),fraction=(epoch-rise)/(set-rise);
+  // A travelling sun is shown only during the actual current daylight.
+  const sun=date===moscowDate()&&fraction>=0&&fraction<=1
+    ?'<circle cx="'+(6+148*fraction).toFixed(2)+'" cy="'+(29-82*fraction*(1-fraction)).toFixed(2)+'" r="4.3" fill="url(#'+id+'-sun)" stroke="#ae7732" stroke-width=".5"/>':'';
+  center.innerHTML='<svg viewBox="0 0 160 34" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#aa763c"/><stop offset=".46" stop-color="#f7d999"/><stop offset="1" stop-color="#b07c3f"/></linearGradient><radialGradient id="'+id+'-sun" cx="30%" cy="28%"><stop stop-color="#fff5c8"/><stop offset=".65" stop-color="#e6b964"/><stop offset="1" stop-color="#b27c31"/></radialGradient></defs><path d="M6 29H154" stroke="currentColor" opacity=".18" stroke-width=".7"/><path d="M6 29Q80 -12 154 29" fill="none" stroke="url(#'+id+')" stroke-width="1.55" stroke-linecap="round"/><circle cx="6" cy="29" r="2" fill="#c59a53"/><circle cx="154" cy="29" r="2" fill="#c59a53"/>'+sun+'</svg>';
+  add('sv-weather-sheet-solar-label','Световой день · '+Math.floor(minutes/60)+' ч'+(minutes%60?' '+minutes%60+' мин':''),center);
+  add('sv-weather-sheet-solar-time',data.set.slice(11,16),right,'strong');add('sv-weather-sheet-solar-label','Закат',right);
+  solar.setAttribute('aria-label','Восход '+data.rise.slice(11,16)+', закат '+data.set.slice(11,16)+', световой день '+Math.floor(minutes/60)+' часов '+minutes%60+' минут');
+ }
  function open({anchor,date,origin,rebuild=false}={}){
   if(!(anchor instanceof Element)||!anchor.isConnected||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date||''))return;
   if(origin==='agenda'&&!anchor.closest('.sv-agenda-section-heading[data-today="true"]'))return;
@@ -331,13 +395,16 @@
   panel.dataset.weatherReady=day?'true':'false';
   if(homeMode){
    const head=add('sv-weather-sheet-header','',panel,'header');
-   const handle=add('sv-weather-sheet-handle','',head);
-   handle.setAttribute('aria-hidden','true');
+   // One visible dismissal control. Swiping the header still closes
+   // the sheet, but there is no duplicate decorative drag handle.
    let start=null;
-   handle.addEventListener('pointerdown',event=>{if(event.isPrimary&&event.button===0){start=event.clientY;handle.setPointerCapture?.(event.pointerId)}});
-   handle.addEventListener('pointerup',event=>{if(start!==null&&event.clientY-start>55)close();start=null});
-   handle.addEventListener('pointercancel',()=>start=null);
-   add('sv-weather-sheet-title','Погода',head,'h2');
+   head.addEventListener('pointerdown',event=>{if(event.isPrimary&&event.button===0&&!event.target.closest('button')){start=event.clientY;head.setPointerCapture?.(event.pointerId)}});
+   head.addEventListener('pointerup',event=>{if(start!==null&&event.clientY-start>55)close();start=null});
+   head.addEventListener('pointercancel',()=>start=null);
+   const today=moscowDate(),tomorrow=nextDate(today,1);
+   const monthDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+   const dayName=date===today?'Сегодня':date===tomorrow?'Завтра':weekday(date);
+   add('sv-weather-sheet-title',dayName+', '+monthDate,head,'h2');
    const closeButton=add('sv-weather-sheet-close','',head,'button');closeButton.type='button';
    closeButton.setAttribute('aria-label','Закрыть прогноз');
    closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
@@ -353,8 +420,12 @@
    eyebrow.append(brand,disclosure);eyebrow.setAttribute('aria-hidden','true');
   }
   const main=document.createElement('div');main.className='sv-weather-peek-main';
-  if(day){
-   const hour=homeMode&&anchor.classList.contains('s30-weather')?anchor.dataset:null;
+  if(homeMode&&day){
+   const preferCurrent=anchor.classList.contains('s30-weather')&&date===moscowDate()&&!document.getElementById('s30-clock')?.dataset.timePreview;
+   addWeatherExtras(panel,date,src,preferCurrent);
+   addRainTimeline(panel,date,src);
+  }else if(day){
+   const hour=null;
    const current=Number.isFinite(parseFloat(hour?.hourTemp));
    const code=current&&Number.isFinite(parseFloat(hour.hourCode))?Number(hour.hourCode):day.code;
    const glyph=add('sv-weather-peek-glyph','',main);glyph.innerHTML=icon(code);
@@ -386,7 +457,7 @@
    heading.className='sv-weather-peek-geo-heading';
    add('sv-weather-peek-geo-title',homeMode?'Магнитные бури':'Магнитная активность',heading,'h3');
    if(homeMode){
-    const sourceLink=add('sv-weather-peek-geo-scale','NOAA · Kp 0–9',heading,'a');sourceLink.href='https://www.swpc.noaa.gov/noaa-scales-explanation';sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';
+    const sourceLink=add('sv-weather-peek-geo-scale','NOAA · Kp 0–9',heading,'a');sourceLink.href='https://www.swpc.noaa.gov/noaa-scales-explanation';sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.title='Максимум из доступных трёхчасовых значений Kp по шкале 0–9 (NOAA)';
    }else add('sv-weather-peek-geo-scale','Kp · 0–9',heading);
    geo.append(heading);
    const meters=document.createElement('div');meters.className='sv-weather-peek-geo-grid';
@@ -431,7 +502,7 @@
    }
    geo.append(meters);
    if(homeMode){
-    add('sv-weather-sheet-geo-note','Максимум из доступных 3-часовых значений. Kp не является медицинским показателем и не предсказывает самочувствие.',geo,'p');
+    add('sv-weather-sheet-geo-note','Макс. Kp — не показатель здоровья.',geo,'p');
    }
    panel.append(geo);
   }
@@ -447,7 +518,6 @@
    close(true);
   };
   if(homeMode){
-   const details=add('sv-weather-sheet-more','Подробная метеостанция ›',panel,'button');details.type='button';details.addEventListener('click',openDetails);
    panel.addEventListener('keydown',event=>{
     if(event.key!=='Tab')return;
     const items=[...panel.querySelectorAll('button:not([disabled]),a[href]')];
